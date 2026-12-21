@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // "Where should it wait?": the place, and the trip's password.
 StepPage {
@@ -13,7 +13,7 @@ StepPage {
     readonly property bool noBackup: !(Travel.look.backup || {}).ready
     readonly property var others: Travel.drives.filter((d) => d.uuid !== page.plan.drive)
     leastHeight: 560
-    note: Travel.problem || qsTr("Forget it, and nobody can open what’s at home. That includes Ferrix.")
+    note: Travel.problem || qsTr("Forget it, and nobody can open what’s at home. That includes Zirah.")
     noteBad: Travel.problem !== ""
     buttons: [
         PushButton { height: 32; text: qsTr("Back"); onClicked: { Travel.clearProblem(); page.win.go(page.plan.keysStay ? "keys" : "pack") } },

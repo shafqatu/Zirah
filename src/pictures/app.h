@@ -1,9 +1,9 @@
 #pragma once
-// Ferrix Pictures (canvas boards PicturesView and PicturesEdit): what the
+// Zirah Pictures (canvas boards PicturesView and PicturesEdit): what the
 // window shows and does. One picture at a time from a folder (FolderModel);
 // Info reads its details (meta.h); the ⋯ menu's actions (rename, Trash with
 // Undo, copy, wallpaper, open with, show in Files, print, turn); and the
-// editor (EditSession). One copy runs, as the D-Bus service org.ferrix.Pictures.
+// editor (EditSession). One copy runs, as the D-Bus service org.zirah.Pictures.
 #include <QDBusContext>
 #include <QImage>
 #include <QObject>
@@ -88,7 +88,7 @@ class PicturesApp : public QObject
     Q_INVOKABLE QString saveFrame(const QImage &frame, int index);   // a moving picture's frame, as a PNG beside it
     Q_INVOKABLE QString turn(const QString &how);        // right left half across updown
     /**
-     * Print: the pictures laid out as a PDF for Ferrix's print sheet (src/common/print), made
+     * Print: the pictures laid out as a PDF for Zirah's print sheet (src/common/print), made
      * off the window's thread; printPdfReady(path, full, error) follows. full: whole pictures
      * (to print), else smaller ones (the sheet's preview).
      */
@@ -131,7 +131,7 @@ class PicturesApp : public QObject
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Pictures")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Pictures")
 
   public:
     explicit Service(PicturesApp *app);

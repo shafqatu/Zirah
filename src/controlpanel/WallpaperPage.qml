@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Wallpaper: the picture behind your windows, large, on a
 // screen with the theme's top bar and dock; beside it every theme with the
-// picture it shows (each theme keeps its own). Then Ferrix's pictures for the
+// picture it shows (each theme keeps its own). Then Zirah's pictures for the
 // theme, the theme's own pattern, your pictures (drop them here), and
 // changing the picture by itself.
 Column {
@@ -28,7 +28,7 @@ Column {
     readonly property string chosen: chosenFor(theme)
     function source(v) {
         if (!v || v === "pattern") return ""
-        return v.startsWith("/") ? "file://" + v : "file:///usr/share/ferrix/wallpapers/" + v + ".webp"
+        return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
     function nameOf(th, v) {
         if (v === "pattern") return qsTr("%1’s own pattern").arg(th)
@@ -92,7 +92,7 @@ Column {
             Rectangle { x: parent.width * 0.43; y: parent.height * 0.8; width: parent.width * 0.22; height: width; radius: width / 2; color: wall.th.blobs[3] || "transparent"; opacity: wall.th.blobOp }
         }
     }
-    // A wallpaper: Ferrix's picture, yours, or the theme's pattern
+    // A wallpaper: Zirah's picture, yours, or the theme's pattern
     component Shot: Item {
         id: shot
         property var th
@@ -236,7 +236,7 @@ Column {
         }
     }
 
-    // One picture to pick: Ferrix's, the theme's pattern, or one of yours
+    // One picture to pick: Zirah's, the theme's pattern, or one of yours
     component PictureTile: Rectangle {
         id: option
         property string value: ""
@@ -344,7 +344,7 @@ Column {
     }
     readonly property var own: ControlPanel.wallpapersRevision >= 0 ? ControlPanel.ownWallpapers() : []
 
-    // ---- Ferrix's pictures -----------------------------------------------------------
+    // ---- Zirah's pictures -----------------------------------------------------------
     Card {
         width: parent.width
         padding: 16
@@ -352,7 +352,7 @@ Column {
         Column {
             width: parent.width
             spacing: 2
-            Text { text: qsTr("Ferrix’s pictures for %1").arg(page.theme); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
+            Text { text: qsTr("Zirah’s pictures for %1").arg(page.theme); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Small { width: parent.width; text: qsTr("3D renders made for it and photographs (in the classic themes, redrawn in that theme’s colours), and the theme’s own pattern.") }
         }
@@ -459,7 +459,7 @@ Column {
             divider: false
             Segmented {
                 enabled: slideCard.interval !== ""
-                options: [{ label: qsTr("Your pictures"), value: "mine" }, { label: qsTr("Ferrix’s and yours"), value: "all" }]
+                options: [{ label: qsTr("Your pictures"), value: "mine" }, { label: qsTr("Zirah’s and yours"), value: "all" }]
                 current: slideCard.slideSource
                 onPicked: (v) => ControlPanel.setSlideshow(slideCard.interval, v)
             }

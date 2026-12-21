@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 namespace
 {
@@ -144,8 +144,8 @@ ipc_guard_t::ipc_guard_t()
         {
             if (!ipc_may_change(option))
             {
-                LOGW("ferrix-capture: refused to change ", option, " over IPC");
-                return wf::ipc::json_error(option + ": Ferrix doesn't allow changing this option over IPC");
+                LOGW("zirah-capture: refused to change ", option, " over IPC");
+                return wf::ipc::json_error(option + ": Zirah doesn't allow changing this option over IPC");
             }
         }
 
@@ -183,8 +183,8 @@ ipc_guard_t::ipc_guard_t()
 
     refuse_headless = [] (const nlohmann::json&) -> nlohmann::json
     {
-        LOGW("ferrix-capture: refused to create a headless output over IPC");
-        return wf::ipc::json_error("Ferrix doesn't allow creating screens over IPC");
+        LOGW("zirah-capture: refused to create a headless output over IPC");
+        return wf::ipc::json_error("Zirah doesn't allow creating screens over IPC");
     };
 
     install();

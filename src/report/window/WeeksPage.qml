@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // A shelf of weeks: one notebook for each, the taller the more went online, a
 // ribbon in the ones that had something to look at.

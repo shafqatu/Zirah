@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // A histogram: red, green and blue laid over each other (screen-mixed on a dark
 // card), or the light alone in the classic and one-bit themes. `values` is

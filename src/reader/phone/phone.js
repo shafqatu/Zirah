@@ -1,8 +1,8 @@
-// Ferrix Reader on the phone: photos of pages go to this computer, each locked
-// before it leaves with the key from the code Ferrix Reader shows. The key is in
+// Zirah Reader on the phone: photos of pages go to this computer, each locked
+// before it leaves with the key from the code Zirah Reader shows. The key is in
 // this page's address after the #, which browsers never send anywhere, so the
-// computer's helper (ferrix-reader-scanhelper) only ever holds locked pages, and
-// Ferrix Reader opens them (libsodium's crypto_secretbox_open_easy: the same
+// computer's helper (zirah-reader-scanhelper) only ever holds locked pages, and
+// Zirah Reader opens them (libsodium's crypto_secretbox_open_easy: the same
 // XSalsa20-Poly1305 box as nacl.secretbox here).
 //
 // What goes to the computer, each page: POST <base>/page with nonce (24
@@ -165,7 +165,7 @@
         img = null;
       }
       // One the browser can't show (it happens with some phones' own
-      // formats) goes as it is; Ferrix Reader may still read it
+      // formats) goes as it is; Zirah Reader may still read it
       if (!img || !img.naturalWidth) return new Uint8Array(await item.file.arrayBuffer());
       drawThumb(item.thumb, img);
       // Browsers draw a photo the right way up (from what the camera wrote
@@ -263,7 +263,7 @@
     ended = true;
     setEnabled(false);
     els.note.hidden = true;
-    problem('Scanning ended on the computer', 'To send more pages, show a new code in Ferrix Reader and scan it with this phone.');
+    problem('Scanning ended on the computer', 'To send more pages, show a new code in Zirah Reader and scan it with this phone.');
     while (queue.length) failItem(queue.shift(), 'Not sent', false);
   }
 
@@ -318,13 +318,13 @@
 
   if (typeof nacl === 'undefined') {
     setEnabled(false);
-    return problem('This page didn’t load properly', 'Scan the code in Ferrix Reader again.');
+    return problem('This page didn’t load properly', 'Scan the code in Zirah Reader again.');
   }
   key = readKey();
   if (!key) {
     setEnabled(false);
     return problem('This page needs the code’s key',
-      'Scan the code in Ferrix Reader again with this phone’s camera, and use the page that opens.');
+      'Scan the code in Zirah Reader again with this phone’s camera, and use the page that opens.');
   }
 
   const taken = (input, again) => () => {

@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Users: the people with an account on this computer. Adding,
 // removing and making someone an administrator go through
-// ferrix-users-helper (root, through pkexec, after an administrator's
+// zirah-users-helper (root, through pkexec, after an administrator's
 // password); your own picture needs no password; your own password changes
 // through passwd, so the system checks the old one and the login keyring
 // moves to the new one (PAM).

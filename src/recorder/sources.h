@@ -2,7 +2,7 @@
 // What can be recorded, for the Sources panel: PipeWire's sources and the
 // default output, whose sound is "this computer's sound". They're read from
 // PipeWire's registry in the app itself (its nodes, and the "default"
-// metadata for the default input and output), live: Ferrix Recorder's
+// metadata for the default input and output), live: Zirah Recorder's
 // AppArmor profile lets it start no programs, so not with pw-dump as
 // Control Panel's Sound page does (src/common/audiocontrol.cpp). While the
 // panel shows (metering), each one gets a small capture stream of its own
@@ -34,7 +34,7 @@ class Sources : public QObject
     Q_PROPERTY(bool watching READ watching WRITE setWatching NOTIFY watchingChanged)   // kept for QML; the list is always live
     Q_PROPERTY(bool metering READ metering WRITE setMetering NOTIFY meteringChanged)   // live levels
     // The computer's sound is listened to for its level only once the person
-    // has said yes to recording it ("Always for Ferrix Recorder"); otherwise
+    // has said yes to recording it ("Always for Zirah Recorder"); otherwise
     // its row shows no level and the top bar stays as it was
     Q_PROPERTY(bool meterComputer READ meterComputer WRITE setMeterComputer NOTIFY meteringChanged)
     // node.name → level in dBFS (−90 … 0); "computer" for this computer's sound

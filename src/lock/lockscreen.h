@@ -1,7 +1,7 @@
 #pragma once
 // What every lock screen window shows and does: who is locked out, the clock,
 // battery and network, the count of notifications, and unlocking through
-// ferrix-lock-auth (PAM service "ferrix-lock": "password or finger").
+// zirah-lock-auth (PAM service "zirah-lock": "password or finger").
 // Exposed to QML as the singleton "Lock".
 #include "kernelnews.h"
 #include "minuteclock.h"
@@ -31,7 +31,7 @@ class LockScreen : public QObject
     Q_PROPERTY(QVariantMap network READ network NOTIFY factsChanged)
     Q_PROPERTY(QVariantMap battery READ battery NOTIFY factsChanged)
     Q_PROPERTY(int notifications READ notifications NOTIFY factsChanged)
-    // Phone link (Ferrix Phone): how many came from each phone, never who or what: [{phone, count}]
+    // Phone link (Zirah Phone): how many came from each phone, never who or what: [{phone, count}]
     Q_PROPERTY(QVariantList phoneCounts READ phoneCounts NOTIFY factsChanged)
     Q_PROPERTY(QString keyboardLayout READ keyboardLayout CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
@@ -70,7 +70,7 @@ class LockScreen : public QObject
     void begin();
     /** What to do once the person proved who they are (main: give the session back). */
     std::function<void()> onUnlocked;
-    /** A demo state for snapshots (FERRIX_LOCK_DEMO): waiting, missed, restart… */
+    /** A demo state for snapshots (ZIRAH_LOCK_DEMO): waiting, missed, restart… */
     void demo(const QString &kind);
 
     Q_INVOKABLE void submit(const QString &password);
@@ -107,8 +107,8 @@ class LockScreen : public QObject
     QByteArray m_typed;          // typed before the helper asked
     bool m_lastWasFinger = false;
     bool m_demo = false;
-    ferrix::MinuteClock m_clock;
-    ferrix::KernelNews m_news;
+    zirah::MinuteClock m_clock;
+    zirah::KernelNews m_news;
     QTimer m_facts, m_again;
     QString m_timeText, m_dateText;
     QVariantMap m_network, m_battery;

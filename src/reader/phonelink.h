@@ -1,6 +1,6 @@
 #pragma once
-// Phone scanning, for QML. Ferrix Reader shows a code; the phone's own browser
-// opens a page from this computer (served by ferrix-reader-scanhelper, only on a
+// Phone scanning, for QML. Zirah Reader shows a code; the phone's own browser
+// opens a page from this computer (served by zirah-reader-scanhelper, only on a
 // network the person trusts) and sends photos of pages. Each page is locked
 // on the phone with a key that's only in the code, after the # of its
 // address, which browsers never send: the helper and the network only ever

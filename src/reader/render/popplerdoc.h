@@ -1,11 +1,11 @@
 #pragma once
 // The open document inside the safe reader: Poppler reads, draws and edits
-// it (annotations, form fields), as Ferrix Reader's PdfDocument did in its own
+// it (annotations, form fields), as Zirah Reader's PdfDocument did in its own
 // process before (src/reader/pdfdocument.cpp keeps undo, caches and signals and
 // asks for these through the reader's requests, server.cpp).
 //
 // Coordinates are fractions of the page (0–1, from the top left), so they fit
-// any zoom. Results are CBOR, as they go back to Ferrix Reader.
+// any zoom. Results are CBOR, as they go back to Zirah Reader.
 #include <QByteArray>
 #include <QCborArray>
 #include <QCborMap>
@@ -45,7 +45,7 @@ class PopplerDoc
     QCborArray words(int page) const;
     /** [{x, y, w, h, kind "page" (page, top) or "url" (url)}] */
     QCborArray links(int page) const;
-    /** The annotations Ferrix Reader shows (not links, form widgets or hidden ones), as specs */
+    /** The annotations Zirah Reader shows (not links, form widgets or hidden ones), as specs */
     QCborArray annotations(int page) const;
     QString text(int page) const;
     QString textIn(int page, const QRectF &fractions) const;
@@ -68,7 +68,7 @@ class PopplerDoc
     QByteArray bytes() const;
     /** Redaction: each page with boxes becomes a picture of itself with the boxes black (qpdfops). */
     QByteArray redacted(QString *code, QString *detail, int *failedPage);
-    /** For tests (ferrix-reader --info): what the document holds, as text */
+    /** For tests (zirah-reader --info): what the document holds, as text */
     QString describe() const;
 
   private:

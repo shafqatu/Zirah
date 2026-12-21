@@ -27,12 +27,12 @@ ReaderClient::~ReaderClient() { stop(); }
 QString ReaderClient::program()
 {
     // A service run from the build tree uses the reader built next to it
-    const QByteArray dev = qgetenv("FERRIX_SEARCH_READ_DEV");
+    const QByteArray dev = qgetenv("ZIRAH_SEARCH_READ_DEV");
     if (!dev.isEmpty()) return QFile::decodeName(dev);
-#ifdef FERRIX_SEARCH_READ_DEV
-    if (!QCoreApplication::applicationFilePath().startsWith(QLatin1String("/usr/"))) return QStringLiteral(FERRIX_SEARCH_READ_DEV);
+#ifdef ZIRAH_SEARCH_READ_DEV
+    if (!QCoreApplication::applicationFilePath().startsWith(QLatin1String("/usr/"))) return QStringLiteral(ZIRAH_SEARCH_READ_DEV);
 #endif
-    return QStringLiteral("/usr/libexec/ferrix-search-read");
+    return QStringLiteral("/usr/libexec/zirah-search-read");
 }
 
 bool ReaderClient::ensure()
@@ -66,7 +66,7 @@ bool ReaderClient::ensure()
     m_served = 0;
     m_buffer.clear();
     if (!m_proc->waitForStarted(5000)) {
-        qWarning("ferrix-search: can't start %s", qPrintable(program()));
+        qWarning("zirah-search: can't start %s", qPrintable(program()));
         kill();
         return false;
     }

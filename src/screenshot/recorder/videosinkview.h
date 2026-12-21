@@ -1,7 +1,7 @@
 #pragma once
 // Shows video frames (the camera, or a recording being played) by painting
 // them, for the camera bubble and the trim window. QtMultimedia's own
-// VideoOutput needs GPU shaders, and Ferrix draws with Qt's software
+// VideoOutput needs GPU shaders, and Zirah draws with Qt's software
 // renderer on machines without a GPU; painting works with both, and the
 // bubble's circle is a plain clip.
 //

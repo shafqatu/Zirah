@@ -26,16 +26,16 @@
 
 namespace
 {
-const char *kHelper = "/usr/libexec/ferrix/ferrix-software-helper";
-const char *kAction = "org.ferrix.software.remove";
+const char *kHelper = "/usr/libexec/zirah/zirah-software-helper";
+const char *kAction = "org.zirah.software.remove";
 // Apps in Linux boxes: the Installer's two and the person's own (src/lockers/appsbox.cpp)
-const char *kAppsBox = "/usr/libexec/ferrix/ferrix-apps-box";
+const char *kAppsBox = "/usr/libexec/zirah/zirah-apps-box";
 // Windows apps (src/windows/CONTRACT.md): the person's own, removed with no password
-const char *kWindows = "/usr/bin/ferrix-windows";
-// Ferrix Store's own helper for apps installed for everyone (Stage A's
-// interface: polkit org.ferrix.store.admin, always the administrator)
-const char *kStoreAdmin = "/usr/libexec/ferrix-store-admin";
-const char *kStoreAction = "org.ferrix.store.admin";
+const char *kWindows = "/usr/bin/zirah-windows";
+// Zirah Store's own helper for apps installed for everyone (Stage A's
+// interface: polkit org.zirah.store.admin, always the administrator)
+const char *kStoreAdmin = "/usr/libexec/zirah-store-admin";
+const char *kStoreAction = "org.zirah.store.admin";
 Uninstaller *s_instance = nullptr;
 
 QString run(const QString &program, const QStringList &args, int *status = nullptr, int ms = 20000)
@@ -61,7 +61,7 @@ QString sizeText(qint64 bytes)
 QSet<QString> basePackages()
 {
     QSet<QString> out;
-    QFile f("/usr/share/ferrix/base-packages");
+    QFile f("/usr/share/zirah/base-packages");
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return out;
     for (const QString &line : QString::fromUtf8(f.readAll()).split('\n'))
         if (!line.trimmed().isEmpty()) out << line.trimmed().section(':', 0, 0);
@@ -139,7 +139,7 @@ QStringList dataFolders(const QVariantMap &app, const QString &package, const QS
     auto addName = [&](QString n) {
         n = n.trimmed().toLower();
         static const QSet<QString> generic{"bin", "sbin", "share", "lib", "app", "apps", "data", "config", "cache", "local",
-                                           "ferrix", "env", "sh", "bash", "zsh", "python3", "python", "java", "flatpak"};
+                                           "zirah", "env", "sh", "bash", "zsh", "python3", "python", "java", "flatpak"};
         if (n.size() >= 3 && !generic.contains(n) && !n.contains('/')) names << n;
     };
     addName(package);
@@ -166,7 +166,7 @@ QStringList dataFolders(const QVariantMap &app, const QString &package, const QS
     return out;
 }
 
-// A Windows app (an entry with X-Ferrix-Installed=windows): the whole app goes,
+// A Windows app (an entry with X-Zirah-Installed=windows): the whole app goes,
 // with every program it has in Applications and its C: drive. The card says
 // so: "Remove Notepad++ and its files?", and how many other programs go too.
 QVariantMap windowsLookUp(QVariantMap info, const QString &win, const QString &home)
@@ -177,9 +177,9 @@ QVariantMap windowsLookUp(QVariantMap info, const QString &win, const QString &h
     // Its programs: every entry of the person's with the same app id
     QStringList ids, names;
     const QDir apps(home + "/.local/share/applications");
-    for (const QFileInfo &fi : apps.entryInfoList({"ferrix-windows-*.desktop"}, QDir::Files, QDir::Name)) {
+    for (const QFileInfo &fi : apps.entryInfoList({"zirah-windows-*.desktop"}, QDir::Files, QDir::Name)) {
         const QHash<QString, QString> kv = desktopEntry(fi.filePath());
-        if (kv.value("X-Ferrix-Installed") != QLatin1String("windows") || kv.value("X-Ferrix-Windows") != win) continue;
+        if (kv.value("X-Zirah-Installed") != QLatin1String("windows") || kv.value("X-Zirah-Windows") != win) continue;
         ids << fi.completeBaseName();
         names << kv.value("Name");
     }
@@ -187,7 +187,7 @@ QVariantMap windowsLookUp(QVariantMap info, const QString &win, const QString &h
     info.insert("appIds", ids);
     info.insert("programs", qMax(1, int(ids.size())));
     // The app's own name and size (app.json), which can differ from this program's
-    QFile f(home + "/.local/share/ferrix/windows/apps/" + win + "/app.json");
+    QFile f(home + "/.local/share/zirah/windows/apps/" + win + "/app.json");
     if (f.open(QIODevice::ReadOnly) && f.size() < 4 * 1024 * 1024) {
         const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
         if (!o.value("name").toString().isEmpty()) info.insert("name", o.value("name").toString());
@@ -202,8 +202,8 @@ QVariantMap windowsLookUp(QVariantMap info, const QString &win, const QString &h
 // Did the Installer put it in its box (src/lockers/appsbox.cpp keeps the record)?
 bool installersOwn(const QHash<QString, QString> &entry, const QString &box, const QString &id, const QString &home)
 {
-    if (!entry.value("X-Ferrix-Box-Package").isEmpty() || entry.value("X-Ferrix-Installed") == QLatin1String("appimage")) return true;
-    QFile f(home + "/.local/share/ferrix/boxes/" + box + "/apps.json");
+    if (!entry.value("X-Zirah-Box-Package").isEmpty() || entry.value("X-Zirah-Installed") == QLatin1String("appimage")) return true;
+    QFile f(home + "/.local/share/zirah/boxes/" + box + "/apps.json");
     if (!f.open(QIODevice::ReadOnly) || f.size() > 4 * 1024 * 1024) return false;
     for (const auto &v : QJsonDocument::fromJson(f.readAll()).object().value("apps").toArray())
         for (const auto &e : v.toObject().value("apps").toArray())
@@ -216,12 +216,12 @@ bool installersOwn(const QHash<QString, QString> &entry, const QString &box, con
 // started for that, when it was off).
 QVariantMap ownBoxLookUp(const QVariantMap &app, QVariantMap info, const QHash<QString, QString> &entry, const QString &home)
 {
-    const QString box = entry.value("X-Ferrix-Box"), key = entry.value("X-Ferrix-Box-App");
+    const QString box = entry.value("X-Zirah-Box"), key = entry.value("X-Zirah-Box-App");
     info.insert("kind", "ownbox");
     info.insert("box", box);
-    info.insert("boxSystem", entry.value("X-Ferrix-Box-System"));
-    info.insert("letter", entry.value("X-Ferrix-Box-Letter"));
-    info.insert("hue", entry.value("X-Ferrix-Box-Hue"));
+    info.insert("boxSystem", entry.value("X-Zirah-Box-System"));
+    info.insert("letter", entry.value("X-Zirah-Box-Letter"));
+    info.insert("hue", entry.value("X-Zirah-Box-Hue"));
     info.insert("kindText", QObject::tr("In your box %1").arg(box));
     const QJsonObject o = QJsonDocument::fromJson(run(QString::fromLatin1(kAppsBox), {"look", info.value("appId").toString()}, nullptr, 5 * 60 * 1000).trimmed().toUtf8()).object();
     const QString state = o.value("state").toString(QStringLiteral("down"));
@@ -256,8 +256,8 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
     const QString path = app.value("path").toString();
     const QString home = QDir::homePath();
     const QString id = app.value("id").toString();
-    if (id.startsWith("org.ferrix.Site.") && !path.isEmpty()) {
-        // A web app (Control Panel › Web Apps): ferrix-site turns it off; its
+    if (id.startsWith("org.zirah.Site.") && !path.isEmpty()) {
+        // A web app (Control Panel › Web Apps): zirah-site turns it off; its
         // sign-in can stay for next time, except for a site made with Make App
         const QString site = id.mid(16);
         info.insert("kind", "site");
@@ -267,20 +267,20 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
         if (!site.startsWith("own-")) info.insert("dataFolders", QStringList{QStringLiteral("sign-in")});
         return info;
     }
-    if (id.startsWith("org.ferrix.") || path.isEmpty()) {
+    if (id.startsWith("org.zirah.") || path.isEmpty()) {
         info.insert("kind", "builtin");
         return info;
     }
     if (path.startsWith(home + "/")) {
         const QHash<QString, QString> entry = desktopEntry(path);
         static const QRegularExpression winId(QStringLiteral("^[a-z0-9-]{1,40}$"));
-        const QString win = entry.value("X-Ferrix-Windows");
-        if (entry.value("X-Ferrix-Installed") == QLatin1String("windows") && winId.match(win).hasMatch())
+        const QString win = entry.value("X-Zirah-Windows");
+        if (entry.value("X-Zirah-Installed") == QLatin1String("windows") && winId.match(win).hasMatch())
             return windowsLookUp(info, win, home);
     }
     QString kind, package;
     const QHash<QString, QString> own = path.startsWith(home + "/") ? desktopEntry(path) : QHash<QString, QString>();
-    const QString box = own.value("X-Ferrix-Box");
+    const QString box = own.value("X-Zirah-Box");
     const bool installers = box == "debian-apps" || box == "fedora-apps";
     // (an app Lockers added to one of the Installer's boxes isn't in its record)
     if (!box.isEmpty() && (!installers || !installersOwn(own, box, id, home))) return ownBoxLookUp(app, info, own, home);
@@ -291,12 +291,12 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
         kind = "box";
         info.insert("box", box);
         info.insert("boxTitle", box == "fedora-apps" ? QObject::tr("Fedora box") : QObject::tr("Debian apps box"));
-        info.insert("letter", own.value("X-Ferrix-Box-Letter"));
-        info.insert("hue", own.value("X-Ferrix-Box-Hue"));
+        info.insert("letter", own.value("X-Zirah-Box-Letter"));
+        info.insert("hue", own.value("X-Zirah-Box-Hue"));
         info.insert("kindText", QObject::tr("From the %1").arg(info.value("boxTitle").toString()));
-        package = own.value("X-Ferrix-Box-Package");
+        package = own.value("X-Zirah-Box-Package");
         info.insert("package", package);
-        QFile rec(home + "/.local/share/ferrix/boxes/" + box + "/apps.json");
+        QFile rec(home + "/.local/share/zirah/boxes/" + box + "/apps.json");
         if (rec.open(QIODevice::ReadOnly) && rec.size() < 4 * 1024 * 1024) {
             const QJsonObject o = QJsonDocument::fromJson(rec.readAll()).object();
             for (const auto &v : o.value("apps").toArray()) {
@@ -311,7 +311,7 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
                 info.insert("version", a.value("version").toString());
                 info.insert("appImage", a.value("kind").toString() == "appimage");
                 // (an app the person added in Lockers keeps the box: removeBoxIfEmpty in appsbox.cpp)
-                QStringList others = QDir(home + "/.local/share/applications").entryList({"ferrix-box-" + box + "-*.desktop"}, QDir::Files);
+                QStringList others = QDir(home + "/.local/share/applications").entryList({"zirah-box-" + box + "-*.desktop"}, QDir::Files);
                 for (const auto &e : a.value("apps").toArray()) others.removeAll(e.toObject().value("id").toString() + ".desktop");
                 others.removeAll(id + ".desktop");
                 info.insert("lastApp", o.value("apps").toArray().size() == 1 && others.isEmpty());
@@ -331,10 +331,10 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
         kind = "flatpak";
         const bool system = !path.startsWith(home + "/");
         info.insert("system", system);
-        // Installed for everyone from Ferrix Store, or by this person alone (flatpak --user: theirs, no password)
-        info.insert("kindText", system ? QObject::tr("From Ferrix Store") : QObject::tr("Just for you"));
+        // Installed for everyone from Zirah Store, or by this person alone (flatpak --user: theirs, no password)
+        info.insert("kindText", system ? QObject::tr("From Zirah Store") : QObject::tr("Just for you"));
         // A store app is gone for every account, so an administrator decides
-        // (Ferrix Store's own helper; without it, Flatpak asks polkit itself)
+        // (Zirah Store's own helper; without it, Flatpak asks polkit itself)
         if (system && QFileInfo(QString::fromLatin1(kStoreAdmin)).isExecutable()) {
             info.insert("storeAdmin", true);
             info.insert("admin", administrator());
@@ -343,17 +343,17 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
     } else if (path.startsWith(home + "/")) {
         kind = "local";
         const QHash<QString, QString> entry = desktopEntry(path);
-        if (entry.value("X-Ferrix-Installed") == QStringLiteral("appimage")) {
-            // A single-file app Ferrix's installer put in ~/Applications: just
+        if (entry.value("X-Zirah-Installed") == QStringLiteral("appimage")) {
+            // A single-file app Zirah's installer put in ~/Applications: just
             // for this person, so no administrator; the entry and the app
             // itself go to the Trash together
             info.insert("kindText", QObject::tr("App"));
-            const QString file = QFileInfo(entry.value("X-Ferrix-File")).absoluteFilePath();
+            const QString file = QFileInfo(entry.value("X-Zirah-File")).absoluteFilePath();
             if (!file.isEmpty() && file.startsWith(home + "/") && QFileInfo(file).isFile()) {
                 info.insert("appFile", file);
                 info.insert("sizeText", sizeText(QFileInfo(file).size()));
             }
-            package = id.startsWith(QStringLiteral("ferrix-app-")) ? id.mid(11) : id;   // its settings folders are named after it
+            package = id.startsWith(QStringLiteral("zirah-app-")) ? id.mid(11) : id;   // its settings folders are named after it
             info.insert("version", QString());
         } else {
             info.insert("kindText", QObject::tr("Your own app entry"));
@@ -384,7 +384,7 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
             return info;
         }
         if (planStatus != 0) {
-            info.insert("error", QObject::tr("Ferrix can’t work out what removing it would take away."));
+            info.insert("error", QObject::tr("Zirah can’t work out what removing it would take away."));
         }
         QStringList needsIt, onlyIt;
         qint64 freed = 0;
@@ -433,7 +433,7 @@ void Uninstaller::ask(const QString &appId, const QString &from)
     if (m_state == "ask") letBoxRest(m_info);   // another app's card was open
     const int generation = ++m_generation;
     m_info = {{"appId", appId}, {"name", app.value("name")}, {"icon", app.value("icon")}, {"from", from}};
-    // (a box that's off has to start first, so say where Ferrix is looking)
+    // (a box that's off has to start first, so say where Zirah is looking)
     if (const QString box = app.value("box").toString(); !box.isEmpty() && box != "debian-apps" && box != "fedora-apps")
         m_info.insert("kindText", tr("In your box %1").arg(box));
     m_doneText.clear();
@@ -464,7 +464,7 @@ void Uninstaller::confirm(const QString &password, bool deleteData)
         return;
     }
     if (needsAdmin && (!agent || !agent->registered())) {
-        setState("ask", tr("Ferrix can’t ask for passwords in this session, so nothing was removed."));
+        setState("ask", tr("Zirah can’t ask for passwords in this session, so nothing was removed."));
         return;
     }
     if (needsAdmin) agent->prepare(m_info.value("storeAdmin").toBool() ? kStoreAction : kAction, password);
@@ -472,7 +472,7 @@ void Uninstaller::confirm(const QString &password, bool deleteData)
     runRemoval();
 }
 
-// Why an app in the person's own box wasn't uninstalled (ferrix-apps-box's codes)
+// Why an app in the person's own box wasn't uninstalled (zirah-apps-box's codes)
 QString Uninstaller::boxSaid(const QString &code, const QString &why) const
 {
     const QString box = m_info.value("box").toString();
@@ -494,16 +494,16 @@ void Uninstaller::runRemoval()
         if (m_deleteData) args << QStringLiteral("--sign-out");
         connect(p, &QProcess::finished, this, [this, p](int code) {
             p->deleteLater();
-            m_info.remove("dataFolders");   // ferrix-site did it (or kept it)
+            m_info.remove("dataFolders");   // zirah-site did it (or kept it)
             removed(code == 0, code == 0 ? QString() : tr("Couldn’t remove it."));
         });
-        p->start(QStringLiteral("/usr/bin/ferrix-site"), args);
+        p->start(QStringLiteral("/usr/bin/zirah-site"), args);
         return;
     }
     if (kind == "local") {
         const QString path = m_info.value("path").toString();
         if (!QFile::moveToTrash(path)) { removed(false, tr("Couldn’t move its entry to the Trash.")); return; }
-        // An app of yours that the entry started goes with it: one Ferrix's
+        // An app of yours that the entry started goes with it: one Zirah's
         // installer put in ~/Applications, or a program in your home folder
         const QString appFile = m_info.value("appFile").toString();
         if (!appFile.isEmpty() && QFileInfo(appFile).isFile()) QFile::moveToTrash(appFile);
@@ -590,7 +590,7 @@ void Uninstaller::removed(bool ok, const QString &message)
         }
     }
     m_doneText = notes.join(' ');
-    if (m_info.value("kind").toString() == "flatpak") ferrix::chromium::forgetGone();   // Ferrix's copy of its entry
+    if (m_info.value("kind").toString() == "flatpak") zirah::chromium::forgetGone();   // Zirah's copy of its entry
     if (ShellController *shell = ShellController::instance()) {
         // A Windows app's programs all go: none stays in the dock
         QStringList ids = m_info.value("appIds").toStringList();

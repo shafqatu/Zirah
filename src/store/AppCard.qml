@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // An app on a card (Discover's "New and updated", a category, search): its
 // icon, name, maker with the checked mark, what it is, the rating and size,

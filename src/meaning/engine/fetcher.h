@@ -1,7 +1,7 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Fetches the model's files, one after another, as src/ai does the
-// professor's: only files Ferrix names itself (models.json, sealed: where
+// professor's: only files Zirah names itself (models.json, sealed: where
 // from, how big, its SHA-256), into .NAME.part beside where they'll live; a
 // download that stopped goes on from there (the part already here goes
 // through the fingerprint again first); a file is only ever put in place once
@@ -22,7 +22,7 @@
 class QCryptographicHash;
 class QNetworkReply;
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 struct PinnedFile
 {

@@ -16,7 +16,7 @@ constexpr qsizetype kMaxFile = 256 * 1024 * 1024;
 
 Vault::Vault()
 {
-    if (sodium_init() < 0) qWarning("ferrix-phone: libsodium didn't start");
+    if (sodium_init() < 0) qWarning("zirah-phone: libsodium didn't start");
 }
 
 Vault::~Vault() { forget(); }

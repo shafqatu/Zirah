@@ -1,0 +1,13 @@
+# Lockers: starts zirah-box-devices while some Linux box has the "USB and
+# serial devices" switch on (Lockers keeps their names in this file and
+# deletes it when the last switch goes off). Enabled for everyone
+# (mkosi.postinst.chroot).
+[Unit]
+Description=Zirah Lockers: USB and serial devices in Linux boxes
+
+[Path]
+PathExists=%h/.config/zirah/lockers/box-devices.json
+Unit=zirah-box-devices.service
+
+[Install]
+WantedBy=default.target

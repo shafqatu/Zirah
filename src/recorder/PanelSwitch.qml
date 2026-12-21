@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A switch in a side panel, with a line saying what it does.
 Item {

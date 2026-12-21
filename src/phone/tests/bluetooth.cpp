@@ -1,4 +1,4 @@
-// ferrix-phone-tests: what "Link an iPhone" says about this computer's
+// zirah-phone-tests: what "Link an iPhone" says about this computer's
 // Bluetooth, without any (QEMU and the build VM have none). A pretend BlueZ on
 // a private bus, the bridge's Bluetooth side (bridge/bluez.cpp) asking it, and
 // the engine's Status, which is what the Phone window shows. The pretend BlueZ
@@ -167,9 +167,9 @@ int main(int argc, char *argv[])
     check(!bt("visible").toBool() && left() == 0, "with no adapter, \"show it\" doesn't claim two minutes");
 
     bluez.start();
-    bluez.plug(hci0, bluez.adapter(QStringLiteral("Alex’s Ferrix"), false, 12, le));
+    bluez.plug(hci0, bluez.adapter(QStringLiteral("Alex’s Zirah"), false, 12, le));
     check(until([&] { return bt("present").toBool(); }) && !bt("on").toBool(), "an adapter plugged in, not on yet: off");
-    check(status().value(QLatin1String("btName")).toString() == QStringLiteral("Alex’s Ferrix"), "its name is the one others see");
+    check(status().value(QLatin1String("btName")).toString() == QStringLiteral("Alex’s Zirah"), "its name is the one others see");
 
     bluez.asked.clear();
     showIt();

@@ -1,6 +1,6 @@
-// Ferrix's desktop plugin for Wayfire: zoom and inverted colours (Control
+// Zirah's desktop plugin for Wayfire: zoom and inverted colours (Control
 // Panel › Accessibility) and hot corners (› Desktop & Dock), each switched on
-// and off by the shell over IPC (wayfire/set-config-options, ferrix-desktop/…).
+// and off by the shell over IPC (wayfire/set-config-options, zirah-desktop/…).
 //
 // Zoom: hold the modifier (Super) and turn the mouse wheel, anywhere; the
 // screen magnifies around the pointer. Inverted colours: the whole screen,
@@ -11,7 +11,7 @@
 // Hot corners: Wayfire's own hotspots follow only relative pointer motion, so
 // a pointer that reports where it is instead (a virtual machine's, a tablet, a
 // touchpad in absolute mode) never reaches them. These follow both, and run
-// "ferrix-shell --corner tl|bl|br" once each time the pointer rests in a
+// "zirah-shell --corner tl|bl|br" once each time the pointer rests in a
 // corner; the shell does what that corner was set to.
 //
 // Apps that stop answering turn grey, and the shell hears of it: frozen.hpp.
@@ -88,7 +88,7 @@ void main()
 // QEMU (9 Dec 2026). A dumb buffer's implicit layout is linear, so with
 // software rendering the cursor plane is told it takes those too, as wlroots
 // already tells every other plane. Not where the pointer plane is known to go
-// missing: ferrix-session sets WLR_NO_HARDWARE_CURSORS there, and wlroots then
+// missing: zirah-session sets WLR_NO_HARDWARE_CURSORS there, and wlroots then
 // never offers it a buffer.
 static bool rendering_in_software()
 {
@@ -134,7 +134,7 @@ static void accept_implicit_pointer_buffers(wlr_output *handle)
 
     if (!linear_only.empty())
     {
-        LOGI("ferrix-desktop: the pointer on ", handle->name,
+        LOGI("zirah-desktop: the pointer on ", handle->name,
             " can use the cursor plane (software rendering)");
     }
 }
@@ -148,7 +148,7 @@ static void accept_implicit_pointer_buffers(wlr_output *handle)
 // (Xcursor sizes it from Xft.dpi, 216 at 2.25) is drawn 108 pixels wide into
 // QEMU's 64 × 64 plane. Any app whose pointer picture is made for a smaller
 // scale than the screen's can do it, at any fractional or whole scale: X apps
-// (Xwayland's pointers are always at scale 1), Wine's, Ferrix's larger pointer
+// (Xwayland's pointers are always at scale 1), Wine's, Zirah's larger pointer
 // sizes. True when the plane wlroots would pick can't hold the drawn pointer.
 static bool pointer_cut_off(wlr_output *handle, const wlr_output_cursor *cursor)
 {
@@ -181,7 +181,7 @@ static bool pointer_cut_off(wlr_output *handle, const wlr_output_cursor *cursor)
     return false;
 }
 
-class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
+class zirah_desktop_screen : public wf::per_output_plugin_instance_t
 {
     // Such a pointer is drawn with the screen instead (software), that picture only:
     // locking and unlocking at once takes it off the plane, and wlroots tries the
@@ -269,7 +269,7 @@ class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
         {
             output->render->add_effect(&edge_damage, wf::OUTPUT_EFFECT_DAMAGE);
             output->render->add_effect(&edge_fill, wf::OUTPUT_EFFECT_OVERLAY);
-            LOGI("ferrix-desktop: ", output->handle->name, " draws ", e.drawn_width, "x", e.drawn_height,
+            LOGI("zirah-desktop: ", output->handle->name, " draws ", e.drawn_width, "x", e.drawn_height,
                 " of ", e.width, "x", e.height, "; the rest is filled from the edge");
         } else
         {
@@ -503,18 +503,18 @@ class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
         }
     };
 
-    wf::option_wrapper_t<bool> zoom_on{"ferrix-desktop/zoom"};
-    wf::option_wrapper_t<wf::keybinding_t> modifier{"ferrix-desktop/zoom_modifier"};
-    wf::option_wrapper_t<double> speed{"ferrix-desktop/zoom_speed"};
-    wf::option_wrapper_t<wf::animation_description_t> smoothing_duration{"ferrix-desktop/zoom_smoothing"};
-    wf::option_wrapper_t<bool> invert_on{"ferrix-desktop/invert"};
+    wf::option_wrapper_t<bool> zoom_on{"zirah-desktop/zoom"};
+    wf::option_wrapper_t<wf::keybinding_t> modifier{"zirah-desktop/zoom_modifier"};
+    wf::option_wrapper_t<double> speed{"zirah-desktop/zoom_speed"};
+    wf::option_wrapper_t<wf::animation_description_t> smoothing_duration{"zirah-desktop/zoom_smoothing"};
+    wf::option_wrapper_t<bool> invert_on{"zirah-desktop/invert"};
     wf::animation::simple_animation_t progression{smoothing_duration};
     bool zoom_hook_set = false;
     bool invert_hook_set = false;
     OpenGL::program_t program;
 
     wf::plugin_activation_data_t grab_interface = {
-        .name = "ferrix-desktop",
+        .name = "zirah-desktop",
         .capabilities = 0,
     };
 
@@ -673,13 +673,13 @@ class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
 
 // ---- hot corners --------------------------------------------------------------
 
-class ferrix_corners
+class zirah_corners
 {
-    wf::option_wrapper_t<bool> tl{"ferrix-desktop/corner_tl"};
-    wf::option_wrapper_t<bool> bl{"ferrix-desktop/corner_bl"};
-    wf::option_wrapper_t<bool> br{"ferrix-desktop/corner_br"};
-    wf::option_wrapper_t<int> delay{"ferrix-desktop/corner_delay"};
-    wf::option_wrapper_t<int> size{"ferrix-desktop/corner_size"};
+    wf::option_wrapper_t<bool> tl{"zirah-desktop/corner_tl"};
+    wf::option_wrapper_t<bool> bl{"zirah-desktop/corner_bl"};
+    wf::option_wrapper_t<bool> br{"zirah-desktop/corner_br"};
+    wf::option_wrapper_t<int> delay{"zirah-desktop/corner_delay"};
+    wf::option_wrapper_t<int> size{"zirah-desktop/corner_size"};
     wf::wl_timer<false> timer;
     std::string current;     // the corner the pointer is in now: tl, bl, br or ""
     bool armed = true;       // fires once per visit: again only after leaving
@@ -715,7 +715,7 @@ class ferrix_corners
         {
             if (current != corner) return;
             armed = false;
-            wf::get_core().run("ferrix-shell --corner " + corner);
+            wf::get_core().run("zirah-shell --corner " + corner);
         });
     }
 
@@ -742,18 +742,18 @@ class ferrix_corners
 // Zoom and inverted colours on each screen; one set of hot corners, one watch
 // for apps that stop answering, and one for the once-lockers' windows, for
 // them all
-class ferrix_desktop_plugin : public wf::per_output_plugin_t<ferrix_desktop_screen>
+class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen>
 {
-    ferrix_corners corners;
-    ferrix_frozen frozen;
-    ferrix_copyout copyout;
-    wf::shared_data::ref_ptr_t<ferrix_once::clients_t> once_clients;
-    wf::option_wrapper_t<bool> once_copy_out{"ferrix-desktop/once_copy_out"};
+    zirah_corners corners;
+    zirah_frozen frozen;
+    zirah_copyout copyout;
+    wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
+    wf::option_wrapper_t<bool> once_copy_out{"zirah-desktop/once_copy_out"};
     // From the window's frame (src/decoration)
-    wf::signal::connection_t<ferrix_once::chip_signal> on_once_chip = [this] (ferrix_once::chip_signal *ev)
+    wf::signal::connection_t<zirah_once::chip_signal> on_once_chip = [this] (zirah_once::chip_signal *ev)
     {
         frozen.tell_watchers({
-            {"event", "ferrix-once"}, {"kind", "chip"}, {"once", ev->once}, {"output", ev->output},
+            {"event", "zirah-once"}, {"kind", "chip"}, {"once", ev->once}, {"output", ev->output},
             {"x", ev->box.x}, {"y", ev->box.y}, {"width", ev->box.width}, {"height", ev->box.height},
         });
     };
@@ -761,7 +761,7 @@ class ferrix_desktop_plugin : public wf::per_output_plugin_t<ferrix_desktop_scre
   public:
     void init() override
     {
-        wf::per_output_plugin_t<ferrix_desktop_screen>::init();
+        wf::per_output_plugin_t<zirah_desktop_screen>::init();
         corners.init();
         frozen.init();
         copyout.init(wf::get_core().get_current_seat(), once_clients.get(), [this] { return (bool)once_copy_out; });
@@ -774,8 +774,8 @@ class ferrix_desktop_plugin : public wf::per_output_plugin_t<ferrix_desktop_scre
         copyout.fini();
         frozen.fini();
         corners.fini();
-        wf::per_output_plugin_t<ferrix_desktop_screen>::fini();
+        wf::per_output_plugin_t<zirah_desktop_screen>::fini();
     }
 };
 
-DECLARE_WAYFIRE_PLUGIN(ferrix_desktop_plugin);
+DECLARE_WAYFIRE_PLUGIN(zirah_desktop_plugin);

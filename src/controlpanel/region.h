@@ -6,7 +6,7 @@
 // administrator's password for the zone); finding a time zone by city.
 //
 // A language or region this computer hasn't got yet is made first
-// (ferrix-settings-helper locale, which runs locale-gen).
+// (zirah-settings-helper locale, which runs locale-gen).
 #include <QObject>
 #include <QQmlEngine>
 #include <QVariantList>

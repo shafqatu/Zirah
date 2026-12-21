@@ -7,7 +7,7 @@
 // them (searchable text) and the text goes in under the pictures.
 //
 // The pictures are kept on disk (a 600 dpi page is tens of megabytes), in a
-// folder of Ferrix's cache that goes when Ferrix Reader closes.
+// folder of Zirah's cache that goes when Zirah Reader closes.
 #include <QAbstractListModel>
 #include <QImage>
 #include <QPolygonF>

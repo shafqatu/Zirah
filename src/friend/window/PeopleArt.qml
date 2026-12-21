@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The two of them at their table, a laptop each, and the cord between them:
 // the person at this computer on the left, the friend on the right.

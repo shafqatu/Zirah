@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // The control bar floating over the bottom of the video: the seek bar, then

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// The keeper of one once-locker (`ferrix-once run ID`, its systemd service):
-// makes its scratch home, puts up its walls (ferrix-once-wall, or a fresh
+// The keeper of one once-locker (`zirah-once run ID`, its systemd service):
+// makes its scratch home, puts up its walls (zirah-once-wall, or a fresh
 // Podman container for Linux apps), watches what happens inside, keeps the
 // state file the shell and the windows read, and throws it all away at the end.
 #include "once.h"
@@ -19,7 +19,7 @@
 #include <functional>
 #include <memory>
 
-namespace ferrix::once
+namespace zirah::once
 {
 class Keeper : public QObject
 {
@@ -62,7 +62,7 @@ private:
     void opened();
 
     // Linux apps
-    QString container() const { return QStringLiteral("ferrix-once-") + m_id; }
+    QString container() const { return QStringLiteral("zirah-once-") + m_id; }
     Ran inside(const QString &script, bool root, int seconds, const std::function<void(const QByteArray &)> &onLine = {});
     bool installPackage(const QString &kind, QStringList *program, bool *terminal);
     bool unpackAppImage(QStringList *program);

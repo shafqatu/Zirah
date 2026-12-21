@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // The week as a calendar, as on the board: each job where it falls (a job
 // that runs every few minutes is one striped band, not dozens of boxes), what
@@ -206,7 +206,7 @@ Item {
             Item { width: 1; height: 1 }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: page.showOwn ? qsTr("Hide Ferrix’s own") : qsTr("Show Ferrix’s own")
+                text: page.showOwn ? qsTr("Hide Zirah’s own") : qsTr("Show Zirah’s own")
                 color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.showOwn = !page.showOwn }
             }

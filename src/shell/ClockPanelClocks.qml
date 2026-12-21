@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// Ferrix Clocks' part of the clock panel (the board "Clock panel"), between
+// Zirah Clocks' part of the clock panel (the board "Clock panel"), between
 // Calendar's Today and the notifications: three world clocks, each a small
 // face (day or night) with its time, and the next alarm (when one is set
 // within the coming day) with how long until it rings. Open Clocks.

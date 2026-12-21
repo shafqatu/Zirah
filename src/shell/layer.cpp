@@ -43,7 +43,7 @@ static void pinToScreen(QWindow *w)
 // terms: turned too, unless the window is "upright".
 static bool swapSides(const QWindow *w)
 {
-    return ferrix::language::rightToLeft() && !w->property("keepSides").toBool();
+    return zirah::language::rightToLeft() && !w->property("keepSides").toBool();
 }
 
 static int swapped(const QWindow *w, int anchors)
@@ -112,6 +112,6 @@ void Layer::setInputRect(QObject *window, int x, int y, int w, int h)
 {
     auto *win = qobject_cast<QWindow *>(window);
     if (!win) return;
-    if (ferrix::language::rightToLeft() && !win->property("upright").toBool()) x = win->width() - x - w;
+    if (zirah::language::rightToLeft() && !win->property("upright").toBool()) x = win->width() - x - w;
     win->setMask(QRegion(x, y, w, h));
 }

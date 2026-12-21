@@ -155,8 +155,8 @@ class DrawCanvas : public QQuickPaintedItem
     qreal unit() const;
 
     int hitTest(QPointF doc, bool includeCrop) const;
-    bool hits(const FerrixDraw::Mark &m, QPointF doc, qreal tolerance) const;
-    QList<Handle> handles(const FerrixDraw::Mark &m) const;
+    bool hits(const ZirahDraw::Mark &m, QPointF doc, qreal tolerance) const;
+    QList<Handle> handles(const ZirahDraw::Mark &m) const;
     Handle handleAt(QPointF item) const;
     void updateCursor(QPointF item, Qt::KeyboardModifiers mods);
 
@@ -165,8 +165,8 @@ class DrawCanvas : public QQuickPaintedItem
     void finishCreate();
     void dragHandle(QPointF doc, Qt::KeyboardModifiers mods);
     void moveSelected(QPointF delta);
-    FerrixDraw::Mark styledMark(FerrixDraw::Kind kind) const;
-    void applyToSelected(const std::function<void(FerrixDraw::Mark &)> &change);
+    ZirahDraw::Mark styledMark(ZirahDraw::Kind kind) const;
+    void applyToSelected(const std::function<void(ZirahDraw::Mark &)> &change);
     void syncFromSelection();
     void select(int id);
 
@@ -177,7 +177,7 @@ class DrawCanvas : public QQuickPaintedItem
 
     QPointer<DrawDocument> m_doc;
     DrawDocument *m_ownDoc = nullptr;
-    FerrixDraw::Renderer m_renderer;
+    ZirahDraw::Renderer m_renderer;
     QString m_tool = QStringLiteral("select");
     QColor m_color = QColor(0xDC, 0x26, 0x26);
     QHash<QString, QColor> m_toolColors;   // the highlighter keeps its own colour
@@ -199,7 +199,7 @@ class DrawCanvas : public QQuickPaintedItem
     int m_selected = -1;
     Drag m_drag = Drag::None;
     Handle m_handle;
-    FerrixDraw::Mark m_original;
+    ZirahDraw::Mark m_original;
     QPointF m_pressDoc, m_pressItem, m_lastItem;
     int m_creating = -1;
     bool m_spaceHeld = false;

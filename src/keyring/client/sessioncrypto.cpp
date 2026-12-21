@@ -10,7 +10,7 @@
 
 #include <memory>
 
-namespace ferrix::keyring
+namespace zirah::keyring
 {
 namespace
 {
@@ -24,7 +24,7 @@ struct KdfCtxFree { void operator()(EVP_KDF_CTX *k) const { EVP_KDF_CTX_free(k);
 
 QByteArray aad(const QString &direction, const QString &method, const QString &path)
 {
-    return ("ferrix-keyring/1|" + direction + "|" + method + "|" + path).toUtf8();
+    return ("zirah-keyring/1|" + direction + "|" + method + "|" + path).toUtf8();
 }
 }
 
@@ -74,7 +74,7 @@ bool BusSession::finish(const QByteArray &peerPublic, const QByteArray &clientPu
         std::unique_ptr<EVP_KDF, KdfFree> kdf(EVP_KDF_fetch(nullptr, "HKDF", nullptr));
         std::unique_ptr<EVP_KDF_CTX, KdfCtxFree> kctx(kdf ? EVP_KDF_CTX_new(kdf.get()) : nullptr);
         QByteArray salt = clientPublic + serverPublic;
-        QByteArray info("ferrix-keyring/1 bus-session");
+        QByteArray info("zirah-keyring/1 bus-session");
         char digest[] = "SHA256";
         OSSL_PARAM params[] = {
             OSSL_PARAM_construct_utf8_string(OSSL_KDF_PARAM_DIGEST, digest, 0),

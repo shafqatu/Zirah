@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.App
+import Zirah.Once
 
 // The window of "Open it just this once": the question, "Opening…", or what
 // went when it closed. Framed as the Installer's: the look's backdrop with

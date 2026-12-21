@@ -29,9 +29,9 @@ class EditorFiles : public QObject
     Q_INVOKABLE static QString homePath();
     Q_INVOKABLE static QString displayPath(const QString &path);    // ~/Pictures/…
     // "Shot.png" → "Shot (edited).png" in the same folder, or "Shot (edited 2).png"
-    // when that's taken; pictures Ferrix can't write keep their name with .png
+    // when that's taken; pictures Zirah can't write keep their name with .png
     Q_INVOKABLE static QString editedPathFor(const QString &source);
-    // A private copy for handing to another app (pin, mail): $XDG_RUNTIME_DIR/ferrix-screenshot/<name>
+    // A private copy for handing to another app (pin, mail): $XDG_RUNTIME_DIR/zirah-screenshot/<name>
     Q_INVOKABLE static QString tempPathFor(const QString &name);
     // Where Save As offers to save: [{ label, path }]
     Q_INVOKABLE static QVariantList places(const QString &source);

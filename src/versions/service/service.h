@@ -1,8 +1,8 @@
 #pragma once
-// Older versions on the system bus: org.ferrix.Versions at /org/ferrix/Versions.
+// Older versions on the system bus: org.zirah.Versions at /org/zirah/Versions.
 // Anyone may call it, and each person sees and changes only their own files'
 // versions. Programs inside walls (store apps, Linux boxes, Windows apps,
-// Ferrix's sealed readers) are turned away: what a person took out of a file
+// Zirah's sealed readers) are turned away: what a person took out of a file
 // is none of their business. What makes the keeping weaker (off, fewer days,
 // a folder left alone, deleting them all) asks for the person's own password,
 // so a program that damages files can't clear the way first.
@@ -20,7 +20,7 @@ namespace versions
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Versions1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Versions1")
 
   public:
     explicit Service(const QString &folder, QObject *parent = nullptr);

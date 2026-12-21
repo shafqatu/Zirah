@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P

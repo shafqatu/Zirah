@@ -1,7 +1,7 @@
-// ferrix-reader-book-probe: tries the safe book reader from outside, the way
-// Ferrix Reader uses it (not installed; built with -DFERRIX_READER_BOOK_TESTS=ON).
+// zirah-reader-book-probe: tries the safe book reader from outside, the way
+// Zirah Reader uses it (not installed; built with -DZIRAH_READER_BOOK_TESTS=ON).
 //
-//   ferrix-reader-book-probe BOOK.epub [OUTDIR]
+//   zirah-reader-book-probe BOOK.epub [OUTDIR]
 //
 // Opens the book, lays it out at two sizes and two fonts, checks that a place
 // (chapter + character) lands on the same words after the new layout, draws
@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     const QStringList args = app.arguments();
     QTextStream out(stdout);
     if (args.size() < 2) {
-        out << "usage: ferrix-reader-book-probe BOOK.epub [OUTDIR]\n";
+        out << "usage: zirah-reader-book-probe BOOK.epub [OUTDIR]\n";
         return 2;
     }
     const QString dir = args.value(2, QStringLiteral("."));
@@ -35,8 +35,8 @@ int main(int argc, char **argv)
     const QByteArray bytes = f.readAll();
 
     pdfrender::Client c;
-    const QByteArray env = qgetenv("FERRIX_READER_BOOK");
-    c.setProgram(env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix-reader-book") : QString::fromLocal8Bit(env));
+    const QByteArray env = qgetenv("ZIRAH_READER_BOOK");
+    c.setProgram(env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-reader-book") : QString::fromLocal8Bit(env));
     if (!c.ensure(bytes.size())) { out << "the reader didn't start\n"; return 1; }
     int bad = 0;
     auto check = [&](bool ok, const QString &what) { out << (ok ? "  ok    " : "  FAIL  ") << what << "\n"; out.flush(); if (!ok) ++bad; };

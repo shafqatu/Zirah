@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A sheet over Control Panel's window for Network's VPN pages (Add a VPN,
 // Scan a QR code), like Backup's and Security's dialogs: the frame's layer

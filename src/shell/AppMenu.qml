@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The focused app's menu: window actions and snap layouts. A web app
-// (org.ferrix.Site.*) starts with the browsers it can open in ("Open Teams
+// (org.zirah.Site.*) starts with the browsers it can open in ("Open Teams
 // in", Browsers: src/common/browserlist.h), ticked on the one it's in, and
 // ends with Web app settings… and Quit; in Firefox it also has Back, Reload
 // and Open in Firefox, since its window has no toolbar.
@@ -11,7 +11,7 @@ Item {
     id: menu
     readonly property var t: Theme.t
     readonly property string app: Shell.focused.app || ""
-    readonly property bool site: app.startsWith("org.ferrix.Site.")
+    readonly property bool site: app.startsWith("org.zirah.Site.")
     readonly property string siteId: site ? app.slice(16) : ""
     readonly property string siteName: Shell.focused.name || ""
     width: site ? 330 : 240

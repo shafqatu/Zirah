@@ -1,26 +1,26 @@
-# Ferrix Passwords for Firefox
+# Zirah Passwords for Firefox
 
-Firefox fills, saves and makes passwords from the Ferrix keyring, the way
+Firefox fills, saves and makes passwords from the Zirah keyring, the way
 Safari does with macOS Passwords. Firefox's own password manager is turned
 off. Nothing leaves the computer: the bridge has no network code, and there
 are no breach lookups.
 
 ```
-web page ─ content script ──runtime.sendMessage──▶ background page ──native port──▶ ferrix-passwords-bridge ──D-Bus──▶ ferrix-keyring
-           (look, forms, panels)                  (passwords@ferrix)                 (/usr/libexec/ferrix)                 (and its prompt)
+web page ─ content script ──runtime.sendMessage──▶ background page ──native port──▶ zirah-passwords-bridge ──D-Bus──▶ zirah-keyring
+           (look, forms, panels)                  (passwords@zirah)                 (/usr/libexec/zirah)                 (and its prompt)
 ```
 
 | Piece | Installed to | Job |
 |---|---|---|
-| `extension/` → `ferrix-passwords.xpi` | `/usr/share/ferrix/firefox/` | the add-on `passwords@ferrix`, force-installed by `policies.json` |
-| `bridge/` → `ferrix-passwords-bridge` | `/usr/libexec/ferrix/` | Firefox's native-messaging host; talks to the keyring through `ferrix-keyring-client` |
-| `bridge/org.ferrix.passwords.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.ferrix.passwords.json` | tells Firefox where the bridge is, and that only `passwords@ferrix` may start it |
+| `extension/` → `zirah-passwords.xpi` | `/usr/share/zirah/firefox/` | the add-on `passwords@zirah`, force-installed by `policies.json` |
+| `bridge/` → `zirah-passwords-bridge` | `/usr/libexec/zirah/` | Firefox's native-messaging host; talks to the keyring through `zirah-keyring-client` |
+| `bridge/org.zirah.passwords.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.zirah.passwords.json` | tells Firefox where the bridge is, and that only `passwords@zirah` may start it |
 
 It also answers websites' passkey requests (`navigator.credentials.create()`
 and `.get()` for `publicKey`), with passkeys the keyring makes, keeps and
 signs with; see [Passkeys](#passkeys).
 
-The add-on draws three things in the page, in the current Ferrix theme: the
+The add-on draws three things in the page, in the current Zirah theme: the
 **fill list** under a user name or password field, the **strong password**
 offer on new-password fields, and the **save** panel after signing in with a
 password Passwords doesn't know ("Update password" when the user name is
@@ -66,14 +66,14 @@ requests are answered). Unknown keys, wrong types, and missing fields are
 | `neverSave` | `origin` | – | "Never for this site" |
 | `generate` | `maxLength`? (4–128) | `password` | the keyring's strong style; letters and digits of `maxLength` when a field allows fewer than 20 |
 | `unlock` | – | `allowed` | the keyring's Unlock prompt when the login keyring is locked |
-| `openPasswords` | – | – | starts `/usr/bin/ferrix-passwords` as a user service; `unavailable` if it isn't installed |
+| `openPasswords` | – | – | starts `/usr/bin/zirah-passwords` as a user service; `unavailable` if it isn't installed |
 | `passkeys` | `origin`, `rpId`? | `passkeys: [{id, username, title, displayName, lastUsed}]` | for the fill list; no secrets, no prompt |
 | `passkeyCreate` | `origin`, `crossOrigin`?, `topOrigin`?, `rpId`?, `rpName`?, `userId`, `userName`?, `userDisplayName`?, `challenge`, `algs`?, `exclude`?, `token`? | `credential: {credentialId, clientDataJSON, attestationObject, authenticatorData, publicKey, alg, userName}` | the keyring's Save sheet (always asks the login password) |
 | `passkeyGet` | `origin`, `crossOrigin`?, `topOrigin`?, `rpId`?, `challenge`, `allow`?, `mediation`? (`modal`, `conditional`), `picked`?, `token`? | `credential: {credentialId, clientDataJSON, authenticatorData, signature, userHandle, userName}` | the Sign in sheet; none for a pick within the five minutes |
 | `passkeyCancel` | `token` | – | closes the sheet of a request the page gave up on |
 
 Event from the bridge: `{"v": 1, "event": "theme", "look": {theme, accent, uiFont, textSize, reduceMotion}}`
-when `~/.config/ferrix/shell.json` changes.
+when `~/.config/zirah/shell.json` changes.
 
 Field rules: `origin` is exactly `http(s)://host[:port]` (no user info, path,
 query or fragment, at most 2048 characters); `login` is `[A-Za-z0-9_]{1,128}`;
@@ -171,7 +171,7 @@ reach CSS.
   browser could read what the content script holds: the password it was just
   given to fill, or a typed one. That is true of every password manager add-on.
 * Other programs running as the same user aren't kept out: one could put its
-  own `~/.mozilla/native-messaging-hosts/org.ferrix.passwords.json` in front
+  own `~/.mozilla/native-messaging-hosts/org.zirah.passwords.json` in front
   of the system one (Firefox looks there first) and see typed passwords, or
   change the Firefox profile. The keyring's prompts still name the program
   that asks for stored passwords.
@@ -242,26 +242,26 @@ only ES256 keys are made (sites that take only RSA go to Firefox's code).
 ## In Chrome, Edge, Brave and Chromium
 
 The same `extension/` files also make a Manifest V3 extension for the
-Chrome-type browsers from the Ferrix Store: `manifest.chrome.json` and
+Chrome-type browsers from the Zirah Store: `manifest.chrome.json` and
 `chrome-background.js` (a service worker that loads `background.js`).
 `background.js` uses `browser.*` in Firefox and `chrome.*` there; the Firefox
 add-on is unchanged. In those browsers the bridge runs with `--browser <id>
-<origin>` on a socket, started by `ferrix-browser-host`, and tells the keyring which
+<origin>` on a socket, started by `zirah-browser-host`, and tells the keyring which
 browser it speaks for. See `../browser-helpers/README.md`. When the shared
 files change, raise `manifest.chrome.json`'s version (Chrome updates only to a
 higher one).
 
 ## Building and testing
 
-In the build tree, next to the keyring (it links `ferrix-keyring-client`):
+In the build tree, next to the keyring (it links `zirah-keyring-client`):
 
 ```
-cmake -S src -B /var/tmp/ferrix-dev-pwfx -G Ninja -DFERRIX_ONLY="keyring;passwords-firefox" -DFERRIX_KEYRING_PAM=OFF
-src/passwords-firefox/tests/run-bridge-tests.sh /var/tmp/ferrix-dev-pwfx
+cmake -S src -B /var/tmp/zirah-dev-pwfx -G Ninja -DZIRAH_ONLY="keyring;passwords-firefox" -DZIRAH_KEYRING_PAM=OFF
+src/passwords-firefox/tests/run-bridge-tests.sh /var/tmp/zirah-dev-pwfx
 ```
 
 * `tests/bridge_test.py` (via `run-bridge-tests.sh`): the bridge against the
-  real keyring daemon on a private bus, with `ferrix-keyring-tests` playing the
+  real keyring daemon on a private bus, with `zirah-keyring-tests` playing the
   prompt. Every message type, the re-ask and the grace, one prompt for two
   fills, cancel, update, never, a locked keyring, site matching, malformed,
   wrongly typed and oversized messages, split and joined frames, the exit on

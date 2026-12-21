@@ -28,7 +28,7 @@ constexpr qint64 kMaxIcon = 4 << 20;
 QString iconDir()
 {
     const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    return (runtime.isEmpty() ? QDir::tempPath() : runtime) + QStringLiteral("/ferrix-portal-notes");
+    return (runtime.isEmpty() ? QDir::tempPath() : runtime) + QStringLiteral("/zirah-portal-notes");
 }
 
 // A picture the app sent, kept as a file the shell can read; "" if it isn't one
@@ -176,7 +176,7 @@ void NotificationPortal::add(const QDBusMessage &call, const QString &appId, con
     m << name << m_ids.value(key, 0u) << appIcon << n.value(QStringLiteral("title")).toString() << body << actions << hints << -1;
     const QDBusReply<uint> reply = bus.call(m, QDBus::Block, 3000);
     if (!reply.isValid()) {
-        qWarning("xdg-desktop-portal-ferrix-apps: notification for %s not shown: %s", qPrintable(appId), qPrintable(reply.error().message()));
+        qWarning("xdg-desktop-portal-zirah-apps: notification for %s not shown: %s", qPrintable(appId), qPrintable(reply.error().message()));
         return;
     }
     const uint serverId = reply.value();
@@ -210,7 +210,7 @@ void NotificationPortal::onActionInvoked(uint serverId, const QString &key)
     const Action a = it->actions.value(key);
     if (a.name.isEmpty()) {
         // A click with no action of the app's own: the app comes forward
-        if (key == QLatin1String("default") && !it->appId.isEmpty()) ferrix::launchApp(it->appId);
+        if (key == QLatin1String("default") && !it->appId.isEmpty()) zirah::launchApp(it->appId);
         return;
     }
     QVariantList parameter;

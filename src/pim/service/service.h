@@ -1,5 +1,5 @@
 #pragma once
-// ferrix-pim: one per person, started by its sockets (ferrix-pim.socket) and
+// zirah-pim: one per person, started by its sockets (zirah-pim.socket) and
 // kept running for reminders. It keeps every calendar and address book
 // (store.h), keeps them in step with the person's accounts (accounts.json,
 // CalDAV/CardDAV, Microsoft Graph, web calendars), works out holidays and

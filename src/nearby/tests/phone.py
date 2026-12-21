@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""A pretend phone for manual tests against a running Ferrix (peer.py underneath).
+"""A pretend phone for manual tests against a running Zirah (peer.py underneath).
 
-    phone.py send HOST[:PORT] FILE... [--pin CODE] [--text WORDS]   send files (or a text) to Ferrix
-    phone.py serve [PORT]                                           wait for Ferrix to send here; print what comes
+    phone.py send HOST[:PORT] FILE... [--pin CODE] [--text WORDS]   send files (or a text) to Zirah
+    phone.py serve [PORT]                                           wait for Zirah to send here; print what comes
 """
 import json, os, sys, time, tempfile, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

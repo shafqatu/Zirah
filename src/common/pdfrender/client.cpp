@@ -30,7 +30,7 @@ QString tr(const char *text) { return QCoreApplication::translate("pdfrender", t
 // runtime folder: it has no use for them.
 const char *const kKeptEnvironment[] = {"HOME", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ",
                                         "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DATA_DIRS",
-                                        "FONTCONFIG_FILE", "FONTCONFIG_PATH", "FERRIX_PDF_RENDER_STDERR"};
+                                        "FONTCONFIG_FILE", "FONTCONFIG_PATH", "ZIRAH_PDF_RENDER_STDERR"};
 
 using Clock = QElapsedTimer;
 
@@ -74,22 +74,22 @@ Client::~Client()
 
 QString Client::diedMessage()
 {
-    return tr("This PDF stopped Ferrix's safe reader. It may be damaged, or made to attack PDF readers.");
+    return tr("This PDF stopped Zirah's safe reader. It may be damaged, or made to attack PDF readers.");
 }
 
 QString Client::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_PDF_RENDER");
+    const QString env = qEnvironmentVariable("ZIRAH_PDF_RENDER");
     if (!env.isEmpty()) return env;
-    const QString installed = QStringLiteral("/usr/libexec/ferrix-pdf-render");
+    const QString installed = QStringLiteral("/usr/libexec/zirah-pdf-render");
     if (QFileInfo(installed).isExecutable()) return installed;
-#if defined(FERRIX_PDF_RENDER_DEV) && defined(FERRIX_BUILD_DIR)
+#if defined(ZIRAH_PDF_RENDER_DEV) && defined(ZIRAH_BUILD_DIR)
     // A program running from a build tree uses that tree's reader. Only then:
-    // an installed Ferrix PDF never runs something from a build folder
+    // an installed Zirah PDF never runs something from a build folder
     // (/var/tmp is anyone's to write in).
     const QString self = QCoreApplication::applicationFilePath();
-    const QString tree = QStringLiteral(FERRIX_BUILD_DIR) + u'/';
-    if (!self.isEmpty() && self.startsWith(tree)) return QStringLiteral(FERRIX_PDF_RENDER_DEV);
+    const QString tree = QStringLiteral(ZIRAH_BUILD_DIR) + u'/';
+    if (!self.isEmpty() && self.startsWith(tree)) return QStringLiteral(ZIRAH_PDF_RENDER_DEV);
 #endif
     return installed;
 }
@@ -178,7 +178,7 @@ bool Client::startLocked(qint64 limitMB)
     posix_spawn_file_actions_init(&fa);
     posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0);
-    if (qEnvironmentVariableIsEmpty("FERRIX_PDF_RENDER_STDERR")) posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
+    if (qEnvironmentVariableIsEmpty("ZIRAH_PDF_RENDER_STDERR")) posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
     posix_spawn_file_actions_adddup2(&fa, child, 3);
     posix_spawn_file_actions_addclosefrom_np(&fa, 4);
     // Default signal handling, nothing blocked, and a session of its own (no
@@ -198,7 +198,7 @@ bool Client::startLocked(qint64 limitMB)
     ::close(child);
     if (rc != 0) {
         ::close(sv[0]);
-        qWarning("ferrix-pdf-render couldn't start (%s): %s", prog.constData(), strerror(rc));
+        qWarning("zirah-pdf-render couldn't start (%s): %s", prog.constData(), strerror(rc));
         return false;
     }
     ::fcntl(sv[0], F_SETFL, ::fcntl(sv[0], F_GETFL) | O_NONBLOCK);
@@ -230,7 +230,7 @@ void Client::dieLocked(const QString &why, bool killIt)
     m_limitMB = 0;
     if (!why.isEmpty()) {
         m_why = why;
-        qWarning("ferrix-pdf-render: %s", qPrintable(why));
+        qWarning("zirah-pdf-render: %s", qPrintable(why));
     }
 }
 

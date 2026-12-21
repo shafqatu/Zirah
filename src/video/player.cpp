@@ -125,12 +125,12 @@ Player::Player(QObject *parent) : QObject(parent)
     setOption("screenshot-format", "png");
     setOption("save-position-on-quit", "no");
     setOption("resume-playback", "no");
-    setOption("audio-client-name", "Ferrix Video");
+    setOption("audio-client-name", "Zirah Video");
     setOption("hr-seek", "yes");
     setOption("hr-seek-framedrop", "no");
     setOption("cache-pause-initial", "yes");
-    if (qEnvironmentVariableIsSet("FERRIX_VIDEO_NO_AUDIO")) setOption("ao", "null");
-    if (qEnvironmentVariableIsSet("FERRIX_VIDEO_DEBUG")) { setOption("terminal", "yes"); setOption("msg-level", "all=v"); }
+    if (qEnvironmentVariableIsSet("ZIRAH_VIDEO_NO_AUDIO")) setOption("ao", "null");
+    if (qEnvironmentVariableIsSet("ZIRAH_VIDEO_DEBUG")) { setOption("terminal", "yes"); setOption("msg-level", "all=v"); }
     if (mpv_initialize(m_mpv) < 0) {
         m_error = tr("The video engine (libmpv) didn't start.");
         mpv_destroy(m_mpv);
@@ -198,7 +198,7 @@ void Player::ensureVideo()
 void Player::setOption(const char *name, const char *value)
 {
     if (const int rc = mpv_set_option_string(m_mpv, name, value); rc < 0)
-        qWarning("ferrix-video: option %s=%s: %s", name, value, mpv_error_string(rc));
+        qWarning("zirah-video: option %s=%s: %s", name, value, mpv_error_string(rc));
 }
 
 void Player::setString(const char *name, const QString &value)
@@ -206,7 +206,7 @@ void Player::setString(const char *name, const QString &value)
     if (!m_mpv) return;
     const QByteArray v = value.toUtf8();
     if (const int rc = mpv_set_property_string(m_mpv, name, v.constData()); rc < 0)
-        qWarning("ferrix-video: %s=%s: %s", name, v.constData(), mpv_error_string(rc));
+        qWarning("zirah-video: %s=%s: %s", name, v.constData(), mpv_error_string(rc));
 }
 
 void Player::setFlag(const char *name, bool on)
@@ -253,7 +253,7 @@ bool Player::command(const QStringList &args)
     for (const QByteArray &b : bytes) argv << b.constData();
     argv << nullptr;
     const int rc = mpv_command(m_mpv, argv.data());
-    if (rc < 0) qWarning("ferrix-video: %s: %s", bytes.first().constData(), mpv_error_string(rc));
+    if (rc < 0) qWarning("zirah-video: %s: %s", bytes.first().constData(), mpv_error_string(rc));
     return rc >= 0;
 }
 

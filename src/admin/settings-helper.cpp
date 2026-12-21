@@ -1,20 +1,20 @@
-// ferrix-settings-helper: the few system-wide settings the Control Panel's
+// zirah-settings-helper: the few system-wide settings the Control Panel's
 // everyday pages change, run through pkexec (polkit decides who may):
 //
-//   ferrix-settings-helper locale NAME       make a region's or language's formats (en_GB.UTF-8)
-//   ferrix-settings-helper camera on|off     let apps use built-in and USB cameras (UVC, and laptops' Intel IPU6/IPU7), or not
-//   ferrix-settings-helper recovery          start in recovery mode at the next start, once
-//   ferrix-settings-helper keyboard LAYOUT [VARIANT]
+//   zirah-settings-helper locale NAME       make a region's or language's formats (en_GB.UTF-8)
+//   zirah-settings-helper camera on|off     let apps use built-in and USB cameras (UVC, and laptops' Intel IPU6/IPU7), or not
+//   zirah-settings-helper recovery          start in recovery mode at the next start, once
+//   zirah-settings-helper keyboard LAYOUT [VARIANT]
 //                                            the keyboard at start-up (unlocking the disk) and on the
 //                                            login screen: an XKB layout (de) and variant (nodeadkeys)
-//   ferrix-settings-helper report            what an update or a start-up problem looks like, as text
+//   zirah-settings-helper report            what an update or a start-up problem looks like, as text
 //                                            on standard output, with names and addresses left out
-//   ferrix-settings-helper system-locale LANGUAGE [FORMATS]
+//   zirah-settings-helper system-locale LANGUAGE [FORMATS]
 //                                            the computer's language (de_DE) and formats, for the login
 //                                            screen and new accounts (Welcome; made already)
 //
 // Language & Region asks for "locale" when you pick a region or a language
-// this computer doesn't have yet (sealed Ferrix has them all made, its /usr is
+// this computer doesn't have yet (sealed Zirah has them all made, its /usr is
 // read-only: then there's nothing to do); Privacy for "camera"; Updates &
 // Recovery for "recovery" (after an administrator's password), then restarts,
 // and for "report" (an administrator's password: it reads the system's log);
@@ -34,14 +34,14 @@
 using namespace helper;
 
 namespace {
-constexpr const char *kCameraOff = "/etc/modprobe.d/ferrix-camera-off.conf";
-constexpr const char *kRecoveryFlag = "/var/lib/ferrix/recovery-next";
+constexpr const char *kCameraOff = "/etc/modprobe.d/zirah-camera-off.conf";
+constexpr const char *kRecoveryFlag = "/var/lib/zirah/recovery-next";
 
 bool supported(const std::string &name)
 {
-    // /usr/share/i18n/SUPPORTED: "en_GB.UTF-8 UTF-8" per line; Ferrix's own
-    // (Urdu, Pakistan's Pashto) in /usr/share/ferrix/SUPPORTED
-    const std::string s = readFile("/usr/share/i18n/SUPPORTED", 1 << 20) + "\n" + readFile("/usr/share/ferrix/SUPPORTED", 1 << 16);
+    // /usr/share/i18n/SUPPORTED: "en_GB.UTF-8 UTF-8" per line; Zirah's own
+    // (Urdu, Pakistan's Pashto) in /usr/share/zirah/SUPPORTED
+    const std::string s = readFile("/usr/share/i18n/SUPPORTED", 1 << 20) + "\n" + readFile("/usr/share/zirah/SUPPORTED", 1 << 16);
     size_t pos = 0;
     while (pos < s.size()) {
         size_t nl = s.find('\n', pos);
@@ -56,8 +56,8 @@ bool supported(const std::string &name)
 int locale(const std::string &name)
 {
     static const std::regex shape("^[a-z]{2,3}(_[A-Z]{2})?(@[a-z]+)?\\.UTF-8$");
-    if (!std::regex_match(name, shape) || !supported(name)) return refuse("Ferrix doesn’t know the formats “" + name + "”.", 2);
-    // Made already (sealed Ferrix comes with every one made: its /usr is read-only)
+    if (!std::regex_match(name, shape) || !supported(name)) return refuse("Zirah doesn’t know the formats “" + name + "”.", 2);
+    // Made already (sealed Zirah comes with every one made: its /usr is read-only)
     {
         std::string want = name;
         want.replace(want.find(".UTF-8"), 6, ".utf8");
@@ -124,7 +124,7 @@ int camera(bool on)
 
 int recovery()
 {
-    mkdir("/var/lib/ferrix", 0755);
+    mkdir("/var/lib/zirah", 0755);
     if (!writeFile(kRecoveryFlag, "Control Panel › Updates & Recovery: start in recovery mode once\n", 0600))
         return refuse("Recovery mode couldn’t be set up.", 4);
     return 0;
@@ -146,10 +146,10 @@ bool writeFat(const std::string &path, const std::string &data)
 }
 
 // The keyboard the start-up screen types with (the PIN, the start-up
-// password, the recovery key), on sealed Ferrix installed on a disk: a plain
-// file beside the start files, where Install Ferrix's mark is
-// (/loader/ferrix/keyboard), which the initrd reads as data
-// (ferrix-start-files) and ferrix-keyboard.service there tells the start-up
+// password, the recovery key), on sealed Zirah installed on a disk: a plain
+// file beside the start files, where Install Zirah's mark is
+// (/loader/zirah/keyboard), which the initrd reads as data
+// (zirah-start-files) and zirah-keyboard.service there tells the start-up
 // screen (Plymouth's XKBLAYOUT). Not a systemd credential any more: those
 // are measured into PCR 12, which the disk's chip slot binds, so a keyboard
 // change would lock the disk. The initrd's own keyboard is the US one, so for
@@ -160,9 +160,9 @@ std::string startupKeyboard(const std::string &layout, const std::string &varian
     const Result where = run({"/usr/bin/bootctl", "--print-boot-path"});
     const std::string boot = trim(where.out);
     if (where.status != 0 || boot.empty() || boot[0] != '/' || boot.find('\n') != std::string::npos) return {};
-    // An older Ferrix's credential goes (it would change PCR 12)
-    unlink((boot + "/loader/credentials/ferrix.keyboard.cred").c_str());
-    const std::string dir = boot + "/loader/ferrix";
+    // An older Zirah's credential goes (it would change PCR 12)
+    unlink((boot + "/loader/credentials/zirah.keyboard.cred").c_str());
+    const std::string dir = boot + "/loader/zirah";
     if (access((dir + "/installed").c_str(), F_OK) != 0) return {};
     const std::string file = dir + "/keyboard";
     if (layout == "us" && variant.empty()) {
@@ -203,9 +203,9 @@ int keyboard(const std::string &layout, const std::string &variant)
     static const std::regex layoutShape("^[a-z]{2,8}$"), variantShape("^[A-Za-z0-9_-]{0,32}$");
     if (!std::regex_match(layout, layoutShape) || !std::regex_match(variant, variantShape)
         || access(("/usr/share/X11/xkb/symbols/" + layout).c_str(), R_OK) != 0)
-        return refuse("Ferrix doesn’t know that keyboard.", 2);
+        return refuse("Zirah doesn’t know that keyboard.", 2);
     // The login screen's: /etc/default/keyboard (Debian's; /etc/vconsole.conf
-    // points at it), which ferrix-greeter-session and localed read. Written
+    // points at it), which zirah-greeter-session and localed read. Written
     // here: Debian's systemd lets nobody change it through localed, not even
     // root (systemd-localed-read-only.conf; localectl set-x11-keymap said
     // "Access denied", seen 3 Dec 2026).
@@ -228,7 +228,7 @@ int systemLocale(const std::string &language, const std::string &formats)
 {
     static const std::regex shape("^[a-z]{2,3}_[A-Z]{2}$");
     if (!std::regex_match(language, shape) || (!formats.empty() && !std::regex_match(formats, shape)))
-        return refuse("Ferrix doesn’t know that language.", 2);
+        return refuse("Zirah doesn’t know that language.", 2);
     const Result have = run({"/usr/bin/locale", "-a"});
     auto made = [&have](const std::string &code) { return have.out.find(code + ".utf8\n") != std::string::npos; };
     if (!made(language) || (!formats.empty() && !made(formats))) return refuse("That language isn’t made on this computer.", 3);
@@ -254,10 +254,10 @@ struct Redactor
     std::vector<std::pair<std::string, std::string>> words;   // exact words, and what replaces them
     void add(const std::string &w, const char *as)
     {
-        // Not Ferrix's own name (the development account is "Ferrix Developer")
+        // Not Zirah's own name (the development account is "Zirah Developer")
         std::string lower = w;
         for (char &c : lower) c = char(std::tolower(static_cast<unsigned char>(c)));
-        if (lower == "ferrix") return;
+        if (lower == "zirah") return;
         if (w.size() >= 3 && w.find_first_not_of(" \t") != std::string::npos) words.emplace_back(w, as);
     }
     static bool wordChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || (c & 0x80); }
@@ -311,7 +311,7 @@ Redactor personal()
     }
     endpwent();
     char host[256] = {};
-    if (gethostname(host, sizeof host - 1) == 0 && std::string(host) != "ferrix" && std::string(host) != "localhost") r.add(host, "[computer]");
+    if (gethostname(host, sizeof host - 1) == 0 && std::string(host) != "zirah" && std::string(host) != "localhost") r.add(host, "[computer]");
     const std::string info = readFile("/etc/machine-info", 8192);
     if (const size_t at = info.find("PRETTY_HOSTNAME="); at != std::string::npos) {
         std::string v = info.substr(at + 16, info.find('\n', at) - at - 16);
@@ -427,10 +427,10 @@ int report()
     const std::time_t now = std::time(nullptr);
     char when[64];
     std::strftime(when, sizeof when, "%Y-%m-%d %H:%M UTC", std::gmtime(&now));
-    out += std::string("Ferrix report, ") + when + "\n";
+    out += std::string("Zirah report, ") + when + "\n";
     out += "Made by Control Panel › Updates & Recovery. Names, addresses and files are left out; nothing was sent.\n";
 
-    section("Ferrix");
+    section("Zirah");
     const std::string os = readFile("/usr/lib/os-release", 8192);
     for (const char *key : {"PRETTY_NAME=", "IMAGE_VERSION=", "VERSION_ID="}) {
         const size_t at = os.find(std::string("\n") + key) != std::string::npos ? os.find(std::string("\n") + key) + 1 : (os.rfind(key, 0) == 0 ? 0 : std::string::npos);
@@ -453,11 +453,11 @@ int report()
     cmd({"/usr/bin/bootctl", "list", "--no-pager"}, 80);
 
     section("Updates");
-    cmd({"/usr/bin/busctl", "call", "--timeout=10", "org.ferrix.Updates", "/org/ferrix/Updates", "org.ferrix.Updates1", "Status"}, 60);
+    cmd({"/usr/bin/busctl", "call", "--timeout=10", "org.zirah.Updates", "/org/zirah/Updates", "org.zirah.Updates1", "Status"}, 60);
     // With add-ons merged, /usr is systemd-sysext's overlay, and sysupdate
     // can't find the disk under it ("Failed to find whole disk device for
     // partition backing file system": the Acer's report, 16 Dec 2026, though
-    // its updates were fine). As ferrix-updated does (Updates::setSysupdate):
+    // its updates were fine). As zirah-updated does (Updates::setSysupdate):
     // in a mount namespace of its own, with the overlay taken off /usr there
     bool overlay = false;
     {
@@ -491,11 +491,11 @@ int report()
         cmd({"/usr/lib/systemd/systemd-sysupdate", "--offline", "--no-pager", "list"}, 40);
     }
     cmd({"/usr/bin/journalctl", "--boot=0", "--no-pager", "--quiet", "--output=short-monotonic", "--priority=warning",
-         "--unit=ferrix-updated.service", "--unit=ferrix-boot-check.service", "--unit=systemd-bless-boot.service",
-         "--unit=ferrix-boot-files.service", "--unit=systemd-sysupdate.service"}, 80);
+         "--unit=zirah-updated.service", "--unit=zirah-boot-check.service", "--unit=systemd-bless-boot.service",
+         "--unit=zirah-boot-files.service", "--unit=systemd-sysupdate.service"}, 80);
 
     section("Disk and security chip");
-    cmd({"/usr/libexec/ferrix/ferrix-disk-helper", "status"}, 5);
+    cmd({"/usr/libexec/zirah/zirah-disk-helper", "status"}, 5);
     cmd({"/usr/bin/lsblk", "--output=NAME,SIZE,TYPE,FSTYPE,PARTLABEL,RO", "--nodeps", "--exclude=7"}, 20);
     cmd({"/usr/bin/lsblk", "--output=NAME,SIZE,TYPE,FSTYPE,PARTLABEL", "--exclude=7,11"}, 60);
     out += chipState();
@@ -523,5 +523,5 @@ int main(int argc, char **argv)
     if ((a.size() == 2 || a.size() == 3) && a[0] == "keyboard") return keyboard(a[1], a.size() == 3 ? a[2] : std::string());
     if (a.size() == 1 && a[0] == "report") return report();
     if ((a.size() == 2 || a.size() == 3) && a[0] == "system-locale") return systemLocale(a[1], a.size() == 3 ? a[2] : std::string());
-    return refuse("usage: ferrix-settings-helper locale NAME | camera on|off | recovery | keyboard LAYOUT [VARIANT] | report | system-locale LANGUAGE [FORMATS]", 2);
+    return refuse("usage: zirah-settings-helper locale NAME | camera on|off | recovery | keyboard LAYOUT [VARIANT] | report | system-locale LANGUAGE [FORMATS]", 2);
 }

@@ -1,6 +1,6 @@
 .pragma library
 
-// The terminal's look in each Ferrix theme: font, colours, cursor and how
+// The terminal's look in each Zirah theme: font, colours, cursor and how
 // see-through the page is (only with the Full and Balanced effects, where
 // Wayfire blurs what's behind). The 16 colours are the ANSI palette programs
 // use: black, red, green, yellow, blue, magenta, cyan, white, then bright.
@@ -71,7 +71,7 @@ function look(theme, level, accent, night) {
     return l
 }
 
-// Ferrix's own colour schemes (10 December 2026), picked in Terminal's Colours
+// Zirah's own colour schemes (10 December 2026), picked in Terminal's Colours
 // sheet; "" (Match the desktop) keeps the theme's look above. Seven dark and
 // seven light. Text is at least 11:1 against the background and the six
 // colours programs use most (red to cyan) at least 4.6:1; the two High

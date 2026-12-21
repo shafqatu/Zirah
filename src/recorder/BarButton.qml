@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A button on the stage's floating bar: an icon and a word ("Marker",
 // "Done", "Trim to selection"). Outlined, or flat for the edit tools; `on`

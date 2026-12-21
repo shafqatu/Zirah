@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The reply box for a phone's card (PhoneCard.qml's Reply…): a surface of its
 // own that takes the keyboard only while it's open, which is only after a
@@ -18,7 +18,7 @@ Window {
     readonly property var item: PhoneLink.replyCard
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "ferrix-phone-reply", Shell.barHeight + 8, 8, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "zirah-phone-reply", Shell.barHeight + 8, 8, 0, 0)
         update()
         presence.ready = true
     }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Narrowing a search down (Tab in the search box): kind, when and where, as
 // chips that go into the search field; or typed (kind:pdf year:2025

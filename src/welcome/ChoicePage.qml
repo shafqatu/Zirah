@@ -1,20 +1,20 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
-// The install stick's first screen: what would you like to do? Install Ferrix
-// on this computer (recommended: the language, then Install Ferrix inside this
+// The install stick's first screen: what would you like to do? Install Zirah
+// on this computer (recommended: the language, then Install Zirah inside this
 // screen), try it from the stick (the language, then a guest desktop: no
-// account, nothing kept), or keep Ferrix on the stick to use on any computer
-// (the usual first start, below). A Ferrix already on a disk here can be
-// repaired. Nothing on this computer changes until Ferrix's place is chosen.
+// account, nothing kept), or keep Zirah on the stick to use on any computer
+// (the usual first start, below). A Zirah already on a disk here can be
+// repaired. Nothing on this computer changes until Zirah's place is chosen.
 Item {
     id: page
     property var host
     readonly property var k: Look.k
     readonly property var d: Look.deep(Look.installHue)
-    readonly property var found: Welcome.ferrixFound || ({})
+    readonly property var found: Welcome.zirahFound || ({})
 
     component Tick: Row {
         property string text: ""
@@ -33,9 +33,9 @@ Item {
         StepHeader {
             id: headCol
             width: Math.min(470, parent.width - langChip.width - 20)
-            eyebrow: Welcome.facts.version ? qsTr("FERRIX %1 · FROM THE USB STICK").arg(Welcome.facts.version) : qsTr("FERRIX · FROM THE USB STICK")
+            eyebrow: Welcome.facts.version ? qsTr("ZIRAH %1 · FROM THE USB STICK").arg(Welcome.facts.version) : qsTr("ZIRAH · FROM THE USB STICK")
             title: qsTr("What would you like to do?")
-            sub: qsTr("This stick can put Ferrix on this computer, or let you try it first. Nothing on this computer changes until you choose where Ferrix goes.")
+            sub: qsTr("This stick can put Zirah on this computer, or let you try it first. Nothing on this computer changes until you choose where Zirah goes.")
         }
         Rectangle {
             id: langChip
@@ -93,7 +93,7 @@ Item {
                 spacing: 12
                 Item {
                     width: parent.width; height: 112
-                    // The stick going into a computer, and Ferrix landing on its disk
+                    // The stick going into a computer, and Zirah landing on its disk
                     Item {
                         width: 250; height: 112
                         Rectangle { x: 58; y: 14; width: 120; height: 76; radius: Look.square ? 0 : 7
@@ -123,7 +123,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: qsTr("Install Ferrix on this computer")
+                    text: qsTr("Install Zirah on this computer")
                     color: page.d.text
                     font.family: Look.mono ? Theme.t.font : (Theme.t.brandFont || Theme.t.font); font.pixelSize: Theme.fs(21); font.weight: Font.Bold
                 }
@@ -131,14 +131,14 @@ Item {
                     width: parent.width
                     wrapMode: Text.Wrap
                     lineHeight: 1.3
-                    text: qsTr("On its own disk, or in a space beside Windows. Your account, look and security are set up once, when Ferrix first starts from the disk.")
+                    text: qsTr("On its own disk, or in a space beside Windows. Your account, look and security are set up once, when Zirah first starts from the disk.")
                     color: page.d.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5)
                 }
                 Column {
                     spacing: 5
                     Tick { text: qsTr("The disk is encrypted, with a recovery key"); ink: page.d.text; mark: page.d.text }
-                    Tick { text: qsTr("Updates and add-ons, like any installed Ferrix"); ink: page.d.text; mark: page.d.text }
+                    Tick { text: qsTr("Updates and add-ons, like any installed Zirah"); ink: page.d.text; mark: page.d.text }
                 }
             }
             // A white button on the deep card
@@ -155,13 +155,13 @@ Item {
                     id: installRow
                     anchors.centerIn: parent
                     spacing: 8
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Install Ferrix"); color: Look.mono ? Look.ink : "#0F172A"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Install Zirah"); color: Look.mono ? Look.ink : "#0F172A"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                     PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 2.2; path: "M5 12h14 M13 6l6 6-6 6"; color: Look.mono ? Look.ink : "#0F172A" }
                 }
                 MouseArea { id: installMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.host.stickChoose("install") }
                 Keys.onReturnPressed: page.host.stickChoose("install")
                 Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Install Ferrix")
+                Accessible.name: qsTr("Install Zirah")
             }
         }
 
@@ -189,7 +189,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: qsTr("Try Ferrix from the stick")
+                    text: qsTr("Try Zirah from the stick")
                     color: page.k.text
                     font.family: Look.mono ? Theme.t.font : (Theme.t.brandFont || Theme.t.font); font.pixelSize: Theme.fs(21); font.weight: Font.Bold
                 }
@@ -203,20 +203,20 @@ Item {
                 }
                 Column {
                     spacing: 5
-                    Tick { text: qsTr("Install Ferrix waits on the desktop"); mark: Look.tone.ok.ink }
+                    Tick { text: qsTr("Install Zirah waits on the desktop"); mark: Look.tone.ok.ink }
                     Tick { text: qsTr("Wi-Fi joined here is offered to the install"); mark: Look.tone.ok.ink }
                 }
             }
             Btn {
                 x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
-                text: Welcome.state === "guest" ? qsTr("Getting it ready…") : qsTr("Try Ferrix")
+                text: Welcome.state === "guest" ? qsTr("Getting it ready…") : qsTr("Try Zirah")
                 enabled: Welcome.state === ""
                 onClicked: page.host.stickChoose("try")
             }
         }
     }
 
-    // ---- a Ferrix on a disk here already ----
+    // ---- a Zirah on a disk here already ----
     Rectangle {
         id: repairLine
         visible: page.found.found === true
@@ -237,8 +237,8 @@ Item {
             width: parent.width - x - repairText.width - 28
             elide: Text.ElideRight
             textFormat: Text.StyledText
-            text: (page.found.beside ? qsTr("This computer already has <b>Ferrix %1</b> on Disk %2, next to Windows.")
-                                     : qsTr("This computer already has <b>Ferrix %1</b> on Disk %2.")).arg(page.found.version || "").arg(page.found.disk || 1)
+            text: (page.found.beside ? qsTr("This computer already has <b>Zirah %1</b> on Disk %2, next to Windows.")
+                                     : qsTr("This computer already has <b>Zirah %1</b> on Disk %2.")).arg(page.found.version || "").arg(page.found.disk || 1)
             color: page.k.text
             font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
         }
@@ -254,14 +254,14 @@ Item {
         }
     }
 
-    // ---- the foot: keep Ferrix on the stick (today's first start) ----
+    // ---- the foot: keep Zirah on the stick (today's first start) ----
     Footer {
         id: foot
         anchors.bottom: parent.bottom
         width: parent.width
         icon: "M9 3h6v6H9z M7 9h10v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"
         text: ""
-        // What went wrong (Try Ferrix, Install Ferrix)
+        // What went wrong (Try Zirah, Install Zirah)
         Text {
             visible: Welcome.error !== ""
             height: 32
@@ -275,7 +275,7 @@ Item {
         x: 26; y: foot.y + 15
         height: 32
         verticalAlignment: Text.AlignVCenter
-        text: qsTr("Keep Ferrix on this stick, to use on any computer…")
+        text: qsTr("Keep Zirah on this stick, to use on any computer…")
         color: keepMouse.containsMouse ? page.k.acc : page.k.muted
         font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
         font.underline: keepMouse.containsMouse

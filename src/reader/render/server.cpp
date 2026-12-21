@@ -49,7 +49,7 @@ QCborMap pictureOf(const QImage &image, bool gray)
                     {QLatin1String("format"), gray ? QLatin1String("gray8") : QLatin1String("rgb32")}, {QLatin1String("pixels"), px}};
 }
 
-// A stamp's picture, sent by Ferrix Reader (trusted: it's the one asking)
+// A stamp's picture, sent by Zirah Reader (trusted: it's the one asking)
 QImage stampOf(const QCborValue &v)
 {
     const QCborMap m = v.toMap();
@@ -87,7 +87,7 @@ int Server::run()
 {
     for (;;) {
         QCborMap request;
-        if (!readRequest(&request)) return 0;   // Ferrix Reader or Files closed the socket: done
+        if (!readRequest(&request)) return 0;   // Zirah Reader or Files closed the socket: done
         handle(request);
     }
 }

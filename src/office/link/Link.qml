@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // "Open this website in Firefox?": a link clicked in the editor, asked in
-// Ferrix's look before anything leaves the editor's walls (the board "Code
+// Zirah's look before anything leaves the editor's walls (the board "Code
 // stays off, links ask first").
 Window {
     id: win
@@ -85,7 +85,7 @@ Window {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: Ask.mail ? qsTr("Mail opens with a new message to this address. LibreOffice can't send anything itself.")
-                               : qsTr("The words on the page said where this goes; the address above is where it really goes. LibreOffice can't open anything itself: it has no internet, and Ferrix asks before any app opens a website.")
+                               : qsTr("The words on the page said where this goes; the address above is where it really goes. LibreOffice can't open anything itself: it has no internet, and Zirah asks before any app opens a website.")
                 color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
             }
             Text {

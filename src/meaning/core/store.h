@@ -26,7 +26,7 @@
 struct sqlite3;
 struct sqlite3_stmt;
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 class Store
 {

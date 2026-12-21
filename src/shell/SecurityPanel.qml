@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The top bar's security panel: what protects this computer right now, read
-// from the system (Shell.security, which follows Ferrix's security service).
+// from the system (Shell.security, which follows Zirah's security service).
 // Security Center (Control Panel) has the switches; Network Monitor shows
 // where apps connect.
 Item {
@@ -24,7 +24,7 @@ Item {
               : s.diskEncrypted ? qsTr("Your files are encrypted on the disk")
               : s.fileVault ? qsTr("Locked by FileVault on your Mac")
               : s.onMac ? qsTr("Turn on FileVault on your Mac")
-              : qsTr("Set up when Ferrix is installed on a disk") },
+              : qsTr("Set up when Zirah is installed on a disk") },
         { label: qsTr("Verified system"), ok: s.verifiedBoot === true, hint: s.verifiedBoot ? qsTr("Every file checked at start") : qsTr("Arrives with automatic updates") },
         { label: qsTr("No X11"), ok: s.x11 === false, hint: qsTr("Apps can't read each other's windows or keystrokes") }
     ]

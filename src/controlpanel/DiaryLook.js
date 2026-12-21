@@ -39,10 +39,10 @@ function steel(t, c) {
     return { face: "#A9BCD3", face2: "#7F97B4", edge: "#6B84A3", slot: Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.45), plate: Qt.rgba(1, 1, 1, 0.85), plateInk: "#0F172A", plateEdge: "transparent", inside: "#1E2B3D", width: 1 }
 }
 
-// "Windows app", "Ferrix Store", "Debian box"
+// "Windows app", "Zirah Store", "Debian box"
 function kindWords(a) {
     if (a.kind === "windows") return qsTr("Windows app")
-    if (a.kind === "flatpak") return qsTr("Ferrix Store")
+    if (a.kind === "flatpak") return qsTr("Zirah Store")
     return boxName(a.system)
 }
 function boxName(system) {

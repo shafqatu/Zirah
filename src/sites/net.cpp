@@ -6,7 +6,7 @@
 #include <QNetworkRequest>
 #include <QTimer>
 
-namespace ferrix::sites
+namespace zirah::sites
 {
 Fetched fetch(const QUrl &url, qint64 maxBytes, int timeoutMs, const std::function<void(qint64, qint64)> &progress, FetchFor what)
 {

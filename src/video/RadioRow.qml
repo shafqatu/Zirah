@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // One choice of several (a subtitle or sound track): a round mark, the name,
 // a line under it, and a badge on the right (5.1, SRT…).

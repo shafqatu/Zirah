@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The list under the top bar's "Just this once" pill (OnceLight.qml, the board
 // OnceKinds "Several at once"): each throwaway locker that's open, how long
@@ -21,7 +21,7 @@ Item {
     // the screen (so it never changes while it's open); longer than that, the line wraps
     readonly property string longest: {
         const pick = (a, b) => a.length > b.length ? a : b
-        return ["Ferrix Office", qsTr("just opened"), pick(qsTr("online, this once"), qsTr("no internet"))].join(" · ")
+        return ["Zirah Office", qsTr("just opened"), pick(qsTr("online, this once"), qsTr("no internet"))].join(" · ")
     }
     TextMetrics { id: wide; text: list.longest; font.family: list.t.font; font.pixelSize: Theme.fs(11.5) }
     TextMetrics { id: awayWide; text: qsTr("Throw away"); font.family: list.t.font; font.pixelSize: Theme.fs(12) }

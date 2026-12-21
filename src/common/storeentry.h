@@ -1,6 +1,6 @@
 #pragma once
 // A store app's menu entry. Flatpak puts it in its exports folder; a copy of
-// the same name in the person's own folder takes its place. Ferrix makes such
+// the same name in the person's own folder takes its place. Zirah makes such
 // copies itself for Chromium-based apps (chromiumflags.h), and people make them
 // too. Whether an app is from the store is asked of Flatpak's entry, never of
 // where the one in use happens to be.
@@ -8,7 +8,7 @@
 #include <QFileInfo>
 #include <QString>
 
-namespace ferrix {
+namespace zirah {
 
 /** Flatpak's own entry called @p file ("com.example.App.desktop"), installed
     for everyone or for this person; empty when no installed app has it. */
@@ -22,8 +22,8 @@ inline QString storeEntry(const QString &file)
 }
 
 /** Where the app behind an entry is from: Flatpak's entry for a store app's
-    copy, @p path itself for everything else. Empty for a copy Ferrix made
-    (@p made, X-Ferrix-Wayland-Switches) whose app is gone.
+    copy, @p path itself for everything else. Empty for a copy Zirah made
+    (@p made, X-Zirah-Wayland-Switches) whose app is gone.
     @p flatpak is the entry's X-Flatpak. */
 inline QString entryOrigin(const QString &path, const QString &flatpak, const QString &made)
 {
@@ -33,4 +33,4 @@ inline QString entryOrigin(const QString &path, const QString &flatpak, const QS
     return made == QLatin1String("made") ? QString() : path;
 }
 
-}   // namespace ferrix
+}   // namespace zirah

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // Up next: the song playing and what follows, with Shuffle and Repeat; drag
@@ -143,7 +143,7 @@ Item {
         wrapMode: Text.WordWrap
         text: (panel.queue.repeat === "all" ? qsTr("Then the queue starts again.") : panel.queue.repeat === "one" ? qsTr("This song plays again and again.")
                                                                                  : panel.queue.upNextText + ".")
-              + " " + qsTr("The queue and where you were are kept when Ferrix Audio closes.")
+              + " " + qsTr("The queue and where you were are kept when Zirah Audio closes.")
         color: Tokens.sideMuted
         font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
     }

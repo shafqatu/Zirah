@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // The phone's notifications (canvas board PhoneMessages, step

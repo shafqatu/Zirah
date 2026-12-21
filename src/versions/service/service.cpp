@@ -27,8 +27,8 @@ namespace versions
 {
 namespace
 {
-const QString kLess = QStringLiteral("org.ferrix.versions.less");
-const QString kDelete = QStringLiteral("org.ferrix.versions.delete");
+const QString kLess = QStringLiteral("org.zirah.versions.less");
+const QString kDelete = QStringLiteral("org.zirah.versions.delete");
 constexpr double kDiskLow = 5e9;    // the desktop warns below this, or a tenth of a small disk (src/shell/warnings.cpp)
 constexpr double kAhead = 1e9;      // and versions go this much earlier
 
@@ -70,8 +70,8 @@ bool Service::start(std::function<void()> alive)
         return false;
     }
     QDBusConnection bus = QDBusConnection::systemBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Versions"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.Versions"))) {
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Versions"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.Versions"))) {
         qCritical("older versions: %s", qPrintable(bus.lastError().message()));
         return false;
     }
@@ -79,7 +79,7 @@ bool Service::start(std::function<void()> alive)
                 QStringLiteral("PrepareForSleep"), this, SLOT(prepareForSleep(bool)));
     inhibit();
     // Recognised after an add-on has joined /usr too (trust.hpp)
-    ferrix_trust::remember_system_file("/usr/libexec/ferrix/ferrix-travel-engine");
+    zirah_trust::remember_system_file("/usr/libexec/zirah/zirah-travel-engine");
     m_look.start();
     m_watch.watchEveryone();
     return true;
@@ -93,7 +93,7 @@ void Service::inhibit()
 {
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1"),
                                                     QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("Inhibit"));
-    m << QStringLiteral("sleep") << QStringLiteral("Ferrix") << QStringLiteral("Letting go of files that are being watched") << QStringLiteral("delay");
+    m << QStringLiteral("sleep") << QStringLiteral("Zirah") << QStringLiteral("Letting go of files that are being watched") << QStringLiteral("delay");
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -123,7 +123,7 @@ void Service::look()
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     m_store.setCap(qint64(total * kShare));
     // Travel mode writes over the empty space: no room is missing, so nothing goes for it
-    const bool sweeping = ferrix::travel::sweeping();
+    const bool sweeping = zirah::travel::sweeping();
     const double low = qMin(kDiskLow, total * 0.1), needed = sweeping ? 0 : low + qMin(kAhead, total * 0.02) - avail;
     int went = m_store.trim(now, qint64(qMax(0.0, needed)));
     if (now - m_thinned > kHour || now < m_thinned) {
@@ -171,9 +171,9 @@ void Service::authorize(const QString &action, const std::function<void()> &then
     details.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QString>());
     details.endMap();
     static uint asked = 0;
-    const QString cancelId = QStringLiteral("ferrix-versions-%1").arg(++asked);
+    const QString cancelId = QStringLiteral("zirah-versions-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(1) << cancelId;
-    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, FerrixPassword::kServiceWaitMs), this);
+    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         bool authorized = false;
@@ -256,7 +256,7 @@ void Service::ForgetFile(const QString &path)
     // Files asks the person first. Asked by any other program, they're out of
     // sight now and gone in a week: a program that damages files could ask too.
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    if (link(QStringLiteral("/proc/%1/exe").arg(pid.value())) == QLatin1String("/usr/bin/ferrix-files")) m_store.forget(uid, clean(path), false);
+    if (link(QStringLiteral("/proc/%1/exe").arg(pid.value())) == QLatin1String("/usr/bin/zirah-files")) m_store.forget(uid, clean(path), false);
     else m_store.hide(uid, clean(path), false, QDateTime::currentMSecsSinceEpoch());
     tell(uid);
 }
@@ -315,7 +315,7 @@ bool Service::travels(uint *uid)
 {
     if (!caller(uid)) return false;
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    if (pid.isValid() && ferrix_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/ferrix/ferrix-travel-engine")) return true;
+    if (pid.isValid() && zirah_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/zirah/zirah-travel-engine")) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This is travel mode's."));
     return false;
 }

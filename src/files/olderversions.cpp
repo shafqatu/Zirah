@@ -212,11 +212,11 @@ void OlderVersions::rebuild(const QString &keep)
 
 void OlderVersions::searchBackup()
 {
-    namespace fb = ferrix::backup;
+    namespace fb = zirah::backup;
     const fb::Config config = fb::readConfig();
     // (one on another computer, over SSH, isn't asked: that can take a minute)
     if (!config.ready || config.kind != QLatin1String("drive") || fb::repository(config).isEmpty()) return;
-    const QString program = QStandardPaths::findExecutable(QStringLiteral("ferrix-backup"));
+    const QString program = QStandardPaths::findExecutable(QStringLiteral("zirah-backup"));
     if (program.isEmpty()) return;
     m_searching = true;
     emit listChanged();
@@ -242,7 +242,7 @@ void OlderVersions::foundInBackup(const QByteArray &json)
         const QString snapshot = g[QLatin1String("snapshot")].toString();
         for (const QJsonValue &v : g[QLatin1String("matches")].toArray()) {
             if (v[QLatin1String("path")].toString() != m_path || v[QLatin1String("type")].toString() != QLatin1String("file")) continue;
-            const QDateTime t = ferrix::backup::parseTime(v[QLatin1String("mtime")].toString());
+            const QDateTime t = zirah::backup::parseTime(v[QLatin1String("mtime")].toString());
             if (t.isValid() && !snapshot.isEmpty()) found.insert(t.toMSecsSinceEpoch(), {{m_path, u'b' + snapshot, t.toMSecsSinceEpoch()}, v[QLatin1String("size")].toInteger()});
         }
     }
@@ -470,7 +470,7 @@ void OlderVersions::openCopy()
         w->deleteLater();
         if (turn != m_turn) return;
         const QString path = w->result();
-        const QString why = path.isEmpty() ? tr("It isn’t there any more.") : ferrix::openDocument(path);
+        const QString why = path.isEmpty() ? tr("It isn’t there any more.") : zirah::openDocument(path);
         say(m_state, why.isEmpty() ? tr("It opens as a copy you can read and print.") : why);
     });
     // Its name says which one it is; it can't be changed by mistake

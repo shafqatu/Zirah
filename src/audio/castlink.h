@@ -1,6 +1,6 @@
 #pragma once
-// Playing on a speaker or TV through Ferrix's Cast service (src/cast,
-// org.ferrix.Cast on the session bus). The devices offered are the ones that
+// Playing on a speaker or TV through Zirah's Cast service (src/cast,
+// org.zirah.Cast on the session bus). The devices offered are the ones that
 // play sound (Google Cast devices, speaker groups included; Miracast is for
 // showing the screen). While casting, the music here pauses; when a song
 // ends there, the queue moves on and the next song is sent; skipping here

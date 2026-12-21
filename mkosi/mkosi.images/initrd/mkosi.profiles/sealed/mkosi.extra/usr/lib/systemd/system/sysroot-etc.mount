@@ -1,17 +1,17 @@
-# Sealed Ferrix: /etc is Ferrix's defaults (/usr/share/factory/etc, part of the
+# Sealed Zirah: /etc is Zirah's defaults (/usr/share/factory/etc, part of the
 # verified /usr) with your changes on top, kept on the data partition. Mounted
 # in the initrd, so everything after it (systemd itself included) reads the
 # merged /etc.
 [Unit]
-Description=/etc (Ferrix's defaults and your changes)
+Description=/etc (Zirah's defaults and your changes)
 DefaultDependencies=no
-Requires=ferrix-etc-folders.service
-After=ferrix-etc-folders.service
-RequiresMountsFor=/sysroot/usr/share/factory/etc /sysroot/var/lib/ferrix/etc
+Requires=zirah-etc-folders.service
+After=zirah-etc-folders.service
+RequiresMountsFor=/sysroot/usr/share/factory/etc /sysroot/var/lib/zirah/etc
 Before=initrd-fs.target
 
 [Mount]
 What=overlay
 Where=/sysroot/etc
 Type=overlay
-Options=lowerdir=/sysroot/usr/share/factory/etc,upperdir=/sysroot/var/lib/ferrix/etc/upper,workdir=/sysroot/var/lib/ferrix/etc/work
+Options=lowerdir=/sysroot/usr/share/factory/etc,upperdir=/sysroot/var/lib/zirah/etc/upper,workdir=/sysroot/var/lib/zirah/etc/work

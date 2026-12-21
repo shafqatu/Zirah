@@ -177,7 +177,7 @@ QString FileOps::renameMany(const QStringList &paths, const QVariantMap &specMap
     if (moves.isEmpty()) return tr("Nothing would change.");
     QList<QPair<QString, QString>> passing;
     for (int i = 0; i < moves.size(); ++i) {
-        const QString tmp = QFileInfo(moves.at(i).first).absolutePath() + "/.ferrix-renaming-" + QString::number(i) + "-" + QFileInfo(moves.at(i).first).fileName();
+        const QString tmp = QFileInfo(moves.at(i).first).absolutePath() + "/.zirah-renaming-" + QString::number(i) + "-" + QFileInfo(moves.at(i).first).fileName();
         if (!QFile::rename(moves.at(i).first, tmp)) {
             for (const auto &back : passing) QFile::rename(back.second, back.first);
             return tr("Couldn't rename “%1”.").arg(QFileInfo(moves.at(i).first).fileName());

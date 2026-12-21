@@ -6,7 +6,7 @@
 
 #include <com/sun/star/frame/XModel.hpp>
 
-namespace ferrixai
+namespace zirahai
 {
 void watchDirection(const Reference<css::uno::XComponentContext> &ctx, const Reference<css::frame::XModel> &model);
 }

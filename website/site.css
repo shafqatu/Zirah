@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
-   Ferrix's website: light, with the colours of Ferrix's own icons on white.
+   Zirah's website: light, with the colours of Zirah's own icons on white.
    Fonts are served with the site (fonts.css, made by build.py). */
 :root {
   color-scheme: light;
@@ -115,7 +115,7 @@ a.pill:hover { border-color: var(--accent); color: var(--accent) }
 .shot { border-radius: clamp(8px, 1.2vw, 16px); overflow: hidden; background: #e8eefb; box-shadow: 0 0 0 1px rgba(35, 62, 140, .14), 0 34px 70px -24px rgba(38, 66, 150, .4); aspect-ratio: 8 / 5 }
 .shot img { width: 100%; height: 100%; object-fit: cover }
 .desk .shot { width: 100% }
-/* The looks, in a dock like Ferrix's */
+/* The looks, in a dock like Zirah's */
 .lookdock { display: flex; gap: 8px; padding: 10px; border-radius: 22px; background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -16px var(--shadow) }
 .lookdock button { font: 500 13.5px/1.2 Inter, system-ui, sans-serif; color: var(--ink); background: none; border: 0; padding: 6px 6px 8px; border-radius: 14px; cursor: pointer; display: grid; gap: 8px; justify-items: center; width: 118px }
 .lookdock img { width: 106px; height: 66px; object-fit: cover; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); transition: transform .18s ease-out }

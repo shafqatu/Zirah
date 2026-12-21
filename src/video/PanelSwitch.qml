@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // A switch in a side panel, with a line saying what it does.
 Item {

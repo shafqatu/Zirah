@@ -22,7 +22,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-#ifdef FERRIX_HAVE_TRUST
+#ifdef ZIRAH_HAVE_TRUST
 #include "trust.hpp"
 #endif
 
@@ -31,7 +31,7 @@
 
 namespace
 {
-const QString kErr = QStringLiteral("org.ferrix.Cast.Error.");
+const QString kErr = QStringLiteral("org.zirah.Cast.Error.");
 constexpr int kIdleMs = 90 * 1000;   // nothing to do for this long: quit (D-Bus starts it again)
 
 QString json(const QJsonValue &v)
@@ -77,8 +77,8 @@ CastService::CastService(QObject *parent)
 bool CastService::registerOnBus()
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Cast"), this, QDBusConnection::ExportScriptableContents)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Cast"))) return false;
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Cast"), this, QDBusConnection::ExportScriptableContents)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Cast"))) return false;
     // A caller that looked and went away (the shell restarted, an app quit)
     auto *watcher = new QDBusServiceWatcher(this);
     watcher->setConnection(bus);
@@ -180,7 +180,7 @@ namespace
 {
 QString configPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/cast.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/cast.json");
 }
 }
 
@@ -210,7 +210,7 @@ QString CastService::AddScreen(const QString &address)
     s.address = ip;
     s.port = port;
     m_discovery->addManual(s);   // the check runs as for a screen found by itself
-    // Kept for next time (~/.config/ferrix/cast.json)
+    // Kept for next time (~/.config/zirah/cast.json)
     QStringList saved = savedAddresses();
     const QString key = QStringLiteral("%1:%2").arg(ip.toString()).arg(port);
     if (!saved.contains(key)) {
@@ -357,14 +357,14 @@ void CastService::ShowPhoto(const QString &id, int index)
 bool CastService::callerIsShell() const
 {
     if (!calledFromDBus()) return true;
-    if (qEnvironmentVariableIntValue("FERRIX_CAST_DEV") == 1) return true;   // development, not set in the image
-#ifdef FERRIX_HAVE_TRUST
+    if (qEnvironmentVariableIntValue("ZIRAH_CAST_DEV") == 1) return true;   // development, not set in the image
+#ifdef ZIRAH_HAVE_TRUST
     QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
-    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.ferrix.Shell"));
+    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.zirah.Shell"));
     if (!owner.isValid() || owner.value() != message().service()) return false;
     // The kernel-protected shell (src/capture/capture.h): not dumpable, so
     // known by the group it keeps, never by its file
-    return ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell);
+    return zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell);
 #else
     return false;
 #endif

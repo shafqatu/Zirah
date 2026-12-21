@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
+import Zirah.Ui
 
 // The professor's pictures under an answer (docs/design.md, "The professor's
 // pictures"; the user's "Build it", 17 Dec 2026): Paint it, with how long it
@@ -8,7 +8,7 @@ import Ferrix.Ui
 // big, with the person's OK; then the eight steps as they're painted, with
 // Stop; then the picture with Save, Open in Paint and Copy.
 //
-//   paint  the answer offers Paint it (ferrix-aid: the question asked for a picture)
+//   paint  the answer offers Paint it (zirah-aid: the question asked for a picture)
 //   pic    null, or {state: offer|getting|words|waiting|painting|finishing|done|failed|stopped,
 //                    id, done, total, url, why, ms, saved}
 Column {
@@ -30,7 +30,7 @@ Column {
     readonly property string st: pic ? pic.state : ""
     readonly property bool working: st === "words" || st === "waiting" || st === "painting" || st === "finishing"
     readonly property string estimate: Ai.aboutTime(ps.estimateSecs || 60)
-    // The add-on can come only on a Ferrix that takes add-ons
+    // The add-on can come only on a Zirah that takes add-ons
     readonly property bool addonNeeded: ps.painter !== true
     readonly property bool addonPossible: addon.system === true
 
@@ -98,7 +98,7 @@ Column {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: (box.addonNeeded && !box.addonPossible)
-                      ? qsTr("Pictures come as an add-on on an installed Ferrix; this copy can’t fetch add-ons.")
+                      ? qsTr("Pictures come as an add-on on an installed Zirah; this copy can’t fetch add-ons.")
                       : (box.ps.textInstalled
                          ? qsTr("The professor needs his painting kit first: a one-time download of %1 GB. Then a picture takes %2 here, walled off like his AI, with no internet.")
                                .arg(box.gb(box.ps.needBytes)).arg(box.estimate)
@@ -274,6 +274,20 @@ Column {
             asynchronous: true
             Accessible.role: Accessible.Graphic
             Accessible.name: qsTr("The professor’s picture")
+        }
+        // Said on the picture too (the file carries it as well: aimark.h)
+        Rectangle {
+            x: 9; y: parent.height - height - 9
+            width: aiTag.implicitWidth + 14; height: aiTag.implicitHeight + 6
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, .55)
+            Text {
+                id: aiTag
+                anchors.centerIn: parent
+                text: qsTr("Made by AI")
+                color: "#FFFFFF"
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
+            }
         }
     }
     Row {

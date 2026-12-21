@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// ferrix-friend-line, seen from its parent: the desktop (helped) or the window
+// zirah-friend-line, seen from its parent: the desktop (helped) or the window
 // "Help a friend" (CONTRACT.md, "Pipes"). Starts it behind its walls, speaks its
 // pipe, and lets through only what may come from the other side.
 #include "friendwire.h"

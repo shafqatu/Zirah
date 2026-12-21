@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Clouds
+import Zirah.Files
 import "CloudParts.js" as P
 
 // Recently deleted (the board's "Deleted" step): deleting in a cloud drive

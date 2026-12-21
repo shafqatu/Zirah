@@ -1,12 +1,12 @@
 #pragma once
 // The person's own wallpapers: pictures copied into
-// ~/.local/share/ferrix/wallpapers, so a wallpaper keeps working when the
+// ~/.local/share/zirah/wallpapers, so a wallpaper keeps working when the
 // original is moved or deleted. Shared by the shell (slideshow, "Set as
 // wallpaper" from Files and the desktop) and Control Panel › Wallpaper.
 #include <QString>
 #include <QStringList>
 
-namespace ferrix::wallpapers
+namespace zirah::wallpapers
 {
 QString collectionDir();
 /** The pictures in the collection, oldest first. */

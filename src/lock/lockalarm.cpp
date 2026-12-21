@@ -9,8 +9,8 @@ LockAlarm::LockAlarm(QObject *parent) : QObject(parent)
 {
     m_client = new ClocksClient(this);
     connect(m_client, &ClocksClient::stateChanged, this, &LockAlarm::changed);
-    // Pictures: FERRIX_LOCK_ALARM=1 shows a made-up alarm ringing
-    if (!qEnvironmentVariableIsEmpty("FERRIX_LOCK_ALARM"))
+    // Pictures: ZIRAH_LOCK_ALARM=1 shows a made-up alarm ringing
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_LOCK_ALARM"))
         m_client->useSample({{"ringing", QVariantList{QVariantMap{{"key", "alarm:work:1"}, {"kind", "alarm"}, {"name", "Work"},
                                                                   {"at", 1796623200000.0}, {"soundName", "Harbour bell"}, {"snoozeMin", 9}}}}});
 }

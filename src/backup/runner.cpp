@@ -22,7 +22,7 @@
 #include <signal.h>
 #include <sys/types.h>
 
-namespace ferrix::backup
+namespace zirah::backup
 {
 namespace
 {
@@ -76,7 +76,7 @@ int Runner::exec()
     if (!m_now && (!m_config.enabled || !isDue(last, m_config.every, QDateTime::currentDateTimeUtc()))) return Ok;
     // Travelling (src/travel): the backup's password waits at home with the files, and a copy of what's
     // left here isn't one of them. After unpacking the next one comes by itself
-    if (ferrix::travel::readState().gone()) {
+    if (zirah::travel::readState().gone()) {
         if (!m_now) {
             noteMissed(QStringLiteral("travelling"));
             return Ok;
@@ -89,8 +89,8 @@ int Runner::exec()
     // more than a day late goes on with half a battery or more, so a laptop
     // that's only charged while it's off still gets its backups. The timer
     // comes every quarter of an hour: soon after it's plugged in
-    if (!m_now && ferrix::power::backgroundWaits()) {
-        const ferrix::power::Now power = ferrix::power::read();
+    if (!m_now && zirah::power::backgroundWaits()) {
+        const zirah::power::Now power = zirah::power::read();
         const bool late = last.isValid() && last.secsTo(QDateTime::currentDateTimeUtc()) > qint64(m_config.every) * 60 + 24 * 3600;
         if (power.onBattery && !(late && power.percent >= 50)) {
             if (!m_status.value(QLatin1String("waitingPower")).toBool()) {
@@ -104,7 +104,7 @@ int Runner::exec()
     // On a metered network (Control Panel › Network), backups over the network
     // wait unless asked for now; backups to a drive go on as usual
     if (!m_now && m_config.kind == QLatin1String("sftp")) {
-        QFile net(QStringLiteral("/run/ferrix-net/network.json"));
+        QFile net(QStringLiteral("/run/zirah-net/network.json"));
         if (net.open(QIODevice::ReadOnly)) {
             const QJsonObject o = QJsonDocument::fromJson(net.readAll()).object();
             if (o.value(QLatin1String("metered")).toBool() && o.value(QLatin1String("waits")).toObject().value(QLatin1String("backup")).toBool(true)) {
@@ -169,7 +169,7 @@ int Runner::exec()
     }
     if (ok && !g_stop) {
         // The partial backups made first aren't needed once the whole one is there
-        if (m_first) restic(QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QStringLiteral("ferrix,first")} + extraOptions(m_config));
+        if (m_first) restic(QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QStringLiteral("zirah,first")} + extraOptions(m_config));
         thinOut();
         measure();
     }
@@ -280,12 +280,12 @@ bool Runner::backUpFirst()
     };
     const QList<QPair<QString, QStringList>> groups{
         {QStringLiteral("keys"), here({QStringLiteral(".ssh"), QStringLiteral(".gnupg"), QStringLiteral(".local/share/keyrings"),
-                                       QStringLiteral(".local/share/ferrix/passwords"), QStringLiteral(".local/share/ferrix/certificates"),
-                                       QStringLiteral(".local/share/ferrix/keyring")})},
+                                       QStringLiteral(".local/share/zirah/passwords"), QStringLiteral(".local/share/zirah/certificates"),
+                                       QStringLiteral(".local/share/zirah/keyring")})},
         {QStringLiteral("documents"), xdg(QStandardPaths::DocumentsLocation)},
         {QStringLiteral("desktop"), xdg(QStandardPaths::DesktopLocation)},
         {QStringLiteral("pictures"), xdg(QStandardPaths::PicturesLocation)},
-        {QStringLiteral("mail"), here({QStringLiteral(".local/share/ferrix/mail")})},
+        {QStringLiteral("mail"), here({QStringLiteral(".local/share/zirah/mail")})},
     };
     QJsonArray order;
     for (const auto &g : groups)
@@ -329,7 +329,7 @@ bool Runner::backUp(const QStringList &paths, const QString &tag)
     save(true);
 
     const QDateTime started = QDateTime::currentDateTimeUtc();
-    QStringList args{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("ferrix")};
+    QStringList args{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("zirah")};
     if (!tag.isEmpty()) args << QStringLiteral("--tag") << tag;
     args += extraOptions(m_config);
     args += leaveOutArgs(m_config);
@@ -361,7 +361,7 @@ bool Runner::backUp(const QStringList &paths, const QString &tag)
     }
     m_problem = explain(r.code, QString::fromUtf8(r.err), m_config);
     fail(m_problem);
-    if (r.code != 130) std::fprintf(stderr, "ferrix-backup: %s\n%s\n", qPrintable(m_problem.words), r.err.right(2000).constData());
+    if (r.code != 130) std::fprintf(stderr, "zirah-backup: %s\n%s\n", qPrintable(m_problem.words), r.err.right(2000).constData());
     return false;
 }
 
@@ -372,10 +372,10 @@ void Runner::thinOut()
     // Forgetting old backups is quick; freeing their space (prune) reads and
     // rewrites the index, so that's once a day
     const bool prune = !pruned.isValid() || pruned.secsTo(t) >= 23 * 3600;
-    // Only Ferrix Backup's own backups (tag "ferrix"): Lockers' copies of
-    // containers, boxes and VMs (tag "ferrix-locker") are thinned by Lockers,
+    // Only Zirah Backup's own backups (tag "zirah"): Lockers' copies of
+    // containers, boxes and VMs (tag "zirah-locker") are thinned by Lockers,
     // a whole copy at a time. Prune frees what either let go.
-    QStringList args{QStringLiteral("forget"), QStringLiteral("--tag"), QStringLiteral("ferrix"), QStringLiteral("--keep-hourly"), QStringLiteral("24"),
+    QStringList args{QStringLiteral("forget"), QStringLiteral("--tag"), QStringLiteral("zirah"), QStringLiteral("--keep-hourly"), QStringLiteral("24"),
                      QStringLiteral("--keep-daily"), QStringLiteral("30"), QStringLiteral("--keep-weekly"), QStringLiteral("520")};
     if (prune) args << QStringLiteral("--prune");
     args += extraOptions(m_config);
@@ -385,14 +385,14 @@ void Runner::thinOut()
     const Result r = restic(args);
     if (r.code == 0 && prune) m_status.insert(QStringLiteral("lastPrune"), isoTime(t));
     // Not a failed backup: the backup is made; this is tried again next time
-    if (r.code != 0) std::fprintf(stderr, "ferrix-backup: thinning out old backups didn't work:\n%s\n", r.err.right(2000).constData());
+    if (r.code != 0) std::fprintf(stderr, "zirah-backup: thinning out old backups didn't work:\n%s\n", r.err.right(2000).constData());
     rememberSnapshots();
 }
 
 void Runner::rememberSnapshots()
 {
     // The page draws what you can go back to from these while the drive is away (your files', not Lockers' copies)
-    const Result r = restic(QStringList{QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("ferrix")} + extraOptions(m_config));
+    const Result r = restic(QStringList{QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("zirah")} + extraOptions(m_config));
     if (r.code != 0) return;
     QList<qint64> times;
     for (const QJsonValue &v : QJsonDocument::fromJson(r.out).array()) {
@@ -417,7 +417,7 @@ void Runner::makeRoom(bool urgent)
     int removed = 0;
     for (int round = 0; round < 3 && !g_stop && ((urgent && round == 0) || low()); ++round) {
         // Your files' backups; Lockers makes room among its copies itself
-        const Result list = restic(QStringList{QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("ferrix")} + extraOptions(m_config));
+        const Result list = restic(QStringList{QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("zirah")} + extraOptions(m_config));
         if (list.code != 0) break;
         QList<QPair<QDateTime, QString>> snapshots;
         for (const QJsonValue &v : QJsonDocument::fromJson(list.out).array()) {
@@ -438,7 +438,7 @@ void Runner::makeRoom(bool urgent)
         save(true);
         const Result r = restic(args);
         if (r.code != 0) {
-            std::fprintf(stderr, "ferrix-backup: making room didn't work:\n%s\n", r.err.right(2000).constData());
+            std::fprintf(stderr, "zirah-backup: making room didn't work:\n%s\n", r.err.right(2000).constData());
             break;
         }
         removed += n;

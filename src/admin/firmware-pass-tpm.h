@@ -1,16 +1,16 @@
-/* Ferrix's firmware pass, the security chip's side (firmware-pass-tpm.c).
+/* Zirah's firmware pass, the security chip's side (firmware-pass-tpm.c).
  *
  * A firmware pass is a one-restart way into the encrypted disk for the start
  * right after a firmware update, which changes what Secure Boot measures (PCR
  * 7) and so locks out the disk's main chip slot. Its key is sealed in the
  * chip under a policy that leaves PCR 7 out and adds a monotonic counter:
  *
- *   PolicyAuthorize  PCR 11 as Ferrix's initrd PCR key signed it (the UKI's .pcrsig)
+ *   PolicyAuthorize  PCR 11 as Zirah's initrd PCR key signed it (the UKI's .pcrsig)
  *   PolicyPCR        PCR 12 = 0 (nothing added to the start)
- *   PolicyNV         Ferrix's NV counter == the value it had when the pass was made
+ *   PolicyNV         Zirah's NV counter == the value it had when the pass was made
  *   PolicyAuthValue  the PIN, at Strict
  *
- * The first start after the pass increments the counter (ferrix-pass-end in
+ * The first start after the pass increments the counter (zirah-pass-end in
  * the initrd), and a TPM counter never goes back, not even when its index is
  * deleted and defined again. So a copy of the disk's header taken while the
  * pass existed opens nothing afterwards.
@@ -19,8 +19,8 @@
  * TCTI and libcrypto are loaded with dlopen (no -dev packages needed): the
  * TPM's structures are written here as the TPM's own wire format (TPM 2.0
  * Library Part 2) and converted to and from libtss2's structs by libtss2-mu. */
-#ifndef FERRIX_FIRMWARE_PASS_TPM_H
-#define FERRIX_FIRMWARE_PASS_TPM_H
+#ifndef ZIRAH_FIRMWARE_PASS_TPM_H
+#define ZIRAH_FIRMWARE_PASS_TPM_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -29,7 +29,7 @@
 extern "C" {
 #endif
 
-/* Ferrix's NV counter. Owner range (TCG handle registry: 0x01000000-0x013FFFFF),
+/* Zirah's NV counter. Owner range (TCG handle registry: 0x01000000-0x013FFFFF),
  * away from systemd-pcrlock's random picks (0x01800000-0x01BFFFFF). */
 #define FP_COUNTER_INDEX 0x0100FE21u
 /* The storage root key systemd-tpm2-setup keeps at its well-known handle */
@@ -66,14 +66,14 @@ int fp_srk_name(fp_tpm *t, uint8_t *name, size_t cap, size_t *len);
 /* The chip is in its dictionary-attack lockout now */
 int fp_in_lockout(fp_tpm *t, int *locked);
 
-/* Ferrix's counter: is it there (and Ferrix's), its value and name */
+/* Zirah's counter: is it there (and Zirah's), its value and name */
 int fp_counter_read(fp_tpm *t, int *present, uint64_t *value, uint8_t *name, size_t cap, size_t *len);
 /* Moves it on: defined if missing, then incremented. The new value and name */
 int fp_counter_advance(fp_tpm *t, uint64_t *value, uint8_t *name, size_t cap, size_t *len);
 /* The end of a pass: incremented once more and deleted. *found: it was there */
 int fp_counter_end(fp_tpm *t, int *found);
 
-/* Ferrix's initrd PCR public key (RSA: its modulus and public exponent) as a
+/* Zirah's initrd PCR public key (RSA: its modulus and public exponent) as a
  * TPMT_PUBLIC for TPM2_LoadExternal, and its TPM name */
 int fp_pcr_key(const uint8_t *modulus, size_t modulus_len, uint32_t exponent,
                uint8_t *tpmt_public, size_t cap, size_t *len, uint8_t name[34]);

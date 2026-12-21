@@ -33,8 +33,8 @@ namespace store
 {
 namespace
 {
-const char *kHelper = "/usr/libexec/ferrix-store-helper";
-const char *kAdmin = "/usr/libexec/ferrix-store-admin";
+const char *kHelper = "/usr/libexec/zirah-store-helper";
+const char *kAdmin = "/usr/libexec/zirah-store-admin";
 
 struct Section
 {
@@ -88,9 +88,9 @@ Store *Store::instance()
 
 Store::Store(QObject *parent) : QObject(parent)
 {
-    const QString samplePath = qEnvironmentVariable("FERRIX_STORE_SAMPLE");
+    const QString samplePath = qEnvironmentVariable("ZIRAH_STORE_SAMPLE");
     m_sample = !samplePath.isEmpty();
-    m_stateDir = qEnvironmentVariable("FERRIX_STORE_STATE", QStringLiteral("/var/lib/ferrix-store"));
+    m_stateDir = qEnvironmentVariable("ZIRAH_STORE_STATE", QStringLiteral("/var/lib/zirah-store"));
     QSettings settings;
     m_showReviews = settings.value(QStringLiteral("showReviews"), true).toBool();
     m_net = new QNetworkAccessManager(this);
@@ -108,11 +108,11 @@ Store::Store(QObject *parent) : QObject(parent)
     connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, [this] {
         if (m_jobs.isEmpty()) m_reload.start();
     });
-    // A browser being installed for Control Panel or at login (ferrix-browser)
+    // A browser being installed for Control Panel or at login (zirah-browser)
     {
         const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
         if (!run.isEmpty()) {
-            const QString dir = run + QStringLiteral("/ferrix/store-jobs");
+            const QString dir = run + QStringLiteral("/zirah/store-jobs");
             QDir().mkpath(dir);
             m_outside.addPath(dir);
             connect(&m_outside, &QFileSystemWatcher::directoryChanged, this, &Store::readOutsideJobs);
@@ -237,7 +237,7 @@ void Store::applySnapshot(const Snapshot &s)
         m_plans.clear();
     }
     if (!s.flathub) {
-        setStatus(QStringLiteral("error"), tr("Flathub isn’t set up on this computer yet. It is set up at the next start (ferrix-flathub.service)."));
+        setStatus(QStringLiteral("error"), tr("Flathub isn’t set up on this computer yet. It is set up at the next start (zirah-flathub.service)."));
     } else if (m_apps.isEmpty()) {
         setStatus(QStringLiteral("empty"), tr("Getting the list of apps from Flathub…"));
         if (!m_refreshedOnce) { m_refreshedOnce = true; refresh(); }
@@ -254,7 +254,7 @@ void Store::applySnapshot(const Snapshot &s)
 
 void Store::loadSample()
 {
-    QFile f(qEnvironmentVariable("FERRIX_STORE_SAMPLE"));
+    QFile f(qEnvironmentVariable("ZIRAH_STORE_SAMPLE"));
     if (!f.open(QIODevice::ReadOnly)) { setStatus(QStringLiteral("error"), tr("No sample file")); emit changed(); return; }
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     Snapshot s;
@@ -373,7 +373,7 @@ void Store::fetchRatings()
         if (f.open(QIODevice::ReadOnly)) { parse(f.readAll()); return; }
     }
     QNetworkRequest req(QUrl(QStringLiteral("https://odrs.gnome.org/1.0/reviews/api/ratings")));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix Store"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah Store"));
     req.setTransferTimeout(20000);
     QNetworkReply *reply = m_net->get(req);
     connect(reply, &QNetworkReply::finished, this, [reply, file, parse] {
@@ -472,7 +472,7 @@ void Store::planFor(const QString &id, const QString &remote, const QString &ref
         if (against != m_plansFor) { planFor(id, remote, ref); return; }
         m_plans.insert(id, plan);   // a failure too: not asked again until what's here changes
         if (!plan.ok) {
-            qWarning("ferrix-store: couldn't work out what installing %s brings: %s", qPrintable(id), qPrintable(plan.error));
+            qWarning("zirah-store: couldn't work out what installing %s brings: %s", qPrintable(id), qPrintable(plan.error));
             return;
         }
         ++m_revision;
@@ -483,7 +483,7 @@ void Store::planFor(const QString &id, const QString &remote, const QString &ref
 
 QVariantMap Store::metered() const
 {
-    QFile f(qEnvironmentVariable("FERRIX_NET_FILE", QStringLiteral("/run/ferrix-net/network.json")));
+    QFile f(qEnvironmentVariable("ZIRAH_NET_FILE", QStringLiteral("/run/zirah-net/network.json")));
     if (!f.open(QIODevice::ReadOnly)) return {{"metered", false}};
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     return {{"metered", o.value(QStringLiteral("metered")).toBool()}, {"name", o.value(QStringLiteral("name")).toString()}};
@@ -906,7 +906,7 @@ QVariantMap Store::updatesPage() const
         // Plain calls (QDBusInterface would ask systemd to describe itself first)
         auto timerProperty = [](const char *name) -> qint64 {
             QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"),
-                                                            QStringLiteral("/org/freedesktop/systemd1/unit/ferrix_2dstore_2dupdate_2etimer"),
+                                                            QStringLiteral("/org/freedesktop/systemd1/unit/zirah_2dstore_2dupdate_2etimer"),
                                                             QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
             m.setArguments({QStringLiteral("org.freedesktop.systemd1.Timer"), QString::fromLatin1(name)});
             const QDBusMessage reply = QDBusConnection::systemBus().call(m, QDBus::Block, 1000);
@@ -940,7 +940,7 @@ QVariantMap Store::updatesPage() const
         waiting = {{"count", waitingCount}, {"bytes", pendingBytes}, {"bytesText", niceSize(pendingBytes)},
                    {"metered", m.value("metered").toBool() || wait.value(QStringLiteral("why")).toString() == QLatin1String("metered")},
                    {"network", m.value("name").toString().isEmpty() ? wait.value(QStringLiteral("network")).toString() : m.value("name").toString()},
-                   {"battery", wait.value(QStringLiteral("why")).toString() == QLatin1String("battery") && ferrix::power::read().onBattery},
+                   {"battery", wait.value(QStringLiteral("why")).toString() == QLatin1String("battery") && zirah::power::read().onBattery},
                    {"off", !autoUpdate()}};
     return {{"week", week}, {"bars", bars}, {"most", most}, {"next", next}, {"pending", pending}, {"waiting", waiting}, {"recent", recentList},
             {"autoUpdate", autoUpdate()}, {"lastCheck", whenWords(m_stateStatus.value(QStringLiteral("lastCheck")).toDouble(), true)}};
@@ -990,10 +990,10 @@ void Store::runHelper(const QString &id, const QString &kind, bool admin, const 
         emit done(id, kind, ok, text);
         // Chromium-based and Electron apps: Wayland and typing switches (chromiumflags.h)
         if (ok && (kind == QLatin1String("install") || kind == QLatin1String("update") || kind == QLatin1String("remove")))
-            (void)QtConcurrent::run([] { ferrix::chromium::sweep(); });
+            (void)QtConcurrent::run([] { zirah::chromium::sweep(); });
         // The first list couldn't be fetched: say so instead of waiting forever
         if (kind == QLatin1String("refresh") && !ok && m_apps.isEmpty()) {
-            setStatus(QStringLiteral("error"), tr("Ferrix Store couldn’t get the list of apps from Flathub: %1 It tries again when you press F5, and by itself in a while.")
+            setStatus(QStringLiteral("error"), tr("Zirah Store couldn’t get the list of apps from Flathub: %1 It tries again when you press F5, and by itself in a while.")
                                                    .arg(text.isEmpty() ? tr("no answer.") : text + QLatin1Char('.')));
             m_refreshedOnce = false;
             ++m_revision;
@@ -1112,8 +1112,8 @@ QVariantList Store::shelf(bool community) const
 
 void Store::startProgram(const QString &name, const QStringList &args)
 {
-    // Only Ferrix's own programs the pages point to
-    static const QStringList allowed{QStringLiteral("ferrix-lockers"), QStringLiteral("ferrix-control-panel"), QStringLiteral("ferrix-office")};
+    // Only Zirah's own programs the pages point to
+    static const QStringList allowed{QStringLiteral("zirah-lockers"), QStringLiteral("zirah-control-panel"), QStringLiteral("zirah-office")};
     if (!allowed.contains(name) || m_sample) return;
     QProcess::startDetached(QStringLiteral("/usr/bin/systemd-run"),
                             QStringList{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--slice=app.slice"),

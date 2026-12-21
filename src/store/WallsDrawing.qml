@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // An app in its room, as on the board: what it gets on the left (solid
 // green lines), what asks first or stays walled off on the right (dashed

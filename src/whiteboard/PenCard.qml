@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Draw
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Draw
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // The Pen card (board Whiteboard › Board): ink, width, and the switches for

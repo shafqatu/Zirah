@@ -23,20 +23,20 @@
 #include <cstdio>
 #include <cstring>
 
-#ifndef FERRIX_PASSWORDS_APP
-#define FERRIX_PASSWORDS_APP "/usr/bin/ferrix-passwords"
+#ifndef ZIRAH_PASSWORDS_APP
+#define ZIRAH_PASSWORDS_APP "/usr/bin/zirah-passwords"
 #endif
 // The version the add-on is told: read from os-release, not compiled in
 // (imageversion.h); "0" where there is none
 static QString versionForAddOn()
 {
-    const QString v = ferrixImageVersion();
+    const QString v = zirahImageVersion();
     return v.isEmpty() ? QStringLiteral("0") : v;
 }
 
-using namespace ferrix::keyring;
+using namespace zirah::keyring;
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 namespace
 {
@@ -229,7 +229,7 @@ void Bridge::wipeShared(QString &s)
 }
 
 Bridge::Bridge(Framing &io, Client &keyring, LookWatcher &look, QObject *parent)
-    : QObject(parent), m_io(io), m_keyring(keyring), m_look(look), m_once(qEnvironmentVariableIsSet("FERRIX_ONCE"))
+    : QObject(parent), m_io(io), m_keyring(keyring), m_look(look), m_once(qEnvironmentVariableIsSet("ZIRAH_ONCE"))
 {
 }
 
@@ -248,7 +248,7 @@ void Bridge::once(qint64 id, const QString &type, const QString &origin, bool pa
     } else if (type == "passkeys") {
         ok(id, {{"passkeys", QJsonArray()}});
     } else if (type == "page") {
-        QSaveFile f(QDir::homePath() + QStringLiteral("/.ferrix-once-page.json"));
+        QSaveFile f(QDir::homePath() + QStringLiteral("/.zirah-once-page.json"));
         if (f.open(QIODevice::WriteOnly)) {
             f.write(QJsonDocument(QJsonObject{{"host", QUrl(origin).host()}, {"password", password}}).toJson(QJsonDocument::Compact));
             f.commit();
@@ -636,12 +636,12 @@ void Bridge::passkey(qint64 id, const QJsonObject &request, bool creating)
     });
 }
 
-// Signing in to a VPN in this browser: Ferrix's security service says what the
+// Signing in to a VPN in this browser: Zirah's security service says what the
 // add-on may look for, and gets what it found. Nothing of it is kept here.
 void Bridge::vpn(qint64 id, const QString &token, const QJsonObject &result)
 {
     const bool watch = result.isEmpty();
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"),
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"),
                                                     watch ? QStringLiteral("VpnWebWatch") : QStringLiteral("VpnWebResult"));
     m << token;
     if (!watch) m << QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact));
@@ -660,7 +660,7 @@ void Bridge::vpn(qint64 id, const QString &token, const QJsonObject &result)
 
 void Bridge::openPasswords(qint64 id)
 {
-    const QString app = QStringLiteral(FERRIX_PASSWORDS_APP);
+    const QString app = QStringLiteral(ZIRAH_PASSWORDS_APP);
     if (!QFileInfo(app).isExecutable()) {
         fail(id, QStringLiteral("unavailable"));
         return;
@@ -685,7 +685,7 @@ void Bridge::openPasswords(qint64 id)
         ok(id);
         return;
     }
-    const QString unit = QStringLiteral("app-ferrix-passwords-%1").arg(QRandomGenerator::global()->bounded(100000, 999999));
+    const QString unit = QStringLiteral("app-zirah-passwords-%1").arg(QRandomGenerator::global()->bounded(100000, 999999));
     QProcess *p = start(systemdRun, {"--user", "--quiet", "--collect", "--unit=" + unit, "--slice=app.slice", "--", app});
     p->setParent(this);
     connect(p, &QProcess::finished, this, [p, start, app](int code, QProcess::ExitStatus status) {

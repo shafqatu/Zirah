@@ -1,12 +1,12 @@
-NAME="Ferrix"
-PRETTY_NAME="Ferrix 0.0.1 (development)"
-ID=ferrix
+NAME="Zirah"
+PRETTY_NAME="Zirah 0.0.1 (development)"
+ID=zirah
 ID_LIKE=debian
 VERSION="0.0.1 (development)"
 VERSION_ID=0.0.1
 VERSION_CODENAME=trixie
 SYSEXT_LEVEL=1
-IMAGE_ID=ferrix
+IMAGE_ID=zirah
 IMAGE_VERSION=0.0.1
 ANSI_COLOR="0;34"
-LOGO=ferrix
+LOGO=zirah

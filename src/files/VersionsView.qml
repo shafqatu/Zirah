@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
 // Older versions of one file, in the window's place until Back: the old one
 // beside the file as it is now, every version on a shelf underneath, and at
@@ -206,8 +206,8 @@ FocusScope {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
-                        text: view.kind === "" ? "" : view.isNow ? qsTr("Ferrix can’t show this kind of file here.")
-                            : qsTr("Ferrix can’t show this kind of file side by side. Open the old one to look at it: it opens as a copy, so nothing changes.")
+                        text: view.kind === "" ? "" : view.isNow ? qsTr("Zirah can’t show this kind of file here.")
+                            : qsTr("Zirah can’t show this kind of file side by side. Open the old one to look at it: it opens as a copy, so nothing changes.")
                         color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(14); lineHeight: 1.25
                     }
                 }
@@ -364,14 +364,14 @@ FocusScope {
     }
     function reason(why) {
         switch (why) {
-        case "off": return qsTr("Ferrix isn’t keeping older versions now. Turn it on in Control Panel › Backup.")
-        case "cloud": return qsTr("This file is in a cloud drive. Ferrix leaves those to the service.")
+        case "off": return qsTr("Zirah isn’t keeping older versions now. Turn it on in Control Panel › Backup.")
+        case "cloud": return qsTr("This file is in a cloud drive. Zirah leaves those to the service.")
         case "machine": return qsTr("Virtual machines are left alone.")
-        case "elsewhere": return qsTr("Ferrix keeps older versions of the files on this computer, not on USB sticks or network drives.")
+        case "elsewhere": return qsTr("Zirah keeps older versions of the files on this computer, not on USB sticks or network drives.")
         case "big": return qsTr("This file is over 500 MB. Files that big are left alone.")
         case "left": return qsTr("This folder is left alone. You chose that in Control Panel › Backup.")
-        case "outside": return qsTr("Ferrix keeps older versions of the files in your home folder.")
-        case "hidden": case "kind": return qsTr("Ferrix leaves this kind of file alone.")
+        case "outside": return qsTr("Zirah keeps older versions of the files in your home folder.")
+        case "hidden": case "kind": return qsTr("Zirah leaves this kind of file alone.")
         default: return qsTr("Each time this file is saved, the one before will stand here.")
         }
     }

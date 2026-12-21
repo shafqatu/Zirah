@@ -42,7 +42,7 @@ const QStringList kTypes{kIpp, kIpps, kUscan, kUscans};
 constexpr uint kAvahiLocal = 8 | 16;                 // AVAHI_LOOKUP_RESULT_LOCAL | AVAHI_LOOKUP_RESULT_OUR_OWN
 constexpr int kUsbFirst = 60000, kUsbLast = 60009;   // where ipp-usb serves printers plugged in by USB
 const char *const kTestPage = "/usr/share/cups/data/testprint";
-const QString kNotAnswering = QStringLiteral("ferrix-not-answering");
+const QString kNotAnswering = QStringLiteral("zirah-not-answering");
 
 using Ipp = std::unique_ptr<ipp_t, void (*)(ipp_t *)>;
 Ipp own(ipp_t *ipp) { return Ipp(ipp, ippDelete); }
@@ -767,7 +767,7 @@ void Printing::rebuild()
         } else if (p.contains(kNotAnswering) || p.contains(QStringLiteral("offline")) || p.contains(QStringLiteral("shutdown")) || unreachable) {
             state = QStringLiteral("offline"); words = tr("Not answering"); kind = QStringLiteral("bad");
             note = connection == QLatin1String("usb") ? tr("Check that it’s on and its cable is plugged in.") : tr("Check that it’s on, and on the same network as this computer.");
-            if (unreachable) note += u' ' + tr("Ferrix keeps trying, and the waiting pages print once it answers.");
+            if (unreachable) note += u' ' + tr("Zirah keeps trying, and the waiting pages print once it answers.");
         } else if (p.contains(QStringLiteral("media-jam"))) {
             state = QStringLiteral("jam"); words = tr("Paper jam"); kind = QStringLiteral("bad");
             note = tr("Open the printer and gently pull out the stuck paper.");
@@ -1365,7 +1365,7 @@ QString Printing::openUrl(const QString &url) const
     const QUrl u(url);
     if (!u.isValid() || (u.scheme() != QLatin1String("http") && u.scheme() != QLatin1String("https")))
         return tr("This printer has no page of its own.");
-    const QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/") + u.scheme());
-    if (app.isEmpty() || !ferrix::launchApp(app, {u.toString()})) return tr("No web browser could be started to show it.");
+    const QString app = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/") + u.scheme());
+    if (app.isEmpty() || !zirah::launchApp(app, {u.toString()})) return tr("No web browser could be started to show it.");
     return {};
 }

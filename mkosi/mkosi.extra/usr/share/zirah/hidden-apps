@@ -1,0 +1,15 @@
+# Desktop entries kept out of Zirah's launcher and dock: helpers that apps
+# install for themselves, not things people open. One desktop id per line.
+# Add your own in ~/.config/zirah/hidden-apps.
+foot-server
+footclient
+# foot stays installed as a fallback; Zirah Terminal is the terminal.
+foot
+org.codeberg.dnkl.foot
+org.codeberg.dnkl.foot-server
+org.codeberg.dnkl.footclient
+# Fcitx (typing in other scripts) runs by itself; its own windows are set up
+# in Control Panel › Typing, so its launcher entries stay out
+org.fcitx.Fcitx5
+fcitx5-configtool
+fcitx5-wayland-launcher

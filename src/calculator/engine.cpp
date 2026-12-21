@@ -26,13 +26,13 @@ QString stateDir()
 {
     QString base = qEnvironmentVariable("XDG_STATE_HOME");
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.local/state");
-    return base + QStringLiteral("/ferrix");
+    return base + QStringLiteral("/zirah");
 }
 QString historyFile() { return stateDir() + QStringLiteral("/calculator-history.json"); }
 QString sheetFile() { return stateDir() + QStringLiteral("/calculator-worksheet.json"); }
 QString settingsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/calculator.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/calculator.conf");
 }
 
 // The design's examples, for --demo (screenshots and trying things out)

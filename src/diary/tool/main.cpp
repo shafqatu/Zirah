@@ -1,4 +1,4 @@
-// ferrix-diary: the locker diary and its ways back, for one person
+// zirah-diary: the locker diary and its ways back, for one person
 // (CONTRACT.md, "The command"). Control Panel, the dock and the professor's
 // report run it; so does a timer, each night and at sign-in.
 #include "../../common/travelsweep.h"
@@ -6,7 +6,7 @@
 #include "lockers.h"
 #include "sample.h"
 
-#ifdef FERRIX_LANGUAGE
+#ifdef ZIRAH_LANGUAGE
 #include "language.h"
 #endif
 
@@ -41,7 +41,7 @@ using namespace diary;
 namespace
 {
 enum { Done = 0, Failed = 1, Wrong = 2, NoSuchWay = 3, Unfinished = 4 };
-const QString kSelf = QStringLiteral("/usr/bin/ferrix-diary");
+const QString kSelf = QStringLiteral("/usr/bin/zirah-diary");
 
 QString tr(const char *s) { return QCoreApplication::translate("diary::Tool", s); }
 QByteArray compact(const QJsonObject &o) { return QJsonDocument(o).toJson(QJsonDocument::Compact); }
@@ -63,7 +63,7 @@ int wrong(const QString &why, int code = Failed)
 
 bool ask(const QString &method, const QVariantList &args, QString *out, int ms = 8000, QString *why = nullptr)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), method);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), method);
     m.setArguments(args);
     const QDBusMessage r = QDBusConnection::systemBus().call(m, QDBus::Block, ms);
     if (r.type() != QDBusMessage::ReplyMessage) {
@@ -195,7 +195,7 @@ int work(const Work &w, const Ask &asking, const std::atomic<bool> *stop, const 
         const bool whole = ways.mayOpen(*locker, &did);
         ways.countRoom();
         if (!whole) {
-            tell({{"error", tr("It couldn’t be put back, and isn’t quite as it was yet. Nothing is lost: Ferrix finishes it the next time you sign in.")}});
+            tell({{"error", tr("It couldn’t be put back, and isn’t quite as it was yet. Nothing is lost: Zirah finishes it the next time you sign in.")}});
             return Unfinished;
         }
         tell({{"done", true}, {"recovered", did}});
@@ -300,7 +300,7 @@ int work(const Work &w, const Ask &asking, const std::atomic<bool> *stop, const 
         ways.countRoom();
         if (!ok) {
             // (the folders of two days can't always change places at once: src/diary/core/ways.cpp, giveUp)
-            tell({{"error", ways.unfinished() ? tr("It couldn’t be put back, and isn’t quite as it was yet. Nothing is lost: Ferrix finishes it the next time you sign in.")
+            tell({{"error", ways.unfinished() ? tr("It couldn’t be put back, and isn’t quite as it was yet. Nothing is lost: Zirah finishes it the next time you sign in.")
                                               : tr("It couldn’t be put back. Everything is as it was.")}, {"detail", why}});
             return Failed;
         }
@@ -470,7 +470,7 @@ QStringList forget(const QString &name, const QStringList &ids)
     QStringList left;
     for (const QString &id : ids)
         if (!ways.gone(id)) left << id;
-    if (!left.isEmpty()) std::fprintf(stderr, "ferrix-diary: not removed: %s of %s\n", qPrintable(left.join(QStringLiteral(", "))), qPrintable(name));
+    if (!left.isEmpty()) std::fprintf(stderr, "zirah-diary: not removed: %s of %s\n", qPrintable(left.join(QStringLiteral(", "))), qPrintable(name));
     return left;
 }
 
@@ -495,7 +495,7 @@ bool makeRoom(int days)
         const QStorageInfo disk(waysRoot());
         room.total = double(disk.bytesTotal());
         // (travel mode writing over the empty space: the disk only looks full, src/common/travelsweep.h)
-        room.left = ferrix::travel::sweeping() ? room.total : double(disk.bytesAvailable());
+        room.left = zirah::travel::sweeping() ? room.total : double(disk.bytesAvailable());
         if (room.over() <= 0 || all.isEmpty()) break;
         go(all.first().locker, {all.first().way.id});
     }
@@ -528,13 +528,13 @@ int settle(const Key &key, const QString &why, const Settings &s, bool loud)
     return rc;
 }
 
-// Before an app in a locker opens (ferrix-windows, ferrix-box, and whatever starts a Store
+// Before an app in a locker opens (zirah-windows, zirah-box, and whatever starts a Store
 // app): what a putting back left in the middle is finished first. When it can't be, the app
 // stays closed, and the person is told why: in the terminal, or on the desktop
 int readyToOpen(const Key &key, bool quiet, char **command, mode_t umaskWas)
 {
     const auto left = [&key] { return QFileInfo::exists(waysRoot() + u'/' + key.fileName() + QStringLiteral("/doing.json")); };
-    if (left() && !qEnvironmentVariableIsSet("FERRIX_DIARY_CHECKING")) {
+    if (left() && !qEnvironmentVariableIsSet("ZIRAH_DIARY_CHECKING")) {
         Work w;
         w.what = QStringLiteral("recover");
         w.key = key.locker();
@@ -546,11 +546,11 @@ int readyToOpen(const Key &key, bool quiet, char **command, mode_t umaskWas)
             if (!quiet && !::isatty(STDERR_FILENO)) {
                 QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                                 QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-                m << tr("Diary") << uint(0) << (a.icon.isEmpty() ? QStringLiteral("org.ferrix.ControlPanel") : a.icon) << tr("%1 can’t be opened yet").arg(name) << why << QStringList()
-                  << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.ControlPanel")}} << -1;
+                m << tr("Diary") << uint(0) << (a.icon.isEmpty() ? QStringLiteral("org.zirah.ControlPanel") : a.icon) << tr("%1 can’t be opened yet").arg(name) << why << QStringList()
+                  << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")}} << -1;
                 QDBusConnection::sessionBus().call(m, QDBus::Block, 2000);
             }
-            std::fprintf(stderr, "%s\n", qPrintable(why));   // (the last line: ferrix-windows and Lockers show it)
+            std::fprintf(stderr, "%s\n", qPrintable(why));   // (the last line: zirah-windows and Lockers show it)
             return Unfinished;
         }
     }
@@ -564,7 +564,7 @@ int readyToOpen(const Key &key, bool quiet, char **command, mode_t umaskWas)
 
 int usage()
 {
-    std::fputs("usage: ferrix-diary week [--days N] | show KEY [--day YYYY-MM-DD] | ways KEY | since KEY WAY | put-back KEY WAY [--skip-update] [--no-check]\n"
+    std::fputs("usage: zirah-diary week [--days N] | show KEY [--day YYYY-MM-DD] | ways KEY | since KEY WAY | put-back KEY WAY [--skip-update] [--no-check]\n"
                "                     | undo KEY | key DESKTOP-ID | settings | set JSON | clear [KEY] | recover [KEY] | settle KEY | way KEY update | noticed KEY | file KEY PATH… | tidy\n"
                "                     | crashed KEY --from MS --gone MS --run MS [--first] | ready KEY [--quiet] [-- COMMAND…]\n"
                "                     | skip KEY on|off | forget-ways FOLDER…|--all\n", stderr);
@@ -643,7 +643,7 @@ QJsonObject since(const Key &key, qint64 at)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-diary"));
+    app.setApplicationName(QStringLiteral("zirah-diary"));
     const mode_t umaskWas = ::umask(0077);
     std::signal(SIGPIPE, SIG_IGN);   // whoever watches may go; a putting back goes on
     QStringList args = app.arguments().mid(1);
@@ -657,7 +657,7 @@ int main(int argc, char **argv)
     }
     if (what == QLatin1String("inside")) return inside();
 
-    const bool sample = qEnvironmentVariableIntValue("FERRIX_DIARY_SAMPLE") > 0;
+    const bool sample = qEnvironmentVariableIntValue("ZIRAH_DIARY_SAMPLE") > 0;
     const auto flag = [&args](const QString &name) { return args.removeAll(name) > 0; };
     const auto value = [&args](const QString &name) {
         const qsizetype i = args.indexOf(name);
@@ -730,7 +730,7 @@ int main(int argc, char **argv)
         if (!a.here) return Failed;
         if (!report({{"type", "crash"}, {"key", k.text()}, {"name", a.name}, {"icon", a.icon}, {"from", from}, {"gone", gone}, {"run", started}, {"first", first}})) return Failed;
         // The desktop may have something to offer now (it counts for itself)
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"), QStringLiteral("LockerAppStopped"));
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"), QStringLiteral("LockerAppStopped"));
         m.setAutoStartService(false);
         m << k.text();
         QDBusConnection::sessionBus().call(m, QDBus::Block, 2000);
@@ -804,7 +804,7 @@ int main(int argc, char **argv)
     if (what == QLatin1String("forget-ways")) {
         // Travel mode: a locker that lies in a packed folder (or holds one) loses its ways back
         const bool all = flag(QStringLiteral("--all"));
-        const QString share = QDir::homePath() + QStringLiteral("/.local/share/ferrix/");
+        const QString share = QDir::homePath() + QStringLiteral("/.local/share/zirah/");
         QStringList left;
         for (const QString &name : QDir(waysRoot()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
             const QString kind = name.section(u'_', 0, 0), id = name.section(u'_', 1);
@@ -864,7 +864,7 @@ int main(int argc, char **argv)
         makeRoom(s.wayDays);
         return rc;
     }
-    if (what == QLatin1String("noticed")) {   // Ferrix's own updaters: something in it was just updated
+    if (what == QLatin1String("noticed")) {   // Zirah's own updaters: something in it was just updated
         if (!settings().writes(key.text())) return Done;
         Work w;
         w.what = what;
@@ -895,7 +895,7 @@ int main(int argc, char **argv)
         told.insert(QLatin1String("letter"), a.letter);
         told.insert(QLatin1String("hue"), a.hue);
         told.insert(QLatin1String("shared"), QJsonArray::fromStringList(a.shared));
-        // Skipping a version: Ferrix updates Store apps and Debian boxes; a Windows app updates itself
+        // Skipping a version: Zirah updates Store apps and Debian boxes; a Windows app updates itself
         told.insert(QLatin1String("canSkip"), key.kind == Kind::Flatpak || (key.kind == Kind::Box && !key.id.isEmpty() && (a.system.contains(QLatin1String("debian"), Qt::CaseInsensitive) || a.system.contains(QLatin1String("ubuntu"), Qt::CaseInsensitive))));
         say(told);
         return Done;

@@ -2,14 +2,14 @@
 // The clipboard as the shell sees it (clipboard history, Super+V; the phone
 // link's shared clipboard): a Wayland connection of the shell's own with
 // wlr-data-control, which the compositor's gate (src/capture/gate.cpp) gives
-// only to /usr/bin/ferrix-shell and remote desktop. Apps keep the ordinary
+// only to /usr/bin/zirah-shell and remote desktop. Apps keep the ordinary
 // clipboard: they see it only when they paste.
 //
 // Every new copy is read once (text, links and file lists up to 1 MB, a
 // picture up to 16 MB) and handed on; nothing here keeps it. A copy marked
-// secret is never read beyond its marks: Ferrix Passwords and the keyring
-// add "x-kde-passwordManagerHint: secret" (as KeePassXC does), and Ferrix's
-// own "application/x-ferrix-secret". The primary selection (middle-click) is
+// secret is never read beyond its marks: Zirah Passwords and the keyring
+// add "x-kde-passwordManagerHint: secret" (as KeePassXC does), and Zirah's
+// own "application/x-zirah-secret". The primary selection (middle-click) is
 // left alone.
 #include <QByteArray>
 #include <QHash>

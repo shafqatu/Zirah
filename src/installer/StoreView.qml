@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
-// Ferrix Store has the same app: its walled copy first (a checked
+// Zirah Store has the same app: its walled copy first (a checked
 // publisher, updates by itself, no password), and the file can still go
 // into the box.
 FocusScope {
@@ -46,7 +46,7 @@ FocusScope {
                 spacing: 2
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix Store has %1, walled").arg(view.store.name || view.name)
+                    text: qsTr("Zirah Store has %1, walled").arg(view.store.name || view.name)
                     color: view.c.text
                     font.family: view.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
                     Accessible.role: Accessible.Heading
@@ -89,7 +89,7 @@ FocusScope {
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { text: qsTr("Get it from Ferrix Store"); color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                            Text { text: qsTr("Get it from Zirah Store"); color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                             Text { text: qsTr("Walled · recommended"); color: Look.ok; font.family: view.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                         }
                     }
@@ -125,7 +125,7 @@ FocusScope {
                     TickRow {
                         visible: !view.windows || view.sig.state !== "good"
                         path: Look.icons.warn; ink: Look.amber.ink
-                        text: view.windows && view.sig.state === "unknown" ? qsTr("Signed, but Ferrix can’t check it here") : qsTr("Ferrix can’t check who made this file")
+                        text: view.windows && view.sig.state === "unknown" ? qsTr("Signed, but Zirah can’t check it here") : qsTr("Zirah can’t check who made this file")
                     }
                     TickRow { visible: view.windows && view.sig.state === "good"; ink: view.c.muted; text: qsTr("Signed by %1").arg(view.sig.signer || "") }
                     TickRow { visible: view.windows; path: Look.icons.window; ink: view.c.muted; text: qsTr("In a C: drive of its own") }

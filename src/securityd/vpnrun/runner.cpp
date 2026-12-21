@@ -27,11 +27,11 @@
 extern char **environ;
 
 namespace {
-const QString kRun = QStringLiteral("/run/ferrix-security");
-const QString kKeys = QStringLiteral("/etc/ferrix/vpn");
-const QString kHook = QStringLiteral("/usr/libexec/ferrix/ferrix-vpn-hook");
-const QString kSelf = QStringLiteral("/usr/libexec/ferrix/ferrix-vpn-run");
-const QString kUser = QStringLiteral("ferrix-vpn");
+const QString kRun = QStringLiteral("/run/zirah-security");
+const QString kKeys = QStringLiteral("/etc/zirah/vpn");
+const QString kHook = QStringLiteral("/usr/libexec/zirah/zirah-vpn-hook");
+const QString kSelf = QStringLiteral("/usr/libexec/zirah/zirah-vpn-run");
+const QString kUser = QStringLiteral("zirah-vpn");
 constexpr int kIfId = tunnel::kMark;
 
 // For strongSwan's, pppd's and xl2tpd's settings: in double quotes, with
@@ -57,7 +57,7 @@ bool owned(const QString &path, uid_t uid, gid_t gid, mode_t mode)
 }
 }   // namespace
 
-Runner::Runner(const QString &id, QObject *parent) : QObject(parent), m_id(id), m_dir(QStringLiteral("/run/ferrix-vpn/") + id)
+Runner::Runner(const QString &id, QObject *parent) : QObject(parent), m_id(id), m_dir(QStringLiteral("/run/zirah-vpn/") + id)
 {
     m_cfg = tools::readJson(kRun + QStringLiteral("/vpn-%1.json").arg(id));
     connect(&m_server, &QLocalServer::newConnection, this, [this] {
@@ -80,17 +80,17 @@ Runner::Runner(const QString &id, QObject *parent) : QObject(parent), m_id(id), 
 
 bool Runner::start()
 {
-    if (m_cfg.isEmpty()) { qWarning("ferrix-vpn-run: no settings for %s", qPrintable(m_id)); return false; }
+    if (m_cfg.isEmpty()) { qWarning("zirah-vpn-run: no settings for %s", qPrintable(m_id)); return false; }
     m_user = c("user");
     const passwd *pw = ::getpwnam(kUser.toLatin1().constData());
-    if (!pw) { qWarning("ferrix-vpn-run: no user ferrix-vpn"); return false; }
+    if (!pw) { qWarning("zirah-vpn-run: no user zirah-vpn"); return false; }
     QDir().mkpath(m_dir);
-    owned(QStringLiteral("/run/ferrix-vpn"), 0, 0, 0755);
+    owned(QStringLiteral("/run/zirah-vpn"), 0, 0, 0755);
     owned(m_dir, 0, pw->pw_gid, 0750);
     const QString path = kRun + QStringLiteral("/vpn-%1.mgmt").arg(m_id);
     QLocalServer::removeServer(path);
     m_server.setSocketOptions(QLocalServer::UserAccessOption);
-    if (!m_server.listen(path)) { qWarning("ferrix-vpn-run: %s", qPrintable(m_server.errorString())); return false; }
+    if (!m_server.listen(path)) { qWarning("zirah-vpn-run: %s", qPrintable(m_server.errorString())); return false; }
     return true;
 }
 
@@ -101,7 +101,7 @@ void Runner::tell(const QByteArray &l)
     if (m_client && m_client->state() == QLocalSocket::ConnectedState) { m_client->write(l + '\n'); m_client->flush(); }
     else if (m_early.size() < 50) m_early << l + '\n';
 }
-void Runner::tell(const char *what, const QJsonObject &o) { tell(QByteArray(">FERRIX:") + what + ',' + QJsonDocument(o).toJson(QJsonDocument::Compact).toBase64()); }
+void Runner::tell(const char *what, const QJsonObject &o) { tell(QByteArray(">ZIRAH:") + what + ',' + QJsonDocument(o).toJson(QJsonDocument::Compact).toBase64()); }
 
 void Runner::state(const char *what, const QString &why)
 {
@@ -122,7 +122,7 @@ void Runner::line(const QByteArray &l)
         if (kind == QLatin1String("openconnect")) startGateway();
         else if (kind == QLatin1String("ikev2") || kind == QLatin1String("l2tp")) startIpsec();
         else if (kind == QLatin1String("sstp")) startSstp();
-        else fail(tr("This Ferrix doesn’t know this kind of VPN."));
+        else fail(tr("This Zirah doesn’t know this kind of VPN."));
     } else if (l.startsWith("answer ")) {
         answered(object());
     } else if (l.startsWith("web ") && m_sock >= 0) {
@@ -162,7 +162,7 @@ void Runner::askPassword(const QString &error)
 void Runner::fail(const QString &why)
 {
     if (m_stopping) return;
-    tell(">FERRIX:DONE");
+    tell(">ZIRAH:DONE");
     state("EXITING", why);
     quit();
 }
@@ -202,7 +202,7 @@ void Runner::clear()
     if (m_sock >= 0) { ::close(m_sock); m_sock = -1; }
     if (m_hookNotify) { m_hookNotify->setEnabled(false); m_hookNotify->deleteLater(); m_hookNotify = nullptr; }
     if (m_hook >= 0) { ::close(m_hook); m_hook = -1; }
-    tools::run(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("delete"), QStringLiteral("table"), QStringLiteral("inet"), QStringLiteral("ferrix_vpnrun")}, {}, 3000);
+    tools::run(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("delete"), QStringLiteral("table"), QStringLiteral("inet"), QStringLiteral("zirah_vpnrun")}, {}, 3000);
     tunnel::undo();
     m_up = false;
     QDir(m_dir).removeRecursively();
@@ -232,8 +232,8 @@ void Runner::up(const tunnel::Settings &s)
     if (!why.isEmpty()) { fail(why); return; }
     m_up = true;
     m_tries = 0;
-    tell(">FERRIX:DONE");
-    tell(">FERRIX:SENDS," + QByteArray(s.all() ? "all" : "some") + ',' + s.includes.mid(0, 40).join(u' ').toLatin1());
+    tell(">ZIRAH:DONE");
+    tell(">ZIRAH:SENDS," + QByteArray(s.all() ? "all" : "some") + ',' + s.includes.mid(0, 40).join(u' ').toLatin1());
     state("CONNECTED");
 }
 
@@ -283,7 +283,7 @@ void Runner::watchUplink()
     });
 }
 
-// ---- A company's gateway: the other half, as ferrix-vpn ---------------------------------
+// ---- A company's gateway: the other half, as zirah-vpn ---------------------------------
 
 QString Runner::said(const QString &words)
 {
@@ -395,7 +395,7 @@ void Runner::gatewaySays()
             o.insert(QStringLiteral("kind"), QStringLiteral("vpn-web"));
             ask(o);
         } else if (t == QLatin1String("webdone")) {
-            tell(">FERRIX:DONE");
+            tell(">ZIRAH:DONE");
         } else if (t == QLatin1String("keep")) {
             o.remove(QStringLiteral("t"));
             tell("KEEP", o);
@@ -423,7 +423,7 @@ void Runner::gatewaySays()
             if (m_sock >= 0) vpnlink::send(m_sock, {{"t", "tun"}}, tun);
             ::close(tun);
         } else if (t == QLatin1String("end")) {
-            if (o.value(QLatin1String("cancelled")).toBool()) tell(">FERRIX:CANCELLED");
+            if (o.value(QLatin1String("cancelled")).toBool()) tell(">ZIRAH:CANCELLED");
             const QString why = o.value(QLatin1String("why")).toString();
             // Not reached (the computer has just started, the server is off): again and again
             bool away = false;
@@ -438,8 +438,8 @@ void Runner::gatewaySays()
 // ---- strongSwan (IKEv2, and L2TP's IPsec) -------------------------------------------------
 //
 // A strongSwan of its own, with its own settings and socket under
-// /run/ferrix-vpn/ID, only while the VPN is on. It sets no routes, addresses
-// or names itself: it says them through ferrix-vpn-hook.
+// /run/zirah-vpn/ID, only while the VPN is on. It sets no routes, addresses
+// or names itself: it says them through zirah-vpn-hook.
 
 void Runner::listenForHook()
 {
@@ -464,10 +464,10 @@ bool Runner::markTunnel(const QByteArray &rules)
 {
     // xl2tpd and sstpc can't mark what they send as the tunnel's own, so the
     // firewall does, for this service's connections to this one server
-    const QByteArray table = "table inet ferrix_vpnrun\ndelete table inet ferrix_vpnrun\ntable inet ferrix_vpnrun {\n  chain own {\n"
+    const QByteArray table = "table inet zirah_vpnrun\ndelete table inet zirah_vpnrun\ntable inet zirah_vpnrun {\n  chain own {\n"
                              "    type route hook output priority -170; policy accept;\n" + rules + "  }\n}\n";
     const tools::Ran r = tools::run(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("-f"), QStringLiteral("-")}, table, 5000);
-    if (!r.ok) qWarning("ferrix-vpn-run: %s", r.err.constData());
+    if (!r.ok) qWarning("zirah-vpn-run: %s", r.err.constData());
     return r.ok;
 }
 
@@ -486,7 +486,7 @@ void Runner::startIpsec()
         "x509 pubkey constraints revocation kernel-netlink socket-default updown vici eap-identity eap-mschapv2 eap-md5 eap-gtc eap-tls eap-ttls xauth-generic\n"
         "  plugins {\n    vici {\n      socket = unix://" + m_dir.toUtf8() + "/vici\n    }\n"
         "    socket-default {\n      fwmark = " + QByteArray::number(tunnel::kMark) + "\n    }\n"
-        // (the server's names servers are said to ferrix-vpn-hook, like the rest)
+        // (the server's names servers are said to zirah-vpn-hook, like the rest)
         "    updown {\n      dns_handler = yes\n    }\n  }\n";
     const QByteArray conf =
         "charon-systemd {\n  install_routes = no\n  install_virtual_ip = no\n  routing_table = 0\n  interfaces_ignore = " + tunnel::kIface.toLatin1() + "\n  port = 0\n  port_nat_t = 0\n  ignore_routing_tables = " + QByteArray::number(tunnel::kTable)
@@ -508,7 +508,7 @@ void Runner::startIpsec()
         std::fwrite(said.constData(), 1, said.size(), stderr);
         m_ikeWords = (m_ikeWords + said).right(65536);
         // IKEv1 has no words for a wrong shared key: the server can't read what
-        // Ferrix says from the third message on, and stays silent or can't be read either
+        // Zirah says from the third message on, and stays silent or can't be read either
         if (!m_stopping && m_swanctl.state() != QProcess::NotRunning && c("kind") == QLatin1String("l2tp")
             && m_ikeWords.contains("sending retransmit 2 of request message ID 0, seq 3") && !m_ikeWords.contains("established between")) {
             m_swanctl.disconnect(this);
@@ -623,7 +623,7 @@ void Runner::initiate()
         }
         if (out.contains("AUTHENTICATION_FAILED") || out.contains("AUTH_FAILED") || out.contains("INVALID_HASH") || out.contains("INVALID_ID"))
             fail(auth == QLatin1String("psk") ? tr("The server didn’t accept the shared key.") : tr("The server didn’t accept this computer’s certificate."));
-        else if (out.contains("NO_PROPOSAL_CHOSEN")) fail(tr("The server and Ferrix have no kind of protection in common."));
+        else if (out.contains("NO_PROPOSAL_CHOSEN")) fail(tr("The server and Zirah have no kind of protection in common."));
         else if (l2tp && out.contains("of request message ID 0, seq 3")) fail(tr("The server didn’t accept the shared key."));   // (or says nothing at all)
         else if (out.contains("giving up") || out.contains("not responding") || out.contains("timeout")) again(tr("The VPN’s server isn’t answering."), 10000);
         else fail(tr("strongSwan couldn’t connect. The system log has its words."));
@@ -752,7 +752,7 @@ void Runner::startSstp()
     const QByteArray ip = c("ip").toLatin1();
     const QByteArray fam = ip.contains(':') ? "ip6" : "ip";
     const QByteArray port = QByteArray::number(m_cfg.value(QLatin1String("port")).toInt(443));
-    if (!markTunnel("    " + fam + " daddr " + ip + " tcp dport " + port + " socket cgroupv2 level 2 \"system.slice/ferrix-vpn-run@" + m_id.toLatin1() + ".service\" meta mark set " + QByteArray::number(tunnel::kMark) + "\n")) {
+    if (!markTunnel("    " + fam + " daddr " + ip + " tcp dport " + port + " socket cgroupv2 level 2 \"system.slice/zirah-vpn-run@" + m_id.toLatin1() + ".service\" meta mark set " + QByteArray::number(tunnel::kMark) + "\n")) {
         fail(tr("Couldn’t start the VPN."));
         return;
     }
@@ -761,15 +761,15 @@ void Runner::startSstp()
     if (!startPpp(&m_ppp, QStringLiteral("/usr/sbin/pppd"), {QStringLiteral("file"), opts})) fail(tr("Couldn’t start the VPN."));
 }
 
-// ---- ferrix-vpn-hook ---------------------------------------------------------------------
+// ---- zirah-vpn-hook ---------------------------------------------------------------------
 
 int runHook(int argc, char **argv)
 {
-    // strongSwan: "ferrix-vpn-hook SOCKET", its words in PLUTO_*.
-    // pppd: "ferrix-vpn-hook IFACE TTY SPEED OWN PEER SOCKET", its words in DNS1, DNS2.
+    // strongSwan: "zirah-vpn-hook SOCKET", its words in PLUTO_*.
+    // pppd: "zirah-vpn-hook IFACE TTY SPEED OWN PEER SOCKET", its words in DNS1, DNS2.
     const bool ppp = argc >= 7;
     const char *to = ppp ? argv[6] : argc >= 2 ? argv[1] : nullptr;
-    if (!to || std::strncmp(to, "/run/ferrix-vpn/", 16) != 0) return 0;
+    if (!to || std::strncmp(to, "/run/zirah-vpn/", 16) != 0) return 0;
     QJsonObject env;
     for (char **e = environ; *e; ++e) {
         const QByteArray v(*e);

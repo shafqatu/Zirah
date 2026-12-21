@@ -1,17 +1,17 @@
 #pragma once
 // Lockers › Copies (13 December 2026): copies of boxes, containers, projects
-// and VMs in Ferrix Backup, made at night by a Ferrix Jobs job ("Back up
+// and VMs in Zirah Backup, made at night by a Zirah Jobs job ("Back up
 // lockers") or by Back up now, and put back from here. The work is done by
-// ferrix-lockers-copy (copy/copytool.h), as its own user unit, so it goes on
+// zirah-lockers-copy (copy/copytool.h), as its own user unit, so it goes on
 // when this window closes; this reads what it writes:
-//   its list           ferrix-lockers copies --json (restic, a few seconds),
-//                      remembered in ~/.cache/ferrix/lockers-copies.json for
+//   its list           zirah-lockers copies --json (restic, a few seconds),
+//                      remembered in ~/.cache/zirah/lockers-copies.json for
 //                      when the backup drive is away
-//   what it's doing    $XDG_RUNTIME_DIR/ferrix-lockers/copy-progress.json
-//   how it went        ~/.local/state/ferrix/lockers-copies.json
-//   how to copy each   ~/.config/ferrix/lockers/copies.json (written here)
-//   the job            ~/.config/ferrix/jobs/*.json whose command is
-//                      "ferrix-lockers backup NAME…"
+//   what it's doing    $XDG_RUNTIME_DIR/zirah-lockers/copy-progress.json
+//   how it went        ~/.local/state/zirah/lockers-copies.json
+//   how to copy each   ~/.config/zirah/lockers/copies.json (written here)
+//   the job            ~/.config/zirah/jobs/*.json whose command is
+//                      "zirah-lockers backup NAME…"
 #include <QJsonObject>
 #include <QObject>
 #include <QProcess>
@@ -82,7 +82,7 @@ public:
     Q_INVOKABLE QString whenWords(double time) const;
     Q_INVOKABLE void openJob();
     Q_INVOKABLE void openBackupSettings();
-    // Adds it to the job's command (or makes a new job in Ferrix Jobs)
+    // Adds it to the job's command (or makes a new job in Zirah Jobs)
     Q_INVOKABLE void addToJob(const QString &name);
     Q_INVOKABLE void stop();
 

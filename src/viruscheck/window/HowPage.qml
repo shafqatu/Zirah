@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // How the virus check works: a checker that opens hostile files, in a room
 // with nothing else in it.

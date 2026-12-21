@@ -1,5 +1,5 @@
 #pragma once
-// FERRIX_DIARY_SAMPLE=1: the design's made-up apps, for pictures of the pages
+// ZIRAH_DIARY_SAMPLE=1: the design's made-up apps, for pictures of the pages
 // and for trying them without the service.
 #include <QJsonObject>
 #include <QString>

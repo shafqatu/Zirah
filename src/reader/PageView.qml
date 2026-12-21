@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
+import Zirah.Ui
 
 // The pages, one under the other on the desk (continuous scroll). Pages
 // near the view are drawn; the rest are placeholders of the right size.

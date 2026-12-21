@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // The sidebar, as on the board: the app, your places with their weather now
 // (a dot when a warning covers one), "Add a place", and where the forecast
@@ -25,7 +25,7 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: qsTr("Ferrix Weather"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Weather"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                 Text { text: qsTr("Forecasts, no account"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
             }
         }

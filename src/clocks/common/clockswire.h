@@ -1,9 +1,9 @@
 #pragma once
-// How Ferrix Clocks' agent (ferrix-clocks-agent, one per person) and its
+// How Zirah Clocks' agent (zirah-clocks-agent, one per person) and its
 // clients talk: over a Unix socket in the person's runtime folder, never the
 // session bus (the agent is sealed: src/seal, spec "clocks").
 //
-//   $XDG_RUNTIME_DIR/ferrix-clocks/socket    Ferrix Clocks, the shell (the
+//   $XDG_RUNTIME_DIR/zirah-clocks/socket    Zirah Clocks, the shell (the
 //                                            card, the bar's timer, the clock
 //                                            panel), the lock screen
 //
@@ -11,10 +11,10 @@
 // (1 MB at most). Requests: {"op": "...", "id": n, ...}; replies carry the
 // same "id" and the answer's fields or {"error": "words for the person"}.
 // Connections that asked {"op": "watch"} get {"push": "state", ...} whenever
-// anything changes. FERRIX_CLOCKS_SOCKET points elsewhere for tests.
+// anything changes. ZIRAH_CLOCKS_SOCKET points elsewhere for tests.
 //
-// The root helper behind waking (ferrix-wake-helper) has its own socket,
-// /run/ferrix-wake.socket, with one JSON object per line (wakewire below).
+// The root helper behind waking (zirah-wake-helper) has its own socket,
+// /run/zirah-wake.socket, with one JSON object per line (wakewire below).
 #include <QByteArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -34,14 +34,14 @@ inline QString runtimeDir()
 
 inline QString socketPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_CLOCKS_SOCKET");
-    return env.isEmpty() ? runtimeDir() + QStringLiteral("/ferrix-clocks/socket") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_CLOCKS_SOCKET");
+    return env.isEmpty() ? runtimeDir() + QStringLiteral("/zirah-clocks/socket") : env;
 }
 
 inline QString wakeSocketPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_WAKE_SOCKET");
-    return env.isEmpty() ? QStringLiteral("/run/ferrix-wake.socket") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_WAKE_SOCKET");
+    return env.isEmpty() ? QStringLiteral("/run/zirah-wake.socket") : env;
 }
 
 inline QByteArray frame(const QJsonObject &o)

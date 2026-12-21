@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Contacts
 
 // The same person twice (board "Duplicates"): the two cards side by side and
 // how they'd show as one. Link them (one card here; each account keeps its own
 // copy, unchanged; undo any time), or merge into one account (everything
 // copied into one, the other deleted there, which can't be undone on the
-// server). Ferrix suggests pairs by the same e-mail address or phone number,
+// server). Zirah suggests pairs by the same e-mail address or phone number,
 // never by name alone.
 Sheet {
     id: sheet

@@ -11,11 +11,11 @@
 //    say which passkey; nothing the page sends can.
 "use strict";
 
-var FerrixPasskeys = (() => {
+var ZirahPasskeys = (() => {
   const off = { conditional: () => null, usePicked: () => {}, onConditional: null };
   if (window.origin === "null" || !/^https?:$/.test(location.protocol)) return off;
   const api = globalThis.browser || globalThis.chrome;
-  const REQUEST = "ferrix-passkey-request", REPLY = "ferrix-passkey-reply";
+  const REQUEST = "zirah-passkey-request", REPLY = "zirah-passkey-reply";
   const TOKEN = /^[A-Za-z0-9]{8,64}$/;
   const B64 = /^[A-Za-z0-9_-]{1,2048}$/;
 
@@ -78,7 +78,7 @@ var FerrixPasskeys = (() => {
       const error = r && typeof r.error === "string" ? r.error : "failed";
       reply(id, { ok: false, error });
       // "Other ways… › Use the password": the fill list under the page's sign-in field.
-      if (error === "usePassword" && globalThis.FerrixFill) globalThis.FerrixFill.offerHere();
+      if (error === "usePassword" && globalThis.ZirahFill) globalThis.ZirahFill.offerHere();
     }
   }
 

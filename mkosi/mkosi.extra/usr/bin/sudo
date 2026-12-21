@@ -1,5 +1,5 @@
 #!/bin/sh
-# sudo on Ferrix is run0 (systemd's): there is no set-uid sudo program. run0
+# sudo on Zirah is run0 (systemd's): there is no set-uid sudo program. run0
 # asks polkit, so the question shows on the shell's administrator card (the
 # password, or a finger at Standard), and the command runs as a fresh service
 # of the system manager, not as a child of this terminal.
@@ -15,7 +15,7 @@ usage() {
     cat >&2 <<'EOF'
 usage: sudo [-u user] [-g group] [-i | -s] [-D dir] [-E | --preserve-env=VAR,…] [-n] [--] [command [arg …]]
        sudo -v | -k | -K | -l | -h | -V
-On Ferrix, sudo is run0: the shell's card asks for the password (or a finger).
+On Zirah, sudo is run0: the shell's card asks for the password (or a finger).
 EOF
 }
 
@@ -40,14 +40,14 @@ while [ $# -gt 0 ]; do
         --preserve-env=*) keep="$keep $(printf '%s' "${1#--preserve-env=}" | tr ',' ' ')"; shift ;;
         -k|--reset-timestamp|-K|--remove-timestamp) shift; [ $# -eq 0 ] && exit 0 ;;
         -v|--validate) exec run0 true ;;
-        -l|--list) note "On Ferrix, sudo is run0: administrators (the sudo group) may run any command after the password or a finger."; exit 0 ;;
+        -l|--list) note "On Zirah, sudo is run0: administrators (the sudo group) may run any command after the password or a finger."; exit 0 ;;
         -h|--help) usage; exit 0 ;;
-        -V|--version) note "Ferrix's sudo: run0 from systemd $(run0 --version 2>/dev/null | head -n1 | awk '{print $2}')"; exit 0 ;;
-        -b|--background) note "$me: -b isn't available on Ferrix (sudo is run0); run the command with & instead."; exit 1 ;;
-        -e|--edit) note "$me: sudoedit isn't available on Ferrix; open the file with: sudo \${EDITOR:-nano} FILE"; exit 1 ;;
-        -A|--askpass|-S|--stdin) note "$me: $1 isn't available on Ferrix: run0 asks on the shell's card."; exit 1 ;;
+        -V|--version) note "Zirah's sudo: run0 from systemd $(run0 --version 2>/dev/null | head -n1 | awk '{print $2}')"; exit 0 ;;
+        -b|--background) note "$me: -b isn't available on Zirah (sudo is run0); run the command with & instead."; exit 1 ;;
+        -e|--edit) note "$me: sudoedit isn't available on Zirah; open the file with: sudo \${EDITOR:-nano} FILE"; exit 1 ;;
+        -A|--askpass|-S|--stdin) note "$me: $1 isn't available on Zirah: run0 asks on the shell's card."; exit 1 ;;
         -H|--set-home|-P|--preserve-groups) shift ;;   # run0 always sets HOME for the target and its own groups
-        -*) note "$me: $1 isn't available on Ferrix (sudo is run0 here). See: sudo -h"; exit 1 ;;
+        -*) note "$me: $1 isn't available on Zirah (sudo is run0 here). See: sudo -h"; exit 1 ;;
         *) break ;;
     esac
 done
@@ -69,9 +69,9 @@ done
 export SYSTEMD_BUS_TIMEOUT="${SYSTEMD_BUS_TIMEOUT:-5min}"
 
 # Once per login, so nobody wonders where the password went
-if [ -t 2 ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && [ ! -e "$XDG_RUNTIME_DIR/ferrix-sudo-told" ]; then
-    note "sudo on Ferrix is run0: it asks on the shell's card."
-    : > "$XDG_RUNTIME_DIR/ferrix-sudo-told" 2>/dev/null || true
+if [ -t 2 ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && [ ! -e "$XDG_RUNTIME_DIR/zirah-sudo-told" ]; then
+    note "sudo on Zirah is run0: it asks on the shell's card."
+    : > "$XDG_RUNTIME_DIR/zirah-sudo-told" 2>/dev/null || true
 fi
 
 # As sudo's secure_path: a bare program name is looked up only in the system's

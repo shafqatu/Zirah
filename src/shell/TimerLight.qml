@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// A timer in the top bar (Ferrix Clocks' board "Timer in the bar"): a running
+// A timer in the top bar (Zirah Clocks' board "Timer in the bar"): a running
 // timer gets a pill with a ring that empties, counting down ("Pasta 6:42");
 // with several, the one that ends first. Ringing: the pill glows amber until
 // you answer ("Pasta 0:00"). Only if no timer runs: the stopwatch, in the

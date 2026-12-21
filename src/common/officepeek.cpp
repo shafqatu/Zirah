@@ -22,9 +22,9 @@ QString kindOf(const QString &path)
 
 QString program()
 {
-    const QString test = qEnvironmentVariable("FERRIX_OFFICE_PEEK");
+    const QString test = qEnvironmentVariable("ZIRAH_OFFICE_PEEK");
     if (!test.isEmpty() && QFileInfo(test).isExecutable()) return test;
-    const QString real = QStringLiteral("/usr/libexec/ferrix-office-peek");
+    const QString real = QStringLiteral("/usr/libexec/zirah-office-peek");
     return QFileInfo(real).isExecutable() ? real : QString();
 }
 
@@ -33,7 +33,7 @@ Result run(const QString &mode, const QString &path, const QStringList &args, in
     Result r;
     const QString exe = program();
     if (exe.isEmpty()) {
-        r.error = QStringLiteral("Ferrix's office reader isn't here");
+        r.error = QStringLiteral("Zirah's office reader isn't here");
         return r;
     }
     QFile f(path);
@@ -73,11 +73,11 @@ Result run(const QString &mode, const QString &path, const QStringList &args, in
     if (p.state() == QProcess::Running) {
         p.kill();
         p.waitForFinished(2000);
-        r.error = cancel && cancel->load() ? QStringLiteral("cancelled") : QStringLiteral("This file stopped Ferrix's safe reader (it took too long).");
+        r.error = cancel && cancel->load() ? QStringLiteral("cancelled") : QStringLiteral("This file stopped Zirah's safe reader (it took too long).");
         return r;
     }
     if (p.exitStatus() != QProcess::NormalExit) {
-        r.error = QStringLiteral("This file stopped Ferrix's safe reader. It may be damaged, or made to attack office apps.");
+        r.error = QStringLiteral("This file stopped Zirah's safe reader. It may be damaged, or made to attack office apps.");
         return r;
     }
     const QByteArray all = p.readAllStandardOutput();

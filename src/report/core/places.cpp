@@ -42,27 +42,27 @@ QString bare(const QString &text)
 QString classOf(const QString &key, const QString &kind, const QString &name, const QStringList &categories)
 {
     const QString id = key.section(u':', 1);
-    if (key == QLatin1String("ferrix:clouds")) return QStringLiteral("cloud");
+    if (key == QLatin1String("zirah:clouds")) return QStringLiteral("cloud");
     if (kind == QLatin1String("site")) return QStringLiteral("web");
     if (kind == QLatin1String("container") || kind == QLatin1String("once") || key.startsWith(QLatin1String("script:")) || key.startsWith(QLatin1String("tool:")))
         return QStringLiteral("chosen");
     if (browserName(name) || browserName(id) || categories.contains(QLatin1String("WebBrowser"))) return QStringLiteral("browser");
     // Where these go is what the person reads, plays or fetches with them
-    if (id == QLatin1String("org.ferrix.Mail") || id == QLatin1String("org.ferrix.Calendar") || id.endsWith(QLatin1String("/ferrix-pim")) || categories.contains(QLatin1String("Email")))
+    if (id == QLatin1String("org.zirah.Mail") || id == QLatin1String("org.zirah.Calendar") || id.endsWith(QLatin1String("/zirah-pim")) || categories.contains(QLatin1String("Email")))
         return QStringLiteral("mail");
-    // Ferrix itself, and those of its apps that only ever go to one place of their own.
+    // Zirah itself, and those of its apps that only ever go to one place of their own.
     // The others (Downloads, Notes' web pictures, Video…) go where the person sends them
-    static const QSet<QString> own{"system", "ferrix:weather", "ferrix:dictionary", "ferrix:viruses", "app:org.ferrix.Weather", "app:org.ferrix.Dictionary"};
-    if (own.contains(key)) return QStringLiteral("ferrix");
-    if (kind == QLatin1String("system") || key.startsWith(QLatin1String("ferrix:")) || id.startsWith(QLatin1String("org.ferrix."))
-        || id.startsWith(QLatin1String("/usr/bin/ferrix-")) || id.startsWith(QLatin1String("/usr/libexec/ferrix/")))
+    static const QSet<QString> own{"system", "zirah:weather", "zirah:dictionary", "zirah:viruses", "app:org.zirah.Weather", "app:org.zirah.Dictionary"};
+    if (own.contains(key)) return QStringLiteral("zirah");
+    if (kind == QLatin1String("system") || key.startsWith(QLatin1String("zirah:")) || id.startsWith(QLatin1String("org.zirah."))
+        || id.startsWith(QLatin1String("/usr/bin/zirah-")) || id.startsWith(QLatin1String("/usr/libexec/zirah/")))
         return QStringLiteral("chosen");
     static const QSet<QString> chosen{"News", "Feed", "FileTransfer", "P2P", "Player", "AudioVideoPlayer", "TV", "RemoteAccess", "TerminalEmulator", "Audio", "Video"};
     for (const QString &c : categories) if (chosen.contains(c)) return QStringLiteral("chosen");
     return QStringLiteral("app");
 }
 
-bool namesKept(const QString &cls) { return cls == QLatin1String("app") || cls == QLatin1String("ferrix"); }
+bool namesKept(const QString &cls) { return cls == QLatin1String("app") || cls == QLatin1String("zirah"); }
 bool watched(const QString &cls) { return cls == QLatin1String("app"); }
 
 QString siteOf(const QString &rawHost)

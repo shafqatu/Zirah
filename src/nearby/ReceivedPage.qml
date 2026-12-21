@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
-import Ferrix.App
+import Zirah.Ui
+import Zirah.Nearby
+import Zirah.App
 import "Glyphs.js" as G
 
 // Received: what came in, by sender, newest first; messages and links too.

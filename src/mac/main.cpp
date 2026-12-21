@@ -1,4 +1,4 @@
-// ferrix-mac: Ferrix's side of Ferrix for Mac (see macd.h)
+// zirah-mac: Zirah's side of Zirah for Mac (see macd.h)
 #include "macd.h"
 
 #include <QCoreApplication>
@@ -7,12 +7,12 @@
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-mac"));
+    app.setApplicationName(QStringLiteral("zirah-mac"));
     std::signal(SIGPIPE, SIG_IGN);
-    ferrixmac::Service service;
+    zirahmac::Service service;
     const QString why = service.start();
     if (!why.isEmpty()) {
-        qWarning("ferrix-mac: %s", qPrintable(why));
+        qWarning("zirah-mac: %s", qPrintable(why));
         return 1;
     }
     return app.exec();

@@ -82,8 +82,8 @@
  "Take back %1": "Uzmi natrag: %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Tekst u datoteci može pokušati zapovijedati pomoćniku. Ovdje to ne može naškoditi: njegovi odgovori su samo riječi i prijedlozi, a vi odlučujete što ćete kliknuti.",
  "That couldn’t be opened.": "To se nije moglo otvoriti.",
- "That isn’t one of Ferrix’s themes.": "To nije jedna od Ferrixovih tema.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix radna površina ovdje ne radi, pa se postavka sada ne može promijeniti. Upravljačka ploča je također ima.",
+ "That isn’t one of Zirah’s themes.": "To nije jedna od Zirahovih tema.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah radna površina ovdje ne radi, pa se postavka sada ne može promijeniti. Upravljačka ploča je također ima.",
  "The answer is on the clipboard.": "Odgovor je u međuspremniku.",
  "The app the selected text comes from": "Aplikacija iz koje dolazi odabrani tekst",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Pomoćnik odgovara ovdje na ovom računalu. Ništa što pitate ne izlazi iz njega.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Nema mjesta za više. Prvo nešto uzmite natrag.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Nema mjesta za više: pomoćnik može odjednom pročitati oko %1 znakova. Prvo nešto uzmite natrag.",
  "Things people ask": "Što ljudi pitaju",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ova kopija Ferrixa došla je bez AI usluge, pa nema koga pitati. Prošli odgovori ostaju čitljivi u povijesti.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ova kopija Ziraha došla je bez AI usluge, pa nema koga pitati. Prošli odgovori ostaju čitljivi u povijesti.",
  "What to ask": "Što pitati",
  "What would you like to know?": "Što biste željeli znati?",
  "What you type, select or drop here. Nothing else.": "Ono što ovdje upišete, odaberete ili ispustite. Ništa drugo.",
  "Why does my laptop get warm?": "Zašto se moje prijenosno računalo grije?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "S FERRIX_AI_SAMPLE: korak dizajna, za slike",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "S ZIRAH_AI_SAMPLE: korak dizajna, za slike",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Odlučili ste ne čuvati odgovore. Postavke povijesti mogu ih čuvati dan, tjedan ili 30 dana.",
  "You stopped it after %1 s · not kept": "Zaustavili ste ga nakon %1 s · nije spremljeno",
  "You used: %1. Suggestions aren’t offered again from history.": "Upotrijebili ste: %1. Prijedlozi se iz povijesti više ne nude.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "čuva se u povijesti dana: %1",
  "kept in your history for a day": "čuva se u povijesti jedan dan",
  "kept in your history for a week": "čuva se u povijesti tjedan dana",
- "not kept: your keyring is locked": "nije spremljeno: vaš privjesak ključeva je zaključan"
+ "not kept: your keyring is locked": "nije spremljeno: vaš privjesak ključeva je zaključan",
+ "Made by AI": "Izradio AI"
 }

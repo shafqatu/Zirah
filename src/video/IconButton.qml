@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // A button with a stroke icon (or a short text, like "1×"), for the control
 // bar over the video and the panels. `on` keeps it lit (a panel it opens is open).

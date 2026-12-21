@@ -5,21 +5,21 @@
 // counts only when fprintd tells this service it matched (fingers.h).
 //
 // Who asks:
-//   - pam_ferrix_finger (src/securityd/pam), one PAM step in greetd's,
-//     polkit's and the lock screen's stacks, over /run/ferrix-finger/pam.sock;
+//   - pam_zirah_finger (src/securityd/pam), one PAM step in greetd's,
+//     polkit's and the lock screen's stacks, over /run/zirah-finger/pam.sock;
 //   - the keyring, for Passwords' question, over the same socket;
 //   - Control Panel › Users and Hardware, on the system bus
-//     (org.ferrix.Security.Fingers1 at /org/ferrix/Security/Fingers).
+//     (org.zirah.Security.Fingers1 at /org/zirah/Security/Fingers).
 // The place is worked out from who is connected (SO_PEERCRED and the
 // program's file), never taken from what the caller says:
 //   login      greetd (root)
 //   admin      polkit-agent-helper-1 (root) started by the shell of a local,
 //              active session
-//   lock       ferrix-lock-auth started by ferrix-lock, as the person
-//   passwords  ferrix-keyring, as the person
+//   lock       zirah-lock-auth started by zirah-lock, as the person
+//   passwords  zirah-keyring, as the person
 //
 // The rules (Standard; at Strict only the lock screen):
-//   - never the disk at start-up (no Ferrix runs then) and never the first
+//   - never the disk at start-up (no Zirah runs then) and never the first
 //     login after a start: everything here is kept in memory only, so after
 //     a start, or a restart of this service, the password comes first;
 //   - the password again after 48 hours without it (boot time, so suspend
@@ -65,7 +65,7 @@ class QLocalSocket;
 class FingerBroker : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Security.Fingers1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Security.Fingers1")
 
 public:
     using LevelFn = std::function<QString()>;

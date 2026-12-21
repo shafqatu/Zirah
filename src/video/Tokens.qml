@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Video's own colours on top of the theme: the video is black in every
+// Zirah Video's own colours on top of the theme: the video is black in every
 // theme, and what floats over it (the control bar, the title, the cards) is
 // dark glass in Frosted, Glass and Gel, the theme's own solid bar in the two
 // classic themes, and black on white in Mono.

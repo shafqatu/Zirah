@@ -1,10 +1,10 @@
 #pragma once
 // The painter's door (docs/design.md, "The professor's pictures"): HTTP over
 // the unix socket stable-diffusion.cpp's server listens on
-// (/run/ferrix-ai-paint/paint.sock), inside its walls
-// (ferrix-ai-paint.service). Only ferrix-aid (root) can open that socket.
+// (/run/zirah-ai-paint/paint.sock), inside its walls
+// (zirah-ai-paint.service). Only zirah-aid (root) can open that socket.
 // Short requests, one reply each: a picture is a job the server keeps, and
-// ferrix-aid asks after it every second (its native API, /sdcpp/v1).
+// zirah-aid asks after it every second (its native API, /sdcpp/v1).
 #include <QByteArray>
 #include <QJsonObject>
 #include <QObject>

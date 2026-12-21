@@ -1,14 +1,14 @@
-// ferrix-lock: Ferrix's own lock screen, drawn like the login screen, in
+// zirah-lock: Zirah's own lock screen, drawn like the login screen, in
 // swaylock's place (swayidle runs it on idle, before sleep, Super+L and the
 // Lock button through "loginctl lock-session"). It holds the compositor's
 // session lock (sessionlock.h): only its windows show and get input, and if it
 // crashes or is killed the session stays locked. Unlocking is "password or
-// finger" (lockscreen.h → ferrix-lock-auth → PAM "ferrix-lock").
+// finger" (lockscreen.h → zirah-lock-auth → PAM "zirah-lock").
 //
-//   ferrix-lock          lock now; return when unlocked
-//   ferrix-lock -f       return as soon as the screen is locked (as swaylock -f),
+//   zirah-lock          lock now; return when unlocked
+//   zirah-lock -f       return as soon as the screen is locked (as swaylock -f),
 //                        so swayidle can let the computer sleep
-//   FERRIX_LOCK_DEMO=waiting|missed|restart|misses FERRIX_SNAPSHOT=/x.png ferrix-lock
+//   ZIRAH_LOCK_DEMO=waiting|missed|restart|misses ZIRAH_SNAPSHOT=/x.png zirah-lock
 //                        a picture of the lock screen for the docs, no lock
 #include "../capture/capture.h"
 #include "lockscreen.h"
@@ -79,7 +79,7 @@ void keepLocked()
         ::close(done[0]);
         const bool ended = WIFEXITED(status) && WEXITSTATUS(status) <= 1;
         if (unlocked || ended || round >= 4) _exit(unlocked ? 0 : ended ? WEXITSTATUS(status) : 1);
-        std::fprintf(stderr, "ferrix-lock: the lock screen ended without unlocking (%s %d): starting it again\n",
+        std::fprintf(stderr, "zirah-lock: the lock screen ended without unlocking (%s %d): starting it again\n",
                      WIFSIGNALED(status) ? "signal" : "exit", WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status));
         ::sleep(1);
     }
@@ -116,30 +116,30 @@ void announceLocked()
 
 int main(int argc, char *argv[])
 {
-    // Installed setgid ferrix-lock (src/capture/capture.h, "Starting a
+    // Installed setgid zirah-lock (src/capture/capture.h, "Starting a
     // protected desktop program"): the code-loading variables go before
     // anything else; each lock screen the keeper starts connects to the
     // compositor itself and keeps the group only if that is the session's
     // own. The fingerprint service unlocks only for the protected lock screen.
-    FerrixCapture::cleanStart(argc, argv);
+    ZirahCapture::cleanStart(argc, argv);
     bool daemonize = false;
     for (int i = 1; i < argc; ++i)
         if (!std::strcmp(argv[i], "-f") || !std::strcmp(argv[i], "--daemonize")) daemonize = true;
-    const QString demo = qEnvironmentVariable("FERRIX_LOCK_DEMO");
-    const bool picture = !demo.isEmpty() || qEnvironmentVariableIsSet("FERRIX_SNAPSHOT");
+    const QString demo = qEnvironmentVariable("ZIRAH_LOCK_DEMO");
+    const bool picture = !demo.isEmpty() || qEnvironmentVariableIsSet("ZIRAH_SNAPSHOT");
 
-    // Trying Ferrix from the install stick (ferrix-welcome-helper guest): the
+    // Trying Zirah from the install stick (zirah-welcome-helper guest): the
     // guest has no password, so a lock screen could never be opened again.
     // Nothing to lock: what the guest makes is gone at power-off anyway.
-    if (!picture && ::access("/run/ferrix/guest", F_OK) == 0) {
+    if (!picture && ::access("/run/zirah/guest", F_OK) == 0) {
         const passwd *pw = ::getpwuid(::getuid());
-        if (pw && !std::strcmp(pw->pw_name, "ferrix-guest")) return 0;
+        if (pw && !std::strcmp(pw->pw_name, "zirah-guest")) return 0;
     }
 
     if (!picture) {
-        // One lock at a time: if another ferrix-lock holds the screen, it's locked already
+        // One lock at a time: if another zirah-lock holds the screen, it's locked already
         const QByteArray runtime = qgetenv("XDG_RUNTIME_DIR");
-        const QByteArray path = (runtime.isEmpty() ? QByteArray("/tmp") : runtime) + "/ferrix-lock.lock";
+        const QByteArray path = (runtime.isEmpty() ? QByteArray("/tmp") : runtime) + "/zirah-lock.lock";
         const int fd = ::open(path.constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
         if (fd >= 0 && ::flock(fd, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) return 0;
         // -f: the parent waits for "locked", then returns; the child keeps the
@@ -165,25 +165,25 @@ int main(int argc, char *argv[])
         keepLocked();
     }
     // In the process that shows the lock (a picture shows none)
-    if (picture) FerrixCapture::giveUpGroup();
-    else FerrixCapture::connectProtected(FerrixCapture::Protected::Lock);
+    if (picture) ZirahCapture::giveUpGroup();
+    else ZirahCapture::connectProtected(ZirahCapture::Protected::Lock);
 
     if (!gpuAccelerated() && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "software");
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-lock"));
-    app.setDesktopFileName(QStringLiteral("org.ferrix.Lock"));
+    app.setApplicationName(QStringLiteral("zirah-lock"));
+    app.setDesktopFileName(QStringLiteral("org.zirah.Lock"));
     app.setQuitOnLastWindowClosed(false);
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
 
     LockScreen controller(nullptr);
     QQmlApplicationEngine engine;
-    QQmlComponent component(&engine, QStringLiteral("Ferrix.Lock"), QStringLiteral("Main"));
+    QQmlComponent component(&engine, QStringLiteral("Zirah.Lock"), QStringLiteral("Main"));
     auto makeWindow = [&](QScreen *screen, bool primary) -> QQuickWindow * {
         QObject *o = component.createWithInitialProperties({{QStringLiteral("primary"), primary}});
         auto *w = qobject_cast<QQuickWindow *>(o);
         if (!w) {
-            qWarning("ferrix-lock: %s", qPrintable(component.errorString()));
+            qWarning("zirah-lock: %s", qPrintable(component.errorString()));
             delete o;
             return nullptr;
         }
@@ -198,7 +198,7 @@ int main(int argc, char *argv[])
         if (!w) return 1;
         w->resize(1280, 800);
         w->show();
-        const QString shot = qEnvironmentVariable("FERRIX_SNAPSHOT");
+        const QString shot = qEnvironmentVariable("ZIRAH_SNAPSHOT");
         if (!shot.isEmpty())
             QTimer::singleShot(2500, [w, shot] {
                 w->grabWindow().save(shot);
@@ -207,26 +207,26 @@ int main(int argc, char *argv[])
         return app.exec();
     }
 
-    ferrix_lock::SessionLock lock;
+    zirah_lock::SessionLock lock;
     QHash<QScreen *, QQuickWindow *> windows;
     // Connected before anything is asked: "locked" can come while the first
     // lock surface waits for its size (sessionlock.cpp)
-    QObject::connect(&lock, &ferrix_lock::SessionLock::locked, &app, [&] {
+    QObject::connect(&lock, &zirah_lock::SessionLock::locked, &app, [&] {
         announceLocked();
         // Started again by the keeper: nobody waits to repaint after us (swayidle
         // does the first time), and Wayfire 0.9 would keep the 💥 until the next change
-        if (g_restarted) QProcess::startDetached(QStringLiteral("ferrix-shell"), {QStringLiteral("--repaint")});
+        if (g_restarted) QProcess::startDetached(QStringLiteral("zirah-shell"), {QStringLiteral("--repaint")});
         // (out of the round trip it may arrive in)
         QMetaObject::invokeMethod(&controller, [&] { controller.begin(); }, Qt::QueuedConnection);
     });
-    QObject::connect(&lock, &ferrix_lock::SessionLock::finished, &app, [&] {
+    QObject::connect(&lock, &zirah_lock::SessionLock::finished, &app, [&] {
         // Refused (another locker holds it) or ended by the compositor
-        if (!lock.isLocked()) qWarning("ferrix-lock: the compositor refused the lock");
+        if (!lock.isLocked()) qWarning("zirah-lock: the compositor refused the lock");
         QCoreApplication::exit(lock.isLocked() ? 0 : 1);
     });
     controller.onUnlocked = [&] {
         // Give the session back (the compositor has it before unlock() returns), and go
-        qInfo("ferrix-lock: giving the session back");
+        qInfo("zirah-lock: giving the session back");
         lock.unlock();
         // The keeper must not start it again, whatever happens on the way out
         if (g_doneFd >= 0) {
@@ -268,23 +268,23 @@ int main(int argc, char *argv[])
     if (screens.isEmpty()) return 1;
     QScreen *firstScreen = nullptr;
     for (QScreen *s : screens)
-        if (ferrix_lock::SessionLock::canCover(s)) {
+        if (zirah_lock::SessionLock::canCover(s)) {
             firstScreen = s;
             break;
         }
     QQuickWindow *first = makeWindow(firstScreen ? firstScreen : screens.first(), true);
     if (!first || !lock.lock(first)) {
-        qWarning("ferrix-lock: the compositor doesn't let this program lock the session");
+        qWarning("zirah-lock: the compositor doesn't let this program lock the session");
         return 1;
     }
     // (with no screen at all, the first window only opened the lock: screens get theirs as they come)
     if (firstScreen) cover(firstScreen, first);
     else first->deleteLater();
     for (QScreen *s : screens)
-        if (s != firstScreen && ferrix_lock::SessionLock::canCover(s)) cover(s, makeWindow(s, false));
+        if (s != firstScreen && zirah_lock::SessionLock::canCover(s)) cover(s, makeWindow(s, false));
     settle();
     QObject::connect(&app, &QGuiApplication::screenAdded, &app, [&](QScreen *s) {
-        if (ferrix_lock::SessionLock::canCover(s) && !windows.contains(s)) cover(s, makeWindow(s, false));
+        if (zirah_lock::SessionLock::canCover(s) && !windows.contains(s)) cover(s, makeWindow(s, false));
         settle();
     });
     QObject::connect(&app, &QGuiApplication::screenRemoved, &app, [&](QScreen *s) {

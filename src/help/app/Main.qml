@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.App
+import Zirah.Help
 import "help/Pages.js" as Pages
 import "CpItems.js" as CpItems
 
-// Ferrix Help: one panel floating on the theme's backdrop, like Ferrix's other
+// Zirah Help: one panel floating on the theme's backdrop, like Zirah's other
 // apps. The first page (HomeView), a list of questions (QuestionList: a topic,
 // or what there is about an app or a Control Panel page) and a question's own
 // page (PageView). Back goes the way the person came.
@@ -17,7 +17,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Help")
+    title: qsTr("Zirah Help")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }

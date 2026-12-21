@@ -1,0 +1,11 @@
+# Zirah's disk watcher, every 10 minutes (and soon after start-up)
+[Unit]
+Description=Zirah: look at the disks' health every 10 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=10min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

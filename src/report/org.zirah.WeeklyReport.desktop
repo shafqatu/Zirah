@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Weekly report
+Name[ur]=ہفتہ وار رپورٹ
+Name[ps]=اوونيز راپور
+GenericName=Last week on this computer
+Comment=What your apps did last week, counted on this computer, from the professor
+Exec=zirah-report
+Icon=org.zirah.Ask
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=Utility;

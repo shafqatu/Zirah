@@ -9,7 +9,7 @@ namespace lockers
 static const int kKeep = 3000;
 
 LogStream::LogStream(QObject *parent)
-    : QObject(parent), m_lines(new ferrix::RowsModel({"key", "at", "src", "text", "kind", "hit"}, this))
+    : QObject(parent), m_lines(new zirah::RowsModel({"key", "at", "src", "text", "kind", "hit"}, this))
 {
 }
 

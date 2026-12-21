@@ -2,7 +2,7 @@
 // The safe reader's side of the protocol (src/common/pdfrender/wire.h): one
 // request at a time from fd 3, answered on fd 3. Its requests:
 //
-//   a document (one per reader; Ferrix Reader starts a reader per document)
+//   a document (one per reader; Zirah Reader starts a reader per document)
 //     open {pdf, password} · unlock {password} → {status, …layout}
 //     render {page, scale, x, y, w, h, gray} → picture (cancellable)
 //     words · links · annotations · formFields · text {page}

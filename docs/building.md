@@ -1,6 +1,6 @@
-# Building Ferrix
+# Building Zirah
 
-How to build, run and release Ferrix. What Ferrix is: [README](../README.md). What's on the desktop: [apps.md](apps.md). Every design decision: [design.md](design.md).
+How to build, run and release Zirah. What Zirah is: [README](../README.md). What's on the desktop: [apps.md](apps.md). Every design decision: [design.md](design.md).
 
 ## Build on a Mac
 
@@ -55,9 +55,9 @@ scripts/build.sh x86-64
 scripts/run.sh x86-64
 ```
 
-Add `--gui` to `scripts/run.sh` for a window that boots like a real PC, with the Ferrix splash, or `--usb` to attach the image as a USB stick. Press Ctrl-A then X to quit the text console. The VM runs on its own copy of the image (`out/<target>/vm-disk.img`, an instant APFS clone made again after each build), sized as a 16 GB disk; Ferrix grows into it on first boot, as it does on a USB stick.
+Add `--gui` to `scripts/run.sh` for a window that boots like a real PC, with the Zirah splash, or `--usb` to attach the image as a USB stick. Press Ctrl-A then X to quit the text console. The VM runs on its own copy of the image (`out/<target>/vm-disk.img`, an instant APFS clone made again after each build), sized as a 16 GB disk; Zirah grows into it on first boot, as it does on a USB stick.
 
-Development images have a test account for the login screen: user `dev`, password `ferrix`. The serial console logs in as root automatically. Both are for testing only and must never be shipped (the release profile, still to come, turns them off with `FERRIX_DEV=0`).
+Development images have a test account for the login screen: user `dev`, password `zirah`. The serial console logs in as root automatically. Both are for testing only and must never be shipped (the release profile, still to come, turns them off with `ZIRAH_DEV=0`).
 
 
 ## Working on the apps
@@ -68,7 +68,7 @@ The shell, the greeter and the apps live in `src/` and are compiled into the ima
 make compile APP="shell notes"
 ```
 
-It builds in the VM's `/var/tmp/ferrix-dev` with the image's settings but no debugging information, two jobs at a time (`JOBS=`), and never alongside an image build: while one runs it says so and stops, as the VM's memory isn't enough for both (`scripts/dev.sh`). `make tests` builds and runs the test programs offscreen (`APP=clocks` for one), and `make check` runs those, the compile and the QML check (`qmllint`, `scripts/lint.sh`) together.
+It builds in the VM's `/var/tmp/zirah-dev` with the image's settings but no debugging information, two jobs at a time (`JOBS=`), and never alongside an image build: while one runs it says so and stops, as the VM's memory isn't enough for both (`scripts/dev.sh`). `make tests` builds and runs the test programs offscreen (`APP=clocks` for one), and `make check` runs those, the compile and the QML check (`qmllint`, `scripts/lint.sh`) together.
 
 Those run as ARM programs, and that hides what only an Intel or AMD PC shows. Until 0.9.3 saved passwords didn't come back after a restart and no 32-bit Windows program ran on such a PC, and every ARM test passed. So before a release, after its x86-64 image:
 
@@ -81,7 +81,7 @@ It runs the same test programs as Intel programs, under emulation in the build V
 Inside a running image, the shell's messages are in the user's journal, and Wayfire's in the login's runtime folder:
 
 ```bash
-journalctl -b -t ferrix-shell
+journalctl -b -t zirah-shell
 ```
 
 ## Boot a real PC from a USB stick
@@ -102,7 +102,7 @@ scripts/usb.sh
 scripts/usb.sh disk4
 ```
 
-The image carries little empty room: on first boot Ferrix grows its system partition to fill the stick. The script erases the whole stick. It only accepts an external whole disk, refuses disks over 300 GB, shows what is on the disk, and asks you to type its name before writing. On the PC, turn Secure Boot off (Ferrix isn't signed yet) and pick the USB stick from the boot menu. Ferrix's own boot menu then shows for 4 seconds with two entries: the normal one, and **Ferrix (safe graphics)**, which draws the desktop in software on the firmware's screen. Use that one if the login screen doesn't appear (some NVIDIA cards with the open nouveau driver, very new GPUs): it is slower, but works on any card.
+The image carries little empty room: on first boot Zirah grows its system partition to fill the stick. The script erases the whole stick. It only accepts an external whole disk, refuses disks over 300 GB, shows what is on the disk, and asks you to type its name before writing. On the PC, turn Secure Boot off (Zirah isn't signed yet) and pick the USB stick from the boot menu. Zirah's own boot menu then shows for 4 seconds with two entries: the normal one, and **Zirah (safe graphics)**, which draws the desktop in software on the firmware's screen. Use that one if the login screen doesn't appear (some NVIDIA cards with the open nouveau driver, very new GPUs): it is slower, but works on any card.
 
 To check the image in QEMU first, boot it as a USB stick, the way the PC will see it (`--gui` for a window with the login screen; without it you get a text console):
 
@@ -112,33 +112,33 @@ scripts/run.sh x86-64-hardware --usb --gui
 
 ### If this PC uses Secure Boot
 
-The install stick (the `sealed` profile, `scripts/build.sh x86-64 sealed`, written with Ferrix USB Maker or `scripts/usb.sh`) is signed with Ferrix's key and carries that key on its start-up partition as `ferrix-mok.der`. A PC with Secure Boot on starts only what it trusts, so the first time the stick starts on such a PC, a blue key screen (shim's MokManager, the PC's own screen, not Ferrix's) asks once to trust the key. Use the arrow keys and Enter; the mouse doesn't work there:
+The install stick (the `sealed` profile, `scripts/build.sh x86-64 sealed`, written with Zirah USB Maker or `scripts/usb.sh`) is signed with Zirah's key and carries that key on its start-up partition as `zirah-mok.der`. A PC with Secure Boot on starts only what it trusts, so the first time the stick starts on such a PC, a blue key screen (shim's MokManager, the PC's own screen, not Zirah's) asks once to trust the key. Use the arrow keys and Enter; the mouse doesn't work there:
 
 1. **Press a key within 10 seconds** at "Press any key to perform MOK management".
 2. Choose **Enroll key from disk**.
-3. Choose the stick, then **ferrix-mok.der**.
+3. Choose the stick, then **zirah-mok.der**.
 4. Choose **Continue**.
 5. Choose **Yes** (the menu lists No above Yes).
-6. Choose **Reboot**. The stick then starts Ferrix; each PC asks only once.
+6. Choose **Reboot**. The stick then starts Zirah; each PC asks only once.
 
-Missed the 10 seconds? Restart with the stick in: the blue screen comes back. Ferrix USB Maker shows these steps with pictures after it writes a stick ("Show me how" on its last screen).
+Missed the 10 seconds? Restart with the stick in: the blue screen comes back. Zirah USB Maker shows these steps with pictures after it writes a stick ("Show me how" on its last screen).
 
-The other way: turn Secure Boot off in the PC's firmware settings (often a key like F2, F10, F12 or Del as it starts). Ferrix starts without the key, and once Ferrix is installed you can turn Secure Boot on again: the installer gets the PC ready for it.
+The other way: turn Secure Boot off in the PC's firmware settings (often a key like F2, F10, F12 or Del as it starts). Zirah starts without the key, and once Zirah is installed you can turn Secure Boot on again: the installer gets the PC ready for it.
 
 ## Making a release
 
-Builds signed with Ferrix's real keys, which live only in an encrypted disk image on this Mac and its copy on a USB stick. Making and backing up the keys, once, step by step: [keys/README.md](../keys/README.md).
+Builds signed with Zirah's real keys, which live only in an encrypted disk image on this Mac and its copy on a USB stick. Making and backing up the keys, once, step by step: [keys/README.md](../keys/README.md).
 
-What a release is called comes from [scripts/release.conf](../scripts/release.conf), in the commit it's built from: `Stage=beta` makes 0.9.0 "Ferrix 0.9 Beta", on the beta update channel; `Stage=` (nothing) and `Channel=stable` make 1.0.0 plain "Ferrix 1.0". Each update brings its own, so the first finished release drops "Beta" on every computer that takes it and moves them to Stable (unless their owner picked a channel). Then each release (the first one: 0.9.0, beta):
+What a release is called comes from [scripts/release.conf](../scripts/release.conf), in the commit it's built from: `Stage=beta` makes 0.9.0 "Zirah 0.9 Beta", on the beta update channel; `Stage=` (nothing) and `Channel=stable` make 1.0.0 plain "Zirah 1.0". Each update brings its own, so the first finished release drops "Beta" on every computer that takes it and moves them to Stable (unless their owner picked a channel). Then each release (the first one: 0.9.0, beta):
 
 ```bash
 scripts/release-keys.sh mount        # asks for the passphrase; read-only
-FERRIX_UPDATE_URL='https://github.com/shafqatu/Ferrix/releases/download/{arch}-{channel}' \
-FERRIX_PROJECT_URL=https://github.com/shafqatu/Ferrix \
-FERRIX_BUILD_BY=release scripts/build.sh x86-64 sealed,hardware 0.9.0 --release
+ZIRAH_UPDATE_URL='https://github.com/shafqatu/Zirah/releases/download/{arch}-{channel}' \
+ZIRAH_PROJECT_URL=https://github.com/shafqatu/Zirah \
+ZIRAH_BUILD_BY=release scripts/build.sh x86-64 sealed,hardware 0.9.0 --release
 scripts/publish.sh add x86-64-sealed-hardware 0.9.0 beta        # the update (a finished one: stable, then beta too)
-run=$(gh run list --repo shafqatu/Ferrix --workflow 'USB Maker' --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-gh run download "$run" --repo shafqatu/Ferrix --pattern 'ferrix-usb-maker-*' --dir out/usb-maker-builds
+run=$(gh run list --repo shafqatu/Zirah --workflow 'USB Maker' --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run download "$run" --repo shafqatu/Zirah --pattern 'zirah-usb-maker-*' --dir out/usb-maker-builds
 scripts/publish.sh usb-maker out/usb-maker-builds                  # USB Maker for every computer
 scripts/publish.sh image x86-64-sealed-hardware 0.9.0              # the stick image, with USB Maker
 scripts/release-keys.sh unmount
@@ -147,11 +147,11 @@ scripts/publish.sh how github     # the gh commands that upload it; prints only
 
 A release is built from a commit (no uncommitted changes), pushed to GitHub first: the release `v0.9.0` points at it, so its source is the "Source code" download beside the images. The two `gh run` lines take USB Maker's builds from the USB Maker workflow's latest good run on main (GitHub Actions keeps them 90 days).
 
-The release build has no development account or wording, keeps the keys in the build VM's memory only while it runs, checks its own result, and refuses the development keys or an address that isn't https. `out/publish/` is the signed folder for any static web host: `scripts/publish.sh how` says how to upload it (nothing uploads it for you), and `FERRIX_UPDATE_URL` is where it will be. `--release-test` and `scripts/publish.sh --test` do the same with a TEST RELEASE key image (`scripts/release-keys.sh --test create`) and a local address, for trying it in QEMU. Details: docs/design.md, "Release builds, keys and publishing".
+The release build has no development account or wording, keeps the keys in the build VM's memory only while it runs, checks its own result, and refuses the development keys or an address that isn't https. `out/publish/` is the signed folder for any static web host: `scripts/publish.sh how` says how to upload it (nothing uploads it for you), and `ZIRAH_UPDATE_URL` is where it will be. `--release-test` and `scripts/publish.sh --test` do the same with a TEST RELEASE key image (`scripts/release-keys.sh --test create`) and a local address, for trying it in QEMU. Details: docs/design.md, "Release builds, keys and publishing".
 
 ## Staying in step with Debian
 
-Every image build takes Debian 13's newest packages, so a rebuild catches up by itself. Installed Ferrix has no apt, though: a Debian fix reaches people only with the next version. To see what the released one (the newest in `out/publish`, both chips, with its add-ons) doesn't have yet:
+Every image build takes Debian 13's newest packages, so a rebuild catches up by itself. Installed Zirah has no apt, though: a Debian fix reaches people only with the next version. To see what the released one (the newest in `out/publish`, both chips, with its add-ons) doesn't have yet:
 
 ```bash
 make debian-check
@@ -159,7 +159,7 @@ make debian-check
 
 It lists security fixes to release soon (the kernel, Firefox, OpenSSL, what opens files from others…; the list is `URGENT` in `scripts/debian-check.py`), other security fixes, ordinary updates, and newer versions of what Debian doesn't update for us: Wine, rclone, Rosenpass, xwayland-satellite, Tailscale and the AI's engine, each with the file its version is set in. `VERSION=0.9.3` checks a release build before you publish it.
 
-It also lists holes that are known but that Debian 13 hasn't fixed yet, a line for each package, with the version that has the fix. Holes Debian calls minor are only counted, and so are those listed with a reason in `LOOKED_AT` in the script or closed by our own patches (`src/*/fixes/*.patch`, which name them). The libraries built into Ferrix's own Go programs (`ferrix-friend-line`) are looked at more closely: there Debian's "minor" doesn't count, and only holes in functions that are really in the program are listed.
+It also lists holes that are known but that Debian 13 hasn't fixed yet, a line for each package, with the version that has the fix. Holes Debian calls minor are only counted, and so are those listed with a reason in `LOOKED_AT` in the script or closed by our own patches (`src/*/fixes/*.patch`, which name them). The libraries built into Zirah's own Go programs (`zirah-friend-line`) are looked at more closely: there Debian's "minor" doesn't count, and only holes in functions that are really in the program are listed.
 
 To have this Mac look every morning at 10:00, or when it next wakes:
 
@@ -186,11 +186,11 @@ scripts/branding.sh
 | `docs/design.md` | Every design decision, and the build roadmap |
 | `mkosi/` | The image definition: packages, architecture-specific settings, and files copied into the image |
 | `mkosi/mkosi.profiles/` | Optional additions, such as `hardware` for real PCs |
-| `mkosi/mkosi.images/initrd/` | Ferrix's initrd: mkosi's standard recipe plus the boot splash |
+| `mkosi/mkosi.images/initrd/` | Zirah's initrd: mkosi's standard recipe plus the boot splash |
 | `mkosi/mkosi.branding/` | Files for both the image and the initrd: os-release, the Plymouth theme |
 | `branding/` | Logo and splash sources (SVG), exported from the design canvas |
-| `packages/` | Ferrix's own Debian packages, built by `scripts/build.sh` |
-| `src/` | The shell (`src/shell`), the login screen (`src/greeter`), Files (`src/files`), Notes (`src/notes`), Terminal (`src/terminal`), Control Panel (`src/controlpanel`), Task Manager (`src/taskmanager`), Console (`src/console`), Disk Usage (`src/diskusage`), their shared QML (`src/ui`) and C++ (`src/common`), the root helper for uninstalling apps (`src/admin`), the keyring (`src/keyring`), Calculator, Ferrix Reader, Mail, Passwords and its Firefox add-on (`src/calculator`, `src/reader`, `src/mail`, `src/passwords`, `src/passwords-firefox`), and the Wayfire plugin that draws window frames (`src/decoration`) |
-| `build/lima-ferrix.yaml` | The build VM definition |
-| `scripts/` | `vm.sh` manages the build VM, `build.sh` builds an image, `run.sh` boots it in QEMU, `usb.sh` writes it to a USB stick, `branding.sh` renders the branding PNGs, `lint.sh` checks the QML, `debian-check.py` finds Debian fixes the released Ferrix doesn't have |
+| `packages/` | Zirah's own Debian packages, built by `scripts/build.sh` |
+| `src/` | The shell (`src/shell`), the login screen (`src/greeter`), Files (`src/files`), Notes (`src/notes`), Terminal (`src/terminal`), Control Panel (`src/controlpanel`), Task Manager (`src/taskmanager`), Console (`src/console`), Disk Usage (`src/diskusage`), their shared QML (`src/ui`) and C++ (`src/common`), the root helper for uninstalling apps (`src/admin`), the keyring (`src/keyring`), Calculator, Zirah Reader, Mail, Passwords and its Firefox add-on (`src/calculator`, `src/reader`, `src/mail`, `src/passwords`, `src/passwords-firefox`), and the Wayfire plugin that draws window frames (`src/decoration`) |
+| `build/lima-zirah.yaml` | The build VM definition |
+| `scripts/` | `vm.sh` manages the build VM, `build.sh` builds an image, `run.sh` boots it in QEMU, `usb.sh` writes it to a USB stick, `branding.sh` renders the branding PNGs, `lint.sh` checks the QML, `debian-check.py` finds Debian fixes the released Zirah doesn't have |
 | `out/` | Built images (not committed) |

@@ -1,6 +1,0 @@
-Name: Ferrix keyring (follows login password changes)
-Default: yes
-Priority: 0
-Password-Type: Additional
-Password:
-	optional	pam_ferrix_keyring.so

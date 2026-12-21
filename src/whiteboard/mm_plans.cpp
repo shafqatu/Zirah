@@ -1437,7 +1437,7 @@ QString templateGantt()
 {
     return QStringLiteral(
         "gantt\n"
-        "    title Ferrix 1.0 release plan\n"
+        "    title Zirah 1.0 release plan\n"
         "    dateFormat YYYY-MM-DD\n"
         "    axisFormat %b %e\n"
         "    excludes weekends\n"
@@ -1678,7 +1678,7 @@ QString templateTimeline()
 {
     return QStringLiteral(
         "timeline\n"
-        "    title Ferrix milestones\n"
+        "    title Zirah milestones\n"
         "    section 2026 spring\n"
         "        March : First mkosi image boots in QEMU\n"
         "        April : Glass desktop : Dock and top bar\n"
@@ -1953,9 +1953,9 @@ QString templateJourney()
 {
     return QStringLiteral(
         "journey\n"
-        "    title Installing Ferrix from a USB stick\n"
+        "    title Installing Zirah from a USB stick\n"
         "    section Make the stick\n"
-        "      Download Ferrix USB Maker: 4: Sam\n"
+        "      Download Zirah USB Maker: 4: Sam\n"
         "      Pick the stick and write: 3: Sam\n"
         "      Check the copy: 5: Sam, USB Maker\n"
         "    section Start the install\n"
@@ -2230,7 +2230,7 @@ QString templateKanban()
     return QStringLiteral(
         "kanban\n"
         "  todo[To do]\n"
-        "    dl[Ferrix Downloads]@{ ticket: 41, priority: 'High' }\n"
+        "    dl[Zirah Downloads]@{ ticket: 41, priority: 'High' }\n"
         "    vpn[VPN and hotspot panel]@{ assigned: 'Sam', priority: 'Low' }\n"
         "    pk[Passkeys in Passwords]\n"
         "  doing[Doing]\n"
@@ -2520,7 +2520,7 @@ QString templateMindmap()
 {
     return QStringLiteral(
         "mindmap\n"
-        "  root((Ferrix desktop))\n"
+        "  root((Zirah desktop))\n"
         "    Glass shell\n"
         "      Top bar\n"
         "      Dock left, right or bottom\n"
@@ -2535,7 +2535,7 @@ QString templateMindmap()
         "      Firewall prompts\n"
         "      USBGuard\n"
         "      AppArmor\n"
-        "    Ferrix Terminal\n"
+        "    Zirah Terminal\n"
         "      zsh\n"
         "    ))Vault door logo((\n");
 }

@@ -1,0 +1,27 @@
+# Lockers' USB helper: opens a USB device for a virtual machine after the
+# person at the computer pressed Give, and turns hardware access for Linux
+# boxes on or off for the computer (/etc/zirah/devboards; see
+# src/lockers/vmusb.cpp). Started by D-Bus when asked; it quits after a
+# minute idle.
+[Unit]
+Description=Zirah: USB devices for virtual machines
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=dbus
+BusName=org.zirah.VmUsb
+ExecStart=/usr/libexec/zirah/zirah-vm-usb
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+# The hardware-access flag (and nothing else of the system)
+ReadWritePaths=-/etc/zirah
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=

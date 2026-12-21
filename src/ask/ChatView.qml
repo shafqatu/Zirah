@@ -1,15 +1,15 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 import "ProfessorFacts.js" as Facts
 
 // The conversation (board AIDesktop "An answer" and "Handing it things"): the
 // questions and answers, what's being handed, the warning about text that
 // gives orders, the field to ask in, and the drop target for text files.
 // Each question goes to the assistant with the conversation so far (as much
-// of it as the model can read at once), what Ferrix looked up for it (Ferrix
-// Help's pages: ProfessorFacts.js) and the list of what Ferrix can do; what the
+// of it as the model can read at once), what Zirah looked up for it (Zirah
+// Help's pages: ProfessorFacts.js) and the list of what Zirah can do; what the
 // person asked to have done is done at once by the desktop, each with an Undo
 // (16 Dec 2026, one professor); each finished answer is kept in the person's
 // history. The conversation is the one his card in the top bar shows too
@@ -168,7 +168,7 @@ Item {
                          .map(a => ({ s: a, d: Ai.describe(a), used: false }))
                          .concat((x.buttons || []).map(b => ({ s: b.s, d: b.d, used: false })))
                          .concat(x.a ? [{ s: { do: "copy" }, d: Ai.describe({ do: "copy" }), used: false }] : []),
-            meta: x.fromAi ? (x.model ? qsTr("Answered on this computer by %1").arg(x.model) : qsTr("Answered on this computer")) : qsTr("From Ferrix Help"),
+            meta: x.fromAi ? (x.model ? qsTr("Answered on this computer by %1").arg(x.model) : qsTr("Answered on this computer")) : qsTr("From Zirah Help"),
             ref: "", histId: "", source: "Professor", kind: "typed", did: x.did || [], help: x.help || "", src: x.src || "",
             fromAi: !!x.fromAi, place: x.place || null, placeLabel: x.placeLabel || "", paint: !!x.paint, pic: null }))
         stick = true
@@ -348,7 +348,7 @@ Item {
         const id = Ai.paint({ source: "Ask Professor", subject: t.question, answer: t.answer })
         setPic(i, { state: "words", id: id, done: 0, total: pictures.steps || 8, url: "", why: "", saved: "" })
     }
-    // The person's OK: the add-on (through Ferrix's updates, an administrator's
+    // The person's OK: the add-on (through Zirah's updates, an administrator's
     // password) and the files (the professor's downloads); painted once both are here
     function getPictures(i) {
         setPic(i, { state: "getting" })
@@ -371,7 +371,7 @@ Item {
                 if (saved === "") { toast(qsTr("The picture couldn’t be saved.")); return }
                 setPic(i, { saved: saved })
             }
-            if (what === "paintApp" && !Ask.openInPaint(saved)) toast(qsTr("Ferrix Paint didn’t open."))
+            if (what === "paintApp" && !Ask.openInPaint(saved)) toast(qsTr("Zirah Paint didn’t open."))
             else if (what === "save") toast(qsTr("Saved in Pictures › Professor."))
         } else if (what === "copy") toast(Ask.copyPicture(p.url) ? qsTr("Copied the picture.") : qsTr("The picture couldn’t be copied."))
         else if (what === "showSaved") Ask.showInFiles(p.saved || "")

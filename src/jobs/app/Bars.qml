@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // A job's last runs as small bars: height by the time each took, red (or
 // solid black in Mono) when it didn't finish.

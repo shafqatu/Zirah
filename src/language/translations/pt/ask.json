@@ -82,8 +82,8 @@
  "Take back %1": "Retirar %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "O texto de um ficheiro pode tentar dar ordens ao assistente. Aqui isso não causa dano: as respostas são apenas palavras e sugestões, e é você quem decide o que clicar.",
  "That couldn’t be opened.": "Não foi possível abrir isso.",
- "That isn’t one of Ferrix’s themes.": "Esse não é um dos temas do Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "A secretária do Ferrix não está em execução aqui, por isso a definição não pode ser alterada agora. O Painel de Controlo também a tem.",
+ "That isn’t one of Zirah’s themes.": "Esse não é um dos temas do Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "A secretária do Zirah não está em execução aqui, por isso a definição não pode ser alterada agora. O Painel de Controlo também a tem.",
  "The answer is on the clipboard.": "A resposta está na área de transferência.",
  "The app the selected text comes from": "A aplicação de onde vem o texto selecionado",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "O assistente responde aqui, neste computador. Nada do que perguntar sai daqui.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Não há espaço para mais. Retire primeiro alguma coisa.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Não há espaço para mais: o assistente consegue ler cerca de %1 carateres de cada vez. Retire primeiro alguma coisa.",
  "Things people ask": "O que as pessoas perguntam",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Esta cópia do Ferrix veio sem o serviço de IA, por isso não há nada a perguntar. As respostas anteriores continuam legíveis no Histórico.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Esta cópia do Zirah veio sem o serviço de IA, por isso não há nada a perguntar. As respostas anteriores continuam legíveis no Histórico.",
  "What to ask": "O que perguntar",
  "What would you like to know?": "O que gostaria de saber?",
  "What you type, select or drop here. Nothing else.": "O que escrever, selecionar ou largar aqui. Mais nada.",
  "Why does my laptop get warm?": "Porque é que o meu portátil aquece?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Com FERRIX_AI_SAMPLE: um passo do design, para imagens",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Com ZIRAH_AI_SAMPLE: um passo do design, para imagens",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Escolheu não guardar respostas. As definições do histórico podem guardá-las durante um dia, uma semana ou 30 dias.",
  "You stopped it after %1 s · not kept": "Interrompeu após %1 s · não guardado",
  "You used: %1. Suggestions aren’t offered again from history.": "Utilizou: %1. As sugestões não voltam a ser oferecidas a partir do histórico.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "guardado no histórico durante %1 dias",
  "kept in your history for a day": "guardado no histórico durante um dia",
  "kept in your history for a week": "guardado no histórico durante uma semana",
- "not kept: your keyring is locked": "não guardado: o seu chaveiro está bloqueado"
+ "not kept: your keyring is locked": "não guardado: o seu chaveiro está bloqueado",
+ "Made by AI": "Feito por IA"
 }

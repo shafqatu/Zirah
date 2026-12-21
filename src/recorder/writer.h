@@ -9,7 +9,7 @@
 // samples; the last packet's shorter duration trims the padding off the end).
 // FLAC, AAC and PCM go through libavcodec.
 //
-// While recording, the file is "NAME.part" in ~/.local/share/ferrix/recorder/
+// While recording, the file is "NAME.part" in ~/.local/share/zirah/recorder/
 // recording (basics.h), in a form that stays playable if the app or the computer stops: Ogg and
 // FLAC are streamable as they are (Ogg pages of a quarter second), M4A is
 // written as fragmented MP4 (a fragment every half second), WAV is plain.

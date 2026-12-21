@@ -1,18 +1,18 @@
-// ferrix-office-peek: Ferrix's sealed reader of office files
-// (/usr/libexec/ferrix-office-peek). Files' pictures and Quick Look's words,
-// Ferrix Office's first pages and its safe viewer all come from here, so
-// nothing else in Ferrix parses a Word, Excel, PowerPoint or OpenDocument
+// zirah-office-peek: Zirah's sealed reader of office files
+// (/usr/libexec/zirah-office-peek). Files' pictures and Quick Look's words,
+// Zirah Office's first pages and its safe viewer all come from here, so
+// nothing else in Zirah parses a Word, Excel, PowerPoint or OpenDocument
 // file, and the editor (LibreOffice) isn't needed to look at one. The file
 // comes on stdin; the process seals itself before it reads a byte of it
 // (sandbox.h): no files but the system's, no writing, no network, no
-// programs. The words are drawn by Ferrix (draw.h), not by the editor.
+// programs. The words are drawn by Zirah (draw.h), not by the editor.
 //
-//   ferrix-office-peek facts      [--name N]                 a JSON line
-//   ferrix-office-peek pages      [--name N] [--width PX] [--pages N]
-//   ferrix-office-peek thumbnail  [--name N] [--edge PX]
-//   ferrix-office-peek words      [--name N]                 all its words and cells, a JSON line
-//   ferrix-office-peek strip      [--name N]                 the copy without macros
-//   ferrix-office-peek --check-sandbox                       seal, try what an attacker would
+//   zirah-office-peek facts      [--name N]                 a JSON line
+//   zirah-office-peek pages      [--name N] [--width PX] [--pages N]
+//   zirah-office-peek thumbnail  [--name N] [--edge PX]
+//   zirah-office-peek words      [--name N]                 all its words and cells, a JSON line
+//   zirah-office-peek strip      [--name N]                 the copy without macros
+//   zirah-office-peek --check-sandbox                       seal, try what an attacker would
 //
 // Out on stdout: one JSON line (model.h's facts, plus "pages", the number
 // drawn), then for pages and thumbnail "PNG <length>\n" and each picture,
@@ -44,8 +44,8 @@ constexpr qint64 kDataMB = 1536;
 
 int usage()
 {
-    fprintf(stderr, "usage: ferrix-office-peek facts|words|pages|thumbnail|strip [--name NAME] [--width PX] [--pages N] [--edge PX] < FILE\n"
-                    "       ferrix-office-peek --check-sandbox\n");
+    fprintf(stderr, "usage: zirah-office-peek facts|words|pages|thumbnail|strip [--name NAME] [--width PX] [--pages N] [--edge PX] < FILE\n"
+                    "       zirah-office-peek --check-sandbox\n");
     return 2;
 }
 
@@ -86,7 +86,7 @@ void warmUp()
     d.font = QStringLiteral("Carlito");
     office::Block b;
     b.kind = office::Block::Heading;
-    b.runs << office::Run{QStringLiteral("Ferrix"), true, false, false, {}};
+    b.runs << office::Run{QStringLiteral("Zirah"), true, false, false, {}};
     d.blocks << b;
     for (const char *f : {"Caladea", "Liberation Sans", "Liberation Serif"}) {
         office::Block p;

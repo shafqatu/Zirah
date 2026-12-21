@@ -1,14 +1,14 @@
 #pragma once
-// Where Ferrix's ways of starting apps (opener.h, askopener.h) get the
+// Where Zirah's ways of starting apps (opener.h, askopener.h) get the
 // activation token that lets the app, or its running copy, come forward
-// (activation.h). ferrix::useActivationTokens() (activation.cpp) sets the
+// (activation.h). zirah::useActivationTokens() (activation.cpp) sets the
 // source in programs with windows; without it starts carry no token. Header
 // only and Qt Core only, so command-line programs can share opener.cpp.
 #include <QString>
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 inline std::function<QString()> &launchTokenSource()
 {

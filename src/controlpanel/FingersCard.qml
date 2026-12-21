@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Users › your fingers (canvas board "Fingerprints", steps
@@ -8,7 +8,7 @@ import "Paint.js" as Paint
 // fingers that are set up, each with a name; four pictured places each have a
 // switch; this week in a small chart. Adding, removing and turning a place on
 // ask your password on the shell's card, never a finger. Shown only on a
-// computer with a reader Ferrix can use.
+// computer with a reader Zirah can use.
 Column {
     id: fc
     property var host
@@ -351,7 +351,7 @@ Column {
     }
 
     FingerAddSheet { id: addSheet; host: fc.host }
-    // Pictures for the docs (FERRIX_FINGERS_SHEET)
+    // Pictures for the docs (ZIRAH_FINGERS_SHEET)
     Component.onCompleted: {
         if (Fingers.sampleSheet === "add") addSheet.openSample()
         else if (Fingers.sampleSheet === "remove" && fc.fingers.length > 1) fc.removing = fc.fingers[1].finger

@@ -1,31 +1,31 @@
 #pragma once
 // Linux boxes (the singleton "Boxes"): another Linux, for apps made for it,
-// with their windows on Ferrix's desktop. Like Distrobox in what it does,
+// with their windows on Zirah's desktop. Like Distrobox in what it does,
 // but walled: a box gets its own home folder (~/Linux files/NAME, mounted as
 // its home) and only the folders the person ticks, never the rest of the
 // home or the system's files, and runs without extra privileges.
 //
-// A box is a rootless Podman container (label org.ferrix.box=1) made from a
+// A box is a rootless Podman container (label org.zirah.box=1) made from a
 // toolbox image, with the session's Wayland and sound sockets passed in as
 // chosen, the person's own user ID inside (--userns keep-id), and sudo inside
 // the box only. Its apps go into search and onto the dock as ordinary
-// .desktop files (~/.local/share/applications/ferrix-box-BOX-APP.desktop,
-// X-Ferrix-Box=BOX) that start them through ferrix-box; its commands as small
+// .desktop files (~/.local/share/applications/zirah-box-BOX-APP.desktop,
+// X-Zirah-Box=BOX) that start them through zirah-box; its commands as small
 // scripts in ~/.local/bin.
 //
 // USB and serial devices (debug probes, JTAG cables, programmers, logic
 // analysers, USB serial ports) go into the boxes whose switch is on, while
 // they're plugged in: the switch is a list in
-// ~/.config/ferrix/lockers/box-devices.json that the agent ferrix-box-devices
+// ~/.config/zirah/lockers/box-devices.json that the agent zirah-box-devices
 // follows (boxdevices.cpp), and the computer-wide hardware access is
-// /etc/ferrix/devboards (ferrix-vm-usb's SetBoxDevices). The Electronics
+// /etc/zirah/devboards (zirah-vm-usb's SetBoxDevices). The Electronics
 // box is a Debian 13 box with the tools for FPGA, microcontroller and circuit
 // work installed inside when it's made, and its switch on.
 //
 // "Stop when I'm not using it" (off unless turned on, per box): the agent
-// ferrix-box-idle stops the box once nothing of the person's has run in it for
+// zirah-box-idle stops the box once nothing of the person's has run in it for
 // the minutes chosen (boxidle.cpp); the boxes and their minutes are in
-// ~/.config/ferrix/lockers/box-idle.json.
+// ~/.config/zirah/lockers/box-idle.json.
 #include "boxfind.h"
 #include "rowsmodel.h"
 
@@ -49,7 +49,7 @@ class Boxes : public QObject
     Q_PROPERTY(QVariantMap making READ making NOTIFY makingChanged)
     // The box whose apps are shown, and its apps (roles: key, name, comment, icon, dock, search, exported, terminal)
     Q_PROPERTY(QString current READ current WRITE setCurrent NOTIFY currentChanged)
-    Q_PROPERTY(ferrix::RowsModel *apps READ apps CONSTANT)
+    Q_PROPERTY(zirah::RowsModel *apps READ apps CONSTANT)
     Q_PROPERTY(bool scanning READ scanning NOTIFY appsChanged)
     Q_PROPERTY(QStringList commands READ commands NOTIFY appsChanged)
     Q_PROPERTY(QString packageManager READ packageManager NOTIFY appsChanged)
@@ -73,9 +73,9 @@ class Boxes : public QObject
     // (the agent is answering), devices: [{ id, name, maker, kind, usbId,
     // allowed, nodes, boxes, note }], asking (waiting for polkit) }
     Q_PROPERTY(QVariantMap hardware READ hardware NOTIFY hardwareChanged)
-    // The boxes with "Apps that need X11" on (their own X server, ferrix-box-x11)
+    // The boxes with "Apps that need X11" on (their own X server, zirah-box-x11)
     Q_PROPERTY(QStringList x11Boxes READ x11Boxes NOTIFY x11Changed)
-    // This copy of Ferrix has the X server for boxes (xwayland-satellite)
+    // This copy of Zirah has the X server for boxes (xwayland-satellite)
     Q_PROPERTY(bool x11Available READ x11Available CONSTANT)
     // A box's X11 being set up: { box, running }, or why it wasn't: { box, error }
     Q_PROPERTY(QVariantMap addingX11 READ addingX11 NOTIFY x11Changed)
@@ -97,7 +97,7 @@ class Boxes : public QObject
     QVariantMap making() const { return m_making; }
     QString current() const { return m_current; }
     void setCurrent(const QString &name);
-    ferrix::RowsModel *apps() const { return m_apps; }
+    zirah::RowsModel *apps() const { return m_apps; }
     bool scanning() const { return m_scanning; }
     QStringList commands() const { return m_commands; }
     QString packageManager() const { return m_pm; }
@@ -132,7 +132,7 @@ class Boxes : public QObject
     Q_INVOKABLE void findPackages(const QString &text);
     Q_INVOKABLE void install(const QString &package);
     Q_INVOKABLE void removeBox(const QString &name, bool withHome);
-    // An apps box's microphone and cameras (ferrix-apps-box walls): the box is
+    // An apps box's microphone and cameras (zirah-apps-box walls): the box is
     // made again from a snapshot of itself, so what's installed stays
     Q_INVOKABLE void setMicAndCamera(const QString &name, bool on);
     Q_INVOKABLE QStringList terminalCommand(const QString &name) const;
@@ -192,7 +192,7 @@ class Boxes : public QObject
 
     QVariantMap m_making;
     QString m_current, m_pm;
-    ferrix::RowsModel *m_apps;
+    zirah::RowsModel *m_apps;
     bool m_scanning = false;
     QStringList m_commands;
     QVariantMap m_installing, m_changingWalls;

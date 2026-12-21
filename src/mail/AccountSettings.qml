@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // One account: where it connects, how it signs in, where its password or

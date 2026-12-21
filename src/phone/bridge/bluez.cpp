@@ -25,7 +25,7 @@ namespace
 {
 const QString kBluez = QStringLiteral("org.bluez");
 const QString kAdapter = QStringLiteral("org.bluez.Adapter1");
-const QString kAdvertPath = QStringLiteral("/org/ferrix/phone/advert0");
+const QString kAdvertPath = QStringLiteral("/org/zirah/phone/advert0");
 
 QDBusConnection sys() { return QDBusConnection::systemBus(); }
 

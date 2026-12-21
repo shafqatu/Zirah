@@ -5,7 +5,7 @@
 // others connect to it, on the office network or over a VPN.
 //
 //   Share…          the host starts sharing and gets a link,
-//                   ferrix-whiteboard://join?at=ADDRESSES&port=PORT&s=SESSION&k=KEY,
+//                   zirah-whiteboard://join?at=ADDRESSES&port=PORT&s=SESSION&k=KEY,
 //                   to send however they like. The key is in the link alone.
 //   Join            a guest opens the link and says their name. The host sees
 //                   "Sam wants to join", from which computer, and allows or turns

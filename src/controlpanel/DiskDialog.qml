@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // What unlocks the encrypted disk at start, changed in Security Center (the
@@ -12,10 +12,10 @@ import "Paint.js" as Paint
 //   road      a PIN for a trip (Travel), without Strict's other parts; roadoff takes it away again
 //   chip      the security chip set up again with the recovery key, after it
 //             was reset or replaced (it didn't unlock the disk at this start)
-// Then an administrator's password (the shell's prompt); ferrix-disk-helper
+// Then an administrator's password (the shell's prompt); zirah-disk-helper
 // does it (DiskKey). Nothing typed here is kept once the dialog closes.
-// On a disk with Ferrix's management key (every disk made since Stage 6c) the
-// PIN or password now and the recovery key aren't asked: once Ferrix runs the
+// On a disk with Zirah's management key (every disk made since Stage 6c) the
+// PIN or password now and the recovery key aren't asked: once Zirah runs the
 // chip no longer answers, so they can't be checked, and the administrator's
 // password is the gate. Older disks ask for them as before.
 Item {
@@ -29,7 +29,7 @@ Item {
     readonly property bool hasPin: DiskKey.status.hasPin === true
     readonly property bool managed: DiskKey.managed
     // Setting the chip up while Secure Boot is off seals the weaker lock: anyone who can turn Secure
-    // Boot off could start a program of their own that the chip takes for Ferrix. Said plainly, and
+    // Boot off could start a program of their own that the chip takes for Zirah. Said plainly, and
     // the button says "Set up anyway"
     readonly property bool sbOff: mode === "chip" && DiskKey.status.secureBoot === false
     // The chip refused because Secure Boot's settings changed (not a new chip)
@@ -39,7 +39,7 @@ Item {
                                                     || ((mode === "strict" || mode === "road") && DiskKey.chipFailed))
     readonly property bool currentIsKey: !managed && (mode === "chip" || ((mode === "strict" || mode === "road") && DiskKey.chipFailed))
     // A new PIN or password, typed twice. "setpassword": a disk without the chip that still opens
-    // without a password (left so by Ferrix 0.9.1 and 0.9.2 on computers with little memory): the
+    // without a password (left so by Zirah 0.9.1 and 0.9.2 on computers with little memory): the
     // first one, nothing to type before it
     readonly property bool askNew: mode === "pin" || mode === "password" || mode === "setpassword" || mode === "strict" || mode === "road" || (mode === "chip" && hasPin)
     readonly property bool newIsPassword: mode === "password" || mode === "setpassword"
@@ -94,17 +94,17 @@ Item {
                                                       chip: dlg.sbOff ? qsTr("Set up the chip with Secure Boot off?") : qsTr("Set up the security chip again") })[mode]
     readonly property string subText: finished ? ({ pin: qsTr("Use the new one at the next start."),
                                                     password: qsTr("Use the new one at the next start."),
-                                                    setpassword: qsTr("Ferrix asks for it at the next start, before anything else."),
-                                                    strict: qsTr("Your PIN is asked at every start, before Ferrix starts."),
-                                                    standard: qsTr("The security chip unlocks the disk by itself, for Ferrix only."),
-                                                    road: qsTr("It’s asked at every start, before Ferrix starts."), roadoff: qsTr("The security chip unlocks the disk by itself again."),
+                                                    setpassword: qsTr("Zirah asks for it at the next start, before anything else."),
+                                                    strict: qsTr("Your PIN is asked at every start, before Zirah starts."),
+                                                    standard: qsTr("The security chip unlocks the disk by itself, for Zirah only."),
+                                                    road: qsTr("It’s asked at every start, before Zirah starts."), roadoff: qsTr("The security chip unlocks the disk by itself again."),
                                                     chip: dlg.hasPin ? qsTr("At the next start the chip unlocks the disk again, with your PIN.")
                                                                      : qsTr("At the next start the chip unlocks the disk by itself again.") })[mode]
-                                               : ({ pin: qsTr("Asked at every start, before Ferrix starts."),
-                                                    password: qsTr("This computer has no security chip, so Ferrix asks for it at every start."),
-                                                    setpassword: qsTr("This computer has no security chip, so Ferrix asks for it at every start."),
+                                               : ({ pin: qsTr("Asked at every start, before Zirah starts."),
+                                                    password: qsTr("This computer has no security chip, so Zirah asks for it at every start."),
+                                                    setpassword: qsTr("This computer has no security chip, so Zirah asks for it at every start."),
                                                     strict: qsTr("The security chip unlocks the disk only with your PIN."),
-                                                    standard: qsTr("The security chip unlocks the disk by itself, for Ferrix only."),
+                                                    standard: qsTr("The security chip unlocks the disk by itself, for Zirah only."),
                                                     road: qsTr("For the trip: the disk stays shut without it."), roadoff: qsTr("You’re home: the security chip unlocks the disk by itself again."),
                                                     chip: dlg.sbOff ? qsTr("Secure Boot is off, so the chip won’t unlock this computer by itself until it’s back on.")
                                                         : dlg.sbChanged ? qsTr("It didn’t unlock the disk at this start: Secure Boot’s settings changed.")
@@ -113,27 +113,27 @@ Item {
         pin: qsTr("The PIN you use now isn’t asked, so this works even if you’ve forgotten it."),
         password: qsTr("The password you use now isn’t asked, so this works even if you’ve forgotten it."),
         setpassword: qsTr("Right now the disk opens without a password, so anyone who has this computer, or takes its disk out, can read your files. Choose 8 or more characters and remember them. If you ever forget it, your recovery key opens the disk."),
-        strict: qsTr("Strict asks before apps go online and new devices work, and for a PIN before Ferrix starts. Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk."),
-        standard: qsTr("The disk then opens by itself on this computer, as long as it’s Ferrix that starts. The PIN you use now isn’t asked."),
-        road: qsTr("Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk. Keep that key at home too. When you unpack, Ferrix offers to take the PIN away."),
-        roadoff: qsTr("The disk then opens by itself on this computer, as long as it’s Ferrix that starts. The PIN you use now isn’t asked."),
-        chip: dlg.sbOff ? qsTr("With Secure Boot off the chip can’t tell Ferrix from a start-up program someone else made, so it would give the disk’s key to that too. Turn Secure Boot back on in the firmware settings if you can: then the chip is set up again by itself. Set it up anyway only if you keep Secure Boot off on purpose.")
+        strict: qsTr("Strict asks before apps go online and new devices work, and for a PIN before Zirah starts. Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk."),
+        standard: qsTr("The disk then opens by itself on this computer, as long as it’s Zirah that starts. The PIN you use now isn’t asked."),
+        road: qsTr("Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk. Keep that key at home too. When you unpack, Zirah offers to take the PIN away."),
+        roadoff: qsTr("The disk then opens by itself on this computer, as long as it’s Zirah that starts. The PIN you use now isn’t asked."),
+        chip: dlg.sbOff ? qsTr("With Secure Boot off the chip can’t tell Zirah from a start-up program someone else made, so it would give the disk’s key to that too. Turn Secure Boot back on in the firmware settings if you can: then the chip is set up again by itself. Set it up anyway only if you keep Secure Boot off on purpose.")
             : dlg.hasPin ? qsTr("Your recovery key opened the disk. Lock it to this computer’s chip again, with your start-up PIN.")
-                         : qsTr("Your recovery key opened the disk. Lock it to this computer’s chip again, and Ferrix starts by itself.") })[mode]
+                         : qsTr("Your recovery key opened the disk. Lock it to this computer’s chip again, and Zirah starts by itself.") })[mode]
         : ({
         pin: qsTr("Type the PIN you use now, then the new one twice: 6 to 32 digits. Forgotten it? Your recovery key works in its place."),
         password: qsTr("Type the password you use now, then the new one twice: 8 or more characters. Forgotten it? Your recovery key works in its place."),
         setpassword: qsTr("Right now the disk opens without a password, so anyone who has this computer, or takes its disk out, can read your files. Choose 8 or more characters and remember them. If you ever forget it, your recovery key opens the disk."),
         strict: DiskKey.chipFailed
-                ? qsTr("Strict asks before apps go online and new devices work, and for a PIN before Ferrix starts. The chip didn’t unlock the disk at this start, so type your recovery key too.")
-                : qsTr("Strict asks before apps go online and new devices work, and for a PIN before Ferrix starts. Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk."),
-        standard: qsTr("The disk then opens by itself on this computer, as long as it’s Ferrix that starts. Type your PIN once more (or your recovery key) to take it away."),
+                ? qsTr("Strict asks before apps go online and new devices work, and for a PIN before Zirah starts. The chip didn’t unlock the disk at this start, so type your recovery key too.")
+                : qsTr("Strict asks before apps go online and new devices work, and for a PIN before Zirah starts. Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk."),
+        standard: qsTr("The disk then opens by itself on this computer, as long as it’s Zirah that starts. Type your PIN once more (or your recovery key) to take it away."),
         road: DiskKey.chipFailed
                 ? qsTr("The chip didn’t unlock the disk at this start, so type your recovery key too. Then choose a PIN of 6 to 32 digits and remember it.")
-                : qsTr("Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk. Keep that key at home too. When you unpack, Ferrix offers to take the PIN away."),
-        roadoff: qsTr("The disk then opens by itself on this computer, as long as it’s Ferrix that starts. Type your PIN once more (or your recovery key) to take it away."),
+                : qsTr("Choose 6 to 32 digits and remember them: after too many wrong tries only your recovery key opens the disk. Keep that key at home too. When you unpack, Zirah offers to take the PIN away."),
+        roadoff: qsTr("The disk then opens by itself on this computer, as long as it’s Zirah that starts. Type your PIN once more (or your recovery key) to take it away."),
         chip: dlg.hasPin ? qsTr("Your recovery key opened the disk. Type it again, and your start-up PIN (the same or a new one), so the disk is locked to this computer’s chip again.")
-                         : qsTr("Your recovery key opened the disk. Type it again so the disk is locked to this computer’s chip again, and Ferrix starts by itself.") })[mode]
+                         : qsTr("Your recovery key opened the disk. Type it again so the disk is locked to this computer’s chip again, and Zirah starts by itself.") })[mode]
 
     parent: host ? host.picker.parent : null
     anchors.fill: parent

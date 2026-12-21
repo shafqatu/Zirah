@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
 // The folder as a list: name, size, kind and date in columns; a column's
 // heading sorts by it (again: the other way round). Drag on the empty

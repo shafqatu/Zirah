@@ -1,6 +1,6 @@
 #pragma once
 // PDFs in Files: page counts and pictures of pages for thumbnails, Quick
-// Look and the details pane, from Ferrix's safe reader (ferrix-pdf-render,
+// Look and the details pane, from Zirah's safe reader (zirah-pdf-render,
 // src/common/pdfrender/client.h). Files never parses a PDF itself, not even
 // for a thumbnail of a PDF that only sits in an open folder.
 //

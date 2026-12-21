@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // The book's side panel: Contents (chapters read are ticked, and how long each

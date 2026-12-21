@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 het nie vir Ferrix toegelaat om aan te meld nie. Rugsteun het ’n SSH-sleutel nodig wat werk sonder om ’n wagwoord te tik.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 het nie vir Zirah toegelaat om aan te meld nie. Rugsteun het ’n SSH-sleutel nodig wat werk sonder om ’n wagwoord te tik.",
  "A backup is running already.": "’n Rugsteun loop reeds.",
  "Backups aren’t set up yet.": "Rugsteun is nog nie opgestel nie.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Rugsteun is nie opgestel nie: kies waarheen om rugsteun te maak in Beheerpaneel › Rugsteun.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Die rugsteun is gesluit: iets anders gebruik dit, of ’n rugsteun het halfpad gestop en sy slot agtergelaat. As niks anders dit gebruik nie, ontsluit dit.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Die rugsteun is nie meer op die skyf nie. Is die skyf skoongemaak, of is sy “%1”-vouer verskuif?",
  "The backup password doesn’t open this backup.": "Die rugsteunwagwoord maak nie hierdie rugsteun oop nie.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Die rugsteunwagwoord is nie in jou sleutelring nie, so Ferrix kan nie die rugsteun oopmaak nie. Tik dit weer in om voort te gaan.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Die rugsteunwagwoord is nie in jou sleutelring nie, so Zirah kan nie die rugsteun oopmaak nie. Tik dit weer in om voort te gaan.",
  "The drive %1 isn’t plugged in.": "Die skyf %1 is nie ingeprop nie.",
  "The drive can only be read, not written to.": "Die skyf kan net gelees word, nie na geskryf word nie.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Die skyf het ’n lees- of skryffout gehad. Dit kan besig wees om te faal, of dit is uitgetrek.",

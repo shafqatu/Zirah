@@ -28,7 +28,7 @@ void AccessPortal::accessDialog(const QDBusMessage &call, const QString &handle,
     q.grantLabel = options.value(QStringLiteral("grant_label")).toString();
     const QVariant choices = options.value(QStringLiteral("choices"));
     if (choices.canConvert<QDBusArgument>()) q.choices = qdbus_cast<Choices>(choices);
-    // The camera portal's question (a Store app), in Ferrix Camera's words (canvas
+    // The camera portal's question (a Store app), in Zirah Camera's words (canvas
     // board "Camera for other apps"): the portal keeps the answer, and WirePlumber
     // shows the app the cameras only once it's yes
     if (q.icon.startsWith(QLatin1String("camera")) || title.contains(QLatin1String("Camera"), Qt::CaseInsensitive)) {

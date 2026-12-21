@@ -1,0 +1,60 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Office
+Name[ur]=‏Zirah آفس
+Name[ps]=‏Zirah آفس
+Name[sv]=Zirah Office
+Name[da]=Zirah Office
+Name[nb]=Zirah Office
+Name[ca]=Zirah Office
+Name[it]=Zirah Office
+Name[sk]=Zirah Office
+Name[nl]=Zirah Office
+Name[cs]=Zirah Office
+Name[fi]=Zirah Office
+Name[pt]=Zirah Office
+Name[de]=Zirah Office
+Name[fr]=Zirah Office
+Name[hr]=Zirah Office
+Name[es]=Zirah Office
+Name[pt_BR]=Zirah Office
+Name[ro]=Zirah Office
+Name[hu]=Zirah Office
+Name[et]=Zirah Office
+Name[sl]=Zirah Pisarna
+Name[pl]=Zirah Office
+Name[lv]=Zirah Office
+Name[lt]=Zirah Office
+Name[tr]=Zirah Office
+Name[id]=Zirah Office
+Name[ms]=Zirah Office
+Name[vi]=Zirah Office
+Name[fil]=Zirah Office
+Name[sw]=Zirah Office
+Name[af]=Zirah Office
+Name[zh_CN]=Zirah Office
+Name[hi]=Zirah ऑफ़िस
+Name[ar]=Zirah Office
+GenericName=Documents, spreadsheets and presentations
+Comment=Word, Excel, PowerPoint and OpenDocument files: look safely, edit in LibreOffice walled by Zirah
+Exec=zirah-office %F
+Icon=org.zirah.Office
+Terminal=false
+Categories=Office;WordProcessor;Spreadsheet;Presentation;
+Keywords=word;excel;powerpoint;libreoffice;docx;xlsx;pptx;odt;document;spreadsheet;presentation;
+StartupNotify=true
+DBusActivatable=true
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/msword;application/rtf;text/rtf;application/vnd.oasis.opendocument.text;application/vnd.oasis.opendocument.text-template;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.openxmlformats-officedocument.spreadsheetml.template;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;application/vnd.oasis.opendocument.spreadsheet-template;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint.presentation.macroEnabled.12;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.ms-powerpoint;application/vnd.oasis.opendocument.presentation;application/vnd.oasis.opendocument.presentation-template;
+Actions=new-document;new-spreadsheet;new-presentation;
+
+[Desktop Action new-document]
+Name=New document
+Exec=zirah-office --new writer
+
+[Desktop Action new-spreadsheet]
+Name=New spreadsheet
+Exec=zirah-office --new calc
+
+[Desktop Action new-presentation]
+Name=New presentation
+Exec=zirah-office --new impress

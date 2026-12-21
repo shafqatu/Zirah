@@ -1,7 +1,7 @@
 #pragma once
-// The apps' side of ferrix-versiond (org.ferrix.Versions on the system bus):
+// The apps' side of zirah-versiond (org.zirah.Versions on the system bus):
 // Files' "Older versions" and Control Panel › Backup. From QML (module
-// Ferrix.Versions):
+// Zirah.Versions):
 //
 //   Versions.status                  {on, days, left, used, cap, files, versions, short, recent}, {} until known
 //   Versions.refresh()               ask for it (the card, when it's opened)
@@ -12,7 +12,7 @@
 // What makes the keeping weaker asks for the person's password, so those
 // answers can take minutes (passwordwait.h).
 //
-// FERRIX_VERSIONS_SAMPLE=<folder> (tests, pictures of the pages): no service;
+// ZIRAH_VERSIONS_SAMPLE=<folder> (tests, pictures of the pages): no service;
 // a file's versions are <folder>/<file's name>/<time in ms>, the status is
 // <folder>/status.json.
 #include <QJSValue>
@@ -65,5 +65,5 @@ class VersionsClient : public QObject
     int m_asking = 0;
 };
 
-/** The Versions singleton for QML (module Ferrix.Versions). */
+/** The Versions singleton for QML (module Zirah.Versions). */
 VersionsClient *registerVersions(QQmlEngine &engine);

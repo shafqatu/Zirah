@@ -7,14 +7,14 @@
 //   - with a clean environment of the shell's choosing and a fixed list of
 //     Fcitx add-ons (--disable=all --enable=…): no clipboard, kimpanel,
 //     virtual-keyboard or D-Bus doors, never cloud pinyin;
-//   - behind the AppArmor profile ferrix.fcitx5 (no code from home folders);
-//   - with one end of a private socket pair on fd 3 (FERRIX_TYPING_FD): the
-//     Ferrix add-on inside Fcitx (src/typing-fcitx) talks to the shell on it
+//   - behind the AppArmor profile zirah.fcitx5 (no code from home folders);
+//   - with one end of a private socket pair on fd 3 (ZIRAH_TYPING_FD): the
+//     Zirah add-on inside Fcitx (src/typing-fcitx) talks to the shell on it
 //     and on nothing else, so no other program can type through Fcitx or read
 //     what it shows;
 //   - the compositor's gate (src/capture/gate.cpp) gives Wayfire's
 //     input-method-v1 globals to /usr/bin/fcitx5 only when its parent is a
-//     trustworthy /usr/bin/ferrix-shell.
+//     trustworthy /usr/bin/zirah-shell.
 //   If it stops, it's started again (at most five times a minute).
 //
 // THE VIRTUAL KEYBOARD: a Wayland connection of the shell's own
@@ -45,7 +45,7 @@ class Typing : public QObject
     QML_NAMED_ELEMENT(Typing)
     QML_SINGLETON
 
-    // Fcitx 5 runs and the Ferrix add-on in it has said hello
+    // Fcitx 5 runs and the Zirah add-on in it has said hello
     Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
     // The ways to type, in order (Language & Region › Typing):
     // [{id: "keyboard-gb", short: "EN", name: "English (UK)", sub: "Keyboard layout",
@@ -96,7 +96,7 @@ public:
     QVariantList available() const { return m_available; }
     bool switching() const { return m_switching; }
     bool touchScreen() const;
-    /** Everything Control Panel shows, as JSON (org.ferrix.Shell.Typing.State) */
+    /** Everything Control Panel shows, as JSON (org.zirah.Shell.Typing.State) */
     QString stateJson() const;
     /** Ask Fcitx again what it has (an add-on with an input method came). */
     void refresh();
@@ -112,7 +112,7 @@ public:
     void insert(const QString &text, std::function<void()> otherwise);
     Q_INVOKABLE void insertText(const QString &text) { insert(text, {}); }
     /** Press Ctrl+V for the app in front, or Ctrl+Shift+V when that's a
-        terminal (Ferrix Terminal), through the shell's virtual keyboard, once
+        terminal (Zirah Terminal), through the shell's virtual keyboard, once
         the keyboard is back with the app (after @delayMs). */
     Q_INVOKABLE void pasteKeys(int delayMs = 120);
     /** Keys as if typed, through the virtual keyboard: "ctrl+v", "Return",
@@ -134,7 +134,7 @@ public:
 
     /** The desktop's look for Fcitx's candidate list (TypingLook.qml):
         {bg, border, text, muted, accent, accentText, radius, borderWidth,
-        font, fontPx, vertical}. Written as Fcitx's theme "ferrix". */
+        font, fontPx, vertical}. Written as Fcitx's theme "zirah". */
     Q_INVOKABLE void setLook(const QVariantMap &look);
 
 signals:
@@ -160,7 +160,7 @@ private:
     void heard(const QStringList &fields);
     void setCurrent(const QString &id, bool announce);
     void flushWaiting(bool focused);
-    // An add-on joined the running system (ferrix-updated's Changed, or
+    // An add-on joined the running system (zirah-updated's Changed, or
     // Control Panel's Refresh): the CJK fonts, or an input method for Fcitx
     void checkSystem();
     void fontsArrived();
@@ -178,7 +178,7 @@ private:
     QStringList m_imFiles;                     // Fcitx's input methods and add-ons when it started
     bool m_cjkSeen = false;                    // the CJK fonts were here (at start, or since they came)
     QString m_restore;                         // the way to type in use before Fcitx started again
-    QTimer m_systemTimer;                      // ferrix-updated's Changed, a moment later
+    QTimer m_systemTimer;                      // zirah-updated's Changed, a moment later
     bool m_shiftLatin = true;
 
     bool m_ready = false;

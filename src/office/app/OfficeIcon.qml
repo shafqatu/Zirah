@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
-// Ferrix Office's illustrated icons (the DocumentsIcon board: office,
+// Zirah Office's illustrated icons (the DocumentsIcon board: office,
 // doctext, docsheet, docslides) for the current theme, from the image's
 // rendered set; drawn plainly here when the picture isn't installed.
 Item {

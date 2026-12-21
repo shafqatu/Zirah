@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // "What is this?" for one of an app's sites: the well-known service behind it,
-// from Ferrix's own list (nothing is looked up online), why it's blocked if
+// from Zirah's own list (nothing is looked up online), why it's blocked if
 // it is, and links to block (or allow) it for this app or for every app.
 Glass {
     id: pop
@@ -55,7 +55,7 @@ Glass {
             text: pop.site.known
                   ? "<span style=\"font-weight:600\">" + pop.escaped(pop.site.service) + "</span>, " + pop.escaped(pop.site.what)
                     + (pop.site.use ? " " + pop.escaped(pop.site.use.replace("%1", pop.appName)) : "")
-                  : qsTr("%1 isn’t one of the well-known services in Ferrix’s built-in list, so Network Monitor can’t say more about it.")
+                  : qsTr("%1 isn’t one of the well-known services in Zirah’s built-in list, so Network Monitor can’t say more about it.")
                     .arg(pop.escaped(pop.site.label || ""))
             color: pop.t.text
             font.family: pop.t.font; font.pixelSize: Theme.fs(12)
@@ -73,7 +73,7 @@ Glass {
             width: parent.width
             wrapMode: Text.Wrap
             lineHeight: 1.2
-            text: pop.site.known ? qsTr("A well-known service, from Ferrix’s built-in list. Nothing was looked up online.")
+            text: pop.site.known ? qsTr("A well-known service, from Zirah’s built-in list. Nothing was looked up online.")
                                  : qsTr("Nothing was looked up online.")
             color: pop.t.muted
             font.family: pop.t.font; font.pixelSize: Theme.fs(12)

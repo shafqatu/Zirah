@@ -1,7 +1,7 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Is the computer running on its battery, and how full is it: read from the
-// battery itself (/sys/class/power_supply). Ferrix has no UPower, so nothing
+// battery itself (/sys/class/power_supply). Zirah has no UPower, so nothing
 // may ask org.freedesktop.UPower: nobody answers, and "on battery" is then
 // never true (Search read on at 5% until 18 Dec 2026 for that reason).
 //
@@ -11,13 +11,13 @@
 // computer's (its scope is "Device"). Each read of a battery can wake its
 // controller, so ask when something is about to start, not on a quick timer.
 //
-// FERRIX_POWER_TEST_ROOT: a folder with a made-up /sys, as in Control Panel's
+// ZIRAH_POWER_TEST_ROOT: a folder with a made-up /sys, as in Control Panel's
 // powersettings.cpp (tests, and pictures of a laptop in a virtual machine).
 #include <QDir>
 #include <QFile>
 #include <QString>
 
-namespace ferrix::power
+namespace zirah::power
 {
 struct Now
 {
@@ -35,7 +35,7 @@ inline Now read()
     Now out;
     bool plugged = false;
     int count = 0, sum = 0, charging = 0, full = 0;
-    const QDir dir(qEnvironmentVariable("FERRIX_POWER_TEST_ROOT") + QStringLiteral("/sys/class/power_supply"));
+    const QDir dir(qEnvironmentVariable("ZIRAH_POWER_TEST_ROOT") + QStringLiteral("/sys/class/power_supply"));
     for (const QString &name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System)) {
         const QString d = dir.filePath(name) + u'/';
         if (line(d + QStringLiteral("scope")) == QLatin1String("Device")) continue;
@@ -58,10 +58,10 @@ inline Now read()
 }
 
 // Control Panel › Power & Battery › "Backups and app updates wait for the
-// charger" (power.conf, kept by ferrix-power-helper): on unless switched off
+// charger" (power.conf, kept by zirah-power-helper): on unless switched off
 inline bool backgroundWaits()
 {
-    QFile f(QStringLiteral("/var/lib/ferrix/power.conf"));
+    QFile f(QStringLiteral("/var/lib/zirah/power.conf"));
     return !f.open(QIODevice::ReadOnly) || !f.readAll().contains("\nbackground=go\n");
 }
 }

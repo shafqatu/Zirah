@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 
 // A round tool under the picture with its word below (Timer, Flip, Grid, the camera)
 Item {

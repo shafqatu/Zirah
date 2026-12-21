@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 Rectangle {
     radius: WeekLook.cardR

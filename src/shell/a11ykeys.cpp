@@ -24,7 +24,7 @@ A11yKeys::A11yKeys(QObject *parent) : QObject(parent), m_ipc(new WayfireIpc(this
     s_instance = this;
     connect(m_ipc, &WayfireIpc::connectedChanged, this, [this] { if (m_ipc->connected()) connected(); });
     connect(m_ipc, &WayfireIpc::event, this, [this](const QString &name, const QJsonObject &data) {
-        if (name == QLatin1String("ferrix-a11y")) onEvent(name, data.toVariantMap());
+        if (name == QLatin1String("zirah-a11y")) onEvent(name, data.toVariantMap());
     });
     // The shell's settings and notifications are made beside this one at start
     QTimer::singleShot(0, this, [this] {
@@ -40,18 +40,18 @@ A11yKeys::A11yKeys(QObject *parent) : QObject(parent), m_ipc(new WayfireIpc(this
                 else if (key == QLatin1String("settings")) c->openSettingsPage(QStringLiteral("accessibility/typing"));
             });
             connect(n, &NotificationServer::closed, this, [this](uint id, uint) { if (id == m_askNote) m_askNote = 0; });
-            // A notification that asks for a sound: Ferrix plays none, but the
+            // A notification that asks for a sound: Zirah plays none, but the
             // flash stands in for it
             connect(n, &NotificationServer::rang, this, [this](const QString &appId) { alert(appId); });
         }
     });
-    // Pictures of the shell (main.cpp's FERRIX_SHELL_PICTURE): sticky keys
+    // Pictures of the shell (main.cpp's ZIRAH_SHELL_PICTURE): sticky keys
     // held ("Shift,+Ctrl": + for locked) and a flash ("screen", or
     // "window:x,y,w,h")
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) {
-        for (const QString &k : qEnvironmentVariable("FERRIX_SHELL_PICTURE_KEYS").split(QLatin1Char(','), Qt::SkipEmptyParts))
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) {
+        for (const QString &k : qEnvironmentVariable("ZIRAH_SHELL_PICTURE_KEYS").split(QLatin1Char(','), Qt::SkipEmptyParts))
             (k.startsWith(QLatin1Char('+')) ? m_locked : m_latched) << (k.startsWith(QLatin1Char('+')) ? k.mid(1) : k);
-        const QString f = qEnvironmentVariable("FERRIX_SHELL_PICTURE_FLASH");
+        const QString f = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_FLASH");
         if (!f.isEmpty()) QTimer::singleShot(1500, this, [this, f] {
             const QStringList r = f.section(QLatin1Char(':'), 1).split(QLatin1Char(','));
             emit flash(f.section(QLatin1Char(':'), 0, 0), r.size() == 4 ? QRect(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt()) : QRect());
@@ -59,7 +59,7 @@ A11yKeys::A11yKeys(QObject *parent) : QObject(parent), m_ipc(new WayfireIpc(this
     }
 }
 
-bool A11yKeys::holdFlash() const { return !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE_FLASH"); }
+bool A11yKeys::holdFlash() const { return !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE_FLASH"); }
 
 A11yKeys *A11yKeys::instance() { return s_instance; }
 
@@ -72,19 +72,19 @@ A11yKeys *A11yKeys::create(QQmlEngine *, QJSEngine *)
 
 void A11yKeys::refocus()
 {
-    if (m_ipc->connected()) m_ipc->call(QStringLiteral("ferrix-a11y/refocus"));
+    if (m_ipc->connected()) m_ipc->call(QStringLiteral("zirah-a11y/refocus"));
 }
 
 void A11yKeys::connected()
 {
-    m_ipc->call(QStringLiteral("ferrix-a11y/watch"), {}, [this](const QJsonObject &r) {
+    m_ipc->call(QStringLiteral("zirah-a11y/watch"), {}, [this](const QJsonObject &r) {
         if (r.contains(QLatin1String("error"))) {
-            qWarning("ferrix-shell: the typing-help plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
+            qWarning("zirah-shell: the typing-help plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
             return;
         }
         QVariantMap state = r.value(QLatin1String("result")).toObject().toVariantMap();
         state.insert(QStringLiteral("kind"), QStringLiteral("mods"));
-        onEvent(QStringLiteral("ferrix-a11y"), state);
+        onEvent(QStringLiteral("zirah-a11y"), state);
     });
     applyPrefs(true);
 }
@@ -96,18 +96,18 @@ void A11yKeys::applyPrefs(bool force)
     const QVariantMap p = c->prefs();
     auto num = [&](const char *key, int fallback) { return p.contains(QLatin1String(key)) ? p.value(QLatin1String(key)).toInt() : fallback; };
     const QVariantMap want{
-        {QStringLiteral("ferrix-a11y/sticky"), p.value(QStringLiteral("a11y.sticky")).toBool()},
-        {QStringLiteral("ferrix-a11y/slow"), p.value(QStringLiteral("a11y.slow")).toBool()},
+        {QStringLiteral("zirah-a11y/sticky"), p.value(QStringLiteral("a11y.sticky")).toBool()},
+        {QStringLiteral("zirah-a11y/slow"), p.value(QStringLiteral("a11y.slow")).toBool()},
         // Kept as tenths of a second (slow) and twentieths (bounce), see shell.cpp's prefSpecs
-        {QStringLiteral("ferrix-a11y/slow_delay"), qBound(50, num("a11y.slowDelay", 30) * 10, 1000)},
-        {QStringLiteral("ferrix-a11y/bounce"), p.value(QStringLiteral("a11y.bounce")).toBool()},
-        {QStringLiteral("ferrix-a11y/bounce_delay"), qBound(0, num("a11y.bounceDelay", 25) * 20, 2000)},
-        {QStringLiteral("ferrix-a11y/keyboard_shortcut"), p.value(QStringLiteral("a11y.keysShortcut"), true).toBool()}};
+        {QStringLiteral("zirah-a11y/slow_delay"), qBound(50, num("a11y.slowDelay", 30) * 10, 1000)},
+        {QStringLiteral("zirah-a11y/bounce"), p.value(QStringLiteral("a11y.bounce")).toBool()},
+        {QStringLiteral("zirah-a11y/bounce_delay"), qBound(0, num("a11y.bounceDelay", 25) * 20, 2000)},
+        {QStringLiteral("zirah-a11y/keyboard_shortcut"), p.value(QStringLiteral("a11y.keysShortcut"), true).toBool()}};
     if (!force && want == m_applied) return;
     m_applied = want;
     m_ipc->call(QStringLiteral("wayfire/set-config-options"), QJsonObject::fromVariantMap(want), [](const QJsonObject &r) {
         if (r.contains(QLatin1String("error")))
-            qWarning("ferrix-shell: typing help: %s", qPrintable(r.value(QLatin1String("error")).toString()));
+            qWarning("zirah-shell: typing help: %s", qPrintable(r.value(QLatin1String("error")).toString()));
     });
 }
 
@@ -149,7 +149,7 @@ void A11yKeys::ask(const QString &what, bool on)
     m_askNote = n->notify(tr("Accessibility"), m_askNote, QString(), summary, body,
                           {QStringLiteral("yes"), on ? tr("Turn off") : tr("Turn on"), QStringLiteral("settings"), tr("Settings…"),
                            QStringLiteral("no"), tr("Not now")},
-                          {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.ControlPanel")}, {QStringLiteral("urgency"), 2}}, 0);
+                          {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")}, {QStringLiteral("urgency"), 2}}, 0);
 }
 
 void A11yKeys::alert(const QString &appId, int pid)

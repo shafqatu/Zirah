@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {
@@ -69,7 +69,7 @@ bool Store::exec(const char *sql)
     const int rc = sqlite3_exec(m_db, sql, nullptr, nullptr, nullptr);
     if (rc == SQLITE_OK) return true;
     if (rc == SQLITE_CORRUPT || rc == SQLITE_NOTADB) m_damaged = true;
-    qWarning("ferrix-search: %s (%.80s)", sqlite3_errmsg(m_db), sql);
+    qWarning("zirah-search: %s (%.80s)", sqlite3_errmsg(m_db), sql);
     return false;
 }
 
@@ -79,7 +79,7 @@ sqlite3_stmt *Store::prepare(const char *sql)
     const int rc = sqlite3_prepare_v2(m_db, sql, -1, &s, nullptr);
     if (rc == SQLITE_OK) return s;
     if (rc == SQLITE_CORRUPT || rc == SQLITE_NOTADB) m_damaged = true;
-    qWarning("ferrix-search: %s (%.80s)", sqlite3_errmsg(m_db), sql);
+    qWarning("zirah-search: %s (%.80s)", sqlite3_errmsg(m_db), sql);
     return nullptr;
 }
 

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A link in the text ("Block for Firefox", "Clear it any time"): the
 // accent's colour, underlined under the pointer or with keyboard focus.

@@ -1,10 +1,10 @@
 #pragma once
-// Ferrix's offline places list: about 70,000 towns of 5,000 people or more
+// Zirah's offline places list: about 70,000 towns of 5,000 people or more
 // (GeoNames cities5000, CC BY 4.0), kept on the computer in
-// /usr/share/ferrix/places/places.bin (scripts/build-places.sh, the
-// ferrix-places package). Searched here; nothing is ever looked up online and
-// no place is guessed from the internet address. Used by Ferrix Weather
-// ("Add a place") and Ferrix Clocks (world clocks).
+// /usr/share/zirah/places/places.bin (scripts/build-places.sh, the
+// zirah-places package). Searched here; nothing is ever looked up online and
+// no place is guessed from the internet address. Used by Zirah Weather
+// ("Add a place") and Zirah Clocks (world clocks).
 //
 // A place is a map: {id (GeoNames id; 0 for typed coordinates), name, admin1
 // (the region, may be ""), country (its English name), cc (ISO 3166 code),
@@ -12,7 +12,7 @@
 // zone), pop (people)}. Typed coordinates add {typed: true, near: the nearest
 // town's name}.
 //
-// FERRIX_PLACES_FILE points somewhere else (tests). Read-only and safe to
+// ZIRAH_PLACES_FILE points somewhere else (tests). Read-only and safe to
 // share between threads once made.
 #include <QByteArray>
 #include <QFile>
@@ -21,7 +21,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
-namespace ferrix
+namespace zirah
 {
 class Places : public QObject
 {

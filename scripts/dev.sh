@@ -4,7 +4,7 @@
 #   scripts/dev.sh compile [FOLDER...]   compile src/ in the build VM, or only
 #                                        these folders of it (notes, files, shell…)
 #   scripts/dev.sh tests [NAME...]       build and run the test programs
-#                                        (ferrix-NAME-tests; all of them without NAMEs)
+#                                        (zirah-NAME-tests; all of them without NAMEs)
 #   scripts/dev.sh clean                 delete the quick-check build folder (asks first)
 #   scripts/dev.sh status                what's built, what's out of date, what's running
 #   scripts/dev.sh doctor                is this Mac and the build VM ready
@@ -12,17 +12,17 @@
 #
 # compile and tests are the quick loop: an image build (scripts/build.sh) takes
 # 10 minutes or more, compiling one app after a change a minute or two. They
-# build in the VM's /var/tmp/ferrix-dev (FERRIX_DEV_DIR), with the image's CMake
+# build in the VM's /var/tmp/ferrix-dev (ZIRAH_DEV_DIR), with the image's CMake
 # settings but without debugging information (smaller and quicker), under nice
-# with 2 jobs (FERRIX_JOBS), and never while an image build runs: the VM has
+# with 2 jobs (ZIRAH_JOBS), and never while an image build runs: the VM has
 # 8 GB, and the two together have run out of memory. scripts/lint.sh checks the
 # QML against the modules in that folder.
 set -euo pipefail
 
 VM=ferrix-build
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEV="${FERRIX_DEV_DIR:-/var/tmp/ferrix-dev}"
-JOBS="${FERRIX_JOBS:-2}"
+DEV="${ZIRAH_DEV_DIR:-/var/tmp/ferrix-dev}"
+JOBS="${ZIRAH_JOBS:-2}"
 # What an image is made from (scripts/build.sh: a development image is built
 # again only when one of these changed since out/<target>/.sources-built)
 SOURCES="src mkosi branding packages scripts/build.sh"
@@ -53,7 +53,7 @@ configure() {
       rm -rf "$priv"; mkdir -p "$priv"
       (cd "$priv" && apt-get download -q qt6-wayland-private-dev > /dev/null && dpkg-deb -x qt6-wayland-private-dev_*.deb . && rm -f ./*.deb)
     fi
-    extra+=("-DFERRIX_QT_PRIVATE_INCLUDE=$priv/usr/include/$ma/qt6")
+    extra+=("-DZIRAH_QT_PRIVATE_INCLUDE=$priv/usr/include/$ma/qt6")
   fi
   echo "Setting up $dir (the first time only)"
   if ! cmake -G Ninja -S "$ROOT/src" -B "$dir" -DCMAKE_BUILD_TYPE=Release \
@@ -101,9 +101,9 @@ HOOKS_TESTS=" passwords "
 one_test() {
   local n=$1 results=$2 dir bin home log s=$SECONDS args=()
   dir=$DEV; [ "${HOOKS_TESTS/ $n /}" != "$HOOKS_TESTS" ] && dir=$HOOKS_DIR
-  bin=$(find "$dir" -path "$dir/qtpriv" -prune -o -name "ferrix-$n-tests" -type f -perm -u+x -print -quit)
+  bin=$(find "$dir" -path "$dir/qtpriv" -prune -o -name "zirah-$n-tests" -type f -perm -u+x -print -quit)
   if [ -z "$bin" ]; then
-    printf '  %-12s FAILED: no ferrix-%s-tests was built\n' "$n" "$n" > "$results/$n.said"
+    printf '  %-12s FAILED: no zirah-%s-tests was built\n' "$n" "$n" > "$results/$n.said"
     return
   fi
   # Each in an empty home of its own, offscreen, with its own session bus
@@ -133,12 +133,12 @@ vm_tests() {
   no_image_build
   configure "$DEV"
   local names=() n plain=() hooked=() start=$SECONDS
-  for n in "$@"; do n=${n#ferrix-}; names+=("${n%-tests}"); done
+  for n in "$@"; do n=${n#zirah-}; names+=("${n%-tests}"); done
   if [ ${#names[@]} = 0 ]; then
-    mapfile -t names < <(cd "$DEV" && ninja -t targets all | sed -n 's/^ferrix-\([a-z0-9-]*\)-tests: .*/\1/p' | sort -u)
+    mapfile -t names < <(cd "$DEV" && ninja -t targets all | sed -n 's/^zirah-\([a-z0-9-]*\)-tests: .*/\1/p' | sort -u)
   fi
   for n in "${names[@]}"; do
-    if [ "${HOOKS_TESTS/ $n /}" != "$HOOKS_TESTS" ]; then hooked+=("$n"); else plain+=("ferrix-$n-tests"); fi
+    if [ "${HOOKS_TESTS/ $n /}" != "$HOOKS_TESTS" ]; then hooked+=("$n"); else plain+=("zirah-$n-tests"); fi
   done
   echo "Building ${#names[@]} test programs: ${names[*]}"
   if [ ${#plain[@]} -gt 0 ] && ! build "$DEV" "${plain[@]}"; then
@@ -146,15 +146,15 @@ vm_tests() {
     exit 1
   fi
   if [ ${#hooked[@]} -gt 0 ]; then
-    configure "$HOOKS_DIR" -DFERRIX_KEYRING_TEST_HOOKS=ON "-DFERRIX_ONLY=keyring;passwords"
-    if ! build "$HOOKS_DIR" ferrix-keyring ferrix-passwords ferrix-passwords-tests; then
+    configure "$HOOKS_DIR" -DZIRAH_KEYRING_TEST_HOOKS=ON "-DZIRAH_ONLY=keyring;passwords"
+    if ! build "$HOOKS_DIR" zirah-keyring zirah-passwords zirah-passwords-tests; then
       echo "Compiling the tests FAILED; the log is $HOOKS_DIR/compile.log in the VM" >&2
       exit 1
     fi
   fi
   mkdir -p "$DEV/test-logs"
   # Side by side (each has a home, a bus and a runtime folder of its own), the long ones first
-  local jobs=${FERRIX_TEST_JOBS:-3} results long=() rest=()
+  local jobs=${ZIRAH_TEST_JOBS:-3} results long=() rest=()
   results=$(mktemp -d)
   for n in "${names[@]}"; do case "$n" in travel-kills|travel|passwords) long+=("$n") ;; *) rest+=("$n") ;; esac; done
   for n in "${long[@]}" "${rest[@]}"; do
@@ -205,7 +205,7 @@ need_vm() {
 
 in_vm() {
   need_vm
-  limactl shell --workdir "$ROOT" "$VM" -- env FERRIX_DEV_DIR="$DEV" FERRIX_JOBS="$JOBS" \
+  limactl shell --workdir "$ROOT" "$VM" -- env ZIRAH_DEV_DIR="$DEV" ZIRAH_JOBS="$JOBS" \
     "$ROOT/scripts/dev.sh" --in-vm "$@"
 }
 
@@ -288,7 +288,7 @@ doctor() {
     Stopped) bad "stopped: make vm-start" ;;
     *) bad "not made yet: make vm-create" ;;
   esac
-  echo "Ferrix USB Maker (only to build it):"
+  echo "Zirah USB Maker (only to build it):"
   for c in cargo node; do
     if command -v "$c" > /dev/null; then ok "$c"; else printf '  --    %s not installed\n' "$c"; fi
   done

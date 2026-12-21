@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // Loops and frames: repeating a stretch (L at the start, L at the end), one

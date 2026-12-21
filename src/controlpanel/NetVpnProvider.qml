@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "VpnProviders.js" as V
 
 // A provider's VPN in three steps (the board "Any VPN", step 2): open the page
 // in your account there, save a place's file (or the .zip with all of them),
-// and copy the two sign-in words when it has them. Ferrix watches Downloads
+// and copy the two sign-in words when it has them. Zirah watches Downloads
 // while this is open, so the file is picked up by itself.
 Item {
     id: pv
@@ -124,7 +124,7 @@ Item {
                 width: parent.width - 52
                 anchors.verticalCenter: parent.verticalCenter
                 Text { width: parent.width; elide: Text.ElideRight; text: pv.provider.name; color: pv.c.text; font.family: pv.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
-                Small { width: parent.width; text: qsTr("Their own app isn’t needed: Ferrix makes the connection itself.") }
+                Small { width: parent.width; text: qsTr("Their own app isn’t needed: Zirah makes the connection itself.") }
             }
         }
         // This computer, through the tunnel, to the provider's places

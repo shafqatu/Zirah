@@ -201,7 +201,7 @@ QByteArray MediaServer::headers(int code, const QString &mime, const QList<QPair
     if (!mime.isEmpty()) h += "Content-Type: " + mime.toLatin1() + "\r\n";
     // The TV's player fetches subtitles with CORS; nothing here is secret beyond the path
     h += "Access-Control-Allow-Origin: *\r\n";
-    h += "Cache-Control: no-store\r\nConnection: close\r\nServer: Ferrix Cast\r\n";
+    h += "Cache-Control: no-store\r\nConnection: close\r\nServer: Zirah Cast\r\n";
     for (const auto &kv : extra) h += kv.first + ": " + kv.second + "\r\n";
     return h + "\r\n";
 }

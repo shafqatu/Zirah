@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // How the chosen layer mixes with those below: each blend mode shown as a
 // sun laid on a dusk sky in that mode, and what it's good for

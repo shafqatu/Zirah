@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// The library's sidebar: Ferrix Reader, the library's shelves with how many
+// The library's sidebar: Zirah Reader, the library's shelves with how many
 // books each holds, the documents, the folders the library looks in, and
 // this week's reading (counted on this computer only).
 Rectangle {
@@ -55,14 +55,14 @@ Rectangle {
         Accessible.selected: on
     }
 
-    // Ferrix Reader, and what it opens
+    // Zirah Reader, and what it opens
     Row {
         x: 14; y: 14
         spacing: 10
         FxIcon { id: mark; size: 34; iconId: "reader" }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: "Ferrix Reader"; color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Text { text: "Zirah Reader"; color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { text: qsTr("PDFs, Markdown, books"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(10) }
         }
     }

@@ -1,0 +1,100 @@
+# Zirah: zirah-workflow-run runs one workflow's boxes on files (Zirah
+# Workflows, src/workflows). It decodes pictures from anywhere with Zirah
+# Pictures' engine, so a doctored picture must not reach the rest of your
+# account; PDFs it never opens itself (Zirah Reader's safe reader does, in its
+# own profile).
+#
+# It may read your files and drives, write into your visible folders and
+# drives (Save, Copy, Move, Rename, results to Downloads), keep each run's own
+# folder and its records, and post a notification. It can't write anything
+# that runs later, a desktop entry, or a workflow (or the list of allowed
+# ones), and has no network. A Run a command box runs its shell text as you,
+# in the child profile below: it can do what you can, the network included,
+# but not allow workflows or change them. (Zirah's kernel, 6.12, doesn't
+# enforce AppArmor's network and D-Bus rules yet; the file rules hold.)
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/nameservice-strict>
+  include <abstractions/user-tmp>
+  include <abstractions/private-files-strict>
+
+  # No network: only Unix sockets (the session bus, Zirah Reader's reader)
+  deny network inet,
+  deny network inet6,
+  network unix,
+  unix,
+  dbus,
+
+  # ---- The system --------------------------------------------------------
+
+  /usr/libexec/zirah-workflow-run mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  @{sys}/devices/** r,
+  @{sys}/bus/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{PROC}/sys/kernel/** r,
+  # Zirah Reader's safe reader, in its own walls
+  /usr/libexec/zirah-pdf-render Px,
+  # Run a command
+  /{usr/,}bin/{sh,dash} Cx -> command,
+
+  # ---- Your files ----------------------------------------------------------
+
+  owner @{HOME}/ r,
+  owner @{HOME}/** r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+  owner /run/media/*/ r,
+  owner /run/media/*/** rwk,
+  # Each run's own folder (what boxes make, kept 7 days when a run stops), its records
+  owner @{HOME}/.cache/zirah/ w,
+  owner @{HOME}/.cache/zirah/workflows/{,**} rwkl,
+  owner @{HOME}/.local/state/zirah/ w,
+  owner @{HOME}/.local/state/zirah/workflows/ rw,
+  owner @{HOME}/.local/state/zirah/workflows/runs/{,**} rwk,
+  # The session bus (notifications)
+  owner @{run}/user/@{uid}/bus rw,
+
+  # ---- Never what runs later, or a workflow ----------------------------------
+  # (A deny wins over every allow above.)
+  deny @{HOME}/.config/zirah/workflows/{,**} wl,
+  deny @{HOME}/.local/state/zirah/workflows/allowed.json wl,
+  deny @{HOME}/[^.]**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+
+  # Run a command: shell text from the workflow, as you. It can do what you
+  # can (that's what the striped box says), but not allow or change workflows.
+  profile command {
+    include <abstractions/base>
+    file,
+    network,
+    unix,
+    dbus,
+    signal (send) peer=command,
+    /** ix,
+    deny @{HOME}/.config/zirah/workflows/{,**} wl,
+    deny @{HOME}/.local/state/zirah/workflows/allowed.json wl,
+  }
+}

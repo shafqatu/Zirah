@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
 // The folder as icons: big drawings and real previews of pictures, the
 // name under each (on the selection colour when chosen). Drag on the empty

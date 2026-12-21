@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A ring of keys and how many: the small one that comes along, the big one
 // that stays.

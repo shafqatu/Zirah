@@ -1,0 +1,13 @@
+# Hardware access for Linux boxes (Lockers): when /etc/zirah/devboards is
+# made or deleted (zirah-vm-usb's SetBoxDevices, or an administrator by
+# hand), the devices plugged in now get their access again or lose it.
+# Devices plugged in later follow 70-zirah-devboards.rules by themselves.
+[Unit]
+Description=Zirah: hardware access for Linux boxes changed
+
+[Path]
+PathChanged=/etc/zirah/devboards
+Unit=zirah-devboards-apply.service
+
+[Install]
+WantedBy=paths.target

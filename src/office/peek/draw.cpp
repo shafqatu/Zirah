@@ -1,5 +1,5 @@
 // Drawing pages from model.h's reading (draw.h). Documents are laid out by
-// Qt's text engine on A4 pages in the file's own body font (as Ferrix has
+// Qt's text engine on A4 pages in the file's own body font (as Zirah has
 // it: Carlito for Calibri, Caladea for Cambria); sheets as Calc prints a
 // grid; slides in their own shape with the title, the points and the first
 // picture. Pictures inside the file are decoded here, capped.
@@ -133,7 +133,7 @@ void layOut(const Doc &d, Laid &out)
         case Block::OutsidePicture: {
             const int w = b.size.isValid() && b.size.width() > 40 ? int(std::clamp(b.size.width(), 320.0, out.contentW)) : int(out.contentW * 0.7);
             html += QStringLiteral("<table width=\"%1\" cellpadding=\"14\" style=\"background-color:#F1F5F9; border-color:#94A3B8; border-style:dashed\" border=\"1\">"
-                                   "<tr><td style=\"color:#475569; font-size:9pt\">Linked picture: %2 (not fetched: Ferrix's safe reader never fetches anything)</td></tr></table><p></p>")
+                                   "<tr><td style=\"color:#475569; font-size:9pt\">Linked picture: %2 (not fetched: Zirah's safe reader never fetches anything)</td></tr></table><p></p>")
                         .arg(w).arg(esc(hostAndPath(b.picture)));
             break;
         }

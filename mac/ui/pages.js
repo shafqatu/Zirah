@@ -1,20 +1,20 @@
-// Ferrix for Mac's own pages, drawn with USB Maker's look kit (kit.js):
+// Zirah for Mac's own pages, drawn with USB Maker's look kit (kit.js):
 //   index.html?page=setup     the first open: Download, From your Mac, Set up
 //   index.html?page=settings  Settings… (This Mac's share, Shared folders, …)
-//   index.html?page=card      over Ferrix's screen: paused, saving, off, stopped
-// The app (mac/Ferrix) sends its state with window.fromMac(state); a click
-// sends ferrix.post({act, …}) back. Designed on the canvas (MacSetup,
+//   index.html?page=card      over Zirah's screen: paused, saving, off, stopped
+// The app (mac/Zirah) sends its state with window.fromMac(state); a click
+// sends zirah.post({act, …}) back. Designed on the canvas (MacSetup,
 // MacSettings, MacWindow boards).
 'use strict';
 const PAGE = new URLSearchParams(location.search).get('page') || 'setup';
 let S = { theme: 'Frosted', step: 'welcome', page: 'share', mac: {}, settings: {} };
 let slide = 0;
 
-const post = (m) => window.ferrix && window.ferrix.post(m);
+const post = (m) => window.zirah && window.zirah.post(m);
 
-// The look these pages wear: Ferrix's own; when Ferrix is dark (it follows
+// The look these pages wear: Zirah's own; when Zirah is dark (it follows
 // the Mac), the kit's dark look, Glass, since the kit's other looks are light
-// only. k.chosen is Ferrix's look either way (the look picker shows it).
+// only. k.chosen is Zirah's look either way (the look picker shows it).
 function look() {
   const k = tokens(S.dark && S.theme !== 'Glass' ? 'Glass' : S.theme);
   k.chosen = S.theme;
@@ -79,18 +79,18 @@ const legend = (k, items) => `<div style="display:flex;flex-wrap:wrap;gap:6px 14
 const fillOf = (k) => (k.c.mono ? 'repeating-linear-gradient(45deg, #000000 0 3px, #FFFFFF 3px 5px)' : k.c.classic ? k.c.accent : k.c.fill);
 const otherOf = (k) => (k.c.mono ? '#000000' : k.c.dark ? 'rgba(255,255,255,0.42)' : k.c.classic ? '#7B7F8C' : '#94A3B8');
 
-// A small Mac window holding a picture of Ferrix
+// A small Mac window holding a picture of Zirah
 function macMini(k, img, w, h, extra = '') {
   const tb = Math.round(h * 0.075), dot = Math.max(5, Math.round(tb * 0.42));
   return `<div aria-hidden="true" style="position:relative;width:${w}px;height:${h}px;flex-shrink:0;border-radius:${Math.round(w * 0.025)}px;overflow:hidden;background:#ECECEE;box-shadow:0 0 0 1px rgba(0,0,0,0.18), 0 ${Math.round(h * 0.05)}px ${Math.round(h * 0.12)}px rgba(15,23,42,0.30);">
     <div style="height:${tb}px;display:flex;align-items:center;gap:${Math.round(dot * 0.7)}px;padding:0 ${Math.round(dot * 1.2)}px;background:${k.c.dark ? 'linear-gradient(180deg,#38383B,#2C2C2F)' : 'linear-gradient(180deg,#F3F3F5,#E4E4E7)'};border-bottom:1px solid ${k.c.dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.12)'};">
       <span style="width:${dot}px;height:${dot}px;border-radius:50%;background:#FF5F57;"></span><span style="width:${dot}px;height:${dot}px;border-radius:50%;background:#FEBC2E;"></span><span style="width:${dot}px;height:${dot}px;border-radius:50%;background:#28C840;"></span>
-      <span style="flex:1;text-align:center;font:600 ${Math.max(8, Math.round(tb * 0.48))}px -apple-system, 'Inter', sans-serif;color:${k.c.dark ? '#E5E5E7' : '#3A3A3C'};margin-right:${dot * 4}px;">Ferrix</span>
+      <span style="flex:1;text-align:center;font:600 ${Math.max(8, Math.round(tb * 0.48))}px -apple-system, 'Inter', sans-serif;color:${k.c.dark ? '#E5E5E7' : '#3A3A3C'};margin-right:${dot * 4}px;">Zirah</span>
     </div>
     <div style="position:absolute;left:0;right:0;bottom:0;top:${tb}px;background:url(${img}) center / cover no-repeat;${k.c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}${extra}"></div>
   </div>`;
 }
-// The picture of Ferrix in its chosen look (the page may wear Glass for dark)
+// The picture of Zirah in its chosen look (the page may wear Glass for dark)
 const firstLook = (k) => FIRST_LOOK[k.chosen || k.name][0];
 
 function stages(k, at, names) {
@@ -128,7 +128,7 @@ function showcase(k) {
     <img class="slide" src="${SLIDES[i][0]}" alt="${esc(SLIDES[i][1])}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">
     <figcaption style="position:absolute;left:0;right:0;bottom:0;padding:46px 18px 14px;display:flex;align-items:flex-end;gap:16px;background:linear-gradient(180deg, rgba(2,6,23,0) 0%, rgba(2,6,23,0.55) 45%, rgba(2,6,23,0.82) 100%);color:#FFFFFF;">
       <span style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;">
-        <span style="font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;opacity:0.75;">While you wait · Ferrix</span>
+        <span style="font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;opacity:0.75;">While you wait · Zirah</span>
         <span style="font-size:16px;font-weight:600;">${esc(SLIDES[i][1])}</span>
         <span style="font-size:12.5px;line-height:1.45;opacity:0.9;">${esc(SLIDES[i][2])}</span>
       </span>
@@ -145,20 +145,20 @@ function looksPicker(k, note) {
       border:${on ? `2px solid ${c.mono ? '#000000' : c.accent}` : `1px solid ${c.dark ? 'rgba(255,255,255,0.3)' : c.mono || c.classic ? '#000000' : 'rgba(15,23,42,0.15)'}`};box-shadow:${on && !c.mono && !c.classic ? '0 0 0 3px ' + rgba(c.accent, 0.25) : 'none'};"></button>`;
   }).join('');
   return `<div style="display:flex;flex-direction:column;gap:8px;">
-      <span style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:600;">Ferrix’s look</span><span style="font-size:11.5px;color:${c.railMuted};">· ${esc(k.chosen)}</span></span>
-      <div role="group" aria-label="Ferrix’s look" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${looks}</div>
+      <span style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:600;">Zirah’s look</span><span style="font-size:11.5px;color:${c.railMuted};">· ${esc(k.chosen)}</span></span>
+      <div role="group" aria-label="Zirah’s look" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${looks}</div>
       <span style="font-size:11.5px;line-height:1.45;color:${c.railMuted};">${esc(note)}</span>
     </div>`;
 }
 
 function railHead(k, sub) {
   return `<div style="display:flex;align-items:center;gap:12px;">${mark(k, 50)}
-      <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><h1 style="font-size:24px;line-height:1.05;font-weight:700;letter-spacing:${k.c.mono ? 0 : '-0.02em'};">Ferrix</h1><span style="font-size:13px;color:${k.c.railMuted};font-weight:500;">${sub}</span></span></div>`;
+      <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><h1 style="font-size:24px;line-height:1.05;font-weight:700;letter-spacing:${k.c.mono ? 0 : '-0.02em'};">Zirah</h1><span style="font-size:13px;color:${k.c.railMuted};font-weight:500;">${sub}</span></span></div>`;
 }
 const railBox = (k, inner) => `<aside style="display:flex;flex-direction:column;gap:20px;min-height:0;box-sizing:border-box;padding:20px 18px 18px;border-radius:${k.c.r}px;background:${k.c.railBg};border:${k.c.railBorder};box-shadow:${k.c.railShadow};-webkit-backdrop-filter:${k.c.blur};backdrop-filter:${k.c.blur};color:${k.c.railText};">${inner}</aside>`;
 
 // ------------------------------------------------------------ setup
-const releaseName = () => (S.releaseInfo && S.releaseInfo.name) || S.name || 'Ferrix';
+const releaseName = () => (S.releaseInfo && S.releaseInfo.name) || S.name || 'Zirah';
 const releaseDownload = () => (S.releaseInfo && S.releaseInfo.image && S.releaseInfo.image.download) || 0;
 const releaseSize = () => (S.releaseInfo && S.releaseInfo.image && S.releaseInfo.image.size) || 0;
 const STEP_PHASE = { welcome: 1, downloading: 1, checkingFile: 1, noSpace: 1, notThisMac: 1, failed: 1, fromMac: 2, settingUp: 3 };
@@ -169,23 +169,23 @@ function setupWelcome(k) {
   const dl = releaseDownload();
   const memGB = (S.mac.settings && S.mac.settings.memoryGB) || 4;
   const need = [
-    [ICON.download, 'Download', dl ? `${gb(dl)}, once` : 'About 1.5 GB, once', 'After that Ferrix updates itself, in smaller pieces.'],
+    [ICON.download, 'Download', dl ? `${gb(dl)}, once` : 'About 1.5 GB, once', 'After that Zirah updates itself, in smaller pieces.'],
     [ICON.drive, 'Space on this Mac', `About ${gb(releaseSize() || 6e9)} to start`, `Grows as you add files, up to 64 GB. This Mac has ${gb(m.free || 0)} free.`],
-    [ICON.memory, 'Memory', `${memGB} GB while it’s open`, `Of this Mac’s ${gib(m.memory || 0)} GB. None while Ferrix is closed.`]
+    [ICON.memory, 'Memory', `${memGB} GB while it’s open`, `Of this Mac’s ${gib(m.memory || 0)} GB. None while Zirah is closed.`]
   ].map(([icon, head, big, sub]) => card(k, `
       <span style="display:flex;align-items:center;gap:8px;">${tile(k, icon, 26, 14)}<span style="font-size:12px;font-weight:600;color:${c.muted};">${head}</span></span>
       <span style="font-size:16px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.01em'};">${big}</span>
       <span style="font-size:12px;line-height:1.45;color:${c.muted};">${sub}</span>`, 'padding:12px 14px;display:flex;flex-direction:column;gap:6px;')).join('');
   const r = S.releaseInfo || {};
   const status = {
-    looking: [spinner(16, c.accent, 3), 'Looking for the newest Ferrix…', 'On Ferrix’s GitHub page, checked against its two signatures.'],
-    ready: [mark(k, 38), releaseName(), `${r.built ? 'Built ' + fmtDate(r.built) + ' · ' : ''}signed by Ferrix`],
-    none: [svg(ICON.info, 24, c.muted, 2), 'Not published yet', 'Ferrix for Apple silicon isn’t on the download page yet. If you have a Ferrix image for arm64, use it below.'],
+    looking: [spinner(16, c.accent, 3), 'Looking for the newest Zirah…', 'On Zirah’s GitHub page, checked against its two signatures.'],
+    ready: [mark(k, 38), releaseName(), `${r.built ? 'Built ' + fmtDate(r.built) + ' · ' : ''}signed by Zirah`],
+    none: [svg(ICON.info, 24, c.muted, 2), 'Not published yet', 'Zirah for Apple silicon isn’t on the download page yet. If you have a Zirah image for arm64, use it below.'],
     noMac: [svg(ICON.info, 24, c.muted, 2), `${releaseName()} has no Apple-silicon version`, 'The newest release is for Intel and AMD PCs only. Try again when the next one is out, or use a file you have.'],
-    offline: [svg(ICON.warn, 24, c.warn.icon, 2), 'Couldn’t reach Ferrix’s download page', S.why || 'Check the Mac is online, then try again.']
+    offline: [svg(ICON.warn, 24, c.warn.icon, 2), 'Couldn’t reach Zirah’s download page', S.why || 'Check the Mac is online, then try again.']
   }[S.release || 'looking'];
   return `
-    ${title(k, 'Ferrix on your Mac', 'Ferrix runs in its own window, beside your Mac apps. It keeps everything in one disk file of its own, so nothing else on your Mac changes, and you can remove it any time.')}
+    ${title(k, 'Zirah on your Mac', 'Zirah runs in its own window, beside your Mac apps. It keeps everything in one disk file of its own, so nothing else on your Mac changes, and you can remove it any time.')}
     <div style="display:flex;gap:18px;align-items:center;flex-shrink:0;">
       ${macMini(k, firstLook(k), 300, 196)}
       ${card(k, `
@@ -206,12 +206,12 @@ function setupDownloading(k) {
       : total ? `${gb(done)} of ${gb(total)}${S.rate ? ' · ' + fmtRate(S.rate) + ' · ' + fmtLeft(total - done, S.rate) : ''}` : 'Starting…';
   return `${bigProgress(k, `Downloading ${releaseName()}`, line, pct, stages(k, at, ['Signed list', 'Downloading', 'Checked']))}
     ${showcase(k)}
-    ${muted(k, 'Deleted once Ferrix is set up. If the download stops, even after a restart, it carries on where it left off.', 'font-size:12px;line-height:1.5;flex-shrink:0;')}`;
+    ${muted(k, 'Deleted once Zirah is set up. If the download stops, even after a restart, it carries on where it left off.', 'font-size:12px;line-height:1.5;flex-shrink:0;')}`;
 }
 
 function setupChecking(k) {
   return `${bigProgress(k, 'Looking at your file', S.file || '', null, '')}
-    ${muted(k, 'Is it Ferrix for Apple silicon, is it complete, and is it signed by Ferrix?', 'font-size:12.5px;')}`;
+    ${muted(k, 'Is it Zirah for Apple silicon, is it complete, and is it signed by Zirah?', 'font-size:12.5px;')}`;
 }
 
 function setupFromMac(k) {
@@ -223,21 +223,21 @@ function setupFromMac(k) {
       <span style="display:flex;flex-direction:column;align-items:center;gap:3px;color:${c.muted};font-size:11px;font-weight:600;">${svg(ICON.laptop, 30, c.text, 1.6)}Your Mac</span>
       <span style="flex:1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">${chips}</span>
       ${svg(ICON.arrow, 20, c.muted, 2)}
-      <span style="display:flex;flex-direction:column;align-items:center;gap:3px;color:${c.muted};font-size:11px;font-weight:600;">${mark(k, 34)}Ferrix</span>
+      <span style="display:flex;flex-direction:column;align-items:center;gap:3px;color:${c.muted};font-size:11px;font-weight:600;">${mark(k, 34)}Zirah</span>
     </div>`;
   const mems = [2, 4, 6, 8].filter((n) => n * 2 ** 30 < (m.memory || 16 * 2 ** 30)).map((n) => [String(n), `${n} GB`]);
   const folders = (s.folders || []);
   const rows = [
-    [ICON.globe, 'Language and region', `${esc(m.languageName || '')}, as on your Mac. Ferrix’s Welcome shows it first, to change if you like.`, ''],
-    [ICON.keyboard, 'Keyboard', m.keyboard ? `${esc(m.keyboard.toUpperCase())}, as on your Mac. ⌘ works as on a Mac.` : 'Ferrix’s Welcome asks which. ⌘ works as on a Mac.', ''],
+    [ICON.globe, 'Language and region', `${esc(m.languageName || '')}, as on your Mac. Zirah’s Welcome shows it first, to change if you like.`, ''],
+    [ICON.keyboard, 'Keyboard', m.keyboard ? `${esc(m.keyboard.toUpperCase())}, as on your Mac. ⌘ works as on a Mac.` : 'Zirah’s Welcome asks which. ⌘ works as on a Mac.', ''],
     [ICON.clock, 'Time zone', `${esc(m.city || m.timeZone || '')}. Follows your Mac when you travel.`, toggle(k, !!s.followTimeZone, 'Follow the Mac’s time zone', 'followTimeZone')],
-    [ICON.moon, 'Light or dark', 'Ferrix turns dark when your Mac does.', toggle(k, !!s.followDark, 'Follow the Mac’s light or dark', 'followDark')],
+    [ICON.moon, 'Light or dark', 'Zirah turns dark when your Mac does.', toggle(k, !!s.followDark, 'Follow the Mac’s light or dark', 'followDark')],
     [ICON.memory, 'Memory', 'Change it any time in Settings.', segmented(k, mems, String(s.memoryGB || 4), 'memory')],
-    [ICON.folder, 'Mac folders', folders.length ? folders.map((f) => esc(f.name)).join(', ') + ': Ferrix can read them.' : 'None: Ferrix sees no Mac files until you share a folder.',
+    [ICON.folder, 'Mac folders', folders.length ? folders.map((f) => esc(f.name)).join(', ') + ': Zirah can read them.' : 'None: Zirah sees no Mac files until you share a folder.',
       button(k, 'Share a folder…', 'shareFolder', 'secondary', { small: true })]
   ];
-  return `${title(k, 'From your Mac', 'Ferrix starts with your Mac’s settings. Change any of them now, or later in Ferrix.')}
-    ${S.signed === false ? banner(k, 'warn', 'This file isn’t signed by Ferrix', 'Use it only if you made it yourself, or got it from someone you trust.') : ''}
+  return `${title(k, 'From your Mac', 'Zirah starts with your Mac’s settings. Change any of them now, or later in Zirah.')}
+    ${S.signed === false ? banner(k, 'warn', 'This file isn’t signed by Zirah', 'Use it only if you made it yourself, or got it from someone you trust.') : ''}
     ${flow}
     ${card(k, rows.map((r, i) => row(k, r[0], r[1], r[2], r[3], i === rows.length - 1, true)).join(''), 'flex-shrink:0;')}`;
 }
@@ -247,13 +247,13 @@ function setupSettingUp(k) {
   const at = { checking: 0, unpacking: 1, starting: 2 }[S.stage] ?? 0;
   const total = S.total || 0, done = S.done || 0;
   const pct = at === 2 ? 100 : total ? Math.floor((done / total) * 100) : null;
-  const line = at === 0 ? 'Checking the image against Ferrix’s signatures…'
-    : at === 1 ? `Unpacking Ferrix onto its own disk${total ? ` · ${gb(done)} of ${gb(total)}` : ''}` : 'Starting Ferrix…';
-  return `${bigProgress(k, 'Setting up Ferrix', line, pct, stages(k, at, ['Check', 'Unpack', 'First start']))}
+  const line = at === 0 ? 'Checking the image against Zirah’s signatures…'
+    : at === 1 ? `Unpacking Zirah onto its own disk${total ? ` · ${gb(done)} of ${gb(total)}` : ''}` : 'Starting Zirah…';
+  return `${bigProgress(k, 'Setting up Zirah', line, pct, stages(k, at, ['Check', 'Unpack', 'First start']))}
     <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:22px;">
       ${macMini(k, firstLook(k), 330, 216, 'opacity:0.55;')}
       <span style="display:flex;flex-direction:column;gap:8px;max-width:240px;">
-        <span style="font-size:15px;font-weight:600;">Ferrix opens in its own window</span>
+        <span style="font-size:15px;font-weight:600;">Zirah opens in its own window</span>
         <span style="font-size:12.5px;line-height:1.5;color:${c.muted};">Welcome then asks your name and a password, and you’re in. Your Mac stays usable meanwhile.</span>
         <span style="font-size:12px;line-height:1.5;color:${c.muted};">Nothing is unpacked before the image passes its checks.</span>
       </span>
@@ -264,20 +264,20 @@ function setupNoSpace(k) {
   const { c } = k;
   const m = S.mac;
   const total = m.total || 1, free = m.free || 0, need = m.need || 10e9;
-  return `${title(k, 'Not enough space on this Mac', `Ferrix needs about ${gb(need)} free to set up: the download, which is deleted afterwards, and Ferrix’s own disk.`)}
+  return `${title(k, 'Not enough space on this Mac', `Zirah needs about ${gb(need)} free to set up: the download, which is deleted afterwards, and Zirah’s own disk.`)}
     ${card(k, `<span style="display:flex;justify-content:space-between;font-size:12.5px;"><span style="font-weight:600;">This Mac · ${gb(total)}</span><span style="color:${c.muted};">${gb(free)} free</span></span>
       ${splitBar(k, [[1 - free / total, otherOf(k)], [free / total, c.mono ? '#FFFFFF' : c.ok]], 18)}
-      ${legend(k, [[otherOf(k), 'Used by your Mac'], [c.mono ? '#FFFFFF' : c.ok, `Free: ${gb(free)}`], [c.dz.icon, `Ferrix needs ${gb(need)}`]])}`, 'padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;')}
+      ${legend(k, [[otherOf(k), 'Used by your Mac'], [c.mono ? '#FFFFFF' : c.ok, `Free: ${gb(free)}`], [c.dz.icon, `Zirah needs ${gb(need)}`]])}`, 'padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;')}
     ${banner(k, 'warn', `Free about ${gb(Math.max(need - free, 1e9))}, then try again`, 'Your Mac’s Storage settings show what’s taking the space, with tips to make room.')}`;
 }
 
 function setupNotThisMac(k) {
   const { c } = k;
   const m = S.mac;
-  return `${title(k, 'Ferrix for Mac needs Apple silicon', 'It’s made for Macs with Apple silicon (M1 or newer) running macOS 14 or newer. This Mac has an Intel processor.')}
-    ${card(k, row(k, ICON.chip, 'Processor', `${esc(m.chip || 'Intel')} · Ferrix needs Apple silicon (M1 or newer)`, `<span style="color:${c.dz.icon};font-weight:600;font-size:12px;white-space:nowrap;">${svg(ICON.close, 14, c.dz.icon, 2.6, 'style="vertical-align:-3px"')} Not this Mac</span>`)
+  return `${title(k, 'Zirah for Mac needs Apple silicon', 'It’s made for Macs with Apple silicon (M1 or newer) running macOS 14 or newer. This Mac has an Intel processor.')}
+    ${card(k, row(k, ICON.chip, 'Processor', `${esc(m.chip || 'Intel')} · Zirah needs Apple silicon (M1 or newer)`, `<span style="color:${c.dz.icon};font-weight:600;font-size:12px;white-space:nowrap;">${svg(ICON.close, 14, c.dz.icon, 2.6, 'style="vertical-align:-3px"')} Not this Mac</span>`)
       + row(k, ICON.laptop, 'macOS', `macOS ${esc(m.macOS || '')}`, `<span style="color:${c.ok};font-weight:600;font-size:12px;">${svg(ICON.check, 14, c.ok, 2.8, 'style="vertical-align:-3px"')} OK</span>`, true), 'flex-shrink:0;')}
-    ${muted(k, 'Ferrix itself also starts from a USB stick on most PCs. Ferrix USB Maker, on the same download page, makes one.', 'font-size:12.5px;line-height:1.5;')}`;
+    ${muted(k, 'Zirah itself also starts from a USB stick on most PCs. Zirah USB Maker, on the same download page, makes one.', 'font-size:12.5px;line-height:1.5;')}`;
 }
 
 function setupFailed(k) {
@@ -294,8 +294,8 @@ function setupRail(k) {
   const phase = STEP_PHASE[S.step] || 1;
   const pctDl = S.total ? Math.floor((S.done / S.total) * 100) : 0;
   const subs = [
-    S.step === 'downloading' ? `Downloading · ${pctDl}%` : phase > 1 ? (S.signed === false ? 'Your own file' : 'Downloaded and checked') : S.release === 'ready' ? `${releaseName()} · ${gb(releaseDownload())}` : 'Ferrix for Apple silicon',
-    phase > 2 ? 'Taken from your Mac' : phase === 2 ? 'Check what Ferrix takes' : 'Language, keyboard, size',
+    S.step === 'downloading' ? `Downloading · ${pctDl}%` : phase > 1 ? (S.signed === false ? 'Your own file' : 'Downloaded and checked') : S.release === 'ready' ? `${releaseName()} · ${gb(releaseDownload())}` : 'Zirah for Apple silicon',
+    phase > 2 ? 'Taken from your Mac' : phase === 2 ? 'Check what Zirah takes' : 'Language, keyboard, size',
     phase === 3 ? (S.stage === 'starting' ? 'Starting' : 'Setting up') : 'About a minute'
   ];
   const problem = ['noSpace', 'notThisMac', 'failed'].includes(S.step);
@@ -314,16 +314,16 @@ function setupRail(k) {
         <span style="font-size:12px;color:${c.railMuted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:178px;">${esc(failed ? (S.step === 'noSpace' ? 'Needs more free space' : S.step === 'notThisMac' ? 'Needs Apple silicon' : 'Didn’t work') : subs[i])}</span>
       </span></li>`;
   }).join('');
-  return railBox(k, `${railHead(k, 'for Mac')}<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;">${items}</ol><span style="flex-grow:1"></span>${looksPicker(k, 'Ferrix starts in this look. Change it any time in Ferrix.')}`);
+  return railBox(k, `${railHead(k, 'for Mac')}<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;">${items}</ol><span style="flex-grow:1"></span>${looksPicker(k, 'Zirah starts in this look. Change it any time in Zirah.')}`);
 }
 
 function setupFooter(k) {
   const ready = S.release === 'ready';
   const f = {
-    welcome: [[button(k, 'Use a file you have…', 'useFile')], [button(k, 'Download Ferrix', 'download', 'primary', { icon: ICON.download, disabled: !ready })]],
+    welcome: [[button(k, 'Use a file you have…', 'useFile')], [button(k, 'Download Zirah', 'download', 'primary', { icon: ICON.download, disabled: !ready })]],
     downloading: [[button(k, 'Stop', 'stop')], []],
     checkingFile: [[], []],
-    fromMac: [[button(k, 'Back', 'back')], [button(k, 'Set up Ferrix', 'setUp', 'primary')]],
+    fromMac: [[button(k, 'Back', 'back')], [button(k, 'Set up Zirah', 'setUp', 'primary')]],
     settingUp: [[], []],
     noSpace: [[button(k, 'Open Storage settings', 'storage')], [button(k, 'Try again', 'back', 'primary')]],
     notThisMac: [[button(k, 'Open the download page', 'website')], [button(k, 'Quit', 'quit', 'primary')]],
@@ -338,7 +338,7 @@ const SETTINGS = {
   folders: ['Shared folders', ICON.folder, setFolders],
   keys: ['Copy, paste and keys', ICON.keyboard, setKeys],
   display: ['Display', ICON.monitor, setDisplay],
-  about: ['Ferrix for Mac', ICON.info, setAbout]
+  about: ['Zirah for Mac', ICON.info, setAbout]
 };
 
 function setShare(k) {
@@ -353,18 +353,18 @@ function setShare(k) {
   const coreBar = Array.from({ length: cores }, (_, i) => `<span style="flex:1;height:26px;border-radius:${c.square ? 0 : 5}px;background:${i < s.cpus ? (c.mono ? '#000000' : c.accent) : c.track};border:${c.mono || c.classic ? '1px solid #000000' : 'none'};"></span>`).join('');
   const diskUsed = (S.disk && S.disk.used) || 0, limit = (s.diskGB || 64) * 2 ** 30;
   const waiting = run.on && (run.memoryGB !== s.memoryGB || run.cpus !== s.cpus || run.microphone !== s.microphone);
-  return `${title(k, 'This Mac’s share', 'What Ferrix may use while it’s open. When you quit, Ferrix is saved to its disk and gives all of it back.')}
-    ${waiting ? `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:${c.ir}px;background:${c.warn.bg};border:${c.warn.border};color:${c.warn.text};flex-shrink:0;">${svg(ICON.info, 18, c.warn.icon, 2)}<span style="flex:1;line-height:1.45;">Ferrix uses ${run.memoryGB} GB and ${run.cpus} cores until it starts again.</span>${button(k, 'Restart Ferrix…', 'restart', 'secondary', { small: true })}</div>` : ''}
+  return `${title(k, 'This Mac’s share', 'What Zirah may use while it’s open. When you quit, Zirah is saved to its disk and gives all of it back.')}
+    ${waiting ? `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:${c.ir}px;background:${c.warn.bg};border:${c.warn.border};color:${c.warn.text};flex-shrink:0;">${svg(ICON.info, 18, c.warn.icon, 2)}<span style="flex:1;line-height:1.45;">Zirah uses ${run.memoryGB} GB and ${run.cpus} cores until it starts again.</span>${button(k, 'Restart Zirah…', 'restart', 'secondary', { small: true })}</div>` : ''}
     ${card(k, `<span style="display:flex;align-items:center;gap:10px;">${tile(k, ICON.memory, 28, 15)}<span style="font-weight:600;flex:1;">Memory</span>${segmented(k, mems, String(s.memoryGB), 'memory')}</span>
       ${splitBar(k, [[used / memTotal, otherOf(k)], [mine / memTotal, fillOf(k)]], 14)}
-      ${legend(k, [[otherOf(k), `macOS and your apps now: ${gb(used)}`], [c.mono ? '#000000' : c.accent, `Ferrix: ${s.memoryGB} GB`], [c.track, `Free: ${gb(Math.max(0, memTotal - used - mine))} of ${gib(memTotal)} GB`]])}`, 'padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;')}
+      ${legend(k, [[otherOf(k), `macOS and your apps now: ${gb(used)}`], [c.mono ? '#000000' : c.accent, `Zirah: ${s.memoryGB} GB`], [c.track, `Free: ${gb(Math.max(0, memTotal - used - mine))} of ${gib(memTotal)} GB`]])}`, 'padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;')}
     ${card(k, `<span style="display:flex;align-items:center;gap:10px;">${tile(k, ICON.chip, 28, 15)}<span style="font-weight:600;flex:1;">Processor cores</span>${segmented(k, coreOpts, String(s.cpus), 'cpus')}</span>
       <span style="display:flex;gap:4px;">${coreBar}</span>
-      ${muted(k, `Up to ${s.cpus} of this Mac’s ${cores} cores. When Ferrix is idle it uses almost none.`, 'font-size:12px;')}`, 'padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;')}
-    ${card(k, `<span style="display:flex;align-items:center;gap:10px;">${tile(k, ICON.drive, 28, 15)}<span style="font-weight:600;flex:1;">Ferrix’s disk</span>${button(k, 'Show in Finder', 'showHome', 'secondary', { small: true })}</span>
+      ${muted(k, `Up to ${s.cpus} of this Mac’s ${cores} cores. When Zirah is idle it uses almost none.`, 'font-size:12px;')}`, 'padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;')}
+    ${card(k, `<span style="display:flex;align-items:center;gap:10px;">${tile(k, ICON.drive, 28, 15)}<span style="font-weight:600;flex:1;">Zirah’s disk</span>${button(k, 'Show in Finder', 'showHome', 'secondary', { small: true })}</span>
       ${splitBar(k, [[diskUsed / limit, fillOf(k)]], 14)}
       ${legend(k, [[c.mono ? '#000000' : c.accent, `${gb(diskUsed)} used on your Mac`], [c.track, `Can grow to ${s.diskGB || 64} GB · ${gb(m.free || 0)} free on this Mac`]])}`, 'padding:12px 14px;display:flex;flex-direction:column;gap:9px;flex-shrink:0;')}
-    ${muted(k, 'Memory and cores change the next time Ferrix starts. Space Ferrix frees inside goes back to your Mac.', 'font-size:12px;line-height:1.5;')}`;
+    ${muted(k, 'Memory and cores change the next time Zirah starts. Space Zirah frees inside goes back to your Mac.', 'font-size:12px;line-height:1.5;')}`;
 }
 
 function setFolders(k) {
@@ -381,7 +381,7 @@ function setFolders(k) {
           <span style="font-size:10px;font-weight:700;color:${c.muted};margin-top:4px;">Mac</span>
           ${names.map((n) => `<span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n)}</span>`).join('')}
         </span>
-        <span style="flex:1;padding:8px 10px;font-size:11px;color:${c.muted};display:flex;align-items:center;gap:8px;">${svg(ICON.folder, 18, c.accent, 1.8)}Ferrix’s Files, with the Mac’s folders in the side bar</span>
+        <span style="flex:1;padding:8px 10px;font-size:11px;color:${c.muted};display:flex;align-items:center;gap:8px;">${svg(ICON.folder, 18, c.accent, 1.8)}Zirah’s Files, with the Mac’s folders in the side bar</span>
       </span>
     </div>`;
   const rows = folders.map((f) => `<div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid ${c.line};">${folderSvg(30)}
@@ -389,10 +389,10 @@ function setFolders(k) {
       ${segmented(k, [['read', 'Read only'], ['change', 'Read and change']], f.readOnly ? 'read' : 'change', 'folderMode:' + f.path)}
       <button type="button" aria-label="Stop sharing ${esc(f.name)}" data-act="unshare" data-arg="${esc(f.path)}" style="width:28px;height:28px;padding:0;border:none;background:transparent;color:${c.muted};display:flex;align-items:center;justify-content:center;">${svg(ICON.close, 14, 'currentColor', 2.4)}</button>
     </div>`).join('');
-  return `${title(k, 'Shared folders', 'Ferrix sees only the Mac folders listed here. They show up in Files under Mac, and nowhere else.')}
+  return `${title(k, 'Shared folders', 'Zirah sees only the Mac folders listed here. They show up in Files under Mac, and nowhere else.')}
     ${pic}
     ${card(k, (rows || `<div style="padding:12px 14px;color:${c.muted};border-bottom:1px solid ${c.line};">No Mac folders are shared.</div>`) + `<div style="padding:10px 14px;display:flex;align-items:center;gap:10px;">${button(k, 'Share a folder…', 'shareFolder', 'secondary', { small: true, icon: ICON.plus })}</div>`, 'flex-shrink:0;')}
-    ${muted(k, 'Read only is the safest: Ferrix can open and copy the files but never change or delete them on your Mac. A change shows in Ferrix at once.', 'font-size:12px;line-height:1.5;')}`;
+    ${muted(k, 'Read only is the safest: Zirah can open and copy the files but never change or delete them on your Mac. A change shows in Zirah at once.', 'font-size:12px;line-height:1.5;')}`;
 }
 
 function setKeys(k) {
@@ -402,46 +402,46 @@ function setKeys(k) {
   const pic = `<div aria-hidden="true" style="display:flex;align-items:center;justify-content:center;gap:14px;flex-shrink:0;padding:12px 16px;border-radius:${c.cr}px;background:${c.selTint};border:${c.mono || c.classic ? '1px solid #000000' : 'none'};">
       <span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:${c.muted};">${svg(ICON.laptop, 34, c.text, 1.6)}Mac</span>
       <span style="display:flex;flex-direction:column;gap:5px;">
-        <span style="display:flex;align-items:center;gap:6px;font-size:12px;">${kbd(k, '⌘C')} a photo in Safari ${svg(ICON.arrow, 16, c.accent, 2.2)} ${kbd(k, '⌘V')} into Ferrix’s Paint</span>
-        <span style="display:flex;align-items:center;gap:6px;font-size:12px;">${kbd(k, '⌘C')} a line in Ferrix’s Terminal ${svg(ICON.arrow, 16, c.accent, 2.2)} ${kbd(k, '⌘V')} into Mail on the Mac</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;">${kbd(k, '⌘C')} a photo in Safari ${svg(ICON.arrow, 16, c.accent, 2.2)} ${kbd(k, '⌘V')} into Zirah’s Paint</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;">${kbd(k, '⌘C')} a line in Zirah’s Terminal ${svg(ICON.arrow, 16, c.accent, 2.2)} ${kbd(k, '⌘V')} into Mail on the Mac</span>
       </span>
-      <span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:${c.muted};">${mark(k, 34)}Ferrix</span>
+      <span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:${c.muted};">${mark(k, 34)}Zirah</span>
     </div>`;
   const rows = [
     [ICON.copy, 'Copy on one, paste on the other', 'Text, pictures and links, both ways. What a password manager marks secret stays on the Mac.', toggle(k, !!s.clipboard, 'Share the clipboard', 'clipboard')],
-    [ICON.drag, 'Drop files from Finder onto Ferrix', 'They’re copied into Ferrix’s Downloads. The Mac’s copies stay where they are.', toggle(k, !!s.drops, 'Drop files', 'drops')],
-    [ICON.keyboard, '⌘ shortcuts go to Ferrix', `While its window is in front: ${keys(['⌘C', '⌘V', '⌘W'])}, and ${kbd(k, '⌘Q')} closes the Ferrix app in front. ${kbd(k, '⌥⌘Q')} quits Ferrix itself. The Mac keeps ${keys(['⌘Tab', '⌘Space'])} and Mission Control.`, ''],
-    [ICON.full, 'In full screen, those go to Ferrix too', `Then ${kbd(k, '⌘Tab')} switches Ferrix’s windows. ${kbd(k, '⌃⌘F')} leaves full screen.`, toggle(k, !!s.fullScreenKeys, 'Full screen keys', 'fullScreenKeys')],
-    [ICON.mic, 'Microphone', 'Ferrix can hear the Mac’s microphone, for calls and Recorder. macOS asks you first. Changes when Ferrix next starts.', toggle(k, !!s.microphone, 'Microphone', 'microphone')]
+    [ICON.drag, 'Drop files from Finder onto Zirah', 'They’re copied into Zirah’s Downloads. The Mac’s copies stay where they are.', toggle(k, !!s.drops, 'Drop files', 'drops')],
+    [ICON.keyboard, '⌘ shortcuts go to Zirah', `While its window is in front: ${keys(['⌘C', '⌘V', '⌘W'])}, and ${kbd(k, '⌘Q')} closes the Zirah app in front. ${kbd(k, '⌥⌘Q')} quits Zirah itself. The Mac keeps ${keys(['⌘Tab', '⌘Space'])} and Mission Control.`, ''],
+    [ICON.full, 'In full screen, those go to Zirah too', `Then ${kbd(k, '⌘Tab')} switches Zirah’s windows. ${kbd(k, '⌃⌘F')} leaves full screen.`, toggle(k, !!s.fullScreenKeys, 'Full screen keys', 'fullScreenKeys')],
+    [ICON.mic, 'Microphone', 'Zirah can hear the Mac’s microphone, for calls and Recorder. macOS asks you first. Changes when Zirah next starts.', toggle(k, !!s.microphone, 'Microphone', 'microphone')]
   ];
-  return `${title(k, 'Copy, paste and keys', 'Ferrix and your Mac share one clipboard, and ⌘ works in Ferrix as it does on your Mac.')}
+  return `${title(k, 'Copy, paste and keys', 'Zirah and your Mac share one clipboard, and ⌘ works in Zirah as it does on your Mac.')}
     ${pic}
     ${card(k, rows.map((r, i) => row(k, r[0], r[1], r[2], r[3], i === rows.length - 1)).join(''), 'flex-shrink:0;')}`;
 }
 
 function setDisplay(k) {
   const s = S.settings;
-  return `${title(k, 'Display', 'Ferrix fills its window at your Mac’s own sharpness, and follows the window when you resize it.')}
-    ${card(k, row(k, ICON.moon, 'Light or dark, as the Mac', 'Ferrix turns dark when your Mac does, and light again with it.', toggle(k, !!s.followDark, 'Follow the Mac’s light or dark', 'followDark'))
-      + row(k, ICON.clock, 'The Mac’s time zone', 'Ferrix’s clock follows your Mac when you travel.', toggle(k, !!s.followTimeZone, 'Follow the Mac’s time zone', 'followTimeZone'))
+  return `${title(k, 'Display', 'Zirah fills its window at your Mac’s own sharpness, and follows the window when you resize it.')}
+    ${card(k, row(k, ICON.moon, 'Light or dark, as the Mac', 'Zirah turns dark when your Mac does, and light again with it.', toggle(k, !!s.followDark, 'Follow the Mac’s light or dark', 'followDark'))
+      + row(k, ICON.clock, 'The Mac’s time zone', 'Zirah’s clock follows your Mac when you travel.', toggle(k, !!s.followTimeZone, 'Follow the Mac’s time zone', 'followTimeZone'))
       + row(k, ICON.monitor, 'Sharp', 'Every pixel of the window, as sharp as your Mac apps, on a Retina screen and on others.', '')
-      + row(k, ICON.info, 'Effects: Basic', 'Your Mac’s virtual machines give Ferrix no graphics card, so it draws without the blur behind panels. Everything else looks the same.', '')
-      + row(k, ICON.full, 'Full screen', `Ferrix covers the whole screen it’s on. ${kbd(k, '⌃⌘F')} or the power menu’s “Leave full screen” comes back.`, '', true), 'flex-shrink:0;')}`;
+      + row(k, ICON.info, 'Effects: Basic', 'Your Mac’s virtual machines give Zirah no graphics card, so it draws without the blur behind panels. Everything else looks the same.', '')
+      + row(k, ICON.full, 'Full screen', `Zirah covers the whole screen it’s on. ${kbd(k, '⌃⌘F')} or the power menu’s “Leave full screen” comes back.`, '', true), 'flex-shrink:0;')}`;
 }
 
 function setAbout(k) {
   const { c } = k;
   const m = S.mac;
   const used = gb((S.disk && S.disk.used) || 0);
-  return `${title(k, 'Ferrix for Mac', 'Ferrix updates itself inside its window, as on any computer. This app only starts and holds it.')}
-    ${card(k, `<span style="display:flex;align-items:center;gap:12px;">${mark(k, 46)}<span style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:16px;font-weight:700;">Ferrix for Mac ${esc(S.app || '')}</span><span style="font-size:12px;color:${c.muted};">${S.ferrix ? `Inside: Ferrix ${esc(S.ferrix)} · updated by Ferrix itself` : 'Updated by Ferrix itself'}</span></span>${button(k, 'Open the website', 'website', 'secondary', { small: true })}</span>
-      ${muted(k, 'New versions of this app are on Ferrix’s download page.', 'font-size:12px;line-height:1.5;')}`, 'padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;')}
-    ${card(k, row(k, ICON.folder, 'Where Ferrix lives on this Mac', `<span style="font-family:${c.monoFont};font-size:11.5px;">${esc((S.disk && S.disk.home) || '~/Library/Application Support/Ferrix')}</span> · ${used}`, button(k, 'Show in Finder', 'showHome', 'secondary', { small: true }))
-      + row(k, ICON.lock, 'FileVault', m.fileVault ? 'On: Ferrix’s disk is locked with the Mac’s.' : 'Off: anyone with this Mac’s disk could read Ferrix’s. Turn it on in Privacy & Security.',
+  return `${title(k, 'Zirah for Mac', 'Zirah updates itself inside its window, as on any computer. This app only starts and holds it.')}
+    ${card(k, `<span style="display:flex;align-items:center;gap:12px;">${mark(k, 46)}<span style="display:flex;flex-direction:column;gap:2px;flex:1;"><span style="font-size:16px;font-weight:700;">Zirah for Mac ${esc(S.app || '')}</span><span style="font-size:12px;color:${c.muted};">${S.zirah ? `Inside: Zirah ${esc(S.zirah)} · updated by Zirah itself` : 'Updated by Zirah itself'}</span></span>${button(k, 'Open the website', 'website', 'secondary', { small: true })}</span>
+      ${muted(k, 'New versions of this app are on Zirah’s download page.', 'font-size:12px;line-height:1.5;')}`, 'padding:14px 16px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;')}
+    ${card(k, row(k, ICON.folder, 'Where Zirah lives on this Mac', `<span style="font-family:${c.monoFont};font-size:11.5px;">${esc((S.disk && S.disk.home) || '~/Library/Application Support/Zirah')}</span> · ${used}`, button(k, 'Show in Finder', 'showHome', 'secondary', { small: true }))
+      + row(k, ICON.lock, 'FileVault', m.fileVault ? 'On: Zirah’s disk is locked with the Mac’s.' : 'Off: anyone with this Mac’s disk could read Zirah’s. Turn it on in Privacy & Security.',
         m.fileVault ? `<span style="color:${c.ok};font-weight:600;font-size:12px;">${svg(ICON.check, 14, c.ok, 2.8, 'style="vertical-align:-3px"')} On</span>` : button(k, 'Open Privacy & Security', 'fileVault', 'secondary', { small: true }), true), 'flex-shrink:0;')}
     <div style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:${c.cr}px;background:${c.dz.bg};border:${c.dz.border};color:${c.dz.text};flex-shrink:0;">
-      <span style="display:flex;align-items:center;gap:10px;">${svg(ICON.trash, 20, c.dz.icon, 2)}<span style="font-weight:600;flex:1;">Remove Ferrix from this Mac</span>${button(k, 'Remove Ferrix…', 'remove', 'danger', { small: true })}</span>
-      <span style="font-size:12.5px;line-height:1.5;">Ferrix’s disk (${used}) and this app’s settings go to the Bin. Files in shared Mac folders stay. To keep files that are only in Ferrix, copy them into a shared folder first.</span>
+      <span style="display:flex;align-items:center;gap:10px;">${svg(ICON.trash, 20, c.dz.icon, 2)}<span style="font-weight:600;flex:1;">Remove Zirah from this Mac</span>${button(k, 'Remove Zirah…', 'remove', 'danger', { small: true })}</span>
+      <span style="font-size:12.5px;line-height:1.5;">Zirah’s disk (${used}) and this app’s settings go to the Bin. Files in shared Mac folders stay. To keep files that are only in Zirah, copy them into a shared folder first.</span>
     </div>`;
 }
 
@@ -452,20 +452,20 @@ function settingsRail(k) {
     return `<button type="button" aria-current="${on}" data-act="page" data-arg="${id}" style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:${on && (c.mono || c.classic) ? '1px solid #000000' : 'none'};border-radius:${c.square ? 0 : 8}px;background:${on ? (c.mono ? '#000000' : c.dark ? 'rgba(255,255,255,0.16)' : c.classic ? '#FFFFFF' : rgba(c.accent, 0.12)) : 'transparent'};color:${on && c.mono ? '#FFFFFF' : c.railText};font:inherit;font-size:13px;font-weight:${on ? 600 : 500};text-align:left;">${svg(icon, 16, on && !c.mono && !c.dark && !c.classic ? c.accent : 'currentColor', 1.9)}${esc(label)}</button>`;
   }).join('');
   const run = S.running || {};
-  const state = `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:${c.railMuted};"><span style="width:8px;height:8px;border-radius:${c.dotR};background:${run.on ? (c.mono ? '#000000' : c.ok) : c.faint};"></span>${run.on ? 'Ferrix is running' : 'Ferrix is off'}</div>`;
+  const state = `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:${c.railMuted};"><span style="width:8px;height:8px;border-radius:${c.dotR};background:${run.on ? (c.mono ? '#000000' : c.ok) : c.faint};"></span>${run.on ? 'Zirah is running' : 'Zirah is off'}</div>`;
   return railBox(k, `${railHead(k, 'Settings')}<nav style="display:flex;flex-direction:column;gap:2px;margin-top:-4px;">${items}</nav><span style="flex-grow:1"></span>${state}`);
 }
 
-// ------------------------------------------------------------ the card over Ferrix's screen
+// ------------------------------------------------------------ the card over Zirah's screen
 function renderCard() {
   const k = look();
   const { c } = k;
   const kinds = {
-    paused: [mark(k, 56), 'Ferrix is paused', 'Everything stays as you left it, and Ferrix uses no processor time. Its memory stays set aside until you quit.', button(k, 'Carry on', 'resume', 'primary', { icon: ICON.play })],
-    saving: [spinner(40, c.accent, 3), 'Saving Ferrix', 'Ferrix is saved as it is, with your apps and windows, and carries on from here the next time you open it.', ''],
-    off: [mark(k, 64), 'Ferrix is turned off', 'It starts in about 10 seconds. Your files and apps are on its disk, as you left them.', button(k, 'Start Ferrix', 'start', 'primary', { icon: ICON.power })],
-    failed: [svg(ICON.warn, 44, c.warn.icon, 2), 'Ferrix stopped', S.why || 'Something stopped it.', button(k, 'Start again', 'start', 'primary', { icon: ICON.refresh }) + ' ' + button(k, 'Show start-up log', 'log')]
-  }[S.card] || [mark(k, 56), 'Ferrix', '', ''];
+    paused: [mark(k, 56), 'Zirah is paused', 'Everything stays as you left it, and Zirah uses no processor time. Its memory stays set aside until you quit.', button(k, 'Carry on', 'resume', 'primary', { icon: ICON.play })],
+    saving: [spinner(40, c.accent, 3), 'Saving Zirah', 'Zirah is saved as it is, with your apps and windows, and carries on from here the next time you open it.', ''],
+    off: [mark(k, 64), 'Zirah is turned off', 'It starts in about 10 seconds. Your files and apps are on its disk, as you left them.', button(k, 'Start Zirah', 'start', 'primary', { icon: ICON.power })],
+    failed: [svg(ICON.warn, 44, c.warn.icon, 2), 'Zirah stopped', S.why || 'Something stopped it.', button(k, 'Start again', 'start', 'primary', { icon: ICON.refresh }) + ' ' + button(k, 'Show start-up log', 'log')]
+  }[S.card] || [mark(k, 56), 'Zirah', '', ''];
   const links = S.card === 'off' ? `<span style="font-size:12px;color:${c.muted};display:flex;gap:10px;"><a href="#" data-act="settings" data-arg="share" style="color:inherit;">Settings</a>·<a href="#" data-act="settings" data-arg="folders" style="color:inherit;">Shared folders</a></span>` : '';
   const backdrop = S.card === 'off' || S.card === 'failed' ? `background:${c.wall};${c.wallPixel ? 'image-rendering:pixelated;' : ''}` : 'background:rgba(8,12,24,0.55);';
   document.getElementById('app').innerHTML = `
@@ -492,7 +492,7 @@ function render() {
   document.getElementById('app').innerHTML = `
   <div class="win ${c.dark ? 'dark' : ''}" style="position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;background:${c.wall};${c.wallPixel ? 'image-rendering:pixelated;' : ''}color:${c.text};font-family:${c.font};font-size:13px;">
     <div style="display:flex;align-items:center;gap:8px;height:38px;flex-shrink:0;padding:0 14px 0 84px;box-sizing:border-box;background:${c.titleBg};border-bottom:${c.titleBorder};box-shadow:${c.titleShadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.titleText};position:relative;z-index:2;">
-      ${stripes}<span style="font-weight:600;">${setup ? 'Ferrix for Mac' : 'Ferrix Settings'}</span>${stripes}<span style="width:70px"></span>
+      ${stripes}<span style="font-weight:600;">${setup ? 'Zirah for Mac' : 'Zirah Settings'}</span>${stripes}<span style="width:70px"></span>
     </div>
     <div style="flex-grow:1;min-height:0;display:grid;grid-template-columns:254px minmax(0,1fr);gap:14px;padding:14px;box-sizing:border-box;image-rendering:auto;">
       ${setup ? setupRail(k) : settingsRail(k)}

@@ -84,7 +84,7 @@ ClocksLink *ClocksLink::create(QQmlEngine *, QJSEngine *)
 ClocksApp::ClocksApp(QObject *parent) : QObject(parent)
 {
     s_app = this;
-    m_sample = !qEnvironmentVariableIsEmpty("FERRIX_CLOCKS_SAMPLE");
+    m_sample = !qEnvironmentVariableIsEmpty("ZIRAH_CLOCKS_SAMPLE");
     // The last "Test waking" (the root helper keeps it; the agent passes it on)
     if (m_sample)
         m_lastTest = {{"started", double(QDateTime(QDate(2026, 12, 3), QTime(22, 14, 0)).toSecsSinceEpoch())}, {"slept", 61}, {"didSleep", true}, {"onTime", true},
@@ -106,7 +106,7 @@ ClocksApp *ClocksApp::create(QQmlEngine *, QJSEngine *)
 
 double ClocksApp::sampleNow() const { return m_sample ? double(kSampleNow.toMSecsSinceEpoch()) : 0; }
 QString ClocksApp::zone() const { return QString::fromUtf8(QTimeZone::systemTimeZoneId()); }
-bool ClocksApp::placesAvailable() const { return ferrix::Places::shared()->available(); }
+bool ClocksApp::placesAvailable() const { return zirah::Places::shared()->available(); }
 
 bool ClocksApp::hasBattery() const
 {
@@ -130,7 +130,7 @@ QVariantMap ClocksApp::here() const
     const QVariantMap c = zoneCity(zone());
     if (!c.isEmpty()) {
         // The list's own entry, when the city is in it (its name as the list spells it)
-        const QVariantMap near = ferrix::Places::shared()->nearest(c.value("lat").toDouble(), c.value("lon").toDouble());
+        const QVariantMap near = zirah::Places::shared()->nearest(c.value("lat").toDouble(), c.value("lon").toDouble());
         if (!near.isEmpty() && near.value("tz") == c.value("tz")) {
             QVariantMap n = near;
             n.insert("name", c.value("name"));
@@ -171,7 +171,7 @@ QVariantList ClocksApp::searchPlaces(const QString &text, int limit) const
 {
     const QString t = text.trimmed();
     if (t.isEmpty()) return {};
-    ferrix::Places *p = ferrix::Places::shared();
+    zirah::Places *p = zirah::Places::shared();
     const QVariantMap typed = p->typed(t);
     if (!typed.isEmpty()) return {typed};
     return p->search(t, limit);
@@ -179,8 +179,8 @@ QVariantList ClocksApp::searchPlaces(const QString &text, int limit) const
 
 QVariantList ClocksApp::weatherPlaces() const
 {
-    // Ferrix Weather's own list, read only (~/.config/ferrix/weather/places.json)
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/weather/places.json"));
+    // Zirah Weather's own list, read only (~/.config/zirah/weather/places.json)
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/weather/places.json"));
     if (!f.open(QIODevice::ReadOnly)) return {};
     QVariantList out;
     for (const QJsonValue &v : QJsonDocument::fromJson(f.read(1024 * 1024)).object().value("places").toArray())
@@ -237,7 +237,7 @@ void ClocksApp::testWaking()
         if (nl >= 0) finish(QJsonDocument::fromJson(buf->left(nl)).object());
     });
     connect(s, &QLocalSocket::errorOccurred, this, [finish](QLocalSocket::LocalSocketError e) {
-        if (e != QLocalSocket::PeerClosedError) finish({{"error", tr("Ferrix’s wake helper isn’t there.")}});
+        if (e != QLocalSocket::PeerClosedError) finish({{"error", tr("Zirah’s wake helper isn’t there.")}});
     });
     QTimer::singleShot(6 * 60 * 1000, this, [finish] { finish({{"error", tr("The test took too long.")}}); });
     s->connectToServer(clocks::wakeSocketPath());
@@ -246,12 +246,12 @@ void ClocksApp::testWaking()
 void ClocksApp::openCalendar(double ms) const
 {
     const QDate d = QDateTime::fromMSecsSinceEpoch(qint64(ms)).toLocalTime().date();
-    QProcess::startDetached(QStringLiteral("ferrix-calendar"), {QStringLiteral("--date"), d.toString(Qt::ISODate), QStringLiteral("--new")});
+    QProcess::startDetached(QStringLiteral("zirah-calendar"), {QStringLiteral("--date"), d.toString(Qt::ISODate), QStringLiteral("--new")});
 }
 
 void ClocksApp::openJobs() const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-jobs"), {QStringLiteral("--job"), QStringLiteral("own:s:ferrix-wake")});
+    QProcess::startDetached(QStringLiteral("zirah-jobs"), {QStringLiteral("--job"), QStringLiteral("own:s:zirah-wake")});
 }
 
 // ---- the sample (pictures) ---------------------------------------------------
@@ -288,7 +288,7 @@ QVariantMap ClocksApp::sampleState() const
     const QJsonArray world{place(2267057, "Lisbon", "PT", 38.72, -9.14, "Europe/Lisbon", true), place(5128581, "New York", "US", 40.71, -74.01, "America/New_York", true),
                            place(1850147, "Tokyo", "JP", 35.69, 139.69, "Asia/Tokyo", true), place(2147714, "Sydney", "AU", -33.87, 151.21, "Australia/Sydney", false)};
     QJsonArray sounds;
-    for (const QString &id : clocks::ferrixSounds()) sounds << QJsonObject{{"id", id}, {"name", clocks::soundName(id)}};
+    for (const QString &id : clocks::zirahSounds()) sounds << QJsonObject{{"id", id}, {"name", clocks::soundName(id)}};
     sounds << QJsonObject{{"id", "freedesktop"}, {"name", clocks::soundName("freedesktop")}};
     const QDateTime work = QDateTime(QDate(2026, 12, 7), QTime(7, 0), QTimeZone::LocalTime);
     const QJsonObject wake{{"ok", true}, {"wakeAt", double(work.toSecsSinceEpoch() - 60)}, {"canWake", true}, {"sleepKind", "s2idle"}};

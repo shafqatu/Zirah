@@ -10,8 +10,8 @@
 
 namespace
 {
-const QString kSearch = QStringLiteral("org.ferrix.Search"), kSearchPath = QStringLiteral("/org/ferrix/Search");
-const QString kAi = QStringLiteral("org.ferrix.AI"), kAiPath = QStringLiteral("/org/ferrix/AI/Meaning"), kAiFace = QStringLiteral("org.ferrix.AI.Meaning1");
+const QString kSearch = QStringLiteral("org.zirah.Search"), kSearchPath = QStringLiteral("/org/zirah/Search");
+const QString kAi = QStringLiteral("org.zirah.AI"), kAiPath = QStringLiteral("/org/zirah/AI/Meaning"), kAiFace = QStringLiteral("org.zirah.AI.Meaning1");
 QVariantMap map(const QString &json) { return QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap(); }
 QString text(const QVariantMap &o) { return QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(o)).toJson(QJsonDocument::Compact)); }
 }
@@ -52,7 +52,7 @@ void MeaningClient::ai(const QString &method, const QVariantList &args, int ms)
 {
     QDBusMessage m = QDBusMessage::createMethodCall(kAi, kAiPath, kAiFace, method);
     m.setArguments(args);
-    // The administrator may be asked: ferrix-aid asks who wants it (org.ferrix.ai.admin)
+    // The administrator may be asked: zirah-aid asks who wants it (org.zirah.ai.admin)
     m.setInteractiveAuthorizationAllowed(true);
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ms), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
@@ -106,7 +106,7 @@ void MeaningClient::forget()
 
 void MeaningClient::findSimilar(const QString &path)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"), QStringLiteral("FindSimilar"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"), QStringLiteral("FindSimilar"));
     m << path;
     QDBusConnection::sessionBus().call(m, QDBus::NoBlock);
 }
@@ -140,7 +140,7 @@ void MeaningClient::stop()
 
 void MeaningClient::openFile(const QString &path)
 {
-    if (path.startsWith(QLatin1Char('/'))) QProcess::startDetached(QStringLiteral("/usr/libexec/ferrix-open"), {QStringLiteral("file"), path});
+    if (path.startsWith(QLatin1Char('/'))) QProcess::startDetached(QStringLiteral("/usr/libexec/zirah-open"), {QStringLiteral("file"), path});
 }
 
 void MeaningClient::pause(int minutes) { search(QStringLiteral("Pause"), {minutes}, [this](const QString &) { refresh(); }); }

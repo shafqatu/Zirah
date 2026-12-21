@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // A new picture: sizes shown as pictures (the clipboard's picture is one of

@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// A PDF's pages, one under the other (Ferrix's safe reader draws them).
+// A PDF's pages, one under the other (Zirah's safe reader draws them).
 Rectangle {
     id: pdf
     property string path: ""

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The top bar's status items with this computer's live facts.
 StatusRow {
-    // Ferrix's VPN, hotspot and metered networks, from the security service
+    // Zirah's VPN, hotspot and metered networks, from the security service
     // (NetExtras), beside the network item (barmodel.js: net.vpnState…)
     readonly property var netSigns: {
         if (!NetExtras.present) return ({})
@@ -42,12 +42,12 @@ StatusRow {
         day: Shell.dateText !== "" ? new Date().getDate() : 1,
         // The AI has no light of its own: the professor's face is its door (TopBar.qml)
         ai: ({ show: false }),
-        // An alarm within the next 24 hours (Ferrix Clocks, clocks.h): the bar's small alarm clock
+        // An alarm within the next 24 hours (Zirah Clocks, clocks.h): the bar's small alarm clock
         alarm: Clocks.nextAlarm.at ? ({ on: true, time: Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"),
                                        tip: Clocks.nextAlarm.snoozed ? qsTr("Alarm snoozed until %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"))
                                                                    : qsTr("Alarm at %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "ddd HH:mm"))
                                                                      + (Clocks.nextAlarm.name ? " · " + Clocks.nextAlarm.name : "") }) : ({ on: false }),
-        // Ferrix Weather beside the clock (weather.h; Desktop & Dock › bar.weather)
+        // Zirah Weather beside the clock (weather.h; Desktop & Dock › bar.weather)
         weather: Object.assign({ on: Shell.prefs["bar.weather"] !== false, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)
     })
 }

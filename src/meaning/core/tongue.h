@@ -5,11 +5,11 @@
 // words. Only when it's clear: "" otherwise, and then nothing is claimed.
 #include <QString>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 /** "en", "de", "ur", "ps", … or "" when it isn't clear */
 QString tongue(const QString &text);
-/** Its name in the language Ferrix speaks ("English", "Urdu"), "" for "" */
+/** Its name in the language Zirah speaks ("English", "Urdu"), "" for "" */
 QString tongueName(const QString &code);
 /** How well the model knows it (measured 18 Dec 2026, docs/design.md): 2 well, 1 less, 0 too little to count on */
 int knows(const QString &code);

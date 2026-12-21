@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // The window "Get help from a friend", for the one who is helped. The desktop
-// started it (ferrix-friend --asked) and holds everything: this shows what the
+// started it (zirah-friend --asked) and holds everything: this shows what the
 // desktop says (one JSON object a line on a private socket: src/shell/friend.*)
 // and passes on what was clicked. In QML: the singleton "Asked".
 #include <QElapsedTimer>
@@ -33,9 +33,9 @@ class AskedApp : public QObject
     Q_PROPERTY(bool far READ far NOTIFY changed)                  // it works from another home too
     Q_PROPERTY(bool near READ near NOTIFY changed)                // it works on this network
     Q_PROPERTY(QString farWhy READ farWhy NOTIFY changed)         // if not far: off | refused | unreachable
-    Q_PROPERTY(QString site READ site NOTIFY changed)             // "ferrix.example/help": the page for a friend without Ferrix, or ""
+    Q_PROPERTY(QString site READ site NOTIFY changed)             // "zirah.example/help": the page for a friend without Zirah, or ""
     // ---- door ----
-    // [{id: 12, title: "Letter to the school", app: "Ferrix Office", icon: "…", thumb: "file:///….png" or ""}]
+    // [{id: 12, title: "Letter to the school", app: "Zirah Office", icon: "…", thumb: "file:///….png" or ""}]
     Q_PROPERTY(QVariantList windows READ windows NOTIFY changed)
     // ---- trouble: wrong | expired | blocked | lost | refused | unreachable | off | rubbish | setup | crashed ----
     Q_PROPERTY(QString why READ why NOTIFY changed)
@@ -71,7 +71,7 @@ public:
     Q_INVOKABLE void makeCode();
     Q_INVOKABLE void newCode();
     Q_INVOKABLE void copyWords();                   // the code, as words
-    Q_INVOKABLE void copyLink();                    // the page for a friend without Ferrix, with the code
+    Q_INVOKABLE void copyLink();                    // the page for a friend without Zirah, with the code
     Q_INVOKABLE void letIn(const QString &may, bool oneWindow, int window);   // may: see | point | use
     Q_INVOKABLE void sendAway();
     Q_INVOKABLE void lookForWindows();              // fills "windows"

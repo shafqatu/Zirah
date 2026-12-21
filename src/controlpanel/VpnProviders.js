@@ -2,7 +2,7 @@
 
 // The providers Add a VPN knows by name (the canvas board "Any VPN"): where
 // each one gives out its files, and what it wants for signing in. Letters
-// stand in for their signs; Ferrix has nothing to do with any of them, and
+// stand in for their signs; Zirah has nothing to do with any of them, and
 // every other provider with a file works the same.
 //
 //  url     the page in the person's account that has the files, or their

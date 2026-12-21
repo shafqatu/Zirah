@@ -1,0 +1,19 @@
+# Wake for alarms (Zirah Clocks). Its time is written by zirah-wake-helper
+# as a drop-in (/run/systemd/system/zirah-wake.timer.d/50-when.conf): a
+# minute before the earliest alarm or timer of anyone on this computer that
+# wakes it. Only system timers may wake the computer (WakeSystem=); Zirah
+# Jobs shows this one under Zirah's own as "Wake for alarms" (see it and its
+# log, not change it). Alarms run nothing; this starts only the helper's log line.
+[Unit]
+Description=Wake for alarms
+
+[Timer]
+# A setting systemd needs while no alarm is set; a changed time zone also
+# makes the helper look at the times again
+OnTimezoneChange=yes
+WakeSystem=yes
+AccuracySec=1s
+Unit=zirah-wake.service
+
+[Install]
+WantedBy=timers.target

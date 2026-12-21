@@ -1,0 +1,17 @@
+# Nearby Share in the background: listens for phones and computers sending to
+# this computer (when you let them), and does the sending for the window.
+# Started by D-Bus activation (the window, Quick settings, Files' "Send to a
+# nearby device") or at login unless Nearby Share is off (zirah-nearby
+# --login in the session's autostart); never enabled. With Nearby Share off
+# and nothing going on, it ends by itself after 5 minutes.
+[Unit]
+Description=Zirah Nearby Share
+
+[Service]
+Type=dbus
+BusName=org.zirah.Nearby
+ExecStart=/usr/bin/zirah-nearby --service
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+Slice=app.slice

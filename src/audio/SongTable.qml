@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // A list of songs with their covers, artists, albums and lengths: all songs,
@@ -155,7 +155,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: table.source === "loved" ? qsTr("Songs you love show up here. Right-click a song and choose Love.")
-            : table.source === "recordings" ? qsTr("Recordings from Ferrix Recorder show up here.")
+            : table.source === "recordings" ? qsTr("Recordings from Zirah Recorder show up here.")
             : table.source === "search" ? qsTr("Nothing found.")
             : table.source === "playlist" ? qsTr("This playlist is empty. Right-click songs and choose Add to playlist.")
             : table.source === "recent" ? qsTr("Nothing added in the last 30 days.")

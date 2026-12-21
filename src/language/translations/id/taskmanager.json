@@ -12,7 +12,7 @@
  "100% busy": "100% sibuk",
  "90 seconds": "90 detik",
  "Accessibility bus": "Bus aksesibilitas",
- "Apps, background tasks and Ferrix itself": "Aplikasi, tugas latar belakang, dan Ferrix sendiri",
+ "Apps, background tasks and Zirah itself": "Aplikasi, tugas latar belakang, dan Zirah sendiri",
  "Asked %1 to close.": "Meminta %1 untuk menutup.",
  "At start": "Saat mulai",
  "Available": "Tersedia",
@@ -58,11 +58,11 @@
  "Sound devices": "Perangkat suara",
  "Sound for older apps": "Suara untuk aplikasi lama",
  "Sound server": "Server suara",
- "Started by Ferrix": "Dimulai oleh Ferrix",
+ "Started by Zirah": "Dimulai oleh Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Memulai dan menghentikan layanan sistem membutuhkan administrator dan akan hadir nanti; sampai saat itu gunakan “systemctl” di Terminal. Aplikasi yang Anda buka ada di tab Proses.",
  "Starts": "Mulai",
  "Swap used": "Swap terpakai",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Ini bagian dari Ferrix atau milik sistem, jadi tidak dapat diakhiri dari sini.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Ini bagian dari Zirah atau milik sistem, jadi tidak dapat diakhiri dari sini.",
  "Threads": "Utas",
  "Total": "Total",
  "Up for": "Aktif selama",
@@ -75,5 +75,5 @@
  "When needed": "Saat dibutuhkan",
  "Window manager": "Pengelola jendela",
  "Yours: started for your login": "Milik Anda: dimulai saat Anda masuk",
- "part of Ferrix or the system": "bagian dari Ferrix atau sistem"
+ "part of Zirah or the system": "bagian dari Zirah atau sistem"
 }

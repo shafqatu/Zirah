@@ -32,7 +32,7 @@ struct DirNode
 
 namespace
 {
-using ferrix::humanSize;
+using zirah::humanSize;
 
 struct ScanState
 {
@@ -183,7 +183,7 @@ void DiskScanner::loadDrives()
             h.insert("weeksOf", bad ? QStringLiteral("bad") : QStringLiteral("media"));
         }
         m_drives << QVariantMap{{"mount", m}, {"label", label}, {"total", total}, {"free", free}, {"root", root},
-                                {"note", root ? (ferrix::rootIsEncrypted() ? tr("Encrypted") : tr("Not encrypted")) : tr("Removable")},
+                                {"note", root ? (zirah::rootIsEncrypted() ? tr("Encrypted") : tr("Not encrypted")) : tr("Removable")},
                                 {"health", h}};
     }
     emit drivesChanged();
@@ -274,7 +274,7 @@ void DiskScanner::finish(QSharedPointer<DirNode> root, const QVariantMap &extra)
     if (m_drive == "/") {
         const qint64 mine = qMin(used, root->size);
         const qint64 apps = qMin(used - mine, extra.value("apps").toLongLong());
-        m_overall << part(tr("Your files"), mine, 0) << part(tr("Apps"), apps, 2) << part(tr("Ferrix system and other"), used - mine - apps, 6);
+        m_overall << part(tr("Your files"), mine, 0) << part(tr("Apps"), apps, 2) << part(tr("Zirah system and other"), used - mine - apps, 6);
     } else {
         m_overall << part(tr("Files"), used, 0);
     }
@@ -289,7 +289,7 @@ void DiskScanner::finish(QSharedPointer<DirNode> root, const QVariantMap &extra)
                               {"bytes", trashSize}, {"size", humanSize(trashSize)}, {"action", trashSize > 0 ? tr("Empty Trash…") : QString()}};
         const qint64 old = extra.value("oldDownloads").toLongLong();
         m_tips << QVariantMap{{"id", "downloads"}, {"title", tr("Old downloads")},
-                              {"detail", ferrix::plural(extra.value("oldDownloadCount").toInt(), tr("1 file in Downloads you haven't opened in 90 days"),
+                              {"detail", zirah::plural(extra.value("oldDownloadCount").toInt(), tr("1 file in Downloads you haven't opened in 90 days"),
                                                         tr("%1 files in Downloads you haven't opened in 90 days"))},
                               {"bytes", old}, {"size", humanSize(old)}, {"action", old > 0 ? tr("Review…") : QString()},
                               {"path", QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)}};
@@ -303,7 +303,7 @@ void DiskScanner::finish(QSharedPointer<DirNode> root, const QVariantMap &extra)
         const QVariantList folders = extra.value("buildFolders").toList();
         if (!folders.isEmpty())
             m_tips << QVariantMap{{"id", "build"}, {"title", tr("Project build folders")},
-                                  {"detail", ferrix::plural(folders.size(), tr("1 folder (node_modules, target…) that its project can make again"),
+                                  {"detail", zirah::plural(folders.size(), tr("1 folder (node_modules, target…) that its project can make again"),
                                                             tr("%1 folders (node_modules, target…) that their projects can make again"))},
                                   {"bytes", extra.value("buildSize")}, {"size", humanSize(extra.value("buildSize").toLongLong())},
                                   {"action", tr("Review…")}, {"folders", folders}};
@@ -336,7 +336,7 @@ QVariantList DiskScanner::children(const QStringList &path, int limit) const
         } else { rest += kids.at(i)->size; ++restCount; }
     }
     if (restCount)
-        out << QVariantMap{{"name", ferrix::plural(restCount, tr("1 more item"), tr("%1 more items"))}, {"size", rest}, {"sizeText", humanSize(rest)},
+        out << QVariantMap{{"name", zirah::plural(restCount, tr("1 more item"), tr("%1 more items"))}, {"size", rest}, {"sizeText", humanSize(rest)},
                            {"dir", false}, {"rest", true}};
     return out;
 }
@@ -348,7 +348,7 @@ QString DiskScanner::fullPath(const QStringList &path) const
 
 void DiskScanner::showInFiles(const QString &path) const
 {
-    ferrix::launchApp("org.ferrix.Files", {path});
+    zirah::launchApp("org.zirah.Files", {path});
 }
 
 QString DiskScanner::emptyTrash()

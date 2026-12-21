@@ -9,8 +9,8 @@
 //   address it handed out (ANDROID_METERED, kept with networkd's lease);
 //   the 172.20.10.x addresses other phones' hotspots give; a Wi-Fi name that
 //   says phone. Your answer always beats a guess.
-// - /run/ferrix-net/network.json says what the network now is, and what
-//   waits on it, for everyone: Updates (ferrix-updated), Downloads, Backup,
+// - /run/zirah-net/network.json says what the network now is, and what
+//   waits on it, for everyone: Updates (zirah-updated), Downloads, Backup,
 //   and Lockers (asks before pulling images). They read the keys `metered`,
 //   `name` and `waits` ({downloads, backup, ask}): keep those as they are.
 // - Data used: the network's bytes per day, per network (13 months), and on

@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
 
 // Signing in to Tailscale (the board "Tailscale", step "Sign in"): on
-// Tailscale's own page in the person's browser, so Ferrix never sees the password; or
+// Tailscale's own page in the person's browser, so Zirah never sees the password; or
 // with a phone, from a QR code of the same page; or with an auth key from
 // the admin console (computers without a screen). A control server of your
 // own (Headscale) works the same way. tailscaleUp() asks tailscaled for the
@@ -67,7 +67,7 @@ Item {
             spacing: 2
             Text { text: qsTr("Sign in to Tailscale"); color: si.c.text; font.family: si.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Small { width: parent.width; text: qsTr("You sign in on Tailscale’s own page, so Ferrix never sees your password. This computer joins your tailnet as “%1”.").arg(si.computer) }
+            Small { width: parent.width; text: qsTr("You sign in on Tailscale’s own page, so Zirah never sees your password. This computer joins your tailnet as “%1”.").arg(si.computer) }
         }
         Row {
             width: parent.width

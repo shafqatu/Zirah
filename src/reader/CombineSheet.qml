@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // Combine files into one new PDF: the open document (if it's a PDF) and

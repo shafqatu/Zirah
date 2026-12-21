@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Displays (designed on the canvas board "Displays"):
@@ -304,11 +304,11 @@ Column {
                     text: {
                         const px = page.pxW + " × " + page.pxH
                         if (page.output && page.output.virtual)
-                            return qsTr("This screen belongs to a virtual machine. The window it's shown in can stretch the picture, so it may look soft even when Ferrix draws it sharp.")
+                            return qsTr("This screen belongs to a virtual machine. The window it's shown in can stretch the picture, so it may look soft even when Zirah draws it sharp.")
                         if (Math.abs(page.curScale - 1) < 0.01) return qsTr("%1 pixels, one per point: the most room and the smallest text.").arg(px)
                         if (Math.abs(page.curScale - Math.round(page.curScale)) < 0.01)
                             return qsTr("%1 pixels at %2: every point is %3 × %3 pixels, so text and icons are as sharp as this screen can show.").arg(px).arg(page.pct(page.curScale)).arg(Math.round(page.curScale))
-                        return qsTr("%1 pixels at %2: Ferrix's apps draw at %2 themselves, so text stays sharp.").arg(px).arg(page.pct(page.curScale))
+                        return qsTr("%1 pixels at %2: Zirah's apps draw at %2 themselves, so text stays sharp.").arg(px).arg(page.pct(page.curScale))
                     }
                 }
                 Item { width: 1; height: 4 }
@@ -538,7 +538,7 @@ Column {
         Small {
             visible: !lampCard.lamp
             width: parent.width
-            text: lampCard.builtIn ? qsTr("This computer doesn’t let Ferrix change its screen’s brightness.")
+            text: lampCard.builtIn ? qsTr("This computer doesn’t let Zirah change its screen’s brightness.")
                                    : qsTr("This screen’s brightness is set on the screen itself.")
         }
     }
@@ -741,12 +741,12 @@ Column {
             model: {
                 const s = page.curScale, whole = Math.abs(s - Math.round(s)) < 0.01
                 return [
-                    { title: qsTr("Ferrix apps and Firefox"), pill: qsTr("Sharp"), kind: "ok", soft: false,
+                    { title: qsTr("Zirah apps and Firefox"), pill: qsTr("Sharp"), kind: "ok", soft: false,
                       text: qsTr("They draw at exactly %1 themselves: text, icons and pictures use every pixel.").arg(page.pct(s)) },
                     whole ? { title: qsTr("Older apps"), pill: qsTr("Sharp"), kind: "ok", soft: false,
                               text: Math.abs(s - 1) < 0.01 ? qsTr("At 100% every app draws pixel for pixel.") : qsTr("At %1 they draw at %1 too, so everything is sharp.").arg(page.pct(s)) }
                           : { title: qsTr("Older apps"), pill: qsTr("A little soft"), kind: "warn", soft: true,
-                              text: qsTr("Apps that know only whole sizes draw at %1 and are shrunk to fit. Ferrix's own apps never are; some you add may be.").arg(page.pct(Math.ceil(s))) }
+                              text: qsTr("Apps that know only whole sizes draw at %1 and are shrunk to fit. Zirah's own apps never are; some you add may be.").arg(page.pct(Math.ceil(s))) }
                 ]
             }
             delegate: Card {
@@ -1119,9 +1119,9 @@ Column {
                 width: parent.width; wrapMode: Text.Wrap
                 color: page.nd.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                 text: !ControlPanel.nightLightAvailable ? qsTr("wlsunset isn't installed.")
-                      : page.nightStatus === "unsupported" ? qsTr("On, but this screen doesn't let Ferrix change its colours. Virtual machines often can't.")
+                      : page.nightStatus === "unsupported" ? qsTr("On, but this screen doesn't let Zirah change its colours. Virtual machines often can't.")
                       : page.bySun ? qsTr("Warmer colours from sunset to sunrise in %1: %2 to %3 today.").arg(page.night.city).arg(page.clock(page.night.set)).arg(page.clock(page.night.rise))
-                      : page.night.mode === "sun" ? qsTr("Ferrix doesn't know where this computer is: choose your time zone in Language & Region. Until then, the hours below.")
+                      : page.night.mode === "sun" ? qsTr("Zirah doesn't know where this computer is: choose your time zone in Language & Region. Until then, the hours below.")
                       : qsTr("Warmer colours between the hours you set.")
             }
             Column {

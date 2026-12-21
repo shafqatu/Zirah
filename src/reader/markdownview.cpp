@@ -228,7 +228,7 @@ void MarkdownView::fitImages(QTextDocument *doc, qreal width)
     }
 }
 
-// Ferrix Reader is sealed with no network at all (its walls), so pictures on
+// Zirah Reader is sealed with no network at all (its walls), so pictures on
 // the internet are never fetched here: Firefox can show them instead, and
 // opening this file tells no website anything
 QStringList MarkdownView::remoteImageUrls() const
@@ -595,7 +595,7 @@ QVariantMap MarkdownView::exportPdf(const QString &path)
     writer.setPageSize(QPageSize(QPageSize::A4));
     writer.setPageMargins(QMarginsF(18, 18, 18, 20), QPageLayout::Millimeter);
     writer.setTitle(m_title);
-    writer.setCreator(QStringLiteral("Ferrix Reader"));
+    writer.setCreator(QStringLiteral("Zirah Reader"));
     writer.setResolution(300);
     const QRectF paint = writer.pageLayout().paintRectPixels(writer.resolution());
     // Laid out 620 units wide, which comes to about 11-point text on A4

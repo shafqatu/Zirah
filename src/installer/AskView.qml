@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
-// The one question: who made it (Ferrix can't check), what it can reach from
+// The one question: who made it (Zirah can't check), what it can reach from
 // inside its box, and the administrator's password, which the shell asks for
 // next. An .rpm whose Fedora box isn't made yet asks once with the box's
 // download size. What it says it can reach is what the box really gives.
@@ -46,7 +46,7 @@ FocusScope {
                        view.boxed && !view.newFedora ? qsTr("into the %1").arg(view.box.title || "") : ""].filter(s => s !== "").join(" · ")
         }
 
-        // Why not, in plain words (a package Ferrix can't read, or made for another computer)
+        // Why not, in plain words (a package Zirah can't read, or made for another computer)
         Text {
             visible: view.checked && !view.can
             width: parent.width; wrapMode: Text.Wrap
@@ -59,7 +59,7 @@ FocusScope {
         Text {
             visible: view.can && view.newFedora
             width: parent.width; wrapMode: Text.Wrap
-            text: qsTr("Ferrix can run it in a Fedora box: another Linux, walled like the Debian apps box. The box is made once, then other Fedora apps go in it too.")
+            text: qsTr("Zirah can run it in a Fedora box: another Linux, walled like the Debian apps box. The box is made once, then other Fedora apps go in it too.")
             color: view.c.text
             font.family: view.t.font; font.pixelSize: Theme.fs(12.5)
         }
@@ -118,7 +118,7 @@ FocusScope {
                 wrapMode: Text.Wrap
                 textFormat: Text.StyledText
                 lineHeight: 1.12
-                text: qsTr("<b>Ferrix hasn’t checked who made %1.</b> Install it only if you trust where you downloaded it.").arg(view.name)
+                text: qsTr("<b>Zirah hasn’t checked who made %1.</b> Install it only if you trust where you downloaded it.").arg(view.name)
                 color: Look.amber.text
                 font.family: view.t.font; font.pixelSize: Theme.fs(12.5)
             }
@@ -154,7 +154,7 @@ FocusScope {
         TickRow {
             visible: view.can && view.boxed
             path: Look.icons.info; ink: view.c.muted; fontSize: 11.5
-            text: view.newFedora ? qsTr("For %1 only. Ferrix asked for the size first; nothing has downloaded yet.").arg(view.who)
+            text: view.newFedora ? qsTr("For %1 only. Zirah asked for the size first; nothing has downloaded yet.").arg(view.who)
                 : view.newBox ? qsTr("For %1 only: each account has its own %2. It’s made now, the first time (%3).").arg(view.who).arg(view.box.title || "").arg(view.box.sizeText || qsTr("a download"))
                 : qsTr("For %1 only: each account has its own %2.").arg(view.who).arg(view.box.title || "")
         }

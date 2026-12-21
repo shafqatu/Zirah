@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Certificates: yours (with a private key, to sign and to read
@@ -10,7 +10,7 @@ import "Paint.js" as Paint
 // At the top, your certificate drawn as an identity card (name, address, what
 // it's for, who vouches for it and how much of its life is left), with how
 // many of each kind this account keeps.
-// The store is shared with Mail and Ferrix Reader (see certificates.h).
+// The store is shared with Mail and Zirah Reader (see certificates.h).
 Column {
     id: page
     property var host
@@ -83,7 +83,7 @@ Column {
             host.toast(why || qsTr("%1 is trusted again.").arg(name))
         } else if (action === "distrust") {
             host.confirm.ask(qsTr("Distrust %1?").arg(name),
-                             qsTr("Mail and Ferrix Reader will refuse certificates and signatures it vouches for. You can trust it again here at any time."),
+                             qsTr("Mail and Zirah Reader will refuse certificates and signatures it vouches for. You can trust it again here at any time."),
                              qsTr("Distrust"), () => { const why = Certificates.setTrusted(id, false); if (why) host.toast(why) })
         } else if (action === "remove") {
             if (kind === "yours")
@@ -96,7 +96,7 @@ Column {
                                  qsTr("Remove"), () => { const why = Certificates.remove(kind, id); if (why) host.toast(why) })
             else
                 host.confirm.ask(qsTr("Stop trusting %1?").arg(name),
-                                 qsTr("Mail and Ferrix Reader will no longer trust what it vouches for."),
+                                 qsTr("Mail and Zirah Reader will no longer trust what it vouches for."),
                                  qsTr("Remove"), () => { const why = Certificates.remove(kind, id); if (why) host.toast(why) })
         }
     }
@@ -157,7 +157,7 @@ Column {
         nameField.text = ""; emailField.text = ""
         if (r.error) host.toast(r.error)
         else if (r.request) host.toast(qsTr("Request saved to Documents as %1. Send it to your IT team, then import the certificate they send back.").arg(fileName(r.request)))
-        else host.toast(qsTr("Certificate made. Mail and Ferrix Reader can use it now."))
+        else host.toast(qsTr("Certificate made. Mail and Zirah Reader can use it now."))
     }
 
     // ---- pieces ---------------------------------------------------------------------------------
@@ -691,7 +691,7 @@ Column {
             model: [
                 { key: "purpose", label: qsTr("What it’s for"), help: qsTr("You can make more later."), options: [
                     { value: "email", title: qsTr("Signing and encrypting email"), note: qsTr("Mail uses it; people can encrypt to you") },
-                    { value: "docs", title: qsTr("Signing documents"), note: qsTr("Ferrix Reader signs PDFs with it") },
+                    { value: "docs", title: qsTr("Signing documents"), note: qsTr("Zirah Reader signs PDFs with it") },
                     { value: "login", title: qsTr("Logging in to sites and networks"), note: qsTr("Export it into Firefox or the VPN that asks for it") }] },
                 { key: "vouch", label: qsTr("Who vouches for it"), help: qsTr("Decides who trusts it."), options: [
                     { value: "org", title: qsTr("My organization"), note: qsTr("Makes a request file for your IT team; you import the certificate they send back") },

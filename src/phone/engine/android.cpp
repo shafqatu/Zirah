@@ -518,9 +518,9 @@ void Engine::onShare(Phone &ph, const Packet &p)
         QFile::setPermissions(dest, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
         const QByteArray path = QFile::encodeName(dest);
         const QByteArray via = "phone", from = name.toUtf8(), when = QByteArray::number(QDateTime::currentSecsSinceEpoch());
-        ::setxattr(path.constData(), "user.ferrix.via", via.constData(), size_t(via.size()), 0);
-        ::setxattr(path.constData(), "user.ferrix.from", from.constData(), size_t(from.size()), 0);
-        ::setxattr(path.constData(), "user.ferrix.downloaded", when.constData(), size_t(when.size()), 0);
+        ::setxattr(path.constData(), "user.zirah.via", via.constData(), size_t(via.size()), 0);
+        ::setxattr(path.constData(), "user.zirah.from", from.constData(), size_t(from.size()), 0);
+        ::setxattr(path.constData(), "user.zirah.downloaded", when.constData(), size_t(when.size()), 0);
         addCard({{"kind", "file"}, {"phone", id}, {"name", QFileInfo(dest).fileName()}, {"path", dest}, {"size", QFileInfo(dest).size()}});
     });
 }

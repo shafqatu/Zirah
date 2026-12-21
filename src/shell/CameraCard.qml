@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The camera's cards (CameraGuard, cameraguard.h), drawn with the security
 // questions in SecurityPrompts.qml as on the canvas board "Camera for other
@@ -66,10 +66,10 @@ Rectangle {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: card.wifi ? qsTr("Ferrix Camera read a Wi-Fi code just now")
-                          : card.item.strict ? qsTr("Strict: every camera use asks, Ferrix's own too")
-                          : card.item.firefox ? qsTr("The first time since you installed Ferrix")
-                          : qsTr("It asked PipeWire for the camera, not through Ferrix")
+                    text: card.wifi ? qsTr("Zirah Camera read a Wi-Fi code just now")
+                          : card.item.strict ? qsTr("Strict: every camera use asks, Zirah's own too")
+                          : card.item.firefox ? qsTr("The first time since you installed Zirah")
+                          : qsTr("It asked PipeWire for the camera, not through Zirah")
                     color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
                 }
             }
@@ -89,7 +89,7 @@ Rectangle {
                     model: card.wifi
                            ? [[qsTr("Security"), card.item.security], [qsTr("If unsure"), qsTr("A code on a wall can be anyone's. Join only a network you expect here.")]]
                            : card.item.firefox
-                             ? [[qsTr("Program"), qsTr("Firefox ESR · came with Ferrix")], [qsTr("Websites"), qsTr("Firefox asks for each site itself. This answer is for Firefox as a whole.")],
+                             ? [[qsTr("Program"), qsTr("Firefox ESR · came with Zirah")], [qsTr("Websites"), qsTr("Firefox asks for each site itself. This answer is for Firefox as a whole.")],
                                 [qsTr("While on"), qsTr("The top bar's green light names Firefox")]]
                              : [[qsTr("Program"), card.item.program], [qsTr("Started from"), card.item.parent || qsTr("not known")],
                                 [qsTr("Camera"), card.item.camera || qsTr("The camera")], [qsTr("Meanwhile"), qsTr("It waits until you answer")]]

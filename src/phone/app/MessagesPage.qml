@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // Messages (canvas board PhoneMessages): the conversations on the left, the

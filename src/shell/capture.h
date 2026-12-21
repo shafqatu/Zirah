@@ -1,17 +1,17 @@
 #pragma once
 // The red light in the top bar while something records or shares the screen,
 // and keeping the shell's password cards out of every capture. Both talk to
-// Ferrix's capture plugin in the compositor (src/capture) over Wayfire's IPC.
+// Zirah's capture plugin in the compositor (src/capture) over Wayfire's IPC.
 //
-// Only Ferrix's own capture programs can read the screen (the plugin offers
-// its capture protocol to them alone): ferrix-screenshot while it records,
+// Only Zirah's own capture programs can read the screen (the plugin offers
+// its capture protocol to them alone): zirah-screenshot while it records,
 // and the screen-sharing portal for an app that asked and was let in.
-// `ferrix-capture/sessions` names the ones that took a frame of a recording or
+// `zirah-capture/sessions` names the ones that took a frame of a recording or
 // a share in the last two seconds. The plugin says when one starts
-// (`ferrix-capture/watch`), and it is asked once a second from then until
+// (`zirah-capture/watch`), and it is asked once a second from then until
 // there is none. Stop asks the program itself over D-Bus to stop.
 //
-// `ferrix-capture/protect` makes the shell's overlay surface black in every
+// `zirah-capture/protect` makes the shell's overlay surface black in every
 // screenshot, recording and share while it shows a password or a pairing code.
 //
 // Without the plugin (an older image, a wayfire.ini of your own) the methods

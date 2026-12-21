@@ -30,15 +30,15 @@ void Conditions::refresh()
     bool metered = false;
     QString network;
     const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    const QString mark = runtime + QStringLiteral("/ferrix/metered");
+    const QString mark = runtime + QStringLiteral("/zirah/metered");
     if (!runtime.isEmpty() && QFileInfo::exists(mark)) {
         metered = true;
         network = readLine(mark);   // the network's name, when the writer gives it
     }
-    // Ferrix's security service says what the network is (Control Panel ›
+    // Zirah's security service says what the network is (Control Panel ›
     // Network: metered or not, guessed for phone hotspots)
     if (!metered) {
-        QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+        QFile f(QStringLiteral("/run/zirah-net/network.json"));
         if (f.open(QIODevice::ReadOnly)) {
             const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
             if (o.value(QLatin1String("metered")).toBool()) {

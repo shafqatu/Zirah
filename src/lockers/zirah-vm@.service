@@ -1,0 +1,20 @@
+# One of Lockers' virtual machines (docs/design.md, "Virtual machines"):
+# QEMU and its helpers (swtpm, virtiofsd, passt), run as you. Lockers starts
+# and stops it; "Starts when you log in" enables it. The security service
+# names the VM's traffic after this unit (zirah-vm@NAME.service).
+[Unit]
+Description=Virtual machine %i (Lockers)
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/zirah/zirah-vm run %i
+ExecStopPost=/usr/libexec/zirah/zirah-vm cleanup %i
+# Lockers asks the system inside to shut down first (as the power button
+# would); stopping the unit is pulling the plug, after this long
+TimeoutStopSec=15s
+KillMode=control-group
+Restart=no
+
+[Install]
+WantedBy=default.target

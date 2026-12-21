@@ -13,7 +13,7 @@
 
 namespace travel
 {
-/** One question to a Ferrix service's socket (ferrix-pim, ferrix-clouds: 4 bytes of length, then JSON). */
+/** One question to a Zirah service's socket (zirah-pim, zirah-clouds: 4 bytes of length, then JSON). */
 QJsonObject askSocket(const QString &path, const QJsonObject &request, int timeout = 15000);
 
 /** Firefox's profiles here, the person's own and each web app's: folders under the home folder. */

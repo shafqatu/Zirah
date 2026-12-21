@@ -1,7 +1,7 @@
-// Ferrix Workflows' engine: the file, the rules for wires, trust, and runs
+// Zirah Workflows' engine: the file, the rules for wires, trust, and runs
 // (pictures resized and saved, If, a try that changes nothing, a run that
 // stops at an unplugged drive and carries on, .zip, PDFs of pictures).
-//   ninja ferrix-workflows-tests && ./workflows/ferrix-workflows-tests
+//   ninja zirah-workflows-tests && ./workflows/zirah-workflows-tests
 #include "actions.h"
 #include "catalog.h"
 #include "flow.h"
@@ -85,7 +85,7 @@ private slots:
         QCOMPARE(g.notes.value(0).text, QStringLiteral("Work mail takes under 1 MB"));
         QCOMPARE(g.id, QStringLiteral("shrink-photos-for-email"));
         QCOMPARE(makeId(QStringLiteral("Shrink photos for email"), {g.id}), QStringLiteral("shrink-photos-for-email-2"));
-        // Its job in Ferrix Jobs ("workflow-" + id) must fit Jobs' 48 characters
+        // Its job in Zirah Jobs ("workflow-" + id) must fit Jobs' 48 characters
         const QString longId = makeId(QStringLiteral("A very long name for a workflow that shrinks photos for email at work"), {});
         QVERIFY(validId(longId));
         QVERIFY(longId.size() <= 39);

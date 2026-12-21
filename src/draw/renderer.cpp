@@ -7,7 +7,7 @@
 #include <QPainterPathStroker>
 #include <cmath>
 
-namespace FerrixDraw
+namespace ZirahDraw
 {
 namespace
 {

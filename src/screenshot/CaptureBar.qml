@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The capture bar, as on the Screenshot board: Cancel; what to take (Area,
 // Window, Screen, Scrolling | Text, Colour | Record); Timer; Options; and the

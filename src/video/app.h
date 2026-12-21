@@ -1,9 +1,9 @@
 #pragma once
-// Ferrix Video as a whole, for QML: the player, the settings
-// (~/.config/ferrix/video.json), the folder as a playlist, where each video
-// was left (~/.local/state/ferrix/video/positions.json, the last 200, never
+// Zirah Video as a whole, for QML: the player, the settings
+// (~/.config/zirah/video.json), the folder as a playlist, where each video
+// was left (~/.local/state/zirah/video/positions.json, the last 200, never
 // in private mode), picture-in-picture, keeping the screen awake, MPRIS and
-// the D-Bus service org.ferrix.Video.
+// the D-Bus service org.zirah.Video.
 #include "player.h"
 
 #include <QDBusContext>
@@ -146,7 +146,7 @@ class VideoApp : public QObject
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Video")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Video")
 
   public:
     explicit Service(VideoApp *app);

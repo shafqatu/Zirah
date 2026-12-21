@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 import "Sun.js" as Sun
 
 // World clocks (board "World clocks"): cities on a map with tonight's night
 // side, a card each with day or night on its face, and Find a time for a
-// call. Cities come from the offline places list shared with Ferrix Weather;
+// call. Cities come from the offline places list shared with Zirah Weather;
 // time zones from tzdata. Those marked show in the top bar's clock panel
 // (three at most).
 Item {

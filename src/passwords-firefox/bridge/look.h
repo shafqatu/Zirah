@@ -1,6 +1,6 @@
 #pragma once
 // The desktop's look for the add-on's panels: the theme and the few settings
-// that change how they're drawn, read from ~/.config/ferrix/shell.json (the
+// that change how they're drawn, read from ~/.config/zirah/shell.json (the
 // shell writes it; web content can't read files, so the bridge passes it on)
 // and watched, so an open page follows a theme change like the rest of the
 // desktop. Only known values get through: the add-on puts them into CSS.
@@ -12,7 +12,7 @@
 
 #include <functional>
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 struct Look
 {

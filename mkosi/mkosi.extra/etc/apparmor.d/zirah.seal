@@ -1,0 +1,77 @@
+# Zirah: zirah-seal (src/seal) starts Zirah's walled apps (Zirah Reader,
+# Mail, Pictures, and Files' previews by Pictures and Video) in namespaces of
+# their own, so the sockets AppArmor can't guard on Debian's 6.12 kernel (the
+# session bus, systemd's, other programs') aren't there at all. The apps run
+# it themselves (Px, from their profiles), so it may be run by a taken-over
+# app: it reads nothing it's given but the app's name and arguments, makes
+# its namespaces from what that app already sees (it can only take away),
+# and starts nothing but those apps, each under its own profile.
+#
+# It needs a user namespace (where it holds CAP_SYS_ADMIN, and nothing
+# outside it) and mounts inside it: the app's own /run/user/<uid>, /tmp,
+# covers over the system bus and a few other sockets. The kernel only lets it
+# mount in the mount namespace it made.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-seal /usr/libexec/zirah-seal {
+  include <abstractions/base>
+
+  userns,
+  capability sys_admin,
+
+  # The person's number mapped to itself (and no groups changed)
+  owner @{PROC}/@{pid}/{uid_map,gid_map,setgroups} w,
+
+  # Its mounts, all inside its own mount namespace
+  mount options=(rw, rprivate) -> /,
+  mount options=(rw, bind) @{run}/user/@{uid}/** -> @{run}/user/@{uid}/zirah-apps/*/**,
+  mount options=(rw, rbind) @{run}/user/@{uid}/zirah-apps/*/ -> @{run}/user/@{uid}/,
+  mount fstype=tmpfs options=(rw, nosuid, nodev) zirah-seal -> /tmp/,
+  mount fstype=tmpfs options=(ro, nosuid, nodev, noexec) zirah-seal -> @{run}/*/,
+  mount fstype=tmpfs options=(ro, nosuid, nodev, noexec) zirah-seal -> @{run}/systemd/*/,
+  mount options=(rw, bind) /dev/null -> @{run}/**,
+  # Zirah Office's editor: its copies share one /tmp (LibreOffice's pipe), the
+  # .tmp in its own folder, shown at /tmp
+  mount options=(rw, bind) @{run}/user/@{uid}/.tmp/ -> /tmp/,
+  deny pivot_root,
+  deny umount,
+
+  /usr/libexec/zirah-seal mr,
+  /dev/null rw,
+  # The runtime folder: what's there, and the apps' own folders
+  # (zirah-apps/<spec>) with the places their sockets are shown at
+  @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/zirah-apps/{,**} rw,
+  owner @{run}/user/@{uid}/{zirah-reader,zirah-mail,zirah-print-jobs,zirah-files-previews,zirah-pim,zirah-pim-mail,zirah-phone,zirah-clocks}/ w,
+  owner @{run}/user/@{uid}/* r,
+
+  # The apps, each under its own profile (no environment cleaning: this
+  # program's own was cleaned when it started)
+  /usr/bin/zirah-reader px,
+  /usr/bin/zirah-mail px,
+  /usr/bin/zirah-pictures px,
+  /usr/bin/zirah-video px,
+  # Zirah Camera (src/camera), in its own profile
+  /usr/bin/zirah-camera px,
+  # Calendar and Contacts' service (src/pim), in its own profile
+  /usr/libexec/zirah-pim px,
+  /usr/libexec/zirah-clocks-agent px,
+  # Zirah Phone's engine (src/phone), in its own profile
+  /usr/libexec/zirah-phone-engine px,
+  # Zirah Weather's fetcher (src/weather), in its own profile
+  /usr/libexec/zirah-weather-fetch px,
+  # Zirah Dictionary's online part (src/dictionary), in its own profile
+  /usr/libexec/zirah-dictionary-fetch px,
+  # Zirah Notes' pictures (src/notes/pictures), in their own profile
+  /usr/libexec/zirah-notes-pictures px,
+  # Help from a friend (src/friend): the line to the other computer, and its pictures
+  /usr/libexec/zirah/zirah-friend-line px,
+  /usr/libexec/zirah/zirah-friend-view px,
+
+  # Zirah Office's editor (LibreOffice) and its exact pages, each in its own profile
+  /usr/libexec/zirah-office-edit px,
+  /usr/libexec/zirah-office-render px,
+
+  include if exists <local/zirah.seal>
+}

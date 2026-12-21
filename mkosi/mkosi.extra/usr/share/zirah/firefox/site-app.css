@@ -1,0 +1,66 @@
+/* Zirah: a web app's window (Firefox in a profile of its own, started by
+ * zirah-site). Loaded by /usr/lib/firefox-esr/zirah.cfg only in web-app
+ * processes, as a user sheet scoped to browser.xhtml, so web pages are never
+ * touched. zirah.cfg sets zirah-site="<id>" on each window, and
+ * zirah-site-away="<host>" while the page is on a site that isn't one of the
+ * app's own (a sign-in page): then the thin bar below shows that site's name,
+ * since the window has no address bar.
+ */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+
+  /* No tabs, no address bar, no bookmarks bar, no menu bar: only the page */
+  :root[zirah-site] #TabsToolbar,
+  :root[zirah-site] #nav-bar,
+  :root[zirah-site] #PersonalToolbar,
+  :root[zirah-site] #toolbar-menubar,
+  :root[zirah-site] #titlebar,
+  :root[zirah-site] #sidebar-main,
+  :root[zirah-site] #sidebar-box,
+  :root[zirah-site] #sidebar-splitter {
+    visibility: collapse !important;
+  }
+  :root[zirah-site] #navigator-toolbox {
+    border-bottom: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Where Firefox's questions hang from (zirah.cfg, the window has no address
+     bar icons): a sliver at the top left of the page, taking no room from it */
+  #zirah-site-anchor {
+    align-self: flex-start;
+    width: 28px;
+    height: 1px;
+    margin-inline-start: 14px;
+    margin-bottom: -1px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The sign-in bar */
+  #zirah-site-strip {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 12px;
+    font: menu;
+    font-family: var(--zirah-font, sans-serif), sans-serif;
+    font-size: 12px;
+    background: var(--zirah-bar, #F1F5F9);
+    color: var(--zirah-text, #0F172A);
+    border-bottom: 1px solid var(--zirah-field-border, rgba(15, 23, 42, 0.12));
+  }
+  :root[zirah-site-away] #zirah-site-strip {
+    display: flex;
+  }
+  #zirah-site-strip > .zirah-site-lock {
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 11V8a6 6 0 0 1 12 0v3 M5 11h14v10H5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  #zirah-site-strip > .zirah-site-host {
+    font-family: monospace;
+    font-weight: 600;
+  }
+}

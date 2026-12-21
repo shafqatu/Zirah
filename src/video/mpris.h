@@ -1,7 +1,7 @@
 #pragma once
 // Media keys and "now playing" for the rest of the desktop: the MPRIS D-Bus
 // interfaces (org.mpris.MediaPlayer2 and .Player) as
-// org.mpris.MediaPlayer2.ferrix_video. Whatever listens (the shell, a
+// org.mpris.MediaPlayer2.zirah_video. Whatever listens (the shell, a
 // headphone button) can play, pause, skip and see what's playing.
 #include <QDBusAbstractAdaptor>
 #include <QDBusObjectPath>
@@ -41,8 +41,8 @@ class MprisRoot : public QDBusAbstractAdaptor
     bool canQuit() const { return true; }
     bool canRaise() const { return true; }
     bool hasTrackList() const { return false; }
-    QString identity() const { return QStringLiteral("Ferrix Video"); }
-    QString desktopEntry() const { return QStringLiteral("org.ferrix.Video"); }
+    QString identity() const { return QStringLiteral("Zirah Video"); }
+    QString desktopEntry() const { return QStringLiteral("org.zirah.Video"); }
     QStringList schemes() const { return {QStringLiteral("file")}; }
     QStringList mimeTypes() const { return {}; }
   public slots:

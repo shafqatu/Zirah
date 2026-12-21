@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "Items.js" as Items
 
@@ -21,7 +21,7 @@ import "Items.js" as Items
 //   Speed & battery   today's work hour by hour, and when search waits
 //   How it works      the pieces and who can use the index
 // Everything comes from the person's own search service (SearchCenter,
-// ferrix-search); nothing here goes online. For pictures: --page
+// zirah-search); nothing here goes online. For pictures: --page
 // search/<view> opens a view at once (searched, leftout, drives, speed, how).
 Column {
     id: page
@@ -706,7 +706,7 @@ Column {
                 CardTitle { text: qsTr("Inside files") }
                 Repeater {
                     model: [{ g: "text", title: qsTr("Text and Markdown"), sub: "" },
-                            { g: "pdf", title: qsTr("PDF"), sub: qsTr("Scans made searchable in Ferrix Reader too") },
+                            { g: "pdf", title: qsTr("PDF"), sub: qsTr("Scans made searchable in Zirah Reader too") },
                             { g: "office", title: qsTr("Office documents"), sub: qsTr("Word, Excel, PowerPoint, LibreOffice") },
                             { g: "code", title: qsTr("Code"), sub: "" },
                             { g: "ebook", title: qsTr("E-books"), sub: qsTr("EPUB") }]
@@ -913,7 +913,7 @@ Column {
                     width: parent.width
                     CardTitle { text: qsTr("Always left out") }
                     Repeater {
-                        model: [[qsTr("Hidden folders"), ".cache, .config, .ssh, .gnupg…"], [qsTr("Ferrix Passwords and the keyring"), qsTr("never readable by search")],
+                        model: [[qsTr("Hidden folders"), ".cache, .config, .ssh, .gnupg…"], [qsTr("Zirah Passwords and the keyring"), qsTr("never readable by search")],
                                 [qsTr("Mail’s messages"), qsTr("Mail searches them itself")], [qsTr("Firefox’s profile"), qsTr("bookmarks and history stay in Firefox")],
                                 [qsTr("The Trash"), ""], [qsTr("Lockers’ boxes and machines"), qsTr("other systems")]]
                         delegate: Column {
@@ -1078,7 +1078,7 @@ Column {
             id: sealedText
             x: 54; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 70; wrapMode: Text.Wrap
             textFormat: Text.StyledText
-            text: qsTr("<b>The sealed system isn’t indexed.</b> Apps come from the lists the system, Ferrix Store and your boxes already keep; settings from Control Panel’s own list. Nothing in /usr needs a crawler.")
+            text: qsTr("<b>The sealed system isn’t indexed.</b> Apps come from the lists the system, Zirah Store and your boxes already keep; settings from Control Panel’s own list. Nothing in /usr needs a crawler.")
             color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
         }
     }
@@ -1289,8 +1289,8 @@ Column {
             width: parent.width
             spacing: 10
             Repeater {
-                model: [{ d: "M8 6l-5 6 5 6 M16 6l5 6-5 6", hue: "#2563EB", title: qsTr("Why Ferrix’s own"),
-                          body: qsTr("Tracker (GNOME’s) brings GStreamer and 28 libraries; Baloo (KDE’s) 13 KDE ones. Ferrix uses SQLite, already in the system for Audio.") },
+                model: [{ d: "M8 6l-5 6 5 6 M16 6l5 6-5 6", hue: "#2563EB", title: qsTr("Why Zirah’s own"),
+                          body: qsTr("Tracker (GNOME’s) brings GStreamer and 28 libraries; Baloo (KDE’s) 13 KDE ones. Zirah uses SQLite, already in the system for Audio.") },
                         { d: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", hue: "#16A34A", title: qsTr("Never online"),
                           body: qsTr("Its service has no network at all (systemd: IPAddressDeny, AF_UNIX only), and reads files only through sealed readers.") },
                         { d: "M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7 M17 4a3 3 0 0 1 0 6 M19 14c1.8.7 3 2.5 3 4.6", hue: "#7C3AED", title: qsTr("One index per person"),

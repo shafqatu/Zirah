@@ -1,0 +1,15 @@
+# Store apps update by themselves (Zirah Store › Settings › Update apps by
+# themselves), never on a metered network (/run/zirah-net/network.json):
+# then the updates only wait, and the store says so. Apps kept at a version
+# (Updates › Go back) are left alone.
+[Unit]
+Description=Update Zirah Store's apps
+After=network-online.target zirah-flathub.service
+Wants=network-online.target
+ConditionPathExists=/usr/bin/flatpak
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah-store-helper auto
+Nice=10
+IOSchedulingClass=idle

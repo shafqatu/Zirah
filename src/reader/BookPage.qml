@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One page of a book in the reading reader: the paper, the running head, the
 // page as the safe book reader drew it, and over it what the person made:

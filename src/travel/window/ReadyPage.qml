@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
-// "You're packed": the pass, and the three things Ferrix can't do for you.
+// "You're packed": the pass, and the three things Zirah can't do for you.
 // The same page later, on the way, with the way back home.
 StepPage {
     id: page
@@ -22,7 +22,7 @@ StepPage {
     noteBad: Travel.problem !== "" || page.still !== ""
     note: Travel.problem || (page.still.startsWith("versions") ? qsTr("Older versions of what stayed home may still be here. Delete them in Control Panel › Backup.")
           : page.still.startsWith("diary") ? qsTr("The diary may still name files that stayed home. Clear it in Control Panel › Diary.")
-          : page.still !== "" ? qsTr("Search may still know names of what stayed home. Rebuild its index in Control Panel › Search.") : Travel.live.unswept ? qsTr("The empty space couldn’t be written over yet. Ferrix tries again at your next sign-in.") : "")
+          : page.still !== "" ? qsTr("Search may still know names of what stayed home. Rebuild its index in Control Panel › Search.") : Travel.live.unswept ? qsTr("The empty space couldn’t be written over yet. Zirah tries again at your next sign-in.") : "")
     buttons: [
         PushButton { visible: page.drive && page.just; height: 32; enabled: !page.out; text: page.second ? (page.out ? qsTr("You can unplug them now") : qsTr("Take the drives out")) : page.out ? qsTr("You can unplug it now") : qsTr("Take the drive out"); onClicked: Travel.eject() },
         PushButton { visible: !page.drive; height: 32; text: qsTr("Fetch a file…"); onClicked: page.win.go("inside") },

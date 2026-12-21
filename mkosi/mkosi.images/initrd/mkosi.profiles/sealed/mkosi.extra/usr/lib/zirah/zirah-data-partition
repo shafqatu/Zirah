@@ -1,0 +1,143 @@
+#!/bin/sh
+# Sealed Zirah's initrd: systemd-repart, as systemd-repart.service runs it,
+# with Zirah's choice of how the data partition is made the first time
+# Zirah starts on a disk (systemd-repart.service.d/zirah.conf). Later
+# starts find the partition and keep it (systemd-repart makes nothing new).
+#
+# The USB stick: unencrypted, as /usr/lib/repart.d/50-root.conf has it. It
+# moves between computers, so nothing on it is locked to one.
+#
+# A disk Install Zirah set up: encrypted (LUKS2), made here, at that
+# computer's first start, so its own security chip is enrolled. Install
+# Zirah leaves a mark on the disk's start-up partition for this,
+# /loader/zirah/installed, which zirah-start-files reads as data
+# (/run/zirah-start/installed). It isn't covered by the signature, which
+# doesn't matter: it only says "encrypt", and only before the data partition
+# exists. Then:
+#   - with a security chip (TPM 2.0): the key is sealed to the chip under
+#     Zirah's signed PCR 11 policy (/usr/lib/zirah/repart.d/chip, and the
+#     public key that ships in /usr: the initrd PCR key, which signs only
+#     the value on entering the initrd), so any signed version of Zirah
+#     unlocks it in its initrd, and nothing else. PCR 12 is bound as well, to
+#     its value when nothing was added at start (all zeros): systemd-stub
+#     measures there what isn't part of the signed start file, a command line
+#     from the boot menu (Secure Boot off), the SMBIOS extra command line,
+#     credentials and add-ons from the start-up partition; so a start with
+#     any of those gets no key from the chip. And PCR 7 (Secure Boot's state
+#     and keys) as it is now: with Secure Boot off anyone could start a
+#     program that extends PCR 11 as Zirah's start file would. What it was
+#     sealed under goes with the management key (chip-state: PCR 7 and the
+#     chip's storage key), so a later start the chip refuses because Secure
+#     Boot's settings changed can be told apart (zirah-disk-helper
+#     auto-reseal). Right after,
+#     zirah-pcr-close moves PCR 11 on, so the chip answers nobody until the
+#     next start. Welcome then adds the PIN (Strict) and makes the recovery
+#     key, with the management key (below);
+#   - without one, or if the chip won't take the key: an empty key
+#     (/usr/lib/zirah/repart.d/no-chip), so the disk opens by itself
+#     (systemd-cryptsetup@root.service.d: the empty key is tried first)
+#     until Welcome sets the start-up password and removes it.
+# The start-up screen says "Getting the disk ready" while it's made
+# (zirah.script, status zirah-disk:chip|no-chip, then zirah-disk-done).
+set -u
+START=/run/zirah-start
+MARK=$START/installed
+USR=/sysusr/usr
+STD=$USR/lib/repart.d
+OWN=$USR/lib/zirah/repart.d
+PCRKEY=$USR/lib/systemd/tpm2-pcr-public-key.pem
+# PCR 7 as it is, and PCR 12 when nothing was added at start (zirah-disk-helper binds the same)
+PCRS=7+12:sha256=0000000000000000000000000000000000000000000000000000000000000000
+
+# Not marked: the stick (or any other unencrypted start). If the start-up
+# partition couldn't be read at all, whether to encrypt isn't known: an
+# existing data partition is kept, but none is made.
+if [ ! -e "$MARK" ]; then
+    if [ ! -e "$START/read" ] && systemd-repart --dry-run=yes --json=short 2>/dev/null \
+            | grep -o '{[^{}]*}' | grep '"zirah-data"' | grep -q '"activity":"create"'; then
+        echo "The start-up partition wasn't read, so it isn't known whether to encrypt the data partition; not making it" >&2
+        exit 1
+    fi
+    exec systemd-repart --dry-run=no
+fi
+
+say() { plymouth --ping 2>/dev/null && plymouth update --status="$1" 2>/dev/null; return 0; }
+# The screen may come up just after this starts: say it again every second
+# until the partition is made
+showing=""
+show() {
+    hide
+    ( while :; do say "zirah-disk:$1"; sleep 1; done ) &
+    showing=$!
+}
+hide() { [ -n "$showing" ] && kill "$showing" 2>/dev/null && wait "$showing" 2>/dev/null; showing=""; return 0; }
+done_() { hide; say zirah-disk-done; }
+# 76: no disk to work on, 77: no partition table (systemd-repart.service takes both as fine)
+fine() { [ "$1" = 0 ] || [ "$1" = 76 ] || [ "$1" = 77 ]; }
+
+chip=no-chip
+[ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ] && [ -r "$PCRKEY" ] && chip=chip
+
+# The management key: a random key in a key slot of its own, kept inside the
+# encrypted partition (/var/lib/zirah/disk/management.key, root only). Once
+# Zirah runs the chip no longer unlocks the disk (the initrd closes PCR 11,
+# zirah-pcr-close), so this is how Security Center changes the PIN or the
+# start-up password, sets the chip up again or makes a recovery key, after an
+# administrator's password (zirah-disk-helper). Whoever can read it has the
+# disk open already. It waits in /run/zirah-disk (root only, in memory) until
+# the partition is mounted: zirah-disk-key.service moves it there, and
+# removes it from /run whatever happens.
+MGMT=/run/zirah-disk
+install -d -m 700 "$MGMT"
+
+# Is the data partition to be made now? A dry run says what it would do;
+# it can't on a disk whose partition table ends before the disk does (an
+# image written to a bigger disk, which the real run puts right): then, if
+# no data partition is there yet.
+new=no
+plan=$(systemd-repart --dry-run=yes --json=short --definitions="$OWN/no-chip" --definitions="$STD" 2>/dev/null)
+planned=$?
+if { [ "$planned" = 0 ] && printf '%s' "$plan" | grep -o '{[^{}]*}' | grep '"zirah-data"' | grep -q '"activity":"create"'; } \
+        || { [ "$planned" != 0 ] && [ ! -e /dev/disk/by-partlabel/zirah-data ]; }; then
+    new=yes
+    show "$chip"
+    echo "Making the encrypted data partition ($chip)"
+    ( umask 077; head -c 48 /dev/urandom | base64 | tr -d '\n' > "$MGMT/management.key" )
+fi
+
+if [ "$chip" = chip ]; then
+    # The chip's slot, and the management key's (Encrypt=key-file+tpm2; a
+    # partition that's there already needs no key)
+    keyfile=""
+    [ -e "$MGMT/management.key" ] && keyfile="--key-file=$MGMT/management.key"
+    systemd-repart --dry-run=no --definitions="$OWN/chip" --definitions="$STD" $keyfile \
+        --tpm2-device=auto --tpm2-pcrs="$PCRS" --tpm2-pcrlock= --tpm2-public-key="$PCRKEY" --tpm2-public-key-pcrs=11
+    rc=$?
+    if fine "$rc"; then
+        if [ "$new" = yes ] && [ -e "$MGMT/management.key" ]; then
+            p7=$(cat /sys/class/tpm/tpm0/pcr-sha256/7 2>/dev/null)
+            srk=$(sha256sum /run/systemd/tpm2-srk-public-key.pem 2>/dev/null | cut -d' ' -f1)
+            [ -n "$p7" ] && ( umask 077; printf 'pcr7=%s\nsrk=%s\n' "$p7" "$srk" > "$MGMT/chip-state" )
+        fi
+        [ "$new" = yes ] && done_
+        exit "$rc"
+    fi
+    echo "The security chip didn't take the disk's key (systemd-repart: $rc); an empty key instead, until Welcome sets a start-up password" >&2
+    [ "$new" = yes ] && show no-chip
+fi
+systemd-repart --dry-run=no --definitions="$OWN/no-chip" --definitions="$STD"
+rc=$?
+# Without the chip: the empty key opens it until Welcome sets the start-up
+# password; the management key gets a slot of its own beside it
+if [ "$new" = yes ] && fine "$rc" && [ -e "$MGMT/management.key" ]; then
+    udevadm settle --timeout=10 2>/dev/null
+    dev=$(readlink -f /dev/disk/by-partlabel/zirah-data)
+    creds=$(mktemp -d /run/zirah-disk/creds.XXXXXX)
+    cp "$MGMT/management.key" "$creds/cryptenroll.new-passphrase"
+    CREDENTIALS_DIRECTORY="$creds" systemd-cryptenroll --unlock-key-file=/dev/null --password "$dev" \
+        || echo "The management key wasn't added; Security Center will ask for the start-up password" >&2
+    dd if=/dev/zero of="$creds/cryptenroll.new-passphrase" bs=64 count=1 conv=notrunc status=none 2>/dev/null
+    rm -rf "$creds"
+fi
+[ "$new" = yes ] && done_
+exit "$rc"

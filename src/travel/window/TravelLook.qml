@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Travel mode's own colours and pictures (boards TravelMode, TravelHome): the
 // leather of the suitcase, the blue of the house. The cards and tones under

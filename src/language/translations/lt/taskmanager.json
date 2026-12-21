@@ -12,7 +12,7 @@
  "100% busy": "100 % užimta",
  "90 seconds": "90 sekundžių",
  "Accessibility bus": "Pritaikymo magistralė",
- "Apps, background tasks and Ferrix itself": "Programos, foninės užduotys ir pati Ferrix",
+ "Apps, background tasks and Zirah itself": "Programos, foninės užduotys ir pati Zirah",
  "Asked %1 to close.": "Paprašyta uždaryti: %1.",
  "At start": "Paleidžiant",
  "Available": "Prieinama",
@@ -58,11 +58,11 @@
  "Sound devices": "Garso įrenginiai",
  "Sound for older apps": "Garsas senesnėms programoms",
  "Sound server": "Garso serveris",
- "Started by Ferrix": "Paleido Ferrix",
+ "Started by Zirah": "Paleido Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Sistemos tarnybų paleidimui ir sustabdymui reikia administratoriaus, tai atsiras vėliau; kol kas naudokite „systemctl“ Terminale. Jūsų atidarytos programos yra skirtuke Procesai.",
  "Starts": "Paleidžiama",
  "Swap used": "Naudojama sukeitimo srities",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Tai Ferrix ar sistemos dalis, todėl iš čia jos baigti negalima.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Tai Zirah ar sistemos dalis, todėl iš čia jos baigti negalima.",
  "Threads": "Gijos",
  "Total": "Iš viso",
  "Up for": "Veikia jau",
@@ -75,5 +75,5 @@
  "When needed": "Kai reikia",
  "Window manager": "Langų tvarkytuvė",
  "Yours: started for your login": "Jūsų: paleista jums prisijungus",
- "part of Ferrix or the system": "Ferrix ar sistemos dalis"
+ "part of Zirah or the system": "Zirah ar sistemos dalis"
 }

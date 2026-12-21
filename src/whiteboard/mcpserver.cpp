@@ -307,7 +307,7 @@ int serve(const QString &board, const QString &client, FILE *in, FILE *out)
             if (!Policy::instance()->allowAI()) instructions = QString::fromLatin1(kNoAI);
             result = {{"protocolVersion", versions.contains(asked) ? asked : versions[1]},
                       {"capabilities", QJsonObject{{"tools", QJsonObject{{"listChanged", false}}}, {"prompts", QJsonObject{{"listChanged", false}}}}},
-                      {"serverInfo", QJsonObject{{"name", "whiteboard"}, {"title", "Ferrix Whiteboard"}, {"version", QCoreApplication::applicationVersion()}}},
+                      {"serverInfo", QJsonObject{{"name", "whiteboard"}, {"title", "Zirah Whiteboard"}, {"version", QCoreApplication::applicationVersion()}}},
                       {"instructions", instructions}};
         } else if (method == QLatin1String("ping")) {
             result = {};

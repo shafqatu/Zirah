@@ -5,7 +5,7 @@
 // connectors and curved lines.
 #include "mark.h"
 
-namespace FerrixDraw::Shapes
+namespace ZirahDraw::Shapes
 {
 struct Result {
     bool recognized = false;
@@ -15,7 +15,7 @@ struct Result {
     QString name;               // line, arrow, rectangle, square, ellipse, circle, triangle, diamond
 };
 
-// What else to look for. Ferrix Draw takes the defaults; the whiteboard asks for
+// What else to look for. Zirah Draw takes the defaults; the whiteboard asks for
 // all of it (its lines can turn corners and bow)
 struct Options {
     bool elbows = false;    // an L or a Z: "elbow", its corners in points (start, corners, end)

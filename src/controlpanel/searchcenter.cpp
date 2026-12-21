@@ -20,9 +20,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Search");
-const QString kPath = QStringLiteral("/org/ferrix/Search");
-const QString kInterface = QStringLiteral("org.ferrix.Search");
+const QString kService = QStringLiteral("org.zirah.Search");
+const QString kPath = QStringLiteral("/org/zirah/Search");
+const QString kInterface = QStringLiteral("org.zirah.Search");
 
 QString shorten(const QString &p)
 {
@@ -47,7 +47,7 @@ SearchCenter::SearchCenter(QObject *parent) : QObject(parent)
     buildTree();
     refresh();
     // The work chart and "last change" move on while the page is open
-    // (watching), and only then: each look asks ferrix-search
+    // (watching), and only then: each look asks zirah-search
     m_tick.setInterval(20000);
     connect(&m_tick, &QTimer::timeout, this, &SearchCenter::refresh);
     // Apps and Lockers' boxes change seldom: a look every two minutes
@@ -289,7 +289,7 @@ void SearchCenter::readBoxes()
         if (!id.endsWith(QLatin1String("#hidden")) && !ids.contains(id + QStringLiteral("#hidden"))) ++shown;
     m_appCount = shown;
 
-    // Lockers puts a box's apps in the person's own applications folder, marked X-Ferrix-Box
+    // Lockers puts a box's apps in the person's own applications folder, marked X-Zirah-Box
     QHash<QString, QVariantMap> byBox;
     const QString apps = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
     QDirIterator it(apps, {QStringLiteral("*.desktop")}, QDir::Files);
@@ -298,9 +298,9 @@ void SearchCenter::readBoxes()
         if (!f.open(QIODevice::ReadOnly) || f.size() > 64 * 1024) continue;
         QString box, letter, hue;
         for (const QByteArray &line : f.readAll().split('\n')) {
-            if (line.startsWith("X-Ferrix-Box=")) box = QString::fromUtf8(line.mid(13)).trimmed();
-            else if (line.startsWith("X-Ferrix-Box-Letter=")) letter = QString::fromUtf8(line.mid(20)).trimmed().left(1);
-            else if (line.startsWith("X-Ferrix-Box-Hue=")) hue = QString::fromUtf8(line.mid(17)).trimmed();
+            if (line.startsWith("X-Zirah-Box=")) box = QString::fromUtf8(line.mid(13)).trimmed();
+            else if (line.startsWith("X-Zirah-Box-Letter=")) letter = QString::fromUtf8(line.mid(20)).trimmed().left(1);
+            else if (line.startsWith("X-Zirah-Box-Hue=")) hue = QString::fromUtf8(line.mid(17)).trimmed();
         }
         if (box.isEmpty()) continue;
         QVariantMap b = byBox.value(box, QVariantMap{{"name", box}, {"letter", letter}, {"hue", hue.isEmpty() ? QStringLiteral("#64748B") : hue}, {"apps", 0}});

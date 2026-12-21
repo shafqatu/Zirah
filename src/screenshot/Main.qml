@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Screenshot
+import Zirah.Ui
+import Zirah.App
+import Zirah.Screenshot
 
-// Ferrix Screenshot's windows, all layer surfaces made once and kept:
+// Zirah Screenshot's windows, all layer surfaces made once and kept:
 //   - one capture overlay per screen (the frozen screen, the selection, the
 //     bar), transparent and out of the way between captures
 //   - the thumbnail at the bottom right after each picture

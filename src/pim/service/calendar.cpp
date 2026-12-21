@@ -1,4 +1,4 @@
-// ferrix-pim: calendars and their events (the full socket's calendar questions)
+// zirah-pim: calendars and their events (the full socket's calendar questions)
 #include "service.h"
 
 #include "accountsfile.h"

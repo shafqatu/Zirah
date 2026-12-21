@@ -46,7 +46,7 @@ QJsonObject diskFacts(const QByteArray &home)
     if (::stat(home.constData(), &st) != 0) return {};
     const QString dev = QStringLiteral("/sys/dev/block/%1:%2").arg(major(st.st_dev)).arg(minor(st.st_dev));
     const bool spins = one(dev + QStringLiteral("/queue/rotational")) == "1" || one(dev + QStringLiteral("/../queue/rotational")) == "1";
-    const QJsonObject lock = QJsonDocument::fromJson(readFile("/run/ferrix/disk.json", nullptr, 65536)).object();
+    const QJsonObject lock = QJsonDocument::fromJson(readFile("/run/zirah/disk.json", nullptr, 65536)).object();
     return {{"ssd", !spins}, {"encrypted", lock.value("encrypted").toBool()}, {"chip", lock.value("chip").toBool()}, {"hasPin", lock.value("hasPin").toBool()},
             {"hasPassword", lock.value("hasPassword").toBool()}, {"emptyKey", lock.value("emptyKey").toBool()}};
 }
@@ -73,7 +73,7 @@ QString usedFor(const QString &text)
 
 Engine::Engine(QObject *parent)
     : QObject(parent), m_home(QDir::homePath().toLocal8Bit()),
-      m_base((QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/travel")).toLocal8Bit()), m_helpers(m_home), m_trip(m_home, m_base, &m_helpers)
+      m_base((QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/travel")).toLocal8Bit()), m_helpers(m_home), m_trip(m_home, m_base, &m_helpers)
 {
     m_trip.load();
     // job.json as it's written, from the trip's thread
@@ -111,12 +111,12 @@ void Engine::publish(bool now)
     else if (!m_publish.isActive()) m_publish.start();
 }
 
-// ---- what the rest of Ferrix reads ------------------------------------------------------------------
+// ---- what the rest of Zirah reads ------------------------------------------------------------------
 
 void Engine::writeState()
 {
     const Job &j = m_trip.job;
-    ferrix::travel::State s = ferrix::travel::readState();
+    zirah::travel::State s = zirah::travel::readState();
     const bool hidden = s.hidden && s.id == j.id;
     s = {};
     s.phase = j.phase == QLatin1String("sweeping") ? QStringLiteral("away") : j.phase;
@@ -138,7 +138,7 @@ void Engine::writeState()
         s.hidden = hidden;
         s.keepUntil = j.keepUntil;
     }
-    const QByteArray path = QFile::encodeName(ferrix::travel::statePath());
+    const QByteArray path = QFile::encodeName(zirah::travel::statePath());
     if (s.phase.isEmpty()) { ::unlink(path.constData()); return; }
     makeFolders(folderOf(path));
     writeFile(path, QJsonDocument(s.toJson()).toJson());
@@ -147,7 +147,7 @@ void Engine::writeState()
 QString Engine::State()
 {
     const Job &j = m_trip.job;
-    QJsonObject o{{"state", ferrix::travel::readState().toJson()}, {"phase", j.phase}, {"step", m_worker ? m_progress.step : j.step}, {"working", m_worker != nullptr}, {"name", j.name},
+    QJsonObject o{{"state", zirah::travel::readState().toJson()}, {"phase", j.phase}, {"step", m_worker ? m_progress.step : j.step}, {"working", m_worker != nullptr}, {"name", j.name},
                   {"done", m_progress.done}, {"total", m_progress.total}, {"filesDone", m_progress.filesDone}, {"files", m_progress.files}, {"report", j.report},
                   {"disk", diskFacts(m_home)}, {"needsPassword", !m_worker && (j.phase == QLatin1String("packing") || j.phase == QLatin1String("arriving"))},
                   {"elsewhere", j.extra.value("elsewhere")}, {"sites", j.accountKeys.contains(QLatin1String("sites"))}, {"second", j.extra.value("second").toObject().value("label")}, {"unswept", j.extra.value("unswept").toBool()}, {"notCleared", j.extra.value("notCleared")}};
@@ -171,13 +171,13 @@ bool Engine::ours()
     if (!calledFromDBus()) return true;
     m_quit.start();
     const uint pid = connection().interface()->servicePid(message().service());
-#ifdef FERRIX_TRAVEL_ANY_CALLER
+#ifdef ZIRAH_TRAVEL_ANY_CALLER
     return true;
 #endif
-    for (const char *p : {"/usr/bin/ferrix-travel", "/usr/bin/ferrix-control-panel"})
-        if (ferrix_trust::runs(pid_t(pid), p) && ferrix_trust::distrust(pid_t(pid), p).empty()) return true;
-    if (ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell)) return true;
-    sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix's own windows may do this."));
+    for (const char *p : {"/usr/bin/zirah-travel", "/usr/bin/zirah-control-panel"})
+        if (zirah_trust::runs(pid_t(pid), p) && zirah_trust::distrust(pid_t(pid), p).empty()) return true;
+    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
+    sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's own windows may do this."));
     return false;
 }
 
@@ -198,7 +198,7 @@ QByteArray Engine::readPassword(const QDBusUnixFileDescriptor &fd) const
     return out;
 }
 
-QString Engine::blocked() const { return m_worker ? tr("Ferrix is still busy with the trip. Wait until it’s done.") : QString(); }
+QString Engine::blocked() const { return m_worker ? tr("Zirah is still busy with the trip. Wait until it’s done.") : QString(); }
 
 void Engine::work(const std::function<Outcome()> &what, const std::function<void(const Outcome &)> &then)
 {
@@ -221,7 +221,7 @@ void Engine::work(const std::function<Outcome()> &what, const std::function<void
 
 void Engine::locks(bool on)
 {
-    QDBusInterface security(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QDBusConnection::systemBus());
+    QDBusInterface security(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QDBusConnection::systemBus());
     security.call(QStringLiteral("SetTravel"), on);
 }
 
@@ -267,21 +267,21 @@ QString Engine::Look()
         const QString label = a.value("mail").toObject().value("label").toString();
         accounts.append(QJsonObject{{"key", QString(QStringLiteral("mail:") + a.value("id").toString())}, {"kind", "mail"}, {"label", label.isEmpty() ? pim::accountLabel(a) : label}, {"detail", a.value("email")}});
     }
-    if (files || QFileInfo::exists(home + QStringLiteral("/.config/ferrix/clouds/drives.json")))
+    if (files || QFileInfo::exists(home + QStringLiteral("/.config/zirah/clouds/drives.json")))
         accounts.append(QJsonObject{{"key", "clouds"}, {"kind", "clouds"}, {"label", tr("Cloud drives")}, {"detail", ""}});
     if (!firefoxProfiles(m_home).isEmpty()) accounts.append(QJsonObject{{"key", "sites"}, {"kind", "sites"}, {"label", tr("Signed-in sites")}, {"detail", "Firefox"}});
     out.insert("accounts", accounts);
 
-    const ferrix::backup::Config backup = ferrix::backup::readConfig();
+    const zirah::backup::Config backup = zirah::backup::readConfig();
     out.insert("drives", drives());
     QJsonArray clouds;
-    for (const QJsonValue &v : QJsonDocument::fromJson(readFile(m_home + "/.config/ferrix/clouds/drives.json")).object().value("drives").toArray()) {
+    for (const QJsonValue &v : QJsonDocument::fromJson(readFile(m_home + "/.config/zirah/clouds/drives.json")).object().value("drives").toArray()) {
         const QJsonObject d = v.toObject();
         if (d.value("on").toBool(true)) clouds.append(QJsonObject{{"id", d.value("id")}, {"label", d.value("name")}, {"detail", d.value("email")}});
     }
     out.insert("clouds", clouds);
     out.insert("ssh", backup.kind == QLatin1String("sftp") ? QString(backup.sftp).remove(QRegularExpression(QStringLiteral("^sftp:|:.*$"))) : QString());
-    out.insert("backup", QJsonObject{{"ready", backup.ready}, {"kind", backup.kind}, {"drive", backup.driveLabel}, {"last", ferrix::backup::readStatus().value("lastSuccess")}});
+    out.insert("backup", QJsonObject{{"ready", backup.ready}, {"kind", backup.kind}, {"drive", backup.driveLabel}, {"last", zirah::backup::readStatus().value("lastSuccess")}});
     out.insert("disk", diskFacts(m_home));
     out.insert("mailHere", int(accounts.size()));
 
@@ -320,8 +320,8 @@ QString Engine::Look()
 QJsonArray Engine::drives() const
 {
     QJsonArray out;
-    const ferrix::backup::Config backup = ferrix::backup::readConfig();
-    for (const ferrix::backup::Drive &d : ferrix::backup::removableDrives()) {
+    const zirah::backup::Config backup = zirah::backup::readConfig();
+    for (const zirah::backup::Drive &d : zirah::backup::removableDrives()) {
         if (d.readOnly) continue;
         out.append(QJsonObject{{"uuid", d.uuid}, {"label", d.label}, {"free", d.free}, {"size", d.size}, {"usb", d.usb}, {"backup", backup.kind == QLatin1String("drive") && backup.driveUuid == d.uuid}});
     }
@@ -336,15 +336,15 @@ QString Engine::Passwords()
     setDelayedReply(true);
     const QDBusMessage call = message();
     const QDBusConnection bus = connection();
-    auto *client = new ferrix::keyring::Client(this);
+    auto *client = new zirah::keyring::Client(this);
     auto answer = [call, bus, client](const QJsonObject &o) { bus.send(call.createReply(compact(o))); client->deleteLater(); };
-    client->unlock(QStringLiteral("open"), {}, [client, answer](bool ok, ferrix::keyring::Error e) {
+    client->unlock(QStringLiteral("open"), {}, [client, answer](bool ok, zirah::keyring::Error e) {
         if (!ok) { answer({{"error", e.ok() || e.cancelled() ? tr("Your passwords stay locked.") : e.message}}); return; }
-        client->list(ferrix::keyring::Group::All, {}, [client, answer](QList<ferrix::keyring::Entry> all, ferrix::keyring::Error) {
-            client->list(ferrix::keyring::Group::Passkeys, {}, [client, answer, all](QList<ferrix::keyring::Entry> keys, ferrix::keyring::Error) {
+        client->list(zirah::keyring::Group::All, {}, [client, answer](QList<zirah::keyring::Entry> all, zirah::keyring::Error) {
+            client->list(zirah::keyring::Group::Passkeys, {}, [client, answer, all](QList<zirah::keyring::Entry> keys, zirah::keyring::Error) {
                 QJsonArray out;
                 const QDateTime lately = QDateTime::currentDateTime().addDays(-90);
-                for (const ferrix::keyring::Entry &e : all + keys) {
+                for (const zirah::keyring::Entry &e : all + keys) {
                     const QString use = usedFor(e.title + u' ' + e.sites.join(u' '));
                     // Tickets, hotels and the bank card used lately come along by themselves; everything else is a click away
                     const bool suggested = (use == QLatin1String("ticket") || use == QLatin1String("hotel") || use == QLatin1String("bank") || use == QLatin1String("way") || use == QLatin1String("papers")
@@ -365,7 +365,7 @@ Store Engine::storeOf(const Place &p, QString *why) const
 {
     Store s;
     if (p.kind == QLatin1String("drive")) {
-        const ferrix::backup::Drive d = ferrix::backup::driveByUuid(p.driveUuid);
+        const zirah::backup::Drive d = zirah::backup::driveByUuid(p.driveUuid);
         if (d.mount.isEmpty()) { *why = tr("Plug in “%1”.").arg(p.label); return {}; }
         s.folder = QFile::encodeName(d.mount + u'/' + p.driveFolder);
         s.repository = d.mount + u'/' + p.driveFolder;
@@ -374,8 +374,8 @@ Store Engine::storeOf(const Place &p, QString *why) const
         s.options << QStringLiteral("sftp.args=-oBatchMode=yes -oConnectTimeout=15");
     } else if (p.kind == QLatin1String("cloud")) {
         s.repository = p.target;
-        s.options << QStringLiteral("rclone.program=/usr/libexec/ferrix/ferrix-rclone");
-        s.env.insert(QStringLiteral("RCLONE_CONFIG"), QString::fromLocal8Bit(m_home) + QStringLiteral("/.config/ferrix/clouds/rclone.conf"));
+        s.options << QStringLiteral("rclone.program=/usr/libexec/zirah/zirah-rclone");
+        s.env.insert(QStringLiteral("RCLONE_CONFIG"), QString::fromLocal8Bit(m_home) + QStringLiteral("/.config/zirah/clouds/rclone.conf"));
         const QByteArray key = mail::SecretStore::instance().read(QStringLiteral("rclone"), QStringLiteral("key"));
         if (key.isEmpty()) { *why = tr("Your cloud drive’s key isn’t in the keyring."); return {}; }
         s.env.insert(QStringLiteral("RCLONE_CONFIG_PASS"), QString::fromUtf8(key));
@@ -447,12 +447,12 @@ QString Engine::Pack(const QString &text, const QDBusUnixFileDescriptor &fd)
                 static const QRegularExpression who(QStringLiteral("^[A-Za-z0-9._-]+@[A-Za-z0-9.:\\[\\]_-]+$"));
                 if (!who.match(p.target).hasMatch()) { j = was; return tr("Write the other computer as name@computer, for example ana@desk."); }
                 p.label = p.target.section(u'@', 1);
-                p.target = QStringLiteral("sftp:%1:ferrix-travel-%2").arg(p.target, j.id);
+                p.target = QStringLiteral("sftp:%1:zirah-travel-%2").arg(p.target, j.id);
             } else {
                 static const QRegularExpression id2(QStringLiteral("^[A-Za-z0-9_-]+$"));
                 if (!id2.match(p.target).hasMatch()) { j = was; return tr("Choose where it should wait first."); }
                 if (keys.contains(QLatin1String("clouds"))) { j = was; return tr("Your cloud drive can’t stay at home when your things wait in it. Put it back in the suitcase, or choose a drive."); }
-                p.target = QStringLiteral("rclone:fxc-%1:Ferrix Travel/%2").arg(p.target, j.id);
+                p.target = QStringLiteral("rclone:fxc-%1:Zirah Travel/%2").arg(p.target, j.id);
             }
         }
     }
@@ -519,7 +519,7 @@ QString Engine::GiveUp()
         QString why;
         for (const Place &at : {p, Place::fromJson(m_trip.job.extra.value("second").toObject())}) {
             const Store s = at.kind.isEmpty() ? Store() : storeOf(at, &why);
-            if (s.local() && s.folder.contains("/Ferrix Travel/")) removeStore(s.folder, &why);
+            if (s.local() && s.folder.contains("/Zirah Travel/")) removeStore(s.folder, &why);
         }
         m_trip.forget();
         m_helpers.release();
@@ -571,7 +571,7 @@ void Engine::say(const QString &title, const QString &body, const QStringList &a
 {
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                     QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    m << tr("Travel") << uint(0) << QStringLiteral("org.ferrix.Travel") << title << body << actions << QVariantMap{{"desktop-entry", "org.ferrix.Travel"}} << 0;
+    m << tr("Travel") << uint(0) << QStringLiteral("org.zirah.Travel") << title << body << actions << QVariantMap{{"desktop-entry", "org.zirah.Travel"}} << 0;
     QDBusConnection::sessionBus().asyncCall(m);
 }
 
@@ -595,7 +595,7 @@ QString Engine::Unpack(const QString &where, const QDBusUnixFileDescriptor &fd)
     if (!from.isEmpty() && (again || from.value("folder").toString() != j.place.driveFolder)) {
         // A copy from another computer (or from this one, set up anew)
         if (!j.phase.isEmpty() && j.phase != QLatin1String("home")) return tr("Finish the trip on this computer first.");
-        static const QRegularExpression folder(QStringLiteral("^Ferrix Travel/[a-z0-9]{1,20}$"));
+        static const QRegularExpression folder(QStringLiteral("^Zirah Travel/[a-z0-9]{1,20}$"));
         if (!folder.match(from.value("folder").toString()).hasMatch()) return tr("That isn’t a trip’s copy.");
         j = {};
         j.place = {QStringLiteral("drive"), from.value("label").toString().left(80), from.value("driveUuid").toString(), from.value("folder").toString(), {}};
@@ -630,10 +630,10 @@ QString Engine::Unpack(const QString &where, const QDBusUnixFileDescriptor &fd)
 void Engine::SetHidden(bool hidden)
 {
     if (!ours()) return;
-    ferrix::travel::State s = ferrix::travel::readState();
+    zirah::travel::State s = zirah::travel::readState();
     if (s.phase.isEmpty()) return;
     s.hidden = hidden;
-    writeFile(QFile::encodeName(ferrix::travel::statePath()), QJsonDocument(s.toJson()).toJson());
+    writeFile(QFile::encodeName(zirah::travel::statePath()), QJsonDocument(s.toJson()).toJson());
     publish(true);
 }
 
@@ -686,7 +686,7 @@ QString Engine::Empty()
         m_trip.forget();
         writeState();
         publish(true);
-        return tr("Delete the folder “%1” on %2 yourself: Ferrix doesn’t delete anything on other computers.").arg(folder, p.label);
+        return tr("Delete the folder “%1” on %2 yourself: Zirah doesn’t delete anything on other computers.").arg(folder, p.label);
     }
     QList<QByteArray> folders;
     for (const Place &at : {p, Place::fromJson(m_trip.job.extra.value("second").toObject())}) {
@@ -712,7 +712,7 @@ QString Engine::Eject()
     if (const QString b = blocked(); !b.isEmpty()) return b;
     for (const QString &uuid : {m_trip.job.place.driveUuid, m_trip.job.extra.value("second").toObject().value("driveUuid").toString()}) {
         if (uuid.isEmpty()) continue;
-        const ferrix::backup::Drive d = ferrix::backup::driveByUuid(uuid);
+        const zirah::backup::Drive d = zirah::backup::driveByUuid(uuid);
         if (d.mount.isEmpty()) continue;
         const QString name = QFileInfo(d.device).canonicalFilePath().section(u'/', -1).replace(u'-', QLatin1String("_2d"));
         const QString block = QStringLiteral("/org/freedesktop/UDisks2/block_devices/") + name;
@@ -734,7 +734,7 @@ QString Engine::Found()
 {
     if (!ours()) return {};
     QJsonArray out;
-    for (const ferrix::backup::Drive &d : ferrix::backup::removableDrives())
+    for (const zirah::backup::Drive &d : zirah::backup::removableDrives())
         for (const travel::Found &f : storesOn(QFile::encodeName(d.mount)))
             out.append(QJsonObject{{"id", f.id}, {"sealed", f.sealed.toString(Qt::ISODate)}, {"label", d.label}, {"driveUuid", d.uuid}, {"folder", QString(QLatin1String(kDriveFolder) + u'/' + f.id)},
                                    {"mine", f.id == m_trip.job.id}});

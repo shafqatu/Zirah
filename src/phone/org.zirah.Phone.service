@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Phone
+Exec=/usr/libexec/zirah-phone-bridge
+SystemdService=zirah-phone.service

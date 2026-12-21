@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A line icon on its tile, painted the theme's way: pastel in Frosted,
 // tinted glass with a glossy top in Glass, a glossy gel drop in Gel, a

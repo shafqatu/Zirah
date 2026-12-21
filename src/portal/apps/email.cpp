@@ -26,7 +26,7 @@ constexpr qint64 kMaxBytes = qint64(250) << 20;   // what Mail is handed; mail s
 
 QString fromAppsDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/mail/from-apps");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/mail/from-apps");
 }
 
 bool privateDir(const QString &path)
@@ -131,19 +131,19 @@ QString EmailPortal::prepare(const QString &appId, const QString &appName, const
 
 QString EmailPortal::startMail(const QString &id, const QString &activationToken)
 {
-    const QString url = QStringLiteral("mailto:?x-ferrix-compose=") + id;
+    const QString url = QStringLiteral("mailto:?x-zirah-compose=") + id;
     QProcess p;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (!activationToken.isEmpty() && activationToken.size() < 257) env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), activationToken);
     else env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
     p.setProcessEnvironment(env);
-    const QString opener = QStringLiteral("/usr/libexec/ferrix-open");
+    const QString opener = QStringLiteral("/usr/libexec/zirah-open");
     if (QFileInfo(opener).isExecutable()) {
         p.setProgram(opener);
         p.setArguments({QStringLiteral("url"), url});
     } else {
         // A development build without the opener
-        p.setProgram(QStringLiteral("ferrix-mail"));
+        p.setProgram(QStringLiteral("zirah-mail"));
         p.setArguments({url});
         return p.startDetached() ? QString() : QStringLiteral("Mail couldn't be started");
     }
@@ -161,13 +161,13 @@ void EmailPortal::compose(const QDBusMessage &call, const QString &handle, const
     QString why;
     const QString id = prepare(app.id.isEmpty() ? appId : app.id, app.name.isEmpty() ? appName(appId) : app.name, app.icon, options, &why);
     if (id.isEmpty()) {
-        qWarning("xdg-desktop-portal-ferrix-apps: Email: %s", qPrintable(why));
+        qWarning("xdg-desktop-portal-zirah-apps: Email: %s", qPrintable(why));
         request->reply(Failed);
         return;
     }
     why = startMail(id, options.value(QStringLiteral("activation_token")).toString());
     if (!why.isEmpty()) {
-        qWarning("xdg-desktop-portal-ferrix-apps: Email: %s", qPrintable(why));
+        qWarning("xdg-desktop-portal-zirah-apps: Email: %s", qPrintable(why));
         QDir(fromAppsDir() + u'/' + id).removeRecursively();
         request->reply(Failed);
         return;

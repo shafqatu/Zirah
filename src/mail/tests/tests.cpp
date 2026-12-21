@@ -2,7 +2,7 @@
 // cleaner, S/MIME against messages made by the openssl command line, Mail's
 // own signing and encryption, the secret file and the OAuth listener.
 //
-//   make-samples.sh /tmp/s && ferrix-mail-tests /tmp/s
+//   make-samples.sh /tmp/s && zirah-mail-tests /tmp/s
 //
 // Writes our-signed.eml and our-encrypted.eml into the samples folder so
 // `openssl cms -verify` and `-decrypt` can check them too.
@@ -351,12 +351,12 @@ struct FakeKeyring
 
 static void testKeyringSocket()
 {
-    // Mail's passwords over Ferrix's keyring socket: what it sends, and what it makes of the answers
+    // Mail's passwords over Zirah's keyring socket: what it sends, and what it makes of the answers
     QTemporaryDir run;
-    QDir().mkpath(run.path() + "/ferrix-keyring");
+    QDir().mkpath(run.path() + "/zirah-keyring");
     const QByteArray before = qgetenv("XDG_RUNTIME_DIR");
     qputenv("XDG_RUNTIME_DIR", QFile::encodeName(run.path()));
-    CHECK_EQ(keyringSocketPath(), run.path() + "/ferrix-keyring/control");
+    CHECK_EQ(keyringSocketPath(), run.path() + "/zirah-keyring/control");
     CHECK(!keyringAvailable());
     {
         // stored; read; nothing there (4); deleted (0, "1"); not allowed (5); and a reply cut short
@@ -371,16 +371,16 @@ static void testKeyringSocket()
         CHECK(s->read("acc1", "password").isEmpty());
         k.thread.join();
         CHECK_EQ(k.seen.size(), qsizetype(5));
-        const QByteArray mine = R"({"account":"acc1","key":"password","xdg:schema":"org.ferrix.Mail"})";
+        const QByteArray mine = R"({"account":"acc1","key":"password","xdg:schema":"org.zirah.Mail"})";
         CHECK_EQ(QByteArray(1, k.seen.value(0).op), QByteArray("P"));
         CHECK_EQ(k.seen.value(0).fields.value(0), mine);
-        CHECK_EQ(k.seen.value(0).fields.value(1), QByteArray("Ferrix Mail: acc1 password"));
+        CHECK_EQ(k.seen.value(0).fields.value(1), QByteArray("Zirah Mail: acc1 password"));
         CHECK_EQ(k.seen.value(0).fields.value(2), QByteArray("s3cret wörd"));
         CHECK_EQ(QByteArray(1, k.seen.value(1).op), QByteArray("G"));
         CHECK_EQ(k.seen.value(1).fields, QList<QByteArray>{mine});
-        CHECK_EQ(k.seen.value(2).fields.value(0), QByteArray(R"({"account":"acc1","key":"refresh_token","xdg:schema":"org.ferrix.Mail"})"));
+        CHECK_EQ(k.seen.value(2).fields.value(0), QByteArray(R"({"account":"acc1","key":"refresh_token","xdg:schema":"org.zirah.Mail"})"));
         CHECK_EQ(QByteArray(1, k.seen.value(3).op), QByteArray("D"));
-        CHECK_EQ(k.seen.value(3).fields, QList<QByteArray>{R"({"account":"acc1","xdg:schema":"org.ferrix.Mail"})"});
+        CHECK_EQ(k.seen.value(3).fields, QList<QByteArray>{R"({"account":"acc1","xdg:schema":"org.zirah.Mail"})"});
     }
     // The socket left with nobody answering: nothing kept, nothing read
     auto s = makeKeyringSecretStore();
@@ -421,7 +421,7 @@ static void testSharedAccounts()
 {
     // Mail's old list moves into the shared one (Control Panel › Accounts) with the same ids
     QTemporaryDir tmp;
-    qputenv("FERRIX_ACCOUNTS_FILE", (tmp.path() + "/accounts.json").toUtf8());
+    qputenv("ZIRAH_ACCOUNTS_FILE", (tmp.path() + "/accounts.json").toUtf8());
     QFile old(tmp.path() + "/mail.json");
     CHECK(old.open(QIODevice::WriteOnly));
     Account g = preset("google", "alex@example.com");
@@ -463,7 +463,7 @@ static void testSharedAccounts()
     entries = QJsonDocument::fromJson(shared.readAll()).object().value("accounts").toArray();
     shared.close();
     CHECK_EQ(entries.size(), qsizetype(1));   // the iCloud-less "other" one had nothing else: gone
-    qunsetenv("FERRIX_ACCOUNTS_FILE");
+    qunsetenv("ZIRAH_ACCOUNTS_FILE");
 }
 
 static void testOAuth()
@@ -475,8 +475,8 @@ static void testOAuth()
     // The loopback listener: a wrong state is ignored, a refusal ends the flow
     QTemporaryDir tmp;
     writeAll(tmp.path() + "/oauth.conf", "[google]\nclient_id=test-client\n");
-    qputenv("FERRIX_MAIL_OAUTH_CONF", QFile::encodeName(tmp.path() + "/oauth.conf"));
-    qputenv("FERRIX_MAIL_OAUTH_NO_BROWSER", "1");
+    qputenv("ZIRAH_MAIL_OAUTH_CONF", QFile::encodeName(tmp.path() + "/oauth.conf"));
+    qputenv("ZIRAH_MAIL_OAUTH_NO_BROWSER", "1");
     OAuthClient client = oauthClient("google");
     CHECK(client.configured());
     OAuthFlow flow(client, "alex@example.com");
@@ -509,16 +509,16 @@ static void testOAuth()
     CHECK(finished);
     CHECK(got.access.isEmpty());
     CHECK(got.error.contains("wasn't allowed"));
-    qunsetenv("FERRIX_MAIL_OAUTH_NO_BROWSER");
-    qunsetenv("FERRIX_MAIL_OAUTH_CONF");
+    qunsetenv("ZIRAH_MAIL_OAUTH_NO_BROWSER");
+    qunsetenv("ZIRAH_MAIL_OAUTH_CONF");
 }
 
-// Only with FERRIX_MAIL_NET_TESTS=1: TLS handshakes with public servers (no
+// Only with ZIRAH_MAIL_NET_TESTS=1: TLS handshakes with public servers (no
 // sign-in, nothing sent): the name is sent (SNI) and certificates are checked.
 static void testTls()
 {
-    if (qEnvironmentVariable("FERRIX_MAIL_NET_TESTS") != "1") {
-        std::printf("(TLS checks against public servers skipped; FERRIX_MAIL_NET_TESTS=1 runs them)\n");
+    if (qEnvironmentVariable("ZIRAH_MAIL_NET_TESTS") != "1") {
+        std::printf("(TLS checks against public servers skipped; ZIRAH_MAIL_NET_TESTS=1 runs them)\n");
         return;
     }
     for (const auto &[host, port] : {std::pair{"imap.gmail.com", 993}, {"smtp.gmail.com", 465}, {"outlook.office365.com", 993}}) {
@@ -547,7 +547,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     const QString samples = app.arguments().value(1);
     if (samples.isEmpty() || !QFileInfo(samples + "/keys/ca.pem").exists()) {
-        std::fprintf(stderr, "usage: ferrix-mail-tests SAMPLES (from make-samples.sh)\n");
+        std::fprintf(stderr, "usage: zirah-mail-tests SAMPLES (from make-samples.sh)\n");
         return 2;
     }
     net::init();

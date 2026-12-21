@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<components xmlns="http://openoffice.org/2010/uno-components">
+  <component loader="com.sun.star.loader.SharedLibrary" uri="libzirahai.so">
+    <implementation name="org.zirah.ai.PanelFactory">
+      <service name="org.zirah.ai.PanelFactory"/>
+    </implementation>
+    <implementation name="org.zirah.ai.Dispatch">
+      <service name="com.sun.star.frame.ProtocolHandler"/>
+    </implementation>
+    <implementation name="org.zirah.ai.Job">
+      <service name="com.sun.star.task.Job"/>
+    </implementation>
+  </component>
+</components>

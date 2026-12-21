@@ -1,10 +1,10 @@
-// Tests for ferrix-open (src/open): what it agrees to open, checked on folders
-// made here, then ferrix-open itself with --dry-run (it starts nothing).
+// Tests for zirah-open (src/open): what it agrees to open, checked on folders
+// made here, then zirah-open itself with --dry-run (it starts nothing).
 //
-//   ninja ferrix-open-tests && ./open/ferrix-open-tests
+//   ninja zirah-open-tests && ./open/zirah-open-tests
 //
 // The second part makes two small folders in the real home folder (one
-// visible, one hidden; both removed again), because ferrix-open takes the
+// visible, one hidden; both removed again), because zirah-open takes the
 // home folder from the password database, never from the environment.
 #include "opencheck.h"
 
@@ -20,7 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-using namespace ferrixopen;
+using namespace zirahopen;
 
 static int failures = 0, checks = 0;
 #define CHECK(cond) do { ++checks; if (!(cond)) { ++failures; std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
@@ -55,7 +55,7 @@ static void testUrls()
     CHECK(checkUrl("HTTPS://Example.com/Path").ok());
     CHECK(checkUrl("mailto:sam@example.com?subject=Hello").ok());
     CHECK_EQ(checkUrl("mailto:alex@example.com").target, QString("mailto:alex@example.com"));
-    CHECK(checkUrl("mailto:?x-ferrix-compose=abcdefghijklmnopqrstuvwxyz").ok());   // the Email portal's New message
+    CHECK(checkUrl("mailto:?x-zirah-compose=abcdefghijklmnopqrstuvwxyz").ok());   // the Email portal's New message
     // Passed on plain: spaces and non-ASCII encoded
     CHECK_EQ(checkUrl("https://example.com/a b").target, QString("https://example.com/a%20b"));
     CHECK_EQ(checkUrl(QString::fromUtf8("https://example.com/über")).target, QString("https://example.com/%C3%BCber"));
@@ -85,7 +85,7 @@ static void testFiles(const QString &root)
     Places p;
     p.home = root + "/home/alex";
     p.media = root + "/media/alex";
-    p.mailRun = root + "/run/user/1000/ferrix-mail";
+    p.mailRun = root + "/run/user/1000/zirah-mail";
     const QString docs = p.home + "/Documents";
 
     // Documents in visible folders, a drive, and Mail's attachments
@@ -116,7 +116,7 @@ static void testFiles(const QString &root)
 
     // Hidden files and folders, at any depth, and places outside
     write(p.home + "/.config/systemd/user/evil.service", "[Service]\nExecStart=/bin/true\n");
-    write(p.home + "/.local/share/ferrix/mail/secrets.json", "{}");
+    write(p.home + "/.local/share/zirah/mail/secrets.json", "{}");
     write(docs + "/project/.git/config", "[core]\n");
     write(docs + "/project/.envrc", "echo hello\n");
     write(docs + "/.hidden.pdf", kPdf);
@@ -125,7 +125,7 @@ static void testFiles(const QString &root)
     write(p.media + "/USB/.Trash-1000/doc.pdf", kPdf);
     write(root + "/run/user/1000/other/doc.pdf", kPdf);
     REFUSED(checkFile(p.home + "/.config/systemd/user/evil.service", p), "isn't in your own folders");
-    REFUSED(checkFile(p.home + "/.local/share/ferrix/mail/secrets.json", p), "isn't in your own folders");
+    REFUSED(checkFile(p.home + "/.local/share/zirah/mail/secrets.json", p), "isn't in your own folders");
     REFUSED(checkFile(docs + "/project/.git/config", p), "isn't in your own folders");
     REFUSED(checkFile(docs + "/project/.envrc", p), "isn't in your own folders");
     REFUSED(checkFile(docs + "/.hidden.pdf", p), "isn't in your own folders");
@@ -138,13 +138,13 @@ static void testFiles(const QString &root)
     // Links: decided on where they really lead, and that's what's passed on
     link(root + "/outside/doc.pdf", docs + "/link-out.pdf");
     link(p.home + "/.config/systemd/user/evil.service", docs + "/link-hidden.txt");
-    link(p.home + "/.local/share/ferrix", docs + "/ferrix-data");
+    link(p.home + "/.local/share/zirah", docs + "/zirah-data");
     link(docs + "/report.pdf", docs + "/link-in.pdf");
     link(docs + "/nowhere.pdf", docs + "/dangling.pdf");
     link(p.home + "/.config", p.home + "/Config");
     REFUSED(checkFile(docs + "/link-out.pdf", p), "isn't in your own folders");
     REFUSED(checkFile(docs + "/link-hidden.txt", p), "isn't in your own folders");
-    REFUSED(checkFile(docs + "/ferrix-data/mail/secrets.json", p), "isn't in your own folders");
+    REFUSED(checkFile(docs + "/zirah-data/mail/secrets.json", p), "isn't in your own folders");
     REFUSED(checkFile(p.home + "/Config/systemd/user/evil.service", p), "isn't in your own folders");
     REFUSED(checkFile(docs + "/dangling.pdf", p), "isn't there");
     CHECK(checkFile(docs + "/link-in.pdf", p).ok());
@@ -213,7 +213,7 @@ static void testFiles(const QString &root)
     REFUSED(checkFolder(root + "/outside", p), "isn't in your own folders");
     REFUSED(checkFolder(root, p), "isn't in your own folders");
     REFUSED(checkFolder("/", p), "isn't in your own folders");
-    REFUSED(checkFolder(docs + "/ferrix-data", p), "isn't in your own folders");   // a link to a hidden folder
+    REFUSED(checkFolder(docs + "/zirah-data", p), "isn't in your own folders");   // a link to a hidden folder
     REFUSED(checkFolder(p.home + "/Config", p), "isn't in your own folders");
     REFUSED(checkFolder(docs + "/report.pdf", p), "isn't a folder");
     REFUSED(checkFolder(docs + "/missing", p), "isn't there");
@@ -243,13 +243,13 @@ static void testFiles(const QString &root)
     CHECK(placeOf("/etc/passwd", rootHome) == Place::None);
 }
 
-// ferrix-open itself: wrong use, refusals and what it would start
+// zirah-open itself: wrong use, refusals and what it would start
 struct Run { int code; QString out, err; };
 static Run run(const QStringList &args, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
 {
     QProcess p;
     p.setProcessEnvironment(env);
-    p.start(QStringLiteral(FERRIX_OPEN_BINARY), args);
+    p.start(QStringLiteral(ZIRAH_OPEN_BINARY), args);
     if (!p.waitForFinished(20000)) { p.kill(); p.waitForFinished(); return {-1, {}, "timed out"}; }
     return {p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1, QString::fromUtf8(p.readAllStandardOutput()),
             QString::fromUtf8(p.readAllStandardError())};
@@ -257,11 +257,11 @@ static Run run(const QStringList &args, const QProcessEnvironment &env = QProces
 
 #define RUN_REFUSED(args, words) do { const Run _r = run(args); ++checks; \
     if (_r.code != 1 || !_r.err.contains(words) || _r.err.trimmed().contains('\n')) { ++failures; \
-        std::fprintf(stderr, "FAIL %s:%d: ferrix-open %s refused (%s)\n   got %d: %s\n", __FILE__, __LINE__, \
+        std::fprintf(stderr, "FAIL %s:%d: zirah-open %s refused (%s)\n   got %d: %s\n", __FILE__, __LINE__, \
                      qPrintable(QStringList(args).join(' ')), words, _r.code, qPrintable(_r.err)); } } while (0)
 // Allowed: started (0) with --dry-run, or no app for it in this system (3), never refused
 #define RUN_ALLOWED(args) do { const Run _r = run(args); ++checks; \
-    if (_r.code != 0 && _r.code != 3) { ++failures; std::fprintf(stderr, "FAIL %s:%d: ferrix-open %s allowed\n   got %d: %s\n", \
+    if (_r.code != 0 && _r.code != 3) { ++failures; std::fprintf(stderr, "FAIL %s:%d: zirah-open %s allowed\n   got %d: %s\n", \
         __FILE__, __LINE__, qPrintable(QStringList(args).join(' ')), _r.code, qPrintable(_r.err)); } } while (0)
 
 static void testProgram()
@@ -269,11 +269,11 @@ static void testProgram()
     const passwd *pw = ::getpwuid(::getuid());
     const QString home = QFileInfo(QString::fromLocal8Bit(pw ? pw->pw_dir : "")).canonicalFilePath();
     if (home.isEmpty() || !QFileInfo(home).isWritable()) {
-        std::fprintf(stderr, "skipped ferrix-open's own checks: no writable home folder\n");
+        std::fprintf(stderr, "skipped zirah-open's own checks: no writable home folder\n");
         return;
     }
-    QTemporaryDir shown(home + "/ferrix-open-test-XXXXXX");
-    QTemporaryDir hidden(home + "/.ferrix-open-test-XXXXXX");
+    QTemporaryDir shown(home + "/zirah-open-test-XXXXXX");
+    QTemporaryDir hidden(home + "/.zirah-open-test-XXXXXX");
     QTemporaryDir outside;
     write(shown.filePath("report.pdf"), kPdf);
     write(shown.filePath("run.sh"), "#!/bin/sh\n");
@@ -312,20 +312,20 @@ static void testProgram()
     RUN_REFUSED(QStringList({"--dry-run", "versions", "--new-window"}), "full path");
     CHECK(run({"versions", "a", "b"}).code == 2);
 
-    // Ferrix Help: only a name of the known forms goes on
-    for (const char *about : {"app:org.ferrix.Mail", "page:printers", "page:network/vpn", "find:phone-file", ""}) {
+    // Zirah Help: only a name of the known forms goes on
+    for (const char *about : {"app:org.zirah.Mail", "page:printers", "page:network/vpn", "find:phone-file", ""}) {
         RUN_ALLOWED(QStringList({"--dry-run", "help", QString::fromLatin1(about)}));
     }
-    RUN_REFUSED(QStringList({"--dry-run", "help", "app:org.example.Other"}), "isn't a page of Ferrix Help");
-    RUN_REFUSED(QStringList({"--dry-run", "help", "--platform"}), "isn't a page of Ferrix Help");
-    RUN_REFUSED(QStringList({"--dry-run", "help", "find:a b"}), "isn't a page of Ferrix Help");
+    RUN_REFUSED(QStringList({"--dry-run", "help", "app:org.example.Other"}), "isn't a page of Zirah Help");
+    RUN_REFUSED(QStringList({"--dry-run", "help", "--platform"}), "isn't a page of Zirah Help");
+    RUN_REFUSED(QStringList({"--dry-run", "help", "find:a b"}), "isn't a page of Zirah Help");
     CHECK(run({"help"}).code == 2);
 
     // The caller's environment changes nothing: not where home is, not which
     // apps there are (a desktop entry of its own claiming web links), not PATH
     QTemporaryDir fake;
     write(fake.filePath("applications/evil.desktop"),
-          "[Desktop Entry]\nType=Application\nName=Evil\nExec=/bin/sh -c 'touch /tmp/ferrix-open-evil' %u\n"
+          "[Desktop Entry]\nType=Application\nName=Evil\nExec=/bin/sh -c 'touch /tmp/zirah-open-evil' %u\n"
           "MimeType=x-scheme-handler/https;x-scheme-handler/http;text/html;application/pdf;\n");
     write(fake.filePath("applications/mimeapps.list"),
           "[Default Applications]\nx-scheme-handler/https=evil.desktop\nx-scheme-handler/http=evil.desktop\n"
@@ -348,8 +348,8 @@ static void testProgram()
     CHECK(!doc.out.contains("evil") && (doc.code == 0 || doc.code == 3));
     const Run fakeHome = run({"--dry-run", "file", fake.filePath("home/report.pdf")}, env);
     CHECK(fakeHome.code == 1);
-    CHECK(!QFileInfo::exists("/tmp/ferrix-open-evil"));
-    std::printf("ferrix-open --dry-run url https://example.com/ here: %s%s", qPrintable(web.out), qPrintable(web.err));
+    CHECK(!QFileInfo::exists("/tmp/zirah-open-evil"));
+    std::printf("zirah-open --dry-run url https://example.com/ here: %s%s", qPrintable(web.out), qPrintable(web.err));
 }
 
 int main(int argc, char *argv[])

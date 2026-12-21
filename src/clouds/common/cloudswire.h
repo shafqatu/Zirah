@@ -1,31 +1,31 @@
 #pragma once
-// How cloud drives' service (ferrix-clouds) and the apps talk, and where its
+// How cloud drives' service (zirah-clouds) and the apps talk, and where its
 // files are. One Unix socket in the person's runtime folder, never the
 // session bus:
 //
-//   $XDG_RUNTIME_DIR/ferrix-clouds/socket     Files, Control Panel › Accounts,
-//                                             ferrix-clouds-ask (tests)
+//   $XDG_RUNTIME_DIR/zirah-clouds/socket     Files, Control Panel › Accounts,
+//                                             zirah-clouds-ask (tests)
 //
 // A frame is a 4-byte big-endian length and that many bytes of compact JSON
-// (8 MB at most), as ferrix-pim's (src/pim/core/wire.h). Requests:
+// (8 MB at most), as zirah-pim's (src/pim/core/wire.h). Requests:
 // {"op": "...", "id": n, ...}; replies carry the same "id" and either the
 // answer's fields or {"error": "words for the person"}. Connections that
 // asked {"op": "watch"} get {"push": "state", "state": {…}} whenever
 // something changes, and {"push": "signin", …} when a sign-in ends.
-// FERRIX_CLOUDS_SOCKET points elsewhere for tests. Header only.
+// ZIRAH_CLOUDS_SOCKET points elsewhere for tests. Header only.
 //
 // Files on disk (all in the person's home, on the encrypted disk):
 //   ~/Clouds/<drive>                          each drive, a FUSE mount (rclone)
-//   ~/.config/ferrix/clouds/drives.json       the drives and their kept folders
-//   ~/.config/ferrix/clouds/rclone.conf       rclone's settings: sign-in tokens;
+//   ~/.config/zirah/clouds/drives.json       the drives and their kept folders
+//   ~/.config/zirah/clouds/rclone.conf       rclone's settings: sign-in tokens;
 //                                             encrypted (NaCl secretbox), its key
-//                                             in the keyring (org.ferrix.Clouds)
-//   ~/.cache/ferrix/clouds/                   files opened but not kept (rclone's
+//                                             in the keyring (org.zirah.Clouds)
+//   ~/.cache/zirah/clouds/                   files opened but not kept (rclone's
 //                                             VFS cache: vfs/<remote>/<path>)
-//   ~/.local/share/ferrix/clouds/<id>/kept/   kept folders: real local copies,
+//   ~/.local/share/zirah/clouds/<id>/kept/   kept folders: real local copies,
 //                                             synced both ways (rclone bisync)
-//   ~/.local/state/ferrix/clouds/kept.json    the kept folders, for Search
-//   ~/.local/state/ferrix/clouds/<id>/        bisync's listings, traffic counts
+//   ~/.local/state/zirah/clouds/kept.json    the kept folders, for Search
+//   ~/.local/state/zirah/clouds/<id>/        bisync's listings, traffic counts
 #include <QByteArray>
 #include <QDir>
 #include <QJsonDocument>
@@ -43,25 +43,25 @@ inline QString runtimeDir()
 {
     QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (run.isEmpty()) run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    return run + QStringLiteral("/ferrix-clouds");
+    return run + QStringLiteral("/zirah-clouds");
 }
 
 inline QString socketPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_CLOUDS_SOCKET");
+    const QString env = qEnvironmentVariable("ZIRAH_CLOUDS_SOCKET");
     return env.isEmpty() ? runtimeDir() + QStringLiteral("/socket") : env;
 }
 
 inline QString homeDir() { return QDir::homePath(); }
 inline QString mountRoot() { return homeDir() + QStringLiteral("/Clouds"); }
-inline QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/clouds"); }
-inline QString cacheDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/clouds"); }
-inline QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/clouds"); }
+inline QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/clouds"); }
+inline QString cacheDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/clouds"); }
+inline QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/clouds"); }
 inline QString stateDir()
 {
     QString s = qEnvironmentVariable("XDG_STATE_HOME");
     if (s.isEmpty()) s = homeDir() + QStringLiteral("/.local/state");
-    return s + QStringLiteral("/ferrix/clouds");
+    return s + QStringLiteral("/zirah/clouds");
 }
 inline QString keptListPath() { return stateDir() + QStringLiteral("/kept.json"); }
 

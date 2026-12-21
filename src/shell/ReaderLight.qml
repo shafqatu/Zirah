@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The violet "Screen reader" capsule in the top bar while the screen reader
 // runs (canvas board AccessibilityMore, step "Screen reader"; reader.h), and

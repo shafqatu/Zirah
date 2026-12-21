@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One tool on the rail: the design's 40 × 34 button with a line icon,
 // filled with the sidebar's selection colour while it's the tool.

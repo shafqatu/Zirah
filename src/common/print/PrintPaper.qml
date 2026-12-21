@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.Print
 
 // A sheet of paper on the print sheet's stage, with the pages it carries
 // (one, two or four to a side), drawn the same in every theme: it's paper.

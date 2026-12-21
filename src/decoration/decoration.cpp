@@ -16,15 +16,15 @@
 #include "wayfire/toplevel-view.hpp"
 #include "wayfire/toplevel.hpp"
 
-// Ferrix window frames. A fork of Wayfire's decoration plugin (MIT, see
-// LICENSE.wayfire): the frames follow the Ferrix theme in
-// ferrix-decoration/theme, which the shell sets over IPC.
+// Zirah window frames. A fork of Wayfire's decoration plugin (MIT, see
+// LICENSE.wayfire): the frames follow the Zirah theme in
+// zirah-decoration/theme, which the shell sets over IPC.
 class wayfire_decoration : public wf::plugin_interface_t
 {
-    wf::view_matcher_t ignore_views{"ferrix-decoration/ignore_views"};
-    wf::option_wrapper_t<std::string> theme{"ferrix-decoration/theme"};
-    wf::option_wrapper_t<std::string> once_label{"ferrix-decoration/once_label"};
-    wf::shared_data::ref_ptr_t<ferrix_once::clients_t> once_clients;
+    wf::view_matcher_t ignore_views{"zirah-decoration/ignore_views"};
+    wf::option_wrapper_t<std::string> theme{"zirah-decoration/theme"};
+    wf::option_wrapper_t<std::string> once_label{"zirah-decoration/once_label"};
+    wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
 
     wf::signal::connection_t<wf::txn::new_transaction_signal> on_new_tx =
         [=] (wf::txn::new_transaction_signal *ev)
@@ -185,17 +185,17 @@ class wayfire_decoration : public wf::plugin_interface_t
         return ignore_views.matches(view);
     }
 
-    /** Ferrix's own apps draw their title area but get the theme's frame. */
-    static bool is_ferrix_app(wayfire_toplevel_view view)
+    /** Zirah's own apps draw their title area but get the theme's frame. */
+    static bool is_zirah_app(wayfire_toplevel_view view)
     {
-        return view->get_app_id().rfind("org.ferrix.", 0) == 0;
+        return view->get_app_id().rfind("org.zirah.", 0) == 0;
     }
 
     bool should_decorate_view(wayfire_toplevel_view view)
     {
         // A window opened just this once always gets its ring, whatever it draws itself
         return once_clients->find(wf::client_of(view)) ||
-               ((view->should_be_decorated() || is_ferrix_app(view)) && !ignore_decoration_of_view(view));
+               ((view->should_be_decorated() || is_zirah_app(view)) && !ignore_decoration_of_view(view));
     }
 
     void adjust_new_decorations(wayfire_toplevel_view view)

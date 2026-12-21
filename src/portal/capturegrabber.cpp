@@ -14,7 +14,7 @@ class CaptureGrabber : public Grabber
 
     Grab grab(const Target &target, int flags) override
     {
-        FerrixCapture::Shot shot;
+        ZirahCapture::Shot shot;
         switch (target.kind) {
         case Target::Output: shot = m_client.captureOutput(target.output, flags); break;
         case Target::View: shot = m_client.captureView(target.viewId, flags); break;
@@ -37,7 +37,7 @@ class CaptureGrabber : public Grabber
     }
 
   private:
-    FerrixCapture::Client m_client;
+    ZirahCapture::Client m_client;
 };
 }
 

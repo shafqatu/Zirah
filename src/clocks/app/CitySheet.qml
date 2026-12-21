@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
-// Add a city: from the offline places list shared with Ferrix Weather
+// Add a city: from the offline places list shared with Zirah Weather
 // (GeoNames cities5000, CC BY 4.0, kept on this computer; nothing is looked
 // up online), or typed coordinates. Weather's own places come first.
 Item {

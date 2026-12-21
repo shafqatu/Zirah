@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // One job, as on the board's "A job" and "Didn't finish": when it runs in
 // words with its cron and systemd text and the next runs (or, when its last
@@ -18,7 +18,7 @@ Item {
     readonly property var history: job.history || []
     readonly property bool busy: (Jobs.busy || []).includes(key)
     // A "Back up lockers" job: Lockers' last run, locker by locker
-    readonly property bool lockersJob: /^\s*(?:\/usr\/bin\/)?ferrix-lockers\s+backup(\s|$)/.test(job.command || "")
+    readonly property bool lockersJob: /^\s*(?:\/usr\/bin\/)?zirah-lockers\s+backup(\s|$)/.test(job.command || "")
     readonly property var lockersRun: { job.last; job.running; return lockersJob ? Jobs.lockersRun() : ({}) }
     readonly property var lockerRows: lockersRun.rows || []
     function sizeWords(b) {
@@ -85,11 +85,11 @@ Item {
         const out = []
         const where = j.where === "box" ? qsTr("The %1, as %2").arg(j.whereLabel).arg(Jobs.user) : j.where === "container" ? qsTr("The container %1").arg(j.target)
                     : j.where === "system" ? qsTr("The system (root)") : qsTr("Your account, as %1").arg(Jobs.user)
-        out.push({ icon: j.where === "system" ? "lock" : (j.where === "ferrix" ? "user" : "box"), label: qsTr("Runs in"), value: where })
+        out.push({ icon: j.where === "system" ? "lock" : (j.where === "zirah" ? "user" : "box"), label: qsTr("Runs in"), value: where })
         if (j.command) out.push({ icon: "terminal", label: qsTr("Command"), value: j.command, mono: true })
         if (j.kind === "own" || j.kind === "hand") {
             if (j.unitName) out.push({ icon: "clock", label: qsTr("Timer"), value: j.unitName, mono: true })
-            out.push({ icon: "info", label: qsTr("Comes from"), value: j.kind === "own" ? qsTr("Ferrix’s sealed system; an update can change it") : qsTr("A timer you made in ~/.config/systemd/user") })
+            out.push({ icon: "info", label: qsTr("Comes from"), value: j.kind === "own" ? qsTr("Zirah’s sealed system; an update can change it") : qsTr("A timer you made in ~/.config/systemd/user") })
             return out
         }
         if (!j.loginJob && !j.startupJob) out.push({ icon: "moon", label: qsTr("If it was off"), value: j.catchUp ? qsTr("Runs when the computer is back") : qsTr("Skips that run") })
@@ -171,7 +171,7 @@ Item {
                 IconBtn { visible: page.job.running === true; icon: "stop"; text: qsTr("Stop"); onClicked: Jobs.stop(page.key) }
                 IconBtn { visible: !page.job.running && page.job.canRun !== false; icon: "play"; text: qsTr("Run now"); primary: !page.failedHero; enabled: !page.busy; onClicked: Jobs.runNow(page.key) }
                 IconBtn { visible: page.job.canPause === true; icon: page.job.paused ? "play" : "pause"; text: page.job.paused ? qsTr("Resume") : qsTr("Pause"); onClicked: Jobs.pause(page.key, !page.job.paused) }
-                IconBtn { visible: (page.job.workflowId || "") !== ""; icon: "open"; text: qsTr("Open in Ferrix Workflows"); onClicked: Jobs.openWorkflow(page.job.workflowId) }
+                IconBtn { visible: (page.job.workflowId || "") !== ""; icon: "open"; text: qsTr("Open in Zirah Workflows"); onClicked: Jobs.openWorkflow(page.job.workflowId) }
                 IconBtn { visible: page.job.editable === true; icon: "pen"; text: qsTr("Edit"); onClicked: win.editJob(page.key) }
                 IconBtn { visible: page.job.canDelete === true; icon: "trash"; text: qsTr("Delete"); onClicked: win.askDelete(page.key) }
             }

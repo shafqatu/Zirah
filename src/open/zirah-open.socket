@@ -1,0 +1,18 @@
+# Zirah's opener for the sealed apps (src/seal): inside their walls there's
+# no session bus, so they hand their requests (a link, a document, a folder)
+# to this socket, which they're shown, and zirah-open checks them outside
+# (src/open/relay.h). One zirah-open per request.
+[Unit]
+Description=Zirah's opener for sealed apps
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=%t/zirah-open/socket
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=16
+MaxConnectionsPerSource=8
+
+[Install]
+WantedBy=sockets.target

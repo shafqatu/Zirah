@@ -13,7 +13,7 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 inline QSocketNotifier *watchMounts(QObject *parent, const std::function<void()> &changed)
 {

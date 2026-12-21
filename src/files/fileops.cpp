@@ -98,10 +98,10 @@ bool removeAny(const QString &path)
 FileOps::FileOps(QObject *parent) : QObject(parent)
 {
     m_encrypted = rootIsEncrypted();
-    // Ferrix for Mac: the Mac's shared folders, which the Mac app can change any time
-    if (QFileInfo::exists(QStringLiteral("/run/ferrix-mac"))) {
+    // Zirah for Mac: the Mac's shared folders, which the Mac app can change any time
+    if (QFileInfo::exists(QStringLiteral("/run/zirah-mac"))) {
         m_onMac = true;
-        m_macWatch.addPath(QStringLiteral("/run/ferrix-mac"));
+        m_macWatch.addPath(QStringLiteral("/run/zirah-mac"));
         connect(&m_macWatch, &QFileSystemWatcher::directoryChanged, this, &FileOps::readMac);
         readMac();
     }
@@ -337,7 +337,7 @@ QString FileOps::undoStep(const UndoStep &step)
                 return tr("There is already something called “%1” there.").arg(display(p.second));
         QStringList passing;
         for (int i = 0; i < live.size(); ++i) {
-            const QString tmp = QFileInfo(live.at(i).first).absolutePath() + "/.ferrix-renaming-" + QString::number(i);
+            const QString tmp = QFileInfo(live.at(i).first).absolutePath() + "/.zirah-renaming-" + QString::number(i);
             passing << (QFile::rename(live.at(i).first, tmp) ? tmp : live.at(i).first);
         }
         int back = 0;
@@ -428,7 +428,7 @@ QString FileOps::trashPath() const
 
 QVariantList FileOps::places() const
 {
-    // Icons: Ferrix's illustrated ones (fx, src/ui/FxIcon.qml) where there is
+    // Icons: Zirah's illustrated ones (fx, src/ui/FxIcon.qml) where there is
     // one, else the design's 24-unit line path on a tile tinted fg/bg
     // (IconTile); the line path is also the fallback when the pictures
     // aren't installed.
@@ -470,16 +470,16 @@ QVariantList FileOps::places() const
     return out;
 }
 
-// /run/ferrix-mac/host.json, kept by ferrix-mac (src/mac/macd.h)
+// /run/zirah-mac/host.json, kept by zirah-mac (src/mac/macd.h)
 void FileOps::readMac()
 {
-    QFile f(QStringLiteral("/run/ferrix-mac/host.json"));
+    QFile f(QStringLiteral("/run/zirah-mac/host.json"));
     const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(1 << 20)).object() : QJsonObject();
     QVariantList folders;
     for (const QJsonValue &v : o.value(QLatin1String("folders")).toArray()) {
         const QJsonObject d = v.toObject();
         const QString path = d.value(QLatin1String("path")).toString();
-        if (!path.startsWith(QLatin1String("/run/ferrix-mac/folders/")) || !QFileInfo(path).isDir()) continue;
+        if (!path.startsWith(QLatin1String("/run/zirah-mac/folders/")) || !QFileInfo(path).isDir()) continue;
         folders.append(QVariantMap{{"label", d.value(QLatin1String("name")).toString()}, {"path", path}, {"fx", ""},
                                    {"icon", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v5 M9.5 13.5h5"},
                                    {"fg", "#475569"}, {"bg", "#E2E8F0"}, {"section", "mac"},
@@ -501,28 +501,28 @@ QString FileOps::open(const QString &path)
 {
     // Files opens documents in their default app (src/common/opener.h); it
     // never runs programs.
-    const QString why = ferrix::openDocument(path);
+    const QString why = zirah::openDocument(path);
     if (why.isEmpty()) recent::add(QFileInfo(path).absoluteFilePath());
     return why;
 }
 
 bool FileOps::canOpenOnce(const QString &path) const
 {
-    return QFileInfo::exists(QString::fromLatin1(ferrix::once::kProgram)) && ferrix::once::canOpen(path);
+    return QFileInfo::exists(QString::fromLatin1(zirah::once::kProgram)) && zirah::once::canOpen(path);
 }
 
 QString FileOps::openOnce(const QString &path)
 {
-    if (!ferrix::once::canOpen(path)) return tr("“%1” can’t be opened that way.").arg(QFileInfo(path).fileName());
-    if (ferrix::launchDetached({QString::fromLatin1(ferrix::once::kProgram), "open", QFileInfo(path).absoluteFilePath(), "--from", "Files", "--say"}, "ferrix-once")) return {};
+    if (!zirah::once::canOpen(path)) return tr("“%1” can’t be opened that way.").arg(QFileInfo(path).fileName());
+    if (zirah::launchDetached({QString::fromLatin1(zirah::once::kProgram), "open", QFileInfo(path).absoluteFilePath(), "--from", "Files", "--say"}, "zirah-once")) return {};
     return tr("“%1” didn’t open.").arg(QFileInfo(path).fileName());
 }
 
-bool FileOps::canCheckViruses() const { return QFileInfo::exists(QStringLiteral("/usr/bin/ferrix-viruscheck")); }
+bool FileOps::canCheckViruses() const { return QFileInfo::exists(QStringLiteral("/usr/bin/zirah-viruscheck")); }
 
 QString FileOps::checkForViruses(const QStringList &paths)
 {
-    if (!paths.isEmpty() && ferrix::launchDetached(QStringList{QStringLiteral("/usr/bin/ferrix-viruscheck")} + paths, QStringLiteral("ferrix-viruscheck"))) return {};
+    if (!paths.isEmpty() && zirah::launchDetached(QStringList{QStringLiteral("/usr/bin/zirah-viruscheck")} + paths, QStringLiteral("zirah-viruscheck"))) return {};
     return tr("The virus check didn’t start.");
 }
 
@@ -1076,7 +1076,7 @@ bool FileOps::rootIsEncrypted()
 
 QString FileOps::setAsWallpaper(const QString &path)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "SetWallpaperFromFile");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "SetWallpaperFromFile");
     m.setArguments({path});
     const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
     if (reply.type() == QDBusMessage::ErrorMessage) return tr("The desktop isn’t running, so the wallpaper can’t change.");
@@ -1095,36 +1095,36 @@ QStringList FileOps::packagesIn(const QList<QUrl> &urls) const
 {
     QStringList out;
     for (const QString &path : localPaths(urls))
-        if (!ferrix::packageKind(path).isEmpty()) out << path;
+        if (!zirah::packageKind(path).isEmpty()) out << path;
     return out;
 }
 
 QString FileOps::installPackage(const QString &path)
 {
-    if (ferrix::packageKind(path).isEmpty()) return tr("“%1” isn’t a software package.").arg(display(path));
+    if (zirah::packageKind(path).isEmpty()) return tr("“%1” isn’t a software package.").arg(display(path));
     // The installer asks the one question; nothing is installed without it
-    if (ferrix::launchApp("org.ferrix.Installer", {"--install", path})) return {};
-    const QString installer = QStandardPaths::findExecutable("ferrix-installer");
-    if (!installer.isEmpty() && ferrix::launchDetached({installer, "--install", path}, "org.ferrix.Installer")) return {};
-    return tr("Ferrix’s installer is missing, so nothing was installed.");
+    if (zirah::launchApp("org.zirah.Installer", {"--install", path})) return {};
+    const QString installer = QStandardPaths::findExecutable("zirah-installer");
+    if (!installer.isEmpty() && zirah::launchDetached({installer, "--install", path}, "org.zirah.Installer")) return {};
+    return tr("Zirah’s installer is missing, so nothing was installed.");
 }
 
 QString FileOps::openApp(const QString &appId)
 {
-    if (ferrix::launchApp(appId)) return {};
-    return tr("%1 didn’t start.").arg(ferrix::appName(appId));
+    if (zirah::launchApp(appId)) return {};
+    return tr("%1 didn’t start.").arg(zirah::appName(appId));
 }
 
 QString FileOps::sendNearby(const QStringList &paths)
 {
     if (paths.isEmpty()) return {};
-    if (ferrix::launchApp(QStringLiteral("org.ferrix.Nearby"), paths)) return {};
+    if (zirah::launchApp(QStringLiteral("org.zirah.Nearby"), paths)) return {};
     return tr("Nearby Share didn’t start.");
 }
 
 QString FileOps::uninstallApp(const QString &appId)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "Uninstall");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "Uninstall");
     m.setArguments({appId});
     const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
     if (reply.type() == QDBusMessage::ErrorMessage) return tr("The desktop isn’t running, so apps can’t be uninstalled from here.");

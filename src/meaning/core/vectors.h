@@ -15,7 +15,7 @@
 
 #include <array>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 constexpr int kNumbers = 256;
 using Vec = std::array<float, kNumbers>;

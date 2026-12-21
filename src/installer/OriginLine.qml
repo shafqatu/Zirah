@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // Where the package came from, as Downloads and browsers mark a download:
 // "Downloaded from example.com today by Firefox · checksum matches" (the

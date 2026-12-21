@@ -35,7 +35,7 @@ QString json(const QJsonObject &o) { return QString::fromUtf8(QJsonDocument(o).t
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
-QString thumbDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/search/thumbs"); }
+QString thumbDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/search/thumbs"); }
 
 // Clock ticks of a process, from /proc/PID/stat (utime + stime)
 qint64 ticksOf(const QString &statPath)
@@ -106,13 +106,13 @@ QDate parseDate(const QString &s0)
 Service::Service(const QString &indexPath, QObject *parent) : QObject(parent), m_indexPath(indexPath)
 {
     QString why;
-    if (!m_index.open(indexPath, &why)) qWarning("ferrix-search: can't open the index %s: %s", qPrintable(indexPath), qPrintable(why));
+    if (!m_index.open(indexPath, &why)) qWarning("zirah-search: can't open the index %s: %s", qPrintable(indexPath), qPrintable(why));
     QDir().mkpath(thumbDir());
     ::chmod(QFile::encodeName(QFileInfo(thumbDir()).absolutePath()).constData(), 0700);
     m_crawler = new Crawler(&m_index, &m_settings, this);
     readKept();
     // The cloud drives' service rewrites its list (write + rename): watch the folder
-    const QString keptDir = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/clouds");
+    const QString keptDir = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/clouds");
     QDir().mkpath(keptDir);
     m_keptWatch.addPath(keptDir);
     connect(&m_keptWatch, &QFileSystemWatcher::directoryChanged, this, [this] {
@@ -143,7 +143,7 @@ Service::Service(const QString &indexPath, QObject *parent) : QObject(parent), m
     drives->setInterval(500);
     drives->setSingleShot(true);
     connect(drives, &QTimer::timeout, this, &Service::scanDrives);
-    if (!ferrix::watchMounts(this, [drives] { drives->start(); })) {
+    if (!zirah::watchMounts(this, [drives] { drives->start(); })) {
         drives->setSingleShot(false);
         drives->setInterval(10000);
         drives->start();
@@ -212,7 +212,7 @@ void Service::indexNow()
                 else q.after = t;
                 q.chips.append(QJsonObject{{"kind", key == QLatin1String("before") ? "before" : "after"}, {"value", value},
                                            {"label", (key == QLatin1String("before") ? QObject::tr("before %1") : QObject::tr("after %1"))
-                                                         .arg(ferrix::language::date(d, QStringLiteral("d MMM")))},
+                                                         .arg(zirah::language::date(d, QStringLiteral("d MMM")))},
                                            {"text", m.captured(0).trimmed()}});
             }
         } else if (key == QLatin1String("name")) {
@@ -352,12 +352,12 @@ QString Service::Preview(const QString &path, const QString &text)
 void Service::readKept()
 {
     m_kept.clear();
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/clouds/kept.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/clouds/kept.json"));
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QString home = QDir::homePath();
         // Only the cloud drives' own folder is read this way, and only shown in ~/Clouds:
         // a list naming any other folder (~/.ssh…) is ignored
-        const QString store = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/clouds/");
+        const QString store = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/clouds/");
         const QString clouds = home + QStringLiteral("/Clouds/");
         for (const QJsonValue &v : QJsonDocument::fromJson(f.readAll()).object().value("kept").toArray()) {
             const QString local = QDir::cleanPath(v.toObject().value("local").toString());
@@ -609,7 +609,7 @@ void Service::Rebuild()
 QString Service::pauseReason()
 {
     const qint64 until = m_settings.pausedUntil();
-    if (until > now()) return tr("Paused until %1").arg(ferrix::language::date(QDateTime::fromSecsSinceEpoch(until), QStringLiteral("HH:mm")));
+    if (until > now()) return tr("Paused until %1").arg(zirah::language::date(QDateTime::fromSecsSinceEpoch(until), QStringLiteral("HH:mm")));
     if (m_settings.pauseFullscreen() && m_holdUntil > now()) return tr("Waiting: a full-screen app or a call");
     if (m_onBattery) {
         if (m_settings.battery() == QLatin1String("always")) return tr("On battery");
@@ -683,7 +683,7 @@ void Service::readDone(qint64 id, const QJsonObject &result)
 void Service::tick()
 {
     // On battery, and how full
-    const ferrix::power::Now power = ferrix::power::read();
+    const zirah::power::Now power = zirah::power::read();
     m_onBattery = power.onBattery;
     m_batteryPercent = power.percent;
     // The processor time search took this minute: itself, readers that have

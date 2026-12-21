@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One choice of "Install for", with a short reason under it when it can't be chosen.
 Item {

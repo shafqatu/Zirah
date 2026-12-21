@@ -1,9 +1,9 @@
-// ferrix-clouds-ask: one question to ferrix-clouds, its answer printed (tests, and
+// zirah-clouds-ask: one question to zirah-clouds, its answer printed (tests, and
 // the image's checks). Not for people: the apps ask for them.
 //
-//   ferrix-clouds-ask '{"op": "state"}'
-//   ferrix-clouds-ask '{"op": "addWebdav", "url": "…", "user": "…", "password": "…"}'
-//   ferrix-clouds-ask --watch                                       (print pushes)
+//   zirah-clouds-ask '{"op": "state"}'
+//   zirah-clouds-ask '{"op": "addWebdav", "url": "…", "user": "…", "password": "…"}'
+//   zirah-clouds-ask --watch                                       (print pushes)
 #include "cloudswire.h"
 
 #include <QCoreApplication>
@@ -24,14 +24,14 @@ int main(int argc, char *argv[])
     }
     QJsonObject req = watch ? QJsonObject{{"op", "watch"}} : QJsonDocument::fromJson(request).object();
     if (req.isEmpty()) {
-        std::fprintf(stderr, "usage: ferrix-clouds-ask '{\"op\": …}' | --watch\n");
+        std::fprintf(stderr, "usage: zirah-clouds-ask '{\"op\": …}' | --watch\n");
         return 2;
     }
     req["id"] = 7;
     QLocalSocket s;
     s.connectToServer(clouds::socketPath());
     if (!s.waitForConnected(3000)) {
-        std::fprintf(stderr, "ferrix-clouds-ask: no service (%s)\n", qPrintable(s.errorString()));
+        std::fprintf(stderr, "zirah-clouds-ask: no service (%s)\n", qPrintable(s.errorString()));
         return 1;
     }
     s.write(clouds::frame(req));

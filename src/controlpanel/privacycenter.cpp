@@ -15,8 +15,8 @@
 #include <QTimer>
 
 namespace {
-const QString kCameraOff = QStringLiteral("/etc/modprobe.d/ferrix-camera-off.conf");
-QString stateDir() { return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix"); }
+const QString kCameraOff = QStringLiteral("/etc/modprobe.d/zirah-camera-off.conf");
+QString stateDir() { return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah"); }
 QString logPath() { return stateDir() + QStringLiteral("/privacy-log.json"); }
 QString recentPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/recently-used.xbel"); }
 QString gtkSettings(int major) { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/gtk-%1.0/settings.ini").arg(major); }
@@ -72,7 +72,7 @@ void PrivacyCenter::setCamera(bool on)
         p->deleteLater();
         emit changed();
     });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-settings-helper"), QStringLiteral("camera"), on ? QStringLiteral("on") : QStringLiteral("off")});
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-settings-helper"), QStringLiteral("camera"), on ? QStringLiteral("on") : QStringLiteral("off")});
 }
 
 void PrivacyCenter::refresh()

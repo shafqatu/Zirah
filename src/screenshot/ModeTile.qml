@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the capture bar's choices (Area, Window, Screen…): a line icon over
 // its name, the chosen one lifted like a segmented control's selection.

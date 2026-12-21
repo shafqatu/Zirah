@@ -21,9 +21,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Nearby");
-const QString kPath = QStringLiteral("/org/ferrix/Nearby");
-const QString kInterface = QStringLiteral("org.ferrix.Nearby1");
+const QString kService = QStringLiteral("org.zirah.Nearby");
+const QString kPath = QStringLiteral("/org/zirah/Nearby");
+const QString kInterface = QStringLiteral("org.zirah.Nearby1");
 NearbyClient *s_instance = nullptr;
 
 QString pathOf(const QVariant &v)
@@ -37,7 +37,7 @@ QString pathOf(const QVariant &v)
 NearbyClient::NearbyClient(QObject *parent) : QObject(parent)
 {
     s_instance = this;
-    const QString sample = qEnvironmentVariable("FERRIX_NEARBY_SAMPLE");
+    const QString sample = qEnvironmentVariable("ZIRAH_NEARBY_SAMPLE");
     if (!sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
@@ -47,7 +47,7 @@ NearbyClient::NearbyClient(QObject *parent) : QObject(parent)
             m_link = all.value(QStringLiteral("link")).toMap();
             m_pending = all.value(QStringLiteral("pending")).toList();
             if (all.contains(QStringLiteral("page"))) m_page = all.value(QStringLiteral("page")).toString();
-            if (!qEnvironmentVariable("FERRIX_NEARBY_PAGE").isEmpty()) m_page = qEnvironmentVariable("FERRIX_NEARBY_PAGE");
+            if (!qEnvironmentVariable("ZIRAH_NEARBY_PAGE").isEmpty()) m_page = qEnvironmentVariable("ZIRAH_NEARBY_PAGE");
         }
         m_sample = true;
         m_running = true;
@@ -251,22 +251,22 @@ QVariantList NearbyClient::listFolder(const QString &path) const
     return out;
 }
 
-void NearbyClient::openFile(const QString &path) { ferrix::openDocument(path); }
+void NearbyClient::openFile(const QString &path) { zirah::openDocument(path); }
 
 void NearbyClient::showInFiles(const QString &path)
 {
     const QFileInfo fi(path);
-    ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
+    zirah::launchApp(QStringLiteral("org.zirah.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
 }
 
 void NearbyClient::openLink(const QString &url)
 {
     const QUrl u(url, QUrl::StrictMode);
     if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return;
-    QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+    QString app = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
     if (app.isEmpty()) app = QStringLiteral("firefox-esr");
-    const QStringList argv = ferrix::appCommand(app, u.toString(QUrl::FullyEncoded));
-    if (!argv.isEmpty()) ferrix::launchDetached(argv, app);
+    const QStringList argv = zirah::appCommand(app, u.toString(QUrl::FullyEncoded));
+    if (!argv.isEmpty()) zirah::launchDetached(argv, app);
 }
 
 bool NearbyClient::trash(const QString &path) { return QFile::moveToTrash(path); }

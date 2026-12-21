@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One notification, as in the desktop mockup's clock panel: the app's icon on
 // a small tile, the title in bold, the text, and the app's buttons. Clicking
@@ -34,7 +34,7 @@ Rectangle {
         x: 12; y: 12
         width: parent.width - 24
         spacing: 12
-        // The app's icon (Ferrix's own illustrated for the theme), a picture, or a bell
+        // The app's icon (Zirah's own illustrated for the theme), a picture, or a bell
         Item {
             width: 32; height: 32
             readonly property bool hasApp: (card.note.appId || "") !== ""

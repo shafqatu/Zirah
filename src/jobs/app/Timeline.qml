@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // The next 24 hours (and the last 6) as lanes, one per job: what ran (green,
 // red if it didn't finish), what's coming (rings in the job's colour; ticks
@@ -20,7 +20,7 @@ Item {
 
     function xOf(ms) { return labelW + (ms - start) / (end - start) * trackW }
 
-    // The lanes: jobs with something in the window, soonest first; Ferrix's own as one lane
+    // The lanes: jobs with something in the window, soonest first; Zirah's own as one lane
     readonly property var lanes: {
         const list = Jobs.list || []
         const out = []
@@ -39,7 +39,7 @@ Item {
         }
         out.sort((a, b) => a.first - b.first)
         const lanesOut = out.slice(0, 7)
-        if (own.length) lanesOut.push({ job: { key: "", name: qsTr("Ferrix’s own"), kind: "own" }, runs: own, first: 0, own: true })
+        if (own.length) lanesOut.push({ job: { key: "", name: qsTr("Zirah’s own"), kind: "own" }, runs: own, first: 0, own: true })
         return lanesOut
     }
     implicitHeight: 18 + Math.max(1, lanes.length) * laneH

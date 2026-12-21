@@ -1,13 +1,13 @@
-// ferrix-downloads: Ferrix's download manager.
+// zirah-downloads: Zirah's download manager.
 //
-//   ferrix-downloads [LINK...]   the window (links go into the Add sheet, nothing starts by itself)
-//   ferrix-downloads --background
+//   zirah-downloads [LINK...]   the window (links go into the Add sheet, nothing starts by itself)
+//   zirah-downloads --background
 //                                no window: what D-Bus activation starts (the Firefox add-on's
 //                                hand-over, or Resume at login); quits when there's nothing to do
-//   ferrix-downloads --resume    at login (the session's autostart): if downloads were left
+//   zirah-downloads --resume    at login (the session's autostart): if downloads were left
 //                                unfinished, start the background service; otherwise do nothing
 //
-// The background service is also started by ferrix-downloads-others.path when
+// The background service is also started by zirah-downloads-others.path when
 // an app in a Linux box, or a store app, saved a big file into Downloads
 // (otherapps.h): it lists it, checks its checksum, and goes.
 //
@@ -16,7 +16,7 @@
 #include "app.h"
 #include "conditions.h"
 #include "engine.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "otherapps.h"
 #include "service.h"
@@ -63,12 +63,12 @@ int resumeAtLogin(int argc, char *argv[])
                       {QStringLiteral("--systemd"), QStringLiteral("WAYLAND_DISPLAY"), QStringLiteral("WAYFIRE_SOCKET"),
                        QStringLiteral("XDG_CURRENT_DESKTOP"), QStringLiteral("XDG_SESSION_TYPE"), QStringLiteral("QT_QPA_PLATFORM"),
                        QStringLiteral("XCURSOR_THEME"), QStringLiteral("XCURSOR_SIZE")});
-    QDBusInterface downloads(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"),
-                             QStringLiteral("org.ferrix.Downloads"), QDBusConnection::sessionBus());
+    QDBusInterface downloads(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"),
+                             QStringLiteral("org.zirah.Downloads"), QDBusConnection::sessionBus());
     downloads.setTimeout(30000);
     const QDBusMessage reply = downloads.call(QStringLiteral("Resume"), true);
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-downloads: couldn't carry on: %s", qPrintable(reply.errorMessage()));
+        qWarning("zirah-downloads: couldn't carry on: %s", qPrintable(reply.errorMessage()));
         return 1;
     }
     return 0;
@@ -96,12 +96,12 @@ int main(int argc, char *argv[])
         if (!found.isEmpty()) qputenv("WAYLAND_DISPLAY", found.toLocal8Bit());
         else if (background) qputenv("QT_QPA_PLATFORM", "offscreen");   // no display at all: work on, without a window
     }
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-downloads");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-downloads");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Downloads"));
-    app.setDesktopFileName("org.ferrix.Downloads");
+    app.setDesktopFileName("org.zirah.Downloads");
     app.setQuitOnLastWindowClosed(false);
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
@@ -115,12 +115,12 @@ int main(int argc, char *argv[])
 
     // Already running: it shows its window (with these links), and this copy is done
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Downloads"))) {
+    if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Downloads"))) {
         if (background) return 0;
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"));
-        QDBusInterface running(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"),
-                               QStringLiteral("org.ferrix.Downloads"), bus);
+        zirah::activateRunning(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"));
+        QDBusInterface running(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"),
+                               QStringLiteral("org.zirah.Downloads"), bus);
         running.call(QStringLiteral("ShowLinks"), links);
         return 0;
     }
@@ -132,8 +132,8 @@ int main(int argc, char *argv[])
     Service service(&downloads, &engine, &settings);
     if (!service.registerOnBus()) {
         // Lost a race with another copy starting at the same moment
-        QDBusInterface running(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"),
-                               QStringLiteral("org.ferrix.Downloads"), bus);
+        QDBusInterface running(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"),
+                               QStringLiteral("org.zirah.Downloads"), bus);
         if (!background) running.call(QStringLiteral("ShowLinks"), links);
         return 0;
     }
@@ -156,19 +156,19 @@ int main(int argc, char *argv[])
     // Downloads answers on D-Bus at once instead of after building a window
     // nobody sees, which took most of 27 s on a slow computer
     QQmlApplicationEngine qml;
-    ferrix::registerAppTypes(qml);
-    qml.addImageProvider(QStringLiteral("themeicon"), new ferrix::ThemeIconProvider);   // other apps' icons
+    zirah::registerAppTypes(qml);
+    qml.addImageProvider(QStringLiteral("themeicon"), new zirah::ThemeIconProvider);   // other apps' icons
     bool windowMade = false;
     auto makeWindow = [&] {
         if (windowMade) return;
         windowMade = true;
-        qml.loadFromModule("Ferrix.Downloads", "Main");
+        qml.loadFromModule("Zirah.Downloads", "Main");
         if (qml.rootObjects().isEmpty()) {
-            qWarning("ferrix-downloads: its window couldn't be made");
+            qWarning("zirah-downloads: its window couldn't be made");
             QGuiApplication::exit(1);
             return;
         }
-        ferrix::paintWholeFramesForAllWindows();
+        zirah::paintWholeFramesForAllWindows();
     };
     QObject::connect(&downloads, &App::windowShownChanged, &app, [&] {
         if (downloads.windowShown()) makeWindow();
@@ -177,7 +177,7 @@ int main(int argc, char *argv[])
         makeWindow();
         if (qml.rootObjects().isEmpty()) return 1;
         downloads.show(links);
-        ferrix::snapshotIfAsked();
+        zirah::snapshotIfAsked();
     }
 
     // Without a window and with nothing left to do, it goes (and the dock's icon with it)

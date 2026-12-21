@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // A phone's battery as a ring with its number (the sidebar's phone card)
 Item {

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""A pretend Android phone for a running Ferrix in QEMU (peer.py), from the Mac:
+"""A pretend Android phone for a running Zirah in QEMU (peer.py), from the Mac:
 QEMU forwards a port of the Mac to the guest's 1716, and the guest reaches the
 Mac (the phone's payloads) at 10.0.2.2. The phone connects in (as when it
-heard Ferrix announce itself), asks to pair, then behaves like a phone with
+heard Zirah announce itself), asks to pair, then behaves like a phone with
 KDE Connect: battery, signal, music, names, conversations, a new text, a chat
-notification with reply, a call, a copy. Everything Ferrix sends is logged.
+notification with reply, a call, a copy. Everything Zirah sends is logged.
 
   qemu_phone.py PORT ENGINE_ID [--hold SECONDS] [--log FILE] [--home DIR]
 """
@@ -27,7 +27,7 @@ a.add_argument("--hold", type=int, default=900)
 a.add_argument("--log", default="/tmp/qemu-phone.log")
 a.add_argument("--home", default="/tmp/qemu-phone")
 a.add_argument("--no-pair", action="store_true", help="already linked: just connect")
-a.add_argument("--ferrix-cert", help="Ferrix's certificate (PEM), asked for and checked in TLS")
+a.add_argument("--zirah-cert", help="Zirah's certificate (PEM), asked for and checked in TLS")
 args = a.parse_args()
 log = open(args.log, "a", buffering=1)
 
@@ -56,9 +56,9 @@ def png(w=320, h=200):
 
 p = Phone(home=args.home, name="Alex’s phone")
 say("phone", p.id, "connecting to localhost:%d for %s" % (args.port, args.engine_id))
-ferrix_pem = open(args.ferrix_cert).read() if args.ferrix_cert else None
-p.connect("127.0.0.1", args.port, args.engine_id, ferrix_pem)
-say("linked over TLS; Ferrix says it is", p.peer_identity.get("deviceName"), p.peer_identity.get("deviceType"))
+zirah_pem = open(args.zirah_cert).read() if args.zirah_cert else None
+p.connect("127.0.0.1", args.port, args.engine_id, zirah_pem)
+say("linked over TLS; Zirah says it is", p.peer_identity.get("deviceName"), p.peer_identity.get("deviceType"))
 if not args.no_pair:
     ts = int(time.time())
     p.send("kdeconnect.pair", {"pair": True, "timestamp": ts})
@@ -98,7 +98,7 @@ def answer():
             if msgs:
                 p.send("kdeconnect.sms.messages", {"version": 2, "messages": msgs})
         elif t == "kdeconnect.sms.request_attachment":
-            th, res = p.send_with_payload("kdeconnect.sms.attachment_file", {"filename": b.get("unique_identifier", "")}, png(), ferrix_pem)
+            th, res = p.send_with_payload("kdeconnect.sms.attachment_file", {"filename": b.get("unique_identifier", "")}, png(), zirah_pem)
             threading.Thread(target=lambda: (th.join(15), say("picture served:", res)), daemon=True).start()
         elif t == "kdeconnect.sms.request":
             say("SENT FROM THE PHONE:", b.get("messageBody"), "to", b.get("addresses"))

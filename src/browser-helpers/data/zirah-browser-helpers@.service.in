@@ -1,0 +1,20 @@
+# One extension's connection from a Chrome-type browser's sandbox, on the
+# connection zirah-browser-helpers.socket took (stdin and stdout):
+# zirah-browser-host checks the browser and the extension, then becomes
+# that extension's bridge for as long as the browser keeps it open.
+[Unit]
+Description=Zirah's browser bridge (a browser from the Zirah Store)
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=@ZIRAH_BROWSER_HOST@
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# The bridges talk to the keyring and Downloads on the session bus, nothing
+# else; the Passwords app they may open starts as its own unit (systemd-run)
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native

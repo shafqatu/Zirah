@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Jobs
+Comment=Says when a scheduled job didn't finish, keeps the count on Zirah Jobs' dock icon, and starts your "when I log in" jobs
+Exec=/usr/libexec/zirah-jobs-agent
+NoDisplay=true
+OnlyShowIn=Zirah;
+X-Zirah-Part-Of=org.zirah.Jobs

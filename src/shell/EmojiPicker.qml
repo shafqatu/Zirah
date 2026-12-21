@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Emoji, kaomoji and symbols, Super+. (canvas board TypingClipboardEmoji,
 // steps "Emoji", "Kaomoji", "Symbols"; emoji.h). Type to search by name;
@@ -25,7 +25,7 @@ Window {
     height: 494
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "ferrix-emoji", 160, 0, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "zirah-emoji", 160, 0, 0, 0)
         updateInput()
         if (shown) opened()
         presence.ready = true
@@ -51,7 +51,7 @@ Window {
     onActiveChanged: if (!active && shown && settled) Emoji.close()
     Connections { target: Emoji; function onOpenChanged() { if (!Emoji.open) win.settled = false } }
     Repainter { id: repaint }
-    // Super+. (ferrix-shell --emoji), the typing menu, the on-screen keyboard
+    // Super+. (zirah-shell --emoji), the typing menu, the on-screen keyboard
     Connections { target: Shell; function onRepaintRequested() { repaint.kick() } }
 
     // ---- The list: search results, or used often and every group ------------------

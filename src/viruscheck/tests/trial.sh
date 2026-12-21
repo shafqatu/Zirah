@@ -6,7 +6,7 @@
 #   trial.sh            as root it also looks at the engine's walls from outside
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-sock=/run/ferrix-virus-engine.sock
+sock=/run/zirah-virus-engine.sock
 work=$(mktemp -d /var/tmp/virus-trial.XXXXXX)
 bad=0
 trap 'rm -rf "$work"' EXIT
@@ -44,17 +44,17 @@ P
 if [ "$(id -u)" = 0 ]; then
     python3 -c 'import socket,time
 s=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET); s.connect("'$sock'"); s.recv(100); time.sleep(9)' &
-    for _ in $(seq 30); do p=$(pgrep -x ferrix-virus-en | head -1); [ -n "$p" ] && break; sleep 0.2; done
+    for _ in $(seq 30); do p=$(pgrep -x zirah-virus-en | head -1); [ -n "$p" ] && break; sleep 0.2; done
     sleep 1
     check "a user of its own" "$(stat -c %u /proc/$p | awk '{ print ($1 >= 61184 && $1 <= 65519) ? "yes" : "no" }')" yes
     check "no rights" "$(awk '/^Cap(Eff|Prm|Bnd|Amb)/ { print $2 }' /proc/$p/status | sort -u)" 0000000000000000
     check "no new rights, calls filtered" "$(awk '/^NoNewPrivs|^Seccomp:/ { print $2 }' /proc/$p/status | xargs)" "1 2"
-    check "AppArmor" "$(cat /proc/$p/attr/current | tr -d '\0')" "ferrix.virus-engine (enforce)"
+    check "AppArmor" "$(cat /proc/$p/attr/current | tr -d '\0')" "zirah.virus-engine (enforce)"
     check "no network" "$(nsenter -t $p -n ls /sys/class/net 2>/dev/null | wc -l; [ "$(readlink /proc/$p/ns/net)" != "$(readlink /proc/1/ns/net)" ] && echo own)" "$(printf '%s\nown' "$(nsenter -t $p -n ls /sys/class/net 2>/dev/null | wc -l)")"
     check "  only the one that goes nowhere" "$(tail -n +3 /proc/$p/net/dev | awk '{ print $1 }' | xargs)" "lo:"
     check "none of anyone's files" "$(ls -A /proc/$p/root/home /proc/$p/root/root /proc/$p/root/media 2>/dev/null | grep -v '^/proc\|^$' | xargs)" ""
-    check "/var is only the list" "$(ls /proc/$p/root/var /proc/$p/root/var/lib 2>/dev/null | grep -v '^/proc\|^$' | sort | xargs)" "ferrix-viruslist lib tmp"
-    check "it can't write to the list" "$(nsenter -t $p -m touch /var/lib/ferrix-viruslist/x 2>&1 | grep -c 'Read-only')" 1
+    check "/var is only the list" "$(ls /proc/$p/root/var /proc/$p/root/var/lib 2>/dev/null | grep -v '^/proc\|^$' | sort | xargs)" "zirah-viruslist lib tmp"
+    check "it can't write to the list" "$(nsenter -t $p -m touch /var/lib/zirah-viruslist/x 2>&1 | grep -c 'Read-only')" 1
     wait
 fi
 [ $bad = 0 ] && echo "All as it should be." || { echo "Something is wrong."; exit 1; }

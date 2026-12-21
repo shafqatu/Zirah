@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An image's or a box's tile: its colour and first letter. A box has a
 // lighter strip along the top, like a terminal window's bar.

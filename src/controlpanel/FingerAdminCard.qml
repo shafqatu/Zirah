@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Users, as an administrator (canvas board "Fingerprint rules", step
@@ -18,7 +18,7 @@ Column {
     readonly property var st: Fingers.status
     readonly property string fp24: "M12 10.8v4.2 M9.2 9.6a2.9 2.9 0 0 1 5.6 0v6.2 M14.8 18.6a6.6 6.6 0 0 1-.7 1.7 M6.6 15.2V9.8a5.4 5.4 0 0 1 10.8 0v2.4 M9.2 13.4v2.8a5 5 0 0 0 1.4 3.4 M4 12.4V9.8a8 8 0 0 1 16 0v3 M5.8 4.6a10.2 10.2 0 0 1 12.4 0"
     property string asking: ""          // whose fingers are being removed
-    // Pictures for the docs (FERRIX_FINGERS_SHEET=admin): scrolled into view
+    // Pictures for the docs (ZIRAH_FINGERS_SHEET=admin): scrolled into view
     Timer {
         interval: 1200
         running: Fingers.sampleSheet === "admin"

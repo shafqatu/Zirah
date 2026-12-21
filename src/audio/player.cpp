@@ -109,16 +109,16 @@ Player::Player(QObject *parent) : QObject(parent)
     setOption("stream-lavf-o", "protocol_whitelist=[file,crypto,data]");
     setOption("save-position-on-quit", "no");
     setOption("resume-playback", "no");
-    setOption("audio-client-name", "Ferrix Audio");
+    setOption("audio-client-name", "Zirah Audio");
     setOption("volume-max", "100");
     setOption("audio-pitch-correction", "yes");
     // ReplayGain lowers the gain where it would clip
     setOption("replaygain", "album");
     setOption("replaygain-clip", "no");
     setOption("replaygain-fallback", "0");
-    if (qEnvironmentVariableIsSet("FERRIX_AUDIO_NO_AUDIO")) setOption("ao", "null");
-    if (qEnvironmentVariableIsSet("FERRIX_AUDIO_FAST")) setOption("ao-null-untimed", "yes");
-    if (qEnvironmentVariableIsSet("FERRIX_AUDIO_DEBUG")) {
+    if (qEnvironmentVariableIsSet("ZIRAH_AUDIO_NO_AUDIO")) setOption("ao", "null");
+    if (qEnvironmentVariableIsSet("ZIRAH_AUDIO_FAST")) setOption("ao-null-untimed", "yes");
+    if (qEnvironmentVariableIsSet("ZIRAH_AUDIO_DEBUG")) {
         setOption("terminal", "yes");
         setOption("msg-level", "all=v");
     }
@@ -152,7 +152,7 @@ Player::~Player()
 void Player::setOption(const char *name, const char *value)
 {
     if (const int rc = mpv_set_option_string(m_mpv, name, value); rc < 0)
-        qWarning("ferrix-audio: option %s=%s: %s", name, value, mpv_error_string(rc));
+        qWarning("zirah-audio: option %s=%s: %s", name, value, mpv_error_string(rc));
 }
 
 void Player::setString(const char *name, const QString &value)
@@ -160,7 +160,7 @@ void Player::setString(const char *name, const QString &value)
     if (!m_mpv) return;
     const QByteArray v = value.toUtf8();
     if (const int rc = mpv_set_property_string(m_mpv, name, v.constData()); rc < 0)
-        qWarning("ferrix-audio: %s=%s: %s", name, v.constData(), mpv_error_string(rc));
+        qWarning("zirah-audio: %s=%s: %s", name, v.constData(), mpv_error_string(rc));
 }
 
 void Player::setFlag(const char *name, bool on)
@@ -197,7 +197,7 @@ bool Player::command(const QStringList &args)
     for (const QByteArray &b : bytes) argv << b.constData();
     argv << nullptr;
     const int rc = mpv_command(m_mpv, argv.data());
-    if (rc < 0) qWarning("ferrix-audio: %s: %s", bytes.first().constData(), mpv_error_string(rc));
+    if (rc < 0) qWarning("zirah-audio: %s: %s", bytes.first().constData(), mpv_error_string(rc));
     return rc >= 0;
 }
 

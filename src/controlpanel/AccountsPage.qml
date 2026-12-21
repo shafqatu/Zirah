@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
-import Ferrix.Pim
+import Zirah.Ui
+import Zirah.ControlPanel
+import Zirah.Pim
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
-import Ferrix.Clouds
+import Zirah.Clouds
 
 // Control Panel › Accounts (must-have B, the canvas board "Accounts"): one
 // list of accounts for Mail, Calendar and Contacts. The picture at the top
@@ -15,8 +15,8 @@ import Ferrix.Clouds
 // calendars and contacts kept only here. "Where it goes" and "How it works"
 // draw what leaves this computer and how the pieces talk.
 //
-// Everything here is asked of ferrix-pim (src/pim) over its socket; the list
-// itself is ~/.config/ferrix/accounts.json, which Mail reads too.
+// Everything here is asked of zirah-pim (src/pim) over its socket; the list
+// itself is ~/.config/zirah/accounts.json, which Mail reads too.
 Column {
     id: page
     property var host
@@ -90,7 +90,7 @@ Column {
         if (part === "mail" && !(a.mail && a.mail.present)) {
             // Mail isn't set up for this address yet: its own sign-in brings it
             if (a.kind === "google" || a.kind === "microsoft") { signSheet.openFor(a.kind, a, ["mail"]); return }
-            const why = ControlPanel.openAppWith("org.ferrix.Mail", ["--add-account", "other"], "ferrix-mail")
+            const why = ControlPanel.openAppWith("org.zirah.Mail", ["--add-account", "other"], "zirah-mail")
             toast(why || qsTr("Mail opened its Add account sheet for %1.").arg(a.email))
             return
         }
@@ -169,7 +169,7 @@ Column {
         else if (kind === "dropbox" || kind === "webdav") filesSheet.openFor(kind, null)
         else if (kind === "icloud" || kind === "fastmail" || kind === "nextcloud") serverSheet.openFor(kind)
         else if (kind === "mail") {
-            const why = ControlPanel.openAppWith("org.ferrix.Mail", ["--add-account", "other"], "ferrix-mail")
+            const why = ControlPanel.openAppWith("org.zirah.Mail", ["--add-account", "other"], "zirah-mail")
             toast(why || qsTr("Mail opened its Add account sheet. The account shows here once it’s added."))
         } else smallSheet.openFor(kind, null)
     }
@@ -203,8 +203,8 @@ Column {
             y: 14
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
-            text: "<b>" + qsTr("Ferrix’s calendars and contacts service isn’t answering.") + "</b><br>"
-                  + qsTr("It starts with your session (ferrix-pim). Mail keeps working; accounts show here as soon as it’s back.")
+            text: "<b>" + qsTr("Zirah’s calendars and contacts service isn’t answering.") + "</b><br>"
+                  + qsTr("It starts with your session (zirah-pim). Mail keeps working; accounts show here as soon as it’s back.")
             color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }
@@ -254,7 +254,7 @@ Column {
         visible: page.view === ""
         width: parent.width
         wrapMode: Text.Wrap
-        text: qsTr("Mail, Calendar and Contacts share this list. Passwords and sign-ins stay in your keyring; nothing here goes to Ferrix or anyone else.")
+        text: qsTr("Mail, Calendar and Contacts share this list. Passwords and sign-ins stay in your keyring; nothing here goes to Zirah or anyone else.")
         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
     }
 

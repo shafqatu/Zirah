@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Ferrix's piece lists: smaller updates (docs/design.md, "Smaller updates").
+"""Zirah's piece lists: smaller updates (docs/design.md, "Smaller updates").
 
 Beside each plain image an update set carries (/usr, the start file, each
 system add-on), a list of the fingerprints of its 4 KiB pieces. A computer
-looks each one up in what it already has (both copies of Ferrix, the start
+looks each one up in what it already has (both copies of Zirah, the start
 files on its ESP, the add-ons it has) and downloads only the missing pieces,
 as byte ranges of the plain image. The list is named in the doubly signed
-SHA256SUMS like every other file; ferrix-updated reads it (src/updated/pieces.cpp).
+SHA256SUMS like every other file; zirah-updated reads it (src/updated/pieces.cpp).
 
     pieces.py make [--trim] FILE [OUT]
                                    FILE.pieces (or OUT): the list for FILE; with
@@ -15,7 +15,7 @@ SHA256SUMS like every other file; ferrix-updated reads it (src/updated/pieces.cp
                                    1.5 GB): the list and the file published stop
                                    at the last piece that isn't all zeros, and the
                                    list says how long the whole file is
-    pieces.py sizes DIR            DIR/ferrix-sizes.json: what each version (and
+    pieces.py sizes DIR            DIR/zirah-sizes.json: what each version (and
                                    add-on) in a channel folder costs to download
                                    from each earlier one there
     pieces.py check DIR            every list in DIR matches its plain file, and
@@ -43,8 +43,8 @@ SHA256SUMS like every other file; ferrix-updated reads it (src/updated/pieces.cp
                                    OLD2) downloads: for checking that two builds
                                    of the same sources come out the same
     pieces.py cost NEW.pieces OLD.pieces…
-                                   bytes ferrix-updated downloads of NEW with
-                                   OLD's pieces (as ferrix-sizes.json counts)
+                                   bytes zirah-updated downloads of NEW with
+                                   OLD's pieces (as zirah-sizes.json counts)
 
 The list (all numbers little-endian):
     8 bytes   "FXPIECES"
@@ -139,9 +139,9 @@ def read(path):
         magic, fmt, fpl, _, piece, size, total, sha = HEAD.unpack_from(data)
         head = HEAD.size
     else:
-        raise ValueError(f"{path}: not a Ferrix piece list")
+        raise ValueError(f"{path}: not a Zirah piece list")
     if magic != MAGIC or fpl != FP or piece != PIECE or total < size:
-        raise ValueError(f"{path}: not a Ferrix piece list")
+        raise ValueError(f"{path}: not a Zirah piece list")
     n = (size + PIECE - 1) // PIECE
     body = data[head:]
     if len(body) != n * FP:
@@ -149,14 +149,14 @@ def read(path):
     return size, sha, [body[i:i + FP] for i in range(0, len(body), FP)], total
 
 
-# How ferrix-updated asks for what's missing (src/updated/pieces.cpp, planRuns):
+# How zirah-updated asks for what's missing (src/updated/pieces.cpp, planRuns):
 # missing pieces at most JOIN apart come in one request, at most RUN_MAX a request
 JOIN = 4
 RUN_MAX = 1024
 
 
 def missing(old_lists, new):
-    """Bytes ferrix-updated downloads of NEW when it has OLD's pieces: the
+    """Bytes zirah-updated downloads of NEW when it has OLD's pieces: the
     pieces none of OLD's has, with the gaps it asks for along with them."""
     have = set()
     for o in old_lists:
@@ -181,7 +181,7 @@ def missing(old_lists, new):
 
 
 # A channel folder's versions and add-ons, by what's in it
-USR = re.compile(r"^ferrix_(?P<v>[0-9.]+)\.usr-(?P<a>[a-z0-9_-]+?)\.(?P<u>[0-9a-fA-F-]+)\.raw$")
+USR = re.compile(r"^zirah_(?P<v>[0-9.]+)\.usr-(?P<a>[a-z0-9_-]+?)\.(?P<u>[0-9a-fA-F-]+)\.raw$")
 ADDON = re.compile(r"^addon-(?P<n>[a-z0-9-]+)_(?P<v>[0-9.]+)\.raw$")
 
 
@@ -247,7 +247,7 @@ def carry(d, version, stone, small):
                     names.discard(own + ext)
 
 
-FERRIX_FILE = re.compile(r"^ferrix_(?P<v>[0-9]+(?:\.[0-9]+)*)\.[a-z]")
+ZIRAH_FILE = re.compile(r"^zirah_(?P<v>[0-9]+(?:\.[0-9]+)*)\.[a-z]")
 
 
 def withdraw(d, version):
@@ -260,7 +260,7 @@ def withdraw(d, version):
     for n in sorted(os.listdir(d)):
         m = ADDON_FILE.match(n)
         j = ADDON_JSON.match(n)
-        f = FERRIX_FILE.match(n)
+        f = ZIRAH_FILE.match(n)
         if (f and f.group("v") == version) or (j and j.group("v") == version) or (m and (m.group("n"), m.group("v")) not in used):
             os.remove(os.path.join(d, n))
             gone += 1
@@ -268,7 +268,7 @@ def withdraw(d, version):
 
 
 def keep(d, n, stone):
-    versions = sorted({m.group(1) for m in (re.match(r"^ferrix_([0-9.]+)\.efi\.xz$", f) for f in os.listdir(d)) if m}, key=vkey)
+    versions = sorted({m.group(1) for m in (re.match(r"^zirah_([0-9.]+)\.efi\.xz$", f) for f in os.listdir(d)) if m}, key=vkey)
     newest = set(versions[-n:]) if n > 0 else set()
     for v in versions:
         if v in newest or v == stone:
@@ -280,25 +280,25 @@ def keep(d, n, stone):
 def sizes(d):
     names = sorted(os.listdir(d))
     size = lambda n: os.path.getsize(os.path.join(d, n))
-    out = {"format": 1, "pieceSize": PIECE, "ferrix": {}, "addons": {}}
-    # Ferrix itself: the whole download (every .xz, or /usr plain) and, from each earlier
+    out = {"format": 1, "pieceSize": PIECE, "zirah": {}, "addons": {}}
+    # Zirah itself: the whole download (every .xz, or /usr plain) and, from each earlier
     # version, the missing pieces of /usr and the start file plus what always
     # comes whole (the lists, the verity data and its signature)
     versions = {}
     for n in names:
-        m = re.match(r"^ferrix_([0-9.]+)\.efi\.xz$", n)
+        m = re.match(r"^zirah_([0-9.]+)\.efi\.xz$", n)
         if m:
             versions[m.group(1)] = {}
     lists = {}
     for v in versions:
-        files = [n for n in names if n.startswith(f"ferrix_{v}.")]
+        files = [n for n in names if n.startswith(f"zirah_{v}.")]
         whole = sum(size(n) for n in files if n.endswith(".xz"))
         usr = [n for n in files if USR.match(n) and n + ".pieces" in names]
         # (after the stepping stone /usr comes plain only: then the whole
         # download takes the plain file)
         if usr and usr[0] + ".xz" not in names:
             whole += size(usr[0])
-        efi = f"ferrix_{v}.efi"
+        efi = f"zirah_{v}.efi"
         if usr and efi in names and efi + ".pieces" in names:
             extra = sum(size(n) for n in files if n.endswith(".pieces") or "-verity" in n and n.endswith(".xz"))
             lists[v] = (read(os.path.join(d, usr[0] + ".pieces")), read(os.path.join(d, efi + ".pieces")), extra)
@@ -312,10 +312,10 @@ def sizes(d):
                 usr_new, efi_new, extra = lists[v]
                 frm[f] = missing([lists[f][0]], usr_new) + missing([lists[f][1]], efi_new) + extra
         versions[v]["from"] = frm
-    out["ferrix"] = versions
+    out["zirah"] = versions
     # Add-ons: each version's (by its .json: its image's files, the version's
     # own or an earlier one's it was carried over from) from each earlier
-    # version's; one with the same image costs nothing (ferrix-updated gives
+    # version's; one with the same image costs nothing (zirah-updated gives
     # the file here a second name)
     for name, vs in addon_jsons(d, names).items():
         entry = {}
@@ -337,7 +337,7 @@ def sizes(d):
                 e["from"] = frm
             entry[v] = e
         out["addons"][name] = entry
-    path = os.path.join(d, "ferrix-sizes.json")
+    path = os.path.join(d, "zirah-sizes.json")
     with open(path + ".new", "w") as f:
         json.dump(out, f, separators=(",", ":"), sort_keys=True)
     os.replace(path + ".new", path)
@@ -386,7 +386,7 @@ def check(d):
         tail = f" (+{(total - size) / 1e6:.0f} MB of zeros)" if total > size else ""
         print(f"  {plain}: {len(fps)} pieces{tail}, list matches" + (", same as its .xz" if os.path.isfile(xz) else ""))
     for n in names:
-        if (USR.match(n) or ADDON.match(n) or re.match(r"^ferrix_[0-9.]+\.efi$", n)) and n + ".pieces" not in names:
+        if (USR.match(n) or ADDON.match(n) or re.match(r"^zirah_[0-9.]+\.efi$", n)) and n + ".pieces" not in names:
             print(f"  REFUSED: {n} has no piece list", file=sys.stderr)
             bad = 1
     # Add-ons: each .json's image is there, and each file belongs to a .json
@@ -447,7 +447,7 @@ def main(argv):
     elif len(argv) == 3 and argv[0] == "compare":
         compare(argv[1], argv[2])
     elif len(argv) >= 3 and argv[0] == "cost":
-        # cost NEW.pieces OLD.pieces…: bytes ferrix-updated downloads of NEW
+        # cost NEW.pieces OLD.pieces…: bytes zirah-updated downloads of NEW
         print(missing([read(f) for f in argv[2:]], read(argv[1])))
     else:
         print(__doc__, file=sys.stderr)

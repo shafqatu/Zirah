@@ -1,13 +1,13 @@
-// ferrix-reader: read, mark up, fill, sign, redact and reshape PDFs; read Markdown.
+// zirah-reader: read, mark up, fill, sign, redact and reshape PDFs; read Markdown.
 // One window per session: starting it again (from Files, say) hands the
 // files to the running window, where they open as new tabs. That goes over a
-// socket of its own in /run/user/<uid>, not D-Bus: Ferrix Reader is kept off the
-// session bus (its AppArmor profile, ferrix.reader), because on Ferrix's kernel
+// socket of its own in /run/user/<uid>, not D-Bus: Zirah Reader is kept off the
+// session bus (its AppArmor profile, zirah.reader), because on Zirah's kernel
 // AppArmor can't limit what an app says there, and the session bus can start
 // programs (systemd's StartTransientUnit).
 #include "activation.h"
 #include "bookdocument.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "pageprovider.h"
 #include "pdfapp.h"
@@ -28,22 +28,22 @@
 
 int main(int argc, char *argv[])
 {
-    // Behind ferrix-seal's walls first (src/common/seal.h): no session bus,
+    // Behind zirah-seal's walls first (src/common/seal.h): no session bus,
     // systemd or other programs' sockets in here, no network at all
-    ferrix::seal("reader", argc, argv);
-    ferrix::prepareRendering();
+    zirah::seal("reader", argc, argv);
+    zirah::prepareRendering();
     // --info needs no window, so it works without a display (over SSH, in tests)
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], "--info") == 0 && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-reader");
-    app.setOrganizationName("Ferrix");
-    app.setApplicationDisplayName(QStringLiteral("Ferrix Reader"));
-    app.setDesktopFileName("org.ferrix.Reader");
+    app.setApplicationName("zirah-reader");
+    app.setOrganizationName("Zirah");
+    app.setApplicationDisplayName(QStringLiteral("Zirah Reader"));
+    app.setDesktopFileName("org.zirah.Reader");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
-    // Links and files it opens through ferrix-open come forward (src/common/activation.h)
-    ferrix::useActivationTokens();
+    // Links and files it opens through zirah-open come forward (src/common/activation.h)
+    zirah::useActivationTokens();
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Read, mark up, sign and reshape PDFs; read Markdown");
@@ -81,11 +81,11 @@ int main(int argc, char *argv[])
     if (parser.isSet(zoomOpt)) test["zoom"] = parser.value(zoomOpt).toInt();
     if (parser.isSet(demoOpt)) test["demo"] = true;
     if (parser.isSet(shotOpt)) test["screenshot"] = QFileInfo(parser.value(shotOpt)).absoluteFilePath();
-    const bool testing = !test.isEmpty() || qEnvironmentVariableIsSet("FERRIX_READER_TEST_EVENTS");
+    const bool testing = !test.isEmpty() || qEnvironmentVariableIsSet("ZIRAH_READER_TEST_EVENTS");
 
     // Already running: the files go there (as new tabs). Otherwise this window
     // takes the next starts' files (src/common/instancesocket.h).
-    ferrix::InstanceSocket instance(QStringLiteral("ferrix-reader"));
+    zirah::InstanceSocket instance(QStringLiteral("zirah-reader"));
     if (!testing && instance.handOverOrListen(files, [](const QStringList &more) {
             QStringList paths;
             for (const QString &p : more)
@@ -98,14 +98,14 @@ int main(int argc, char *argv[])
     PdfDocument::setAuthorName(PdfApp::instance()->authorName());
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     engine.addImageProvider("page", new PageProvider);
     engine.addImageProvider("pagenight", new PageProvider(true));
     engine.addImageProvider("book", new BookPageProvider);
-    engine.loadFromModule("Ferrix.Reader", "Main");
+    engine.loadFromModule("Zirah.Reader", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     testevents::playIfAsked(qobject_cast<QWindow *>(engine.rootObjects().constFirst()));
 
     return app.exec();

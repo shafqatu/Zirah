@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // Rain and wind, as on the board: the next 90 minutes from radar (MET
 // Nowcast, Norway, Sweden, Finland and Denmark only; elsewhere it's left

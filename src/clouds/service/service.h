@@ -1,5 +1,5 @@
 #pragma once
-// ferrix-clouds: cloud drives in Files, one per person (a user service).
+// zirah-clouds: cloud drives in Files, one per person (a user service).
 //
 // Each drive is a FUSE mount at ~/Clouds/<drive> made by rclone (rclone.h):
 // an rclone "union" of the drive's kept folders (real local copies, read
@@ -11,9 +11,9 @@
 // The service answers Files and Control Panel › Accounts over its socket
 // (cloudswire.h): the drives and what each file is doing, sign-ins (WebDAV,
 // Nextcloud's Login Flow v2, iCloud Drive, and Google, Microsoft and Dropbox
-// once Ferrix has its registrations), keeping folders, conflicts, share
+// once Zirah has its registrations), keeping folders, conflicts, share
 // links and the services' bins. It names each drive's account in
-// ~/.config/ferrix/accounts.json (the Accounts page's list, src/pim), with a
+// ~/.config/zirah/accounts.json (the Accounts page's list, src/pim), with a
 // "files" part.
 #include "rclone.h"
 
@@ -42,7 +42,7 @@ struct KeptFolder
     qint64 done = 0, total = 0;   // this sync's progress
     qint64 lastSync = 0;
     bool resync = true;           // the first sync (or a recovery) compares both sides afresh
-    bool force = false;           // the next sync passes bisync's "too many deletes" check (asked, or Ferrix's own renames)
+    bool force = false;           // the next sync passes bisync's "too many deletes" check (asked, or Zirah's own renames)
     int job = 0;
 };
 
@@ -137,7 +137,7 @@ class CloudsService : public QObject
     void checkNetwork();
     void applyHolds();
     void countTraffic(Drive &d, qint64 up, qint64 down);
-    /** The app firewall's hosts for the engine (ferrix-securityd's CloudHosts): the drives' and the sign-ins'. */
+    /** The app firewall's hosts for the engine (zirah-securityd's CloudHosts): the drives' and the sign-ins'. */
     void updateFirewall();
     /** `fresh`: ask now (a listing is about to be read), not the answer of the last 20 s. */
     void probe(Drive &d, std::function<void(bool)> then, bool fresh = false);
@@ -164,7 +164,7 @@ class CloudsService : public QObject
     QByteArray secretOf(const Drive &d) const;
 
     Rclone m_rclone;
-    // Systemd's socket (ferrix-clouds.socket) when started by it: never closed by
+    // Systemd's socket (zirah-clouds.socket) when started by it: never closed by
     // us, since Qt would remove the socket's file and systemd couldn't start us again
     QLocalServer *m_server = nullptr;
     bool m_activated = false;

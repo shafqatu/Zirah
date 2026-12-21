@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // The friend's screen, as large as the window allows, with what was pointed
 // out on it, and the tools under it. The keys are the friend's computer's

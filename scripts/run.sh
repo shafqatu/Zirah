@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot a built Ferrix image in QEMU on the Mac.
+# Boot a built Zirah image in QEMU on the Mac.
 # Usage: scripts/run.sh [target] [--gui] [--usb]
 #   target is a folder in out/: arm64, x86-64, x86-64-hardware, ...
 #   --gui  open a window instead of using this terminal as a text console
@@ -37,7 +37,7 @@ if [ -z "$IMG" ]; then
 fi
 # The VM runs on its own copy of the image, made again when the image is
 # newer: an APFS clone, so it's instant and takes no space until written,
-# grown to 16 GB as if it were a disk. On first boot Ferrix grows its system
+# grown to 16 GB as if it were a disk. On first boot Zirah grows its system
 # partition to fill it, as on a USB stick. The image itself stays as built,
 # for scripts/usb.sh.
 DISKFILE="$ROOT/out/$TARGET/vm-disk.img"

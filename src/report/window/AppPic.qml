@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An app's icon as the dock shows it, from the firewall's name for it
-// ("app:org.ferrix.Mail", "flatpak:org.example.Paint", "windows:tinytasks");
+// ("app:org.zirah.Mail", "flatpak:org.example.Paint", "windows:tinytasks");
 // the first letter of its name when it has none.
 Item {
     id: pic
@@ -17,7 +17,7 @@ Item {
         anchors.fill: parent
         size: pic.size
         radius: Math.min(Theme.t.tileRadius, Math.round(pic.size * 0.24))
-        appId: pic.key === "system" ? "org.ferrix.ControlPanel" : /^(app|flatpak):/.test(pic.key) ? pic.key.replace(/^[a-z]+:/, "") : /^org\.ferrix\./.test(pic.icon) ? pic.icon : pic.key
+        appId: pic.key === "system" ? "org.zirah.ControlPanel" : /^(app|flatpak):/.test(pic.key) ? pic.key.replace(/^[a-z]+:/, "") : /^org\.zirah\./.test(pic.icon) ? pic.icon : pic.key
         icon: pic.icon
     }
     Text {

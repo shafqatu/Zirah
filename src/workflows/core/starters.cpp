@@ -32,11 +32,11 @@ QString writeLauncher(const Flow &flow)
         "Type=Application\n"
         "Name=%1\n"
         "Comment=Drop files on it to run this workflow\n"
-        "Icon=org.ferrix.Workflows\n"
-        "Exec=ferrix-workflows --run %2 --by drop %F\n"
+        "Icon=org.zirah.Workflows\n"
+        "Exec=zirah-workflows --run %2 --by drop %F\n"
         "Terminal=false\n"
-        "X-Ferrix-Workflow=%2\n"
-        "X-Ferrix-Takes=%3\n").arg(escapeDesktop(flow.name), flow.id, kindOut(flow, flow.start() ? flow.start()->id : QString()));
+        "X-Zirah-Workflow=%2\n"
+        "X-Zirah-Takes=%3\n").arg(escapeDesktop(flow.name), flow.id, kindOut(flow, flow.start() ? flow.start()->id : QString()));
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0 || !f.commit()) return QCoreApplication::translate("workflows", "Its icon couldn’t be put on the desktop.");
     return {};
@@ -47,7 +47,7 @@ QString desktopLauncher(const QString &id)
 {
     QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
     if (desktop.isEmpty()) desktop = QDir::homePath() + QStringLiteral("/Desktop");
-    return desktop + QStringLiteral("/ferrix-workflow-") + id + QStringLiteral(".desktop");
+    return desktop + QStringLiteral("/zirah-workflow-") + id + QStringLiteral(".desktop");
 }
 
 QString jobIdFor(const QString &flowId) { return QStringLiteral("workflow-") + flowId; }
@@ -69,33 +69,33 @@ QString applyStarters(const Flow &flow, bool allowed, bool timesChanged)
     if (icon) problem = writeLauncher(flow);
     else QFile::remove(desktopLauncher(flow.id));
 
-    // At set times: a job in Ferrix Jobs. Its file is read again first, so what
+    // At set times: a job in Zirah Jobs. Its file is read again first, so what
     // was changed there (paused, the schedule, limits, notices) stays; the
     // schedule is written only when it was changed here.
     const QString jobId = jobIdFor(flow.id);
-    if (!jobs::validId(jobId)) return QCoreApplication::translate("workflows", "Its name is too long for Ferrix Jobs.");
+    if (!jobs::validId(jobId)) return QCoreApplication::translate("workflows", "Its name is too long for Zirah Jobs.");
     jobs::Job job;
     const bool exists = jobs::loadJob(jobId, false, &job);
     if (allowed && flow.hasStarter(QStringLiteral("times"))) {
-        if (!exists && !timesChanged) return problem;   // taken away in Ferrix Jobs: not put back unasked
+        if (!exists && !timesChanged) return problem;   // taken away in Zirah Jobs: not put back unasked
         const QString when = flow.starter(QStringLiteral("times")).set.value("when").toString();
         if (!exists || timesChanged) {
             const jobs::Parsed p = jobs::parseWords(when);
-            if (!p.ok || p.schedule.kind != jobs::Schedule::Calendar) return QStringLiteral("Ferrix Jobs didn’t understand “%1”.").arg(when);
+            if (!p.ok || p.schedule.kind != jobs::Schedule::Calendar) return QStringLiteral("Zirah Jobs didn’t understand “%1”.").arg(when);
             job.schedule = p.schedule;
             job.typed = when;
             job.typedAs = QStringLiteral("words");
         }
         job.id = jobId;
         job.name = flow.name;
-        job.command = QStringLiteral("/usr/bin/ferrix-workflows --run %1 --by times").arg(flow.id);
-        job.where = QStringLiteral("ferrix");
+        job.command = QStringLiteral("/usr/bin/zirah-workflows --run %1 --by times").arg(flow.id);
+        job.where = QStringLiteral("zirah");
         job.system = false;
         job.source = QStringLiteral("workflow");
         job.sourceDetail = flow.name;
         if (!job.made) job.made = QDateTime::currentMSecsSinceEpoch();
         QString err;
-        if (!jobs::applyJob(job, &err)) problem = QStringLiteral("Ferrix Jobs couldn’t take it: ") + err;
+        if (!jobs::applyJob(job, &err)) problem = QStringLiteral("Zirah Jobs couldn’t take it: ") + err;
     } else if (exists) {
         QString err;
         jobs::deleteJob(jobId, &err);

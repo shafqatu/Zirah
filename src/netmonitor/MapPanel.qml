@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // The map: lines from this computer to the country of each server an app
 // talked to, coloured per app (blocked: red dashes, waiting: amber dashes),

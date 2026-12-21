@@ -1,0 +1,5 @@
+#!/bin/sh
+# Zirah's test add-on (mkosi/addons/test): says which add-on is merged.
+. /usr/lib/extension-release.d/extension-release.test 2>/dev/null
+echo "Zirah test add-on for Zirah ${VERSION_ID:-level ${SYSEXT_LEVEL:-?}}${ZIRAH_ADDON_BUILT:+, built $ZIRAH_ADDON_BUILT}"
+cat /usr/share/zirah/addon-test/hello.txt

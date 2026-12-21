@@ -31,9 +31,9 @@ private slots:
         // Not known: the message, without what the title says already
         row("org.freedesktop.resolve1.set-dns-servers", "Authentication is required to set DNS servers.", "To set DNS servers.");
         row("org.dpkg.pkexec.update-alternatives", "Authentication is required to run update-alternatives", "To run update-alternatives.");
-        row("org.ferrix.users.add", "An administrator’s password is needed to add a person to this computer.", "To add a person to this computer.");
-        row("org.ferrix.diary.less", "Your password is needed to clear the diary or write less in it, so that no app can hide what it did.", "To clear the diary or write less in it, so that no app can hide what it did.");
-        row("org.ferrix.disks.set-up", "Setting up a disk needs an administrator’s password.", "Setting up a disk needs an administrator’s password.");
+        row("org.zirah.users.add", "An administrator’s password is needed to add a person to this computer.", "To add a person to this computer.");
+        row("org.zirah.diary.less", "Your password is needed to clear the diary or write less in it, so that no app can hide what it did.", "To clear the diary or write less in it, so that no app can hide what it did.");
+        row("org.zirah.disks.set-up", "Setting up a disk needs an administrator’s password.", "Setting up a disk needs an administrator’s password.");
         row("com.example.other", "Zum Ändern ist eine Anmeldung nötig.", "Zum Ändern ist eine Anmeldung nötig.");
         row("org.freedesktop.login1.set-wall-message", "", "To change something for everyone on this computer.");
     }
@@ -62,7 +62,7 @@ private slots:
         QVERIFY(runsAnything(a, QStringLiteral("Legitimierung ist zum Verwalten von Systemdiensten nötig.")));   // (not systemd's own words)
         QVERIFY(runsAnything(a, {}));
         QVERIFY(runsAnything(QStringLiteral("org.freedesktop.systemd1.manage-unit-files"), QStringLiteral("Authentication is required to manage system service or unit files.")));
-        QVERIFY(!runsAnything(QStringLiteral("org.ferrix.users.add"), {}));
+        QVERIFY(!runsAnything(QStringLiteral("org.zirah.users.add"), {}));
         // Flatpak's sources aren't its apps
         QCOMPARE(what(QStringLiteral("org.freedesktop.Flatpak.app-install"), QStringLiteral("Authentication is required to install software")), QStringLiteral("To add, remove or update apps for everyone on this computer."));
         QCOMPARE(what(QStringLiteral("org.freedesktop.Flatpak.configure-remote"), QStringLiteral("Authentication is required to configure software repositories")), QStringLiteral("To configure software repositories."));
@@ -83,7 +83,7 @@ private slots:
         QVERIFY(c.ok);
         QCOMPARE(c.command, QStringLiteral("/bin/sh -c x' as the super user\\n; y"));
         QCOMPARE(c.user, QStringLiteral("Alex Morgan"));
-        QVERIFY(!askwords::commandOf(QStringLiteral("org.ferrix.users.add"), QStringLiteral("Authentication is needed to run `x' as the super user")).ok);
+        QVERIFY(!askwords::commandOf(QStringLiteral("org.zirah.users.add"), QStringLiteral("Authentication is needed to run `x' as the super user")).ok);
         QVERIFY(!askwords::commandOf(a, QStringLiteral("Legitimierung ist nötig")).ok);
     }
 

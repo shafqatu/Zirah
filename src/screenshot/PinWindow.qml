@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Screenshot
+import Zirah.Ui
+import Zirah.Screenshot
 
 // A picture pinned on top of the windows, as on the ScreenshotEdit board's Pin
 // step: no title bar; hover it for the toolbar (Pinned, opacity, Click
@@ -9,7 +9,7 @@ import Ferrix.Screenshot
 // through on, only the toolbar takes clicks and the rest reach the window
 // below. Pins stay until closed or the session ends.
 //
-// A top-layer surface, namespace "ferrix-pin" (pins do show in screenshots).
+// A top-layer surface, namespace "zirah-pin" (pins do show in screenshots).
 // It is mapped once at the size of the largest zoom and never resized; the
 // picture is drawn at the current zoom inside it and only the picture takes
 // input. Moving changes the surface's margins.
@@ -45,7 +45,7 @@ Window {
     title: qsTr("Pinned picture")
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "ferrix-pin", mt, 0, 0, ml)
+        Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "zirah-pin", mt, 0, 0, ml)
         appliedMl = ml
         appliedMt = mt
         updateInput()

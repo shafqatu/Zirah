@@ -11,7 +11,7 @@
 #include <algorithm>
 
 namespace {
-QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix"); }
+QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah"); }
 QString settingsPath() { return configDir() + QStringLiteral("/screenshot.json"); }
 QString rulesPath() { return configDir() + QStringLiteral("/screen-apps.json"); }
 
@@ -200,7 +200,7 @@ QVariantList ScreenshotSettings::folders() const
         out.append(QVariantMap{{QStringLiteral("value"), t}, {QStringLiteral("label"), words(t)}, {QStringLiteral("sub"), sub}});
     };
     const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
-    add(expand(defaults().value(QStringLiteral("saveFolder")).toString()), tr("Ferrix’s own choice"));
+    add(expand(defaults().value(QStringLiteral("saveFolder")).toString()), tr("Zirah’s own choice"));
     add(expand(settings().value(QStringLiteral("saveFolder")).toString()), QString());
     add(pictures, QString());
     for (const QFileInfo &d : QDir(pictures).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase))

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // The warning before installing an app that asks for full access to your
 // files, all devices, or programs outside its walls. Don't install is the

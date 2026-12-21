@@ -10,7 +10,7 @@ Request::Request(const QDBusConnection &bus, const QString &path, const QDBusMes
     m_call.setDelayedReply(true);
     new RequestAdaptor(this);
     m_exported = m_bus.registerObject(m_path, this, QDBusConnection::ExportAdaptors);
-    if (!m_exported) qWarning("xdg-desktop-portal-ferrix: can't export request %s", qPrintable(m_path));
+    if (!m_exported) qWarning("xdg-desktop-portal-zirah: can't export request %s", qPrintable(m_path));
 }
 
 Request::~Request()
@@ -42,7 +42,7 @@ Session::Session(const QDBusConnection &bus, const QString &path, const QString 
 {
     new SessionAdaptor(this);
     m_exported = m_bus.registerObject(m_path, this, QDBusConnection::ExportAdaptors);
-    if (!m_exported) qWarning("xdg-desktop-portal-ferrix: can't export session %s", qPrintable(m_path));
+    if (!m_exported) qWarning("xdg-desktop-portal-zirah: can't export session %s", qPrintable(m_path));
 }
 
 Session::~Session()

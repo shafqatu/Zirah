@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.App
+import Zirah.Passwords
 
-// Ferrix Passwords: the groups on the left, the list, and the selected item.
+// Zirah Passwords: the groups on the left, the list, and the selected item.
 // Until the login password is typed in the keyring's prompt, only the
 // Locked view shows. Wayfire adds the theme's outline, shadow and resize
 // margin around the window.

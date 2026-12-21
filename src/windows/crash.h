@@ -7,7 +7,7 @@
 // Electron app, see Keeper::start). How a program ended says nothing either: the
 // same fault is 5 in an arm64 program and 84 in an x86-64 one, and 5 is also
 // what a program may end with on its own. What can be relied on (measured with
-// 11.16-0ferrix6): for every unhandled exception, a fault in any thread, a stack
+// 11.16-0zirah6): for every unhandled exception, a fault in any thread, a stack
 // overflow, a fast fail or C++'s, the failing program starts the runtime's
 // "winedbg --auto" and waits for it; both are gone within a moment of each
 // other. Both come back to the keeper, so it sees their ends, with their names.
@@ -19,7 +19,7 @@
 #include <sys/types.h>
 #include <vector>
 
-namespace ferrixwindows
+namespace zirahwindows
 {
 inline constexpr const char *kDebugger = "winedbg";
 

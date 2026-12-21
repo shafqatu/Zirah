@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Side by side (F3): two places, each a panel of its own, and between them the
 // two buttons that copy what's ticked on one side to the other. Made for this

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // The sidebar: the app's own list (canvas step "Your workflows"), or in a
@@ -26,7 +26,7 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: qsTr("Ferrix Workflows"); color: side.t.sideText; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold; font.family: side.t.font }
+                Text { text: qsTr("Zirah Workflows"); color: side.t.sideText; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold; font.family: side.t.font }
                 Text {
                     text: (side.week.count === 1 ? qsTr("1 workflow") : qsTr("%1 workflows").arg(side.week.count || 0)) + (side.week.failed ? qsTr(" · %1 didn’t finish").arg(side.week.failed) : "")
                     color: side.t.sideMuted; font.pixelSize: Theme.fs(11.5); font.family: side.t.font
@@ -111,7 +111,7 @@ Item {
                 }
             }
         }
-        // Ferrix has one scheduler: Jobs
+        // Zirah has one scheduler: Jobs
         Rectangle {
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.margins: 10; anchors.bottomMargin: 12
@@ -128,7 +128,7 @@ Item {
                 Column {
                     width: parent.width - 35
                     spacing: 2
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Times are kept by Ferrix Jobs"); color: side.t.sideText; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: side.t.font }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Times are kept by Zirah Jobs"); color: side.t.sideText; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: side.t.font }
                     Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("A workflow that runs at set times shows up there, with its log."); color: side.t.sideMuted; font.pixelSize: Theme.fs(11); lineHeight: 1.15; font.family: side.t.font }
                 }
             }

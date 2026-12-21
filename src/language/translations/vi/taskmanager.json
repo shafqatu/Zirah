@@ -12,7 +12,7 @@
  "100% busy": "Bận 100%",
  "90 seconds": "90 giây",
  "Accessibility bus": "Bus trợ năng",
- "Apps, background tasks and Ferrix itself": "Ứng dụng, tác vụ nền và chính Ferrix",
+ "Apps, background tasks and Zirah itself": "Ứng dụng, tác vụ nền và chính Zirah",
  "Asked %1 to close.": "Đã yêu cầu %1 đóng.",
  "At start": "Khi khởi động",
  "Available": "Khả dụng",
@@ -58,11 +58,11 @@
  "Sound devices": "Thiết bị âm thanh",
  "Sound for older apps": "Âm thanh cho ứng dụng cũ",
  "Sound server": "Máy chủ âm thanh",
- "Started by Ferrix": "Do Ferrix khởi động",
+ "Started by Zirah": "Do Zirah khởi động",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Bật và dừng dịch vụ hệ thống cần quản trị viên và sẽ có sau; trong lúc chờ, hãy dùng “systemctl” trong Terminal. Ứng dụng bạn đã mở nằm ở thẻ Tiến trình.",
  "Starts": "Khởi động",
  "Swap used": "Swap đã dùng",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Đây là một phần của Ferrix hoặc thuộc về hệ thống, nên không thể kết thúc từ đây.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Đây là một phần của Zirah hoặc thuộc về hệ thống, nên không thể kết thúc từ đây.",
  "Threads": "Luồng",
  "Total": "Tổng",
  "Up for": "Đã chạy được",
@@ -75,5 +75,5 @@
  "When needed": "Khi cần",
  "Window manager": "Trình quản lý cửa sổ",
  "Yours: started for your login": "Của bạn: khởi động khi bạn đăng nhập",
- "part of Ferrix or the system": "một phần của Ferrix hoặc hệ thống"
+ "part of Zirah or the system": "một phần của Zirah hoặc hệ thống"
 }

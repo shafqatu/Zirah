@@ -1,0 +1,9 @@
+// Fingerprints: only Zirah's finger broker (zirah-securityd, which runs as
+// root and so is always allowed) talks to fprintd. Apps and screens can't
+// claim the reader, check a finger or set fingers up behind its rules
+// (src/securityd/fingerbroker.h); Control Panel › Users asks the broker.
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("net.reactivated.fprint.") === 0) {
+        return polkit.Result.NO;
+    }
+});

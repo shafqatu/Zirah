@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // A page button with an icon (and a label, or just the icon), in the same
-// look as Ferrix.Ui's PushButton: primary, secondary or danger.
+// look as Zirah.Ui's PushButton: primary, secondary or danger.
 Item {
     id: button
     property string icon: ""

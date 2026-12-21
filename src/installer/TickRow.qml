@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // One line with a small icon before it (the walls, the store card's reasons)
 Item {

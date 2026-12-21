@@ -19,12 +19,12 @@ namespace {
 
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/screenshot.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/screenshot.json");
 }
 
 QString stemsFolder()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/screenshot/stems");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/screenshot/stems");
 }
 
 QRect rectFrom(const QVariant &v)
@@ -69,7 +69,7 @@ Recorder::Recorder(QObject *parent)
     : QObject(parent)
 {
     // Tests: 1 = a test picture and test tones, 2 = a test picture and the real sound
-    m_test = qEnvironmentVariableIntValue("FERRIX_RECORDER_TEST");
+    m_test = qEnvironmentVariableIntValue("ZIRAH_RECORDER_TEST");
     m_clock.setInterval(250);
     connect(&m_clock, &QTimer::timeout, this, [this] {
         m_elapsed = m_timeline.nowUs() / 1e6;
@@ -104,7 +104,7 @@ void Recorder::shutdown()
 
 QString Recorder::recordingsFolder()
 {
-    const QString test = qEnvironmentVariable("FERRIX_RECORDER_FOLDER");
+    const QString test = qEnvironmentVariable("ZIRAH_RECORDER_FOLDER");
     if (!test.isEmpty()) return test;
     QString videos = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
     if (videos.isEmpty()) videos = QDir::homePath() + QStringLiteral("/Videos");
@@ -125,7 +125,7 @@ int Recorder::droppedFrames() const
 
 QString Recorder::message(const QString &e) const
 {
-    if (e == QLatin1String("unavailable")) return tr("Screenshot can't see the screen here (the Ferrix capture plugin isn't running).");
+    if (e == QLatin1String("unavailable")) return tr("Screenshot can't see the screen here (the Zirah capture plugin isn't running).");
     if (e == QLatin1String("locked")) return tr("The screen is locked.");
     if (e == QLatin1String("gone"))
         return m_target.kind == QLatin1String("view") ? tr("The window was closed.") : tr("The screen went away.");

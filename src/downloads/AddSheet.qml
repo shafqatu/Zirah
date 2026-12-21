@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Downloads
+import Zirah.Ui
+import Zirah.Downloads
 
 // Add downloads: paste or drop links, one per line. Each is checked first
 // (its size, whether it can come in pieces, a checksum next to it); then

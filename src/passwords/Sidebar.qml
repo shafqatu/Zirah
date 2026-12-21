@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 import "Icons.js" as Icons
 
 // The sidebar, on its floating panel (the Panel paints it): Passwords' name,

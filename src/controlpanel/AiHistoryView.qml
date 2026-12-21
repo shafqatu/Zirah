@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 
@@ -8,7 +8,7 @@ import "AiPaint.js" as AiPaint
 // "History settings"): your own answers, on this computer only. The last 36
 // days with the cut-off drawn, how long answers are kept as calendar pictures,
 // the lock (each person's own keyring) and what isn't kept, and deleting it
-// all. Past answers open in Ask Professor (ferrix-ask --history); nothing here
+// all. Past answers open in Ask Professor (zirah-ask --history); nothing here
 // opens the answers themselves: only their count, size and days.
 Column {
     id: view
@@ -25,7 +25,7 @@ Column {
     readonly property int most: Math.max(1, ...days.map((d) => d.count))
 
     function pastAnswers() {
-        const why = ControlPanel.openAppWith("org.ferrix.Ask", ["--history"], "ferrix-ask")
+        const why = ControlPanel.openAppWith("org.zirah.Ask", ["--history"], "zirah-ask")
         if (why && host) host.toast(why)
     }
     // Keeping answers for less deletes the older ones at once: ask first

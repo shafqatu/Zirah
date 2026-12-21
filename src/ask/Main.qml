@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Ask
+import Zirah.Ui
+import Zirah.App
+import Zirah.Ask
 
 // Ask Professor, as on the boards: one panel floating on the theme's backdrop
 // like USB Maker, with the conversation (ChatView) or the past answers
@@ -182,7 +182,7 @@ Window {
         ConfirmDialog { id: confirmDialog }
     }
 
-    // ---- pictures of the design's steps (--demo STEP with FERRIX_AI_SAMPLE) ----
+    // ---- pictures of the design's steps (--demo STEP with ZIRAH_AI_SAMPLE) ----
     readonly property var demoNote: ({ kind: "text", label: qsTr("Selected in Notes"), from: "selection", ok: true, cut: false,
         text: "Need: tent, two sleeping bags, the camp stove and gas, torch and spare batteries, first-aid kit, sun cream, rain jackets, water filter, a cool box with ice for Saturday, plates and the big pan.",
         size: 214 })

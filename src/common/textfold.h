@@ -16,15 +16,15 @@
 // Urdu's own letters that are really different stay apart: ے and ی, ھ and
 // ہ, ں and ن, ٹ and ت, and Pashto's ښ ږ ځ څ ټ ډ ړ ڼ ې ۍ.
 //
-//   ferrix::fold(text)              the folded text
-//   ferrix::fold(text, &from)       and where each of its characters came from
+//   zirah::fold(text)              the folded text
+//   zirah::fold(text, &from)       and where each of its characters came from
 //                                   (from has one more entry: the text's end),
 //                                   to mark a match in the original text
-//   ferrix::foldContains(hay, needle)   needle, already folded, in hay
+//   zirah::foldContains(hay, needle)   needle, already folded, in hay
 #include <QList>
 #include <QString>
 
-namespace ferrix
+namespace zirah
 {
 namespace detail
 {
@@ -143,4 +143,4 @@ inline bool foldContains(const QString &hay, const QString &foldedNeedle)
 {
     return foldedNeedle.isEmpty() || fold(hay).contains(foldedNeedle);
 }
-}   // namespace ferrix
+}   // namespace zirah

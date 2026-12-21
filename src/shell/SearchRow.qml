@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "SearchSettings.js" as SearchSettings
 
 // One row of the search list: a group's heading, or something found (a

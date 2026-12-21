@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Ferrix Passwords",
+  "name": "Zirah Passwords",
   "version": "1.2.0",
-  "description": "Fills, saves and makes passwords and passkeys with Ferrix Passwords. Nothing leaves this computer.",
+  "description": "Fills, saves and makes passwords and passkeys with Zirah Passwords. Nothing leaves this computer.",
   "minimum_chrome_version": "120",
   "permissions": [
     "nativeMessaging",
@@ -21,7 +21,7 @@
   },
   "incognito": "spanning",
   "action": {
-    "default_title": "Ferrix Passwords",
+    "default_title": "Zirah Passwords",
     "default_icon": {
       "16": "icons/passwords-16.png",
       "32": "icons/passwords-32.png"

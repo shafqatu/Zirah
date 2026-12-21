@@ -1,0 +1,15 @@
+# The keyring's control socket, held by the user's service manager from the
+# moment it starts, so the login's PAM helper can hand the password over even
+# before the keyring runs: connecting starts zirah-keyring.service.
+# Only the user can open it (0600 in a 0700 folder); see src/keyring/control.h.
+[Unit]
+Description=Zirah keyring control socket
+
+[Socket]
+ListenStream=%t/zirah-keyring/control
+SocketMode=0600
+DirectoryMode=0700
+Service=zirah-keyring.service
+
+[Install]
+WantedBy=sockets.target

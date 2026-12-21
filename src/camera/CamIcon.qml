@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 
-// Ferrix Camera's illustrated icon (FxIcon "camera"), or the webcam's;
+// Zirah Camera's illustrated icon (FxIcon "camera"), or the webcam's;
 // a line camera on a tinted tile while the pictures aren't installed
 Item {
     id: ci

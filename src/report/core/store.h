@@ -3,12 +3,12 @@
 // Where the weekly report keeps things (../CONTRACT.md), all in the person's own
 // home, readable by them alone:
 //
-//   ~/.local/share/ferrix/weekly/days/2026-12-22.json    a day's sum
-//   ~/.local/share/ferrix/weekly/weeks/2026-W52.json     a week's
-//   ~/.local/share/ferrix/weekly/counter.json            since when it counts, the starts of each day
-//                                                        (written by ferrix-weekly only)
-//   ~/.local/share/ferrix/weekly/seen.json               which weeks were read or shown, what's fine
-//   ~/.config/ferrix/weekly.json                         when he writes, and which parts are off
+//   ~/.local/share/zirah/weekly/days/2026-12-22.json    a day's sum
+//   ~/.local/share/zirah/weekly/weeks/2026-W52.json     a week's
+//   ~/.local/share/zirah/weekly/counter.json            since when it counts, the starts of each day
+//                                                        (written by zirah-weekly only)
+//   ~/.local/share/zirah/weekly/seen.json               which weeks were read or shown, what's fine
+//   ~/.config/zirah/weekly.json                         when he writes, and which parts are off
 #include "weekly.h"
 
 #include <QHash>
@@ -30,7 +30,7 @@ struct Settings
 class Store
 {
 public:
-    /** FERRIX_WEEKLY_HOME, for tests, stands in for the home folder. */
+    /** ZIRAH_WEEKLY_HOME, for tests, stands in for the home folder. */
     Store();
     explicit Store(const QString &home);
 

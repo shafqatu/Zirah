@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // A package that needs the system itself (its own kernel driver, a service
 // run as administrator, a printer driver…): why it can't go in, as a
@@ -17,8 +17,8 @@ FocusScope {
     readonly property string name: info.name || ""
     readonly property var needs: info.needs || []
     readonly property string what: info.needsWhat || "system"
-    // A Windows program: refused (why, from the file), or it failed (ferrix-windows' words; "runtime":
-    // this copy of Ferrix has no Windows apps)
+    // A Windows program: refused (why, from the file), or it failed (zirah-windows' words; "runtime":
+    // this copy of Zirah has no Windows apps)
     readonly property bool windows: info.kind === "windows"
     readonly property string refusal: (info.windows || {}).refusal || ""
     readonly property string failCode: Installer.failCode
@@ -36,19 +36,19 @@ FocusScope {
     // The other way, for each kind of package
     readonly property var way: ({
         vpn: { d: Look.icons.vpn, title: qsTr("Network › VPN"), button: qsTr("Open Network › VPN"),
-               text: qsTr("Ferrix connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.").arg(view.name) },
+               text: qsTr("Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.").arg(view.name) },
         printer: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
                    text: qsTr("Most printers made in the last ten years print without a driver. Add yours in Printers & Scanners.") },
         scanner: { d: Look.icons.printer, title: qsTr("Printers & Scanners"), button: qsTr("Open Printers & Scanners"),
                    text: qsTr("Most network and USB scanners work without a driver. Add yours in Printers & Scanners.") },
         graphics: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
-                    text: qsTr("Graphics drivers come as Ferrix’s own signed add-ons, made for each Ferrix version.") },
+                    text: qsTr("Graphics drivers come as Zirah’s own signed add-ons, made for each Zirah version.") },
         drivers: { d: Look.icons.drivers, title: qsTr("Drivers"), button: qsTr("Open Drivers"),
-                   text: qsTr("Drivers come as Ferrix’s own signed add-ons, made for each Ferrix version. Ask for one if yours isn’t there.") },
+                   text: qsTr("Drivers come as Zirah’s own signed add-ons, made for each Zirah version. Ask for one if yours isn’t there.") },
         winDrivers: { d: Look.icons.drivers, title: qsTr("Control Panel › Hardware"), button: qsTr("Open Hardware"),
-                      text: qsTr("Ferrix has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.") },
-        winStore: { d: Look.icons.apps, title: qsTr("Ferrix Store"), button: qsTr("Open Ferrix Store"),
-                    text: qsTr("Many apps from the Microsoft Store have a Ferrix version, walled and updated by itself. Search for it there.") },
+                      text: qsTr("Zirah has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.") },
+        winStore: { d: Look.icons.apps, title: qsTr("Zirah Store"), button: qsTr("Open Zirah Store"),
+                    text: qsTr("Many apps from the Microsoft Store have a Zirah version, walled and updated by itself. Search for it there.") },
         virt: { d: Look.icons.box, title: qsTr("Lockers"), button: qsTr("Open Lockers"),
                 text: qsTr("Lockers runs virtual machines, Linux boxes and containers.") },
         containers: { d: Look.icons.box, title: qsTr("Lockers"), button: qsTr("Open Lockers"),
@@ -95,10 +95,10 @@ FocusScope {
         Header {
             width: parent.width
             icon: view.info.icon || ""
-            title: !view.windows ? qsTr("%1 can’t be installed on Ferrix").arg(view.name)
+            title: !view.windows ? qsTr("%1 can’t be installed on Zirah").arg(view.name)
                  : view.failCode === "runtime" ? qsTr("Windows apps aren’t here")
                  : view.failed ? qsTr("%1 wasn’t added").arg(view.name)
-                 : qsTr("%1 can’t run on Ferrix").arg(view.name)
+                 : qsTr("%1 can’t run on Zirah").arg(view.name)
             subtitle: [view.name + (view.info.version ? " " + view.info.version : ""), view.windows ? view.info.publisher || "" : view.kindWord, view.info.sizeText || ""]
                       .filter(s => s !== "").join(" · ")
         }
@@ -172,7 +172,7 @@ FocusScope {
                 Column {
                     x: 34; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 42
-                    Text { text: view.winPiece ? view.winPiece.sys : qsTr("Ferrix’s system"); color: Look.mono ? Look.paper : "#FFFFFF"; font.family: view.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                    Text { text: view.winPiece ? view.winPiece.sys : qsTr("Zirah’s system"); color: Look.mono ? Look.paper : "#FFFFFF"; font.family: view.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                     Text { width: parent.width; wrapMode: Text.Wrap; text: view.winPiece ? view.winPiece.sub : qsTr("Sealed and checked at every start"); color: Look.mono ? Look.paper : Qt.rgba(1, 1, 1, 0.75); font.family: view.t.font; font.pixelSize: Theme.fs(10) }
                 }
             }

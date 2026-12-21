@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // The stage, as the board draws it: black (the theme's own dark in the

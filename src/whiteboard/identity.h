@@ -2,16 +2,16 @@
 // Who a guest on a shared board is (share.h), in ways that can't be typed in.
 //
 // A device key: this computer's own key, made the first time it joins a board
-// and never leaving it: in the Mac's keychain, or on Ferrix in a file only this
-// account can read (0600, ~/.config/ferrix/whiteboard-device.pem). A guest signs
+// and never leaving it: in the Mac's keychain, or on Zirah in a file only this
+// account can read (0600, ~/.config/zirah/whiteboard-device.pem). A guest signs
 // the host's challenge with it (the host's random nonce, the session and the
 // key's hash), and the host remembers which key came with which name: "the same
 // computer as before", or a warning that it isn't.
 //
 // An organization's certificate: a certificate and private key the organization
 // issued to the person, in the Mac's keychain (a smart card too, if the Mac
-// knows it), or on Ferrix a PKCS#12 file or a PEM file with the certificate and
-// key (~/.config/ferrix/whiteboard-identity.p12 or .pem), with a password or
+// knows it), or on Zirah a PKCS#12 file or a PEM file with the certificate and
+// key (~/.config/zirah/whiteboard-identity.p12 or .pem), with a password or
 // without, or else a smart card or token, through the PKCS#11 modules p11-kit
 // knows (OpenSC's, for most cards). The guest signs the same challenge with it;
 // the host checks the chain ends at one of the organization's authorities
@@ -20,14 +20,14 @@
 // used for that one signature and never kept. Of a card's certificates, only one
 // from an authority the host trusts is offered.
 //
-// The crypto is the system's: Security.framework on the Mac; on Ferrix OpenSSL's
+// The crypto is the system's: Security.framework on the Mac; on Zirah OpenSSL's
 // libcrypto, loaded when first needed (Whiteboard already uses it for sharing).
 // Device keys are ECDSA P-256 with SHA-256, the same on both, so a Mac and a
-// Ferrix computer check each other.
+// Zirah computer check each other.
 //
 // For tests: WB_DEVICE_KEY_FILE (a key in a file, never the keychain),
-// WB_IDENTITY_FILE (a PEM identity; on Ferrix a .p12 too), WB_TEST_KEYCHAIN
-// (search only this keychain), WB_PKCS11_MODULE (on Ferrix: this PKCS#11 module
+// WB_IDENTITY_FILE (a PEM identity; on Zirah a .p12 too), WB_TEST_KEYCHAIN
+// (search only this keychain), WB_PKCS11_MODULE (on Zirah: this PKCS#11 module
 // only, not p11-kit's).
 #include <QByteArray>
 #include <QList>

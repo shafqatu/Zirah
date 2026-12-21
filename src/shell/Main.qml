@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The shell: one desktop per screen (ScreenDesktop.qml, the wallpaper on the
 // background layer). The main screen's also carries the top bar, the dock,

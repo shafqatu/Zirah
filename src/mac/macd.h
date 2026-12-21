@@ -1,27 +1,27 @@
 #pragma once
-// ferrix-mac: Ferrix's side of Ferrix for Mac (mac/ in this repository, the
-// Mac app that runs Ferrix in Apple's virtual machines). Runs as root, only
-// in such a machine (ferrix-mac.service: ConditionVirtualization=apple).
+// zirah-mac: Zirah's side of Zirah for Mac (mac/ in this repository, the
+// Mac app that runs Zirah in Apple's virtual machines). Runs as root, only
+// in such a machine (zirah-mac.service: ConditionVirtualization=apple).
 //
 // It calls the Mac app over the machine's private channel (vsock), port
 // 700, from a port below 1024: only root may use one, so the app knows it
-// talks to this service, not to some program a person started inside Ferrix.
-// The app never calls in (that corrupted Ferrix's memory, see dialHost). Each
+// talks to this service, not to some program a person started inside Zirah.
+// The app never calls in (that corrupted Zirah's memory, see dialHost). Each
 // message is one line of JSON with its kind in "t" (mac/README.md lists them).
 //
 // What it does with them:
-//  - keeps /run/ferrix-mac/host.json (0644) with what the Mac said: its
+//  - keeps /run/zirah-mac/host.json (0644) with what the Mac said: its
 //    sharpness for the window, time zone, language, keyboard, light or dark,
 //    FileVault, the shared folders. The screen code (src/common/screens.h),
 //    Welcome, Files and Security Center read it;
 //  - mounts the Mac's shared folders (virtiofs tag "mac") on
-//    /run/ferrix-mac/folders and files dropped from Finder ("ferrix-drops",
-//    read only) on /run/ferrix-mac/drops;
+//    /run/zirah-mac/folders and files dropped from Finder ("zirah-drops",
+//    read only) on /run/zirah-mac/drops;
 //  - follows the Mac's time zone (when asked), sets the clock right after
 //    the Mac slept or the machine was paused, shuts down or restarts;
 //  - passes the clipboard, dropped files, the window's state and the
 //    power menu's requests between the app and the desktop: the shell
-//    connects to /run/ferrix-mac/session.sock and is the only program let
+//    connects to /run/zirah-mac/session.sock and is the only program let
 //    in (the protected-shell check, src/capture/trust.hpp).
 #include <QByteArray>
 #include <QJsonObject>
@@ -33,7 +33,7 @@ class QLocalSocket;
 class QTimer;
 class QSocketNotifier;
 
-namespace ferrixmac
+namespace zirahmac
 {
 // One end of a line-of-JSON link over a raw file descriptor (vsock)
 class Line : public QObject
@@ -79,7 +79,7 @@ private:
     void setClock(qint64 msecs);
     void stopping();
 
-    int m_signals = -1;                // SIGTERM, when Ferrix shuts down or restarts
+    int m_signals = -1;                // SIGTERM, when Zirah shuts down or restarts
 
     int m_dialing = -1;                // a call to the Mac app that hasn't been answered yet
     QSocketNotifier *m_dial = nullptr;

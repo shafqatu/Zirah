@@ -1,7 +1,7 @@
 // The panel in the page after a hand-over, at the top right under the
-// toolbar, in the current Ferrix theme:
+// toolbar, in the current Zirah theme:
 //
-//   [↓]  Sent to Ferrix Downloads
+//   [↓]  Sent to Zirah Downloads
 //        ubuntu-24.04.iso
 //        3.1 GB · from downloads.example.com
 //   Bigger than 20 MB, so Downloads fetches it. Any SHA-256 on this page goes
@@ -19,7 +19,7 @@
 // layer where there is one, and only trusted clicks after a short moment.
 "use strict";
 
-var FerrixDownloadPanel = globalThis.FerrixDownloadPanel || (() => {
+var ZirahDownloadPanel = globalThis.ZirahDownloadPanel || (() => {
   const SVG = "http://www.w3.org/2000/svg";
   const GLYPH = "M20.88 13.49A9 9 0 0 1 19.33 17.23M17.23 19.33A9 9 0 0 1 13.49 20.88M10.51 20.88A9 9 0 0 1 6.77 19.33" +
     "M4.67 17.23A9 9 0 0 1 3.12 13.49M3.12 10.51A9 9 0 0 1 4.67 6.77M6.77 4.67A9 9 0 0 1 10.51 3.12" +
@@ -102,7 +102,7 @@ var FerrixDownloadPanel = globalThis.FerrixDownloadPanel || (() => {
     if (!d || typeof d.token !== "string") return;
     const browserName = typeof d.browser === "string" && /^[A-Za-z ]{1,40}$/.test(d.browser) ? d.browser : "Firefox";
     if (open) open.close();
-    const tk = FerrixLook.tokens(d.look);
+    const tk = ZirahLook.tokens(d.look);
     const shownAt = performance.now();
     const name = String(d.name || "");
     const meta = [String(d.size || ""), d.from ? "from " + String(d.from) : ""].filter(Boolean).join(" · ");
@@ -120,7 +120,7 @@ var FerrixDownloadPanel = globalThis.FerrixDownloadPanel || (() => {
       opacity: tk.motion ? "0" : "1", transition: tk.motion ? "opacity 110ms ease-out" : "none"
     });
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Sent to Ferrix Downloads");
+    panel.setAttribute("aria-label", "Sent to Zirah Downloads");
 
     const tile = el("span", {
       width: "32px", height: "32px", "flex-shrink": "0", "box-sizing": "border-box", "border-radius": tk.ir + "px",
@@ -132,7 +132,7 @@ var FerrixDownloadPanel = globalThis.FerrixDownloadPanel || (() => {
       el("div", { display: "flex", gap: "10px", "align-items": "flex-start" },
          tile,
          el("div", { display: "flex", "flex-direction": "column", gap: "2px", "min-width": "0" },
-            el("span", { "font-weight": "600", ...oneLine }, "Sent to Ferrix Downloads"),
+            el("span", { "font-weight": "600", ...oneLine }, "Sent to Zirah Downloads"),
             el("span", { ...oneLine }, name),
             el("span", { "font-size": px(12, tk), color: tk.muted, ...oneLine }, meta))),
       el("span", { "font-size": px(12, tk), color: tk.muted, "line-height": "1.45" }, why),

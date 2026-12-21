@@ -1,0 +1,66 @@
+# Zirah: Fcitx 5, the typing service (docs/design.md "Typing"). It sees every
+# key typed into a text box and types into every app, so the compositor's gate
+# (src/capture/gate.cpp) lets only the Fcitx the shell started be the input
+# method. This profile keeps someone else's code out of it:
+#   - code only from /usr: Fcitx loads add-ons named in addon files, and the
+#     person's own addon folder (~/.local/share/fcitx5/addon) may name a
+#     library anywhere by its full path, so that folder isn't read at all and
+#     nothing outside /usr may be mapped as code;
+#   - no programs but Mozc's server (from the Mozc add-on);
+#   - it writes only its own settings and dictionaries (and Mozc's).
+# It reads what any app of yours may read; it has no network (OpenSnitch would
+# ask), and the shell starts it with a clean environment and a fixed list of
+# add-ons (src/shell/typing.cpp).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah.fcitx5 /usr/bin/fcitx5 {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/wayland>
+  include <abstractions/nameservice-strict>
+
+  # Read anything, map code from /usr only
+  /** r,
+  /usr/** mr,
+  /usr/bin/fcitx5 mr,
+
+  # Never the person's own add-on list
+  deny @{HOME}/.local/share/fcitx5/addon/ r,
+  deny @{HOME}/.local/share/fcitx5/addon/** r,
+
+  # Its settings, dictionaries and history; Mozc's
+  owner @{HOME}/.config/fcitx5/ rw,
+  owner @{HOME}/.config/fcitx5/** rwk,
+  owner @{HOME}/.local/share/fcitx5/ rw,
+  owner @{HOME}/.local/share/fcitx5/** rwk,
+  owner @{HOME}/.cache/ rw,
+  owner @{HOME}/.cache/** rwk,
+  owner @{HOME}/.config/mozc/ rw,
+  owner @{HOME}/.config/mozc/** rwk,
+  # m17n (Pashto phonetic): its own folder of settings and history
+  owner @{HOME}/.m17n.d/ rw,
+  owner @{HOME}/.m17n.d/** rwk,
+  owner @{HOME}/.local/state/ rw,
+  owner @{HOME}/.local/state/** rwk,
+  owner /run/user/[0-9]*/** rwk,
+  owner /tmp/** rwk,
+  owner /dev/shm/** rwk,
+  /dev/null rw,
+
+  # Mozc's conversion server, from its add-on (same walls)
+  /usr/lib/mozc/mozc_server ix,
+
+  # The shell's link and Wayland; no network (Debian's 6.12 kernel doesn't
+  # check Unix sockets by path, so these say what a kernel that does needs)
+  network unix stream,
+  network unix seqpacket,
+  network unix dgram,
+  deny network inet,
+  deny network inet6,
+
+  @{PROC}/@{pid}/** r,
+  @{PROC}/sys/** r,
+  /sys/devices/** r,
+}

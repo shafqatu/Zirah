@@ -1,11 +1,11 @@
 #pragma once
-// Facts about this computer that several Ferrix apps show (Control Panel,
+// Facts about this computer that several Zirah apps show (Control Panel,
 // Files, the shell's security panel). Read from /proc, /sys and /etc only;
 // nothing here needs root.
 #include <QDate>
 #include <QString>
 
-namespace ferrix
+namespace zirah
 {
 /** True when "/" sits on dm-crypt (directly or below LVM and the like). */
 bool rootIsEncrypted();
@@ -16,12 +16,12 @@ int secureBootState();
 /** "2.0", "1.2" or "" when there is no TPM. */
 QString tpmVersion();
 
-/** PRETTY_NAME from /etc/os-release, e.g. "Ferrix 0.0.1". */
+/** PRETTY_NAME from /etc/os-release, e.g. "Zirah 0.0.1". */
 QString osPrettyName();
 QString osVersion();
 // beta or rc for a beta or release candidate (scripts/release.conf), else empty
 QString osStage();
-// The day a release was built from (FERRIX_BUILT); not valid in a development build
+// The day a release was built from (ZIRAH_BUILT); not valid in a development build
 QDate osBuilt();
 
 /** The first line of a small text file, trimmed, or "". */

@@ -1,11 +1,11 @@
-//! The disks a Ferrix image may be written to: USB sticks and other
+//! The disks a Zirah image may be written to: USB sticks and other
 //! removable disks only.
 
 use crate::{platform, FailCode, Failure};
 use serde::{Deserialize, Serialize};
 
 /// Disks bigger than this are greyed out unless the person allows them, as
-/// `scripts/usb.sh` refuses them without FERRIX_USB_ALLOW_LARGE=1: they're
+/// `scripts/usb.sh` refuses them without ZIRAH_USB_ALLOW_LARGE=1: they're
 /// usually backup drives, not USB sticks.
 pub const LARGE_DISK: u64 = 300_000_000_000;
 
@@ -29,7 +29,7 @@ pub struct Disk {
     /// Name, size, serial and partition IDs: if any of these change between
     /// confirming and writing, the stick was swapped and the write stops.
     pub fingerprint: String,
-    /// A file standing in for a stick (FERRIX_USB_TEST_TARGET), for testing.
+    /// A file standing in for a stick (ZIRAH_USB_TEST_TARGET), for testing.
     #[serde(default)]
     pub test: bool,
 }
@@ -59,11 +59,11 @@ pub fn list() -> Result<Vec<Disk>, Failure> {
     Ok(disks)
 }
 
-/// FERRIX_USB_TEST_TARGET=/path/to/file.img makes that file appear as a
+/// ZIRAH_USB_TEST_TARGET=/path/to/file.img makes that file appear as a
 /// "stick", so the whole flow can be tried without a real one. The file must
 /// exist; its size is the stick's size.
 pub fn test_target() -> Option<Disk> {
-    let path = std::env::var_os("FERRIX_USB_TEST_TARGET")?;
+    let path = std::env::var_os("ZIRAH_USB_TEST_TARGET")?;
     let path = std::path::PathBuf::from(path);
     let meta = std::fs::metadata(&path).ok()?;
     if !meta.is_file() {

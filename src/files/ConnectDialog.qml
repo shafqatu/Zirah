@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Connect to Server: an address (smb://… or sftp://…), a user name and a
 // password (never kept). The first time an SSH computer is met, its key's

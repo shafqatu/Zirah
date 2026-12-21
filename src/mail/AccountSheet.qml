@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // Adding an account: Google, Microsoft or any other provider. Signing in on
-// the provider's own page where Ferrix is registered; an app password for
+// the provider's own page where Zirah is registered; an app password for
 // Gmail until then; servers for the rest, guessed from the address.
 Item {
     id: sheet
@@ -106,7 +106,7 @@ Item {
                 Text {
                     width: parent.width
                     text: sheet.step === "choose"
-                          ? qsTr("Sign-in happens in a window from your mail provider where Ferrix is registered with it. Mail gets permission to read and send your mail, never your password.")
+                          ? qsTr("Sign-in happens in a window from your mail provider where Zirah is registered with it. Mail gets permission to read and send your mail, never your password.")
                           : (sheet.info.note || "")
                     wrapMode: Text.Wrap
                     lineHeight: 1.2

@@ -1,5 +1,5 @@
 // Small vector maths, signed-distance primitives and a swept-tube primitive
-// for the Ferrix wallpaper renderer.
+// for the Zirah wallpaper renderer.
 #pragma once
 #include <algorithm>
 #include <cmath>

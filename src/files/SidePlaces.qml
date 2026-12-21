@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Files
+import Zirah.Clouds
 
 // What to open on one side: the servers that are connected, used before or
 // found on this network, and the places on this computer.

@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Camera's state for the window (canvas board "Ferrix Camera"):
+// Zirah Camera's state for the window (canvas board "Zirah Camera"):
 // Photo, Video, QR code and Mirror; the timer (off, 3 or 10 s); every camera
 // with a live picture; the front camera shown as in a mirror but saved the
 // right way round (Flip); photos to Pictures › Camera as JPEG (the camera's

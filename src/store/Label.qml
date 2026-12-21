@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // The labels apps carry: Proprietary (its source isn't shared) and Community
 // (anyone can publish it; Flathub checked how it's built, not who made it).

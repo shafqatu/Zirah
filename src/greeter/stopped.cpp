@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-wait-screen --stopped: the desktop keeps stopping and isn't started
+// zirah-wait-screen --stopped: the desktop keeps stopping and isn't started
 // again any more (src/shell/keeper). A strip at the top of the screen says so
 // and has the ways on. It covers as little as it can, and takes the keyboard
 // only when it's clicked: the apps under it still work, and the work in them is
@@ -27,15 +27,15 @@
 #include <vector>
 
 #define QT_TRANSLATE_NOOP(context, text) text
-static const char *const TITLE = QT_TRANSLATE_NOOP("ferrix-wait-screen", "The desktop keeps stopping.");
-static const char *const BODY = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Your open apps are still here. Save your work in them, then restart the computer.");
-static const char *const AGAIN = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Try again");
-static const char *const SIGN_OUT = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Sign out");
-static const char *const RESTART = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Restart");
-static const char *const SURE_OUT = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Sign out now?");
-static const char *const SURE_RESTART = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Restart now?");
-static const char *const LOST = QT_TRANSLATE_NOOP("ferrix-wait-screen", "What you haven’t saved is lost.");
-static const char *const NOT_YET = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Not yet");
+static const char *const TITLE = QT_TRANSLATE_NOOP("zirah-wait-screen", "The desktop keeps stopping.");
+static const char *const BODY = QT_TRANSLATE_NOOP("zirah-wait-screen", "Your open apps are still here. Save your work in them, then restart the computer.");
+static const char *const AGAIN = QT_TRANSLATE_NOOP("zirah-wait-screen", "Try again");
+static const char *const SIGN_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Sign out");
+static const char *const RESTART = QT_TRANSLATE_NOOP("zirah-wait-screen", "Restart");
+static const char *const SURE_OUT = QT_TRANSLATE_NOOP("zirah-wait-screen", "Sign out now?");
+static const char *const SURE_RESTART = QT_TRANSLATE_NOOP("zirah-wait-screen", "Restart now?");
+static const char *const LOST = QT_TRANSLATE_NOOP("zirah-wait-screen", "What you haven’t saved is lost.");
+static const char *const NOT_YET = QT_TRANSLATE_NOOP("zirah-wait-screen", "Not yet");
 
 namespace
 {
@@ -224,7 +224,7 @@ bool show(Strip &s)
 {
     const int bw = s.width * s.scale, bh = s.height * s.scale, stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, bw);
     const size_t size = size_t(stride) * size_t(bh);
-    const int fd = memfd_create("ferrix-stopped", MFD_CLOEXEC);
+    const int fd = memfd_create("zirah-stopped", MFD_CLOEXEC);
     if (fd < 0 || ftruncate(fd, off_t(size)) < 0) { if (fd >= 0) close(fd); return false; }
     void *pixels = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (pixels == MAP_FAILED) { close(fd); return false; }
@@ -365,13 +365,13 @@ const wl_registry_listener registryListener = {global, globalGone};
 int stoppedStrip()
 {
     Strip s;
-    s.mark = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/ferrix/splash.png");
+    s.mark = cairo_image_surface_create_from_png("/usr/share/plymouth/themes/zirah/splash.png");
     if (cairo_surface_status(s.mark) != CAIRO_STATUS_SUCCESS) { cairo_surface_destroy(s.mark); s.mark = nullptr; }
     s.width = WIDTH + 2 * SHADOW;
     choose(s, 0);
-    if (const char *picture = getenv("FERRIX_STOPPED_PICTURE")) {
-        // A picture of it, without a screen: FERRIX_STOPPED_PAGE 1 or 2 is the question
-        if (const char *page = getenv("FERRIX_STOPPED_PAGE")) choose(s, atoi(page));
+    if (const char *picture = getenv("ZIRAH_STOPPED_PICTURE")) {
+        // A picture of it, without a screen: ZIRAH_STOPPED_PAGE 1 or 2 is the question
+        if (const char *page = getenv("ZIRAH_STOPPED_PAGE")) choose(s, atoi(page));
         s.height = measured(s);
         cairo_surface_t *target = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, s.width * 2, s.height * 2);
         cairo_t *cr = cairo_create(target);
@@ -393,7 +393,7 @@ int stoppedStrip()
     s.height = measured(s);
 
     s.surface = wl_compositor_create_surface(s.compositor);
-    s.layer = zwlr_layer_shell_v1_get_layer_surface(s.shell, s.surface, nullptr, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "ferrix-stopped");
+    s.layer = zwlr_layer_shell_v1_get_layer_surface(s.shell, s.surface, nullptr, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "zirah-stopped");
     zwlr_layer_surface_v1_set_anchor(s.layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP);
     zwlr_layer_surface_v1_set_size(s.layer, uint32_t(s.width), uint32_t(s.height));
     if (s.shellVersion >= 4) zwlr_layer_surface_v1_set_keyboard_interactivity(s.layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND);

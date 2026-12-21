@@ -1,17 +1,17 @@
 #pragma once
-// ferrix-lockers-copy: Lockers' copies of Linux boxes, containers, projects
-// and virtual machines, in Ferrix Backup (13 December 2026). Started as
-//   ferrix-lockers backup [NAME…]       copy these lockers now (by the Jobs
+// zirah-lockers-copy: Lockers' copies of Linux boxes, containers, projects
+// and virtual machines, in Zirah Backup (13 December 2026). Started as
+//   zirah-lockers backup [NAME…]       copy these lockers now (by the Jobs
 //                                       job "Back up lockers", or Back up now)
-//   ferrix-lockers copies [--json]      the copies, per locker
-//   ferrix-lockers copy-settings NAME COPY
+//   zirah-lockers copies [--json]      the copies, per locker
+//   zirah-lockers copy-settings NAME COPY
 //                                       what a copy holds (its settings.json)
-//   ferrix-lockers restore NAME COPY [--as NEW | --in-place]
+//   zirah-lockers restore NAME COPY [--as NEW | --in-place]
 //                                       put a copy back: beside the locker (a
 //                                       new name, the default), or in its place
-// (ferrix-lockers, Lockers' window, hands these to this program.)
+// (zirah-lockers, Lockers' window, hands these to this program.)
 //
-// Everything goes through `ferrix-backup locker …` (src/backup/main.cpp),
+// Everything goes through `zirah-backup locker …` (src/backup/main.cpp),
 // the one program the backup's password is given to; restic never sees a
 // command or file of this program's choosing.
 //
@@ -51,14 +51,14 @@ struct Ran
 Ran run(const QString &program, const QStringList &args, int waitMs = 600000, const QByteArray &input = {});
 
 QString home();
-QString stateFile();      // ~/.local/state/ferrix/lockers-copies.json
-QString settingsFile();   // ~/.config/ferrix/lockers/copies.json (per locker: how, image, changes, leaveOut)
-QString progressFile();   // $XDG_RUNTIME_DIR/ferrix-lockers/copy-progress.json
+QString stateFile();      // ~/.local/state/zirah/lockers-copies.json
+QString settingsFile();   // ~/.config/zirah/lockers/copies.json (per locker: how, image, changes, leaveOut)
+QString progressFile();   // $XDG_RUNTIME_DIR/zirah-lockers/copy-progress.json
 QJsonObject readJson(const QString &path);
 bool writeJson(const QString &path, const QJsonObject &o);
 
 // A line for the log (the job's history keeps the last few; the whole run is
-// in ~/.local/state/ferrix/lockers-copies.log): "02:03:02  postgres  paused 3 s…"
+// in ~/.local/state/zirah/lockers-copies.log): "02:03:02  postgres  paused 3 s…"
 void say(const QString &locker, const QString &text);
 QString sizeWords(qint64 bytes);
 QString secondsWords(qint64 secs);
@@ -73,7 +73,7 @@ struct Progress
 };
 Progress &progress();
 
-// ferrix-backup locker put …, fed from this program (or a folder's paths)
+// zirah-backup locker put …, fed from this program (or a folder's paths)
 class Upload
 {
 public:
@@ -102,7 +102,7 @@ private:
     int m_code = -1;
 };
 
-// ferrix-backup's exit codes (src/backup/backupcore.h)
+// zirah-backup's exit codes (src/backup/backupcore.h)
 enum BackupCode { DriveMissing = 20, NotSetUp = 21, NoPassword = 22, NoRestic = 23 };
 
 // Container and box names, VM names

@@ -8,10 +8,10 @@
 bool AiShell::start(const QStringList &args) const
 {
     if (ShellController *s = ShellController::instance()) s->closePanels();
-    if (ferrix::launchApp(QStringLiteral("org.ferrix.Ask"), args)) return true;
+    if (zirah::launchApp(QStringLiteral("org.zirah.Ask"), args)) return true;
     // (a development copy without its desktop file)
-    const QString exe = QStandardPaths::findExecutable(QStringLiteral("ferrix-ask"));
-    return !exe.isEmpty() && ferrix::launchDetached(QStringList{exe} + args, QStringLiteral("org.ferrix.Ask"));
+    const QString exe = QStandardPaths::findExecutable(QStringLiteral("zirah-ask"));
+    return !exe.isEmpty() && zirah::launchDetached(QStringList{exe} + args, QStringLiteral("org.zirah.Ask"));
 }
 
 bool AiShell::ask(const QString &question) const
@@ -28,8 +28,8 @@ bool AiShell::openHistory() const { return start({QStringLiteral("--history")});
 void AiShell::stopAsk() const
 {
     // Not through start(): the window stays where it is
-    const QString exe = QStandardPaths::findExecutable(QStringLiteral("ferrix-ask"));
-    if (!exe.isEmpty()) ferrix::launchDetached({exe, QStringLiteral("--stop")}, QStringLiteral("org.ferrix.Ask"));
+    const QString exe = QStandardPaths::findExecutable(QStringLiteral("zirah-ask"));
+    if (!exe.isEmpty()) zirah::launchDetached({exe, QStringLiteral("--stop")}, QStringLiteral("org.zirah.Ask"));
 }
 
 bool AiShell::looksLikeQuestion(const QString &text) const

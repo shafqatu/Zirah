@@ -1,5 +1,5 @@
 #pragma once
-// Reading pictures for the viewer: every kind Ferrix Pictures opens, as frames
+// Reading pictures for the viewer: every kind Zirah Pictures opens, as frames
 // ready to show (turned upright, colours turned into sRGB for the screen).
 //
 //   Qt's readers (PNG, JPEG, GIF, WebP, TIFF, BMP, ICO, PPM, TGA, ICNS, WBMP) and

@@ -18,10 +18,10 @@ static QPointer<KeySheet> s_sheet;
 KeySheet::KeySheet(QObject *parent) : QObject(parent)
 {
     s_sheet = this;
-    QFile f(QStringLiteral(":/ferrix/appkeys.json"));
+    QFile f(QStringLiteral(":/zirah/appkeys.json"));
     QString error;
     if (f.open(QIODevice::ReadOnly)) m_apps = readApps(f.readAll(), &error);
-    if (m_apps.isEmpty()) qWarning("ferrix-shell: the apps' shortcuts can't be read: %s", qPrintable(error));
+    if (m_apps.isEmpty()) qWarning("zirah-shell: the apps' shortcuts can't be read: %s", qPrintable(error));
     m_sticky.setSingleShot(true);
     connect(&m_sticky, &QTimer::timeout, this, [this] {
         const A11yKeys *a = A11yKeys::instance();
@@ -29,7 +29,7 @@ KeySheet::KeySheet(QObject *parent) : QObject(parent)
         m_bySticky = true;
         ShellController *c = ShellController::instance();
         if (!c || !c->ipc()) return;
-        c->ipc()->call(QStringLiteral("ferrix-input/keyboard"), {}, [this](const QJsonObject &r) {
+        c->ipc()->call(QStringLiteral("zirah-input/keyboard"), {}, [this](const QJsonObject &r) {
             if (!m_bySticky || !m_up.isEmpty()) return;
             m_kb = Keyboard::fromJson(r.value(QLatin1String("result")).toObject());
             // Sticky keys' Super is Super on every keyboard, a Mac's too
@@ -131,7 +131,7 @@ void KeySheet::keep()
     ShellController *c = ShellController::instance();
     m_mods = 0;
     if (!c || !c->ipc() || !c->ipc()->connected()) { show(QStringLiteral("kept")); return; }
-    c->ipc()->call(QStringLiteral("ferrix-input/keyboard"), {}, [this](const QJsonObject &r) {
+    c->ipc()->call(QStringLiteral("zirah-input/keyboard"), {}, [this](const QJsonObject &r) {
         m_kb = Keyboard::fromJson(r.value(QLatin1String("result")).toObject());
         if (m_up.isEmpty()) show(QStringLiteral("kept"));
     });
@@ -238,7 +238,7 @@ void KeySheet::rebuild()
     // Under the keyboard
     QVariantList best;
     if (m_kb.mac) {
-        // The app's are on the keys already; Ferrix's are with ⌃
+        // The app's are on the keys already; Zirah's are with ⌃
         const Layer l = m_layers.value(Ctrl);
         for (const char *id : {"terminal", "clipboard", "half-left", "scale", "lock", "showdesktop"})
             for (auto it = l.begin(); it != l.end(); ++it)
@@ -246,7 +246,7 @@ void KeySheet::rebuild()
     } else {
         for (int n = 0; n < m_app.keys.size() && best.size() < 6; ++n) best << appRow(n);
     }
-    m_strip = {{QStringLiteral("title"), m_kb.mac ? tr("Ferrix itself: hold ⌃ too") : m_app.title}, {QStringLiteral("keys"), best},
+    m_strip = {{QStringLiteral("title"), m_kb.mac ? tr("Zirah itself: hold ⌃ too") : m_app.title}, {QStringLiteral("keys"), best},
                {QStringLiteral("otherTitle"), m_kb.mac ? tr("Without ⌘") : tr("Without Super")}, {QStringLiteral("others"), others}};
 
     // The list: what opens, this window, all of them and the screen, the app
@@ -385,9 +385,9 @@ void KeySheet::doIt(const QString &does)
     if (does.startsWith(QLatin1String("action:"))) {
         c->inputAction(what);
     } else if (does.startsWith(QLatin1String("keys:"))) {
-        c->ipc()->call(QStringLiteral("ferrix-input/press"), QJsonObject{{QStringLiteral("binding"), what}}, [what](const QJsonObject &r) {
+        c->ipc()->call(QStringLiteral("zirah-input/press"), QJsonObject{{QStringLiteral("binding"), what}}, [what](const QJsonObject &r) {
             if (!r.value(QLatin1String("result")).toObject().value(QLatin1String("done")).toBool())
-                qWarning("ferrix-shell: the shortcut sheet: nothing took %s", qPrintable(what));
+                qWarning("zirah-shell: the shortcut sheet: nothing took %s", qPrintable(what));
         });
     } else if (does.startsWith(QLatin1String("type:"))) {
         if (Typing *t = Typing::instance()) t->pressKeys(what);

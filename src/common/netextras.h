@@ -1,8 +1,8 @@
 #pragma once
 // VPNs, the hotspot and metered networks, for Control Panel › Network, Quick
 // settings and the top bar (the canvas boards "VPN", "Hotspot" and "Metered
-// networks"). All of it is run by Ferrix's security service
-// (org.ferrix.Security on the system bus, src/securityd: vpn.h, hotspot.h,
+// networks"). All of it is run by Zirah's security service
+// (org.zirah.Security on the system bus, src/securityd: vpn.h, hotspot.h,
 // netuse.h); this is its face for QML, as the singleton NetExtras.
 //
 //   vpn:     {state: off|connecting|signin|on|trying|failed|blocked, active, error, since,
@@ -23,7 +23,7 @@
 //             known: [{id, name, kind, choice, guess, metered, why, lastSeen, used30,
 //                      plan: {gb, startDay, warnPercent}, periodStart, periodEnd, used}]}
 //   waits:   {updates, downloads, backup, ask}: what waits on metered networks, each kept by
-//            its own owner (ferrix-updated, Downloads' settings, the security service)
+//            its own owner (zirah-updated, Downloads' settings, the security service)
 //
 // Post-quantum keys for a WireGuard VPN (Rosenpass, the canvas board
 // "Rosenpass") and Tailscale (the board "Tailscale"), decided 4 Dec 2026:
@@ -40,12 +40,12 @@
 //                    reach, untrustedOnly}, since, turnedAway: [{first, ip, peer, proto,
 //                    port, count}], conflict}
 //   tailscaleAddon: {available, state, progress, size, installedSize, error}
-//                   (ferrix-updated's add-on "tailscale"; sealed Ferrix only)
+//                   (zirah-updated's add-on "tailscale"; sealed Zirah only)
 //
 // Changes are asked for and the answer comes back through `changed`; a
 // refusal or failure lands in `error` (plain words).
 //
-// FERRIX_NET_SAMPLE=file.json (netextras-sample.json) shows that state instead
+// ZIRAH_NET_SAMPLE=file.json (netextras-sample.json) shows that state instead
 // of asking the service, for pictures of the pages without one.
 #include <QObject>
 #include <QTimer>
@@ -131,7 +131,7 @@ public:
     // "Try again now"
     Q_INVOKABLE void retryPq();
 
-    // ---- Tailscale (a Ferrix add-on)
+    // ---- Tailscale (a Zirah add-on)
     Q_INVOKABLE void installTailscale();
     // {authKey, server}: start and sign in; tailscale.authUrl when it wants a browser
     Q_INVOKABLE void tailscaleUp(const QVariantMap &how = {});

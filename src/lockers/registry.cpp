@@ -71,7 +71,7 @@ void Registry::fetchToken(const QString &challenge, std::function<void(QString)>
     url.setQuery(q);
     QNetworkRequest req(url);
     req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
-    req.setHeader(QNetworkRequest::UserAgentHeader, "ferrix-lockers");
+    req.setHeader(QNetworkRequest::UserAgentHeader, "zirah-lockers");
     req.setTransferTimeout(15000);
     QNetworkReply *reply = m_net.get(req);
     connect(reply, &QNetworkReply::finished, this, [reply, done] {
@@ -85,7 +85,7 @@ void Registry::fetch(const ImageRef &ref, const QString &reference, const QStrin
                      std::function<void(int, QByteArray, QString, QString, QString)> done, const QString &kind)
 {
     QNetworkRequest req(QUrl("https://" + apiHost(ref.registry) + "/v2/" + ref.repo + '/' + kind + '/' + reference));
-    req.setHeader(QNetworkRequest::UserAgentHeader, "ferrix-lockers");
+    req.setHeader(QNetworkRequest::UserAgentHeader, "zirah-lockers");
     req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     req.setRawHeader("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, "
                                "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json");
@@ -114,7 +114,7 @@ void Registry::fetch(const ImageRef &ref, const QString &reference, const QStrin
         const QUrl onward = reply->url().resolved(location);
         if (blob && status >= 301 && status <= 308 && location.isValid() && onward.scheme() == "https") {
             QNetworkRequest next(onward);
-            next.setHeader(QNetworkRequest::UserAgentHeader, "ferrix-lockers");
+            next.setHeader(QNetworkRequest::UserAgentHeader, "zirah-lockers");
             next.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
             next.setTransferTimeout(15000);
             QNetworkReply *r2 = m_net.get(next);

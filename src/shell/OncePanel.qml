@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // What one throwaway locker has done so far (once.h; the boards OnceOpen
 // "While it runs" and OnceKinds "A link"): what it sees, the sites it tried,
@@ -55,7 +55,7 @@ Window {
     height: 8
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardNone, "ferrix-panel")
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardNone, "zirah-panel")
         presence.ready = true
     }
     Presence { id: presence; window: win; shown: win.open; onBeforeShow: win.settle() }
@@ -148,9 +148,9 @@ Window {
     })
     function passwordText() {
         const p = l.page || {}
-        if (!p.known) return qsTr("This page asks for a password. Ferrix Passwords doesn’t fill in here: check the address is the one you expect.")
-        return p.saved ? qsTr("This page asks for a password. Ferrix Passwords has one for %1, but it doesn’t fill in here.").arg(part(p.host || l.name))
-                       : qsTr("This page asks for a password. Ferrix Passwords has none for %1: you’ve never signed in there.").arg(part(p.host || l.name))
+        if (!p.known) return qsTr("This page asks for a password. Zirah Passwords doesn’t fill in here: check the address is the one you expect.")
+        return p.saved ? qsTr("This page asks for a password. Zirah Passwords has one for %1, but it doesn’t fill in here.").arg(part(p.host || l.name))
+                       : qsTr("This page asks for a password. Zirah Passwords has none for %1: you’ve never signed in there.").arg(part(p.host || l.name))
     }
 
     // ---- The colours of a row's box, as the boards have them
@@ -210,8 +210,8 @@ Window {
                     color: win.quiet
                     text: win.starting && !win.link ? qsTr("%1 runs in a locker of its own, and everything in it goes when it closes.").arg(win.l.title || "")
                         : !win.link ? qsTr("%1 runs in a locker of its own. Everything below goes when it closes.").arg(win.l.title || "")
-                        : win.l.from ? qsTr("A fresh %1, opened from %2. It has none of your cookies, history or saved passwords, and Ferrix Passwords doesn’t fill in here.").arg(win.l.app || "Firefox").arg(win.l.from)
-                                     : qsTr("A fresh %1. It has none of your cookies, history or saved passwords, and Ferrix Passwords doesn’t fill in here.").arg(win.l.app || "Firefox")
+                        : win.l.from ? qsTr("A fresh %1, opened from %2. It has none of your cookies, history or saved passwords, and Zirah Passwords doesn’t fill in here.").arg(win.l.app || "Firefox").arg(win.l.from)
+                                     : qsTr("A fresh %1. It has none of your cookies, history or saved passwords, and Zirah Passwords doesn’t fill in here.").arg(win.l.app || "Firefox")
                 }
 
                 // On its way: the step it's at

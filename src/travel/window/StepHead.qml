@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // The top of a step: what it asks, and the five steps as dots.
 Item {

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 import "WorldMap.js" as World
 

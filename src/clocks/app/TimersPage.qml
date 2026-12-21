@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // Timers (board "Timers"): several at once, each with a name. The one that
 // ends first is a big ring on the teal card; saved ones start with one click.

@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Web Apps (the canvas board "Web Apps"): Netflix, Teams,
 // WhatsApp and the other listed sites, and sites made with Make App in
-// Firefox, each with a switch. The work is ferrix-site's (src/sites): this
+// Firefox, each with a switch. The work is zirah-site's (src/sites): this
 // runs it, reads its JSON and shows its progress (Google's video module is
 // downloaded the first time a protected app is turned on).
 #include <QObject>

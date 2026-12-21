@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // The actions, grouped by the app that offers them, as chips: drag one onto
@@ -111,7 +111,7 @@ Item {
         opacity: 0.92
         z: 100
         Drag.active: dragging
-        Drag.keys: ["ferrix-action"]
+        Drag.keys: ["zirah-action"]
         Drag.hotSpot.x: 12; Drag.hotSpot.y: 14
         Text { id: ghostText; anchors.centerIn: parent; text: ghost.title; color: Theme.c.text; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: pal.t.font }
     }

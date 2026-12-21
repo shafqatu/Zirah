@@ -1,4 +1,4 @@
-# Ferrix: Avahi isn't started at boot (it's preset off), only when something
+# Zirah: Avahi isn't started at boot (it's preset off), only when something
 # looks for printers or scanners over D-Bus (Control Panel › Printers &
 # Scanners, CUPS printing to a printer it found). D-Bus starts this name; it
 # brings Avahi up, browse-only (/etc/avahi/avahi-daemon.conf). Enabling Avahi

@@ -1,9 +1,9 @@
 #pragma once
 // The key that unlocks the encrypted disk, for Security Center's disk
 // encryption tile and level, and Updates & Recovery: how the disk is locked
-// (read from /run/ferrix/disk.json, which ferrix-disk-helper keeps at
+// (read from /run/zirah/disk.json, which zirah-disk-helper keeps at
 // start-up; no secrets in it), and what changes it, each through pkexec
-// ferrix-disk-helper (an administrator's password):
+// zirah-disk-helper (an administrator's password):
 //   - a new recovery key, which replaces the old one (make-recovery-key; the
 //     start-up PIN or password too when the chip can't unlock by itself). The
 //     new key is kept here only until the dialog showing it closes; systemd
@@ -28,7 +28,7 @@ class DiskKey : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(DiskKey)
     QML_SINGLETON
-    // ferrix-disk-helper status: {encrypted, tpm, chip, hasPin, hasPassword, emptyKey, hasRecoveryKey,
+    // zirah-disk-helper status: {encrypted, tpm, chip, hasPin, hasPassword, emptyKey, hasRecoveryKey,
     // chipFailed, managed, resealed, sealWait ("" | "sb-off" | "pin" | "auto"), secureBoot, device};
     // known is false until it's read
     Q_PROPERTY(QVariantMap status READ status NOTIFY changed)
@@ -38,8 +38,8 @@ class DiskKey : public QObject
     Q_PROPERTY(QString needs READ needs NOTIFY changed)
     // The chip didn't unlock the disk at this start (reset or replaced): set it up again
     Q_PROPERTY(bool chipFailed READ chipFailed NOTIFY changed)
-    // The disk has Ferrix's management key: changes need only an administrator's password
-    // (the chip doesn't answer once Ferrix runs, so the PIN now can't be checked)
+    // The disk has Zirah's management key: changes need only an administrator's password
+    // (the chip doesn't answer once Zirah runs, so the PIN now can't be checked)
     Q_PROPERTY(bool managed READ managed NOTIFY changed)
     // The level switch changes the disk's PIN too: the chip unlocks this disk and is here
     Q_PROPERTY(bool levelHasPin READ levelHasPin NOTIFY changed)
@@ -48,7 +48,7 @@ class DiskKey : public QObject
     Q_PROPERTY(QString newKey READ newKey NOTIFY changed)     // shown once, then forgotten
     // What was done last: "pin" | "password" | "chip" | "level" | "reset" | "" (cleared by forget())
     Q_PROPERTY(QString done READ done NOTIFY changed)
-    // Tests only (pictures of the dialogs): FERRIX_TEST_DIALOG=disk:strict | key | report | reset
+    // Tests only (pictures of the dialogs): ZIRAH_TEST_DIALOG=disk:strict | key | report | reset
     Q_PROPERTY(QString testDialog READ testDialog CONSTANT)
 
   public:

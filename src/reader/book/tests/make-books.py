@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Made-up EPUB books for Ferrix Reader's tests and screenshots.
+"""Made-up EPUB books for Zirah Reader's tests and screenshots.
 
     python3 -I make-books.py OUTDIR
 
@@ -74,7 +74,7 @@ def cover_svg(title, author, hue):
 
 
 def make_book(name, title, author, hue, chapters, *, cover=True, ident=None, extra=None, lang='en', publisher='Harbour Lane Press', date='2024', text=None):
-    ident = ident or 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'ferrix-test/' + name))
+    ident = ident or 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'zirah-test/' + name))
     path = os.path.join(OUT, name)
     with zipfile.ZipFile(path, 'w') as z:
         z.writestr(zipfile.ZipInfo('mimetype'), 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
@@ -149,7 +149,7 @@ make_book('rain-notes.epub', 'Rain Notes', 'Mia Lund', '#0369A1', CHAPTERS[:3], 
                                '<enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/>'
                                '<enc:CipherData><enc:CipherReference URI="OEBPS/fonts/missing.otf"/></enc:CipherData></enc:EncryptedData></encryption>'})
 
-# Japanese, for other scripts' letters (Ferrix's MuPDF has no CJK font of its
+# Japanese, for other scripts' letters (Zirah's MuPDF has no CJK font of its
 # own: the system's Noto CJK from the CJK fonts add-on, or boxes). Not in the library.
 UMI = ['灯台の光は毎晩、海を照らした。', '島の朝は静かで、波の音だけが聞こえた。', '彼女は日誌に二色のインクで書いた。',
        '冬の嵐のあと、浜には流木とロープが残っていた。', '本土は空の下の細い線のように見えた。']

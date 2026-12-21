@@ -17,7 +17,7 @@
 #include <QInputMethodQueryEvent>
 #include <QVariant>
 
-namespace ferrix {
+namespace zirah {
 
 inline void keepPasswordBoxesPrivate()
 {
@@ -47,4 +47,4 @@ inline void keepPasswordBoxesPrivate()
     });
 }
 
-}   // namespace ferrix
+}   // namespace zirah

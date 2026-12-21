@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "Naprava %1 ni dovolila prijave Ferrixa. Varnostno kopiranje potrebuje ključ SSH, ki deluje brez vnosa gesla.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Naprava %1 ni dovolila prijave Ziraha. Varnostno kopiranje potrebuje ključ SSH, ki deluje brez vnosa gesla.",
  "A backup is running already.": "Varnostno kopiranje že poteka.",
  "Backups aren’t set up yet.": "Varnostno kopiranje še ni nastavljeno.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Varnostno kopiranje ni nastavljeno: v Nadzorni plošči › Varnostno kopiranje izberite, kam kopirati.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Varnostna kopija je zaklenjena: uporablja jo nekaj drugega ali pa se je varnostno kopiranje sredi dela ustavilo in pustilo ključavnico. Če je nič drugega ne uporablja, jo odklenite.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Varnostne kopije ni več na pogonu. Ali je bil pogon izbrisan ali pa je bila njegova mapa »%1« premaknjena?",
  "The backup password doesn’t open this backup.": "Geslo za varnostne kopije ne odpre te varnostne kopije.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Geslo za varnostne kopije ni v vaši zbirki ključev, zato Ferrix ne more odpreti varnostne kopije. Za nadaljevanje ga vnesite znova.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Geslo za varnostne kopije ni v vaši zbirki ključev, zato Zirah ne more odpreti varnostne kopije. Za nadaljevanje ga vnesite znova.",
  "The drive %1 isn’t plugged in.": "Pogon %1 ni priključen.",
  "The drive can only be read, not written to.": "Pogon je samo za branje, pisanje ni mogoče.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Na pogonu je prišlo do napake pri branju ali pisanju. Morda odpoveduje ali pa je bil odklopljen.",

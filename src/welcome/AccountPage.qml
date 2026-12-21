@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
 // Step 3, Your account (new: the installer no longer asks): your name, the
 // account name made from it, a picture (your initials on a colour, for now:
-// Ferrix has no set of pictures yet), the password twice. The first account
+// Zirah has no set of pictures yet), the password twice. The first account
 // is always an administrator. Beside it, the login screen as it will show
 // you, in its own steel and gold.
 Item {

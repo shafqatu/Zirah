@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // Share by link: for a phone without LocalSend. A code its camera opens; the
@@ -72,7 +72,7 @@ Sheet {
             Repeater {
                 model: [
                     { d: G.lock, k: "ok", t: qsTr("Encrypted here, opened on the phone"), s: qsTr("The key is inside the code the camera reads. It never goes over the network.") },
-                    { d: G.wifi, k: "ok", t: qsTr("Only on a network you trust"), s: qsTr("Like Ferrix Reader’s phone scanning: never on public Wi-Fi.") },
+                    { d: G.wifi, k: "ok", t: qsTr("Only on a network you trust"), s: qsTr("Like Zirah Reader’s phone scanning: never on public Wi-Fi.") },
                     { d: G.clock, k: "accent", t: qsTr("Gone after 10 minutes"), s: qsTr("Or when you press Stop. New code makes the old one useless.") }
                 ]
                 delegate: Row {

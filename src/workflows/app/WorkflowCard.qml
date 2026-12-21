@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // One workflow in the list: its small diagram, name, what starts it, its

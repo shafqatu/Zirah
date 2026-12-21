@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // A small round clock: white by day, dark at night, two hands (world clocks,
 // the clock panel). Drawn with plain shapes, so it's crisp at any size.

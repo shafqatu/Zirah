@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // Layers, top first: show or hide, a thumbnail, the name with how it mixes,

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Typing a note or a text box: a small card where you clicked. New ones are
 // added when you press Done (an empty one is simply not added).

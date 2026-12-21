@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // A small rounded label: a result (ok, bad, warn, info, none), or where a job
 // runs (a box's letter badge, or an icon).

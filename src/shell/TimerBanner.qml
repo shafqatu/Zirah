@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// A timer that's done (Ferrix Clocks' board "Timer done"): a banner top
+// A timer that's done (Zirah Clocks' board "Timer done"): a banner top
 // right, over Do Not Disturb (timers ring anyway: you set them yourself),
 // with +1 min, +5 min and Stop. It rings a minute; unanswered, it leaves
 // "Timer done" in the clock's list. It never takes the keyboard.
@@ -21,7 +21,7 @@ Window {
     readonly property bool shared: Notifications.quietReason === "sharing"
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "ferrix-timers", 44, 10, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "zirah-timers", 44, 10, 0, 0)
         updateInput()
         presence.ready = true
     }
@@ -59,7 +59,7 @@ Window {
                     Row {
                         width: parent.width
                         FxIcon { iconId: "clocks"; size: 18; anchors.verticalCenter: parent.verticalCenter }
-                        Text { leftPadding: 7; width: parent.width - 18 - 50; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Ferrix Clocks · Timer"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
+                        Text { leftPadding: 7; width: parent.width - 18 - 50; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Zirah Clocks · Timer"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
                         Text { width: 50; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Say.date(new Date(card.modelData.at), "HH:mm"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11) }
                     }
                     Text {

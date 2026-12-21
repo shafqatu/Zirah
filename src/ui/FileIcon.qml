@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // The design's file icons (68 x 56): folder, document, image and app package,
 // coloured by the theme; plus home (a folder with a house), the Trash and a

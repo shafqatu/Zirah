@@ -3,7 +3,7 @@ Debian's golang-github-pion-dtls.v2 2.2.6-1 with pion's own fixes, until Debian 
 Help from a friend locks its connection with this library, and the friend's certificate comes with a
 proof: a signature over the handshake. 2.2.6 took the kind of signature from the message itself, so a
 signature over nothing, which anybody can make for any key, passed for the friend's. Somebody on the
-way between the two computers could pose as the friend, though Ferrix checks the certificate's
+way between the two computers could pose as the friend, though Zirah checks the certificate's
 fingerprint (CVE-2026-135388).
 
 From pion/dtls v3, changed to fit v2:

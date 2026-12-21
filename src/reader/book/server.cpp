@@ -48,7 +48,7 @@ int Server::run()
 {
     for (;;) {
         QCborMap request;
-        if (!readRequest(&request)) return 0;   // Ferrix Reader closed the socket: done
+        if (!readRequest(&request)) return 0;   // Zirah Reader closed the socket: done
         handle(request);
     }
 }

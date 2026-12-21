@@ -1,13 +1,13 @@
 #pragma once
 // Now playing, for the top bar (MediaLight.qml) and its card
 // (NowPlayingPanel.qml): every app that plays sound and says so over MPRIS
-// (org.mpris.MediaPlayer2.*): Ferrix Audio, Ferrix Video, Firefox and others.
+// (org.mpris.MediaPlayer2.*): Zirah Audio, Zirah Video, Firefox and others.
 //
 // The players are found by their D-Bus names and followed through their
 // PropertiesChanged signals; the position is asked once a second only while
 // the card is open. "Current" is the one playing now (the one that started
 // last, if several), else the one that played last. The keyboard's media keys
-// go to the same one (mkosi.extra/usr/bin/ferrix-media picks it the same way).
+// go to the same one (mkosi.extra/usr/bin/zirah-media picks it the same way).
 //
 // Cover pictures are shown only from files on this computer (file://); the
 // shell never fetches a picture from the internet for an app.

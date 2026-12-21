@@ -45,7 +45,7 @@ class TextDocument : public QObject
     /** Take the file as it is on disk now as the version this window edits. */
     Q_INVOKABLE void acceptDiskVersion();
 
-    // Recovery copies of unsaved text (~/.local/state/ferrix/notes, private to the user)
+    // Recovery copies of unsaved text (~/.local/state/zirah/notes, private to the user)
     Q_INVOKABLE void stash(const QString &text);
     Q_INVOKABLE void discardStash();
     /** Take over a recovery copy: { ok, text }. The document points at the copy's file. */

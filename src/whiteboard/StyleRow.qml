@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One row of the Style card: a muted label 82 px wide, then its control.
 Item {

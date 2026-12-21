@@ -36,7 +36,7 @@ constexpr qsizetype kMaxEntry = qsizetype(256) << 20;   // the largest file insi
 // fonts-liberation, fonts-inter). MuPDF 1.25's book layout doesn't ask the
 // system for fonts by name (only the PDF side does), so they are read into
 // memory before sealing and put beside each book in an archive of their own,
-// "ferrix-fonts/", which Ferrix's stylesheet names in @font-face rules. Books
+// "zirah-fonts/", which Zirah's stylesheet names in @font-face rules. Books
 // can't reach anything else that way: the fonts are all it holds.
 struct Face
 {
@@ -65,13 +65,13 @@ QByteArray fontFaces(const QStringList &present)
             const QString name = QFileInfo(QString::fromLatin1(f.files[i])).fileName();
             if (!present.contains(name)) continue;
             css += "@font-face { font-family: '" + QByteArray(f.family) + "'; font-weight: " + weight[i] + "; font-style: " + style[i]
-                   + "; src: url('/ferrix-fonts/" + name.toLatin1() + "'); }\n";
+                   + "; src: url('/zirah-fonts/" + name.toLatin1() + "'); }\n";
         }
     return css;
 }
 
 // ---- other scripts -------------------------------------------------------------------
-// Ferrix's own MuPDF build carries no fonts for other scripts (scripts/build-mupdf.sh:
+// Zirah's own MuPDF build carries no fonts for other scripts (scripts/build-mupdf.sh:
 // no Noto, no CJK, only the Base-14 ones), so letters that neither the book's
 // type nor Look's has come from the system's fonts: Noto Sans and Serif CJK
 // from the Chinese, Japanese and Korean fonts add-on when it is installed,
@@ -80,7 +80,7 @@ QByteArray fontFaces(const QStringList &present)
 // the page cache, never copied, and not counted in the helper's memory limit.
 // Without them such letters show as boxes, as they do elsewhere on that
 // computer. A MuPDF that still has its own font for a script (Debian's
-// library, the fallback when Ferrix's build is missing) keeps using it.
+// library, the fallback when Zirah's build is missing) keeps using it.
 struct SystemFont
 {
     const char *path;
@@ -117,11 +117,11 @@ void mapSystemFonts()
 // Letters no font here has are drawn as boxes, never as nothing: MuPDF's last
 // resort is the book font's own .notdef, which in most fonts is empty and has
 // no width, so a Japanese book without the CJK fonts came out as two blank
-// pages. "Ferrix Boxes" is a TrueType font made here in memory: one hollow box,
+// pages. "Zirah Boxes" is a TrueType font made here in memory: one hollow box,
 // 1 em wide, for every letter (a cmap of format 13, many to one). The pages
 // then keep their length, the words can still be found and chosen, and
 // layout() tells the app how much of each chapter is boxes.
-const char kBoxesName[] = "Ferrix Boxes";
+const char kBoxesName[] = "Zirah Boxes";
 bool gBoxesUsed = false;
 
 QByteArray boxesFont()
@@ -339,7 +339,7 @@ QByteArray tinyBook()
         {"META-INF/container.xml", "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
                                    "<rootfiles><rootfile full-path=\"book.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"},
         {"book.opf", "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\">"
-                     "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">ferrix-warm-up</dc:identifier>"
+                     "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">zirah-warm-up</dc:identifier>"
                      "<dc:title>Warm-up</dc:title><dc:language>en</dc:language></metadata>"
                      "<manifest><item id=\"c\" href=\"c.xhtml\" media-type=\"application/xhtml+xml\"/></manifest>"
                      "<spine><itemref idref=\"c\"/></spine></package>"},
@@ -610,7 +610,7 @@ bool BookDoc::loadPackage(QCborMap *meta, QString *status)
     m.insert(QLatin1String("cover"), !m_coverHref.isEmpty());
 
     // Locks (DRM). EPUB's own font scrambling isn't one: every reader undoes it.
-    // Anything else in encryption.xml, or a shop's rights file, is a lock Ferrix
+    // Anything else in encryption.xml, or a shop's rights file, is a lock Zirah
     // doesn't open: the book is refused, not unlocked.
     QString lockedBy;
     bool locked = false;
@@ -685,7 +685,7 @@ QCborMap BookDoc::open(const QByteArray &epub)
         return out;
     }
 
-    // MuPDF opens it for layout, from the same zip with Ferrix's fonts beside it
+    // MuPDF opens it for layout, from the same zip with Zirah's fonts beside it
     if (!openDoc(QByteArray(), true)) {
         close();
         out.insert(QLatin1String("status"), QLatin1String("damaged"));
@@ -713,7 +713,7 @@ QCborMap BookDoc::open(const QByteArray &epub)
     return out;
 }
 
-// MuPDF reads the stylesheets (the book's and Ferrix's) when it opens a
+// MuPDF reads the stylesheets (the book's and Zirah's) when it opens a
 // book, not when it lays one out, so a new Look opens the book again from the
 // same bytes: quick, and the zip isn't read twice
 bool BookDoc::openDoc(const QByteArray &css, bool bookCss)
@@ -730,7 +730,7 @@ bool BookDoc::openDoc(const QByteArray &css, bool bookCss)
         fz_set_use_document_css(m_ctx, bookCss ? 1 : 0);
         multi = fz_new_multi_archive(m_ctx);
         fz_mount_multi_archive(m_ctx, multi, m_zip, nullptr);
-        if (m_fonts) fz_mount_multi_archive(m_ctx, multi, m_fonts, "ferrix-fonts");
+        if (m_fonts) fz_mount_multi_archive(m_ctx, multi, m_fonts, "zirah-fonts");
         m_doc = fz_open_document_with_stream_and_dir(m_ctx, "application/epub+zip", nullptr, multi);
     }
     fz_always(m_ctx) fz_drop_archive(m_ctx, multi);

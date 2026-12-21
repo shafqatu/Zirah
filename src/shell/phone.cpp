@@ -21,13 +21,13 @@
 
 namespace
 {
-const char *kBridge = "/usr/libexec/ferrix-phone-bridge";
+const char *kBridge = "/usr/libexec/zirah-phone-bridge";
 }
 
 PhoneLink::PhoneLink(QObject *parent) : QObject(parent)
 {
-    // Pictures without a phone (the shell's FERRIX_SHELL_PICTURE): made-up state and cards
-    if (const QString sample = qEnvironmentVariable("FERRIX_PHONE_SAMPLE"); !sample.isEmpty()) {
+    // Pictures without a phone (the shell's ZIRAH_SHELL_PICTURE): made-up state and cards
+    if (const QString sample = qEnvironmentVariable("ZIRAH_PHONE_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
         m_status = o.value(QLatin1String("status")).toObject().toVariantMap();
@@ -52,7 +52,7 @@ PhoneLink::PhoneLink(QObject *parent) : QObject(parent)
 
 bool PhoneLink::linked() const
 {
-    QFile f(QDir::homePath() + QStringLiteral("/.config/ferrix/phone.json"));
+    QFile f(QDir::homePath() + QStringLiteral("/.config/zirah/phone.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return !QJsonDocument::fromJson(f.read(1 << 20)).object().value(QLatin1String("phones")).toArray().isEmpty();
 }
@@ -60,16 +60,16 @@ bool PhoneLink::linked() const
 // The real phone link owns the name: the bridge's own file, unsteered
 bool PhoneLink::genuine()
 {
-#ifdef FERRIX_PHONE_TESTING
+#ifdef ZIRAH_PHONE_TESTING
     return true;
 #else
     QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
     if (!bus) return false;
     const QDBusReply<uint> pid = bus->servicePid(phone::bus::kService);
     if (!pid.isValid() || pid.value() == 0) return false;
-    if (!ferrix_trust::runs(pid_t(pid.value()), kBridge)) { qWarning("ferrix-shell: org.ferrix.Phone (pid %u) isn't %s", pid.value(), kBridge); return false; }
-    const std::string why = ferrix_trust::distrust(pid_t(pid.value()), kBridge);
-    if (!why.empty()) qWarning("ferrix-shell: not showing the phone link's cards: its service %s", why.c_str());
+    if (!zirah_trust::runs(pid_t(pid.value()), kBridge)) { qWarning("zirah-shell: org.zirah.Phone (pid %u) isn't %s", pid.value(), kBridge); return false; }
+    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kBridge);
+    if (!why.empty()) qWarning("zirah-shell: not showing the phone link's cards: its service %s", why.c_str());
     return why.empty();
 #endif
 }
@@ -189,7 +189,7 @@ void PhoneLink::dropCard(const QString &id)
 void PhoneLink::call(const QString &method, const QVariantList &args)
 {
     phone::bus::call(this, method, QJsonArray::fromVariantList(args), [](const QJsonValue &, const QString &err) {
-        if (!err.isEmpty()) qWarning("ferrix-shell: the phone link said: %s", qPrintable(err));
+        if (!err.isEmpty()) qWarning("zirah-shell: the phone link said: %s", qPrintable(err));
     });
 }
 
@@ -249,7 +249,7 @@ void PhoneLink::answerPair(const QString &cardId, bool yes)
     dropCard(cardId);
     // Then what it shares, in the Phone window (only once it's really linked)
     phone::bus::call(this, QStringLiteral("AnswerPair"), QJsonArray{which, yes}, [this, which, yes](const QJsonValue &, const QString &err) {
-        if (!err.isEmpty()) { qWarning("ferrix-shell: the phone link said: %s", qPrintable(err)); return; }
+        if (!err.isEmpty()) { qWarning("zirah-shell: the phone link said: %s", qPrintable(err)); return; }
         if (yes) openApp(QStringLiteral("link"), which);
     });
 }
@@ -280,16 +280,16 @@ void PhoneLink::openLink(const QString &url)
 {
     const QUrl u(url, QUrl::StrictMode);
     if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return;
-    QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+    QString app = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
     if (app.isEmpty()) app = QStringLiteral("firefox-esr");
-    const QStringList argv = ferrix::appCommand(app, u.toString(QUrl::FullyEncoded));
-    if (!argv.isEmpty()) ferrix::launchDetached(argv, app);
+    const QStringList argv = zirah::appCommand(app, u.toString(QUrl::FullyEncoded));
+    if (!argv.isEmpty()) zirah::launchDetached(argv, app);
 }
 
 void PhoneLink::showFile(const QString &path)
 {
     const QFileInfo fi(path);
-    ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
+    zirah::launchApp(QStringLiteral("org.zirah.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
 }
 
 void PhoneLink::openApp(const QString &page, const QString &ph)
@@ -297,7 +297,7 @@ void PhoneLink::openApp(const QString &page, const QString &ph)
     QStringList args;
     if (!page.isEmpty()) args << QStringLiteral("--page") << page;
     if (!ph.isEmpty()) args << QStringLiteral("--phone") << ph;
-    ferrix::launchApp(QStringLiteral("org.ferrix.Phone"), args);
+    zirah::launchApp(QStringLiteral("org.zirah.Phone"), args);
 }
 
 void PhoneLink::sendClipboard()

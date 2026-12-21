@@ -1,6 +1,6 @@
 #pragma once
 // Reading Windows programs without running them, for the Installer, Files and
-// ferrix-windows (src/windows). Pure file reading: no Wine, no other programs,
+// zirah-windows (src/windows). Pure file reading: no Wine, no other programs,
 // any host (x86-64 or arm64). Everything here is untrusted data: every offset
 // is checked, every list is capped.
 //
@@ -23,7 +23,7 @@
 //   .bat .cmd    kind "bat" only
 //   .msix .appx  a zip with AppxManifest.xml: kind "msix" (refused)
 //
-// The verdict says whether Windows apps on Ferrix can take it ("ok") or not
+// The verdict says whether Windows apps on Zirah can take it ("ok") or not
 // ("refused"), and why in plain words: drivers, kernel anti-cheat, Microsoft
 // Store packages, 16-bit programs, ARM programs on an x86-64 computer, parts
 // of programs (DLLs), and signed programs changed after they were signed.
@@ -69,7 +69,7 @@ struct Signature
     // "good": signed, unchanged since, and the chain checks out (now, or when timestamped);
     // "none": not signed; "bad": changed after it was signed, or the signature is broken;
     // "unknown": signed and unchanged, but the chain can't be checked here (an expired
-    // certificate with no timestamp, a root Ferrix doesn't have, a missing middle certificate)
+    // certificate with no timestamp, a root Zirah doesn't have, a missing middle certificate)
     QString state = QStringLiteral("none");
     QString signer;            // the signing certificate's common name ("Notepad++")
     QString issuer;            // who issued it ("GlobalSign GCC R45 CodeSigning CA 2020")
@@ -96,7 +96,7 @@ struct Facts
     VersionInfo version;
     // "inno", "nsis", "msi", "installshield", "squirrel", "wix", "7zip", "portable", "unknown"
     QString installer;
-    bool setupLike = false;    // its names say setup or install (an installer Ferrix doesn't know by its engine)
+    bool setupLike = false;    // its names say setup or install (an installer Zirah doesn't know by its engine)
     QImage icon;               // the largest of its main icon (256 px when it has one), or null
     Signature signature;
     Shortcut shortcut;         // .lnk only
@@ -112,16 +112,16 @@ struct Facts
     QString refusal;           // why, as a code: driver, efi, anticheat, msix, 16bit, arm64, arch, dll, tampered, damaged, notwindows
     QString why;               // why, in plain words (only when refused)
 
-    /** As `ferrix-windows info` prints it (CONTRACT.md), without the icon, plus the extra facts. */
+    /** As `zirah-windows info` prints it (CONTRACT.md), without the icon, plus the extra facts. */
     QJsonObject toJson() const;
     QVariantMap toMap() const { return toJson().toVariantMap(); }
 };
 
-/** Everything Ferrix reads from a Windows program, with the verdict for this computer
+/** Everything Zirah reads from a Windows program, with the verdict for this computer
  *  (hostArch "x86_64" or "arm64"; empty = this one). */
 Facts read(const QString &path, Check check = Check::Signature, const QString &hostArch = QString());
 
-/** Cheap: "exe", "msi", "lnk", "bat", "msix" or "" (the same as ferrix::windowsProgramKind). */
+/** Cheap: "exe", "msi", "lnk", "bat", "msix" or "" (the same as zirah::windowsProgramKind). */
 QString kindOf(const QString &path);
 
 /**

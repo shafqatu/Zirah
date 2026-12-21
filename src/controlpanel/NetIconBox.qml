@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // A line icon in a small square tinted with its own colour (the boards'

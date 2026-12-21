@@ -1,10 +1,10 @@
 #pragma once
-// Alarms at the login screen (Ferrix Clocks, the user's answer of 6 Dec
+// Alarms at the login screen (Zirah Clocks, the user's answer of 6 Dec
 // 2026): while nobody is logged in, alarms of people who logged out still
 // ring here, showing the time only (never the alarm's name or whose it is),
 // with Snooze and Stop. The root wake helper keeps the times
-// (/run/ferrix-wake.socket, "due", "stop", "snooze"); the greeter asks it
-// every 15 seconds and plays the Ferrix sound with pw-play.
+// (/run/zirah-wake.socket, "due", "stop", "snooze"); the greeter asks it
+// every 15 seconds and plays the Zirah sound with pw-play.
 #include <QObject>
 #include <QProcess>
 #include <QTimer>

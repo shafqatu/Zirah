@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 liet Ferrix niet inloggen. Back-ups hebben een SSH-sleutel nodig die werkt zonder een wachtwoord te typen.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 liet Zirah niet inloggen. Back-ups hebben een SSH-sleutel nodig die werkt zonder een wachtwoord te typen.",
  "A backup is running already.": "Er loopt al een back-up.",
  "Backups aren’t set up yet.": "Back-ups zijn nog niet ingesteld.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Back-ups zijn niet ingesteld: kies in Configuratiescherm › Back-up waar je een back-up wilt maken.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "De back-up is vergrendeld: iets anders gebruikt hem, of een back-up is halverwege gestopt en heeft zijn slot laten staan. Als niets anders hem gebruikt, ontgrendel hem dan.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "De back-up staat niet meer op de schijf. Is de schijf gewist, of is de map “%1” verplaatst?",
  "The backup password doesn’t open this backup.": "Het back-upwachtwoord opent deze back-up niet.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Het back-upwachtwoord staat niet in je sleutelhanger, dus Ferrix kan de back-up niet openen. Typ het opnieuw om door te gaan.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Het back-upwachtwoord staat niet in je sleutelhanger, dus Zirah kan de back-up niet openen. Typ het opnieuw om door te gaan.",
  "The drive %1 isn’t plugged in.": "De schijf %1 is niet aangesloten.",
  "The drive can only be read, not written to.": "De schijf kan alleen worden gelezen, niet beschreven.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "De schijf had een lees- of schrijffout. Hij gaat misschien stuk, of is losgekoppeld.",

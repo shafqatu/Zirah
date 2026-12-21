@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // Drawing on the screen while recording: a surface over the recorded area
-// (namespace ferrix-draw-on-screen, so the recording includes it), on the
+// (namespace zirah-draw-on-screen, so the recording includes it), on the
 // Top layer: above the windows, below the recording bar and the camera
 // bubble. While drawing is on it takes the pointer over the whole area (and
 // the keyboard on demand, for Esc); while off, clicks go through to the apps.
@@ -26,7 +26,7 @@ Window {
     Component.onCompleted: {
         const a = ui.local
         width = a.width; height = a.height
-        RecorderLayer.setup(win, "ferrix-draw-on-screen", ui.screenName, a.x, a.y, RecorderLayer.Top)
+        RecorderLayer.setup(win, "zirah-draw-on-screen", ui.screenName, a.x, a.y, RecorderLayer.Top)
         updateInput()
         visible = true
     }

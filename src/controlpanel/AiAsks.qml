@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "AiPaint.js" as AiPaint
 
 // "Things people ask it": the boards' examples as chips, each with a speech

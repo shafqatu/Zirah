@@ -17,7 +17,7 @@ constexpr auto ASK_AFTER    = 1s;     // the question, after the click
 constexpr auto FROZEN_AFTER = 8s;     // no answer by then: frozen
 constexpr auto TYPING_REST  = 6s;     // between questions while typing
 constexpr int TICK_MS = 500;
-const char *const GREY = "ferrix-grey";
+const char *const GREY = "zirah-grey";
 
 const char *const vertex_source = R"(#version 100
 attribute highp vec2 position;
@@ -120,7 +120,7 @@ pid_t pid_of(wl_client *client)
 }
 }
 
-void ferrix_frozen::init()
+void zirah_frozen::init()
 {
     // A frozen app reads nothing, and libwayland keeps only 4 KB for a client
     // that doesn't (and the kernel a little more): a few seconds of moving the
@@ -173,15 +173,15 @@ void ferrix_frozen::init()
         used(wf::ipc::find_view_by_id(data["id"]), "close");
         return wf::ipc::json_ok();
     };
-    ipc->register_method("ferrix-desktop/watch", ipc_watch);
-    ipc->register_method("ferrix-desktop/asked", ipc_asked);
+    ipc->register_method("zirah-desktop/watch", ipc_watch);
+    ipc->register_method("zirah-desktop/asked", ipc_asked);
     ipc->connect(&on_client_disconnected);
 }
 
-void ferrix_frozen::fini()
+void zirah_frozen::fini()
 {
-    ipc->unregister_method("ferrix-desktop/watch");
-    ipc->unregister_method("ferrix-desktop/asked");
+    ipc->unregister_method("zirah-desktop/watch");
+    ipc->unregister_method("zirah-desktop/asked");
     on_button.disconnect();
     on_touch.disconnect();
     on_key.disconnect();
@@ -201,7 +201,7 @@ void ferrix_frozen::fini()
 }
 
 // Someone clicked in a window, typed in it, or the shell asked it to close
-void ferrix_frozen::used(wayfire_view view, const std::string& why)
+void zirah_frozen::used(wayfire_view view, const std::string& why)
 {
     const wlr_xdg_surface *xdg = xdg_of(view);
     if (!xdg || !xdg->client || !xdg->client->client)
@@ -268,7 +268,7 @@ void ferrix_frozen::used(wayfire_view view, const std::string& why)
 }
 
 // The window an app is spoken of by, or another one of it if that has closed
-wayfire_view ferrix_frozen::window_of(const app_t& app) const
+wayfire_view zirah_frozen::window_of(const app_t& app) const
 {
     wayfire_view other = nullptr;
     for (auto& v : wf::get_core().get_all_views())
@@ -292,7 +292,7 @@ wayfire_view ferrix_frozen::window_of(const app_t& app) const
     return other;
 }
 
-bool ferrix_frozen::tick()
+bool zirah_frozen::tick()
 {
     const auto now = clock::now();
     for (size_t i = 0; i < apps.size();)
@@ -340,7 +340,7 @@ bool ferrix_frozen::tick()
     return !apps.empty();
 }
 
-void ferrix_frozen::grey(const app_t& app, bool on)
+void zirah_frozen::grey(const app_t& app, bool on)
 {
     for (auto& v : wf::get_core().get_all_views())
     {
@@ -361,11 +361,11 @@ void ferrix_frozen::grey(const app_t& app, bool on)
     }
 }
 
-nlohmann::json ferrix_frozen::describe(const app_t& app) const
+nlohmann::json zirah_frozen::describe(const app_t& app) const
 {
     wayfire_view v = window_of(app);
     return {
-        {"event", "ferrix-desktop"},
+        {"event", "zirah-desktop"},
         {"id", v ? v->get_id() : app.view_id},
         {"pid", (int64_t)app.pid},
         {"app-id", v ? v->get_app_id() : ""},
@@ -374,14 +374,14 @@ nlohmann::json ferrix_frozen::describe(const app_t& app) const
     };
 }
 
-void ferrix_frozen::tell(const app_t& app, const std::string& kind)
+void zirah_frozen::tell(const app_t& app, const std::string& kind)
 {
     nlohmann::json ev = describe(app);
     ev["kind"] = kind;
     tell_watchers(ev);
 }
 
-void ferrix_frozen::tell_watchers(const nlohmann::json& ev)
+void zirah_frozen::tell_watchers(const nlohmann::json& ev)
 {
     for (auto client : watchers)
     {

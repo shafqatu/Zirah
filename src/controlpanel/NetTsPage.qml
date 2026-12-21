@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
@@ -10,9 +10,9 @@ import "PqTs.js" as P
 // device, reached directly or through a relay, online, idle or offline; how
 // much went to each since Tailscale started; and the few switches that
 // matter, with the exit node and "Let my tailnet reach this computer" on
-// pages of their own. Tailscale is a signed Ferrix add-on; before it's here
+// pages of their own. Tailscale is a signed Zirah add-on; before it's here
 // or signed in, the page says how to get there. All of it through
-// NetExtras.tailscale (Ferrix's security service runs tailscaled).
+// NetExtras.tailscale (Zirah's security service runs tailscaled).
 Column {
     id: tp
     property var page
@@ -123,7 +123,7 @@ Column {
            : tp.st === "stopped" ? tp.ts.error || qsTr("Signed in, and off: your devices can’t reach this computer over the tailnet, nor it them.")
            : tp.st === "error" ? (tp.ts.error || qsTr("tailscaled stopped. Connecting again starts it."))
            : qsTr("Your devices, wherever they are, as if on one network. Sign in with your Tailscale account, or with your own control server.")
-        chips: tp.st === "absent" ? [{ icon: F.icons.shield, text: qsTr("Signed by Ferrix") }, { icon: F.icons.down, text: P.mib(tp.addon.size || 0) }]
+        chips: tp.st === "absent" ? [{ icon: F.icons.shield, text: qsTr("Signed by Zirah") }, { icon: F.icons.down, text: P.mib(tp.addon.size || 0) }]
              : tp.on ? [{ icon: P.icons.mesh, text: tp.direct === 1 ? qsTr("Direct to 1 device") : qsTr("Direct to %1 devices").arg(tp.direct) },
                         { icon: F.icons.names, text: tp.settings.magicDns ? qsTr("Tailnet names only") : qsTr("Names as before") },
                         tp.exitPeer ? { icon: F.icons.globe, text: qsTr("Exit node: %1").arg(tp.exitPeer.name) } : null,
@@ -158,11 +158,11 @@ Column {
                 Small {
                     width: parent.width
                     text: tp.st === "absent"
-                          ? (tp.addon.available === true ? qsTr("Ferrix fetches Tailscale’s own Debian package, checks it with Tailscale’s key and merges it in as a signed add-on: %1 to download, no restart.").arg(P.mib(tp.addon.size || 0))
-                             : tp.addon.offer === "asking" ? qsTr("Asking Ferrix’s update server…")
-                             : tp.addon.offer === "unreachable" ? qsTr("Ferrix can’t reach its update server. Once this computer is online, this carries on by itself.")
-                                                         : qsTr("Add-ons come with installed Ferrix, through its updates; this one doesn’t offer it."))
-                          : qsTr("On Tailscale’s own page in Firefox, or with your phone; or with an auth key from the admin console. Ferrix never sees your password.")
+                          ? (tp.addon.available === true ? qsTr("Zirah fetches Tailscale’s own Debian package, checks it with Tailscale’s key and merges it in as a signed add-on: %1 to download, no restart.").arg(P.mib(tp.addon.size || 0))
+                             : tp.addon.offer === "asking" ? qsTr("Asking Zirah’s update server…")
+                             : tp.addon.offer === "unreachable" ? qsTr("Zirah can’t reach its update server. Once this computer is online, this carries on by itself.")
+                                                         : qsTr("Add-ons come with installed Zirah, through its updates; this one doesn’t offer it."))
+                          : qsTr("On Tailscale’s own page in Firefox, or with your phone; or with an auth key from the admin console. Zirah never sees your password.")
                 }
             }
             PushButton {
@@ -336,8 +336,8 @@ Column {
                 onToggled: (on) => NetExtras.setTailscale({ acceptRoutes: on })
             }
             Setting {
-                title: qsTr("Join when Ferrix starts")
-                sub: qsTr("Before you sign in to Ferrix, like Wi-Fi.")
+                title: qsTr("Join when Zirah starts")
+                sub: qsTr("Before you sign in to Zirah, like Wi-Fi.")
                 checked: tp.settings.startAtBoot === true
                 enabled: true
                 onToggled: (on) => NetExtras.setTailscale({ startAtBoot: on })

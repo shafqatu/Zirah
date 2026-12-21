@@ -1,0 +1,92 @@
+#!/bin/sh
+# Sealed Zirah's initrd: unlocking the encrypted data partition
+# (systemd-cryptsetup@root.service.d/zirah.conf runs this in place of
+# systemd-cryptsetup itself). As the generator has it, the security chip
+# first (with the PIN at Strict), then the empty key, then the start-up
+# password or the recovery key, as often as it takes (see zirah.conf).
+#
+# But a chip that is locked out after too many wrong PINs (its dictionary-
+# attack lockout, usually from earlier starts) refuses even the right PIN for
+# a while, and systemd-cryptsetup would still ask for the PIN five times. So
+# it's asked first (TPM2_GetCapability, TPM_PT_PERMANENT's inLockout bit,
+# through the kernel's resource manager): locked out, the chip is left out
+# this time (tpm2-device=/dev/null: no chip there, so systemd-cryptsetup goes
+# straight on), and the start-up screen says "Too many tries. Use your
+# recovery key" over the recovery key's boxes (plymouth status
+# zirah-lockout, zirah.script). Wrong PINs at this start are
+# zirah-unlock-watch's.
+set -u
+OPTS=tpm2-measure-pcr=yes,try-empty-password=yes,tries=0
+
+locked_out() {
+    [ -c /dev/tpmrm0 ] || return 1
+    bytes=$( { printf '\200\001\000\000\000\026\000\000\001\172\000\000\000\006\000\000\002\000\000\000\000\001' >&3
+               dd bs=64 count=1 <&3 2>/dev/null; } 3<>/dev/tpmrm0 | od -An -tx1 -v)
+    # shellcheck disable=SC2086
+    set -- $bytes
+    [ "$#" -ge 27 ] || return 1
+    [ "$7$8$9${10}" = 00000000 ] || return 1            # TPM_RC_SUCCESS
+    [ "${20}${21}${22}${23}" = 00000200 ] || return 1   # the property asked for
+    [ $(( 0x${26} & 2 )) -ne 0 ]
+}
+
+# A status for the start-up screen. It may come up only after this starts:
+# told a few times once it's there
+tell() {
+    ( sent=0; i=0
+      while [ "$sent" -lt 3 ] && [ "$i" -lt 120 ]; do
+          plymouth --ping 2>/dev/null && plymouth update --status="$1" 2>/dev/null && sent=$((sent + 1))
+          i=$((i + 1)); sleep 1
+      done ) &
+}
+
+# A disk sealed to a chip (a systemd-tpm2 token in its LUKS2 header): if
+# systemd-cryptsetup asks for a passphrase, it's the recovery key. Its
+# question says "passphrase or recovery key", because the management key's
+# slot (see zirah-data-partition) counts as a passphrase; the start-up
+# screen would otherwise show the question of a computer without a chip.
+if dd if=/dev/gpt-auto-root-luks bs=4096 skip=1 count=8 2>/dev/null | grep -a -q '"systemd-tpm2"'; then
+    tell zirah-unlock-chip
+fi
+
+# A firmware pass first (made before a firmware update's restart, which
+# changes PCR 7 and so locks the main chip slot out once; see zirah-pass-end):
+# zirah-pass-tpm asks the chip for the pass's key (with the PIN at Strict,
+# asked like systemd-cryptsetup's), which the chip gives only on a signed
+# Zirah start (PCR 11), with nothing added (PCR 12) and while Zirah's chip
+# counter still has the pass's value. The key goes to a file in this initrd's
+# /run (memory), systemd-cryptsetup opens the pass's key slot with it, and it
+# is overwritten and removed right after, whatever happened. Anything else
+# (no pass, the pass ended, not this start, wrong PINs) leaves no file, and
+# the start goes on as below: the main slot, then the recovery key.
+PASS_TOOL=/usr/lib/zirah/zirah-pass-tpm
+PASS_KEY=/run/zirah-pass/key
+wipe_pass_key() {
+    [ -f "$PASS_KEY" ] || return 0
+    size=$(wc -c < "$PASS_KEY" 2>/dev/null) || size=64
+    dd if=/dev/zero of="$PASS_KEY" bs=1 count="${size:-64}" conv=notrunc,fsync 2>/dev/null
+    rm -f "$PASS_KEY"
+}
+if [ -x "$PASS_TOOL" ]; then
+    wipe_pass_key
+    if slot=$("$PASS_TOOL" unlock /dev/gpt-auto-root-luks "$PASS_KEY") && [ -n "$slot" ]; then
+        /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks "$PASS_KEY" \
+            "tpm2-measure-pcr=yes,key-slot=$slot,keyfile-erase=yes,tries=1"
+        rc=$?
+        wipe_pass_key
+        if [ "$rc" = 0 ]; then
+            ( umask 077; mkdir -p /run/zirah-pass; printf 'used=yes\n' > /run/zirah-pass/used )
+            echo "zirah-unlock: the disk was opened through the firmware pass"
+            exit 0
+        fi
+        echo "zirah-unlock: the firmware pass's key didn't open the disk; going on without it" >&2
+    fi
+    wipe_pass_key
+fi
+
+if locked_out; then
+    echo "zirah-unlock: the security chip is locked out after too many wrong PINs; asking for the recovery key"
+    tell zirah-lockout
+    exec /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks - "tpm2-device=/dev/null,$OPTS"
+fi
+exec /usr/bin/systemd-cryptsetup attach root /dev/gpt-auto-root-luks - "tpm2-device=auto,$OPTS"

@@ -2,7 +2,7 @@
 // The shots: photos in Pictures › Camera (JPEG) and films in Videos › Camera
 // (WebM), today's listed beside the picture. Small pictures of them come from
 // "image://shots/<path>": a photo scaled down, a film's first picture (its
-// poster, kept in ~/.cache/ferrix-camera/posters when it was filmed, or read
+// poster, kept in ~/.cache/zirah-camera/posters when it was filmed, or read
 // from the film).
 #include <QDateTime>
 #include <QFileSystemWatcher>

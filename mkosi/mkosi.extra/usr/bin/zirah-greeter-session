@@ -1,0 +1,29 @@
+#!/bin/sh
+# Runs the Zirah login screen under cage, as the _greetd user.
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Zirah
+export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+# Software rendering is allowed for machines without a usable GPU driver
+# (virtual machines, first boot before the hardware probe). Real GPUs are
+# still used when present.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+# The graphics' own pointer, except where it goes missing (zirah-software-cursor)
+zirah-software-cursor && export WLR_NO_HARDWARE_CURSORS=1
+# The keyboard chosen in Welcome or Control Panel (/etc/default/keyboard), so
+# the password types as it will in the desktop. The values are read, not run.
+kb() { sed -n "s/^$1=[\"']\{0,1\}\([A-Za-z0-9_,:()+-]*\)[\"']\{0,1\}$/\1/p" /etc/default/keyboard 2>/dev/null | head -n 1; }
+XKB_DEFAULT_LAYOUT=$(kb XKBLAYOUT); XKB_DEFAULT_VARIANT=$(kb XKBVARIANT); XKB_DEFAULT_OPTIONS=$(kb XKBOPTIONS)
+export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS
+# Qt stops drawing a window whose frame callback is late (100 ms by default)
+# and treats it as hidden; on slow machines that leaves panels half drawn.
+# Wait longer before deciding a window is hidden.
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=3000
+# Same reason as in zirah-session: without a GPU, have llvmpipe finish each
+# frame before it goes on screen.
+zirah-gpu-accelerated || export LP_NUM_THREADS=0
+# The start-up screen's picture and progress bar stay up while the login
+# screen loads (zirah-wait-screen, src/greeter/waitscreen.cpp), which becomes
+# the login screen once its picture is on the screen
+exec cage -s -d -- zirah-wait-screen --login -- zirah-greeter >"$XDG_RUNTIME_DIR/zirah-greeter.log" 2>&1

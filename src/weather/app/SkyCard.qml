@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // "Now", as on the board's Today: a sky-coloured card with the picture, the
 // temperature, the words, the next hours in a sentence, a warning's pill, and

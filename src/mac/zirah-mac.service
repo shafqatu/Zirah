@@ -1,0 +1,25 @@
+# Zirah for Mac: the link to the Mac app (src/mac/macd.h). Only in Apple's
+# virtual machines; elsewhere it never starts.
+[Unit]
+Description=Zirah for Mac: the link to the Mac app
+ConditionVirtualization=apple
+After=local-fs.target
+Before=greetd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/zirah/zirah-mac
+Restart=on-failure
+RestartSec=2
+# It mounts the Mac's folders for everyone, so no option that gives it a
+# mount namespace of its own (PrivateTmp=, Protect*=): mounts made there
+# would be seen by no one else. It sets the clock and the time zone, listens
+# on a vsock port below 1024, and passes messages: nothing more
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_TIME CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_VSOCK
+
+[Install]
+WantedBy=multi-user.target

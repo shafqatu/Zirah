@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
 
 // When the server's Rosenpass doesn't answer (the board "Rosenpass", step
-// "Not working"): what Ferrix checked, the likely causes, and what you can
+// "Not working"): what Zirah checked, the likely causes, and what you can
 // do: try again now, wait for it instead (or plain WireGuard meanwhile), or
 // show both keys to compare their fingerprints with the server's.
 Row {
@@ -29,7 +29,7 @@ Row {
 
     component Small: Text { color: tr.c.muted; font.family: tr.t.font; font.pixelSize: Theme.fs(11.5); wrapMode: Text.Wrap }
     component Heading: Text { color: tr.c.muted; font.family: tr.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
-    // One thing Ferrix checked: ok, warn or bad, with what it found
+    // One thing Zirah checked: ok, warn or bad, with what it found
     component Check: Item {
         id: ck
         property string tone: "ok"
@@ -63,7 +63,7 @@ Row {
         width: Math.round((parent.width - 14) * 0.535)
         height: parent.height
         padding: 14
-        Heading { text: qsTr("What Ferrix checked"); bottomPadding: 2 }
+        Heading { text: qsTr("What Zirah checked"); bottomPadding: 2 }
         Check {
             line: false
             tone: tr.live.wgAnswers === false ? "bad" : "ok"
@@ -127,7 +127,7 @@ Row {
                 spacing: 10
                 PushButton { id: b1; width: acts.btnW; implicitHeight: 28; fontSize: 12; text: qsTr("Try again now")
                              enabled: NetExtras.busy !== "pq-retry"; onClicked: NetExtras.retryPq() }
-                Small { anchors.verticalCenter: parent.verticalCenter; width: parent.width - acts.btnW - 10; text: qsTr("Ferrix tries every 2 minutes anyway") }
+                Small { anchors.verticalCenter: parent.verticalCenter; width: parent.width - acts.btnW - 10; text: qsTr("Zirah tries every 2 minutes anyway") }
             }
             Row {
                 width: parent.width

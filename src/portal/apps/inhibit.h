@@ -3,7 +3,7 @@
 // (a download, a call, a video) until it lets go (it closes the request).
 //
 //   Suspend (4): a logind "sleep" lock ("block"), held while the app holds
-//                on, so Ferrix's sleep-after timer (swayidle's `systemctl
+//                on, so Zirah's sleep-after timer (swayidle's `systemctl
 //                suspend`) can't put the computer to sleep. Closing the lid
 //                still does (logind's LidSwitchIgnoreInhibited=yes). Note:
 //                the power menu's Sleep (`systemctl suspend` too) is refused
@@ -13,10 +13,10 @@
 //                inhibitor (zwp_idle_inhibit_manager_v1, which Wayfire
 //                honours; swayidle listens to Wayfire) on a surface of our
 //                own, plus logind's "idle" lock for anything that asks it.
-//   Logout (1) and user switching (2): Ferrix has no session manager that
+//   Logout (1) and user switching (2): Zirah has no session manager that
 //                could hold these back; they are accepted and do nothing.
 //
-// CreateMonitor gives the app a session that says "running"; Ferrix doesn't
+// CreateMonitor gives the app a session that says "running"; Zirah doesn't
 // ask apps before logging out (QueryEndResponse is accepted and ignored).
 #include "appsportal.h"
 

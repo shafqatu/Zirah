@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Shell
+import Zirah.Shell
 
 // Keeps one of the shell's windows (a panel, the launcher, the clipboard…) on
 // the screen only while it shows something.

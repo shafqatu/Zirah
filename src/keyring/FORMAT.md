@@ -1,4 +1,4 @@
-# Ferrix keyring: file format and design
+# Zirah keyring: file format and design
 
 The keyring keeps app secrets (Mail's passwords and tokens) and the Passwords
 app's website logins, verification-code seeds and secure notes. Everything is
@@ -10,15 +10,15 @@ chooses. There is no network code, no sync and no plaintext export.
 
 | Piece | Where | What it does |
 |---|---|---|
-| `ferrix-keyring --daemon` | `/usr/libexec/ferrix/`, systemd user service | Secret Service (`org.freedesktop.secrets`) and `org.ferrix.Keyring` on the session bus; holds the keys |
-| `ferrix-keyring-prompt` | `/usr/libexec/ferrix/` | One prompt (layer-shell overlay, desktop theme), started by the daemon with a private socket |
-| `pam_ferrix_keyring.so` | `/usr/lib/<arch>/security/` | Hands the login password to the keyring at login; follows password changes |
-| `ferrix-keyring --pam-helper` | (same binary) | Run by the PAM module as the user; passes the password over the connection the module opened as root |
-| `libferrix-keyring-client` (static) | `src/keyring/client` | What the Passwords app and the Firefox bridge link |
+| `zirah-keyring --daemon` | `/usr/libexec/zirah/`, systemd user service | Secret Service (`org.freedesktop.secrets`) and `org.zirah.Keyring` on the session bus; holds the keys |
+| `zirah-keyring-prompt` | `/usr/libexec/zirah/` | One prompt (layer-shell overlay, desktop theme), started by the daemon with a private socket |
+| `pam_zirah_keyring.so` | `/usr/lib/<arch>/security/` | Hands the login password to the keyring at login; follows password changes |
+| `zirah-keyring --pam-helper` | (same binary) | Run by the PAM module as the user; passes the password over the connection the module opened as root |
+| `libzirah-keyring-client` (static) | `src/keyring/client` | What the Passwords app and the Firefox bridge link |
 
 ## Collections and keys
 
-Files live in `~/.local/share/ferrix/keyring/` (always `$HOME/.local/share`,
+Files live in `~/.local/share/zirah/keyring/` (always `$HOME/.local/share`,
 because PAM's helper knows only `HOME`), folder 0700, files 0600, written to
 a temporary file, fsynced, renamed over the old one, and the folder fsynced.
 `.lock` serialises writers (the daemon, and the PAM helper when it changes the
@@ -70,7 +70,7 @@ JSON (UTF-8). Binary values are base64.
 
 ```json
 {
-  "format": "ferrix-keyring",
+  "format": "zirah-keyring",
   "version": 1,
   "id": "passwords",
   "label": "Passwords",
@@ -99,7 +99,7 @@ AES-256-GCM seal: `01 ‖ nonce (12, random) ‖ ciphertext ‖ tag (16)`.
 Sealed to a public key: `01 ‖ ephemeral X25519 public (32) ‖ nonce (12) ‖
 ciphertext ‖ tag (16)`, with the AES key =
 HKDF-SHA256(ikm = X25519(ephemeral, recipient), salt = ephemeral public ‖
-recipient public, info = `ferrix-keyring/1 seal`). Before sealing, every
+recipient public, info = `zirah-keyring/1 seal`). Before sealing, every
 plaintext becomes `length (4, big-endian) ‖ bytes ‖ zeros` up to a multiple of
 32 bytes, so the files don't show how long a password or a title is.
 
@@ -107,10 +107,10 @@ Associated data (`|`-separated UTF-8), which ties every seal to its place:
 
 | Seal | Associated data |
 |---|---|
-| wrapped key | `ferrix-keyring/1\|wrap\|<collection>\|<meta or secret>\|<password or login>\|<kdf canonical or "">\|<public key, base64>` |
-| item details | `ferrix-keyring/1\|meta\|<collection>\|<item>` |
-| secret field | `ferrix-keyring/1\|secret\|<collection>\|<item>\|<field>` |
-| index | `ferrix-keyring/1\|index\|<collection>` |
+| wrapped key | `zirah-keyring/1\|wrap\|<collection>\|<meta or secret>\|<password or login>\|<kdf canonical or "">\|<public key, base64>` |
+| item details | `zirah-keyring/1\|meta\|<collection>\|<item>` |
+| secret field | `zirah-keyring/1\|secret\|<collection>\|<item>\|<field>` |
+| index | `zirah-keyring/1\|index\|<collection>` |
 
 `kdf canonical` is `argon2id,t=3,m=65536,p=4,salt=<base64>`.
 
@@ -121,7 +121,7 @@ Sealed with the meta key: `{"label", "created", "modified", "extra", "digest"}`.
 `digest` is SHA-256 over
 
 ```
-ferrix-keyring/1\n<id>\n<publicKey b64>\nmeta:<by>:<data>\nsecret:<by>:<data>\nkdf:<canonical>\n
+zirah-keyring/1\n<id>\n<publicKey b64>\nmeta:<by>:<data>\nsecret:<by>:<data>\nkdf:<canonical>\n
 item:<id>:<meta>\n  (for each item, sorted by id)
  <field>:<sealed>\n  (for each secret field, sorted by name)
 ```
@@ -137,14 +137,14 @@ All collections: `label`, `attributes` (Secret Service attributes, including
 libsecret's `xdg:schema`), `contentType`, `created`, `modified`, `creator`
 (the program that saved it: its executable's path, `flatpak:<app id>` for a
 Store app, `box:<name>:<path>` or `container:<name>:<path>` for a program in
-a Lockers box or another Podman container), `creatorFerrix` (whether that
-program passed the keyring's check for Ferrix's own programs when it saved
+a Lockers box or another Podman container), `creatorZirah` (whether that
+program passed the keyring's check for Zirah's own programs when it saved
 the item; missing on items saved before 0.9.2), `allowed` (the programs the
 person allowed "always", named the same way).
 
-Ferrix's own items: one under an `org.ferrix.*` schema (not
-`org.ferrix.Passwords`), saved by a Ferrix program, may be used by every
-other Ferrix program without a prompt (`broker.h`, `callers.h`).
+Zirah's own items: one under an `org.zirah.*` schema (not
+`org.zirah.Passwords`), saved by a Zirah program, may be used by every
+other Zirah program without a prompt (`broker.h`, `callers.h`).
 
 `passwords` items also: `kind` (`login`, `note`, `code`), `title`, `sites`
 (hosts), `username`, `hasPassword`, `hasNotes`, `hasCode`, `code`
@@ -153,7 +153,7 @@ other Ferrix program without a prompt (`broker.h`, `callers.h`).
 deleted; purged after 30 days).
 
 `pwCheck` = HMAC-SHA256(HKDF(passwords meta key, info
-`ferrix-keyring/1 password-check`), password): it tells "same password" from
+`zirah-keyring/1 password-check`), password): it tells "same password" from
 "changed" (Firefox's save prompt, reuse in the audit) without the secret key.
 It is only readable with the meta key, i.e. while logged in.
 
@@ -184,14 +184,14 @@ kept (a `signCount` from an earlier version is dropped at the next sign-in).
 ## Export file
 
 ```json
-{"format": "ferrix-keyring-export", "version": 1,
+{"format": "zirah-keyring-export", "version": 1,
  "kdf": {"alg": "argon2id", "t": 4, "m": 262144, "p": 4, "salt": "…"},
  "data": "<AES-256-GCM seal>"}
 ```
 
 Key = Argon2id(passphrase, kdf); associated data =
-`ferrix-keyring-export/1|<kdf canonical>`. Inside: `{"format":
-"ferrix-keyring-export-data", "version": 1, "exported", "collections": [{"id",
+`zirah-keyring-export/1|<kdf canonical>`. Inside: `{"format":
+"zirah-keyring-export-data", "version": 1, "exported", "collections": [{"id",
 "label", "created", "modified", "aliases", "settings", "items": [{"meta",
 "secrets": {field: base64 plaintext}}]}]}`. Recently deleted is left out.
 Import merges: an item is skipped when an existing one has the same
@@ -228,16 +228,16 @@ the daemon never writes outside its folder.
    wiped by its cleanup when PAM ends).
 2. `session` open: fork; the child forks again and exits (the login doesn't
    wait). The grandchild, still root, connects to
-   `$XDG_RUNTIME_DIR/ferrix-keyring/control`, retrying for 30 s while the
+   `$XDG_RUNTIME_DIR/zirah-keyring/control`, retrying for 30 s while the
    user's service manager starts. systemd owns that socket
-   (`ferrix-keyring.socket`, 0600 in a 0700 folder) from the moment the user
+   (`zirah-keyring.socket`, 0600 in a 0700 folder) from the moment the user
    manager runs, and connecting starts the daemon. Each step there is opened
    `O_PATH|O_NOFOLLOW` and must be the user's (the folders writable by nobody
    else), `connect()` goes through `/proc/self/fd` to that very inode, and the
    listener must run as the user.
 3. Then it sets groups, gid and uid to the user's (all three ids), makes
    itself non-dumpable, writes the password into a pipe and execs
-   `ferrix-keyring --pam-helper unlock --socket-fd=3` with the pipe as stdin,
+   `zirah-keyring --pam-helper unlock --socket-fd=3` with the pipe as stdin,
    the connection as fd 3 and a fixed environment (`HOME`, `USER`, `LOGNAME`,
    `XDG_RUNTIME_DIR`, `PATH`, `LANG`). The helper sends the password over it.
    (No socket in time: the helper connects itself, as the user.)
@@ -249,7 +249,7 @@ the daemon never writes outside its folder.
    doesn't open it (changed elsewhere), it keeps it in locked memory until
    the person types the old one once, then wraps the keys with the new one.
    On a connection of the user's, it only opens an existing keyring with its
-   password (`ferrix-keyring --unlock`); five wrong ones and those aren't
+   password (`zirah-keyring --unlock`); five wrong ones and those aren't
    heard until the next login.
 
 Password changes (`chauthtok`, PAM's update phase, run by setuid `passwd` as
@@ -257,7 +257,7 @@ root): the same hand-off with `old NUL new` (2 s for the socket); a running
 daemon wraps its keys again, otherwise the helper does it on the files
 itself. Only root's connection may change the keyring's password. Root
 changing someone's password gives no old password: that keyring asks for the
-old one at its next use. After a finger login, `pam_ferrix_finger` hands the
+old one at its next use. After a finger login, `pam_zirah_finger` hands the
 keyring's keys over the same way (`unlock-keys`, op `K`), root's connection
 only.
 
@@ -268,7 +268,7 @@ aren't dumpable, so the user's other programs can't ptrace them or read
 `/proc/PID/mem`; the socket is the user's alone. Every failure is ignored by
 PAM: the keyring then simply stays locked and asks when needed.
 
-## Bus sessions (org.ferrix.Keyring)
+## Bus sessions (org.zirah.Keyring)
 
 See `client/sessioncrypto.h`: X25519 between the program and the daemon,
 HKDF-SHA256, AES-256-GCM over small JSON objects with the direction, method
@@ -296,16 +296,16 @@ is the client's choice).
   `/usr`'s files followed across add-on merges: the keyring pins each merge's
   layers as the mount table changes, and a program started before the
   current merge, which the kernel shows from its own merge's root
-  (`/libexec/ferrix-phone-engine`), is named by the `/usr` file it runs,
+  (`/libexec/zirah-phone-engine`), is named by the `/usr` file it runs,
   `CallerResolver::programAt`): a file bind-mounted over
-  `/usr/bin/ferrix-shell` in a namespace of its own, or a container's own
+  `/usr/bin/zirah-shell` in a namespace of its own, or a container's own
   `/usr/bin/python3`, isn't that program. A program in a Podman container (a
   conmon among its parents) is named by its container, `box:<name>:<path>`
   ("python3 in the Linux box “dev”"), as strong as a path here: anything of
   the person's can `podman exec` into the box. Anything else that doesn't run
   the file it shows is "an unknown program", and the prompt says what it
   claimed. Another mount namespace alone isn't held against a program that
-  runs the very file (Ferrix's sealed apps run in their own): the other
+  runs the very file (Zirah's sealed apps run in their own): the other
   libraries it could load there are what `LD_PRELOAD` does here, above. A
   program whose file was replaced while it runs (` (deleted)`) keeps its path
   only in a folder of the person's, seen from the keyring's own mount
@@ -316,7 +316,7 @@ is the client's choice).
 * Qt's strings and D-Bus buffers may hold copies of secrets we can't wipe;
   keys and passwords being checked live in a locked, non-dumped pool.
 * Rolling back a whole collection file to an older copy isn't detected.
-* Ferrix Store (Flatpak) apps are told apart by their app id, from the
+* Zirah Store (Flatpak) apps are told apart by their app id, from the
   `/.flatpak-info` in their sandbox (Flatpak binds the app's into its D-Bus
   proxy's sandbox too); the identity is `flatpak:<id>`, never a path, and a
   systemd scope `app-flatpak-<id>-N.scope`, when there, must name the same
@@ -330,4 +330,4 @@ is the client's choice).
   no network; no W+X memory; no namespaces, set-uid or privilege gain), not
   mount namespaces: in a user service those bring a user namespace, from
   which `/proc/PID/exe` of the calling programs can't be read, and the
-  keyring could no longer tell who asks. See `data/ferrix-keyring.service.in`.
+  keyring could no longer tell who asks. See `data/zirah-keyring.service.in`.

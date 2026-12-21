@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // What starts it (canvas step "Starts when"): eight starters as pictures,
 // several at once; the one picked shows its settings below. At set times
-// hands the timing to Ferrix Jobs (Ferrix's only scheduler).
+// hands the timing to Zirah Jobs (Zirah's only scheduler).
 Rectangle {
     id: sheet
     required property var app
@@ -48,7 +48,7 @@ Rectangle {
     }
     MouseArea { anchors.fill: parent }   // clicks stay in the sheet
 
-    // The watched folder, chosen in Ferrix's own picker
+    // The watched folder, chosen in Zirah's own picker
     QtObject {
         id: folderDialog
         property string kind: ""
@@ -66,7 +66,7 @@ Rectangle {
         { kind: "folder", title: qsTr("New files in a folder"), sub: qsTr("A folder you choose") },
         { kind: "usb", title: qsTr("A USB drive plugged in"), sub: qsTr("Any drive, or one by name") },
         { kind: "shortcut", title: qsTr("A keyboard shortcut"), sub: qsTr("Coming later"), later: true },
-        { kind: "times", title: qsTr("At set times"), sub: qsTr("Kept by Ferrix Jobs"), jobs: true },
+        { kind: "times", title: qsTr("At set times"), sub: qsTr("Kept by Zirah Jobs"), jobs: true },
         { kind: "login", title: qsTr("When I log in"), sub: qsTr("Once a day at most") },
         { kind: "wifi", title: qsTr("Joining a Wi-Fi network"), sub: qsTr("Home, Office …") }
     ]
@@ -190,7 +190,7 @@ Rectangle {
                         files: qsTr("Files shows it under Workflows › when you right-click files it takes."),
                         folder: qsTr("New files in this folder start it once they’ve finished arriving. Files already there aren’t new."),
                         usb: qsTr("When a drive is plugged in, its new files in this folder start it. Leave the name empty for any drive."),
-                        times: qsTr("Ferrix Jobs runs it on time and keeps its log; it shows up there as a job. It uses the start box’s “Files to use”."),
+                        times: qsTr("Zirah Jobs runs it on time and keeps its log; it shows up there as a job. It uses the start box’s “Files to use”."),
                         login: qsTr("The first time you log in each day. It uses the start box’s “Files to use”."),
                         wifi: qsTr("When this computer joins the network. It uses the start box’s “Files to use”.")
                     })[sheet.focusKind] || ""
@@ -228,12 +228,12 @@ Rectangle {
                     text: (sheet.on.usb || {}).label || ""
                     onEdited: sheet.setKey("usb", "label", text)
                 }
-                // times: in plain words, checked by Ferrix Jobs
+                // times: in plain words, checked by Zirah Jobs
                 Field {
                     id: whenField
                     visible: sheet.focusKind === "times" && sheet.on.times !== undefined
                     width: 330
-                    placeholder: "every weekday at 9:00"   // English: what Ferrix Jobs reads
+                    placeholder: "every weekday at 9:00"   // English: what Zirah Jobs reads
                     text: (sheet.on.times || {}).when || ""
                     onEdited: { sheet.setKey("times", "when", text); sheet.whenCheck = sheet.editor.checkWhen(text) }
                 }
@@ -241,7 +241,7 @@ Rectangle {
                     visible: sheet.focusKind === "times" && sheet.on.times !== undefined
                     spacing: 6
                     PathIcon { path: sheet.whenCheck.ok ? Icons.check : Icons.warn; size: 14; lineWidth: 2.2; color: Tokens.toneInk(sheet.whenCheck.ok ? "ok" : "warn") }
-                    Text { text: sheet.whenCheck.ok ? qsTr("Ferrix Jobs understood: %1").arg(sheet.whenCheck.understood) : (sheet.whenCheck.why || ""); color: Tokens.toneInk(sheet.whenCheck.ok ? "ok" : "warn"); font.pixelSize: Theme.fs(12); font.family: sheet.t.font }
+                    Text { text: sheet.whenCheck.ok ? qsTr("Zirah Jobs understood: %1").arg(sheet.whenCheck.understood) : (sheet.whenCheck.why || ""); color: Tokens.toneInk(sheet.whenCheck.ok ? "ok" : "warn"); font.pixelSize: Theme.fs(12); font.family: sheet.t.font }
                 }
                 Field {
                     visible: sheet.focusKind === "wifi" && sheet.on.wifi !== undefined
@@ -260,7 +260,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 260
                 elide: Text.ElideRight
-                text: sheet.problem !== "" ? sheet.problem : qsTr("At set times hands the timing to Ferrix Jobs, which keeps the log.")
+                text: sheet.problem !== "" ? sheet.problem : qsTr("At set times hands the timing to Zirah Jobs, which keeps the log.")
                 color: sheet.problem !== "" ? Tokens.toneInk("bad") : sheet.c.muted; font.pixelSize: Theme.fs(11.5); font.family: sheet.t.font
             }
             Item { width: 1; height: 1 }

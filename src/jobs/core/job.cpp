@@ -17,7 +17,7 @@ namespace
 QString tr(const char *s) { return QCoreApplication::translate("jobs::Job", s); }
 
 // Tests and pictures put the system's folders somewhere else
-QString sysRoot() { return qEnvironmentVariable("FERRIX_JOBS_SYSTEM_ROOT"); }
+QString sysRoot() { return qEnvironmentVariable("ZIRAH_JOBS_SYSTEM_ROOT"); }
 
 QString unitEscape(QString s)
 {
@@ -57,8 +57,8 @@ Job Job::fromJson(const QJsonObject &o, bool sys)
     j.id = o.value("id").toString();
     j.name = o.value("name").toString();
     j.command = o.value("command").toString();
-    j.where = sys ? QStringLiteral("system") : o.value("where").toString(QStringLiteral("ferrix"));
-    if (!sys && !QStringList{"ferrix", "box", "container"}.contains(j.where)) j.where = QStringLiteral("ferrix");
+    j.where = sys ? QStringLiteral("system") : o.value("where").toString(QStringLiteral("zirah"));
+    if (!sys && !QStringList{"zirah", "box", "container"}.contains(j.where)) j.where = QStringLiteral("zirah");
     j.target = o.value("target").toString();
     j.schedule = fromMap(o.value("schedule").toObject().toVariantMap());
     j.typed = o.value("typed").toString();
@@ -124,8 +124,8 @@ QString makeId(const QString &name, const QStringList &taken)
 
 QString jobsDir(bool system)
 {
-    if (system) return sysRoot() + QStringLiteral("/etc/ferrix/jobs");
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/jobs");
+    if (system) return sysRoot() + QStringLiteral("/etc/zirah/jobs");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/jobs");
 }
 QString unitDir(bool system)
 {
@@ -134,8 +134,8 @@ QString unitDir(bool system)
 }
 QString historyDir(bool system)
 {
-    if (system) return sysRoot() + QStringLiteral("/var/lib/ferrix-jobs");
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/jobs");
+    if (system) return sysRoot() + QStringLiteral("/var/lib/zirah-jobs");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/jobs");
 }
 QString jobFile(const QString &id, bool system) { return jobsDir(system) + QLatin1Char('/') + id + QStringLiteral(".json"); }
 QString scriptFile(const QString &id) { return jobsDir(true) + QLatin1Char('/') + id + QStringLiteral(".sh"); }
@@ -167,17 +167,17 @@ QList<Job> loadJobs(bool system)
 // The units' first comment: where to change the job (crontab has only yours)
 static QString changeHere(const Job &job)
 {
-    return job.system ? QStringLiteral("Change the job in Ferrix Jobs; changes here are written over.")
-                      : QStringLiteral("Change the job in Ferrix Jobs (or with crontab -e); changes here are written over.");
+    return job.system ? QStringLiteral("Change the job in Zirah Jobs; changes here are written over.")
+                      : QStringLiteral("Change the job in Zirah Jobs (or with crontab -e); changes here are written over.");
 }
 
 QString timerText(const Job &job)
 {
     if (job.schedule.kind == Schedule::Login) return {};
     QString t;
-    t += QStringLiteral("# Made by Ferrix Jobs from %1.\n# %2\n")
-             .arg(job.system ? QStringLiteral("/etc/ferrix/jobs/") + job.id + QStringLiteral(".json") : QStringLiteral("~/.config/ferrix/jobs/") + job.id + QStringLiteral(".json"), changeHere(job));
-    t += QStringLiteral("[Unit]\nDescription=Ferrix job: %1 (when it runs)\n\n[Timer]\n").arg(unitEscape(job.name));
+    t += QStringLiteral("# Made by Zirah Jobs from %1.\n# %2\n")
+             .arg(job.system ? QStringLiteral("/etc/zirah/jobs/") + job.id + QStringLiteral(".json") : QStringLiteral("~/.config/zirah/jobs/") + job.id + QStringLiteral(".json"), changeHere(job));
+    t += QStringLiteral("[Unit]\nDescription=Zirah job: %1 (when it runs)\n\n[Timer]\n").arg(unitEscape(job.name));
     if (job.schedule.kind == Schedule::Startup) {
         t += job.system ? QStringLiteral("OnBootSec=1min\n") : QStringLiteral("OnStartupSec=30s\n");
     } else {
@@ -194,13 +194,13 @@ QString timerText(const Job &job)
 QString serviceText(const Job &job)
 {
     QString t;
-    t += QStringLiteral("# Made by Ferrix Jobs. %1\n").arg(changeHere(job));
-    t += QStringLiteral("[Unit]\nDescription=Ferrix job: %1\n").arg(unitEscape(job.name));
+    t += QStringLiteral("# Made by Zirah Jobs. %1\n").arg(changeHere(job));
+    t += QStringLiteral("[Unit]\nDescription=Zirah job: %1\n").arg(unitEscape(job.name));
     if (job.needPower) t += QStringLiteral("ConditionACPower=true\n");
     t += QStringLiteral("\n[Service]\nType=exec\n");
-    t += job.system ? QStringLiteral("ExecStart=/usr/libexec/ferrix-job-run --system %1\nWorkingDirectory=/\n").arg(job.id)
-                    : QStringLiteral("ExecStart=/usr/libexec/ferrix-job-run %1\nWorkingDirectory=-%h\n").arg(job.id);
-    t += QStringLiteral("SyslogIdentifier=ferrix-job\n");
+    t += job.system ? QStringLiteral("ExecStart=/usr/libexec/zirah-job-run --system %1\nWorkingDirectory=/\n").arg(job.id)
+                    : QStringLiteral("ExecStart=/usr/libexec/zirah-job-run %1\nWorkingDirectory=-%h\n").arg(job.id);
+    t += QStringLiteral("SyslogIdentifier=zirah-job\n");
     // The runner keeps the time limit and says so in the history; this is a backstop
     if (job.limitMinutes > 0) t += QStringLiteral("RuntimeMaxSec=%1min\n").arg(job.limitMinutes + 2);
     t += QStringLiteral("TimeoutStopSec=20s\n");
@@ -227,15 +227,15 @@ void removeJobFiles(const QString &id, bool system)
     if (!validId(id)) return;
     QFile::remove(jobFile(id, system));
     if (system) QFile::remove(scriptFile(id));
-    const QString base = unitDir(system) + QStringLiteral("/ferrix-job-") + id;
+    const QString base = unitDir(system) + QStringLiteral("/zirah-job-") + id;
     QFile::remove(base + QStringLiteral(".service"));
     QFile::remove(base + QStringLiteral(".timer"));
     // timers.target's link, if systemctl disable didn't get to it
-    QFile::remove(unitDir(system) + QStringLiteral("/timers.target.wants/ferrix-job-") + id + QStringLiteral(".timer"));
+    QFile::remove(unitDir(system) + QStringLiteral("/timers.target.wants/zirah-job-") + id + QStringLiteral(".timer"));
     QFile::remove(historyDir(system) + QLatin1Char('/') + id + QStringLiteral(".jsonl"));
     const QString stamps = system ? sysRoot() + QStringLiteral("/var/lib/systemd/timers")
                                   : QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/systemd/timers");
-    QFile::remove(stamps + QStringLiteral("/stamp-ferrix-job-") + id + QStringLiteral(".timer"));
+    QFile::remove(stamps + QStringLiteral("/stamp-zirah-job-") + id + QStringLiteral(".timer"));
 }
 
 // ---------------------------------------------------------------- history
@@ -304,7 +304,7 @@ QVariantMap explain(const Run &run, const Job &job)
         return out(tr("Skipped"), tr("Something it waits for wasn’t there."), tr("Skipped"));
     }
     if (run.result == QLatin1String("limit"))
-        return out(tr("Stopped at its time limit"), tr("It ran longer than %1, so Ferrix stopped it. Raise the limit in If things go wrong, or find out why it took so long.").arg(durationText(qint64(job.limitMinutes) * 60000)),
+        return out(tr("Stopped at its time limit"), tr("It ran longer than %1, so Zirah stopped it. Raise the limit in If things go wrong, or find out why it took so long.").arg(durationText(qint64(job.limitMinutes) * 60000)),
                    tr("Stopped at the time limit"));
     if (run.result == QLatin1String("stopped")) return out(tr("Stopped"), tr("It was stopped after %1, by you or because the computer was shutting down.").arg(took), tr("Stopped"));
 
@@ -324,13 +324,13 @@ QVariantMap explain(const Run &run, const Job &job)
     };
     if (run.why == QLatin1String("container")) {
         title = tr("The container wasn’t running");
-        text = tr("%1 wasn’t running, so the command couldn’t start in it. Start it in Lockers, or let the job run on Ferrix.").arg(job.target);
+        text = tr("%1 wasn’t running, so the command couldn’t start in it. Start it in Lockers, or let the job run on Zirah.").arg(job.target);
     } else if (run.why == QLatin1String("box")) {
         title = tr("The Linux box didn’t start");
         text = tr("%1 couldn’t start. Open it once in Lockers, then try again.").arg(job.target);
     } else if (run.code == 127 || low.contains(QLatin1String("command not found")) || low.contains(QLatin1String(": not found"))) {
         title = tr("A program it uses wasn’t found");
-        text = job.where == QLatin1String("ferrix") ? tr("Check the program’s name. If it’s installed in a Linux box, choose that box under Run it in.")
+        text = job.where == QLatin1String("zirah") ? tr("Check the program’s name. If it’s installed in a Linux box, choose that box under Run it in.")
                                                     : tr("Check the program’s name, and that it’s installed in %1.").arg(job.target);
     } else if (low.contains(QLatin1String("connection refused"))) {
         title = tr("The connection was refused");

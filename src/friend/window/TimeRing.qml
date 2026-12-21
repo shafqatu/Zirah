@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // How long the code still lives: a ring that empties, and the minutes in it.
 Item {

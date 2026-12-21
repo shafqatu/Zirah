@@ -12,7 +12,7 @@
 #include <memory>
 #include <vector>
 
-namespace FerrixDraw
+namespace ZirahDraw
 {
 namespace
 {

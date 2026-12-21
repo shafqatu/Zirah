@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Ferrix's update folder for any static web host (docs/design.md, "Release
+# Zirah's update folder for any static web host (docs/design.md, "Release
 # builds, keys and publishing"). Nothing is uploaded: this makes the folder,
 # signs and checks it, and says how to upload it.
 #
 #   scripts/publish.sh add TARGET VERSION [CHANNEL]
 #       Adds a release build's update set (out/<target>-release/updates/VERSION/:
-#       /usr, its verity files, the start file, ferrix_VERSION.json and the
+#       /usr, its verity files, the start file, zirah_VERSION.json and the
 #       version's add-ons) to out/publish/<arch>/<CHANNEL>/ (stable by default,
 #       or beta), signs the channel's SHA256SUMS with the release keys from the
 #       mounted key image (GnuPG: SHA256SUMS.gpg, ML-DSA-65: SHA256SUMS.mldsa),
@@ -21,24 +21,24 @@
 #       Takes VERSION (and its add-ons) out of that channel again (not the
 #       SteppingStone, and not add-on files a later version still uses).
 #   scripts/publish.sh image TARGET VERSION
-#       Adds a release build's stick image (out/<target>-release/ferrix_VERSION.raw,
+#       Adds a release build's stick image (out/<target>-release/zirah_VERSION.raw,
 #       what USB Maker writes) to out/publish/images/vVERSION/: the assets of
 #       the GitHub release vVERSION, marked latest (USB Maker reads
-#       releases/latest/download/SHA256SUMS). ferrix_VERSION_<arch>.raw.zst, in
+#       releases/latest/download/SHA256SUMS). zirah_VERSION_<arch>.raw.zst, in
 #       1 GiB parts (.001, .002, …) when over 2,000,000,000 bytes, and
-#       ferrix_VERSION_<arch>.json naming the raw image, the .zst and each part
+#       zirah_VERSION_<arch>.json naming the raw image, the .zst and each part
 #       (scripts/image-pack.py). One SHA256SUMS for both architectures, signed
 #       with the release keys updates use; ML-DSA-65 with the context string
-#       ferrix-images, so it never passes as an update list. TARGET as for
+#       zirah-images, so it never passes as an update list. TARGET as for
 #       add; a PC's image is x86-64-sealed-hardware. The USB Maker builds
 #       waiting in out/publish/usb-maker/ go into the same release. Its name
-#       ("Ferrix 0.9 Beta") comes from scripts/release.conf at build time;
+#       ("Zirah 0.9 Beta") comes from scripts/release.conf at build time;
 #       a beta or rc is added to the beta channel only.
 #   scripts/publish.sh usb-maker FOLDER
-#       Puts Ferrix USB Maker's builds from FOLDER (and folders in it, as
+#       Puts Zirah USB Maker's builds from FOLDER (and folders in it, as
 #       gh run download leaves them) into out/publish/usb-maker/ for the next
-#       image release: Ferrix-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>,
-#       one version, and Ferrix for Mac's Ferrix-for-Mac-<version>.zip if
+#       image release: Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb>,
+#       one version, and Zirah for Mac's Zirah-for-Mac-<version>.zip if
 #       FOLDER has one (.github/workflows/mac.yml). Run image again to add
 #       them to a release already made.
 #   scripts/publish.sh check
@@ -50,17 +50,17 @@
 #   scripts/publish.sh how [github]
 #       How to upload out/publish/ to a static host; "github": the exact gh
 #       commands that put each channel onto its GitHub release (when the
-#       images were built with FERRIX_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}).
+#       images were built with ZIRAH_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}).
 #       Prints only; runs nothing.
 #
 # --test (before the command) does the same with --release-test builds
 # (out/<target>-release-test/) into out/publish-test/, signed with the key
 # image they were built with (a TEST RELEASE one, usually).
 #
-# The layout is what systemd-sysupdate and ferrix-updated read: the image's
-# BaseURL is FERRIX_UPDATE_URL/<arch>/ (scripts/build.sh), the channel comes
+# The layout is what systemd-sysupdate and zirah-updated read: the image's
+# BaseURL is ZIRAH_UPDATE_URL/<arch>/ (scripts/build.sh), the channel comes
 # after it, and each channel folder holds the files, SHA256SUMS and its two
-# signatures. With FERRIX_UPDATE_URL's {arch}-{channel} form (GitHub
+# signatures. With ZIRAH_UPDATE_URL's {arch}-{channel} form (GitHub
 # releases, which are flat), each out/publish/<arch>/<channel>/ folder is
 # the release <arch>-<channel>'s assets as they are. A channel takes versions of one target only, all built for the
 # same address. Files signed with the development keys are refused, and so
@@ -77,13 +77,13 @@ if [ "${1:-}" = --in-vm ]; then
     shift
     export LC_ALL=C
     sub=$1; DIR=$2; PUB=$3; DEVDIR=$4; ARCH=$5; KEYS=${6:-}
-    T=$(mktemp -d -p /dev/shm ferrix-publish-check.XXXXXX)
+    T=$(mktemp -d -p /dev/shm zirah-publish-check.XXXXXX)
     trap 'rm -rf "$T"' EXIT
-    files() { (cd "$DIR" && find . -maxdepth 1 -type f \( -name 'ferrix_*.xz' -o -name 'ferrix_*.json' -o -name 'addon-*.xz' -o -name 'addon-*.json' \
-                                                       -o -name 'ferrix_*.raw' -o -name 'ferrix_*.efi' -o -name 'addon-*.raw' -o -name '*.pieces' \
-                                                       -o -name 'ferrix-sizes.json' \) -printf '%f\n' | sort); }
+    files() { (cd "$DIR" && find . -maxdepth 1 -type f \( -name 'zirah_*.xz' -o -name 'zirah_*.json' -o -name 'addon-*.xz' -o -name 'addon-*.json' \
+                                                       -o -name 'zirah_*.raw' -o -name 'zirah_*.efi' -o -name 'addon-*.raw' -o -name '*.pieces' \
+                                                       -o -name 'zirah-sizes.json' \) -printf '%f\n' | sort); }
     if [ "$sub" = sign ]; then
-        case "$KEYS" in /run/ferrix-release-??????) ;; *) echo "No release keys loaded" >&2; exit 1 ;; esac
+        case "$KEYS" in /run/zirah-release-??????) ;; *) echo "No release keys loaded" >&2; exit 1 ;; esac
         # What each version costs to download from each earlier one (smaller
         # updates: scripts/pieces.py), then the list of everything
         python3 -I "$(dirname "$0")/pieces.py" sizes "$DIR" > /dev/null
@@ -94,16 +94,16 @@ if [ "${1:-}" = --in-vm ]; then
         gpgconf --homedir "$h" --kill all 2> /dev/null || true
         rm -rf "$h"
         openssl pkeyutl -sign -inkey "$KEYS/mldsa.key" -rawin -in "$DIR/SHA256SUMS" -out "$DIR/SHA256SUMS.mldsa" \
-            -pkeyopt context-string:ferrix-updates
+            -pkeyopt context-string:zirah-updates
         echo "Signed SHA256SUMS ($(grep -c . "$DIR/SHA256SUMS") files): GnuPG and ML-DSA-65"
         exit 0
     fi
     # --- stick images (an images/v<version>/ folder: one GitHub release)
-    imgfiles() { (cd "$DIR" && find . -maxdepth 1 -type f \( -name 'ferrix_*.raw.zst' -o -name 'ferrix_*.raw.zst.[0-9][0-9][0-9]' -o -name 'ferrix_*.json' \
-                                                          -o -regex '\./Ferrix-USB-Maker-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)' \
-                                                          -o -regex '\./Ferrix-for-Mac-[0-9][0-9.]*\.zip' \) -printf '%f\n' | sort); }
+    imgfiles() { (cd "$DIR" && find . -maxdepth 1 -type f \( -name 'zirah_*.raw.zst' -o -name 'zirah_*.raw.zst.[0-9][0-9][0-9]' -o -name 'zirah_*.json' \
+                                                          -o -regex '\./Zirah-USB-Maker-[0-9][0-9.]*-\(macos-universal\|windows-x64\|windows-arm64\|linux-x86_64\|linux-aarch64\)\(-setup\)?\.\(dmg\|app\.zip\|exe\|AppImage\|deb\)' \
+                                                          -o -regex '\./Zirah-for-Mac-[0-9][0-9.]*\.zip' \) -printf '%f\n' | sort); }
     if [ "$sub" = image-sign ]; then
-        case "$KEYS" in /run/ferrix-release-??????) ;; *) echo "No release keys loaded" >&2; exit 1 ;; esac
+        case "$KEYS" in /run/zirah-release-??????) ;; *) echo "No release keys loaded" >&2; exit 1 ;; esac
         (cd "$DIR" && imgfiles | xargs -r sha256sum > SHA256SUMS)
         h=$(mktemp -d "$KEYS/gnupg.XXXXXX")
         gpg --homedir "$h" --batch --quiet --import "$KEYS/updates-signing.asc"
@@ -111,8 +111,8 @@ if [ "${1:-}" = --in-vm ]; then
         gpgconf --homedir "$h" --kill all 2> /dev/null || true
         rm -rf "$h"
         openssl pkeyutl -sign -inkey "$KEYS/mldsa.key" -rawin -in "$DIR/SHA256SUMS" -out "$DIR/SHA256SUMS.mldsa" \
-            -pkeyopt context-string:ferrix-images
-        echo "Signed SHA256SUMS ($(grep -c . "$DIR/SHA256SUMS") files): GnuPG and ML-DSA-65 (ferrix-images)"
+            -pkeyopt context-string:zirah-images
+        echo "Signed SHA256SUMS ($(grep -c . "$DIR/SHA256SUMS") files): GnuPG and ML-DSA-65 (zirah-images)"
         exit 0
     fi
     if [ "$sub" = image-check ]; then
@@ -120,7 +120,7 @@ if [ "${1:-}" = --in-vm ]; then
         bad() { echo "  REFUSED: $*" >&2; fail=1; }
         gpgfpr=$(sed -n 's/^GPG_FPR=//p' "$PUB/FINGERPRINTS")
         DEVRING="$DEVDIR/mkosi.extra/usr/lib/systemd/import-pubring.gpg"
-        DEVML="$DEVDIR/mkosi.extra/usr/lib/ferrix/mldsa.d/ferrix.pem"
+        DEVML="$DEVDIR/mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem"
         cd "$DIR"
         [ -f SHA256SUMS ] && [ -f SHA256SUMS.gpg ] && [ -f SHA256SUMS.mldsa ] || { echo "  REFUSED: $DIR lacks SHA256SUMS or a signature" >&2; exit 1; }
         diff <(imgfiles) <(awk '{ sub(/^\*/, "", $2); print $2 }' SHA256SUMS | sort) > /dev/null || bad "SHA256SUMS doesn't list exactly the files in the folder"
@@ -136,10 +136,10 @@ if [ "${1:-}" = --in-vm ]; then
             bad "SHA256SUMS.gpg is signed with the DEVELOPMENT key"
         fi
         gpgconf --homedir "$h" --kill all 2> /dev/null || true
-        if openssl pkeyutl -verify -pubin -inkey "$PUB/ferrix-mldsa.pem" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:ferrix-images > /dev/null 2>&1; then
-            echo "  SHA256SUMS.mldsa: good, release ML-DSA-65 key (ferrix-images)"
+        if openssl pkeyutl -verify -pubin -inkey "$PUB/zirah-mldsa.pem" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:zirah-images > /dev/null 2>&1; then
+            echo "  SHA256SUMS.mldsa: good, release ML-DSA-65 key (zirah-images)"
         else bad "SHA256SUMS.mldsa isn't an image list signed with the release ML-DSA key"; fi
-        if [ -f "$DEVML" ] && openssl pkeyutl -verify -pubin -inkey "$DEVML" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:ferrix-images > /dev/null 2>&1; then
+        if [ -f "$DEVML" ] && openssl pkeyutl -verify -pubin -inkey "$DEVML" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:zirah-images > /dev/null 2>&1; then
             bad "SHA256SUMS.mldsa is signed with the DEVELOPMENT ML-DSA key"
         fi
         [ $fail = 0 ] || { echo "REFUSED: $DIR doesn't check out" >&2; exit 1; }
@@ -149,12 +149,12 @@ if [ "${1:-}" = --in-vm ]; then
     # --- check
     fail=0
     bad() { echo "  REFUSED: $*" >&2; fail=1; }
-    CRT="$PUB/ferrix-secureboot.crt"
+    CRT="$PUB/zirah-secureboot.crt"
     crtfpr=$(openssl x509 -in "$CRT" -noout -fingerprint -sha256 | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')
     gpgfpr=$(sed -n 's/^GPG_FPR=//p' "$PUB/FINGERPRINTS")
     DEVCRT="$DEVDIR/mkosi.crt"
     DEVRING="$DEVDIR/mkosi.extra/usr/lib/systemd/import-pubring.gpg"
-    DEVML="$DEVDIR/mkosi.extra/usr/lib/ferrix/mldsa.d/ferrix.pem"
+    DEVML="$DEVDIR/mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem"
     cd "$DIR"
     [ -f SHA256SUMS ] && [ -f SHA256SUMS.gpg ] && [ -f SHA256SUMS.mldsa ] || { echo "  REFUSED: $DIR lacks SHA256SUMS or a signature" >&2; exit 1; }
     # The list names exactly the files there, and each one's sum matches
@@ -172,10 +172,10 @@ if [ "${1:-}" = --in-vm ]; then
         bad "SHA256SUMS.gpg is signed with the DEVELOPMENT update key"
     fi
     gpgconf --homedir "$h" --kill all 2> /dev/null || true
-    if openssl pkeyutl -verify -pubin -inkey "$PUB/ferrix-mldsa.pem" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:ferrix-updates > /dev/null 2>&1; then
+    if openssl pkeyutl -verify -pubin -inkey "$PUB/zirah-mldsa.pem" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:zirah-updates > /dev/null 2>&1; then
         echo "  SHA256SUMS.mldsa: good, release ML-DSA-65 key"
     else bad "SHA256SUMS.mldsa isn't signed with the release ML-DSA key"; fi
-    if [ -f "$DEVML" ] && openssl pkeyutl -verify -pubin -inkey "$DEVML" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:ferrix-updates > /dev/null 2>&1; then
+    if [ -f "$DEVML" ] && openssl pkeyutl -verify -pubin -inkey "$DEVML" -rawin -in SHA256SUMS -sigfile SHA256SUMS.mldsa -pkeyopt context-string:zirah-updates > /dev/null 2>&1; then
         bad "SHA256SUMS.mldsa is signed with the DEVELOPMENT ML-DSA key"
     fi
     # PKCS#7 root hash signature in a verity-sig JSON, with the release certificate
@@ -192,13 +192,13 @@ if [ "${1:-}" = --in-vm ]; then
         SIGRH=$rh
     }
     uuidfmt() { printf '%s' "$1" | tr 'a-f' 'A-F' | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/'; }
-    for efi in $(ls ferrix_*.efi.xz 2> /dev/null); do
-        v=${efi#ferrix_}; v=${v%.efi.xz}
-        echo "  Ferrix $v:"
-        [ -f "ferrix_$v.json" ] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "ferrix_$v.json" || bad "$v: no ferrix_$v.json"
-        want=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("ukiSha256",""))' "ferrix_$v.json" 2> /dev/null || true)
+    for efi in $(ls zirah_*.efi.xz 2> /dev/null); do
+        v=${efi#zirah_}; v=${v%.efi.xz}
+        echo "  Zirah $v:"
+        [ -f "zirah_$v.json" ] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "zirah_$v.json" || bad "$v: no zirah_$v.json"
+        want=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("ukiSha256",""))' "zirah_$v.json" 2> /dev/null || true)
         xz -dc "$efi" > "$T/uki"
-        [ "$(sha256sum "$T/uki" | cut -d' ' -f1)" = "$want" ] && echo "    start file matches its ukiSha256" || bad "$v: the start file isn't the one ferrix_$v.json describes"
+        [ "$(sha256sum "$T/uki" | cut -d' ' -f1)" = "$want" ] && echo "    start file matches its ukiSha256" || bad "$v: the start file isn't the one zirah_$v.json describes"
         sbverify --cert "$CRT" "$T/uki" > /dev/null 2>&1 && echo "    start file signed with the release Secure Boot key" || bad "$v: the start file isn't signed with the release key"
         [ -f "$DEVCRT" ] && sbverify --cert "$DEVCRT" "$T/uki" > /dev/null 2>&1 && bad "$v: the start file is signed with the DEVELOPMENT key"
         python3 -I - "$T/uki" "$T" <<'PY'
@@ -211,16 +211,16 @@ for s in pe.sections:
 PY
         cmp -s <(tr -d '\0' < "$T/u.pcrpkey") "$PUB/tpm2-pcr-public-key.pem" && echo "    its PCR key is the release one" || bad "$v: the start file's PCR key isn't the release one"
         usrhash=$(tr -d '\0' < "$T/u.cmdline" | tr ' ' '\n' | sed -n 's/^usrhash=//p')
-        set -- ferrix_"$v".usr-"$ARCH"-verity-sig.*.raw.xz
+        set -- zirah_"$v".usr-"$ARCH"-verity-sig.*.raw.xz
         if [ -f "$1" ]; then
             xz -dc "$1" > "$T/sig.json"
             sigcheck "$T/sig.json" "$v's /usr"; rh=$SIGRH
             [ "$rh" = "$usrhash" ] && echo "    /usr's verity signature: release key, over the start file's usrhash" || bad "$v: /usr's signed root hash isn't the start file's usrhash"
             # (mkosi names them by the partition UUID, the root hash's halves, without dashes)
             # (/usr plain, with its piece list; up to the stepping stone also as .raw.xz)
-            ls | grep -qix -e "ferrix_$v.usr-$ARCH.${rh:0:32}.raw" -e "ferrix_$v.usr-$ARCH.$(uuidfmt "${rh:0:32}").raw" \
-                && ls | grep -qix -e "ferrix_$v.usr-$ARCH.${rh:0:32}.raw.pieces" -e "ferrix_$v.usr-$ARCH.$(uuidfmt "${rh:0:32}").raw.pieces" \
-                && ls | grep -qix -e "ferrix_$v.usr-$ARCH-verity.${rh:32:32}.raw.xz" -e "ferrix_$v.usr-$ARCH-verity.$(uuidfmt "${rh:32:32}").raw.xz" \
+            ls | grep -qix -e "zirah_$v.usr-$ARCH.${rh:0:32}.raw" -e "zirah_$v.usr-$ARCH.$(uuidfmt "${rh:0:32}").raw" \
+                && ls | grep -qix -e "zirah_$v.usr-$ARCH.${rh:0:32}.raw.pieces" -e "zirah_$v.usr-$ARCH.$(uuidfmt "${rh:0:32}").raw.pieces" \
+                && ls | grep -qix -e "zirah_$v.usr-$ARCH-verity.${rh:32:32}.raw.xz" -e "zirah_$v.usr-$ARCH-verity.$(uuidfmt "${rh:32:32}").raw.xz" \
                 && echo "    /usr and its hashes carry that root hash" || bad "$v: the /usr files aren't the ones the root hash names"
         else bad "$v: no /usr verity signature file for $ARCH"; fi
         rm -f "$T/uki"
@@ -243,12 +243,12 @@ with open(sys.argv[1], "rb") as f:
     open(sys.argv[2], "wb").write(f.read(p[0]["size"] * t.get("sectorsize", 512)))
 PY
         sigcheck "$T/addon-sig.json" "$base"; rh=$SIGRH
-        ml=$(tr -d '\0' < "$T/addon-sig.json" | sed -n 's/.*"ferrixMlDsa65" *: *"\([A-Za-z0-9+\/=]*\)".*/\1/p')
+        ml=$(tr -d '\0' < "$T/addon-sig.json" | sed -n 's/.*"zirahMlDsa65" *: *"\([A-Za-z0-9+\/=]*\)".*/\1/p')
         if [ -z "$ml" ]; then bad "$base has no ML-DSA signature"
         else
             printf '%s' "$ml" | base64 -d > "$T/ml" 2> /dev/null || true
             printf '%s' "$rh" > "$T/rh"
-            if openssl pkeyutl -verify -pubin -inkey "$PUB/ferrix-mldsa.pem" -rawin -in "$T/rh" -sigfile "$T/ml" -pkeyopt context-string:ferrix-addon > /dev/null 2>&1; then
+            if openssl pkeyutl -verify -pubin -inkey "$PUB/zirah-mldsa.pem" -rawin -in "$T/rh" -sigfile "$T/ml" -pkeyopt context-string:zirah-addon > /dev/null 2>&1; then
                 echo "    signed: release Secure Boot key (PKCS#7) and release ML-DSA-65 key"
             else bad "$base: its ML-DSA signature isn't the release key's"; fi
         fi
@@ -277,7 +277,7 @@ check_dir() {   # DIR ARCH PUBDIR
 manifest() {
     local f="$PUBROOT/MANIFEST.txt" line ch d v
     {
-        echo "Ferrix update folder ($([ "$MODE" = test ] && echo "TEST RELEASE, never upload" || echo release)), made by scripts/publish.sh on $(date -u '+%Y-%m-%d %H:%M UTC')."
+        echo "Zirah update folder ($([ "$MODE" = test ] && echo "TEST RELEASE, never upload" || echo release)), made by scripts/publish.sh on $(date -u '+%Y-%m-%d %H:%M UTC')."
         echo "Upload this whole folder as it is (scripts/publish.sh how)."
         for line in "$PUBROOT"/*/.line; do
             [ -f "$line" ] || continue
@@ -292,8 +292,8 @@ manifest() {
                 ch=${ch%/}
                 [ -f "$ch/SHA256SUMS" ] || continue
                 echo "  channel $(basename "$ch"): SHA256SUMS $(shasum -a 256 "$ch/SHA256SUMS" | cut -d' ' -f1)"
-                for v in $(cd "$ch" && ls ferrix_*.efi.xz 2> /dev/null | sed 's/^ferrix_//; s/\.efi\.xz$//' | sort -V); do
-                    echo "    Ferrix $v: $(du -ch "$ch"/ferrix_"$v".* | tail -n 1 | cut -f1), $(python3 -I -c 'import json,sys,time; j=json.load(open(sys.argv[1])); print(("security fix, " if j.get("security") else "") + "built " + time.strftime("%Y-%m-%d %H:%M", time.gmtime(j.get("built", 0))))' "$ch/ferrix_$v.json")"
+                for v in $(cd "$ch" && ls zirah_*.efi.xz 2> /dev/null | sed 's/^zirah_//; s/\.efi\.xz$//' | sort -V); do
+                    echo "    Zirah $v: $(du -ch "$ch"/zirah_"$v".* | tail -n 1 | cut -f1), $(python3 -I -c 'import json,sys,time; j=json.load(open(sys.argv[1])); print(("security fix, " if j.get("security") else "") + "built " + time.strftime("%Y-%m-%d %H:%M", time.gmtime(j.get("built", 0))))' "$ch/zirah_$v.json")"
                     for a in "$ch"/addon-*_"$v".json; do
                         [ -f "$a" ] || continue
                         n=$(basename "$a" .json); n=${n#addon-}; n=${n%_"$v"}
@@ -312,7 +312,7 @@ manifest() {
             [ -f "$d/SHA256SUMS" ] || continue
             echo
             echo "stick images $(basename "$d") (GitHub release $(basename "$d"), latest, of $(fx_fpr "$d/.line" REPO)): SHA256SUMS $(shasum -a 256 "$d/SHA256SUMS" | cut -d' ' -f1)"
-            for j in "$d"/ferrix_*.json; do
+            for j in "$d"/zirah_*.json; do
                 python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); print("  %s: %.2f GB, as %.2f GB%s" % (j["arch"], j["raw"]["size"]/1e9, j["zst"]["size"]/1e9, " in %d parts" % len(j["parts"]) if j["parts"] else ""))' "$j"
             done
         done
@@ -342,14 +342,14 @@ how_github() {
 # Once (gh auth login first): the release. Its tag is made on the repository's
 # default branch, so the repository needs one commit. Not a draft (a draft's
 # files can't be downloaded) and not "latest".
-gh release create $tag --repo $repo --title "Ferrix $(basename "$d") $(basename "$ch")" --notes "Ferrix updates for $(basename "$d"), channel $(basename "$ch"). Installed computers download from here." --latest=false
+gh release create $tag --repo $repo --title "Zirah $(basename "$d") $(basename "$ch")" --notes "Zirah updates for $(basename "$d"), channel $(basename "$ch"). Installed computers download from here." --latest=false
 
 # Each time after scripts/publish.sh add/withdraw, from the folder:
 cd $dir
 # What the release has, with each file's SHA-256 as GitHub keeps it
 have=\$(gh api "repos/$repo/releases?per_page=100" --jq '.[] | select(.tag_name == "$tag") | .assets[] | "\\(.name) \\(.digest // "-")"')
 # 1. Each file SHA256SUMS names that isn't there as it is now: versioned files once,
-#    ferrix-sizes.json (no version in its name) whenever it changes
+#    zirah-sizes.json (no version in its name) whenever it changes
 while read -r sum f; do printf '%s\n' "\$have" | grep -qxF "\$f sha256:\$sum" || gh release upload $tag "\$f" --repo $repo --clobber < /dev/null; done < SHA256SUMS
 # 2. The two signatures, then SHA256SUMS last (--clobber replaces them; a check in that
 #    minute fails and the next one takes the new list)
@@ -368,12 +368,12 @@ EOF
         d=${d%/}
         [ -f "$d/SHA256SUMS" ] || continue
         repo=$(fx_fpr "$d/.line" REPO); tag=$(basename "$d"); dir=${d#"$ROOT"/}; commit=$(fx_fpr "$d/.line" COMMIT)
-        name=$(fx_fpr "$d/.line" NAME); stage=$(fx_fpr "$d/.line" STAGE); [ -n "$name" ] || name="Ferrix ${tag#v}"
+        name=$(fx_fpr "$d/.line" NAME); stage=$(fx_fpr "$d/.line" STAGE); [ -n "$name" ] || name="Zirah ${tag#v}"
         # A beta says so first. Not GitHub's "pre-release": that can never be
         # the latest release, and USB Maker reads releases/latest.
         case "$stage" in
-            beta) first="This is a beta of Ferrix: things may still change or break, so keep a copy of anything important. " ;;
-            rc) first="This is a release candidate of Ferrix: nearly finished, but keep a copy of anything important. " ;;
+            beta) first="This is a beta of Zirah: things may still change or break, so keep a copy of anything important. " ;;
+            rc) first="This is a release candidate of Zirah: nearly finished, but keep a copy of anything important. " ;;
             *) first="" ;;
         esac
         if [ -z "$repo" ]; then
@@ -386,7 +386,7 @@ EOF
         if [ -f "$ROOT/docs/release-notes/$tag.md" ]; then
             notes="--notes-file '$ROOT/docs/release-notes/$tag.md'"
         else
-            notes="--notes \"${first}Get Ferrix USB Maker for your computer (Windows, macOS or Linux) from the files below: it writes Ferrix to a USB stick and checks every signature. The images themselves: ferrix_${tag#v}_x86-64 for PCs, ferrix_${tag#v}_arm64 for ARM computers. The source code is at the bottom.\""
+            notes="--notes \"${first}Get Zirah USB Maker for your computer (Windows, macOS or Linux) from the files below: it writes Zirah to a USB stick and checks every signature. The images themselves: zirah_${tag#v}_x86-64 for PCs, zirah_${tag#v}_arm64 for ARM computers. The source code is at the bottom.\""
         fi
         cat <<EOF
 # ---- stick images $tag -> https://github.com/$repo/releases/tag/$tag (USB Maker reads the latest release)
@@ -420,7 +420,7 @@ EOF
     if [ $found = no ]; then
         cat <<'EOF'
 Nothing published for a GitHub release yet. Build with
-  FERRIX_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}
+  ZIRAH_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel}
 then scripts/publish.sh add …; this prints the gh commands for each channel
 (release <arch>-<channel> of OWNER/REPO).
 EOF
@@ -430,21 +430,21 @@ EOF
 how() {
     cat <<EOF
 How to upload ${PUBROOT#"$ROOT"/}/ (nothing here uploads it). The images look for
-FERRIX_UPDATE_URL/<arch>/<channel>/, so FERRIX_UPDATE_URL must be the address of this
+ZIRAH_UPDATE_URL/<arch>/<channel>/, so ZIRAH_UPDATE_URL must be the address of this
 folder's top on the host. Any static host works (plain files over https;
 SHA256SUMS changes on every publish, so it must not be cached for long):
 
 - A VPS or any web server (nginx, Caddy, Apache), in two passes so a computer
   never sees a SHA256SUMS that names a file not there yet:
-    rsync -av --exclude 'SHA256SUMS*' ${PUBROOT#"$ROOT"/}/ user@host:/var/www/ferrix-updates/
-    rsync -av --delete-after ${PUBROOT#"$ROOT"/}/ user@host:/var/www/ferrix-updates/
+    rsync -av --exclude 'SHA256SUMS*' ${PUBROOT#"$ROOT"/}/ user@host:/var/www/zirah-updates/
+    rsync -av --delete-after ${PUBROOT#"$ROOT"/}/ user@host:/var/www/zirah-updates/
 - Object storage (S3, Cloudflare R2, Backblaze B2) with its own CLI, e.g.:
     aws s3 sync ${PUBROOT#"$ROOT"/}/ s3://BUCKET/ --delete --cache-control max-age=300
   then upload each channel's SHA256SUMS, SHA256SUMS.gpg and SHA256SUMS.mldsa once more,
   last, so they never name a file that isn't there yet.
 - GitHub releases: one release per architecture and channel, its assets the
   channel folder's files (build with
-  FERRIX_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel});
+  ZIRAH_UPDATE_URL=https://github.com/OWNER/REPO/releases/download/{arch}-{channel});
   the exact commands: scripts/publish.sh how github. Assets up to 2 GB each;
   /usr is about 1.3 GB compressed and 1.5 GB plain (the plain one is what
   computers take byte ranges of: smaller updates).
@@ -453,7 +453,7 @@ SHA256SUMS changes on every publish, so it must not be cached for long):
   scripts/publish.sh how github too.
 
 After uploading, check it from anywhere:
-    curl -fsSI FERRIX_UPDATE_URL/<arch>/stable/SHA256SUMS
+    curl -fsSI ZIRAH_UPDATE_URL/<arch>/stable/SHA256SUMS
 EOF
 }
 
@@ -504,7 +504,7 @@ add|withdraw)
     # not add-on files a later version's .json still names), plus this
     # version's files when adding
     if [ -d "$C" ]; then
-        for f in "$C"/ferrix_* "$C"/addon-*; do
+        for f in "$C"/zirah_* "$C"/addon-*; do
             [ -f "$f" ] || continue
             cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
         done
@@ -515,7 +515,7 @@ add|withdraw)
     STONE=$(sed -n 's/^SteppingStone=[[:space:]]*//p' "$ROOT/scripts/release.conf" 2> /dev/null | tail -n 1 | tr -d '[:space:]')
     if [ "$CMD" = add ]; then
         n=0
-        for f in "$S"/ferrix_"$V".* "$S"/addon-*_"$V".*; do
+        for f in "$S"/zirah_"$V".* "$S"/addon-*_"$V".*; do
             [ -f "$f" ] || continue
             cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
             n=$((n + 1))
@@ -549,7 +549,7 @@ add|withdraw)
     if [ "$CMD" = add ]; then
         grep -E '^(TARGET|ARCH|BASEURL|KEYS|SECUREBOOT_SHA256|PCR_SHA256|GPG_FPR|MLDSA_SHA256)=' "$INFO" > "$LINE"
     fi
-    echo "$ARCH/$CH now offers: $(cd "$C" && ls ferrix_*.efi.xz 2> /dev/null | sed 's/^ferrix_//; s/\.efi\.xz$//' | sort -V | paste -sd' ' -)"
+    echo "$ARCH/$CH now offers: $(cd "$C" && ls zirah_*.efi.xz 2> /dev/null | sed 's/^zirah_//; s/\.efi\.xz$//' | sort -V | paste -sd' ' -)"
     manifest
     echo
     how
@@ -561,9 +561,9 @@ image)
     case "$T" in arm64|x86-64) T="$T-sealed" ;; esac
     S="$ROOT/out/$T$SUFFIX"
     INFO="$S/updates/$V/.release-info"
-    RAW="$S/ferrix_$V.raw"
+    RAW="$S/zirah_$V.raw"
     [ -f "$INFO" ] || fx_die "No release build $V: out/$T$SUFFIX/updates/$V/.release-info (scripts/build.sh … $V --release$([ "$MODE" = test ] && echo -test))"
-    [ -f "$RAW" ] || fx_die "No stick image: out/$T$SUFFIX/ferrix_$V.raw"
+    [ -f "$RAW" ] || fx_die "No stick image: out/$T$SUFFIX/zirah_$V.raw"
     kind=$(sed -n 's/^KIND=//p' "$INFO")
     [ "$kind" = "${SUFFIX#-}" ] || fx_die "out/$T$SUFFIX/updates/$V was built as $kind"
     ARCH=$(sed -n 's/^ARCH=//p' "$INFO")
@@ -583,9 +583,9 @@ image)
         [ -n "$COMMIT" ] || fx_die "$V was built from commit $(fx_fpr "$INFO" COMMIT), which this repository doesn't have"
     fi
     # What the release is called (scripts/release.conf at build time):
-    # "Ferrix 0.9 Beta"; the same for both architectures of a version
+    # "Zirah 0.9 Beta"; the same for both architectures of a version
     NAME=$(fx_fpr "$INFO" NAME); STAGE=$(fx_fpr "$INFO" STAGE)
-    [ -n "$NAME" ] || NAME="Ferrix $V"
+    [ -n "$NAME" ] || NAME="Zirah $V"
     # The GitHub repository the updates come from: the images go to the same one
     REPO=""
     [[ "$(fx_fpr "$INFO" BASEURL)" =~ ^https://github\.com/([^/]+/[^/]+)/releases/download/ ]] && REPO=${BASH_REMATCH[1]}
@@ -604,22 +604,22 @@ image)
     rm -rf "$NEW"; mkdir -p "$NEW"
     # The other architecture's files as they are (APFS clones), then this one's
     if [ -d "$D" ]; then
-        for f in "$D"/ferrix_*; do
+        for f in "$D"/zirah_*; do
             [ -f "$f" ] || continue
-            case "$(basename "$f")" in ferrix_"$V"_"$ARCH".*) continue ;; esac
+            case "$(basename "$f")" in zirah_"$V"_"$ARCH".*) continue ;; esac
             cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"
         done
     fi
-    # Ferrix USB Maker for every computer: the builds waiting in usb-maker/
+    # Zirah USB Maker for every computer: the builds waiting in usb-maker/
     # (scripts/publish.sh usb-maker), or else the ones the release already has
     UM="$PUBROOT/usb-maker"
-    if ls "$UM"/Ferrix-USB-Maker-* > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
-    for f in "$src"/Ferrix-USB-Maker-*; do
+    if ls "$UM"/Zirah-USB-Maker-* > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
+    for f in "$src"/Zirah-USB-Maker-*; do
         [ -f "$f" ] && { cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"; }
     done
-    # Ferrix for Mac, the same way
-    if ls "$UM"/Ferrix-for-Mac-*.zip > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
-    for f in "$src"/Ferrix-for-Mac-*.zip; do
+    # Zirah for Mac, the same way
+    if ls "$UM"/Zirah-for-Mac-*.zip > /dev/null 2>&1; then src="$UM"; else src="$D"; fi
+    for f in "$src"/Zirah-for-Mac-*.zip; do
         [ -f "$f" ] && { cp -c "$f" "$NEW/" 2> /dev/null || cp "$f" "$NEW/"; }
     done
     built=$(date -j -u -f '%Y-%m-%dT%H:%MZ' "$(fx_fpr "$INFO" BUILT)" +%s 2> /dev/null || stat -f %m "$RAW")
@@ -639,11 +639,11 @@ image)
     rm -rf "$D.old"
     trap - EXIT
     { grep -E '^(KEYS|GPG_FPR|MLDSA_SHA256)=' "$INFO"; echo "REPO=$REPO"; echo "COMMIT=$COMMIT"; echo "NAME=$NAME"; echo "STAGE=$STAGE"; } > "$LINE"
-    echo "images/v$V ($NAME) now has: $(cd "$D" && ls ferrix_*.json | sed -E 's/^ferrix_[0-9.]+_(.*)\.json$/\1/' | paste -sd' ' -)"
-    um=$(cd "$D" && ls Ferrix-USB-Maker-* 2> /dev/null | sed -E 's/^Ferrix-USB-Maker-[0-9.]+-//' | paste -sd' ' -) || true
+    echo "images/v$V ($NAME) now has: $(cd "$D" && ls zirah_*.json | sed -E 's/^zirah_[0-9.]+_(.*)\.json$/\1/' | paste -sd' ' -)"
+    um=$(cd "$D" && ls Zirah-USB-Maker-* 2> /dev/null | sed -E 's/^Zirah-USB-Maker-[0-9.]+-//' | paste -sd' ' -) || true
     echo "USB Maker: ${um:-none (scripts/publish.sh usb-maker FOLDER, then image again)}"
-    mac=$(cd "$D" && ls Ferrix-for-Mac-*.zip 2> /dev/null | paste -sd' ' -) || true   # none yet: not an error under pipefail
-    echo "Ferrix for Mac: ${mac:-none}"
+    mac=$(cd "$D" && ls Zirah-for-Mac-*.zip 2> /dev/null | paste -sd' ' -) || true   # none yet: not an error under pipefail
+    echo "Zirah for Mac: ${mac:-none}"
     # Two image releases are kept (the newest two): the older ones to take
     # down once this one is up and marked latest (keeps their tags)
     # (all but the last two lines)
@@ -659,7 +659,7 @@ image)
 usb-maker)
     F="${2:-}"
     [ -d "$F" ] || { sed -n '2,58p' "$0" >&2; exit 1; }
-    re='^Ferrix-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
+    re='^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$'
     files=(); ver=""
     while IFS= read -r f; do
         n=$(basename "$f")
@@ -667,14 +667,14 @@ usb-maker)
         [ -z "$ver" ] || [ "$ver" = "${BASH_REMATCH[1]}" ] || fx_die "$F holds USB Maker $ver and ${BASH_REMATCH[1]}: one version at a time"
         ver=${BASH_REMATCH[1]}
         files+=("$f")
-    done < <(find "$F" -type f -name 'Ferrix-USB-Maker-*' | sort)
-    [ ${#files[@]} -gt 0 ] || fx_die "No Ferrix-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb> in $F"
-    # Ferrix for Mac's zip, if FOLDER has one (at most one version)
+    done < <(find "$F" -type f -name 'Zirah-USB-Maker-*' | sort)
+    [ ${#files[@]} -gt 0 ] || fx_die "No Zirah-USB-Maker-<version>-<system>.<dmg|app.zip|exe|AppImage|deb> in $F"
+    # Zirah for Mac's zip, if FOLDER has one (at most one version)
     macs=()
     while IFS= read -r f; do
-        [[ "$(basename "$f")" =~ ^Ferrix-for-Mac-[0-9][0-9.]*\.zip$ ]] && macs+=("$f")
-    done < <(find "$F" -type f -name 'Ferrix-for-Mac-*.zip' | sort)
-    [ ${#macs[@]} -le 1 ] || fx_die "$F holds ${#macs[@]} Ferrix for Mac zips: one at a time"
+        [[ "$(basename "$f")" =~ ^Zirah-for-Mac-[0-9][0-9.]*\.zip$ ]] && macs+=("$f")
+    done < <(find "$F" -type f -name 'Zirah-for-Mac-*.zip' | sort)
+    [ ${#macs[@]} -le 1 ] || fx_die "$F holds ${#macs[@]} Zirah for Mac zips: one at a time"
     [ ${#macs[@]} -eq 0 ] || files+=("${macs[@]}")
     UM="$PUBROOT/usb-maker"
     rm -rf "$UM.new"; mkdir -p "$UM.new"
@@ -686,9 +686,9 @@ usb-maker)
     echo "USB Maker $ver for the next image release (${UM#"$ROOT"/}):"
     (cd "$UM" && ls -lh | awk 'NR > 1 { print "  " $NF " (" $5 ")" }')
     for sys in macos-universal windows-x64 windows-arm64 linux-x86_64 linux-aarch64; do
-        ls "$UM"/Ferrix-USB-Maker-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
+        ls "$UM"/Zirah-USB-Maker-"$ver"-"$sys"* > /dev/null 2>&1 || echo "  (none for $sys)"
     done
-    [ ${#macs[@]} -eq 1 ] || echo "  (no Ferrix for Mac)"
+    [ ${#macs[@]} -eq 1 ] || echo "  (no Zirah for Mac)"
     echo "Then scripts/publish.sh$([ "$MODE" = test ] && echo " --test") image TARGET VERSION (again, for a release already made)."
     ;;
 check)

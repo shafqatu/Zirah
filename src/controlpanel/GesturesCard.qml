@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Keyboard & Mouse › Trackpad gestures, on any touchpad (a Magic Trackpad
@@ -9,7 +9,7 @@ import "Paint.js" as Paint
 // it does picked under it, like the hot corners (shell prefs gesture.up,
 // .down, .pinch, .spread; left and right always change the desktop), then
 // gestures on or off and dragging with three fingers (Wayfire's
-// ferrix-input; the swipes then take four fingers).
+// zirah-input; the swipes then take four fingers).
 Card {
     id: card
     property var host

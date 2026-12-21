@@ -1,8 +1,8 @@
-Ferrix: an update leaves unchanged Windows libraries alone
+Zirah: an update leaves unchanged Windows libraries alone
 
 wineboot --update writes every one of Wine's Windows libraries into the
 prefix again, opening each existing file to write even when its bytes are
-already right. Each Ferrix Windows app's C: drive is an overlay on the
+already right. Each Zirah Windows app's C: drive is an overlay on the
 account's empty drive, and opening a file to write copies it into the app's
 own layer: every runtime update cost about a gigabyte per app on arm64
 (0.45 GB on x86-64), all of it copies of files already there.
@@ -19,8 +19,8 @@ adds are made as before. Files that differ are written as before.
      return NULL;
 +}
 +
-+/* Ferrix: whether a file already holds exactly these bytes. Read only: on a drive
-+ * layered over another (each Ferrix Windows app's C: drive), opening a file to
++/* Zirah: whether a file already holds exactly these bytes. Read only: on a drive
++ * layered over another (each Zirah Windows app's C: drive), opening a file to
 + * write copies it into the app's own layer even when nothing changes */
 +static BOOL same_contents( const WCHAR *name, const void *data, SIZE_T size )
 +{

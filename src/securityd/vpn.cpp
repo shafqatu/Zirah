@@ -23,12 +23,12 @@
 #include <unistd.h>
 
 namespace {
-const QString kState = QStringLiteral("/var/lib/ferrix-security/vpn.json");
-const QString kFiles = QStringLiteral("/var/lib/ferrix-security/vpn");      // OpenVPN files, as cleaned
-const QString kKeys = QStringLiteral("/etc/ferrix/vpn");                     // WireGuard keys (systemd-network reads them)
-const QString kNetdev = QStringLiteral("/run/systemd/network/60-ferrix-vpn.netdev");
-const QString kNetwork = QStringLiteral("/run/systemd/network/60-ferrix-vpn.network");
-const QString kRun = QStringLiteral("/run/ferrix-security");
+const QString kState = QStringLiteral("/var/lib/zirah-security/vpn.json");
+const QString kFiles = QStringLiteral("/var/lib/zirah-security/vpn");      // OpenVPN files, as cleaned
+const QString kKeys = QStringLiteral("/etc/zirah/vpn");                     // WireGuard keys (systemd-network reads them)
+const QString kNetdev = QStringLiteral("/run/systemd/network/60-zirah-vpn.netdev");
+const QString kNetwork = QStringLiteral("/run/systemd/network/60-zirah-vpn.network");
+const QString kRun = QStringLiteral("/run/zirah-security");
 const QString kWgIf = QStringLiteral("wgfx0");
 const QString kTunIf = QStringLiteral("tunfx");
 constexpr int kMark = 0x5846;      // "FX": the tunnel's own packets
@@ -112,9 +112,9 @@ QString systemdUnit(const QString &method, const QString &unit)
 
 // The lines of an OpenVPN file that are kept: settings for a client's tunnel,
 // none of which names a program, a library or a file on this computer.
-// Everything else is left out. The file runs as root (ferrix-vpn@.service),
-// with the hooks Ferrix adds itself (script-security 2), so this is a list of
-// what may stay, not of what may not: a line OpenVPN reads in a way Ferrix
+// Everything else is left out. The file runs as root (zirah-vpn@.service),
+// with the hooks Zirah adds itself (script-security 2), so this is a list of
+// what may stay, not of what may not: a line OpenVPN reads in a way Zirah
 // didn't foresee must not get through.
 const QStringList kOvpnKeep = {
     QStringLiteral("client"), QStringLiteral("tls-client"), QStringLiteral("pull"), QStringLiteral("nobind"), QStringLiteral("persist-key"),
@@ -340,7 +340,7 @@ Vpns::Parsed Vpns::parse(const QString &text, const QString &fileName) const
     const bool swan = text.trimmed().startsWith(u'{') && text.contains(QLatin1String("\"remote\"")) && text.contains(QLatin1String("\"type\""));
     Parsed r = apple ? parseApple(text) : swan ? parseStrongSwan(text) : wg ? parseWireGuard(text) : ovpn ? parseOpenVpn(text) : Parsed{};
     if (apple || swan) { if (r.error.isEmpty()) r.error = check(r); }
-    else if (!wg && !ovpn) r.error = tr("This isn’t a VPN file Ferrix knows.");
+    else if (!wg && !ovpn) r.error = tr("This isn’t a VPN file Zirah knows.");
     if (r.p.name.isEmpty()) {
         QString base = oneLine(QFileInfo(fileName).completeBaseName()).left(64);
         base.replace(u'_', u' ').replace(u'-', u' ');
@@ -409,7 +409,7 @@ Vpns::Parsed Vpns::parseOpenVpn(const QString &text) const
     QString inBlock;
     bool redirect = false, sawClient = false;
     // A certificate's or key's lines: PEM, hex and comments. No "<", so OpenVPN
-    // can't see a block end where Ferrix doesn't (it ends one on any line
+    // can't see a block end where Zirah doesn't (it ends one on any line
     // starting "</ca>"), and no line in a block is ever read as a setting.
     static const QRegularExpression blockLine(QStringLiteral("^[A-Za-z0-9+/=:,.#_ \\t-]*$"));
     static const QRegularExpression optionName(QStringLiteral("^[a-z0-9][a-z0-9-]*$"));
@@ -540,7 +540,7 @@ QString p12Why(const QByteArray &data, const QByteArray &password)
 {
     const p12::Opened o = p12::open(data, password);
     return o.ok ? QString() : o.wrongPassword ? QCoreApplication::translate("Vpns", "That isn’t the certificate’s password.")
-                                              : QCoreApplication::translate("Vpns", "That isn’t a .p12 file Ferrix can open.");
+                                              : QCoreApplication::translate("Vpns", "That isn’t a .p12 file Zirah can open.");
 }
 
 QByteArray pem(const QByteArray &c)
@@ -601,7 +601,7 @@ Vpns::Parsed Vpns::parseApple(const QString &text) const
         const QVariant secret = ipsec.value(QStringLiteral("SharedSecret"));
         r.secret = secret.toByteArray();
     } else {
-        r.error = type == QLatin1String("IPSec") ? tr("This profile is for Cisco’s old IPsec, which Ferrix doesn’t have. Ask for one with IKEv2.")
+        r.error = type == QLatin1String("IPSec") ? tr("This profile is for Cisco’s old IPsec, which Zirah doesn’t have. Ask for one with IKEv2.")
                                                  : tr("This profile’s VPN is for an app of its own (%1).").arg(type.isEmpty() ? QStringLiteral("?") : type);
     }
     return r;
@@ -625,11 +625,11 @@ Vpns::Parsed Vpns::parseStrongSwan(const QString &text) const
     if (type == QLatin1String("ikev2-eap")) p.auth = QStringLiteral("eap");
     else if (type == QLatin1String("ikev2-cert")) p.auth = QStringLiteral("cert");
     else if (type == QLatin1String("ikev2-eap-tls")) p.auth = QStringLiteral("eap-tls");
-    else r.error = tr("This strongSwan profile signs in a way Ferrix doesn’t have (%1).").arg(type);
+    else r.error = tr("This strongSwan profile signs in a way Zirah doesn’t have (%1).").arg(type);
     return r;
 }
 
-// Every VPN that ferrix-vpn-run runs, however it was added: what it must have,
+// Every VPN that zirah-vpn-run runs, however it was added: what it must have,
 // and nothing that its programs could read as something else
 QString Vpns::check(Parsed &r) const
 {
@@ -639,15 +639,15 @@ QString Vpns::check(Parsed &r) const
     static const QRegularExpression name(QStringLiteral("^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"));
     static const QRegularExpression path(QStringLiteral("^[A-Za-z0-9._~+/@:=?&%-]{0,200}$"));
     if (p.kind == QLatin1String("pptp")) return tr("PPTP’s protection was broken in 2012: anyone on the way can read it. Ask for IKEv2, WireGuard or OpenVPN.");
-    if (!QStringList{QStringLiteral("openconnect"), QStringLiteral("ikev2"), QStringLiteral("l2tp"), QStringLiteral("sstp")}.contains(p.kind)) return tr("Ferrix doesn’t know this kind of VPN.");
+    if (!QStringList{QStringLiteral("openconnect"), QStringLiteral("ikev2"), QStringLiteral("l2tp"), QStringLiteral("sstp")}.contains(p.kind)) return tr("Zirah doesn’t know this kind of VPN.");
     if (!isAddress(p.server) && !name.match(p.server).hasMatch()) return tr("That isn’t a server name or address.");
-    if (p.kind == QLatin1String("openconnect") && !protos.contains(p.proto)) return tr("Ferrix doesn’t know this kind of VPN.");
+    if (p.kind == QLatin1String("openconnect") && !protos.contains(p.proto)) return tr("Zirah doesn’t know this kind of VPN.");
     if (p.port < 0 || p.port > 65535) return tr("A port is a number from 1 to 65535.");
     if (p.port == 0) p.port = p.kind == QLatin1String("openconnect") || p.kind == QLatin1String("sstp") ? 443 : 500;
     if (!path.match(p.path).hasMatch()) return tr("The address has something in it that doesn’t belong there.");
     if (p.kind == QLatin1String("ikev2")) {
         if (p.auth.isEmpty()) p.auth = QStringLiteral("eap");
-        if (!auths.contains(p.auth)) return tr("Ferrix doesn’t know this kind of VPN.");
+        if (!auths.contains(p.auth)) return tr("Zirah doesn’t know this kind of VPN.");
         if ((p.auth == QLatin1String("cert") || p.auth == QLatin1String("eap-tls")) && r.p12.isEmpty()) return tr("This VPN signs in with a certificate: add its .p12 file.");
     }
     if ((p.kind == QLatin1String("l2tp") || p.auth == QLatin1String("psk")) && r.secret.isEmpty()) return tr("This VPN needs its shared key.");
@@ -801,7 +801,7 @@ QString Vpns::keep(Parsed &r, QString *id)
         if (pub.ok) r.p.ownKey = QString::fromLatin1(pub.out.trimmed());
         if (r.p.psk) writeForNetworkd(key + QStringLiteral(".psk"), r.presharedKey + '\n');
     } else if (r.p.run()) {
-        // Root's alone: ferrix-vpn-run reads them
+        // Root's alone: zirah-vpn-run reads them
         for (const auto &[ext, data] : {std::pair{"p12", &r.p12}, std::pair{"p12pass", &r.p12pass}, std::pair{"ca", &r.ca}, std::pair{"psk", &r.secret}})
             if (!data->isEmpty() && !tools::writeFile(key + u'.' + QLatin1String(ext), *data, 0600)) return tr("Couldn’t keep the VPN’s key.");
     } else if (!tools::writeFile(kFiles + u'/' + r.p.id + QStringLiteral(".ovpn"), r.ovpn, 0600)) {
@@ -1065,7 +1065,7 @@ QString Vpns::bringUp(Profile &p)
         const bool pq = p.pq && Rosenpass::installed() && m_pq.ready(p.id);
         if (pq) m_pq.prepare(p.id, pqChoice(p), p.psk ? tools::readFile(kKeys + u'/' + p.id + QStringLiteral(".psk"), 256).trimmed() : QByteArray());
         else m_pq.stop();
-        QByteArray netdev = "# Ferrix VPN (ferrix-securityd): " + oneLine(p.name).toUtf8() + "\n[NetDev]\nName=" + kWgIf.toLatin1()
+        QByteArray netdev = "# Zirah VPN (zirah-securityd): " + oneLine(p.name).toUtf8() + "\n[NetDev]\nName=" + kWgIf.toLatin1()
                             + "\nKind=wireguard\n";
         if (p.mtu > 0) netdev += "MTUBytes=" + QByteArray::number(p.mtu) + "\n";
         netdev += "\n[WireGuard]\nPrivateKeyFile=" + (kKeys + u'/' + p.id + QStringLiteral(".key")).toUtf8()
@@ -1075,7 +1075,7 @@ QString Vpns::bringUp(Profile &p)
         if (pq) netdev += "PresharedKeyFile=" + m_pq.pskFile(p.id).toUtf8() + "\n";
         else if (p.psk) netdev += "PresharedKeyFile=" + (kKeys + u'/' + p.id + QStringLiteral(".psk")).toUtf8() + "\n";
         netdev += "PersistentKeepalive=" + QByteArray::number(p.keepalive > 0 ? p.keepalive : 25) + "\n";
-        QByteArray network = "# Ferrix VPN (ferrix-securityd): " + oneLine(p.name).toUtf8() + "\n[Match]\nName=" + kWgIf.toLatin1()
+        QByteArray network = "# Zirah VPN (zirah-securityd): " + oneLine(p.name).toUtf8() + "\n[Match]\nName=" + kWgIf.toLatin1()
                              + "\n\n[Link]\nRequiredForOnline=no\n\n[Network]\n";
         for (const QString &a : p.addresses) network += "Address=" + a.toLatin1() + "\n";
         if (p.names && !p.dns.isEmpty()) {
@@ -1111,30 +1111,30 @@ QString Vpns::bringUp(Profile &p)
         if (!tools::writeFile(kRun + QStringLiteral("/vpn-%1.json").arg(p.id), QJsonDocument(o).toJson(QJsonDocument::Compact), 0600)) return tr("Couldn’t write the VPN’s settings.");
         QFile::remove(kRun + QStringLiteral("/vpn-%1.mgmt").arg(p.id));
         m_signedOut = false;
-        systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("ferrix-vpn-run@%1.service").arg(p.id));
-        const QString why = systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-vpn-run@%1.service").arg(p.id));
+        systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("zirah-vpn-run@%1.service").arg(p.id));
+        const QString why = systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("zirah-vpn-run@%1.service").arg(p.id));
         if (!why.isEmpty()) return tr("The VPN didn’t start: %1").arg(why);
         m_mgmt.abort();
         m_mgmtBuf.clear();
         QTimer::singleShot(300, this, [this] { openManagement(); });
         return {};
     }
-    // OpenVPN: the file as kept, then Ferrix's own lines
+    // OpenVPN: the file as kept, then Zirah's own lines
     QByteArray conf = tools::readFile(kFiles + u'/' + p.id + QStringLiteral(".ovpn"));
     if (conf.isEmpty()) return tr("The VPN’s file is missing: add it again.");
     const QString mgmt = kRun + QStringLiteral("/vpn-%1.mgmt").arg(p.id);
-    conf = "# Ferrix VPN (ferrix-securityd): " + oneLine(p.name).toUtf8() + "\n" + conf;
-    conf += "\n# Added by Ferrix\nremote " + p.endpointIp.toLatin1() + ' ' + QByteArray::number(p.port) + "\nproto "
+    conf = "# Zirah VPN (zirah-securityd): " + oneLine(p.name).toUtf8() + "\n" + conf;
+    conf += "\n# Added by Zirah\nremote " + p.endpointIp.toLatin1() + ' ' + QByteArray::number(p.port) + "\nproto "
             + (p.proto == QLatin1String("tcp") ? "tcp-client" : "udp") + "\nnobind\ndev " + kTunIf.toLatin1() + "\ndev-type tun\n"
             + "mark " + QByteArray::number(kMark) + "\nmanagement " + mgmt.toUtf8() + " unix\nmanagement-hold\nmanagement-query-passwords\n"
-            + "auth-retry interact\nscript-security 2\nup /usr/libexec/ferrix/ferrix-vpn-names\ndown /usr/libexec/ferrix/ferrix-vpn-names\n"
-            + "down-pre\nsetenv FERRIX_NAMES " + (!p.names ? "off" : p.all() ? "all" : "some") + "\nsuppress-timestamps\nverb 3\n";
+            + "auth-retry interact\nscript-security 2\nup /usr/libexec/zirah/zirah-vpn-names\ndown /usr/libexec/zirah/zirah-vpn-names\n"
+            + "down-pre\nsetenv ZIRAH_NAMES " + (!p.names ? "off" : p.all() ? "all" : "some") + "\nsuppress-timestamps\nverb 3\n";
     if (p.signIn) conf += "auth-user-pass\n";
     if (!p.challenge.isEmpty()) conf += "static-challenge " + quoted(oneLine(p.challenge)) + " 1\n";
     if (!tools::writeFile(kRun + QStringLiteral("/vpn-%1.ovpn").arg(p.id), conf, 0600)) return tr("Couldn’t write the VPN’s settings.");
     QFile::remove(mgmt);
-    systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("ferrix-vpn@%1.service").arg(p.id));
-    const QString why = systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-vpn@%1.service").arg(p.id));
+    systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("zirah-vpn@%1.service").arg(p.id));
+    const QString why = systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("zirah-vpn@%1.service").arg(p.id));
     if (!why.isEmpty()) return tr("OpenVPN didn’t start: %1").arg(why);
     m_mgmt.abort();
     m_mgmtBuf.clear();
@@ -1164,7 +1164,7 @@ void Vpns::bringDown()
     m_mgmt.abort();
     if (!m_active.isEmpty()) {
         const Profile *p = find(m_active);
-        systemdUnit(QStringLiteral("StopUnit"), (p && p->run() ? QStringLiteral("ferrix-vpn-run@%1.service") : QStringLiteral("ferrix-vpn@%1.service")).arg(m_active));
+        systemdUnit(QStringLiteral("StopUnit"), (p && p->run() ? QStringLiteral("zirah-vpn-run@%1.service") : QStringLiteral("zirah-vpn@%1.service")).arg(m_active));
     }
     for (const Profile &p : m_list)
         for (const char *ext : {"ovpn", "json"}) QFile::remove(kRun + QStringLiteral("/vpn-%1.%2").arg(p.id, QLatin1String(ext)));
@@ -1228,7 +1228,7 @@ void Vpns::applyKillSwitch()
     if (forExit != m_killForExit) { m_killForExit = forExit; emit changed(); }
     const QString shape = on ? QStringLiteral("on/%1/%2/%3/%4").arg(names).arg(local).arg(m_tailscale).arg(m_exitOn) : QStringLiteral("off");
     if (shape == m_killShape) return;
-    QByteArray script = "add table inet ferrix_vpn\ndelete table inet ferrix_vpn\n";
+    QByteArray script = "add table inet zirah_vpn\ndelete table inet zirah_vpn\n";
     if (on) {
         // Before OpenSnitch's look (priority mangle, -150): a connection
         // that may not leave is refused before any question about it. After
@@ -1250,7 +1250,7 @@ void Vpns::applyKillSwitch()
         // What a hotspot passes on goes through the tunnel too
         QByteArray fwd = "    ct state established,related accept\n    oifname " + tunnels + " accept\n    iifname " + tunnels + " accept\n"
                          "    reject with icmpx admin-prohibited\n";
-        script += "table inet ferrix_vpn {\n  counter held { }\n  chain out {\n    type filter hook output priority -160; policy accept;\n" + out
+        script += "table inet zirah_vpn {\n  counter held { }\n  chain out {\n    type filter hook output priority -160; policy accept;\n" + out
                   + "  }\n  chain pass {\n    type filter hook forward priority -160; policy accept;\n" + fwd + "  }\n}\n";
     }
     QProcess p;
@@ -1259,7 +1259,7 @@ void Vpns::applyKillSwitch()
         p.write(script);
         p.closeWriteChannel();
         p.waitForFinished(10000);
-        if (p.exitCode() != 0) { qWarning("ferrix-securityd: kill switch: %s", p.readAllStandardError().constData()); return; }
+        if (p.exitCode() != 0) { qWarning("zirah-securityd: kill switch: %s", p.readAllStandardError().constData()); return; }
     }
     m_killShape = shape;
     m_killOn = on;
@@ -1375,14 +1375,14 @@ void Vpns::managementLine(const QByteArray &line)
         }
         // Ask the person at the computer (the shell draws it)
         askPerson(QJsonObject{{"kind", "vpn-signin"}, {"code", code}, {"again", m_wrong}, {"user", kept ? user : p->user}, {"kept", kept && !m_wrong}});
-    } else if (line.startsWith(">FERRIX:")) {
+    } else if (line.startsWith(">ZIRAH:")) {
         const QByteArray what = line.mid(8, line.indexOf(',') - 8), rest = line.mid(line.indexOf(',') + 1);
         const auto object = [&rest] { return QJsonDocument::fromJson(QByteArray::fromBase64(rest)).object(); };
         Profile *pp = find(m_active);
-        if (line == ">FERRIX:DONE") {
+        if (line == ">ZIRAH:DONE") {
             askOver();
             if (m_state == QLatin1String("signin")) setState(QStringLiteral("connecting"));
-        } else if (line == ">FERRIX:CANCELLED") {
+        } else if (line == ">ZIRAH:CANCELLED") {
             m_signedOut = true;
         } else if (what == "KEEP") {
             const QJsonObject o = object();
@@ -1632,7 +1632,7 @@ void Vpns::setOpenFirst(bool on, bool openWifi)
 
 // The server may have moved to another address (providers do that), and with
 // the kill switch on nothing but the tunnel's own can ask for it. So a program
-// that marks its questions as the tunnel's own asks (ferrix-vpn-lookup@).
+// that marks its questions as the tunnel's own asks (zirah-vpn-lookup@).
 void Vpns::lookAgain(Profile *p)
 {
     static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"));
@@ -1656,7 +1656,7 @@ void Vpns::lookAgain(Profile *p)
     if (m_ticks - m_lookedAt < every || !name.match(p->server).hasMatch()) return;
     m_lookedAt = m_ticks;
     m_lookSince = tools::now();
-    systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-vpn-lookup@%1.service").arg(p->server));
+    systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("zirah-vpn-lookup@%1.service").arg(p->server));
 }
 
 void Vpns::tick(const QString &network)
@@ -1675,7 +1675,7 @@ void Vpns::tick(const QString &network)
     if (m_active.isEmpty()) return;
     Profile *p = find(m_active);
     if (!p) return;
-    // (ferrix-vpn-run looks for its server itself)
+    // (zirah-vpn-run looks for its server itself)
     if (!p->run() && !isAddress(p->server) && (m_state == QLatin1String("connecting") || m_state == QLatin1String("trying"))) lookAgain(p);
     if (p->kind == QLatin1String("wireguard") && m_ticks % 2 == 0) readWireGuard();
     if (p->kind == QLatin1String("wireguard") && p->pq) m_pq.tick();

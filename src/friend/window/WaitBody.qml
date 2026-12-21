@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // A page that waits: the professor, one sentence, three dots that go by.
 PageBody {

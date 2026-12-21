@@ -1487,7 +1487,7 @@ QByteArray Board::toJson(const QSet<int> &only, bool compact) const
         if (!p) continue;
         pics.insert(id, QJsonObject{{"type", p->mime}, {"data", QString::fromLatin1(p->data.toBase64())}});
     }
-    QJsonObject root{{"app", "Ferrix Whiteboard"}, {"name", m_name}, {"elements", list}, {"pictures", pics}};
+    QJsonObject root{{"app", "Zirah Whiteboard"}, {"name", m_name}, {"elements", list}, {"pictures", pics}};
     QVariantMap view = m_view;
     if (pageCount() > 1) view.insert("page", m_page);   // the page it was on
     if (only.isEmpty() && !view.isEmpty()) root.insert("view", QJsonObject::fromVariantMap(view));
@@ -1504,8 +1504,8 @@ QByteArray Board::toJson(const QSet<int> &only, bool compact) const
             break;
         }
     const QByteArray version = newer ? "3" : pageCount() > 1 ? "2" : "1";
-    json.insert(1, compact ? "\"format\":\"ferrix-board\",\"version\":" + version + ","
-                           : "\n    \"format\": \"ferrix-board\",\n    \"version\": " + version + ",");
+    json.insert(1, compact ? "\"format\":\"zirah-board\",\"version\":" + version + ","
+                           : "\n    \"format\": \"zirah-board\",\n    \"version\": " + version + ",");
     return json;
 }
 
@@ -1518,8 +1518,8 @@ bool Board::fromJson(const QByteArray &json, QString *error)
         return false;
     }
     const QJsonObject root = doc.object();
-    if (root.value("format").toString() != QLatin1String("ferrix-board")) {
-        if (error) *error = tr("This isn't a Ferrix board.");
+    if (root.value("format").toString() != QLatin1String("zirah-board")) {
+        if (error) *error = tr("This isn't a Zirah board.");
         return false;
     }
     if (root.value("version").toInt(1) > kFileVersion && error)
@@ -1582,7 +1582,7 @@ QList<int> Board::paste(const QByteArray &json, QPointF offset, QPointF *centreO
 {
     const QJsonDocument doc = QJsonDocument::fromJson(json);
     const QJsonObject root = doc.object();
-    if (root.value("format").toString() != QLatin1String("ferrix-board")) return {};
+    if (root.value("format").toString() != QLatin1String("zirah-board")) return {};
     QHash<QString, QString> pictureIds;
     const QJsonObject pics = root.value("pictures").toObject();
     for (auto it = pics.begin(); it != pics.end(); ++it) {

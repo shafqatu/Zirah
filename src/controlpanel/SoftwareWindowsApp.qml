@@ -1,16 +1,16 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // One Windows app's page in Software (the home "Windows apps", an app
 // picked): who made it and whether that's signed, its size and when it came;
 // what it can see (the folders on its H: drive, removable drives as E:, the
-// internet), how it looks (Ferrix's frame, sharp or scaled on sharp screens,
+// internet), how it looks (Zirah's frame, sharp or scaled on sharp screens,
 // how it draws, which Windows it takes this computer for) and its C: drive:
 // shown in Files, reset, or removed with the app. Each choice is a picture
-// first; changes go through `ferrix-windows set` (WindowsApps).
+// first; changes go through `zirah-windows set` (WindowsApps).
 Column {
     id: app
     property var page                    // SoftwarePage
@@ -410,7 +410,7 @@ Column {
     Card {
         width: parent.width
         CardHead { title: qsTr("Look"); sub: qsTr("How its windows look and draw"); d: "M4 5h16v14H4z M4 9h16 M7 7h.01 M9.5 7h.01" }
-        // Ferrix's frame: before and after
+        // Zirah's frame: before and after
         Item {
             width: parent.width
             height: 112
@@ -420,14 +420,14 @@ Column {
                 spacing: 10
                 WinFrame {
                     width: 104; height: 70; anchors.verticalCenter: parent.verticalCenter
-                    ferrix: false; title: app.a.name || ""; iconSource: app.a.iconPath || ""; appKey: app.appId
+                    zirah: false; title: app.a.name || ""; iconSource: app.a.iconPath || ""; appKey: app.appId
                     kind: "text"; shadow: false
                     opacity: app.s.frame === false ? 1 : 0.5
                 }
                 Glyph { anchors.verticalCenter: parent.verticalCenter; px: 16; stroke: 2.2; d: "M5 12h14 M13 6l6 6l-6 6"; ink: app.c.muted }
                 WinFrame {
                     width: 104; height: 70; anchors.verticalCenter: parent.verticalCenter
-                    ferrix: true; title: app.a.name || ""; iconSource: app.a.iconPath || ""; appKey: app.appId
+                    zirah: true; title: app.a.name || ""; iconSource: app.a.iconPath || ""; appKey: app.appId
                     kind: "text"; shadow: false
                     opacity: app.s.frame === false ? 0.5 : 1
                 }
@@ -437,7 +437,7 @@ Column {
                 anchors.right: frameToggle.left; anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
-                Text { text: qsTr("Ferrix frame"); color: app.c.text; font.family: app.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah frame"); color: app.c.text; font.family: app.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: app.s.frame === false ? qsTr("Its windows keep the title bar they came with. Turn on to give them the same one as your other apps.")
@@ -448,7 +448,7 @@ Column {
             Toggle {
                 id: frameToggle
                 anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                name: qsTr("Ferrix frame")
+                name: qsTr("Zirah frame")
                 checked: app.s.frame !== false
                 onToggled: (on) => app.set("frame", on)
             }
@@ -510,7 +510,7 @@ Column {
                 Text { text: qsTr("Graphics"); color: app.c.text; font.family: app.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: ({ auto: qsTr("Ferrix picks what works best for this program."),
+                    text: ({ auto: qsTr("Zirah picks what works best for this program."),
                              fast: qsTr("The graphics card’s newest way of drawing: best for games and 3D."),
                              compatible: qsTr("The older, slower way. Try it when windows stay black or draw wrongly.") })[app.s.graphics || "auto"] || ""
                     color: app.c.muted; font.family: app.t.font; font.pixelSize: Theme.fs(11.5)

@@ -5,24 +5,24 @@
 //   - the whole daemon on a private session bus: libsecret (DH and plain
 //     sessions, Mail's calls), app access, lock and unlock with a prompt, the
 //     passwords collection's re-ask and grace (2 s instead of 5 min), the
-//     Ferrix interface through the client library, the PAM hand-off pieces
+//     Zirah interface through the client library, the PAM hand-off pieces
 //     (what only root's connection may do: the test build's control-as-root
 //     stands in for it), programs' own secrets over the control socket ('P',
 //     'G', 'D': the caller named by the kernel, malformed and oversize
 //     requests, a stranger), Store apps told apart (in bwrap sandboxes
-//     with their own /.flatpak-info, when bwrap can run), and Ferrix's own
-//     items shared by Ferrix's own programs (a test folder standing in for
-//     /usr/libexec/ferrix/), never by a copy elsewhere or a lookalike; a
+//     with their own /.flatpak-info, when bwrap can run), and Zirah's own
+//     items shared by Zirah's own programs (a test folder standing in for
+//     /usr/libexec/zirah/), never by a copy elsewhere or a lookalike; a
 //     program named by its path only when it runs the file there (a
 //     lookalike in a namespace of its own is nobody, the very file in one
-//     is itself, as Ferrix's sealed apps are), boxes' names.
+//     is itself, as Zirah's sealed apps are), boxes' names.
 //
-//   ninja ferrix-keyring ferrix-keyring-ss-client ferrix-keyring-tests
-//   dbus-run-session -- ./keyring/ferrix-keyring-tests
+//   ninja zirah-keyring zirah-keyring-ss-client zirah-keyring-tests
+//   dbus-run-session -- ./keyring/zirah-keyring-tests
 //
 // The test binary also plays the prompt for the daemon (started with
-// "--fd 3" like the real one): it answers from FERRIX_TEST_ANSWERS, one line
-// per answer, and logs every card it was shown to FERRIX_TEST_PROMPT_LOG.
+// "--fd 3" like the real one): it answers from ZIRAH_TEST_ANSWERS, one line
+// per answer, and logs every card it was shown to ZIRAH_TEST_PROMPT_LOG.
 #include "collection.h"
 #include "control.h"
 #include "crypto.h"
@@ -99,7 +99,7 @@ static QByteArray unhex(const char *s) { return QByteArray::fromHex(s); }
 // ==== the fake prompt ==========================================================================
 static QString popAnswer()
 {
-    const QString path = qEnvironmentVariable("FERRIX_TEST_ANSWERS");
+    const QString path = qEnvironmentVariable("ZIRAH_TEST_ANSWERS");
     QStringList lines = QString::fromUtf8(readAll(path)).split('\n', Qt::SkipEmptyParts);
     if (lines.isEmpty()) return QStringLiteral("cancel");
     const QString first = lines.takeFirst();
@@ -110,7 +110,7 @@ static QString popAnswer()
 static int fakePrompt(int fd)
 {
     auto log = [](const QJsonObject &o) {
-        QFile f(qEnvironmentVariable("FERRIX_TEST_PROMPT_LOG"));
+        QFile f(qEnvironmentVariable("ZIRAH_TEST_PROMPT_LOG"));
         if (f.open(QIODevice::Append)) f.write(QJsonDocument(o).toJson(QJsonDocument::Compact) + "\n");
     };
     auto answer = [&](const QString &line) {
@@ -200,8 +200,8 @@ static void testCrypto()
     CHECK(!crypto::dhServer(QByteArray(1, 1), &serverPublic, &k));
     CHECK(!crypto::dhServer(QByteArray(128, char(0xff)), &serverPublic, &k));
 
-    // The bus session of org.ferrix.Keyring
-    ferrix::keyring::BusSession client, server;
+    // The bus session of org.zirah.Keyring
+    zirah::keyring::BusSession client, server;
     const QByteArray cp = client.start(), sp = server.start();
     CHECK(client.finish(sp, cp, sp) && server.finish(cp, cp, sp));
     client.path = server.path = "/s/1";
@@ -683,14 +683,14 @@ static void testStore(const QString &tmp)
         };
         const QString train = add("Train", "train-pw"), bank = add("Bank", "bank-pw"), shop = add("Shop", "shop-pw"), old = add("Old", "old-pw");
         k.setDeleted(old, true);
-        k.addItem("login", {{"label", "Backup"}, {"attributes", QJsonObject{{"xdg:schema", "org.ferrix.Backup"}, {"repo", "r1"}}}}, "backup-pw");
-        k.addItem("login", {{"label", "Mail"}, {"attributes", QJsonObject{{"xdg:schema", "org.ferrix.Mail"}, {"account", "work"}, {"key", "password"}}}}, "work-pw");
-        k.addItem("login", {{"label", "Mail"}, {"attributes", QJsonObject{{"xdg:schema", "org.ferrix.Mail"}, {"account", "own"}, {"key", "password"}}}}, "own-pw");
+        k.addItem("login", {{"label", "Backup"}, {"attributes", QJsonObject{{"xdg:schema", "org.zirah.Backup"}, {"repo", "r1"}}}}, "backup-pw");
+        k.addItem("login", {{"label", "Mail"}, {"attributes", QJsonObject{{"xdg:schema", "org.zirah.Mail"}, {"account", "work"}, {"key", "password"}}}}, "work-pw");
+        k.addItem("login", {{"label", "Mail"}, {"attributes", QJsonObject{{"xdg:schema", "org.zirah.Mail"}, {"account", "own"}, {"key", "password"}}}}, "own-pw");
         int home = 0, here = 0, removed = 0, kept = 0;
         k.closePasswords();
         CHECK(k.travelOut(sb("trip"), {train}, {}, &home, &here).isEmpty());          // needs the re-ask first
         k.openPasswords(sb("home-login"));
-        const QList<QMap<QString, QString>> apps{{{"xdg:schema", "org.ferrix.Backup"}}, {{"xdg:schema", "org.ferrix.Mail"}, {"account", "work"}}, {}};
+        const QList<QMap<QString, QString>> apps{{{"xdg:schema", "org.zirah.Backup"}}, {{"xdg:schema", "org.zirah.Mail"}, {"account", "work"}}, {}};
         const QByteArray out = k.travelOut(sb("trip"), {train}, apps, &home, &here);
         CHECK_EQ(home, 2);
         CHECK_EQ(here, 1);
@@ -710,7 +710,7 @@ static void testStore(const QString &tmp)
         CHECK_EQ(kept, 1);
         held.seek(0);
         const QByteArray after = held.readAll();
-        CHECK(after.size() == before.size() && !after.contains("ferrix") && !after.contains("items"));   // written over
+        CHECK(after.size() == before.size() && !after.contains("zirah") && !after.contains("items"));   // written over
         CHECK(k.travelForget(&removed, &kept) && removed == 0);
         CHECK(k.collection("passwords")->item(train) && k.collection("passwords")->item(shop) && !k.collection("passwords")->item(bank));
         CHECK_EQ(k.collection("login")->items.size(), 1);
@@ -744,7 +744,7 @@ static void testStoreAppNames()
     CHECK(R::flatpakInfoApp("").isEmpty());
     CHECK_EQ(R::flatpakScopeApp("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-org.example.Alpha-4242.scope\n"),
              QString("org.example.Alpha"));
-    CHECK(R::flatpakScopeApp("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-ferrix-org.ferrix.Files-1.scope\n").isEmpty());
+    CHECK(R::flatpakScopeApp("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-zirah-org.zirah.Files-1.scope\n").isEmpty());
     // This program isn't in a sandbox
     QString app;
     CHECK(R::flatpakAppOf(uint(::getpid()), &app) == R::Sandbox::None);
@@ -752,64 +752,64 @@ static void testStoreAppNames()
     // Prompts' names for whoever saved an item
     CallerResolver names{QDBusConnection(QString())};
     CHECK_EQ(names.nameOf("flatpak:org.example.Alpha"), QString("org.example.Alpha"));
-    CHECK_EQ(names.nameOf("/usr/bin/xdg-dbus-proxy"), QString("a Ferrix Store app"));
+    CHECK_EQ(names.nameOf("/usr/bin/xdg-dbus-proxy"), QString("a Zirah Store app"));
     CHECK_EQ(names.nameOf("/opt/example/bin/notes"), QString("notes"));
     CHECK(names.nameOf(QString()).isEmpty());
 }
 
-// Ferrix's own items, shared by Ferrix's own programs (broker.h): the rule, with made-up callers
-static void testFerrixShared(const QString &tmp)
+// Zirah's own items, shared by Zirah's own programs (broker.h): the rule, with made-up callers
+static void testZirahShared(const QString &tmp)
 {
     using R = CallerResolver;
-    CHECK(R::isFerrixPath("/usr/bin/ferrix-ask"));
-    CHECK(R::isFerrixPath("/usr/libexec/ferrix/ferrix-keyring"));
-    CHECK(R::isFerrixPath("/usr/libexec/ferrix/helpers/ferrix-sample"));
-    CHECK(!R::isFerrixPath("/usr/bin/ferrix-"));
-    CHECK(!R::isFerrixPath("/usr/bin/ferrixnotes"));
-    CHECK(!R::isFerrixPath("/usr/bin/ferrix-sample/inner"));
-    CHECK(!R::isFerrixPath("/usr/libexec/ferrix/"));
-    CHECK(!R::isFerrixPath("/usr/local/bin/ferrix-ask-copy"));
-    CHECK(!R::isFerrixPath("/home/sam/usr/bin/ferrix-ask"));
-    CHECK(!R::isFerrixPath("/usr/libexec/ferrix/../../bin/python3"));
-    CHECK(!R::isFerrixPath("/usr/bin/./ferrix-ask"));
-    CHECK(!R::isFerrixPath("usr/bin/ferrix-ask"));
-    CHECK(!R::isFerrixPath("flatpak:org.ferrix.Ask"));
-    CHECK(!R::isFerrixPath(QString()));
+    CHECK(R::isZirahPath("/usr/bin/zirah-ask"));
+    CHECK(R::isZirahPath("/usr/libexec/zirah/zirah-keyring"));
+    CHECK(R::isZirahPath("/usr/libexec/zirah/helpers/zirah-sample"));
+    CHECK(!R::isZirahPath("/usr/bin/zirah-"));
+    CHECK(!R::isZirahPath("/usr/bin/zirahnotes"));
+    CHECK(!R::isZirahPath("/usr/bin/zirah-sample/inner"));
+    CHECK(!R::isZirahPath("/usr/libexec/zirah/"));
+    CHECK(!R::isZirahPath("/usr/local/bin/zirah-ask-copy"));
+    CHECK(!R::isZirahPath("/home/sam/usr/bin/zirah-ask"));
+    CHECK(!R::isZirahPath("/usr/libexec/zirah/../../bin/python3"));
+    CHECK(!R::isZirahPath("/usr/bin/./zirah-ask"));
+    CHECK(!R::isZirahPath("usr/bin/zirah-ask"));
+    CHECK(!R::isZirahPath("flatpak:org.zirah.Ask"));
+    CHECK(!R::isZirahPath(QString()));
     // The path isn't enough: this test program isn't the file there
-    CHECK(!R::isFerrixProgram(uint(::getpid()), "/usr/bin/ferrix-ask"));
-    CHECK(!R::isFerrixProgram(uint(::getpid()), QCoreApplication::applicationFilePath()));   // its own file, not Ferrix's place
+    CHECK(!R::isZirahProgram(uint(::getpid()), "/usr/bin/zirah-ask"));
+    CHECK(!R::isZirahProgram(uint(::getpid()), QCoreApplication::applicationFilePath()));   // its own file, not Zirah's place
 
-    Keyring k(tmp + "/ferrix-shared");
+    Keyring k(tmp + "/zirah-shared");
     k.load();
     CHECK(k.create(sb("pw-fx")) == Keyring::Result::Created);
     Prompter prompter;
     R resolver{QDBusConnection(QString())};
     Broker broker(k, prompter, resolver);
     int n = 0;
-    auto who = [&n](const QString &exe, bool ferrix) {
+    auto who = [&n](const QString &exe, bool zirah) {
         Caller c;
         c.busName = QStringLiteral(":1.%1").arg(++n);
         c.exe = exe;
         c.app = QFileInfo(exe).fileName();
-        c.ferrix = ferrix;
+        c.zirah = zirah;
         return c;
     };
-    const Caller card = who("/usr/bin/ferrix-shell", true), window = who("/usr/bin/ferrix-ask", true),
-                 copy = who("/usr/local/bin/ferrix-ask-copy", false), python = who("/usr/bin/python3", false),
-                 lookalike = who("/usr/bin/ferrix-ask", false);   // that path, another file (in a box, under bwrap)
+    const Caller card = who("/usr/bin/zirah-shell", true), window = who("/usr/bin/zirah-ask", true),
+                 copy = who("/usr/local/bin/zirah-ask-copy", false), python = who("/usr/bin/python3", false),
+                 lookalike = who("/usr/bin/zirah-ask", false);   // that path, another file (in a box, under bwrap)
     auto item = [&](const QString &creator, const QJsonValue &checked, const QString &schema) {
         QJsonObject meta{{"label", "Sample"}, {"creator", creator}, {"allowed", QJsonArray()},
                          {"attributes", schema.isEmpty() ? QJsonObject{{"account", "sample"}} : QJsonObject{{"xdg:schema", schema}}}};
-        if (!checked.isUndefined()) meta.insert("creatorFerrix", checked);
+        if (!checked.isUndefined()) meta.insert("creatorZirah", checked);
         return k.addItem(Keyring::kLogin, meta, QByteArray(32, 'k'));
     };
     auto may = [&](const Caller &c, const QString &iid) { return broker.mayRead(c, Keyring::kLogin, iid); };
 
     // The card saves the history key; the window uses it too, nobody else does
-    QJsonObject meta{{"label", "Ferrix AI history"}, {"attributes", QJsonObject{{"xdg:schema", "org.ferrix.AI.History"}}}, {"allowed", QJsonArray()}};
+    QJsonObject meta{{"label", "Zirah AI history"}, {"attributes", QJsonObject{{"xdg:schema", "org.zirah.AI.History"}}}, {"allowed", QJsonArray()}};
     Broker::setCreator(meta, card);
-    CHECK_EQ(meta.value("creator").toString(), QString("/usr/bin/ferrix-shell"));
-    CHECK(meta.value("creatorFerrix").toBool());
+    CHECK_EQ(meta.value("creator").toString(), QString("/usr/bin/zirah-shell"));
+    CHECK(meta.value("creatorZirah").toBool());
     const QString history = k.addItem(Keyring::kLogin, meta, QByteArray(32, 'h'));
     CHECK(may(card, history));
     CHECK(may(window, history));
@@ -817,25 +817,25 @@ static void testFerrixShared(const QString &tmp)
     CHECK(!may(python, history));
     CHECK(!may(lookalike, history));
     // Saved before items said whether their creator passed (the 0.9.0 window's key): by the creator's path
-    const QString older = item("/usr/bin/ferrix-ask", QJsonValue(QJsonValue::Undefined), "org.ferrix.AI.History");
+    const QString older = item("/usr/bin/zirah-ask", QJsonValue(QJsonValue::Undefined), "org.zirah.AI.History");
     CHECK(may(card, older));
     CHECK(!may(python, older));
     CHECK(!may(copy, older));
     // Saved by a lookalike: its item says so, and stays its own
-    const QString planted = item("/usr/bin/ferrix-ask", false, "org.ferrix.AI.History");
+    const QString planted = item("/usr/bin/zirah-ask", false, "org.zirah.AI.History");
     CHECK(!may(card, planted));
     Caller checkedLookalike = lookalike;
     Broker::setCreator(meta, checkedLookalike);
-    CHECK(meta.contains("creatorFerrix") && !meta.value("creatorFerrix").toBool());
-    // Only Ferrix's schemas, never Passwords'
-    for (const char *schema : {"org.example.Notes", "", "org.ferrix.", "org.ferrix.Passwords", "org.ferrixx.Mail", "Org.ferrix.Mail", "org.ferrix"})
-        CHECK(!may(window, item("/usr/bin/ferrix-shell", true, QString::fromLatin1(schema))));
-    CHECK(may(window, item("/usr/bin/ferrix-shell", true, "org.ferrix.Clipboard")));
-    // Only from a Ferrix program's path
-    CHECK(!may(window, item("/usr/local/bin/ferrix-ask-copy", true, "org.ferrix.Mail")));
-    CHECK(!may(window, item("/usr/bin/python3", true, "org.ferrix.Mail")));
-    CHECK(!may(window, item(QString(), true, "org.ferrix.Mail")));
-    // A non-Ferrix program's own items and "Always allow" work as before
+    CHECK(meta.contains("creatorZirah") && !meta.value("creatorZirah").toBool());
+    // Only Zirah's schemas, never Passwords'
+    for (const char *schema : {"org.example.Notes", "", "org.zirah.", "org.zirah.Passwords", "org.zirahx.Mail", "Org.zirah.Mail", "org.zirah"})
+        CHECK(!may(window, item("/usr/bin/zirah-shell", true, QString::fromLatin1(schema))));
+    CHECK(may(window, item("/usr/bin/zirah-shell", true, "org.zirah.Clipboard")));
+    // Only from a Zirah program's path
+    CHECK(!may(window, item("/usr/local/bin/zirah-ask-copy", true, "org.zirah.Mail")));
+    CHECK(!may(window, item("/usr/bin/python3", true, "org.zirah.Mail")));
+    CHECK(!may(window, item(QString(), true, "org.zirah.Mail")));
+    // A non-Zirah program's own items and "Always allow" work as before
     const QString mine = item("/usr/bin/python3", false, "org.example.Notes");
     CHECK(may(python, mine));
     CHECK(!may(window, mine));
@@ -844,7 +844,7 @@ static void testFerrixShared(const QString &tmp)
     e.title = QStringLiteral("Sample site");
     e.sites = QStringList{"sample.example"};
     e.password = QStringLiteral("sample-pass");
-    const QString login = k.addEntry(std::move(e), {{"creator", "/usr/bin/ferrix-shell"}, {"creatorFerrix", true}});
+    const QString login = k.addEntry(std::move(e), {{"creator", "/usr/bin/zirah-shell"}, {"creatorZirah", true}});
     CHECK(!login.isEmpty());
     CHECK(!broker.mayRead(window, Keyring::kPasswords, login));
     CHECK(!broker.mayRead(card, Keyring::kPasswords, login));
@@ -875,7 +875,7 @@ static void testProgramFiles(const QString &tmp)
     const QString folder = tmp + "/programs";
     QDir().mkpath(folder);
     CHECK(R::runsProgramAt(self, folder + "/sample-tool", true));
-    CHECK(!R::runsProgramAt(self, "/usr/bin/ferrix-sample", true));  // root's folder: anybody's claim
+    CHECK(!R::runsProgramAt(self, "/usr/bin/zirah-sample", true));  // root's folder: anybody's claim
     CHECK(!R::runsProgramAt(self, tmp + "/no-folder/sample-tool", true));
     // No conmon among this program's parents
     bool box = true;
@@ -921,8 +921,8 @@ static void testProgramFiles(const QString &tmp)
     CHECK_EQ(R::askedByOther(c), QString("Asked by /opt/app/bin/server in the container “web.1”"));
     c.exe.clear();
     CHECK(R::askedByOther(c).isEmpty());
-    c.claims = "/usr/bin/ferrix-shell";
-    CHECK(R::askedByOther(c).contains("/usr/bin/ferrix-shell") && R::askedByOther(c).contains("couldn’t identify"));
+    c.claims = "/usr/bin/zirah-shell";
+    CHECK(R::askedByOther(c).contains("/usr/bin/zirah-shell") && R::askedByOther(c).contains("couldn’t identify"));
     c.exe = "/usr/bin/python3";
     c.claims.clear();
     CHECK(R::askedByOther(c).isEmpty());
@@ -960,7 +960,7 @@ static void testProgramFiles(const QString &tmp)
 // ==== the daemon on a private bus ==============================================================
 struct Env
 {
-    QString bin;      // the build folder with ferrix-keyring and the ss-client
+    QString bin;      // the build folder with zirah-keyring and the ss-client
     QString self;     // this test program (the fake prompt)
     QString tmp;
 };
@@ -988,19 +988,19 @@ class Daemon
         for (auto it = extraEnvironment.cbegin(); it != extraEnvironment.cend(); ++it) e.insert(it.key(), it.value());
         e.insert("HOME", home);
         e.insert("XDG_RUNTIME_DIR", run);
-        e.insert("FERRIX_KEYRING_TEST", "1");
-        e.insert("FERRIX_KEYRING_KDF", "fast");
-        e.insert("FERRIX_KEYRING_GRACE_SECONDS", QString::number(m_grace));
-        e.insert("FERRIX_KEYRING_PROMPTER", m_env.self);
-        e.insert("FERRIX_TEST_ANSWERS", answers);
-        e.insert("FERRIX_TEST_PROMPT_LOG", log);
+        e.insert("ZIRAH_KEYRING_TEST", "1");
+        e.insert("ZIRAH_KEYRING_KDF", "fast");
+        e.insert("ZIRAH_KEYRING_GRACE_SECONDS", QString::number(m_grace));
+        e.insert("ZIRAH_KEYRING_PROMPTER", m_env.self);
+        e.insert("ZIRAH_TEST_ANSWERS", answers);
+        e.insert("ZIRAH_TEST_PROMPT_LOG", log);
         return e;
     }
     bool start()
     {
         m_process.setProcessEnvironment(environment());
         m_process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        m_process.start(m_env.bin + "/ferrix-keyring", {"--daemon"});
+        m_process.start(m_env.bin + "/zirah-keyring", {"--daemon"});
         if (!m_process.waitForStarted(5000)) return false;
         for (int i = 0; i < 100; ++i) {
             if (QDBusConnection::sessionBus().interface()->isServiceRegistered("org.freedesktop.secrets")) return true;
@@ -1030,7 +1030,7 @@ class Daemon
         QProcess p;
         p.setProcessEnvironment(environment());
         p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        p.start(program.isEmpty() ? m_env.bin + "/ferrix-keyring-ss-client" : program, args);
+        p.start(program.isEmpty() ? m_env.bin + "/zirah-keyring-ss-client" : program, args);
         p.waitForFinished(60000);
         return {p.exitCode(), QString::fromUtf8(p.readAllStandardOutput()).trimmed()};
     }
@@ -1041,10 +1041,10 @@ class Daemon
      */
     bool handoff(const char *mode, const char *password, const char *newPassword = nullptr, int waitMs = 0, bool asRoot = true) const
     {
-        const QByteArray helper = QFile::encodeName(m_env.bin + "/ferrix-keyring");
+        const QByteArray helper = QFile::encodeName(m_env.bin + "/zirah-keyring");
         const QByteArray h = QFile::encodeName(home), r = QFile::encodeName(run), user = qgetenv("USER").isEmpty() ? "test" : qgetenv("USER");
         const gid_t groups[] = {::getgid()};
-        ferrix_handoff ho{};
+        zirah_handoff ho{};
         ho.helper = helper.constData();
         ho.mode = mode;
         ho.uid = ::getuid();
@@ -1060,7 +1060,7 @@ class Daemon
         ho.len2 = newPassword ? std::strlen(newPassword) : 0;
         ho.wait_ms = waitMs;
         ho.socket_name = asRoot ? kTestRootSocket : nullptr;
-        return ferrix_handoff_run(&ho) == 0;
+        return zirah_handoff_run(&ho) == 0;
     }
     /** The helper started by hand, without PAM's connection (as test scripts do); its exit code. */
     int helper(const char *mode, const QByteArray &input, const QMap<QString, QString> &extra = {}) const
@@ -1072,7 +1072,7 @@ class Daemon
         for (auto it = extra.cbegin(); it != extra.cend(); ++it) e.insert(it.key(), it.value());
         p.setProcessEnvironment(e);
         p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        p.start(m_env.bin + "/ferrix-keyring", {"--pam-helper", mode});
+        p.start(m_env.bin + "/zirah-keyring", {"--pam-helper", mode});
         if (!p.waitForStarted(5000)) return -1;
         p.write(input);
         p.closeWriteChannel();
@@ -1082,7 +1082,7 @@ class Daemon
     QJsonObject controlStatus() const
     {
         QByteArray text;
-        controlRequest(run + "/ferrix-keyring/control", 'S', {}, 1000, 5000, &text);
+        controlRequest(run + "/zirah-keyring/control", 'S', {}, 1000, 5000, &text);
         return QJsonDocument::fromJson(text).object();
     }
     bool waitUnlocked(bool want = true) const
@@ -1141,7 +1141,7 @@ static void testSecretService(const Env &env)
     // First login: PAM's hand-off sets the keyring up with the login password.
     CHECK(d.handoff("unlock", "login-pw"));
     CHECK(d.waitUnlocked());
-    CHECK(QFileInfo::exists(d.home + "/.local/share/ferrix/keyring/login.keyring"));
+    CHECK(QFileInfo::exists(d.home + "/.local/share/zirah/keyring/login.keyring"));
 
     // libsecret, exactly as Mail uses it (DH session)
     CHECK_EQ(d.client({"store", "me@example.com", "password", "mail-pass"}).first, 0);
@@ -1161,7 +1161,7 @@ static void testSecretService(const Env &env)
 
     // Another program reading Mail's password is asked about.
     const QString other = env.tmp + "/ss/other-client";
-    QFile::copy(env.bin + "/ferrix-keyring-ss-client", other);
+    QFile::copy(env.bin + "/zirah-keyring-ss-client", other);
     d.answer({"deny"});
     CHECK_EQ(d.client({"lookup", "me@example.com", "password"}, other).second, QString("(none)"));
     CHECK_EQ(d.prompts().size(), qsizetype(1));
@@ -1223,7 +1223,7 @@ static void testSecretService(const Env &env)
         r = call(root, svc, "ReadAlias", {QStringLiteral("myapp")});
         CHECK_EQ(qdbus_cast<QDBusObjectPath>(r.arguments().value(0)).path(), QString("/"));
         r = call(root + "/collection/login", "org.freedesktop.Secret.Collection", "Delete", {});
-        CHECK(r.type() == QDBusMessage::ErrorMessage);   // part of Ferrix
+        CHECK(r.type() == QDBusMessage::ErrorMessage);   // part of Zirah
         // Locked, Unlock gives a prompt, Dismiss completes it as dismissed.
         call(root, svc, "Lock", {QVariant::fromValue(QList<QDBusObjectPath>{QDBusObjectPath(root + "/collection/login")})});
         r = call(root, svc, "Unlock", {QVariant::fromValue(QList<QDBusObjectPath>{QDBusObjectPath(root + "/aliases/default")})});
@@ -1249,7 +1249,7 @@ static void testSecretService(const Env &env)
 
 static void testPasswords(const Env &env)
 {
-    using namespace ferrix::keyring;
+    using namespace zirah::keyring;
     // Grace of 6 s instead of 5 min: long enough for the steps below.
     Daemon d(env, "pw", 6);
     CHECK(d.start());
@@ -1296,8 +1296,8 @@ static void testPasswords(const Env &env)
     secrets.wipe();
     CHECK(d.prompts().value(0).value("kind") == "reask");
     CHECK(d.prompts().value(0).value("title").toString().contains("wants to fill your password for github.com"));
-    CHECK(d.prompts().value(0).value("title").toString().startsWith("ferrix-keyring-tests"));
-    if (!d.prompts().value(0).value("title").toString().startsWith("ferrix-keyring-tests"))
+    CHECK(d.prompts().value(0).value("title").toString().startsWith("zirah-keyring-tests"));
+    if (!d.prompts().value(0).value("title").toString().startsWith("zirah-keyring-tests"))
         for (const QJsonObject &o : d.prompts()) std::fprintf(stderr, "  prompt: %s\n", QJsonDocument(o).toJson(QJsonDocument::Compact).constData());
     CHECK(d.prompts().value(1).value("error").toString().contains("isn’t the password"));
     const qsizetype asked = d.prompts().size();
@@ -1410,7 +1410,7 @@ static void testPasswords(const Env &env)
     CHECK(d.prompts().constLast().value("kind") == "reask");
 
     // Export and import, with the passphrase typed into our prompt.
-    const QString exported = env.tmp + "/pw/export.ferrixkeys";
+    const QString exported = env.tmp + "/pw/export.zirahkeys";
     int items = 0;
     d.answer({"export login-pw short", "export login-pw correct-horse"});
     waitFor([&](auto done) { c.exportTo(exported, [&, done](int n, Error e) { items = n; err = e; done(); }); });
@@ -1468,7 +1468,7 @@ static bool siteChecks(const QJsonObject &r, const QByteArray &spki, const QStri
 
 static void testPasskeys(const Env &env)
 {
-    using namespace ferrix::keyring;
+    using namespace zirah::keyring;
     using keyring::passkey::b64url;
     using keyring::passkey::fromB64url;
     Daemon d(env, "pk", 6);
@@ -1598,7 +1598,7 @@ static void testPasskeys(const Env &env)
     CHECK(siteChecks(result, spki, "webauthn.get", origin, challenge, &counter) && counter == 0);
 
     // The locked export carries it; a fresh account imports it and signs in with the same key.
-    const QString file = env.tmp + "/pk/passkeys.ferrixpasswords";
+    const QString file = env.tmp + "/pk/passkeys.zirahpasswords";
     int exported = 0;
     d.answer({"password login-pw"});
     waitFor([&](auto done) { c.exportTo(file, "correct-meadow-lantern-orbit", [&, done](int n, Error e) { exported = n; err = e; done(); }); });
@@ -1699,7 +1699,7 @@ static void testLoginFlows(const Env &env)
     {
         Daemon d(env, "spoofed");
         CHECK(d.start());
-        const QString socket = d.run + "/ferrix-keyring/control";
+        const QString socket = d.run + "/zirah-keyring/control";
         // No keyring yet: a program's hand-off doesn't set one up (nor the
         // helper started by hand), PAM's does
         CHECK(d.handoff("unlock", "made-up", nullptr, 10000, false));
@@ -1718,7 +1718,7 @@ static void testLoginFlows(const Env &env)
         CHECK(!d.handoff("change", "login-pw", "login-pw-2", 10000, false));
         CHECK(!d.controlStatus().value("needsOldPassword").toBool());
         // Root's connection carries the hand-offs only
-        const QString rootSocket = d.run + "/ferrix-keyring/" + kTestRootSocket;
+        const QString rootSocket = d.run + "/zirah-keyring/" + kTestRootSocket;
         CHECK_EQ(rawRequest(rootSocket, frame('S', {})), -1);
         CHECK_EQ(rawRequest(rootSocket, frame('G', {R"({"account":"s@example.com"})"})), -1);
         d.stop();
@@ -1768,11 +1768,11 @@ static void testLoginFlows(const Env &env)
         d.stop();
     }
     // Test scripts that start the helper by hand reach the stand-in for
-    // root's connection with FERRIX_KEYRING_TEST_AS_ROOT=1 (test builds only)
+    // root's connection with ZIRAH_KEYRING_TEST_AS_ROOT=1 (test builds only)
     {
         Daemon d(env, "as-root");
         CHECK(d.start());
-        CHECK_EQ(d.helper("unlock", "login-pw", {{"FERRIX_KEYRING_TEST", "1"}, {"FERRIX_KEYRING_TEST_AS_ROOT", "1"}}), 0);
+        CHECK_EQ(d.helper("unlock", "login-pw", {{"ZIRAH_KEYRING_TEST", "1"}, {"ZIRAH_KEYRING_TEST_AS_ROOT", "1"}}), 0);
         CHECK(d.waitUnlocked());
         CHECK(d.controlStatus().value("exists").toBool());
         d.stop();
@@ -1821,7 +1821,7 @@ static void testStoreApps(const Env &env)
     const QString beta = info("beta.info", "[Application]\nname=org.example.Beta\n");
     const QString runtime = info("runtime.info", "[Runtime]\nname=org.freedesktop.Platform\n");
     auto in = [&](const QString &infoFile, const QStringList &args) {
-        return d.client(walls + QStringList{"--ro-bind", infoFile, "/.flatpak-info", "--", env.bin + "/ferrix-keyring-ss-client"} + args, bwrap);
+        return d.client(walls + QStringList{"--ro-bind", infoFile, "/.flatpak-info", "--", env.bin + "/zirah-keyring-ss-client"} + args, bwrap);
     };
     // Each app reads what it saved, without a prompt
     CHECK_EQ(in(alpha, {"store", "alpha@example.com", "password", "alpha-pass"}).first, 0);
@@ -1856,7 +1856,7 @@ static void testStoreApps(const Env &env)
     CHECK_EQ(d.prompts().size(), before);
     // A D-Bus proxy outside any sandbox names nobody: what it saves, even it is asked about
     const QString proxy = env.tmp + "/store/xdg-dbus-proxy";
-    QFile::copy(env.bin + "/ferrix-keyring-ss-client", proxy);
+    QFile::copy(env.bin + "/zirah-keyring-ss-client", proxy);
     CHECK_EQ(d.client({"store", "proxied@example.com", "password", "proxied"}, proxy).first, 0);
     d.answer({"deny"});
     CHECK_EQ(d.client({"lookup", "proxied@example.com", "password"}, proxy).second, QString("(none)"));
@@ -1914,41 +1914,41 @@ static QByteArray frame(char op, const QList<QByteArray> &fields)
     return f;
 }
 
-// Ferrix's own items between Ferrix's own programs, on the daemon: a folder of
-// this test's stands in for /usr/libexec/ferrix/ (testhooks.h)
-static void testFerrixPrograms(const Env &env)
+// Zirah's own items between Zirah's own programs, on the daemon: a folder of
+// this test's stands in for /usr/libexec/zirah/ (testhooks.h)
+static void testZirahPrograms(const Env &env)
 {
-    const QString fx = env.tmp + "/fx/ferrix", elsewhere = env.tmp + "/fx/elsewhere";
+    const QString fx = env.tmp + "/fx/zirah", elsewhere = env.tmp + "/fx/elsewhere";
     QDir().mkpath(fx);
     QDir().mkpath(elsewhere);
     ::chmod(QFile::encodeName(fx).constData(), 0755);
-    const QString card = fx + "/ferrix-card", window = fx + "/ferrix-window", copy = elsewhere + "/ferrix-window-copy";
+    const QString card = fx + "/zirah-card", window = fx + "/zirah-window", copy = elsewhere + "/zirah-window-copy";
     for (const QString &p : {card, window, copy}) {
-        CHECK(QFile::copy(env.bin + "/ferrix-keyring-ss-client", p));
+        CHECK(QFile::copy(env.bin + "/zirah-keyring-ss-client", p));
         ::chmod(QFile::encodeName(p).constData(), 0755);
     }
     Daemon d(env, "fx");
-    d.extraEnvironment.insert("FERRIX_KEYRING_TEST_FERRIX_DIR", fx);
+    d.extraEnvironment.insert("ZIRAH_KEYRING_TEST_ZIRAH_DIR", fx);
     CHECK(d.start());
     CHECK(d.handoff("unlock", "login-pw"));
     CHECK(d.waitUnlocked());
-    // One Ferrix program saves under a Ferrix schema (Mail's, the ss-client's); another uses it, unasked
+    // One Zirah program saves under a Zirah schema (Mail's, the ss-client's); another uses it, unasked
     CHECK_EQ(d.client({"store", "fx@example.com", "history", "fx-key"}, card).first, 0);
     CHECK_EQ(d.client({"lookup", "fx@example.com", "history"}, window).second, QString("fx-key"));
     CHECK_EQ(d.client({"plain-lookup", "fx@example.com", "history"}, window).second, QString("fx-key"));   // among the unlocked
     CHECK(d.prompts().isEmpty());
-    // A copy of the window elsewhere, and a program that isn't Ferrix's (python3, say): asked as before
+    // A copy of the window elsewhere, and a program that isn't Zirah's (python3, say): asked as before
     d.answer({"deny"});
     CHECK_EQ(d.client({"lookup", "fx@example.com", "history"}, copy).second, QString("(none)"));
     d.answer({"deny"});
     CHECK_EQ(d.client({"lookup", "fx@example.com", "history"}).second, QString("(none)"));
     CHECK_EQ(d.prompts().size(), qsizetype(2));
-    CHECK(d.prompts().value(0).value("kind").toString() == "access" && d.prompts().value(0).value("title").toString().contains("ferrix-window-copy"));
+    CHECK(d.prompts().value(0).value("kind").toString() == "access" && d.prompts().value(0).value("title").toString().contains("zirah-window-copy"));
     // The window started with a variable that loads other code: asked
     d.answer({"deny"});
     CHECK_EQ(d.client({"LD_LIBRARY_PATH=" + elsewhere, window, "lookup", "fx@example.com", "history"}, "/usr/bin/env").second, QString("(none)"));
     CHECK_EQ(d.prompts().size(), qsizetype(3));
-    // Not a Ferrix schema: the card's own still, the window's not (plain-lookup takes only the unlocked: nothing asked)
+    // Not a Zirah schema: the card's own still, the window's not (plain-lookup takes only the unlocked: nothing asked)
     CHECK_EQ(d.client({"plain-store", "notes@example.com", "password", "notes-pass", "org.example.Notes"}, card).first, 0);
     CHECK_EQ(d.client({"plain-lookup", "notes@example.com", "password"}, card).second, QString("notes-pass"));
     CHECK_EQ(d.client({"plain-lookup", "notes@example.com", "password"}, window).second, QString("(none)"));
@@ -1956,7 +1956,7 @@ static void testFerrixPrograms(const Env &env)
     // A lookalike: another file at the window's path, in a namespace of its own (a box, bwrap)
     const QStringList walls = bwrapWalls(env);
     if (walls.isEmpty()) {
-        std::printf("skipping Ferrix lookalikes: bwrap can't make a sandbox here\n");
+        std::printf("skipping Zirah lookalikes: bwrap can't make a sandbox here\n");
     } else {
         auto lookalike = [&](const QStringList &args) {
             return d.client(walls + QStringList{"--ro-bind", copy, window, "--", window} + args, QStandardPaths::findExecutable("bwrap"));
@@ -1964,7 +1964,7 @@ static void testFerrixPrograms(const Env &env)
         d.answer({"deny"});
         CHECK_EQ(lookalike({"lookup", "fx@example.com", "history"}).second, QString("(none)"));
         CHECK_EQ(d.prompts().size(), qsizetype(4));
-        // What it saves under a Ferrix schema says its creator didn't pass: the card is asked
+        // What it saves under a Zirah schema says its creator didn't pass: the card is asked
         CHECK_EQ(lookalike({"store", "planted@example.com", "history", "planted-key"}).first, 0);
         d.answer({"deny"});
         CHECK_EQ(d.client({"lookup", "planted@example.com", "history"}, card).second, QString("(none)"));
@@ -1977,7 +1977,7 @@ static void testFerrixPrograms(const Env &env)
         for (const QJsonValue &c : asked.value("choices").toArray()) always = always || c.toObject().value("action") == "always";
         CHECK(!always);
         // Nor does a lookalike of the card get what the card saved as its own:
-        // its Ferrix item (asked) and its own app's (not even found)
+        // its Zirah item (asked) and its own app's (not even found)
         auto cardLookalike = [&](const QStringList &args) {
             return d.client(walls + QStringList{"--ro-bind", copy, card, "--", card} + args, QStandardPaths::findExecutable("bwrap"));
         };
@@ -1986,7 +1986,7 @@ static void testFerrixPrograms(const Env &env)
         CHECK_EQ(d.prompts().size(), qsizetype(6));
         CHECK_EQ(cardLookalike({"plain-lookup", "notes@example.com", "password"}).second, QString("(none)"));
         CHECK_EQ(d.prompts().size(), qsizetype(6));
-        // The very file in a namespace of its own is itself, as Ferrix's sealed
+        // The very file in a namespace of its own is itself, as Zirah's sealed
         // apps (Mail, Calendar's service, the phone engine) are: its own items, unasked
         auto walled = [&](const QString &program, const QStringList &args) {
             return d.client(walls + QStringList{"--", program} + args, QStandardPaths::findExecutable("bwrap"));
@@ -1994,7 +1994,7 @@ static void testFerrixPrograms(const Env &env)
         CHECK_EQ(walled(card, {"plain-lookup", "notes@example.com", "password"}).second, QString("notes-pass"));
         CHECK_EQ(walled(card, {"lookup", "fx@example.com", "history"}).second, QString("fx-key"));
         CHECK_EQ(d.prompts().size(), qsizetype(6));
-        // (Ferrix's shared items aren't for programs in other namespaces: the walled window is asked)
+        // (Zirah's shared items aren't for programs in other namespaces: the walled window is asked)
         d.answer({"deny"});
         CHECK_EQ(walled(window, {"lookup", "fx@example.com", "history"}).second, QString("(none)"));
         CHECK_EQ(d.prompts().size(), qsizetype(7));
@@ -2005,7 +2005,7 @@ static void testFerrixPrograms(const Env &env)
     auto fresh = [&](const QString &path) {
         const QString next = path + ".next";
         QFile::remove(next);
-        CHECK(QFile::copy(env.bin + "/ferrix-keyring-ss-client", next));
+        CHECK(QFile::copy(env.bin + "/zirah-keyring-ss-client", next));
         ::chmod(QFile::encodeName(next).constData(), 0755);
         CHECK(::rename(QFile::encodeName(next).constData(), QFile::encodeName(path).constData()) == 0);
     };
@@ -2047,7 +2047,7 @@ static void testFerrixPrograms(const Env &env)
         const QString script = QStringLiteral("mount -t tmpfs detached \"$1\" && mkdir \"$1/bin\" && cp \"$2\" \"$1/bin/true\" || exit 9; "
                                               "\"$1/bin/true\" after 1 lookup fx@example.com history & sleep 0.3; umount -l \"$1\"; wait $!");
         d.answer({"deny"});
-        CHECK_EQ(d.client({"-Urm", "sh", "-c", script, "sh", drop, env.bin + "/ferrix-keyring-ss-client"}, unshare).second, QString("(none)"));
+        CHECK_EQ(d.client({"-Urm", "sh", "-c", script, "sh", drop, env.bin + "/zirah-keyring-ss-client"}, unshare).second, QString("(none)"));
         detached = 1;
         const QString detail = d.prompts().constLast().value("detail").toString();
         CHECK(detail.contains("couldn’t identify") && detail.contains("/bin/true") && !detail.contains("/usr/bin/true"));
@@ -2063,14 +2063,14 @@ static void testControlSecrets(const Env &env)
     CHECK(d.start());
     CHECK(d.handoff("unlock", "login-pw"));
     CHECK(d.waitUnlocked());
-    const QString socket = d.run + "/ferrix-keyring/control";
+    const QString socket = d.run + "/zirah-keyring/control";
     auto ask = [&](const QStringList &args, const QString &program = {}) { return socketClient(env, socket, args, program); };
-    const QString mine = R"({"xdg:schema":"org.ferrix.Mail","account":"acc1","key":"password"})";
+    const QString mine = R"({"xdg:schema":"org.zirah.Mail","account":"acc1","key":"password"})";
 
     // Its own item: stored, read back, replaced, found by fewer attributes, deleted. No prompts.
-    CHECK_EQ(ask({"P", mine, "Ferrix Mail: acc1 password", "pw-1"}).first, 0);
+    CHECK_EQ(ask({"P", mine, "Zirah Mail: acc1 password", "pw-1"}).first, 0);
     CHECK_EQ(ask({"G", mine}), qMakePair(0, QString("pw-1")));
-    CHECK_EQ(ask({"P", mine, "Ferrix Mail: acc1 password", "pw-2"}).first, 0);   // replaces
+    CHECK_EQ(ask({"P", mine, "Zirah Mail: acc1 password", "pw-2"}).first, 0);   // replaces
     CHECK_EQ(ask({"G", mine}).second, QString("pw-2"));
     CHECK_EQ(ask({"G", R"({"account":"acc1"})"}).second, QString("pw-2"));
     CHECK_EQ(ask({"G", R"({"account":"nobody@example.com"})"}).first, 4);
@@ -2113,7 +2113,7 @@ static void testControlSecrets(const Env &env)
     // The same items as libsecret's: Mail's items from before are found
     CHECK_EQ(d.client({"store", "me@example.com", "password", "bus-pass"}).first, 0);
     d.answer({"once"});
-    CHECK_EQ(ask({"G", R"({"xdg:schema":"org.ferrix.Mail","account":"me@example.com","key":"password"})"}).second, QString("bus-pass"));
+    CHECK_EQ(ask({"G", R"({"xdg:schema":"org.zirah.Mail","account":"me@example.com","key":"password"})"}).second, QString("bus-pass"));
     CHECK_EQ(d.prompts().value(d.prompts().size() - 1).value("kind").toString(), QString("access"));
 
     // Locked: the unlock prompt first; cancelled, nothing
@@ -2162,9 +2162,9 @@ static void testControlSecrets(const Env &env)
     // Another user's program: the daemon answers only its own uid (a test
     // build can name another uid, so this program is the stranger)
     Daemon s(env, "ctl-uid");
-    s.extraEnvironment.insert("FERRIX_KEYRING_TEST_PEER_UID", QString::number(::getuid() + 1));
+    s.extraEnvironment.insert("ZIRAH_KEYRING_TEST_PEER_UID", QString::number(::getuid() + 1));
     CHECK(s.start());
-    const QString strangerSocket = s.run + "/ferrix-keyring/control";
+    const QString strangerSocket = s.run + "/zirah-keyring/control";
     CHECK_EQ(rawRequest(strangerSocket, frame('S', {})), -1);
     CHECK_EQ(rawRequest(strangerSocket, frame('G', {attrs})), -1);
     CHECK_EQ(socketClient(env, strangerSocket, {"G", mine}).first, -1);
@@ -2174,7 +2174,7 @@ static void testControlSecrets(const Env &env)
 
 static void testInterfaceFile()
 {
-    // org.ferrix.Keyring.xml documents exactly what the daemon exports.
+    // org.zirah.Keyring.xml documents exactly what the daemon exports.
     auto methods = [](const QByteArray &xml) {
         QMap<QString, QString> out;
         QXmlStreamReader r(xml);
@@ -2182,7 +2182,7 @@ static void testInterfaceFile()
         bool inIface = false;
         while (!r.atEnd()) {
             r.readNext();
-            if (r.isStartElement() && r.name() == u"interface") inIface = r.attributes().value("name") == u"org.ferrix.Keyring";
+            if (r.isStartElement() && r.name() == u"interface") inIface = r.attributes().value("name") == u"org.zirah.Keyring";
             if (!inIface) continue;
             if (r.isStartElement() && (r.name() == u"method" || r.name() == u"signal")) {
                 current = r.name().toString() + " " + r.attributes().value("name").toString();
@@ -2199,11 +2199,11 @@ static void testInterfaceFile()
         }
         return out;
     };
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Keyring", "/org/ferrix/Keyring", "org.freedesktop.DBus.Introspectable",
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Keyring", "/org/zirah/Keyring", "org.freedesktop.DBus.Introspectable",
                                                     "Introspect");
     const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
     const auto live = methods(reply.arguments().value(0).toString().toUtf8());
-    const auto doc = methods(readAll(QStringLiteral(FERRIX_KEYRING_SOURCE_DIR) + "/org.ferrix.Keyring.xml"));
+    const auto doc = methods(readAll(QStringLiteral(ZIRAH_KEYRING_SOURCE_DIR) + "/org.zirah.Keyring.xml"));
     CHECK(!live.isEmpty());
     CHECK_EQ(live.size(), doc.size());
     for (auto it = doc.cbegin(); it != doc.cend(); ++it) {
@@ -2249,7 +2249,7 @@ int main(int argc, char *argv[])
     testPasskeyStore(tmp.path());
     testStore(tmp.path());
     testStoreAppNames();
-    testFerrixShared(tmp.path());
+    testZirahShared(tmp.path());
     testProgramFiles(tmp.path());
     std::printf("in process: %d checks, %d failed\n", checks, failures);
 
@@ -2260,9 +2260,9 @@ int main(int argc, char *argv[])
     env.bin = QFileInfo(QCoreApplication::applicationFilePath()).path();
     env.self = QCoreApplication::applicationFilePath();
     env.tmp = tmp.path();
-    if (qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS") || !QFileInfo::exists(env.bin + "/ferrix-keyring")
-        || !QFileInfo::exists(env.bin + "/ferrix-keyring-ss-client")) {
-        std::printf("skipping the daemon tests: run under dbus-run-session with ferrix-keyring and the ss-client built\n");
+    if (qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS") || !QFileInfo::exists(env.bin + "/zirah-keyring")
+        || !QFileInfo::exists(env.bin + "/zirah-keyring-ss-client")) {
+        std::printf("skipping the daemon tests: run under dbus-run-session with zirah-keyring and the ss-client built\n");
     } else if (QDBusConnection::sessionBus().interface()->isServiceRegistered("org.freedesktop.secrets")) {
         std::printf("skipping the daemon tests: a keyring already runs on this bus (use dbus-run-session)\n");
     } else {
@@ -2271,7 +2271,7 @@ int main(int argc, char *argv[])
         testPasskeys(env);
         testLoginFlows(env);
         testStoreApps(env);
-        testFerrixPrograms(env);
+        testZirahPrograms(env);
         testControlSecrets(env);
         Daemon d(env, "xml");
         if (d.start()) testInterfaceFile();

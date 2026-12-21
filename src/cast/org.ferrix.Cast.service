@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Cast
-Exec=/usr/bin/ferrix-cast
-SystemdService=ferrix-cast.service

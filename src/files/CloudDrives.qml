@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Clouds
+import Zirah.Files
 import "CloudParts.js" as P
 
 // All drives (the board's "All drives" step): one page for every drive:
@@ -173,7 +173,7 @@ Item {
                     }
                     Repeater {
                         model: [
-                            { label: qsTr("Ferrix, apps and your files"), bytes: onCard.rest, hue: "#64748B" },
+                            { label: qsTr("Zirah, apps and your files"), bytes: onCard.rest, hue: "#64748B" },
                             { label: qsTr("Kept cloud folders"), bytes: page.keptBytes, hue: page.c.ok },
                             { label: qsTr("Fetched cloud files (up to %1 GB)").arg(page.settings.cacheGB || 10), bytes: page.cacheBytes, hue: page.c.accent }
                         ]

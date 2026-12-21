@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ferrix Downloads: panel test page</title>
+<title>Zirah Downloads: panel test page</title>
 <!--
-  The "Sent to Ferrix Downloads" panel (extension/panel.js) by hand, in any
+  The "Sent to Zirah Downloads" panel (extension/panel.js) by hand, in any
   browser: open this file and press a theme. A stand-in for the add-on's
   messaging lists what the buttons would send. Check: top right, the theme's
   colours, a long name cut with "…", Escape and the 12 s close, the countdown
@@ -42,13 +42,13 @@
 <script src="../../passwords-firefox/extension/look.js"></script>
 <script src="../extension/panel.js"></script>
 <script>
-  for (const theme of FerrixLook.themes) {
+  for (const theme of ZirahLook.themes) {
     const b = document.createElement("button");
     b.textContent = theme;
     b.addEventListener("click", () => {
       const long = document.getElementById("long").checked;
       const large = document.getElementById("large").checked;
-      FerrixDownloadPanel.show({
+      ZirahDownloadPanel.show({
         token: "0123456789abcdef0123456789abcdef",
         look: { theme, textSize: large ? "Larger" : "Default", reduceMotion: large },
         name: long ? "ubuntu-24.04.1-desktop-arm64-with-extra-long-name-for-testing-the-cut.iso" : "ubuntu-24.04.1-desktop-arm64.iso",

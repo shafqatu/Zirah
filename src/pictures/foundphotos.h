@@ -2,7 +2,7 @@
 #pragma once
 // Pictures found by what's in them, and the albums that make themselves
 // (canvas board SearchMeaningAround; docs/design.md, "Search by meaning").
-// Ferrix's search does it all: this only asks it, through its narrow door
+// Zirah's search does it all: this only asks it, through its narrow door
 // (src/search/service/picturesdoor.h), as Pictures is sealed and has no
 // session bus. Nothing is written into a picture, and no one is recognised.
 #include <QJsonObject>

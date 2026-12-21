@@ -1,4 +1,4 @@
-// The Secret Service side of Ferrix Backup, through libsecret. In its own
+// The Secret Service side of Zirah Backup, through libsecret. In its own
 // file: GLib's headers must come before Qt's (Qt defines "signals").
 #include <libsecret/secret.h>
 
@@ -6,14 +6,14 @@
 
 #include <QCoreApplication>
 
-namespace ferrix::backup
+namespace zirah::backup
 {
 namespace
 {
 const SecretSchema *schema()
 {
     static const SecretSchema s = {
-        "org.ferrix.Backup", SECRET_SCHEMA_NONE,
+        "org.zirah.Backup", SECRET_SCHEMA_NONE,
         {{"repo", SECRET_SCHEMA_ATTRIBUTE_STRING}, {nullptr, SECRET_SCHEMA_ATTRIBUTE_STRING}},
         0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     return &s;
@@ -42,7 +42,7 @@ QByteArray readPassword(const QString &repoId, QString *why)
     gchar *value = secret_password_lookup_sync(schema(), nullptr, &error, "repo", id.constData(), nullptr);
     const QString problem = take(error);
     if (!value) {
-        if (why) *why = problem.isEmpty() ? tr("The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.")
+        if (why) *why = problem.isEmpty() ? tr("The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.")
                                           : tr("The keyring couldn’t be asked for the backup password: %1").arg(problem);
         return {};
     }

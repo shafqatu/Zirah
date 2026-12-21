@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
-// Control Panel › Fonts: the two typefaces Ferrix uses, set as specimens
+// Control Panel › Fonts: the two typefaces Zirah uses, set as specimens
 // (the interface's and the monospaced one), the text size shown at each
 // step; the theme's type or your own; then the fonts on this computer, each
 // in its own face, and installing more by dropping files on the page.
@@ -140,7 +140,7 @@ Column {
                     width: parent.width - sizes.width - 16
                     spacing: 2
                     Text { text: qsTr("Text size"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                    Small { width: parent.width; text: qsTr("Everywhere in Ferrix: the desktop and its apps.") }
+                    Small { width: parent.width; text: qsTr("Everywhere in Zirah: the desktop and its apps.") }
                 }
                 Row {
                     id: sizes
@@ -281,7 +281,7 @@ Column {
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: (fontRow.modelData.styles === 1 ? qsTr("1 style") : qsTr("%1 styles").arg(fontRow.modelData.styles)) + " · " + (fontRow.modelData.user ? qsTr("added by you") : qsTr("Ferrix"))
+                        text: (fontRow.modelData.styles === 1 ? qsTr("1 style") : qsTr("%1 styles").arg(fontRow.modelData.styles)) + " · " + (fontRow.modelData.user ? qsTr("added by you") : qsTr("Zirah"))
                         color: page.c.muted
                         font.family: page.t.font; font.pixelSize: Theme.fs(11)
                     }

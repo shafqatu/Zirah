@@ -1,4 +1,4 @@
-// Moved here from Ferrix Reader (src/reader/pdfops.cpp) as it was: qpdf reads and
+// Moved here from Zirah Reader (src/reader/pdfops.cpp) as it was: qpdf reads and
 // rewrites PDFs only inside the safe reader now.
 #include "qpdfops.h"
 
@@ -40,7 +40,7 @@ QByteArray write(QPDF &q, const std::function<void(QPDFWriter &)> &configure = {
     return QByteArray(reinterpret_cast<const char *>(buf->getBuffer()), qsizetype(buf->getSize()));
 }
 
-// The words are Ferrix Reader's (translated there): a code, and qpdf's own message
+// The words are Zirah Reader's (translated there): a code, and qpdf's own message
 void describe(const std::exception &e, qpdfops::Result *r)
 {
     const QString what = QString::fromLocal8Bit(e.what());

@@ -24,7 +24,7 @@ QQmlApplicationEngine *s_engine = nullptr;
 
 QString settingsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/notes.conf";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/notes.conf";
 }
 }
 
@@ -76,11 +76,11 @@ void NotesApp::newWindow(const QString &path, const QString &recoveryId)
 {
     if (!s_engine) return;
     s_engine->setInitialProperties({{"startPath", path}, {"recoveryId", recoveryId}});
-    s_engine->loadFromModule("Ferrix.Notes", "Main");
+    s_engine->loadFromModule("Zirah.Notes", "Main");
     if (s_engine->rootObjects().isEmpty()) return;
     auto *w = qobject_cast<QQuickWindow *>(s_engine->rootObjects().constLast());
     if (!w) return;
-    ferrix::paintWholeFrames(w);
+    zirah::paintWholeFrames(w);
     // A closed window is gone for good: free it and its text.
     connect(w, &QWindow::visibleChanged, w, [w](bool visible) { if (!visible) w->deleteLater(); });
 }
@@ -135,7 +135,7 @@ QString NotesApp::withSuffix(const QString &name, const QString &suffix) const
 
 void NotesApp::openPicture(const QString &path) const
 {
-    const QString pictures = QStandardPaths::findExecutable("ferrix-pictures");
+    const QString pictures = QStandardPaths::findExecutable("zirah-pictures");
     if (!pictures.isEmpty() && QFileInfo(path).isFile()) QProcess::startDetached(pictures, {path});
 }
 
@@ -192,18 +192,18 @@ QString NotesApp::printPdf(const QString &text, const QVariantMap &options, cons
     return PrintService::textPdf(text, options, title, {}, monospace());
 }
 
-QString NotesApp::lookUpWord(const QString &selection) const { return ferrix::lookUpWord(selection); }
-void NotesApp::lookUp(const QString &selection) const { ferrix::lookUp(selection); }
+QString NotesApp::lookUpWord(const QString &selection) const { return zirah::lookUpWord(selection); }
+void NotesApp::lookUp(const QString &selection) const { zirah::lookUp(selection); }
 
 void NotesApp::showInFiles(const QString &path) const
 {
     const QString folder = QFileInfo(path).isDir() ? path : QFileInfo(path).path();
-    const QString files = QStandardPaths::findExecutable("ferrix-files");
+    const QString files = QStandardPaths::findExecutable("zirah-files");
     if (!files.isEmpty()) QProcess::startDetached(files, {folder});
 }
 
 void NotesApp::olderVersions(const QString &path) const
 {
-    const QString files = QStandardPaths::findExecutable("ferrix-files");
+    const QString files = QStandardPaths::findExecutable("zirah-files");
     if (!files.isEmpty()) QProcess::startDetached(files, {QStringLiteral("--older-versions"), path});
 }

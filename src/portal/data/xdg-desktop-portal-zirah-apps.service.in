@@ -1,0 +1,18 @@
+# Zirah's backend for the portals other apps (Flatpak apps above all) need
+# to fit in: Open and Save drawn as Files, light or dark and the accent, Open
+# with, notifications, keeping the computer awake, starting at login. An
+# ordinary program with ordinary windows (the capture backend,
+# xdg-desktop-portal-zirah, answers screenshots and screen sharing). Started
+# by D-Bus activation when xdg-desktop-portal first needs it; never enabled.
+[Unit]
+Description=Portal service (Zirah implementation for apps)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.zirahapps
+ExecStart=@PORTAL_APPS_EXE@
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

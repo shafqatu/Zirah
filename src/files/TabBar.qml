@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Tabs: several folders in one window, under the toolbar once there are two.
 // Each keeps its own folder and history. Files dropped on a tab go into its

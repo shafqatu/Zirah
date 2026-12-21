@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Icons.js" as Icons
 
 // Open documents as tabs along the bottom, and the status line:

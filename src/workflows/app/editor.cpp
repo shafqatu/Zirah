@@ -24,8 +24,8 @@ constexpr double kBoxW = 150, kStepX = 210, kStepY = 150;
 
 QString runner()
 {
-    const QByteArray env = qgetenv("FERRIX_WORKFLOW_RUN");
-    return env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix-workflow-run") : QString::fromLocal8Bit(env);
+    const QByteArray env = qgetenv("ZIRAH_WORKFLOW_RUN");
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-workflow-run") : QString::fromLocal8Bit(env);
 }
 
 // What a box makes in the run's folder (and so is lost to Downloads if nothing saves it)
@@ -37,7 +37,7 @@ bool makesFiles(const QString &action)
 
 Editor::Editor(QObject *parent) : QObject(parent) {}
 
-// Starters touch Ferrix Jobs (`systemctl --user`, up to a second): one at a
+// Starters touch Zirah Jobs (`systemctl --user`, up to a second): one at a
 // time, in order, off the window's thread
 void Editor::inBackground(QObject *context, std::function<QString()> work, std::function<void(const QString &)> done)
 {
@@ -153,7 +153,7 @@ QVariantList Editor::starters() const
 {
     QVariantList out;
     for (wf::Starter s : m_flow.starters) {
-        // Set times: as Ferrix Jobs has them now (they may have been changed there)
+        // Set times: as Zirah Jobs has them now (they may have been changed there)
         if (s.kind == QLatin1String("times")) {
             const QString jobs = wf::whenInJobs(m_flow.id);
             if (!jobs.isEmpty()) s.set.insert("when", jobs);
@@ -166,7 +166,7 @@ QVariantList Editor::starters() const
 QString Editor::startLine() const
 {
     if (m_flow.starters.isEmpty()) return tr("Nothing starts it yet");
-    // Said with its time or folder: "Starts: every Friday at 17:00 (Ferrix Jobs)",
+    // Said with its time or folder: "Starts: every Friday at 17:00 (Zirah Jobs)",
     // "Starts: new files in a folder (in Downloads)"
     QStringList parts;
     for (const QVariant &v : starters()) {
@@ -175,7 +175,7 @@ QString Editor::startLine() const
         QString part = s.value("title").toString();   // "Right-click in Files" → "right-click in Files"
         if (!part.isEmpty()) part[0] = part[0].toLower();
         if (kind == QLatin1String("times") && !s.value("set").toMap().value("when").toString().isEmpty())
-            part = s.value("set").toMap().value("when").toString() + tr(" (Ferrix Jobs)");
+            part = s.value("set").toMap().value("when").toString() + tr(" (Zirah Jobs)");
         else if (kind == QLatin1String("folder") || (kind == QLatin1String("usb") && !s.value("set").toMap().value("label").toString().isEmpty()))
             part += QStringLiteral(" (") + s.value("line").toString().replace(0, 1, s.value("line").toString().left(1).toLower()) + u')';
         parts.append(part);
@@ -421,7 +421,7 @@ void Editor::setHue(const QString &hue)
 QString Editor::setStarter(const QString &kind, bool on, const QVariantMap &set)
 {
     static const QStringList kinds{"drop", "files", "folder", "usb", "shortcut", "times", "login", "wifi"};
-    if (!kinds.contains(kind)) return tr("Ferrix doesn’t know that starter.");
+    if (!kinds.contains(kind)) return tr("Zirah doesn’t know that starter.");
     if (on && kind == QLatin1String("times")) {
         const QVariantMap c = checkWhen(set.value("when").toString());
         if (!c.value("ok").toBool()) return c.value("why").toString();

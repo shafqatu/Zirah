@@ -1,13 +1,13 @@
-// ferrix-users-helper: the things about accounts that need root, for
+// zirah-users-helper: the things about accounts that need root, for
 // Control Panel › Users. Run only through pkexec (polkit actions in
-// org.ferrix.users.policy):
+// org.zirah.users.policy):
 //
-//   ferrix-users-helper add NAME FULLNAME admin|standard   (the password on standard input)
-//   ferrix-users-helper remove NAME keep|delete
-//   ferrix-users-helper admin NAME on|off
-//   ferrix-users-helper autologin NAME on|off              (your own account only; never at Strict)
-//   ferrix-users-helper picture NAME FILE                  (your own account only; a PNG)
-//   ferrix-users-helper autologin-clear                     (root only: the security service at Strict)
+//   zirah-users-helper add NAME FULLNAME admin|standard   (the password on standard input)
+//   zirah-users-helper remove NAME keep|delete
+//   zirah-users-helper admin NAME on|off
+//   zirah-users-helper autologin NAME on|off              (your own account only; never at Strict)
+//   zirah-users-helper picture NAME FILE                  (your own account only; a PNG)
+//   zirah-users-helper autologin-clear                     (root only: the security service at Strict)
 //
 // Adding, removing and changing administrators ask for an administrator's
 // password; a picture asks for none. Nobody can remove their own account or
@@ -27,10 +27,10 @@
 using namespace helper;
 
 namespace {
-const char *kPictures = "/var/lib/ferrix/users";
+const char *kPictures = "/var/lib/zirah/users";
 const char *kRemoved = "/home/.removed";
 const char *kGreetd = "/etc/greetd/config.toml";
-const char *kSecurityState = "/var/lib/ferrix-security/state.json";
+const char *kSecurityState = "/var/lib/zirah-security/state.json";
 
 bool validName(const std::string &n) { return std::regex_match(n, std::regex("^[a-z][a-z0-9_-]{0,30}$")); }
 
@@ -92,7 +92,7 @@ bool writeAutoLogin(const std::string &name)
     }
     while (out.size() > 1 && out[out.size() - 1] == '\n' && out[out.size() - 2] == '\n') out.pop_back();
     if (!name.empty())
-        out += "\n# Logs in by itself (Control Panel › Users › Log in by itself)\n[initial_session]\ncommand = \"ferrix-session\"\nuser = \"" + name + "\"\n";
+        out += "\n# Logs in by itself (Control Panel › Users › Log in by itself)\n[initial_session]\ncommand = \"zirah-session\"\nuser = \"" + name + "\"\n";
     return writeFile(kGreetd, out, 0644);
 }
 
@@ -227,7 +227,7 @@ int picture(const std::string &name, const std::string &file)
     // Control Panel made it a 256 px PNG; anything else isn't taken
     static const std::string png("\x89PNG\r\n\x1a\n", 8);
     if (data.size() > (2u << 20) || data.compare(0, 8, png) != 0) return refuse("That picture can’t be used.");
-    mkdir("/var/lib/ferrix", 0755);
+    mkdir("/var/lib/zirah", 0755);
     mkdir(kPictures, 0755);
     if (!writeFile(std::string(kPictures) + "/" + name + ".png", data, 0644)) return refuse("The picture couldn’t be saved.", 4);
     return 0;
@@ -246,5 +246,5 @@ int main(int argc, char **argv)
         if (getuid() != 0 || std::getenv("PKEXEC_UID")) return refuse("Only the system does that.", 2);
         return writeAutoLogin({}) ? 0 : 4;
     }
-    return refuse("usage: ferrix-users-helper add|remove|admin|autologin|picture …", 2);
+    return refuse("usage: zirah-users-helper add|remove|admin|autologin|picture …", 2);
 }

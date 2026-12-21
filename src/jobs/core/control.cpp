@@ -60,7 +60,7 @@ bool applyJob(const Job &job, QString *error)
 bool deleteJob(const QString &id, QString *error)
 {
     if (!validId(id)) { if (error) *error = tr("There’s no job called that."); return false; }
-    const QString unit = QStringLiteral("ferrix-job-") + id;
+    const QString unit = QStringLiteral("zirah-job-") + id;
     QString ignore;
     userSystemctl({QStringLiteral("disable"), QStringLiteral("--now"), unit + QStringLiteral(".timer")}, &ignore);
     userSystemctl({QStringLiteral("stop"), unit + QStringLiteral(".service")}, &ignore);
@@ -73,13 +73,13 @@ bool deleteJob(const QString &id, QString *error)
 bool runJob(const QString &id, QString *error)
 {
     if (!validId(id)) return false;
-    return userSystemctl({QStringLiteral("start"), QStringLiteral("--no-block"), QStringLiteral("ferrix-job-") + id + QStringLiteral(".service")}, error);
+    return userSystemctl({QStringLiteral("start"), QStringLiteral("--no-block"), QStringLiteral("zirah-job-") + id + QStringLiteral(".service")}, error);
 }
 
 bool stopJob(const QString &id, QString *error)
 {
     if (!validId(id)) return false;
-    return userSystemctl({QStringLiteral("stop"), QStringLiteral("--no-block"), QStringLiteral("ferrix-job-") + id + QStringLiteral(".service")}, error);
+    return userSystemctl({QStringLiteral("stop"), QStringLiteral("--no-block"), QStringLiteral("zirah-job-") + id + QStringLiteral(".service")}, error);
 }
 
 bool pauseJob(const QString &id, bool paused, QString *error)

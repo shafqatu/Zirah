@@ -1,13 +1,13 @@
-// ferrix-notes-pictures: draws the pictures a Markdown note shows, behind
+// zirah-notes-pictures: draws the pictures a Markdown note shows, behind
 // walls, so a booby-trapped picture can't reach the rest of your account.
-// Ferrix Notes never decodes a picture from a note itself: it hands the
+// Zirah Notes never decodes a picture from a note itself: it hands the
 // file's bytes (or, for a picture on the internet, its address) to this
 // helper and gets plain pixels back.
 //
-//   ferrix-notes-pictures            pictures on this computer: no network
-//                                    (ferrix-seal "notes-pictures")
-//   ferrix-notes-pictures --web      pictures on the internet, from the sites
-//                                    the person allowed in Notes (ferrix-seal
+//   zirah-notes-pictures            pictures on this computer: no network
+//                                    (zirah-seal "notes-pictures")
+//   zirah-notes-pictures --web      pictures on the internet, from the sites
+//                                    the person allowed in Notes (zirah-seal
 //                                    "notes-web-pictures": the network)
 //
 // It reads requests on its standard input, one JSON line each:
@@ -20,12 +20,12 @@
 //
 // Pictures are at most 25 MB (15 MB from the internet), at most 20000 pixels
 // a side, and come back at most 2048 pixels a side. SVG is drawn by Qt's SVG
-// renderer, which runs no scripts. From the internet: "Ferrix-Notes/<version>"
+// renderer, which runs no scripts. From the internet: "Zirah-Notes/<version>"
 // as the User-Agent (the same on every computer), no cookies, no referrer,
 // redirects only within the same site, 20 seconds at most.
 //
-// Behind ferrix-seal's walls (src/seal: no session bus, no screen) and
-// AppArmor's ferrix.notes-pictures (none of your files). The firewall names
+// Behind zirah-seal's walls (src/seal: no session bus, no screen) and
+// AppArmor's zirah.notes-pictures (none of your files). The firewall names
 // it "Notes".
 #include "seal.h"
 
@@ -156,7 +156,7 @@ QByteArray userAgent()
     if (f.open(QIODevice::ReadOnly))
         for (const QByteArray &line : f.readAll().split('\n'))
             if (line.startsWith("VERSION_ID=")) version = QString::fromUtf8(line.mid(11)).remove(u'"').trimmed();
-    return QStringLiteral("Ferrix-Notes/%1").arg(version).toUtf8();
+    return QStringLiteral("Zirah-Notes/%1").arg(version).toUtf8();
 }
 
 // Cookies are never kept or sent
@@ -230,7 +230,7 @@ class Web : public QObject
 int main(int argc, char *argv[])
 {
     const bool web = argc > 1 && std::strcmp(argv[1], "--web") == 0;
-    ferrix::seal(web ? "notes-web-pictures" : "notes-pictures", argc, argv);
+    zirah::seal(web ? "notes-web-pictures" : "notes-pictures", argc, argv);
     // No screen: Qt draws SVG and text in memory
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);

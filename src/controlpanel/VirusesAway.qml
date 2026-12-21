@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Security Center › Viruses › Locked away (the canvas board VirusAround): the
 // known viruses someone sealed, each with the days it's still kept, and what

@@ -1,0 +1,6 @@
+Name: Zirah keyring (follows login password changes)
+Default: yes
+Priority: 0
+Password-Type: Additional
+Password:
+	optional	pam_zirah_keyring.so

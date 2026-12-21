@@ -2,7 +2,7 @@
 // A Markdown file as a reading view: GitHub-flavoured Markdown laid out by
 // QTextDocument in the theme's type and colours, with the pictures it points
 // to. Pictures next to the file are shown; pictures on the internet are not
-// fetched at all (Ferrix Reader has no network): "Open them in Firefox" hands
+// fetched at all (Zirah Reader has no network): "Open them in Firefox" hands
 // their addresses to Firefox (remoteImageUrls), so opening a file tells no server
 // about it. Text can be selected, copied and searched, and the whole file
 // exported as a PDF (then it can be marked up like any other).
@@ -78,7 +78,7 @@ class MarkdownView : public QQuickPaintedItem
 
     void paint(QPainter *painter) override;
 
-    /** The file's pictures on the internet, to open in Firefox (Ferrix Reader never fetches them). */
+    /** The file's pictures on the internet, to open in Firefox (Zirah Reader never fetches them). */
     Q_INVOKABLE QStringList remoteImageUrls() const;
     /** The whole file as a PDF, pictures included. Returns { ok, error }. */
     Q_INVOKABLE QVariantMap exportPdf(const QString &path);

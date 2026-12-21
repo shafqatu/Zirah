@@ -45,7 +45,7 @@ ClocksClient::ClocksClient(QObject *parent) : QObject(parent)
             if (now - it->since > 20) old << it.key();
         for (qint64 id : old) {
             Waiting w = m_waiting.take(id);
-            if (w.answer) w.answer({{"error", tr("Ferrix Clocks’ alarm keeper isn’t answering.")}});
+            if (w.answer) w.answer({{"error", tr("Zirah Clocks’ alarm keeper isn’t answering.")}});
         }
         if (m_waiting.isEmpty()) m_expire.stop();
     });

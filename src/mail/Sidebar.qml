@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // The mailboxes, on their floating panel (the Panel paints it): Mail's name

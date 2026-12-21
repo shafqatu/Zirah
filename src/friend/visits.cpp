@@ -23,7 +23,7 @@ namespace
 constexpr int kMaxRows = 200, kMaxParts = 200, kMaxVisits = 100, kMaxWord = 120;
 constexpr qint64 kKept = 30LL * 24 * 3600;
 
-QString clock(qint64 at) { return ferrix::language::date(QDateTime::fromSecsSinceEpoch(at), QStringLiteral("hh:mm")); }
+QString clock(qint64 at) { return zirah::language::date(QDateTime::fromSecsSinceEpoch(at), QStringLiteral("hh:mm")); }
 
 QString word(const QJsonValue &v)
 {
@@ -207,7 +207,7 @@ QVariantMap Visit::view() const
 
 // ---- the book ----------------------------------------------------------------
 
-QString VisitBook::path() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/friend/visits.json"); }
+QString VisitBook::path() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/friend/visits.json"); }
 
 QList<Visit> VisitBook::load(qint64 now)
 {

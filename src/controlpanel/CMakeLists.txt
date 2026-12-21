@@ -1,9 +1,9 @@
-# Ferrix Control Panel: every setting in one window, in the desktop's look
+# Zirah Control Panel: every setting in one window, in the desktop's look
 # (Qt Quick, no GTK or KDE).
-qt_add_executable(ferrix-control-panel
+qt_add_executable(zirah-control-panel
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     ${CMAKE_SOURCE_DIR}/common/activation.cpp
     ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
@@ -11,24 +11,24 @@ qt_add_executable(ferrix-control-panel
     ${CMAKE_SOURCE_DIR}/common/wallpapers.cpp ${CMAKE_SOURCE_DIR}/common/wallpapers.h
 )
 # "Check for viruses" lends its pictures and cards (src/viruscheck/window)
-set(FERRIX_VIRUS_SHARED)
+set(ZIRAH_VIRUS_SHARED)
 foreach(qml IN ITEMS VirusLook VirusArt VirusPath VirusBug VirusPage HeroCard PlainCard IconBox TwoLines ProgressLine LinkText)
     set_source_files_properties(${CMAKE_SOURCE_DIR}/viruscheck/window/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)
-    list(APPEND FERRIX_VIRUS_SHARED ${CMAKE_SOURCE_DIR}/viruscheck/window/${qml}.qml)
+    list(APPEND ZIRAH_VIRUS_SHARED ${CMAKE_SOURCE_DIR}/viruscheck/window/${qml}.qml)
 endforeach()
 set_source_files_properties(${CMAKE_SOURCE_DIR}/viruscheck/window/VirusLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # The professor's weekly report (src/report): its page under Notifications
 include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
-target_include_directories(ferrix-control-panel PRIVATE ${FERRIX_REPORT_INCLUDES})
-qt_add_resources(ferrix-control-panel "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
+target_include_directories(zirah-control-panel PRIVATE ${ZIRAH_REPORT_INCLUDES})
+qt_add_resources(zirah-control-panel "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
 # Travel (src/travel): its page
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
-target_include_directories(ferrix-control-panel PRIVATE ${FERRIX_TRAVEL_INCLUDES})
+target_include_directories(zirah-control-panel PRIVATE ${ZIRAH_TRAVEL_INCLUDES})
 # Help from a friend (src/friend): its card under Sharing, its visits in Security Center
 include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
-target_include_directories(ferrix-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/friend ${CMAKE_SOURCE_DIR}/friend/panel ${CMAKE_SOURCE_DIR}/language)
-qt_add_qml_module(ferrix-control-panel
-    URI Ferrix.ControlPanel
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/friend ${CMAKE_SOURCE_DIR}/friend/panel ${CMAKE_SOURCE_DIR}/language)
+qt_add_qml_module(zirah-control-panel
+    URI Zirah.ControlPanel
     VERSION 1.0
     QML_FILES
         Main.qml
@@ -86,9 +86,9 @@ qt_add_qml_module(ferrix-control-panel
         WorldMapView.qml
         DesktopPage.qml
         NotificationsPage.qml
-        # Search everything: Control Panel › Search (searchcenter.h asks ferrix-search)
+        # Search everything: Control Panel › Search (searchcenter.h asks zirah-search)
         SearchPage.qml
-        # Search › By meaning (src/meaning; the Meaning singleton asks ferrix-search)
+        # Search › By meaning (src/meaning; the Meaning singleton asks zirah-search)
         SearchMeaning.qml
         LanguagePage.qml
         AccessibilityPage.qml
@@ -96,7 +96,7 @@ qt_add_qml_module(ferrix-control-panel
         TypingHelpPage.qml
         # Accessibility › Hearing: live captions (src/captions), visual alerts, mono sound
         HearingPage.qml
-        # Accessibility › Screen reader: Orca from its add-on, drawn by Ferrix (src/shell/reader.cpp)
+        # Accessibility › Screen reader: Orca from its add-on, drawn by Zirah (src/shell/reader.cpp)
         ReaderPage.qml
         # Accessibility › On-screen keyboard: when it comes up and its size (the shell draws it)
         OskPage.qml
@@ -199,7 +199,7 @@ qt_add_qml_module(ferrix-control-panel
         VirusesPage.qml
         VirusesAway.qml
         VirusesSummary.qml
-        ${FERRIX_VIRUS_SHARED}
+        ${ZIRAH_VIRUS_SHARED}
         # Security Center › Diary (src/diary/CONTRACT.md; canvas boards LockerDiary and LockerRewind)
         DiaryPage.qml
         DiaryCrumbs.qml
@@ -214,11 +214,11 @@ qt_add_qml_module(ferrix-control-panel
         DiaryIcon.qml
         DiaryLook.js
         # Notifications › The professor's weekly report (src/report)
-        ${FERRIX_REPORT_PANEL_QML}
+        ${ZIRAH_REPORT_PANEL_QML}
         # Travel (src/travel)
-        ${FERRIX_TRAVEL_PANEL_QML}
-        ${FERRIX_FRIEND_PANEL_QML}
-        # Accounts: one list for Mail, Calendar and Contacts (ferrix-pim, src/pim)
+        ${ZIRAH_TRAVEL_PANEL_QML}
+        ${ZIRAH_FRIEND_PANEL_QML}
+        # Accounts: one list for Mail, Calendar and Contacts (zirah-pim, src/pim)
         AccountsPage.qml
         AccountsHero.qml
         AccountCard.qml
@@ -228,10 +228,10 @@ qt_add_qml_module(ferrix-control-panel
         AccountsSmall.qml
         AccountsWhere.qml
         AccountsHow.qml
-        # …and its Files part: cloud drives (ferrix-clouds, src/clouds)
+        # …and its Files part: cloud drives (zirah-clouds, src/clouds)
         AccountsFiles.qml
         AccountsParts.js
-        # Phones: Ferrix Phone's settings (src/phone; canvas board PhoneSettings)
+        # Phones: Zirah Phone's settings (src/phone; canvas board PhoneSettings)
         PhonesPage.qml
     SOURCES
         cpapp.cpp cpapp.h
@@ -241,12 +241,12 @@ qt_add_qml_module(ferrix-control-panel
         security.cpp security.h
         # Just this once: its settings, its diary and the once-lockers open now
         onceinfo.cpp onceinfo.h ${CMAKE_SOURCE_DIR}/common/once.h ${CMAKE_SOURCE_DIR}/common/packagekind.h
-        ${FERRIX_REPORT_CORE} ${FERRIX_REPORT_CLIENT}
-        ${FERRIX_TRAVEL_CLIENT}
-        ${FERRIX_FRIEND_VISITS} ${FERRIX_FRIEND_PANEL}
-        # Viruses: the list, the last checks and what's locked away (ferrix-virusd)
+        ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT}
+        ${ZIRAH_TRAVEL_CLIENT}
+        ${ZIRAH_FRIEND_VISITS} ${ZIRAH_FRIEND_PANEL}
+        # Viruses: the list, the last checks and what's locked away (zirah-virusd)
         virusinfo.cpp virusinfo.h ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h
-        # The diary of every locker, and its ways back (the ferrix-diary command)
+        # The diary of every locker, and its ways back (the zirah-diary command)
         diaryinfo.cpp diaryinfo.h
         fingerprints.cpp fingerprints.h
         sharing.cpp sharing.h
@@ -271,14 +271,14 @@ qt_add_qml_module(ferrix-control-panel
         inputsettings.cpp inputsettings.h
         screenshotsettings.cpp screenshotsettings.h
         notifysettings.cpp notifysettings.h
-        # Accessibility › Screen reader's settings (~/.config/ferrix/reader.json), sample and voices
+        # Accessibility › Screen reader's settings (~/.config/zirah/reader.json), sample and voices
         readersettings.cpp readersettings.h
         region.cpp region.h
         updatesinfo.cpp updatesinfo.h
         # Firmware (fwupd, src/firmware) and disk health (the disk watcher's findings, src/diskhealth)
         firmware.cpp firmware.h ${CMAKE_SOURCE_DIR}/firmware/fwupdbus.h
         diskhealthinfo.cpp diskhealthinfo.h ${CMAKE_SOURCE_DIR}/diskhealth/healthwords.h
-        # Drivers: system add-ons such as NVIDIA's driver (ferrix-updated's Addons())
+        # Drivers: system add-ons such as NVIDIA's driver (zirah-updated's Addons())
         addons.cpp addons.h
         diskkey.cpp diskkey.h
         qrreader.cpp qrreader.h
@@ -286,11 +286,11 @@ qt_add_qml_module(ferrix-control-panel
         cameraaccess.cpp cameraaccess.h
         searchcenter.cpp searchcenter.h
         ${CMAKE_SOURCE_DIR}/meaning/client/meaningclient.cpp ${CMAKE_SOURCE_DIR}/meaning/client/meaningclient.h
-        # Phones (Ferrix Phone's service, org.ferrix.Phone)
+        # Phones (Zirah Phone's service, org.zirah.Phone)
         phonesettings.cpp phonesettings.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
         # Accessibility › Hearing: live captions' speech models and settings
         captionsmodels.cpp captionsmodels.h
-        # Language & Region › Typing (the shell's org.ferrix.Shell.Typing, Mozc and CJK font add-ons)
+        # Language & Region › Typing (the shell's org.zirah.Shell.Typing, Mozc and CJK font add-ons)
         typingsettings.cpp typingsettings.h ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
         clipsettings.cpp clipsettings.h
         printing.cpp printing.h
@@ -302,7 +302,7 @@ qt_add_qml_module(ferrix-control-panel
         ${CMAKE_SOURCE_DIR}/mail/accounts.cpp ${CMAKE_SOURCE_DIR}/mail/accounts.h
         ${CMAKE_SOURCE_DIR}/mail/secrets.cpp ${CMAKE_SOURCE_DIR}/mail/secrets_keyring.cpp ${CMAKE_SOURCE_DIR}/mail/secrets.h
         ${CMAKE_SOURCE_DIR}/pim/core/accountsfile.cpp ${CMAKE_SOURCE_DIR}/pim/core/accountsfile.h ${CMAKE_SOURCE_DIR}/pim/core/signin.h
-        # …and ferrix-pim's socket (built in here, so the Control Panel needs nothing of src/pim's build)
+        # …and zirah-pim's socket (built in here, so the Control Panel needs nothing of src/pim's build)
         ${CMAKE_SOURCE_DIR}/pim/client/pimclient.cpp ${CMAKE_SOURCE_DIR}/pim/client/pimclient.h ${CMAKE_SOURCE_DIR}/pim/core/wire.h
         # …and cloud drives' service socket (the Files part; src/clouds)
         ${CMAKE_SOURCE_DIR}/clouds/client/cloudsclient.cpp ${CMAKE_SOURCE_DIR}/clouds/client/cloudsclient.h ${CMAKE_SOURCE_DIR}/clouds/common/cloudswire.h
@@ -310,8 +310,8 @@ qt_add_qml_module(ferrix-control-panel
         ${CMAKE_SOURCE_DIR}/backup/backupsecret.cpp ${CMAKE_SOURCE_DIR}/backup/backupsecret.h
         ${CMAKE_SOURCE_DIR}/common/shortcuts.h ${CMAKE_SOURCE_DIR}/common/wayfireini.h
 )
-target_include_directories(ferrix-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
-    # Accounts: Mail's sign-in code, the shared accounts list and ferrix-pim's socket (last, so their names never shadow ours)
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
+    # Accounts: Mail's sign-in code, the shared accounts list and zirah-pim's socket (last, so their names never shadow ours)
     ${CMAKE_SOURCE_DIR}/mail ${CMAKE_SOURCE_DIR}/pim/core ${CMAKE_SOURCE_DIR}/pim/client
     ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
@@ -326,7 +326,7 @@ find_package(Qt6 REQUIRED COMPONENTS Network)   # Network: addresses of the Wi-F
 # Network › VPN › Scan a QR code: the camera (Qt Multimedia) and the decoding (ZXing-C++)
 find_package(Qt6 REQUIRED COMPONENTS Multimedia)
 find_package(ZXing 2.0 REQUIRED)
-target_link_libraries(ferrix-control-panel PRIVATE
+target_link_libraries(zirah-control-panel PRIVATE
     OpenSSL::Crypto
     Cups::Cups
     PkgConfig::LIBSECRET
@@ -335,18 +335,18 @@ target_link_libraries(ferrix-control-panel PRIVATE
     Qt6::Multimedia
     ZXing::ZXing
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent
-    ferrixuiplugin
+    zirahuiplugin
 )
 # Backup's older versions card: the Versions singleton
-if(NOT TARGET ferrix-versions-client)
+if(NOT TARGET zirah-versions-client)
     add_subdirectory(${CMAKE_SOURCE_DIR}/versions ${CMAKE_BINARY_DIR}/versions)
 endif()
-target_link_libraries(ferrix-control-panel PRIVATE ferrix-versions-client)
-target_link_libraries(ferrix-control-panel PRIVATE ferrixfriend)
-install(TARGETS ferrix-control-panel RUNTIME DESTINATION bin)
-install(FILES org.ferrix.ControlPanel.desktop DESTINATION share/applications)
+target_link_libraries(zirah-control-panel PRIVATE zirah-versions-client)
+target_link_libraries(zirah-control-panel PRIVATE zirahfriend)
+install(TARGETS zirah-control-panel RUNTIME DESTINATION bin)
+install(FILES org.zirah.ControlPanel.desktop DESTINATION share/applications)
 
 # Where a VPN's places are, from their files' names: make tests APP=vpnplaces
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(ferrix-vpnplaces-tests EXCLUDE_FROM_ALL tests/tst_vpnplaces.cpp vpnplaces.cpp vpnplaces.h)
-target_link_libraries(ferrix-vpnplaces-tests PRIVATE Qt6::Core Qt6::Test)
+add_executable(zirah-vpnplaces-tests EXCLUDE_FROM_ALL tests/tst_vpnplaces.cpp vpnplaces.cpp vpnplaces.h)
+target_link_libraries(zirah-vpnplaces-tests PRIVATE Qt6::Core Qt6::Test)

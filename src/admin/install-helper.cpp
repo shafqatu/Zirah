@@ -1,7 +1,7 @@
-// ferrix-install-helper: puts Ferrix from the install stick onto a computer's
-// disk, for Install Ferrix (src/install-ferrix). Root, through pkexec only
-// (polkit actions org.ferrix.installsystem.*: an administrator's password on
-// an installed Ferrix; the live stick's own rule lets its person in without one).
+// zirah-install-helper: puts Zirah from the install stick onto a computer's
+// disk, for Install Zirah (src/install-zirah). Root, through pkexec only
+// (polkit actions org.zirah.installsystem.*: an administrator's password on
+// an installed Zirah; the live stick's own rule lets its person in without one).
 // C++ without Qt, like the other helpers. Everything it prints is JSON, one
 // object or array per line, on standard output:
 //
@@ -9,21 +9,21 @@
 //       [{ path, model, size, removable, isBootDisk, partitions:[{ path, fs, label, size, used }],
 //          windows:{ found, version, bitlocker, hibernated, fastStartup, … }, freeBytes,
 //          canInstall, canInstallBeside, minBytes, … }]
-//   install DISK erase|beside BYTES_FOR_FERRIX MOKCODE [carry]
+//   install DISK erase|beside BYTES_FOR_ZIRAH MOKCODE [carry]
 //       {"stage":"prepare|copy|check|bootsetup|done","pct":N,"stagePct":N,"message":"…"} lines,
 //       then {"ok":true} or {"error":"…"}
 //       "carry": what was picked on the stick goes to the computer, so its
 //       first start doesn't ask again (Welcome's "Starting from the USB
-//       stick", Try Ferrix). Standard input, "key=value" lines: language=de_DE,
+//       stick", Try Zirah). Standard input, "key=value" lines: language=de_DE,
 //       keyboard=de, variant=nodeadkeys, timezone=Europe/Berlin and wifi=NAME
 //       (a network the stick knows; its password is read here, as root, from
 //       the stick's /var/lib/iwd). Each is checked; one that isn't known is
 //       left out, the rest go. See writeCarry() for the file it becomes; the
 //       final line then says "carried":[…] and, for the network, "wifi":NAME.
 //   repair DISK [MOKCODE]
-//       the same lines: Ferrix's system written again from the stick, files kept
+//       the same lines: Zirah's system written again from the stick, files kept
 //   copy-files DISK PARTITION
-//       Repair's "Copy your files": everyone's home folder from the Ferrix on
+//       Repair's "Copy your files": everyone's home folder from the Zirah on
 //       DISK, copied into a new folder on PARTITION (a drive plugged in for
 //       it). Standard input: the disk's recovery key or start-up password,
 //       which opens the encrypted data partition read-only and is never kept.
@@ -34,31 +34,31 @@
 //       people to): how small Your files on DISK may become. Standard input:
 //       the key, as for copy-files; opened read-only. {"ok":true,"size":N,
 //       "used":N,"min":N,"max":N,"names":[…]} (bytes; names: places it has)
-//   shrink-files DISK BYTES ferrix|shared NAME
+//   shrink-files DISK BYTES zirah|shared NAME
 //       Your files made BYTES big (its file system, then its partition), and
 //       the freed space given a partition of its own at once, so the installed
-//       Ferrix's systemd-repart doesn't grow Your files back into it at the
-//       next start. That Ferrix makes it a place for files called NAME before
-//       anyone logs in (ferrix-parts-helper open-places, from the note this
-//       leaves in /var/lib/ferrix/disk/pending.json). Standard input: the key.
+//       Zirah's systemd-repart doesn't grow Your files back into it at the
+//       next start. That Zirah makes it a place for files called NAME before
+//       anyone logs in (zirah-parts-helper open-places, from the note this
+//       leaves in /var/lib/zirah/disk/pending.json). Standard input: the key.
 //       Lines {"stage":"unlock|check|shrink|table|done",…}, then {"ok":true}
 //
-// Every final line (install, repair) also says what happened to Ferrix's
+// Every final line (install, repair) also says what happened to Zirah's
 // Secure Boot key: "mok":"queued" (MokManager asks at the next start),
 // "enrolled" (already trusted), "none" (no Secure Boot here) or "nokey".
 //
 // The disk, as docs/design.md "Install and updates" and the sealed-system
 // contract lay it out (GPT): the ESP (1 GiB, or Windows' own beside Windows,
-// with a 1 GiB XBOOTLDR "ferrix-boot" when it's too small for Ferrix's start
-// files), Ferrix A (usr "ferrix_<version>" with "_verity" and "_verity_sig",
+// with a 1 GiB XBOOTLDR "zirah-boot" when it's too small for Zirah's start
+// files), Zirah A (usr "zirah_<version>" with "_verity" and "_verity_sig",
 // copied block for block from the stick, keeping their partition UUIDs, which
 // the start files find them by) and B (the same three, empty, labelled
 // "_empty", for the first update). The data partition is not made here: the
 // installed computer's first start makes it (systemd-repart, encrypted, as
-// the mark on the start-up partition, /loader/ferrix/installed, asks; the
+// the mark on the start-up partition, /loader/zirah/installed, asks; the
 // USB stick has none and stays unencrypted).
 //
-// Safety first. It refuses the disk Ferrix runs from, any disk in use
+// Safety first. It refuses the disk Zirah runs from, any disk in use
 // (mounted, swap, held by another device), a disk that is too small,
 // read-only or not a whole disk. It works only on DISK: the partitions it
 // makes, reads or shrinks are DISK's, and the boot entry it adds points at
@@ -68,14 +68,14 @@
 // private mount namespace, so the desktop never sees them and they vanish
 // with the helper. Tools it needs and can't find are named plainly.
 //
-// For tests, as root without pkexec, "--source DISK" goes first: Ferrix is
+// For tests, as root without pkexec, "--source DISK" goes first: Zirah is
 // copied from that disk (an image on a loop device) instead of the running
 // system, loop devices may be targets, and the firmware is left alone (no
 // boot entry, no Secure Boot key). "--pretend-windows PART" after it takes
 // PART for a Windows that shut down fully, half full, which can't be shrunk
 // (for build machines without NTFS tools to make a real one).
 // "--min-bytes BYTES" (tests, root without pkexec, before the command)
-// accepts disks smaller than Ferrix's 40 GB, for virtual test disks; all
+// accepts disks smaller than Zirah's 40 GB, for virtual test disks; all
 // else is as in a real install (boot entry, Secure Boot key).
 #include <crypt.h>
 #include <dirent.h>
@@ -117,7 +117,7 @@ namespace
 using u64 = std::uint64_t;
 constexpr u64 MiB = 1024ull * 1024;
 constexpr u64 GiB = 1024ull * MiB;
-// The least room Ferrix takes: both system copies and their start files
+// The least room Zirah takes: both system copies and their start files
 // (about 9 GiB), and room for files. The app says "Needs 40 GB".
 constexpr u64 kMinBytes = 40'000'000'000ull;
 // Windows keeps this much free space beyond what it uses, at the least
@@ -130,16 +130,16 @@ constexpr u64 kVerityBytes = 64 * MiB;      // covers 4 GiB of usr and more
 // whole partition) fits wherever it's written. (It was 1 MiB here before.)
 constexpr u64 kSigBytes = 16 * 1024;
 constexpr u64 kBootBytes = 1 * GiB;         // the ESP, or XBOOTLDR beside Windows
-// Ferrix's Secure Boot certificate (DER), for MokManager (Stage 5 puts it here)
-constexpr const char *kMokKey = "/usr/share/ferrix/secureboot/ferrix-mok.der";
+// Zirah's Secure Boot certificate (DER), for MokManager (Stage 5 puts it here)
+constexpr const char *kMokKey = "/usr/share/zirah/secureboot/zirah-mok.der";
 // The installed disk's mark for the initrd, beside the start files (see setUpStart)
-constexpr const char *kInstalledMark = "loader/ferrix/installed";
-// Where Ferrix kept it before (a systemd credential, which systemd-stub measures into PCR 12)
-constexpr const char *kOldMark = "loader/credentials/ferrix.installed.cred";
+constexpr const char *kInstalledMark = "loader/zirah/installed";
+// Where Zirah kept it before (a systemd credential, which systemd-stub measures into PCR 12)
+constexpr const char *kOldMark = "loader/credentials/zirah.installed.cred";
 // What the stick carries to the computer, beside the mark (see writeCarry), and the
-// start-up screen's keyboard (the same file ferrix-settings-helper keyboard writes)
-constexpr const char *kCarryFile = "loader/ferrix/carry";
-constexpr const char *kKeyboardFile = "loader/ferrix/keyboard";
+// start-up screen's keyboard (the same file zirah-settings-helper keyboard writes)
+constexpr const char *kCarryFile = "loader/zirah/carry";
+constexpr const char *kKeyboardFile = "loader/zirah/keyboard";
 
 // GPT partition types (the Discoverable Partitions Specification)
 constexpr const char *kEsp = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
@@ -376,7 +376,7 @@ std::string tool(const std::string &name)
 std::string need(const std::string &name, const std::string &package)
 {
     const std::string p = tool(name);
-    if (p.empty()) fail(name + " isn’t on this system. Ferrix needs it for this (Debian package " + package + ").");
+    if (p.empty()) fail(name + " isn’t on this system. Zirah needs it for this (Debian package " + package + ").");
     return p;
 }
 
@@ -455,13 +455,13 @@ void settle()
 
 // ---- mounts: all in a private namespace ----
 
-std::string g_work;   // /run/ferrix-install.XXXXXX
+std::string g_work;   // /run/zirah-install.XXXXXX
 std::vector<std::string> g_mounts;
 void privateMounts()
 {
     if (unshare(CLONE_NEWNS) != 0 || mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) != 0)
         fail("The helper couldn’t keep its work to itself (a private mount namespace).");
-    char tmpl[] = "/run/ferrix-install.XXXXXX";
+    char tmpl[] = "/run/zirah-install.XXXXXX";
     if (!mkdtemp(tmpl)) fail("The helper couldn’t make its working folder in /run.");
     g_work = tmpl;
 }
@@ -643,8 +643,8 @@ Disk findDisk(const std::string &path)
 {
     for (const Disk &d : listDisks())
         if (d.path == path) return d;
-    if (exists("/sys/class/block/" + sysName(path) + "/loop")) fail("Ferrix doesn’t install onto loop devices.");
-    fail(path + " isn’t a disk Ferrix can use (it must be a whole disk, not a partition).");
+    if (exists("/sys/class/block/" + sysName(path) + "/loop")) fail("Zirah doesn’t install onto loop devices.");
+    fail(path + " isn’t a disk Zirah can use (it must be a whole disk, not a partition).");
 }
 
 // The whole disks under a block device (through partitions, device-mapper, loops)
@@ -677,7 +677,7 @@ void wholeDisks(const std::string &sysPath, std::set<std::string> &out, int dept
     if (exists(p + "/partition")) out.insert("/dev/" + baseName(dirName(p)));
     else out.insert("/dev/" + baseName(p));
 }
-// The disks Ferrix runs from: under /, /usr and the start-up partitions
+// The disks Zirah runs from: under /, /usr and the start-up partitions
 std::set<std::string> bootDisks()
 {
     std::set<std::string> out;
@@ -864,10 +864,10 @@ Windows inspectWindows(Disk &d)
     return w;
 }
 
-// ---- Ferrix on a disk ----
+// ---- Zirah on a disk ----
 
 struct Slot { Part usr, verity, sig; bool empty = true; std::string version; };
-struct FerrixOnDisk
+struct ZirahOnDisk
 {
     std::vector<Slot> slots;
     Part data;
@@ -877,27 +877,27 @@ struct FerrixOnDisk
     std::vector<Kernel> kernels;
 };
 // The three partitions of each copy, in order on the disk
-FerrixOnDisk findFerrix(const Disk &d)
+ZirahOnDisk findZirah(const Disk &d)
 {
-    FerrixOnDisk f;
+    ZirahOnDisk f;
     const ArchTypes &a = arch();
     for (const Part &p : d.parts) {
         if (p.type == a.usr) {
             Slot s;
             s.usr = p;
-            s.empty = p.label == "_empty" || p.label.rfind("ferrix_", 0) != 0;
+            s.empty = p.label == "_empty" || p.label.rfind("zirah_", 0) != 0;
             if (!s.empty) s.version = p.label.substr(7);
             f.slots.push_back(s);
         } else if (p.type == a.verity && !f.slots.empty()) f.slots.back().verity = p;
         else if (p.type == a.sig && !f.slots.empty()) f.slots.back().sig = p;
-        else if (p.type == a.root && p.label == "ferrix-data") { f.data = p; f.hasData = true; }
+        else if (p.type == a.root && p.label == "zirah-data") { f.data = p; f.hasData = true; }
     }
     for (const Slot &s : f.slots)
         if (!s.empty) f.versions.push_back(s.version);
     return f;
 }
-// Its start files, with their boot counters (ferrix_1.5+0-3.efi: no tries left, 3 failed)
-void readKernels(Disk &d, FerrixOnDisk &f)
+// Its start files, with their boot counters (zirah_1.5+0-3.efi: no tries left, 3 failed)
+void readKernels(Disk &d, ZirahOnDisk &f)
 {
     for (Part &p : d.parts) {
         if (p.type != kEsp && p.type != kXbootldr) continue;
@@ -905,11 +905,11 @@ void readKernels(Disk &d, FerrixOnDisk &f)
         if (!mountFs(p.path, dir, "vfat", true)) continue;
         const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
         if (DIR *dd = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
-            static const std::regex name("^ferrix_([0-9.]+)(\\+([0-9]+)(-([0-9]+))?)?\\.efi$", std::regex::icase);
+            static const std::regex name("^zirah_([0-9.]+)(\\+([0-9]+)(-([0-9]+))?)?\\.efi$", std::regex::icase);
             while (dirent *e = readdir(dd)) {
                 std::cmatch m;
                 if (!std::regex_match(e->d_name, m, name)) continue;
-                FerrixOnDisk::Kernel k;
+                ZirahOnDisk::Kernel k;
                 k.version = m[1].str();
                 if (m[3].matched) k.left = std::atoi(m[3].str().c_str());
                 if (m[5].matched) k.done = std::atoi(m[5].str().c_str());
@@ -954,9 +954,9 @@ Source findSource()
         disk.path = g_testSource;
         disk.name = sysName(g_testSource);
         readTable(disk);
-        // The newest Ferrix on that disk
+        // The newest Zirah on that disk
         for (const Part &p : disk.parts)
-            if (p.type == a.usr && p.label.rfind("ferrix_", 0) == 0 && (s.usr.path.empty() || versionLess(s.usr.label.substr(7), p.label.substr(7))))
+            if (p.type == a.usr && p.label.rfind("zirah_", 0) == 0 && (s.usr.path.empty() || versionLess(s.usr.label.substr(7), p.label.substr(7))))
                 s.usr = p;
     } else {
         // /usr as the stick runs it: dm-verity over its usr and verity partitions
@@ -965,7 +965,7 @@ Source findSource()
         const std::string dm = "/sys/dev/block/" + std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev));
         const std::string dmUuid = trim(readFile(dm + "/dm/uuid", 4096));
         if (major(st.st_dev) == 0 || dmUuid.rfind("CRYPT-VERITY-", 0) != 0)
-            fail("This Ferrix isn’t running from an install stick: its system isn’t the sealed, verified kind that can be copied to a disk.");
+            fail("This Zirah isn’t running from an install stick: its system isn’t the sealed, verified kind that can be copied to a disk.");
         std::set<std::string> under;
         wholeDisks(dm, under);
         if (under.size() != 1) fail("The stick’s system is spread over more than one disk; the helper can’t tell what to copy.");
@@ -981,7 +981,7 @@ Source findSource()
         for (const Part &p : disk.parts)
             if (p.type == a.usr && slaves.count(p.name)) s.usr = p;
     }
-    if (s.usr.path.empty()) fail("Ferrix’s system wasn’t found on " + disk.path + ".");
+    if (s.usr.path.empty()) fail("Zirah’s system wasn’t found on " + disk.path + ".");
     s.disk = disk.path;
     s.version = s.usr.label.substr(7);
     for (const Part &p : disk.parts) {
@@ -995,19 +995,19 @@ Source findSource()
     s.rootHash = sigRootHash(s.sig);
     const std::string fromUuids = uuidHex(s.usr.uuid) + uuidHex(s.verity.uuid);
     if (s.rootHash.empty()) s.rootHash = fromUuids;
-    // Its start file (UKI): EFI/Linux/ferrix_<version>.efi, maybe with a boot counter
+    // Its start file (UKI): EFI/Linux/zirah_<version>.efi, maybe with a boot counter
     const std::string dir = newDir("source-esp");
     if (!mountFs(s.esp.path, dir, "vfat", true)) fail("The stick’s start-up partition couldn’t be read.");
     const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
     std::string best;
     if (DIR *d = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
-        const std::regex name("^ferrix_" + std::regex_replace(s.version, std::regex("\\."), "\\.") + "(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
+        const std::regex name("^zirah_" + std::regex_replace(s.version, std::regex("\\."), "\\.") + "(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
         while (dirent *e = readdir(d))
             if (std::regex_match(e->d_name, name) && (best.empty() || std::strlen(e->d_name) < best.size())) best = e->d_name;
         closedir(d);
     }
-    if (best.empty()) { unmount(dir); fail("The stick has no start file for Ferrix " + s.version + " (EFI/Linux/ferrix_" + s.version + ".efi)."); }
-    s.uki = g_work + "/ferrix_" + s.version + ".efi";
+    if (best.empty()) { unmount(dir); fail("The stick has no start file for Zirah " + s.version + " (EFI/Linux/zirah_" + s.version + ".efi)."); }
+    s.uki = g_work + "/zirah_" + s.version + ".efi";
     const Result cp = run({"/bin/cp", "--", linuxDir + "/" + best, s.uki});
     unmount(dir);
     if (cp.status != 0) fail("The stick’s start file couldn’t be read: " + lastWords(cp));
@@ -1044,11 +1044,11 @@ bool writeText(const std::string &path, const std::string &text)
 
 // ---- carried to the computer ----------------------------------------------------------------
 //
-// What was picked on the stick (Welcome's language step, or Try Ferrix) goes
-// in a small data file beside the install mark, /loader/ferrix/carry, which
-// the installed computer's initrd copies into /run/ferrix-start (as it does
-// the mark and the keyboard: ferrix-start-files) and a root service before
-// the login screen applies, then wipes (ferrix-carried, src/welcome/system).
+// What was picked on the stick (Welcome's language step, or Try Zirah) goes
+// in a small data file beside the install mark, /loader/zirah/carry, which
+// the installed computer's initrd copies into /run/zirah-start (as it does
+// the mark and the keyboard: zirah-start-files) and a root service before
+// the login screen applies, then wipes (zirah-carried, src/welcome/system).
 // Like the mark it is plain data the initrd reads, never a systemd
 // credential, so it stays out of PCR 12; and nothing signs it, so the reader
 // checks every value as strictly as this writer does. At most 512 bytes:
@@ -1058,7 +1058,7 @@ bool writeText(const std::string &path, const std::string &text)
 // The Wi-Fi password sits on the FAT start-up partition in the clear until
 // the computer's first start removes it (zeros written over it first).
 std::string g_carry;           // the file, checked, or "" (nothing carried)
-std::string g_carryKeyboard;   // /loader/ferrix/keyboard, or "" (US, or nothing carried)
+std::string g_carryKeyboard;   // /loader/zirah/keyboard, or "" (US, or nothing carried)
 std::string g_carriedWifi;     // the network's name, when it goes too
 std::vector<std::string> g_carried;   // what goes: language, keyboard, timezone, wifi
 
@@ -1073,7 +1073,7 @@ std::string hexOf(const std::string &s)
 bool carryLocale(const std::string &l)
 {
     if (!std::regex_match(l, std::regex("^[a-z]{2,3}_[A-Z]{2}$"))) return false;
-    for (const char *f : {"/usr/share/i18n/SUPPORTED", "/usr/share/ferrix/SUPPORTED"})
+    for (const char *f : {"/usr/share/i18n/SUPPORTED", "/usr/share/zirah/SUPPORTED"})
         if (("\n" + readFile(f, 1 << 20)).find("\n" + l + ".UTF-8 UTF-8") != std::string::npos) return true;
     return false;
 }
@@ -1161,7 +1161,7 @@ void readCarry()
     if (out.size() <= 512) g_carry = out;
 }
 
-// The carried file and the start-up screen's keyboard, beside the mark in DIR/loader/ferrix
+// The carried file and the start-up screen's keyboard, beside the mark in DIR/loader/zirah
 void writeCarry(const std::string &dir)
 {
     if (g_carry.empty()) return;
@@ -1193,7 +1193,7 @@ void copyBlocks(const std::string &from, const std::string &to, u64 bytes, const
     if (in < 0 || out < 0) {
         if (in >= 0) close(in);
         if (out >= 0) close(out);
-        fail("Couldn’t open " + (in < 0 ? from : to) + " to copy Ferrix (" + std::strerror(errno) + ").");
+        fail("Couldn’t open " + (in < 0 ? from : to) + " to copy Zirah (" + std::strerror(errno) + ").");
     }
     std::vector<char> buf(4 * MiB);
     u64 at = 0;
@@ -1243,12 +1243,12 @@ void checkCopy(const Source &src, const Part &usr, const Part &verity, const Par
     auto tick = [&] {
         const u64 got = ioCounters(disk).first - base;
         const int sp = total ? int(std::min<u64>(99, got * 100 / total)) : 50;
-        progress("check", from + (to - from) * sp / 100, sp, "Checking the copy against Ferrix’s signature");
+        progress("check", from + (to - from) * sp / 100, sp, "Checking the copy against Zirah’s signature");
     };
     if (!vs.empty() && src.rootHash.size() == 64) {
-        progress("check", from, 0, "Checking the copy against Ferrix’s signature");
+        progress("check", from, 0, "Checking the copy against Zirah’s signature");
         const Result r = run({vs, "verify", usr.path, verity.path, src.rootHash}, {}, {}, tick);
-        if (r.status != 0) fail("The copy on the disk doesn’t match Ferrix’s signature (" + lastWords(r) + "). The disk may be failing; nothing was set up to start from it.");
+        if (r.status != 0) fail("The copy on the disk doesn’t match Zirah’s signature (" + lastWords(r) + "). The disk may be failing; nothing was set up to start from it.");
     } else {
         progress("check", from, 0, "Comparing the copy with the stick");
         if (!sameBytes(src.usr.path, usr.path, src.usr.size) || !sameBytes(src.verity.path, verity.path, src.verity.size))
@@ -1268,7 +1268,7 @@ bool secureBootCapable()
 {
     return readFile("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c", 64).size() >= 5;
 }
-// What setUpStart did about Ferrix's key, for the app's Done page:
+// What setUpStart did about Zirah's key, for the app's Done page:
 // "queued" (the blue screen asks at the next start), "enrolled" (already
 // trusted here: no question), "none" (no Secure Boot on this computer, or a
 // test run), "nokey" (the stick has no certificate)
@@ -1307,7 +1307,7 @@ void putChain(const std::string &dir, const std::string &shimName)
 {
     run({"/bin/mkdir", "-p", dir});
     for (const ChainFile &f : chainFiles()) {
-        if (!exists(f.from)) fail(f.from + " isn’t on this system, so Ferrix’s start-up chain can’t be set up (Debian packages shim-signed and systemd-boot-efi-" + std::string(arch().efi == std::string("aa64") ? "arm64" : "amd64") + "-signed).");
+        if (!exists(f.from)) fail(f.from + " isn’t on this system, so Zirah’s start-up chain can’t be set up (Debian packages shim-signed and systemd-boot-efi-" + std::string(arch().efi == std::string("aa64") ? "arm64" : "amd64") + "-signed).");
         putFile(f.from, dir + "/" + (f.name.rfind("shim", 0) == 0 ? shimName : f.name));
     }
 }
@@ -1325,7 +1325,7 @@ std::string mokPasswordHash(const std::string &code)
     return h;
 }
 
-// Ferrix's certificate trusted already: in the firmware's own db, or in
+// Zirah's certificate trusted already: in the firmware's own db, or in
 // MokManager's list as shim hands it to Linux (MokListRT, or the MOK table
 // under /sys/firmware/efi/mok-variables when the list is long). The same
 // check as Security Center's Secure Boot tile.
@@ -1342,7 +1342,7 @@ bool keyTrusted()
     return false;
 }
 
-// Ferrix's key, queued for MokManager (the blue screen at the next start)
+// Zirah's key, queued for MokManager (the blue screen at the next start)
 // with the one-time code; not when the firmware or shim trusts it already
 void queueMokKey(const std::string &code)
 {
@@ -1354,12 +1354,12 @@ void queueMokKey(const std::string &code)
     if (!writeText(hashFile, mokPasswordHash(code) + "\n")) fail("The one-time code couldn’t be written down for mokutil.");
     const Result r = run({mok, "--import", kMokKey, "--hash-file", hashFile});
     unlink(hashFile.c_str());
-    if (r.status != 0) fail("Ferrix’s key couldn’t be queued for the next start: " + lastWords(r));
+    if (r.status != 0) fail("Zirah’s key couldn’t be queued for the next start: " + lastWords(r));
     g_mok = "queued";
 }
 
-// The start-up: Ferrix's start file, systemd-boot, the menu's settings, the
-// firmware's boot entry, and Ferrix's key queued for MokManager
+// The start-up: Zirah's start file, systemd-boot, the menu's settings, the
+// firmware's boot entry, and Zirah's key queued for MokManager
 void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part *xbootldr, bool besideWindows, const std::string &code,
                 int from, int to)
 {
@@ -1369,26 +1369,26 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     std::string bootDir;
     if (xbootldr) {
         bootDir = newDir("xbootldr");
-        if (!mountFs(xbootldr->path, bootDir, "vfat", false)) fail("Couldn’t open Ferrix’s start-up partition " + xbootldr->path + ".");
+        if (!mountFs(xbootldr->path, bootDir, "vfat", false)) fail("Couldn’t open Zirah’s start-up partition " + xbootldr->path + ".");
     }
     const std::string ukiHome = xbootldr ? bootDir : espDir;
     // The start file, written whole before it gets its name
     run({"/bin/mkdir", "-p", ukiHome + "/EFI/Linux"});
-    const std::string target = ukiHome + "/EFI/Linux/ferrix_" + src.version + ".efi";
+    const std::string target = ukiHome + "/EFI/Linux/zirah_" + src.version + ".efi";
     const Result cp = run({"/bin/cp", "--", src.uki, target + ".new"});
     if (cp.status != 0 || rename((target + ".new").c_str(), target.c_str()) != 0)
-        fail("Ferrix’s start file couldn’t be written (" + lastWords(cp) + "). Is the start-up partition full?");
+        fail("Zirah’s start file couldn’t be written (" + lastWords(cp) + "). Is the start-up partition full?");
     // The mark that this is an installed disk, not the USB stick: at this
     // computer's first start the initrd makes the data partition encrypted
     // and locks it to the security chip (mkosi.images/initrd/…/sealed:
-    // ferrix-data-partition). A plain file on the start files' partition,
-    // which the initrd reads as data (ferrix-start-files); not a systemd
+    // zirah-data-partition). A plain file on the start files' partition,
+    // which the initrd reads as data (zirah-start-files); not a systemd
     // credential any more, which systemd-stub would measure into PCR 12, the
     // chip's "nothing added at start". Repair writes it again (and removes
-    // the credential an older Ferrix left); nothing else removes it.
-    run({"/bin/mkdir", "-p", ukiHome + "/loader/ferrix"});
+    // the credential an older Zirah left); nothing else removes it.
+    run({"/bin/mkdir", "-p", ukiHome + "/loader/zirah"});
     if (!writeText(ukiHome + "/" + kInstalledMark,
-                   "Ferrix was installed on this disk by Install Ferrix: its data partition is encrypted.\n"))
+                   "Zirah was installed on this disk by Install Zirah: its data partition is encrypted.\n"))
         fail("The start-up partition couldn’t be written to. Is it full?");
     unlink((ukiHome + "/" + kOldMark).c_str());
     // What the stick carries to the computer (install's "carry"), beside the mark
@@ -1422,44 +1422,44 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     if (bc.status != 0) fail("The start menu (systemd-boot) couldn’t be installed: " + lastWords(bc));
     // The chain Secure Boot starts through: Debian's shim, which starts
     // MokManager when a key waits to be enrolled and otherwise Debian's
-    // systemd-boot, which starts Ferrix's start files only if shim says their
-    // signature is good (Ferrix's key, enrolled once with MokManager). Ferrix's
-    // own copy in \EFI\ferrix, where the firmware's entry points, with the
+    // systemd-boot, which starts Zirah's start files only if shim says their
+    // signature is good (Zirah's key, enrolled once with MokManager). Zirah's
+    // own copy in \EFI\zirah, where the firmware's entry points, with the
     // key's certificate beside it (for MokManager's "Enroll key from disk",
     // should the blue screen's request be lost). The firmware's fallback place
-    // gets the same chain on a disk of Ferrix's own; beside Windows it stays
+    // gets the same chain on a disk of Zirah's own; beside Windows it stays
     // Windows' (and gets the chain only when Windows had none there).
-    const std::string ferrixDir = espDir + "/EFI/ferrix";
-    putChain(ferrixDir, "shim" + std::string(arch().efi) + ".efi");
-    if (exists(kMokKey)) putFile(kMokKey, ferrixDir + "/ferrix-mok.der");
+    const std::string zirahDir = espDir + "/EFI/zirah";
+    putChain(zirahDir, "shim" + std::string(arch().efi) + ".efi");
+    if (exists(kMokKey)) putFile(kMokKey, zirahDir + "/zirah-mok.der");
     if (!keep.empty()) {
         putFile(keep, fallback);
     } else {
         const std::string bootDirEfi = findPathCi(espDir, {"EFI", "BOOT"});
         putChain(bootDirEfi.empty() ? espDir + "/EFI/BOOT" : bootDirEfi, fallback.empty() ? fallbackName : fallback.substr(fallback.rfind('/') + 1));
     }
-    // The menu: start the newest Ferrix at once; hold Space for the menu.
+    // The menu: start the newest Zirah at once; hold Space for the menu.
     // Beside Windows it shows for 5 seconds, with Windows in it.
     run({"/bin/mkdir", "-p", espDir + "/loader"});
-    const std::string conf = std::string("# Ferrix's start menu (Install Ferrix). The newest Ferrix starts")
+    const std::string conf = std::string("# Zirah's start menu (Install Zirah). The newest Zirah starts")
                              + (besideWindows ? " after 5 seconds;\n# Windows is in the menu.\ntimeout 5\n" : ";\n# hold Space while the computer starts for the menu.\ntimeout 0\n")
-                             + "default ferrix_*\neditor no\n";
+                             + "default zirah_*\neditor no\n";
     if (!writeText(espDir + "/loader/loader.conf", conf)) fail("The start menu’s settings couldn’t be written.");
     if (xbootldr) unmount(bootDir);
     unmount(espDir);
-    progress("bootsetup", from + (to - from) / 2, 50, "Adding Ferrix to the computer’s start list");
+    progress("bootsetup", from + (to - from) / 2, 50, "Adding Zirah to the computer’s start list");
 
-    // The firmware's own list: an entry for Ferrix's shim, first
+    // The firmware's own list: an entry for Zirah's shim, first
     const bool efi = isDir("/sys/firmware/efi");
     if (g_test || !efi) {
         progress("bootsetup", from + (to - from) * 3 / 4, 75, g_test ? "Test run: the computer’s start list is left alone" : "This computer has no UEFI start list");
     } else if (const std::string eb = tool("efibootmgr"); eb.empty()) {
-        if (besideWindows) fail("efibootmgr isn’t on this system, so Ferrix can’t add itself to the computer’s start list. Windows is as it was, only smaller; Ferrix is on the disk but won’t start yet.");
-        progress("bootsetup", from + (to - from) * 3 / 4, 75, "efibootmgr is missing: the computer finds Ferrix by itself, as the disk’s only system");
+        if (besideWindows) fail("efibootmgr isn’t on this system, so Zirah can’t add itself to the computer’s start list. Windows is as it was, only smaller; Zirah is on the disk but won’t start yet.");
+        progress("bootsetup", from + (to - from) * 3 / 4, 75, "efibootmgr is missing: the computer finds Zirah by itself, as the disk’s only system");
     } else {
-        // Ferrix's older entries for this same partition go first
+        // Zirah's older entries for this same partition go first
         const Result list = run({eb, "-v"});
-        static const std::regex entry("^Boot([0-9A-Fa-f]{4})\\*?\\s+Ferrix\\s.*$");
+        static const std::regex entry("^Boot([0-9A-Fa-f]{4})\\*?\\s+Zirah\\s.*$");
         size_t pos = 0;
         while (pos < list.out.size()) {
             size_t nl = list.out.find('\n', pos);
@@ -1469,12 +1469,12 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
             std::smatch m;
             if (std::regex_match(line, m, entry) && lower(line).find(esp.uuid) != std::string::npos) run({eb, "-q", "-b", m[1].str(), "-B"});
         }
-        const std::string loader = std::string("\\EFI\\ferrix\\shim") + arch().efi + ".efi";
-        const Result r = run({eb, "-q", "--create", "--disk", disk.path, "--part", std::to_string(esp.number), "--label", "Ferrix", "--loader", loader});
-        if (r.status != 0) fail("Ferrix couldn’t add itself to the computer’s start list: " + lastWords(r));
+        const std::string loader = std::string("\\EFI\\zirah\\shim") + arch().efi + ".efi";
+        const Result r = run({eb, "-q", "--create", "--disk", disk.path, "--part", std::to_string(esp.number), "--label", "Zirah", "--loader", loader});
+        if (r.status != 0) fail("Zirah couldn’t add itself to the computer’s start list: " + lastWords(r));
     }
 
-    // Secure Boot: Ferrix's key, queued for the blue screen with the one-time
+    // Secure Boot: Zirah's key, queued for the blue screen with the one-time
     // code, whenever the firmware can do Secure Boot, on or off now: with it
     // off, MokManager still asks at the next start (shim runs it for a waiting
     // key either way), so turning Secure Boot on later just works. Only
@@ -1483,10 +1483,10 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     if (!g_test && efi && secureBootCapable()) {
         if (!exists(kMokKey)) {
             g_mok = "nokey";
-            progress("bootsetup", to, 100, secureBootOn() ? "Ferrix’s Secure Boot key isn’t on this stick: turn Secure Boot off to start Ferrix"
-                                                          : "Ferrix’s Secure Boot key isn’t on this stick: keep Secure Boot off");
+            progress("bootsetup", to, 100, secureBootOn() ? "Zirah’s Secure Boot key isn’t on this stick: turn Secure Boot off to start Zirah"
+                                                          : "Zirah’s Secure Boot key isn’t on this stick: keep Secure Boot off");
         } else if (code.empty()) {
-            progress("bootsetup", to, 100, "No one-time code was given, so Ferrix’s key wasn’t queued for the blue screen");
+            progress("bootsetup", to, 100, "No one-time code was given, so Zirah’s key wasn’t queued for the blue screen");
         } else {
             queueMokKey(code);
         }
@@ -1533,33 +1533,33 @@ std::string disksJson()
         for (Part &p : d.parts) probe(p);
         const bool isBoot = boot.count(d.path) > 0;
         Windows w;
-        FerrixOnDisk f;
+        ZirahOnDisk f;
         if (!isBoot) {
             w = inspectWindows(d);
             measure(d);
-            f = findFerrix(d);
+            f = findZirah(d);
             if (!f.slots.empty()) readKernels(d, f);
             if (f.hasData) f.encrypted = f.data.fs == "crypto_LUKS";
         } else {
-            f = findFerrix(d);
+            f = findZirah(d);
         }
         u64 freeBytes = 0;
         for (const Gap &g : gaps(d)) freeBytes += g.size;
         // Erasing: a disk big enough that isn't the stick
         const bool canErase = !isBoot && !d.readOnly && d.size >= g_minBytes;
-        // Beside Windows: Windows found and willing, and room for Ferrix after shrinking it
+        // Beside Windows: Windows found and willing, and room for Zirah after shrinking it
         const u64 shrinkable = w.found && w.size > w.minKeep ? w.size - w.minKeep : 0;
         const u64 besideMax = w.gap + (w.ntfsTools ? shrinkable : 0);
         std::string why;
-        if (isBoot) why = "Ferrix runs from this disk.";
+        if (isBoot) why = "Zirah runs from this disk.";
         else if (!w.found) why = "Windows wasn’t found on this disk.";
-        else if (w.bitlocker) why = "BitLocker is on: turn it off in Windows first. Ferrix can’t shrink a locked disk.";
+        else if (w.bitlocker) why = "BitLocker is on: turn it off in Windows first. Zirah can’t shrink a locked disk.";
         else if (w.hibernated) why = "Windows didn’t shut down fully (Fast Startup or hibernation). Start Windows, then hold Shift while you choose Shut down.";
         else if (!w.readable) why = "Windows’ partition couldn’t be read.";
-        else if (d.pttype != "gpt") why = "This disk starts the old way (MBR); Ferrix needs a GPT disk to go beside Windows.";
-        else if (!f.slots.empty()) why = "Ferrix is already on this disk. Use Repair, or erase the disk.";
+        else if (d.pttype != "gpt") why = "This disk starts the old way (MBR); Zirah needs a GPT disk to go beside Windows.";
+        else if (!f.slots.empty()) why = "Zirah is already on this disk. Use Repair, or erase the disk.";
         else if (!w.ntfsTools && w.gap < kMinBytes) why = "ntfsresize isn’t on this system (Debian package ntfs-3g), so Windows can’t be made smaller.";
-        else if (besideMax < kMinBytes) why = "There isn’t room for Ferrix beside Windows: it needs " + gb(kMinBytes) + ", and Windows can give " + gb(besideMax) + ".";
+        else if (besideMax < kMinBytes) why = "There isn’t room for Zirah beside Windows: it needs " + gb(kMinBytes) + ", and Windows can give " + gb(besideMax) + ".";
         else if (d.readOnly) why = "This disk is read-only.";
         const bool canBeside = why.empty();
         if (!first) out += ",";
@@ -1579,7 +1579,7 @@ std::string disksJson()
                ",\"bitlocker\":" + flag(w.bitlocker) + ",\"hibernated\":" + flag(w.hibernated) + ",\"fastStartup\":" + flag(w.fastStartup) +
                ",\"partition\":" + q(w.partition) + ",\"size\":" + num(w.size) + ",\"used\":" + num(w.used) + ",\"minSize\":" + num(w.minKeep) +
                ",\"gapAfter\":" + num(w.gap) + ",\"espSize\":" + num(w.espSize) + ",\"espFree\":" + num(w.espFree) + "}";
-        out += ",\"ferrix\":{\"found\":" + flag(!f.slots.empty()) + ",\"versions\":[";
+        out += ",\"zirah\":{\"found\":" + flag(!f.slots.empty()) + ",\"versions\":[";
         for (size_t i = 0; i < f.versions.size(); ++i) out += std::string(i ? "," : "") + q(f.versions[i]);
         out += "],\"slots\":" + std::to_string(f.slots.size()) + ",\"dataBytes\":" + num(f.hasData ? f.data.size : 0) +
                ",\"encrypted\":" + flag(f.encrypted) + ",\"kernels\":[";
@@ -1599,8 +1599,8 @@ Disk checkTarget(const std::string &path)
     static const std::regex shape("^/dev/[A-Za-z0-9]+$");
     if (!std::regex_match(path, shape)) fail("“" + path + "” isn’t a disk’s name.");
     Disk d = findDisk(path);
-    if (d.kind == "loop" && !g_test) fail("Ferrix doesn’t install onto loop devices.");
-    if (bootDisks().count(d.path)) fail("Ferrix runs from " + d.path + " (" + (d.model.empty() ? d.name : d.model) + "), so it can’t install onto it.");
+    if (d.kind == "loop" && !g_test) fail("Zirah doesn’t install onto loop devices.");
+    if (bootDisks().count(d.path)) fail("Zirah runs from " + d.path + " (" + (d.model.empty() ? d.name : d.model) + "), so it can’t install onto it.");
     if (d.readOnly) fail(d.path + " is read-only.");
     if (inUse(d.path)) fail("Something on " + d.path + " is in use (mounted, swap, or part of another device). Close it, then try again.");
     for (Part &p : d.parts) probe(p);
@@ -1617,48 +1617,48 @@ const Part *byLabel(const Disk &d, const std::string &type, const std::string &l
 int install(const std::string &diskPath, const std::string &mode, const std::string &bytesArg, const std::string &code)
 {
     if (mode != "erase" && mode != "beside") fail("Choose erase or beside.");
-    if (!std::regex_match(bytesArg, std::regex("^[0-9]{1,16}$"))) fail("The size for Ferrix isn’t a number of bytes.");
+    if (!std::regex_match(bytesArg, std::regex("^[0-9]{1,16}$"))) fail("The size for Zirah isn’t a number of bytes.");
     if (!std::regex_match(code, std::regex("^[0-9]{6}$"))) fail("The one-time code must be 6 digits.");
     const bool beside = mode == "beside";
     progress("prepare", 0, 0, "Looking at the disk");
     Disk d = checkTarget(diskPath);
-    if (d.size < g_minBytes) fail(d.path + " is too small: Ferrix needs " + gb(g_minBytes) + ", it has " + gb(d.size) + ".");
+    if (d.size < g_minBytes) fail(d.path + " is too small: Zirah needs " + gb(g_minBytes) + ", it has " + gb(d.size) + ".");
     const std::string repart = need("systemd-repart", "systemd-repart");
     need("bootctl", "systemd-boot");
     need("sfdisk", "fdisk");
     const ArchTypes &a = arch();
     const Source src = findSource();
-    if (src.usr.size > kUsrBytes * 4) fail("The stick’s system is larger than Ferrix’s place for it.");
+    if (src.usr.size > kUsrBytes * 4) fail("The stick’s system is larger than Zirah’s place for it.");
     const u64 usrBytes = std::max(kUsrBytes, roundUp(src.usr.size, MiB));
     const u64 verityBytes = std::max(kVerityBytes, roundUp(src.verity.size, MiB));
     const u64 sigBytes = std::max(kSigBytes, roundUp(src.sig.size, 4096));
 
-    // Beside Windows: Windows' checks, then room for Ferrix by shrinking it
+    // Beside Windows: Windows' checks, then room for Zirah by shrinking it
     bool needXbootldr = false;
     std::string windowsEsp;   // Windows' ESP (a path: the partition list is read again after shrinking)
     if (beside) {
         const Windows w = inspectWindows(d);
         if (!w.found) fail("Windows wasn’t found on " + d.path + ", so there’s nothing to go beside.");
-        if (w.bitlocker) fail("BitLocker is on. Turn it off in Windows first: Ferrix can’t shrink a locked disk.");
+        if (w.bitlocker) fail("BitLocker is on. Turn it off in Windows first: Zirah can’t shrink a locked disk.");
         if (w.hibernated) fail("Windows didn’t shut down fully (Fast Startup or hibernation). Start Windows, then hold Shift while you choose Shut down.");
         if (!w.readable) fail("Windows’ partition couldn’t be read, so it isn’t touched.");
-        if (d.pttype != "gpt") fail("This disk starts the old way (MBR); Ferrix goes beside Windows only on GPT disks.");
-        if (!findFerrix(d).slots.empty()) fail("Ferrix is already on this disk. Use Repair, or erase the disk.");
+        if (d.pttype != "gpt") fail("This disk starts the old way (MBR); Zirah goes beside Windows only on GPT disks.");
+        if (!findZirah(d).slots.empty()) fail("Zirah is already on this disk. Use Repair, or erase the disk.");
         const u64 want = std::strtoull(bytesArg.c_str(), nullptr, 10);
-        if (want < kMinBytes) fail("Ferrix needs at least " + gb(kMinBytes) + ".");
+        if (want < kMinBytes) fail("Zirah needs at least " + gb(kMinBytes) + ".");
         const Part *win = nullptr;
         for (const Part &p : d.parts) if (p.path == w.partition) win = &p;
         if (!win) fail("Windows’ partition went missing.");
         windowsEsp = w.esp;
         if (windowsEsp.empty())
             for (const Part &p : d.parts) if (p.type == kEsp) { windowsEsp = p.path; break; }
-        // Ferrix's start files go on Windows' ESP when it has room, else on their own XBOOTLDR
+        // Zirah's start files go on Windows' ESP when it has room, else on their own XBOOTLDR
         needXbootldr = !windowsEsp.empty() && w.espFree < 2 * src.ukiBytes + 32 * MiB;
         const u64 shrink = want > w.gap ? roundUp(want - w.gap, MiB) : 0;
         if (shrink > 0) {
             const u64 newSize = (win->size - shrink) / MiB * MiB;
             if (shrink >= win->size || newSize < w.minKeep)
-                fail("Windows needs to keep " + gb(w.minKeep) + "; that leaves Ferrix at most " + gb(w.gap + (w.size - w.minKeep)) + ".");
+                fail("Windows needs to keep " + gb(w.minKeep) + "; that leaves Zirah at most " + gb(w.gap + (w.size - w.minKeep)) + ".");
             const std::string nr = need("ntfsresize", "ntfs-3g");
             progress("prepare", 2, 10, "Checking Windows’ disk before making it smaller");
             Result r = run({nr, "--check", "--no-progress-bar", win->path});
@@ -1682,7 +1682,7 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
             readTable(d);
             for (Part &p : d.parts) probe(p);
         }
-        progress("prepare", 6, 50, "Windows has room for Ferrix beside it");
+        progress("prepare", 6, 50, "Windows has room for Zirah beside it");
     }
 
     // The layout, for systemd-repart: definitions in a folder of their own
@@ -1691,7 +1691,7 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
         if (!writeText(defs + "/" + file, "[Partition]\n" + body)) fail("The disk’s layout couldn’t be written down.");
     };
     if (!beside || windowsEsp.empty()) def("10-esp.conf", "Type=esp\nLabel=ESP\nFormat=vfat\nSizeMinBytes=1G\nSizeMaxBytes=1G\n");
-    if (beside && needXbootldr) def("11-xbootldr.conf", "Type=xbootldr\nLabel=ferrix-boot\nFormat=vfat\nSizeMinBytes=1G\nSizeMaxBytes=1G\n");
+    if (beside && needXbootldr) def("11-xbootldr.conf", "Type=xbootldr\nLabel=zirah-boot\nFormat=vfat\nSizeMinBytes=1G\nSizeMaxBytes=1G\n");
     const std::string ro = (src.usr.attrs.find("GUID:60") != std::string::npos) ? "ReadOnly=yes\n" : "";
     def("20-usr-a.conf", "Type=usr\nLabel=" + src.usr.label + "\nUUID=" + src.usr.uuid + "\nCopyBlocks=" + src.usr.path +
                              "\nSizeMinBytes=" + num(usrBytes) + "\nSizeMaxBytes=" + num(usrBytes) + "\n" + ro);
@@ -1705,15 +1705,15 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
 
     // Erasing: one last look that nothing on it is in use, then the new table
     if (inUse(d.path)) fail("Something on " + d.path + " came into use. Nothing was changed.");
-    progress("prepare", 8, 100, beside ? "Making room: a start-up part and two places for Ferrix" : "Erasing the disk and making room for Ferrix");
+    progress("prepare", 8, 100, beside ? "Making room: a start-up part and two places for Zirah" : "Erasing the disk and making room for Zirah");
     const u64 copyBytes = src.usr.size + src.verity.size + src.sig.size;
     const u64 writtenBefore = ioCounters(d.path).second;
     auto copyTick = [&] {
         const u64 w = ioCounters(d.path).second - writtenBefore;
         const int sp = copyBytes ? int(std::min<u64>(99, w * 100 / copyBytes)) : 50;
-        progress("copy", 8 + 64 * sp / 100, sp, "Copying Ferrix " + src.version);
+        progress("copy", 8 + 64 * sp / 100, sp, "Copying Zirah " + src.version);
     };
-    progress("copy", 8, 0, "Copying Ferrix " + src.version);
+    progress("copy", 8, 0, "Copying Zirah " + src.version);
     const Result r = run({repart, "--dry-run=no", "--definitions=" + defs, beside ? "--empty=refuse" : "--empty=force", "--seed=random",
                           "--pretty=no", "--no-pager", d.path},
                          {}, {}, copyTick);
@@ -1731,13 +1731,13 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
     const Part *esp = nullptr, *xb = nullptr;
     for (const Part &p : d.parts) {
         if (p.type == kEsp && (beside ? (!windowsEsp.empty() && p.path == windowsEsp) : p.label == "ESP")) esp = &p;
-        if (p.type == kXbootldr && p.label == "ferrix-boot") xb = &p;
+        if (p.type == kXbootldr && p.label == "zirah-boot") xb = &p;
     }
     if (!esp)
         for (const Part &p : d.parts) if (p.type == kEsp) { esp = &p; break; }
     if (!esp) fail("There’s no start-up partition on the disk.");
     setUpStart(d, src, *esp, xb, beside, code, 92, 99);
-    progress("done", 100, 100, "Ferrix " + src.version + " is on " + (d.model.empty() ? d.path : d.model));
+    progress("done", 100, 100, "Zirah " + src.version + " is on " + (d.model.empty() ? d.path : d.model));
     emit("{\"ok\":true,\"version\":" + q(src.version) + ",\"disk\":" + q(d.path) + ",\"mok\":" + q(g_mok) + carriedJson() + "}");
     return 0;
 }
@@ -1747,17 +1747,17 @@ int repair(const std::string &diskPath, const std::string &code)
     if (!code.empty() && !std::regex_match(code, std::regex("^[0-9]{6}$"))) fail("The one-time code must be 6 digits.");
     progress("prepare", 0, 0, "Looking at the disk");
     Disk d = checkTarget(diskPath);
-    const FerrixOnDisk f = findFerrix(d);
-    if (f.slots.size() != 2) fail("Ferrix wasn’t found on " + d.path + " (it has " + std::to_string(f.slots.size()) + " system copies, not 2).");
+    const ZirahOnDisk f = findZirah(d);
+    if (f.slots.size() != 2) fail("Zirah wasn’t found on " + d.path + " (it has " + std::to_string(f.slots.size()) + " system copies, not 2).");
     for (const Slot &s : f.slots)
-        if (s.verity.path.empty() || s.sig.path.empty()) fail("Ferrix’s system partitions on " + d.path + " aren’t complete; use Start over.");
+        if (s.verity.path.empty() || s.sig.path.empty()) fail("Zirah’s system partitions on " + d.path + " aren’t complete; use Start over.");
     need("sfdisk", "fdisk");
     need("bootctl", "systemd-boot");
     const Source src = findSource();
     const Slot &a = f.slots[0], &b = f.slots[1];
     if (src.usr.size > a.usr.size || src.verity.size > a.verity.size || src.sig.size > a.sig.size)
-        fail("The stick’s system is bigger than Ferrix’s place for it on this disk; use Start over.");
-    // The first copy gets the stick's Ferrix (its labels and UUIDs come last,
+        fail("The stick’s system is bigger than Zirah’s place for it on this disk; use Start over.");
+    // The first copy gets the stick's Zirah (its labels and UUIDs come last,
     // once it's all there); the spare is emptied for the next update. The
     // data partition is never touched.
     const std::string sf = need("sfdisk", "fdisk");
@@ -1784,13 +1784,13 @@ int repair(const std::string &diskPath, const std::string &code)
     // on 2 December 2026)
     run({need("partx", "util-linux"), "-u", d.path});
     settle();
-    progress("prepare", 8, 100, "Ready to write Ferrix " + src.version);
+    progress("prepare", 8, 100, "Ready to write Zirah " + src.version);
     const u64 total = src.usr.size + src.verity.size + src.sig.size;
     u64 base = 0;
     auto step = [&](u64 at) {
         const int sp = int(std::min<u64>(99, (base + at) * 100 / std::max<u64>(total, 1)));
         static int last = -1;
-        if (sp != last) { last = sp; progress("copy", 8 + 64 * sp / 100, sp, "Writing Ferrix " + src.version + " again"); }
+        if (sp != last) { last = sp; progress("copy", 8 + 64 * sp / 100, sp, "Writing Zirah " + src.version + " again"); }
     };
     copyBlocks(src.usr.path, a.usr.path, src.usr.size, step);
     base += src.usr.size;
@@ -1806,7 +1806,7 @@ int repair(const std::string &diskPath, const std::string &code)
     progress("copy", 72, 100, "Written");
     checkCopy(src, a.usr, a.verity, a.sig, d.path, 72, 90);
 
-    // The start files: only the stick's Ferrix, so the ones that failed don't come back
+    // The start files: only the stick's Zirah, so the ones that failed don't come back
     const Part *esp = nullptr, *xb = nullptr;
     for (const Part &p : d.parts) {
         if (p.type == kXbootldr) xb = &p;
@@ -1826,7 +1826,7 @@ int repair(const std::string &diskPath, const std::string &code)
         if (!mountFs(p->path, dir, "vfat", false)) continue;
         const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
         if (DIR *dd = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
-            static const std::regex name("^ferrix_[0-9.]+(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
+            static const std::regex name("^zirah_[0-9.]+(\\+[0-9]+(-[0-9]+)?)?\\.efi$", std::regex::icase);
             std::vector<std::string> gone;
             while (dirent *e = readdir(dd)) if (std::regex_match(e->d_name, name)) gone.push_back(linuxDir + "/" + e->d_name);
             closedir(dd);
@@ -1843,7 +1843,7 @@ int repair(const std::string &diskPath, const std::string &code)
         }
     }
     setUpStart(d, src, *esp, xb, besideWindows, code, 90, 99);
-    progress("done", 100, 100, "Ferrix " + src.version + " written again; your files weren’t touched");
+    progress("done", 100, 100, "Zirah " + src.version + " written again; your files weren’t touched");
     emit("{\"ok\":true,\"version\":" + q(src.version) + ",\"disk\":" + q(d.path) + ",\"mok\":" + q(g_mok) + "}");
     return 0;
 }
@@ -1912,7 +1912,7 @@ std::string unlockData(const Part &data, std::string &secret, bool readOnly = tr
     void *cd = nullptr;
     if (!init || !load || !activate || init(&cd, data.path.c_str()) != 0) { wipe(secret); fail("The files’ partition " + data.path + " couldn’t be opened."); }
     g_unlocked.cd = cd;
-    if (load(cd, nullptr, nullptr) != 0) { wipe(secret); fail("The files’ partition isn’t encrypted the way Ferrix does it (no LUKS header)."); }
+    if (load(cd, nullptr, nullptr) != 0) { wipe(secret); fail("The files’ partition isn’t encrypted the way Zirah does it (no LUKS header)."); }
     std::vector<std::string> tries{secret};
     std::string k;
     for (char c : secret)
@@ -1925,7 +1925,7 @@ std::string unlockData(const Part &data, std::string &secret, bool readOnly = tr
     }
     wipe(k);
     wipe(secret);
-    const std::string name = "ferrix-files-" + std::to_string(getpid());
+    const std::string name = "zirah-files-" + std::to_string(getpid());
     int r = -EPERM;
     for (std::string &t : tries) {
         if (r == -EPERM) r = activate(cd, name.c_str(), -1 /* any keyslot */, t.data(), t.size(), readOnly ? 1u /* read-only */ : 0u);
@@ -2067,20 +2067,20 @@ int copyFiles(const std::string &diskPath, const std::string &targetPath)
     progress("unlock", 0, 0, "Looking at the disks");
     Disk d = findDisk(diskPath);
     const std::set<std::string> boot = bootDisks();
-    if (boot.count(d.path)) { wipe(secret); fail("Ferrix runs from " + d.path + "; its files are the ones in use here."); }
+    if (boot.count(d.path)) { wipe(secret); fail("Zirah runs from " + d.path + "; its files are the ones in use here."); }
     for (Part &p : d.parts) probe(p);
-    const FerrixOnDisk f = findFerrix(d);
-    if (!f.hasData) { wipe(secret); fail("There are no files to copy on " + (d.model.empty() ? d.path : d.model) + ": Ferrix’s data partition isn’t there (it’s made at the first start)."); }
+    const ZirahOnDisk f = findZirah(d);
+    if (!f.hasData) { wipe(secret); fail("There are no files to copy on " + (d.model.empty() ? d.path : d.model) + ": Zirah’s data partition isn’t there (it’s made at the first start)."); }
     Part data = f.data;
     probe(data);
 
-    // The drive to copy to: a partition of another disk, not the one Ferrix runs from
+    // The drive to copy to: a partition of another disk, not the one Zirah runs from
     std::set<std::string> under;
     wholeDisks("/sys/class/block/" + sysName(targetPath), under);
     if (!exists("/sys/class/block/" + sysName(targetPath) + "/partition") || under.size() != 1) { wipe(secret); fail(targetPath + " isn’t a partition of a drive."); }
     const std::string targetDisk = *under.begin();
     if (targetDisk == d.path) { wipe(secret); fail("That drive is the one the files are on. Choose another drive."); }
-    if (boot.count(targetDisk)) { wipe(secret); fail("Ferrix runs from that drive. Choose another one."); }
+    if (boot.count(targetDisk)) { wipe(secret); fail("Zirah runs from that drive. Choose another one."); }
     Part target;
     target.path = targetPath;
     target.name = sysName(targetPath);
@@ -2127,14 +2127,14 @@ int copyFiles(const std::string &diskPath, const std::string &targetPath)
         if (const char *uid = std::getenv("PKEXEC_UID")) st.owner = uid_t(std::strtoul(uid, nullptr, 10));
     progress("measure", 8, 100, std::to_string(st.files) + " files, " + gb(st.total));
 
-    // A new folder of their own: "Ferrix files 2026-12-03", or "… (2)"
+    // A new folder of their own: "Zirah files 2026-12-03", or "… (2)"
     char date[32];
     const time_t now = time(nullptr);
     tm local{};
     localtime_r(&now, &local);
     std::strftime(date, sizeof date, "%Y-%m-%d", &local);
-    std::string folder = std::string("Ferrix files ") + date;
-    for (int i = 2; exists(to + "/" + folder) && i < 100; ++i) folder = std::string("Ferrix files ") + date + " (" + std::to_string(i) + ")";
+    std::string folder = std::string("Zirah files ") + date;
+    for (int i = 2; exists(to + "/" + folder) && i < 100; ++i) folder = std::string("Zirah files ") + date + " (" + std::to_string(i) + ")";
     if (mkdir((to + "/" + folder).c_str(), 0755) != 0) fail("A folder couldn’t be made on the drive (" + std::string(std::strerror(errno)) + ").");
     if (st.owner != uid_t(-1)) { int c = chown((to + "/" + folder).c_str(), st.owner, st.owner); (void)c; }
     copyProgress(st, true);
@@ -2200,7 +2200,7 @@ LuksFacts luksFacts(const Part &data)
     return lf;
 }
 
-// Your files on DISK, with checks: the disk isn't the one running, Ferrix's
+// Your files on DISK, with checks: the disk isn't the one running, Zirah's
 // files partition is there, and its encryption can follow a smaller partition
 struct FilesHere { Disk disk; Part data; LuksFacts luks; bool encrypted = false; };
 FilesHere filesOn(const std::string &diskPath)
@@ -2209,9 +2209,9 @@ FilesHere filesOn(const std::string &diskPath)
     if (!std::regex_match(diskPath, shape)) fail("That isn’t a disk’s name.");
     FilesHere h;
     h.disk = findDisk(diskPath);
-    if (bootDisks().count(h.disk.path)) fail("Ferrix runs from " + h.disk.path + "; Your files can only get smaller from the Ferrix USB stick.");
+    if (bootDisks().count(h.disk.path)) fail("Zirah runs from " + h.disk.path + "; Your files can only get smaller from the Zirah USB stick.");
     for (Part &p : h.disk.parts) probe(p);
-    const FerrixOnDisk f = findFerrix(h.disk);
+    const ZirahOnDisk f = findZirah(h.disk);
     if (!f.hasData) fail("There’s no Your files partition on " + (h.disk.model.empty() ? h.disk.path : h.disk.model) + ".");
     h.data = f.data;
     probe(h.data);
@@ -2249,11 +2249,11 @@ Room measureFiles(const FilesHere &h, const std::string &dev, const std::string 
     struct stat st{};
     if (!people.empty() && stat((home + "/" + people[0]).c_str(), &st) == 0) r.owner = st.st_uid;
     // Its places, so the new one's name isn't taken
-    const J places = parseJson(readFile(mounted + "/var/lib/ferrix/disk/places.json", 1 << 20));
+    const J places = parseJson(readFile(mounted + "/var/lib/zirah/disk/places.json", 1 << 20));
     for (const J &p : places["places"].a) r.names.push_back(p["name"].str());
     std::set<std::string> here;
     for (const Part &p : h.disk.parts) here.insert(p.uuid);
-    const J pending = parseJson(readFile(mounted + "/var/lib/ferrix/disk/pending.json", 1 << 16));
+    const J pending = parseJson(readFile(mounted + "/var/lib/zirah/disk/pending.json", 1 << 16));
     for (const J &p : pending["pending"].a)
         if (here.count(lower(p["uuid"].str()))) r.names.push_back(p["name"].str());
     (void)dev;
@@ -2306,7 +2306,7 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
 {
     std::string secret = readSecret();
     struct Wiper { std::string &s; ~Wiper() { wipe(s); } } wiper{secret};
-    if (kind != "ferrix" && kind != "shared") { wipe(secret); fail("The new place is “ferrix” (encrypted) or “shared” (exFAT)."); }
+    if (kind != "zirah" && kind != "shared") { wipe(secret); fail("The new place is “zirah” (encrypted) or “shared” (exFAT)."); }
     // Its name: shown in Files, and its folder there
     const std::string name = trim(nameArg);
     if (name.empty() || name.size() > 64 || name[0] == '.') { wipe(secret); fail("Give the new place a name of up to 40 letters, not starting with a dot."); }
@@ -2355,8 +2355,8 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
     std::snprintf(uuid, sizeof uuid, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", raw[0], raw[1], raw[2], raw[3], raw[4], raw[5],
                   raw[6], raw[7], raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15]);
     {
-        const std::string diskDir = dir + "/var/lib/ferrix/disk";
-        mkdir((dir + "/var/lib/ferrix").c_str(), 0755);
+        const std::string diskDir = dir + "/var/lib/zirah/disk";
+        mkdir((dir + "/var/lib/zirah").c_str(), 0755);
         mkdir(diskDir.c_str(), 0700);
         const J old = parseJson(readFile(diskDir + "/pending.json", 1 << 16));
         std::string list;
@@ -2378,7 +2378,7 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
         const int secs = int(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - started).count());
         progress("shrink", 15 + std::min(60, secs / 10), std::min(95, secs / 6), "Making Your files smaller: moving files from its end");
     });
-    if (rs.status != 0) fail("Your files couldn’t be made that small (" + lastWords(rs) + "). Its partition wasn’t changed; Ferrix grows it back at its next start.");
+    if (rs.status != 0) fail("Your files couldn’t be made that small (" + lastWords(rs) + "). Its partition wasn’t changed; Zirah grows it back at its next start.");
     sync();
     lockAgain();
 
@@ -2387,12 +2387,12 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
     const u64 sector = h.disk.sector ? h.disk.sector : 512;
     const std::string sf = need("sfdisk", "fdisk");
     Result t = run({sf, "--no-reread", "--no-tell-kernel", "-N", std::to_string(h.data.number), h.disk.path}, "," + num(bytes / sector) + "\n");
-    if (t.status != 0) fail("Its partition couldn’t be made smaller (" + lastWords(t) + "). Ferrix grows Your files back at its next start.");
+    if (t.status != 0) fail("Its partition couldn’t be made smaller (" + lastWords(t) + "). Zirah grows Your files back at its next start.");
     progress("table", 88, 50, "Keeping the freed space for the new place");
-    const std::string type = kind == "ferrix" ? "0FC63DAF-8483-4772-8E79-3D69D8477DE4" : "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7";
+    const std::string type = kind == "zirah" ? "0FC63DAF-8483-4772-8E79-3D69D8477DE4" : "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7";
     t = run({sf, "--no-reread", "--no-tell-kernel", "--append", h.disk.path},
             "start=" + num(newEnd / sector) + ", size=" + num((oldEnd - newEnd) / sector) + ", type=" + type + ", uuid=" + uuid + ", name=\"" + name + "\"\n");
-    if (t.status != 0) fail("The freed space couldn’t get a partition of its own (" + lastWords(t) + "). Ferrix grows Your files back at its next start.");
+    if (t.status != 0) fail("The freed space couldn’t get a partition of its own (" + lastWords(t) + "). Zirah grows Your files back at its next start.");
     run({need("partx", "util-linux"), "-u", h.disk.path});
     settle();
     // Read back
@@ -2402,7 +2402,7 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
         if (p.uuid == h.data.uuid && p.size == bytes) shrunk = true;
         if (p.uuid == uuid && p.start == newEnd) made = true;
     }
-    if (!shrunk || !made) fail("The partition table doesn’t read back as written. Start Ferrix: it checks its disk itself.");
+    if (!shrunk || !made) fail("The partition table doesn’t read back as written. Start Zirah: it checks its disk itself.");
     progress("done", 100, 100, "Your files is " + gb(bytes) + "; “" + name + "” is made at the next start");
     emit("{\"ok\":true,\"size\":" + num(bytes) + ",\"freed\":" + num(oldEnd - newEnd) + ",\"name\":" + q(name) + "}");
     return 0;
@@ -2452,7 +2452,7 @@ int main(int argc, char **argv)
         else if (a.size() == 2 && a[0] == "files-room") code = filesRoom(a[1]);
         else if (a.size() == 5 && a[0] == "shrink-files") code = shrinkFiles(a[1], a[2], a[3], a[4]);
         else {
-            emit("{\"error\":" + q("usage: ferrix-install-helper list-disks | install DISK erase|beside BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES ferrix|shared NAME") + "}");
+            emit("{\"error\":" + q("usage: zirah-install-helper list-disks | install DISK erase|beside BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES zirah|shared NAME") + "}");
             code = 2;
         }
     } catch (const Failure &f) {

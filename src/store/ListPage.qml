@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // A category, or what a search found: the apps as cards, best liked first.
 Item {
@@ -42,7 +42,7 @@ Item {
         }
     }
 
-    // Work: Ferrix Office is already here (the board "Office apps in Ferrix
+    // Work: Zirah Office is already here (the board "Office apps in Zirah
     // Store": the store says so before listing other office apps)
     Rectangle {
         id: officeNote
@@ -61,18 +61,18 @@ Item {
             anchors.right: officeOpen.left; anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Text { text: qsTr("Ferrix Office is already here"); color: Look.mono ? Look.ink : officeNote.wash.ink; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+            Text { text: qsTr("Zirah Office is already here"); color: Look.mono ? Look.ink : officeNote.wash.ink; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
             Text {
                 width: parent.width; elide: Text.ElideRight
-                text: qsTr("It edits with Ferrix’s own walled LibreOffice (no internet, no macros). You only need a store app for something it can’t do.")
+                text: qsTr("It edits with Zirah’s own walled LibreOffice (no internet, no macros). You only need a store app for something it can’t do.")
                 color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
             }
         }
         PushButton {
             id: officeOpen
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Open Ferrix Office")
-            onClicked: Store.startProgram("ferrix-office")
+            text: qsTr("Open Zirah Office")
+            onClicked: Store.startProgram("zirah-office")
         }
     }
 

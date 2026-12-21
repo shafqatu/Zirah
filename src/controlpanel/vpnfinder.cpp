@@ -21,7 +21,7 @@
 #include <openssl/err.h>
 
 namespace {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-vpn-run");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-vpn-run");
 
 // The file inside a signed profile (an iPhone's or a Mac's): its signature
 // isn't what decides here, the person adding it is
@@ -255,7 +255,7 @@ void VpnFinder::probe(const QString &address)
         p->deleteLater();
         m_probing = false;
         emit probingChanged();
-        emit probed(r.isEmpty() ? QVariantMap{{"error", tr("Ferrix couldn’t look at that address.")}} : r);
+        emit probed(r.isEmpty() ? QVariantMap{{"error", tr("Zirah couldn’t look at that address.")}} : r);
     };
     connect(p, &QProcess::finished, this, over);
     connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) over(); });

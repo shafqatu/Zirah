@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The helper's side when it didn't work, or is over.
 SorryBody {
@@ -39,7 +39,7 @@ SorryBody {
                rows: [{ d: FriendLook.icons.network, hue: FriendLook.teal, title: qsTr("Turn it on"), text: qsTr("In Control Panel › Sharing. Then try the code again.") },
                       { d: FriendLook.icons.home, hue: FriendLook.blue, title: qsTr("Or go to your friend"), text: qsTr("On the same network it works without it.") }] },
         rubbish: { move: "surprised", sign: "cross", hue: FriendLook.red, title: qsTr("The other side didn’t speak as it should"),
-                   text: qsTr("What came from there made no sense, so Ferrix stopped at once."),
+                   text: qsTr("What came from there made no sense, so Zirah stopped at once."),
                    rows: [{ d: ask.d, hue: ask.hue, title: qsTr("Ask them to update their computer"), text: qsTr("Then try once more with a new code.") },
                           { d: FriendLook.icons.warn, hue: FriendLook.amber, title: qsTr("If it happens again, leave it"), text: qsTr("Then something isn’t right at the other end.") }] },
         setup: { move: "sad", sign: "warn", hue: FriendLook.amber, title: qsTr("It couldn’t be set up"),

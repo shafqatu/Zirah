@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <memory>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {
@@ -42,12 +42,12 @@ QStringList telling(const QStringList &words)
         QSet<QString> set;
         for (const char *w : {"میں", "اور", "ہیں", "کیا", "کب", "کہاں", "کون", "کیسے", "میرا", "میری", "میرے", "ہمارا", "ہماری", "ہمارے", "نہیں", "والا", "والی", "والے", "تھا", "تھی", "تھے", "گا", "گی", "ہوا", "ہوئی", "اس", "ان",
                               "میرے", "में", "और", "हैं", "कहाँ", "मेरा", "मेरी", "मेरे", "हमारा", "हमारी", "हमारे", "नहीं", "वाला", "वाली", "على", "إلى", "هذا", "هذه", "متى", "أين", "التي", "الذي", "این", "است", "چه", "برای"})
-            set.insert(ferrix::fold(QString::fromUtf8(w)));
+            set.insert(zirah::fold(QString::fromUtf8(w)));
         return set;
     }();
     QStringList out;
     for (const QString &w : words) {
-        const QString f = ferrix::fold(w);
+        const QString f = zirah::fold(w);
         // Scripts with short words count from three letters, others from four
         const int least = !f.isEmpty() && f[0].script() == QChar::Script_Latin ? 4 : 3;
         if (f.size() >= least && !small.contains(f) && !smaller.contains(f)) out << w;
@@ -140,7 +140,7 @@ void Meaning::indexOpened()
         m_store.close();
         return;
     }
-    // (the model's name is in ferrix-aid's list; until it answers, nothing is thrown away)
+    // (the model's name is in zirah-aid's list; until it answers, nothing is thrown away)
     if (m_embedder->version().isEmpty() || m_store.isOpen()) return;
     m_store.open(m_index->db(), m_embedder->version());
     m_countsAt = 0;
@@ -514,7 +514,7 @@ void Meaning::vectorsOf(const QString &words, const QString &more, const std::fu
 
 void Meaning::vectorOf(const QString &words, const std::function<void(const QString &, const Vec &)> &then)
 {
-    const QString key = ferrix::fold(words).simplified();
+    const QString key = zirah::fold(words).simplified();
     if (m_asked.contains(key)) {
         m_askedOrder.removeOne(key);
         m_askedOrder.append(key);
@@ -573,7 +573,7 @@ void Meaning::find(const Query &q, const QJsonObject &options, const Answer &the
     When time = options.value(QLatin1String("anyTime")).toBool() ? When() : when(words, QDate::currentDate());
     if (time.valid() && !time.rest.trimmed().isEmpty()) {
         words = time.rest;
-        out["time"] = QJsonObject{{"said", time.said}, {"label", time.month ? ferrix::language::date(time.from, QStringLiteral("MMMM yyyy")) : time.year ? QString::number(time.from.year()) : time.said}};
+        out["time"] = QJsonObject{{"said", time.said}, {"label", time.month ? zirah::language::date(time.from, QStringLiteral("MMMM yyyy")) : time.year ? QString::number(time.from.year()) : time.said}};
     }
     const QString asked = tongue(words);
     out["asked"] = asked;

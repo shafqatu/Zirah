@@ -24,7 +24,7 @@ QList<Live> answering(const QList<Live> &all);
 /** Runs a program to its end: its output, or nothing. Never with the person's
  *  search path (a changed command there would come back here). */
 QByteArray output(const QStringList &command, int *status = nullptr, int seconds = 60);
-/** The search path for Ferrix's own helpers. */
+/** The search path for Zirah's own helpers. */
 inline const char *kSystemPath = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
 /** The search path for a command in a box. */
 QString pathInBox(const QString &home);
@@ -37,8 +37,8 @@ QStringList namesUnder(const QString &root, const QString &home);
 /** Packages, versions and descriptions, from a running box. */
 bool readDetails(const Live &live, Box *box);
 
-/** The same for Ferrix's own commands, read again after an update. */
-void refreshFerrix();
+/** The same for Zirah's own commands, read again after an update. */
+void refreshZirah();
 
 /** Brings the kept lists up to date: boxes that are gone are forgotten, new
  *  ones read, running ones read again if something was installed. With

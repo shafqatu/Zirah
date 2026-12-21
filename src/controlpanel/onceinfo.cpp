@@ -16,12 +16,12 @@ constexpr qint64 kMostDiary = 4 << 20, kMostState = 256 * 1024;   // bytes: bigg
 constexpr int kMostEntries = 2000, kMostNames = 40;
 constexpr qint64 kDays30 = 30 * 86400;
 
-QString dataDir() { return QDir::homePath() + QStringLiteral("/.local/share/ferrix/once"); }
+QString dataDir() { return QDir::homePath() + QStringLiteral("/.local/share/zirah/once"); }
 QString diaryPath() { return dataDir() + QStringLiteral("/diary.json"); }
 QString runDir()
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return (run.isEmpty() ? QStringLiteral("/run/user/%1").arg(::getuid()) : run) + QStringLiteral("/ferrix-once");
+    return (run.isEmpty() ? QStringLiteral("/run/user/%1").arg(::getuid()) : run) + QStringLiteral("/zirah-once");
 }
 
 QJsonDocument readJson(const QString &path, qint64 most)
@@ -70,7 +70,7 @@ QString kindOf(const QJsonValue &v)
 
 QString sizeWords(qint64 bytes)
 {
-    return ferrix::language::digits(QLocale().formattedDataSize(bytes, bytes >= 1'000'000'000 ? 1 : 0, QLocale::DataSizeSIFormat));
+    return zirah::language::digits(QLocale().formattedDataSize(bytes, bytes >= 1'000'000'000 ? 1 : 0, QLocale::DataSizeSIFormat));
 }
 }
 
@@ -103,14 +103,14 @@ void OnceInfo::refresh()
 void OnceInfo::watch()
 {
     const QStringList now = m_watcher.files() + m_watcher.directories();
-    const QString settings = ferrix::once::Settings::path();
+    const QString settings = zirah::once::Settings::path();
     for (const QString &p : {QFileInfo(settings).path(), dataDir(), runDir(), settings})
         if (!now.contains(p) && QFileInfo::exists(p)) m_watcher.addPath(p);
 }
 
 void OnceInfo::readSettings()
 {
-    m_settings = ferrix::once::Settings::load();
+    m_settings = zirah::once::Settings::load();
     emit settingsChanged();
 }
 
@@ -165,7 +165,7 @@ void OnceInfo::readDiary()
     m_weekKept = keptThisWeek;
     m_week.clear();
     for (int i = 0; i < 7; ++i)
-        m_week << QVariantMap{{"day", ferrix::language::date(today.addDays(i - 6), QStringLiteral("ddd"))}, {"n", days.at(i)}, {"today", i == 6}};
+        m_week << QVariantMap{{"day", zirah::language::date(today.addDays(i - 6), QStringLiteral("ddd"))}, {"n", days.at(i)}, {"today", i == 6}};
     emit diaryChanged();
 }
 
@@ -193,7 +193,7 @@ void OnceInfo::readRunning()
 QString OnceInfo::set(const QString &key, const QVariant &value)
 {
     // Over what the file says now, not what was read earlier
-    ferrix::once::Settings s = ferrix::once::Settings::load();
+    zirah::once::Settings s = zirah::once::Settings::load();
     const QString v = value.toString();
     const auto oneOf = [&v](const QStringList &values, QString *to) { if (values.contains(v)) *to = v; };
     if (key == QLatin1String("ask.programs")) s.askPrograms = value.toBool();
@@ -220,8 +220,8 @@ QString OnceInfo::clear()
 
 QString OnceInfo::throwAll()
 {
-    // They leave the list here as ferrix-once removes their state files
-    return QProcess::startDetached(QString::fromLatin1(ferrix::once::kProgram), {QStringLiteral("throw"), QStringLiteral("all")})
+    // They leave the list here as zirah-once removes their state files
+    return QProcess::startDetached(QString::fromLatin1(zirah::once::kProgram), {QStringLiteral("throw"), QStringLiteral("all")})
                ? QString() : tr("They couldn’t be thrown away from here. Closing their windows does the same.");
 }
 
@@ -229,9 +229,9 @@ QString OnceInfo::when(double seconds) const
 {
     if (!(seconds > 0 && seconds < 1e11)) return {};
     const QDateTime t = QDateTime::fromSecsSinceEpoch(qint64(seconds));
-    const QString time = ferrix::language::date(t.time(), QStringLiteral("HH:mm"));
+    const QString time = zirah::language::date(t.time(), QStringLiteral("HH:mm"));
     const qint64 ago = t.date().daysTo(QDate::currentDate());
     if (ago == 0) return tr("today %1").arg(time);
     if (ago == 1) return tr("yesterday %1").arg(time);
-    return ferrix::language::date(t.date(), QStringLiteral("ddd d MMM")) + u' ' + time;
+    return zirah::language::date(t.date(), QStringLiteral("ddd d MMM")) + u' ' + time;
 }

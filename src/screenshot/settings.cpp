@@ -25,7 +25,7 @@ bool isHexColour(const QString &s)
 ShotSettings::ShotSettings(const QString &path, QObject *parent) : QObject(parent)
 {
     if (!s_instance) s_instance = this;
-    m_path = path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/screenshot.json"
+    m_path = path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/screenshot.json"
                             : path;
     // Control Panel replaces the file when it saves, so the folder is watched
     // too, and reads are batched.

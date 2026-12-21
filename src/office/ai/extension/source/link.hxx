@@ -1,5 +1,5 @@
-// Ferrix AI inside Ferrix Office: the one door out of LibreOffice's walls,
-// /run/user/<uid>/ferrix-office-ai/socket (ferrix-office-ai, outside, asks
+// Zirah AI inside Zirah Office: the one door out of LibreOffice's walls,
+// /run/user/<uid>/zirah-office-ai/socket (zirah-office-ai, outside, asks
 // the AI service). One connection per request. An answer is read on a thread
 // of its own and handed to LibreOffice's main loop in small batches
 // (css.awt.AsyncCallback), so the window never waits on the model.
@@ -12,7 +12,7 @@
 #include <memory>
 #include <mutex>
 
-namespace ferrixai
+namespace zirahai
 {
 // A status, or "open the settings": one line out, one line back (or a
 // {"ev":"failed","why":…} made here when the door can't be reached)

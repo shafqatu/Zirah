@@ -65,13 +65,13 @@ static void fd_path(char *out, int fd)
     *out = '\0';
 }
 
-static int connect_once(const struct ferrix_handoff *h, const char *name)
+static int connect_once(const struct zirah_handoff *h, const char *name)
 {
     int dir = -1, sub = -1, node = -1, sock = -1, flags = 0, moved = -1, err = 0;
     struct sockaddr_un addr;
     struct ucred peer;
     socklen_t len = sizeof peer;
-    if ((dir = open_own(AT_FDCWD, h->runtime_dir, h->uid, 1)) < 0 || (sub = open_own(dir, "ferrix-keyring", h->uid, 1)) < 0
+    if ((dir = open_own(AT_FDCWD, h->runtime_dir, h->uid, 1)) < 0 || (sub = open_own(dir, "zirah-keyring", h->uid, 1)) < 0
         || (node = open_own(sub, name, h->uid, 0)) < 0)
         goto fail;
     /* Not blocking: a full backlog says EAGAIN (try again) rather than wait */
@@ -113,7 +113,7 @@ fail:
    manager is starting) or nobody listens yet: keep trying for up to @ms.
    Anything else (not the user's, a symlink, a stranger listening) won't get
    better by waiting. */
-static int connect_control(const struct ferrix_handoff *h, long ms)
+static int connect_control(const struct zirah_handoff *h, long ms)
 {
     const char *name = h->socket_name ? h->socket_name : "control";
     struct timespec start, now;
@@ -129,7 +129,7 @@ static int connect_control(const struct ferrix_handoff *h, long ms)
     }
 }
 
-int ferrix_handoff_run(const struct ferrix_handoff *h)
+int zirah_handoff_run(const struct zirah_handoff *h)
 {
     if (!h || !h->helper || !h->mode || !h->secret1 || !h->home || !h->user || !h->runtime_dir) return -1;
     if (h->socket_name && (!*h->socket_name || strchr(h->socket_name, '/'))) return -1;

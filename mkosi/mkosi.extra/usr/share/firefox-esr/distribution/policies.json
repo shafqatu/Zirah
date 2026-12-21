@@ -43,29 +43,29 @@
           "https://addons.mozilla.org/*"
         ]
       },
-      "passwords@ferrix": {
+      "passwords@zirah": {
         "installation_mode": "force_installed",
-        "install_url": "file:///usr/share/ferrix/firefox/ferrix-passwords.xpi",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-passwords.xpi",
         "updates_disabled": true,
         "default_area": "navbar",
         "private_browsing": true
       },
-      "downloads@ferrix": {
+      "downloads@zirah": {
         "installation_mode": "force_installed",
-        "install_url": "file:///usr/share/ferrix/firefox/ferrix-downloads.xpi",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-downloads.xpi",
         "updates_disabled": true,
         "default_area": "navbar",
         "private_browsing": false
       },
-      "webapps@ferrix": {
+      "webapps@zirah": {
         "installation_mode": "force_installed",
-        "install_url": "file:///usr/share/ferrix/firefox/ferrix-webapps.xpi",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-webapps.xpi",
         "updates_disabled": true,
         "private_browsing": false
       },
-      "nearby@ferrix": {
+      "nearby@zirah": {
         "installation_mode": "force_installed",
-        "install_url": "file:///usr/share/ferrix/firefox/ferrix-nearby.xpi",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-nearby.xpi",
         "updates_disabled": true,
         "default_area": "navbar",
         "private_browsing": false

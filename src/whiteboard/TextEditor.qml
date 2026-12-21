@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Typing on the board: an editor laid exactly over the words being edited,
 // in their type, size, colour and turn. Esc or a click elsewhere finishes;

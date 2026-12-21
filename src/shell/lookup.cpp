@@ -17,7 +17,7 @@ LookUpCard *s_instance = nullptr;
 
 bool secret(const QMimeData *m)
 {
-    return m && (m->hasFormat(QStringLiteral("x-kde-passwordManagerHint")) || m->hasFormat(QStringLiteral("application/x-ferrix-secret")));
+    return m && (m->hasFormat(QStringLiteral("x-kde-passwordManagerHint")) || m->hasFormat(QStringLiteral("application/x-zirah-secret")));
 }
 }   // namespace
 
@@ -60,8 +60,8 @@ LookUpCard *LookUpCard::create(QQmlEngine *, QJSEngine *)
 
 QString LookUpCard::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_DICTIONARY_LOOKUP");
-    return env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix-dictionary-lookup") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_DICTIONARY_LOOKUP");
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-dictionary-lookup") : env;
 }
 
 QString LookUpCard::wordIn(const QString &text)

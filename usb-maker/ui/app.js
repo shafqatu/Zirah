@@ -1,5 +1,5 @@
-// Ferrix USB Maker's window, driven by the Rust engine (usb-maker/core)
-// through Tauri. The window is dressed as Ferrix itself: the look's own
+// Zirah USB Maker's window, driven by the Rust engine (usb-maker/core)
+// through Tauri. The window is dressed as Zirah itself: the look's own
 // wallpaper, its glass (or bevels), its buttons and fonts, so people see
 // what they are about to start.
 'use strict';
@@ -10,10 +10,10 @@ const api = T
   ? {
       invoke: (cmd, args) => T.core.invoke(cmd, args),
       listen: (name, cb) => T.event.listen(name, (e) => cb(e.payload)),
-      chooseFile: () => T.dialog.open({ multiple: false, directory: false, title: 'Choose a Ferrix image or an ISO', filters: [{ name: 'Disk images and ISOs', extensions: ['raw', 'img', 'iso', 'zst', 'xz'] }] }),
+      chooseFile: () => T.dialog.open({ multiple: false, directory: false, title: 'Choose a Zirah image or an ISO', filters: [{ name: 'Disk images and ISOs', extensions: ['raw', 'img', 'iso', 'zst', 'xz'] }] }),
       win: T.window.getCurrentWindow()
     }
-  : window.FerrixMock;
+  : window.ZirahMock;
 
 // ---------------------------------------------------------------- state
 const S = {
@@ -36,7 +36,7 @@ const S = {
   dragOver: false,
   slide: 0,
   slideHeldUntil: 0,
-  // The newest Ferrix release to download (null: none, or not looked up yet)
+  // The newest Zirah release to download (null: none, or not looked up yet)
   dl: null,
   dlArch: 'x86-64',
   // Looking up releases: 'idle', 'looking', 'none' (none published), 'failed'
@@ -96,9 +96,9 @@ function announce(text) {
 const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- looks
-const THEMES = ferrixThemes();
+const THEMES = zirahThemes();
 const LOOK_NAMES = ['Frosted', 'Glass', 'Gel', 'Unix Classic', 'Gray Classic', 'Mono'];
-// Each look's desktop as Ferrix shows it before you choose a picture
+// Each look's desktop as Zirah shows it before you choose a picture
 // (branding/wallpapers/index.json "defaults", src/ui/Wallpaper.qml): a photo
 // in Frosted, Glass and Gel, the look's own diagonal pinstripes in the two
 // classic looks (3 and 4 px bands), and a 4 px checker in Mono.
@@ -257,10 +257,10 @@ let markSeq = 0;
 function mark(k, size) {
   if (k.mark.metal) return `<img src="mark-metal.svg" width="${size}" height="${size}" alt="" aria-hidden="true" style="display:block;flex-shrink:0;filter:drop-shadow(0 ${Math.round(size / 24)}px ${Math.round(size / 10)}px rgba(15,23,42,0.28));">`;
   const id = 'fxm' + ++markSeq;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"/><path d="M46 33 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M60.72 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M31.28 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M45.5 50 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0" fill="#000000"/></mask></defs><circle cx="50" cy="50" r="41" fill="none" stroke="${k.mark.ink}" stroke-width="10"/><circle cx="50" cy="50" r="25" fill="${k.mark.accent}" mask="url(#${id})"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><g transform="translate(50 48) scale(.5) translate(-50 -50)"><path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"/><path d="M46 33 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M60.72 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M31.28 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M45.5 50 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0" fill="#000000"/></g></mask></defs><path d="M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z" fill="none" stroke="${k.mark.ink}" stroke-width="${size < 40 ? 10 : 6.5}" stroke-linejoin="round"/>${size < 40 ? "" : [[50, 29], [66.5, 38.5], [66.5, 57.5], [50, 67], [33.5, 57.5], [33.5, 38.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${k.mark.ink}"/>`).join("")}<circle cx="50" cy="48" r="${size < 40 ? 18 : 12.5}" fill="${k.mark.accent}" mask="url(#${id})"/></svg>`;
 }
 
-// A USB stick with Ferrix's mark on it.
+// A USB stick with Zirah's shield on it.
 function stickArt(k, height, plugged = false) {
   const { c } = k;
   const id = 'st' + ++markSeq;
@@ -280,8 +280,8 @@ function stickArt(k, height, plugged = false) {
     <rect x="6" y="26" width="44" height="72" rx="${flat ? 0 : 9}" fill="${body}" stroke="${edge}" stroke-width="${flat ? 1.5 : 1}"/>
     ${flat ? '' : `<rect x="7" y="27" width="42" height="34" rx="8" fill="url(#${id}g)"/>`}
     <g transform="translate(14 46) scale(0.28)">
-      <circle cx="50" cy="50" r="41" fill="none" stroke="${c.mono ? '#000000' : '#FFFFFF'}" stroke-opacity="${c.mono ? 1 : 0.92}" stroke-width="11"/>
-      <circle cx="50" cy="50" r="19" fill="${c.mono ? '#000000' : '#FFFFFF'}" fill-opacity="${c.mono ? 1 : 0.92}"/>
+      <path d="M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z" fill="none" stroke="${c.mono ? '#000000' : '#FFFFFF'}" stroke-opacity="${c.mono ? 1 : 0.92}" stroke-width="10" stroke-linejoin="round"/>
+      <circle cx="50" cy="49" r="17" fill="${c.mono ? '#000000' : '#FFFFFF'}" fill-opacity="${c.mono ? 1 : 0.92}"/>
     </g>
   </svg>`;
 }
@@ -300,7 +300,7 @@ const card = (k, inner, style = '', label = '') =>
 const tile = (k, icon, size, glyph) =>
   `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${k.c.tileR};background:${k.c.tileBg};border:${k.c.tileBorder};color:${k.c.tileInk};display:flex;align-items:center;justify-content:center;">${svg(icon, glyph, 'currentColor', 1.8)}</span>`;
 
-// A Ferrix disk image: the mark on a tile. Another system's ISO: a disc;
+// A Zirah disk image: the mark on a tile. Another system's ISO: a disc;
 // any other disk image: a file.
 function imageTile(k, size, img) {
   const { c } = k;
@@ -308,18 +308,18 @@ function imageTile(k, size, img) {
     : c.mono ? '#FFFFFF' : c.classic ? '#DDDDDD' : 'linear-gradient(160deg, #FFFFFF 0%, #E8EEF8 100%)';
   const border = c.mono || c.classic ? '1px solid #000000' : c.dark ? '1px solid rgba(255,255,255,0.22)' : '1px solid rgba(15,23,42,0.08)';
   const shadow = c.mono || c.classic ? 'none' : c.dark ? 'inset 0 1px 0 rgba(255,255,255,0.25)' : '0 1px 2px rgba(15,23,42,0.08), 0 6px 16px rgba(37,99,235,0.10)';
-  return `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${c.square ? 0 : Math.round(size / 4.5)}px;background:${bg};border:${border};box-shadow:${shadow};display:flex;align-items:center;justify-content:center;color:${c.tileInk};">${kindOf(img) === 'ferrix' ? mark(k, Math.round(size * 0.66)) : svg(kindOf(img) === 'iso' ? ICON.disc : ICON.file, Math.round(size * 0.5), 'currentColor', 1.8)}</span>`;
+  return `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${c.square ? 0 : Math.round(size / 4.5)}px;background:${bg};border:${border};box-shadow:${shadow};display:flex;align-items:center;justify-content:center;color:${c.tileInk};">${kindOf(img) === 'zirah' ? mark(k, Math.round(size * 0.66)) : svg(kindOf(img) === 'iso' ? ICON.disc : ICON.file, Math.round(size * 0.5), 'currentColor', 1.8)}</span>`;
 }
 
-// What goes on the stick: Ferrix, another system's ISO, or some other disk
+// What goes on the stick: Zirah, another system's ISO, or some other disk
 // image. The words on every screen after the image follow it.
-const kindOf = (img) => (!img ? 'ferrix' : img.iso ? 'iso' : img.ferrix ? 'ferrix' : 'other');
-// A release's image goes by its name ("Ferrix 0.9 Beta").
-const what = (img, capital) => (img && img.listed && img.listed.name) || ({ ferrix: 'Ferrix', iso: 'the ISO', other: 'the image' })[kindOf(img)].replace(/^t/, capital ? 'T' : 't');
+const kindOf = (img) => (!img ? 'zirah' : img.iso ? 'iso' : img.zirah ? 'zirah' : 'other');
+// A release's image goes by its name ("Zirah 0.9 Beta").
+const what = (img, capital) => (img && img.listed && img.listed.name) || ({ zirah: 'Zirah', iso: 'the ISO', other: 'the image' })[kindOf(img)].replace(/^t/, capital ? 'T' : 't');
 // What a beta or release candidate says about itself, as the installer does.
 const stageNote = (stage, short) => stage === 'beta'
-  ? (short ? 'A beta: things may still change or break.' : 'This is a beta of Ferrix: things may still change or break, so keep a copy of anything important.')
-  : stage === 'rc' ? (short ? 'A release candidate: nearly finished.' : 'This is a release candidate of Ferrix: nearly finished, but things may still change.') : '';
+  ? (short ? 'A beta: things may still change or break.' : 'This is a beta of Zirah: things may still change or break, so keep a copy of anything important.')
+  : stage === 'rc' ? (short ? 'A release candidate: nearly finished.' : 'This is a release candidate of Zirah: nearly finished, but things may still change.') : '';
 
 function banner(k, kind, title, text) {
   const z = kind === 'danger' ? k.c.dz : k.c.warn;
@@ -356,15 +356,15 @@ const muted = (k, text, style = '') => `<span style="color:${k.c.muted};${style}
 function sys() {
   return {
     Windows: {
-      perm: 'Windows asks whether to let Ferrix USB Maker make changes to this device. Choose Yes.',
-      next: 'Next, Windows asks whether to let Ferrix USB Maker make changes.'
+      perm: 'Windows asks whether to let Zirah USB Maker make changes to this device. Choose Yes.',
+      next: 'Next, Windows asks whether to let Zirah USB Maker make changes.'
     },
     macOS: {
       perm: 'macOS asks for an administrator’s name and password in its own window.',
       next: 'Next, macOS asks for an administrator’s password.'
     },
     Linux: {
-      perm: 'Your system asks for an administrator’s password. On Ferrix it’s Ferrix’s own password card.',
+      perm: 'Your system asks for an administrator’s password. On Zirah it’s Zirah’s own password card.',
       next: 'Next, your system asks for an administrator’s password.'
     }
   }[S.info.computer] || { perm: 'Your computer asks for permission.', next: 'Next, your computer asks for permission.' };
@@ -395,22 +395,22 @@ function assess(d) {
 }
 const chosen = () => S.disks.find((d) => d.id === S.sel) || null;
 
-// ---------------------------------------------------------------- a look at Ferrix
-// Real screenshots of Ferrix, taken on the 14 Dec 2026 development image as
+// ---------------------------------------------------------------- a look at Zirah
+// Real screenshots of Zirah, taken on the 14 Dec 2026 development image as
 // "Alex" (look/CREDITS.md), shown while the stick is written.
 const SLIDES = [
   ['look/shot-hello.jpg', 'A desktop that says hello', 'The first time you sign in, the professor offers a one-minute tour. After that he waits in the top bar and in Help.'],
   ['look/shot-apps.jpg', 'Every app, one click away', 'The vault door in the corner opens every app, setting and file. Or just start typing.'],
   ['look/shot-looks.jpg', 'Six looks', 'Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with your choice of colour and a dark version. Try them on the left.'],
-  ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Ferrix remembers it.'],
+  ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Zirah remembers it.'],
   ['look/shot-network.jpg', 'Sees every connection', 'Network Monitor shows which apps talk to which countries, now, today and this month.'],
   ['look/shot-files.jpg', 'Files that explain themselves', 'What a folder holds, how big it is and how much space is left, at a glance. With tabs, Quick Look and undo.'],
-  ['look/shot-office.jpg', 'Documents, sheets and slides', 'Ferrix Office opens them safely: files from strangers open read-only, and macros never run.'],
+  ['look/shot-office.jpg', 'Documents, sheets and slides', 'Zirah Office opens them safely: files from strangers open read-only, and macros never run.'],
   ['look/shot-whiteboard.jpg', 'Sketch, or draw from text', 'Whiteboard turns a few lines of text into a diagram, and keeps the two in step as you change either.'],
   ['look/shot-lockers.jpg', 'Apps from any Linux', 'Lockers makes an Ubuntu, Fedora, Debian or Arch box whose apps open on your desktop, walled off from your files.'],
   ['look/shot-calendar.jpg', 'Your week at a glance', 'Calendar shares accounts with Mail and Contacts, and fills in birthdays and holidays by itself.'],
-  ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Ferrix never guesses where you are from your internet address.'],
-  ['look/shot-pictures.jpg', 'Your pictures, big', 'Ferrix Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
+  ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Zirah never guesses where you are from your internet address.'],
+  ['look/shot-pictures.jpg', 'Your pictures, big', 'Zirah Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
   ['look/shot-passwords.jpg', 'Passwords stay with you', 'Kept on this computer, and shown only after your login password.'],
   ['look/shot-help.jpg', 'Help in plain words', 'Say what you want to do, or press F1 in any app to open the page about it.']
 ];
@@ -423,11 +423,11 @@ function showcase(k) {
     `<img class="slide" data-n="${n}" src="${src}" alt="${n === i ? esc(alt) : ''}" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:${n === i ? 1 : 0};transition:opacity 0.9s ease;${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">`).join('');
   const dots = SLIDES.map((s, n) =>
     `<button type="button" data-act="slide" data-arg="${n}" aria-label="${esc(s[1])}" aria-current="${n === i}" class="dot" style="width:${n === i ? 18 : 7}px;height:7px;padding:0;border:none;border-radius:${c.square ? 0 : 4}px;background:${n === i ? '#FFFFFF' : 'rgba(255,255,255,0.5)'};transition:width 0.3s ease;"></button>`).join('');
-  return `<figure id="show" aria-label="A look at Ferrix" style="position:relative;margin:0;flex:1 1 auto;min-height:150px;border-radius:${c.cr}px;overflow:hidden;background:#0B1220;border:${c.mono || c.classic ? '1px solid #000000' : 'none'};box-shadow:${c.mono || c.classic ? 'none' : c.dark ? '0 0 0 1px rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.4)' : '0 0 0 1px rgba(15,23,42,0.08), 0 12px 30px rgba(15,23,42,0.18)'};">
+  return `<figure id="show" aria-label="A look at Zirah" style="position:relative;margin:0;flex:1 1 auto;min-height:150px;border-radius:${c.cr}px;overflow:hidden;background:#0B1220;border:${c.mono || c.classic ? '1px solid #000000' : 'none'};box-shadow:${c.mono || c.classic ? 'none' : c.dark ? '0 0 0 1px rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.4)' : '0 0 0 1px rgba(15,23,42,0.08), 0 12px 30px rgba(15,23,42,0.18)'};">
     ${imgs}
     <figcaption style="position:absolute;left:0;right:0;bottom:0;padding:46px 18px 14px;display:flex;align-items:flex-end;gap:16px;background:linear-gradient(180deg, rgba(2,6,23,0) 0%, rgba(2,6,23,0.55) 45%, rgba(2,6,23,0.82) 100%);color:#FFFFFF;">
       <span style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;">
-        <span style="font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;opacity:0.75;">While you wait · ${S.step === 'Downloading' || kindOf(S.image) === 'ferrix' ? 'Ferrix' : 'Meet Ferrix'}</span>
+        <span style="font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;opacity:0.75;">While you wait · ${S.step === 'Downloading' || kindOf(S.image) === 'zirah' ? 'Zirah' : 'Meet Zirah'}</span>
         <span id="slide-title" style="font-size:16px;font-weight:600;">${esc(SLIDES[i][1])}</span>
         <span id="slide-text" style="font-size:12.5px;line-height:1.45;opacity:0.92;">${esc(SLIDES[i][2])}</span>
       </span>
@@ -454,14 +454,14 @@ function showSlide(n) {
 function screenImage(k) {
   const { c } = k;
   const dl = !S.info.releases
-    ? { text: 'No release is published yet. When there is one, it’s downloaded here and checked against Ferrix’s signature.', label: 'Download', act: 'dlLook', off: true }
+    ? { text: 'No release is published yet. When there is one, it’s downloaded here and checked against Zirah’s signature.', label: 'Download', act: 'dlLook', off: true }
     : S.dlLook === 'failed'
       ? S.dlLookFail && S.dlLookFail.code === 'notSigned'
-        ? { text: 'The newest release didn’t pass the check of Ferrix’s two signatures, so it isn’t offered.', label: 'Try again', act: 'dlLook', off: false }
-        : { text: `Ferrix’s releases couldn’t be reached${S.dlLookFail ? ` (${S.dlLookFail.detail || S.dlLookFail.message})` : ''}. Check the internet connection.`, label: 'Try again', act: 'dlLook', off: false }
+        ? { text: 'The newest release didn’t pass the check of Zirah’s two signatures, so it isn’t offered.', label: 'Try again', act: 'dlLook', off: false }
+        : { text: `Zirah’s releases couldn’t be reached${S.dlLookFail ? ` (${S.dlLookFail.detail || S.dlLookFail.message})` : ''}. Check the internet connection.`, label: 'Try again', act: 'dlLook', off: false }
       : S.dlLook === 'none'
-        ? { text: 'No release is published yet. When there is one, it’s downloaded here and checked against Ferrix’s signature.', label: 'Download', act: 'dlLook', off: true }
-        : { text: 'Looking for the newest Ferrix…', label: 'Download', act: 'dlLook', off: true };
+        ? { text: 'No release is published yet. When there is one, it’s downloaded here and checked against Zirah’s signature.', label: 'Download', act: 'dlLook', off: true }
+        : { text: 'Looking for the newest Zirah…', label: 'Download', act: 'dlLook', off: true };
   const R = S.dl;
   const sizes = R && R.sizes[S.dlArch];
   const archName = S.dlArch === 'arm64' ? 'ARM computers' : '64-bit PCs';
@@ -469,22 +469,22 @@ function screenImage(k) {
     ? card(k, `${tile(k, ICON.download, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;">
         <span style="font-weight:600;">Continue downloading ${esc(R.name)}</span>
-        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${fmtSize(R.done)} of ${fmtSize(R.total)} is already in Downloads › Ferrix (for ${archName}). It carries on from there.</span>
+        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${fmtSize(R.done)} of ${fmtSize(R.total)} is already in Downloads › Zirah (for ${archName}). It carries on from there.</span>
         <span style="display:flex;align-items:center;gap:8px;margin-top:3px;"><span style="flex:1;height:6px;border-radius:3px;background:${c.track};overflow:hidden;"><span style="display:block;height:100%;width:${Math.round(R.done / R.total * 100)}%;background:${c.fill};"></span></span><span style="font-size:11.5px;color:${c.muted};font-variant-numeric:tabular-nums;">${Math.round(R.done / R.total * 100)}%</span></span>
       </span>
-      <span style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">${button(k, 'Continue', 'dlStart', 'primary', { small: true })}${button(k, 'Delete it', 'dlDelete', 'text', { small: true })}</span>`, 'display:flex;align-items:center;gap:14px;padding:12px 14px;flex-shrink:0;', 'Continue downloading Ferrix')
+      <span style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">${button(k, 'Continue', 'dlStart', 'primary', { small: true })}${button(k, 'Delete it', 'dlDelete', 'text', { small: true })}</span>`, 'display:flex;align-items:center;gap:14px;padding:12px 14px;flex-shrink:0;', 'Continue downloading Zirah')
     : card(k, `${tile(k, ICON.download, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;">
         <span style="font-weight:600;">Download ${esc(R.name)} <span style="font-weight:400;color:${c.muted};">· built ${esc(fmtDate(R.built).replace(/ at .*/, ''))}</span></span>
-        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${R.relStage ? esc(stageNote(R.relStage, true)) + ' ' : ''}${sizes ? `${fmtSize(sizes.zst)} to download, ${fmtSize(sizes.raw)} on the stick. Checked against Ferrix’s two signatures before it’s used.` : `This release has no image for ${archName} yet.`}</span>
+        <span style="font-size:12px;line-height:1.45;color:${c.muted};">${R.relStage ? esc(stageNote(R.relStage, true)) + ' ' : ''}${sizes ? `${fmtSize(sizes.zst)} to download, ${fmtSize(sizes.raw)} on the stick. Checked against Zirah’s two signatures before it’s used.` : `This release has no image for ${archName} yet.`}</span>
         <span style="display:flex;align-items:center;gap:10px;margin-top:7px;">${segmented(k, [['x86-64', '64-bit PC (Intel, AMD)'], ['arm64', 'ARM computer']], S.dlArch, 'dlArch')}<span style="flex:1"></span>${button(k, 'Download', 'dlStart', 'primary', { small: true, disabled: !sizes })}</span>
-      </span>`, 'display:flex;align-items:flex-start;gap:14px;padding:12px 14px;flex-shrink:0;', 'Download Ferrix');
+      </span>`, 'display:flex;align-items:flex-start;gap:14px;padding:12px 14px;flex-shrink:0;', 'Download Zirah');
   const err = S.imageError ? banner(k, 'danger', S.imageError.message, S.imageError.detail || '') : '';
   return `
-    ${title(k, 'Which Ferrix goes on the stick?', 'Choose a Ferrix image, or another system’s ISO. Nothing is erased until you confirm, two steps from now.')}
+    ${title(k, 'Which Zirah goes on the stick?', 'Choose a Zirah image, or another system’s ISO. Nothing is erased until you confirm, two steps from now.')}
     <div class="drop ${S.dragOver ? 'over' : ''}" style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${err ? 6 : 10}px;box-sizing:border-box;padding:${err ? 12 : 18}px;border:${c.dropBorder};border-radius:${c.cr}px;background:${c.dropBg};text-align:center;">
       ${S.checking ? `<span style="height:76px;display:flex;align-items:center;">${spinner(40, c.accent)}</span>` : err ? '' : imageTile(k, 76)}
-      <span style="font-size:16px;font-weight:600;margin-top:${err ? 0 : 4}px;">${S.checking ? 'Looking at the image…' : 'Drop a Ferrix image or an ISO here'}</span>
+      <span style="font-size:16px;font-weight:600;margin-top:${err ? 0 : 4}px;">${S.checking ? 'Looking at the image…' : 'Drop a Zirah image or an ISO here'}</span>
       ${muted(k, '.raw, .img or .iso, also packed as .xz or .zst', 'font-size:12.5px')}
       ${err ? '' : '<span style="height:4px"></span>'}
       ${button(k, 'Choose file…', 'choose', 'primary', { disabled: S.checking })}
@@ -492,15 +492,15 @@ function screenImage(k) {
     ${err}
     ${dlCard || card(k, `${tile(k, ICON.download, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
-        <span style="font-weight:600;">Download Ferrix</span>
+        <span style="font-weight:600;">Download Zirah</span>
         <span style="font-size:12px;line-height:1.45;color:${c.muted};">${esc(dl.text)}</span>
       </span>
-      ${button(k, dl.label, dl.act, 'secondary', { disabled: dl.off, style: 'flex-shrink:0' })}`, 'display:flex;align-items:center;gap:14px;padding:12px 14px;flex-shrink:0;', 'Download Ferrix')}`;
+      ${button(k, dl.label, dl.act, 'secondary', { disabled: dl.off, style: 'flex-shrink:0' })}`, 'display:flex;align-items:center;gap:14px;padding:12px 14px;flex-shrink:0;', 'Download Zirah')}`;
 }
 
 function archLabel(img) {
   if (img.iso) return img.iso.label ? `An ISO · ${img.iso.label}` : 'An ISO image';
-  const name = img.listed ? img.listed.name : 'Ferrix';
+  const name = img.listed ? img.listed.name : 'Zirah';
   if (img.arch === 'x86_64') return `${name} for 64-bit PCs with UEFI`;
   if (img.arch === 'arm64') return `${name} for 64-bit ARM computers with UEFI`;
   return 'Disk image';
@@ -513,9 +513,9 @@ function screenReady(k) {
   if (img.iso) {
     checks.push('An ISO that can start a PC from a USB stick: it has a partition table of its own');
     if (img.iso.uefi) checks.push('A startup (EFI) partition, for PCs that start the UEFI way');
-  } else if (img.ferrix) checks.push('A Ferrix disk image: a startup (EFI) partition and a Ferrix system');
-  if (img.signed) checks.unshift(img.downloaded ? 'Downloaded from Ferrix’s releases; its list of files carries both of Ferrix’s signatures' : 'Signed by Ferrix: the list of files beside it carries both of Ferrix’s signatures');
-  else if (img.listed) checks.unshift(`Described by the file beside it (${img.listed.version ? 'Ferrix ' + esc(img.listed.version) : 'its parts'}): no signed list with it, so it’s read through before anything is erased`);
+  } else if (img.zirah) checks.push('A Zirah disk image: a startup (EFI) partition and a Zirah system');
+  if (img.signed) checks.unshift(img.downloaded ? 'Downloaded from Zirah’s releases; its list of files carries both of Zirah’s signatures' : 'Signed by Zirah: the list of files beside it carries both of Zirah’s signatures');
+  else if (img.listed) checks.unshift(`Described by the file beside it (${img.listed.version ? 'Zirah ' + esc(img.listed.version) : 'its parts'}): no signed list with it, so it’s read through before anything is erased`);
   if (img.parts && img.parts.length > 1) checks.push(`Packed with zstd in ${img.parts.length} parts (${img.parts.map((p) => (p.size / 1e9).toFixed(1)).join(' + ')} GB), joined and unpacked as it’s written`);
   else if (img.compression !== 'none') checks.push(`Packed with ${img.compression === 'zstd' ? 'zstd' : 'xz'} (${fmtSize(img.fileSize)}): unpacked as it’s written`);
   if (!img.incomplete) checks.push(`Fits on sticks of ${stickFor(img.size)} or more`);
@@ -527,19 +527,19 @@ function screenReady(k) {
     notes += banner(k, 'danger', 'This image looks incomplete, or is still being built', `Its partition table describes ${fmtSize(table)} but the file holds ${fmtSize(img.size)}. Wait for the build to finish, or build it again.`);
   } else if (img.iso && !img.iso.uefi) {
     notes += banner(k, 'warn', 'This ISO starts PCs only the older (BIOS) way', 'Most PCs made in the last ten years start the UEFI way. On those, turn on “Legacy” or “CSM” start-up in the PC’s firmware settings first. It can still be written.');
-  } else if (!img.ferrix && !img.iso) {
-    notes += banner(k, 'warn', 'This doesn’t look like a Ferrix image', 'It has no startup (EFI) partition with a Ferrix system next to it. It can still be written, if you’re sure it’s the right file.');
+  } else if (!img.zirah && !img.iso) {
+    notes += banner(k, 'warn', 'This doesn’t look like a Zirah image', 'It has no startup (EFI) partition with a Zirah system next to it. It can still be written, if you’re sure it’s the right file.');
   }
   if (img.newerBuild) {
     const where = img.newerBuild.path.split(/[\\/]/).slice(-3, -1).join('/');
-    notes += banner(k, 'warn', 'A newer Ferrix build is next to this one', `${where} was built ${fmtDate(img.newerBuild.built)}, after this image, so this one may be missing recent work. Build a fresh USB image first, or write this one anyway.`);
+    notes += banner(k, 'warn', 'A newer Zirah build is next to this one', `${where} was built ${fmtDate(img.newerBuild.built)}, after this image, so this one may be missing recent work. Build a fresh USB image first, or write this one anyway.`);
   }
   const arch = img.arch === 'x86_64' ? 'x86_64' : img.arch === 'arm64' ? 'arm64' : '';
   const peek = notes ? '' : img.iso ? `
     <span style="flex-grow:1"></span>
     ${card(k, `${tile(k, ICON.disc, 38, 20)}
       <span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
-        <span style="font-weight:600;">Another system, not Ferrix</span>
+        <span style="font-weight:600;">Another system, not Zirah</span>
         <span style="font-size:12px;line-height:1.45;color:${c.muted};">The stick starts what’s inside this ISO, with its own menus. Its makers’ guide says how to install it.</span>
       </span>`, 'display:flex;align-items:center;gap:14px;padding:12px 14px;flex-shrink:0;margin-bottom:4px;', 'Another system')}` : `
     <span style="flex-grow:1"></span>
@@ -577,19 +577,19 @@ function preLine(k, img) {
   const { c } = k;
   const p = img.pre;
   if (p.done >= p.total) {
-    return `<li style="display:flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;border-radius:${c.dotR};background:${c.okTint};border:${c.okRing};box-sizing:border-box;color:${c.ok};display:flex;align-items:center;justify-content:center;">${svg(ICON.check, 11, 'currentColor', 3.2)}</span><span>${img.signed ? `Every ${img.parts.length > 1 ? 'part' : 'byte'} matches Ferrix’s signed list${img.parts.length > 1 ? ', byte for byte' : ''}` : img.listed ? `Every ${img.parts.length > 1 ? 'part matches its description, byte for byte' : 'byte matches its description'}` : `Read through: all ${fmtSize(img.size)} unpacks cleanly, as its header says`}</span></li>`;
+    return `<li style="display:flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;border-radius:${c.dotR};background:${c.okTint};border:${c.okRing};box-sizing:border-box;color:${c.ok};display:flex;align-items:center;justify-content:center;">${svg(ICON.check, 11, 'currentColor', 3.2)}</span><span>${img.signed ? `Every ${img.parts.length > 1 ? 'part' : 'byte'} matches Zirah’s signed list${img.parts.length > 1 ? ', byte for byte' : ''}` : img.listed ? `Every ${img.parts.length > 1 ? 'part matches its description, byte for byte' : 'byte matches its description'}` : `Read through: all ${fmtSize(img.size)} unpacks cleanly, as its header says`}</span></li>`;
   }
   const pct = Math.round(p.done / p.total * 100);
   return `<li style="display:flex;align-items:center;gap:10px;"><span aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">${spinner(15, c.accent, 3)}</span>
-    <span style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;"><span>${img.signed ? 'Checking it against Ferrix’s signed list' : img.listed ? 'Checking it against its description' : 'Reading it through before anything can be erased'} · <span id="pre-pct" style="font-variant-numeric:tabular-nums;">${pct}%</span></span>
+    <span style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;"><span>${img.signed ? 'Checking it against Zirah’s signed list' : img.listed ? 'Checking it against its description' : 'Reading it through before anything can be erased'} · <span id="pre-pct" style="font-variant-numeric:tabular-nums;">${pct}%</span></span>
     <span style="height:5px;border-radius:3px;background:${c.track};overflow:hidden;max-width:360px;"><span id="pre-fill" style="display:block;height:100%;width:${pct}%;background:${c.fill};"></span></span></span></li>`;
 }
 
 function dlNumbers() {
   const R = S.dl;
   const pct = Math.min(100, Math.floor(R.done / Math.max(R.total, 1) * 100));
-  const line = R.stage === 'list' ? 'Fetching Ferrix’s signed list of files…'
-    : R.stage === 'checking' ? 'Checking every part against Ferrix’s signed list…'
+  const line = R.stage === 'list' ? 'Fetching Zirah’s signed list of files…'
+    : R.stage === 'checking' ? 'Checking every part against Zirah’s signed list…'
       : `${R.parts > 1 ? `Part ${R.part} of ${R.parts} · ` : ''}${fmtSize(R.done)} of ${fmtSize(R.total)}${R.rate ? ` · ${fmtRate(R.rate)} · ${fmtLeft(R.total - R.done, R.rate)}` : ''}`;
   return { pct, line };
 }
@@ -621,7 +621,7 @@ function screenDownloading(k) {
       <ol id="dl-stages" aria-label="Stages" style="margin:0;padding:0;list-style:none;display:flex;align-items:center;gap:8px;font-size:12px;">${stages}</ol>
     </div>
     ${showcase(k)}
-    ${muted(k, 'Saved in Downloads › Ferrix, so another stick needs no download. If it stops, even after a restart, it carries on where it left off.', 'font-size:12px;line-height:1.5;flex-shrink:0;')}`;
+    ${muted(k, 'Saved in Downloads › Zirah, so another stick needs no download. If it stops, even after a restart, it carries on where it left off.', 'font-size:12px;line-height:1.5;flex-shrink:0;')}`;
 }
 
 function screenNoStick(k) {
@@ -677,7 +677,7 @@ function screenConfirm(k) {
     <div style="display:flex;gap:14px;align-items:flex-start;flex-shrink:0;">
       <span aria-hidden="true" style="width:42px;height:42px;flex-shrink:0;box-sizing:border-box;border-radius:${c.dotR};background:${c.dz.soft};border:${c.mono || c.classic ? '1px solid #000000' : 'none'};color:${c.dz.icon};display:flex;align-items:center;justify-content:center;">${svg(ICON.warn, 22, 'currentColor', 2)}</span>
       <span style="display:flex;flex-direction:column;gap:5px;min-width:0;">
-        <h2 style="font-size:21px;line-height:1.25;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};">Erase “${esc(d.name)}” and write ${esc(img.listed ? img.listed.name : kindOf(img) === 'ferrix' ? 'Ferrix' : kindOf(img) === 'iso' ? 'this ISO' : 'this image')}?</h2>
+        <h2 style="font-size:21px;line-height:1.25;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};">Erase “${esc(d.name)}” and write ${esc(img.listed ? img.listed.name : kindOf(img) === 'zirah' ? 'Zirah' : kindOf(img) === 'iso' ? 'this ISO' : 'this image')}?</h2>
         <span style="line-height:1.5;color:${c.muted};">Everything on this ${fmtSize(d.size)} stick is replaced with ${what(img)}. This can’t be undone.</span>
       </span>
     </div>
@@ -714,7 +714,7 @@ function screenPermission(k) {
       </span>
       <h2 style="font-size:22px;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};">Waiting for permission</h2>
       <span style="max-width:430px;line-height:1.5;">${esc(sys().perm)}</span>
-      ${muted(k, `Ferrix USB Maker needs it to write to ${d ? d.name : 'the stick'} directly. It’s used for this stick only, and not kept.`, 'max-width:430px;font-size:12px;line-height:1.5')}
+      ${muted(k, `Zirah USB Maker needs it to write to ${d ? d.name : 'the stick'} directly. It’s used for this stick only, and not kept.`, 'max-width:430px;font-size:12px;line-height:1.5')}
     </div>`;
 }
 
@@ -773,24 +773,24 @@ function screenDone(k) {
   const s = S.summary || {};
   const step = (n, head, body) => card(k, `<span aria-hidden="true" style="width:24px;height:24px;flex-shrink:0;border-radius:${c.dotR};background:${c.tileBg};border:${c.tileBorder};color:${c.tileInk};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">${n}</span>
     <span style="display:flex;flex-direction:column;gap:5px;min-width:0;"><span style="font-weight:600;font-size:13.5px;">${head}</span><span style="font-size:12.5px;line-height:1.55;color:${c.muted};">${body}</span></span>`, 'display:flex;gap:12px;align-items:flex-start;padding:15px 15px 16px;');
-  const ferrix = kindOf(S.image) === 'ferrix';
+  const zirah = kindOf(S.image) === 'zirah';
   const winNote = S.info.computer === 'Windows'
-    ? `<span style="font-size:12px;line-height:1.5;color:${c.muted};flex-shrink:0;">If Windows offers to format the stick, choose <strong style="font-weight:600;color:${c.text};">Cancel</strong>: it can’t read ${ferrix ? 'Ferrix’s partitions' : 'every partition on it'}, and formatting would erase them.</span>` : '';
+    ? `<span style="font-size:12px;line-height:1.5;color:${c.muted};flex-shrink:0;">If Windows offers to format the stick, choose <strong style="font-weight:600;color:${c.text};">Cancel</strong>: it can’t read ${zirah ? 'Zirah’s partitions' : 'every partition on it'}, and formatting would erase them.</span>` : '';
   const bootMenu = `Plug the stick in and, as the PC starts, press ${kbd(k, 'F12')} Dell, Lenovo · ${kbd(k, 'F11')} MSI · ${kbd(k, 'F8')} ASUS · ${kbd(k, 'F9')} or ${kbd(k, 'Esc')} HP`;
-  // Secure Boot: the stick carries Ferrix's key, and the PC's blue screen asks
+  // Secure Boot: the stick carries Zirah's key, and the PC's blue screen asks
   // once to trust it ("Show me how": the pictured guide, screenSecureBoot)
   const secureBoot = card(k, `<span aria-hidden="true" style="width:24px;height:24px;flex-shrink:0;border-radius:${c.dotR};background:${c.tileBg};border:${c.tileBorder};color:${c.tileInk};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">1</span>
     <span style="display:flex;flex-direction:column;gap:5px;min-width:0;flex:1;">
       <span style="font-weight:600;font-size:13.5px;">If this PC uses Secure Boot</span>
-      <span style="font-size:12.5px;line-height:1.55;color:${c.muted};">Its blue screen asks once to trust Ferrix’s key, which is on the stick.</span>
+      <span style="font-size:12.5px;line-height:1.55;color:${c.muted};">Its blue screen asks once to trust Zirah’s key, which is on the stick.</span>
       <span style="display:flex;align-items:center;gap:10px;margin-top:4px;">${button(k, 'Show me how', 'sbGuide', 'secondary', { small: true })}<span style="width:62px;flex-shrink:0;">${mokScreen(k, { tiny: true })}</span></span>
     </span>`, 'display:flex;gap:12px;align-items:flex-start;padding:15px 15px 16px;', 'If this PC uses Secure Boot');
   const bios = S.image && S.image.iso && !S.image.iso.uefi;
-  const steps = ferrix ? `
+  const steps = zirah ? `
       ${secureBoot}
       ${step(2, 'Open the boot menu', bootMenu)}
-      ${step(3, 'Choose the stick’s UEFI entry', 'Ferrix’s start menu shows for a few seconds (Repair Ferrix is in it too), then Ferrix starts.')}
-      ${step(4, 'No login screen?', 'Some NVIDIA cards need it: restart and choose <strong style="font-weight:600;">Ferrix (safe graphics)</strong>.')}` : `
+      ${step(3, 'Choose the stick’s UEFI entry', 'Zirah’s start menu shows for a few seconds (Repair Zirah is in it too), then Zirah starts.')}
+      ${step(4, 'No login screen?', 'Some NVIDIA cards need it: restart and choose <strong style="font-weight:600;">Zirah (safe graphics)</strong>.')}` : `
       ${step(1, 'Open the boot menu', bootMenu)}
       ${bios
         ? step(2, 'Choose the stick', 'This ISO starts only the older (BIOS) way: if the stick isn’t listed, turn on <strong style="font-weight:600;">Legacy</strong> or <strong style="font-weight:600;">CSM</strong> start-up in the PC’s firmware settings.')
@@ -799,7 +799,7 @@ function screenDone(k) {
       ${step(4, 'Then it’s that system', `What starts is the system inside the ${kindOf(S.image) === 'iso' ? 'ISO' : 'image'}, with its own menus. Its makers’ guide explains installing it.`)}`;
   return `
     <div style="display:flex;align-items:center;gap:16px;flex-shrink:0;">
-      <span aria-hidden="true" style="position:relative;flex-shrink:0;">${!ferrix ? imageTile(k, 58, S.image) : k.mark.metal ? mark(k, 60) : mark(k, 56)}
+      <span aria-hidden="true" style="position:relative;flex-shrink:0;">${!zirah ? imageTile(k, 58, S.image) : k.mark.metal ? mark(k, 60) : mark(k, 56)}
         <span style="position:absolute;right:-5px;bottom:-3px;width:26px;height:26px;box-sizing:border-box;border-radius:${c.dotR};background:${c.mono ? '#FFFFFF' : c.ok};border:${c.mono ? '2px solid #000000' : '3px solid ' + (c.dark ? '#14243D' : '#FFFFFF')};color:${c.mono ? '#000000' : '#FFFFFF'};display:flex;align-items:center;justify-content:center;">${svg(ICON.check, 13, 'currentColor', 3.4)}</span>
       </span>
       <span style="display:flex;flex-direction:column;gap:5px;min-width:0;">
@@ -814,7 +814,7 @@ function screenDone(k) {
     ${winNote}
     <span style="flex-grow:1"></span>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:${c.muted};flex-shrink:0;">
-      ${S.dlDeleted ? '<span>The download was deleted from Downloads › Ferrix.</span>' : S.image && S.image.downloaded ? `<span style="display:flex;align-items:center;gap:10px;">The download (${fmtSize(S.image.fileSize)}) stays in Downloads › Ferrix for the next stick.<button type="button" data-act="dlDelete" style="padding:0;border:none;background:none;color:${c.accentText || c.accent};font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Delete it</button></span>` : ferrix ? `<span>Test builds sign in as <span style="font-family:${c.monoFont};color:${c.text};">dev</span>, password <span style="font-family:${c.monoFont};color:${c.text};">ferrix</span>, which everyone knows.</span>` : ''}
+      ${S.dlDeleted ? '<span>The download was deleted from Downloads › Zirah.</span>' : S.image && S.image.downloaded ? `<span style="display:flex;align-items:center;gap:10px;">The download (${fmtSize(S.image.fileSize)}) stays in Downloads › Zirah for the next stick.<button type="button" data-act="dlDelete" style="padding:0;border:none;background:none;color:${c.accentText || c.accent};font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Delete it</button></span>` : zirah ? `<span>Test builds sign in as <span style="font-family:${c.monoFont};color:${c.text};">dev</span>, password <span style="font-family:${c.monoFont};color:${c.text};">zirah</span>, which everyone knows.</span>` : ''}
       <span style="flex:1"></span>
       <span style="font-family:${c.monoFont};font-size:11px;-webkit-user-select:text;user-select:text;" title="${esc(s.sha256 || '')}">SHA-256 ${esc(sha(s.sha256))}</span>
     </div>`;
@@ -826,7 +826,7 @@ function screenDone(k) {
 // the screen, the title at the top, the menu centred in a thin box and the
 // chosen line as a black bar that runs past the box (colours measured on
 // QEMU's firmware, 3 Dec 2026). Not in the look's style: it's the PC's screen,
-// not Ferrix's. Mono keeps to one ink on one paper, like the rest of that look.
+// not Zirah's. Mono keeps to one ink on one paper, like the rest of that look.
 // m: { title, items: [[label, chosen]], center, foot, lines (the "Select Key"
 // screen's three lines of text), fs (font size), tiny (no words: a thumbnail) }
 function mokScreen(k, m) {
@@ -860,12 +860,12 @@ function mokScreen(k, m) {
 }
 
 // "If this PC uses Secure Boot": the six screens the first start shows on a
-// PC that doesn't know Ferrix's key yet, in order, and the other way (turning
+// PC that doesn't know Zirah's key yet, in order, and the other way (turning
 // Secure Boot off). Opened from the Done screen.
 const MOK_STEPS = [
   ['Press a key within 10 seconds', { title: 'Shim UEFI key management', center: 'Press any key to perform MOK management', foot: 'Booting in 10 seconds', fs: 6.9 }],
   ['Choose Enroll key from disk', { title: 'Perform MOK management', items: [['Continue boot'], ['Enroll key from disk', true], ['Enroll hash from disk']] }],
-  ['Choose the stick, then ferrix-mok.der', { title: 'Select Key', lines: true, items: [['EFI/'], ['ferrix-mok.der', true], ['loader/']] }],
+  ['Choose the stick, then zirah-mok.der', { title: 'Select Key', lines: true, items: [['EFI/'], ['zirah-mok.der', true], ['loader/']] }],
   ['Choose Continue', { title: '[Enroll MOK]', items: [['View key 0'], ['Continue', true]] }],
   ['Choose Yes', { title: 'Enroll the key(s)?', items: [['No'], ['Yes', true]] }],
   ['Choose Reboot', { title: 'Perform MOK management', items: [['Reboot', true], ['Enroll key from disk'], ['Enroll hash from disk']] }]
@@ -880,12 +880,12 @@ function screenSecureBoot(k) {
   return `
     <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
       <h2 style="font-size:20px;line-height:1.2;font-weight:600;letter-spacing:${c.mono ? 0 : '-0.012em'};">If this PC uses Secure Boot</h2>
-      <p style="margin:0;color:${c.muted};font-size:12.5px;line-height:1.5;">A PC with Secure Boot on starts only what it trusts. The first time this stick starts on one, its blue key screen asks once to trust Ferrix’s key, which is on the stick (<span style="font-family:${c.monoFont};font-size:12px;color:${c.text};">ferrix-mok.der</span>).</p>
+      <p style="margin:0;color:${c.muted};font-size:12.5px;line-height:1.5;">A PC with Secure Boot on starts only what it trusts. The first time this stick starts on one, its blue key screen asks once to trust Zirah’s key, which is on the stick (<span style="font-family:${c.monoFont};font-size:12px;color:${c.text};">zirah-mok.der</span>).</p>
     </div>
     <ol aria-label="On the blue screen" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-shrink:0;">${shots}</ol>
-    <p style="margin:-6px 0 0;font-size:11.5px;line-height:1.5;color:${c.muted};flex-shrink:0;">Use the arrow keys and Enter: the mouse doesn’t work there. Then the stick starts Ferrix; each PC asks only once. <span style="color:${c.text};">Missed the 10 seconds?</span> Restart with the stick in: the blue screen comes back.</p>
+    <p style="margin:-6px 0 0;font-size:11.5px;line-height:1.5;color:${c.muted};flex-shrink:0;">Use the arrow keys and Enter: the mouse doesn’t work there. Then the stick starts Zirah; each PC asks only once. <span style="color:${c.text};">Missed the 10 seconds?</span> Restart with the stick in: the blue screen comes back.</p>
     ${card(k, `${svg(ICON.power, 16, c.muted, 2, 'style="flex-shrink:0;margin-top:1px"')}
-      <span style="font-size:11.5px;line-height:1.5;color:${c.muted};"><span style="font-weight:600;color:${c.text};">Or turn Secure Boot off</span> in the PC’s firmware settings (often a key like F2, F10, F12 or Del as it starts). Ferrix starts without the key, and once Ferrix is installed you can turn Secure Boot on again: the installer gets the PC ready for it.</span>`,
+      <span style="font-size:11.5px;line-height:1.5;color:${c.muted};"><span style="font-weight:600;color:${c.text};">Or turn Secure Boot off</span> in the PC’s firmware settings (often a key like F2, F10, F12 or Del as it starts). Zirah starts without the key, and once Zirah is installed you can turn Secure Boot on again: the installer gets the PC ready for it.</span>`,
       'display:flex;gap:10px;align-items:flex-start;padding:8px 12px;flex-shrink:0;margin-top:-6px;', 'Or turn Secure Boot off')}`;
 }
 
@@ -911,7 +911,7 @@ function screenProblem(k) {
   const tips = f.code === 'mismatch'
     ? ['Try again. A loose plug can cause this.', 'Use another stick, preferably a well-known make.', 'Don’t trust this stick with files until it passes a capacity test.']
     : f.code === 'busy' ? ['Close any windows showing the stick’s files, then try again.']
-    : f.code === 'permission' ? ['Try again, and allow Ferrix USB Maker to make changes when asked.']
+    : f.code === 'permission' ? ['Try again, and allow Zirah USB Maker to make changes when asked.']
     : f.code === 'unplugged' || f.code === 'changed' ? ['Plug the stick in again and choose it once more.']
     : ['Try again, or use another stick.'];
   return `
@@ -975,7 +975,7 @@ function rail(k) {
   const phase = { Image: 1, Downloading: 1, 'Image ready': 1, 'No stick': 2, Stick: 2, Confirm: 3, Permission: 3, Writing: 3, Verifying: 3, Problem: 3, Done: 4, 'Secure Boot': 4 }[S.step] || 1;
   const d = chosen();
   const steps = [
-    ['Image', S.step === 'Downloading' ? `Downloading · ${dlNumbers().pct}%` : S.image && phase > 1 || S.step === 'Image ready' ? `${S.image.fileName} · ${fmtSize(S.image.size)}` : 'Choose Ferrix or an ISO'],
+    ['Image', S.step === 'Downloading' ? `Downloading · ${dlNumbers().pct}%` : S.image && phase > 1 || S.step === 'Image ready' ? `${S.image.fileName} · ${fmtSize(S.image.size)}` : 'Choose Zirah or an ISO'],
     ['USB stick', d && phase > 2 ? `${d.name} · ${fmtSize(d.size)}` : S.disks.length || phase < 2 ? 'Choose the one to erase' : 'Plug one in'],
     ['Write', railWriteText()]
   ];
@@ -1006,20 +1006,20 @@ function rail(k) {
       border:${on ? `2px solid ${c.mono ? '#000000' : c.accent}` : `1px solid ${c.dark ? 'rgba(255,255,255,0.3)' : c.mono || c.classic ? '#000000' : 'rgba(15,23,42,0.15)'}`};box-shadow:${on && !c.mono && !c.classic ? '0 0 0 3px ' + rgba(c.accent, 0.25) : 'none'};opacity:${busy && !on ? 0.5 : 1};">
     </button>`;
   }).join('');
-  return `<aside aria-label="Ferrix USB Maker" style="display:flex;flex-direction:column;gap:20px;min-height:0;box-sizing:border-box;padding:20px 18px 18px;border-radius:${c.r}px;background:${c.railBg};border:${c.railBorder};box-shadow:${c.railShadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.railText};">
+  return `<aside aria-label="Zirah USB Maker" style="display:flex;flex-direction:column;gap:20px;min-height:0;box-sizing:border-box;padding:20px 18px 18px;border-radius:${c.r}px;background:${c.railBg};border:${c.railBorder};box-shadow:${c.railShadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.railText};">
     <div style="display:flex;align-items:center;gap:12px;">
       ${mark(k, 50)}
       <span style="display:flex;flex-direction:column;gap:1px;min-width:0;">
-        <h1 style="font-size:24px;line-height:1.05;font-weight:700;letter-spacing:${c.mono ? 0 : '-0.02em'};">Ferrix</h1>
+        <h1 style="font-size:24px;line-height:1.05;font-weight:700;letter-spacing:${c.mono ? 0 : '-0.02em'};">Zirah</h1>
         <span style="font-size:13px;color:${c.railMuted};font-weight:500;">USB Maker</span>
       </span>
     </div>
     <ol aria-label="Steps" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;">${items}</ol>
     <span style="flex-grow:1"></span>
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <span style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:600;">Ferrix’s looks</span><span style="font-size:11.5px;color:${c.railMuted};">· ${esc(k.name)}</span></span>
-      <div role="group" aria-label="Try Ferrix’s looks" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${looks}</div>
-      <span style="font-size:11.5px;line-height:1.45;color:${c.railMuted};">${esc(THEMES[k.name].desc)} Change it any time in Ferrix.</span>
+      <span style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:600;">Zirah’s looks</span><span style="font-size:11.5px;color:${c.railMuted};">· ${esc(k.name)}</span></span>
+      <div role="group" aria-label="Try Zirah’s looks" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${looks}</div>
+      <span style="font-size:11.5px;line-height:1.45;color:${c.railMuted};">${esc(THEMES[k.name].desc)} Change it any time in Zirah.</span>
     </div>
   </aside>`;
 }
@@ -1051,7 +1051,7 @@ function render() {
     <div data-tauri-drag-region style="display:flex;align-items:center;gap:8px;height:40px;flex-shrink:0;padding:0 14px;box-sizing:border-box;background:${c.titleBg};border-bottom:${c.titleBorder};box-shadow:${c.titleShadow};-webkit-backdrop-filter:${c.blur};backdrop-filter:${c.blur};color:${c.titleText};position:relative;z-index:2;">
       ${right ? '<span style="width:60px"></span>' : windowButtons(k, ['close', 'minimize'])}
       ${stripes}
-      <span data-tauri-drag-region style="font-weight:600;">Ferrix USB Maker</span>
+      <span data-tauri-drag-region style="font-weight:600;">Zirah USB Maker</span>
       ${stripes}
       ${right ? windowButtons(k, ['minimize', 'close']) : '<span style="width:60px"></span>'}
     </div>
@@ -1220,7 +1220,7 @@ function dlFrom(info) {
   for (const i of rel.images) sizes[i.arch] = { zst: i.zst.size, raw: i.raw.size, parts: i.parts.length || 1 };
   const p = (info.pending || []).find((x) => x.version === rel.version && sizes[x.arch]);
   if (p) S.dlArch = p.arch;
-  return { state: p ? 'resume' : 'offer', version: rel.version, name: rel.name || 'Ferrix ' + rel.version, relStage: rel.stage || null, built: rel.built, sizes, done: p ? p.done : 0, total: p ? p.total : 0, part: 1, parts: 1, rate: 0, stage: 'list' };
+  return { state: p ? 'resume' : 'offer', version: rel.version, name: rel.name || 'Zirah ' + rel.version, relStage: rel.stage || null, built: rel.built, sizes, done: p ? p.done : 0, total: p ? p.total : 0, part: 1, parts: 1, rate: 0, stage: 'list' };
 }
 
 async function lookForRelease() {
@@ -1236,7 +1236,7 @@ async function lookForRelease() {
     S.dl = null;
     S.dlLook = 'failed';
     S.dlLookFail = typeof e === 'object' && e ? e : { message: String(e) };
-    // A list that isn't Ferrix's is told plainly, not as a connection problem.
+    // A list that isn't Zirah's is told plainly, not as a connection problem.
     if (S.dlLookFail.code === 'notSigned') S.imageError = S.dlLookFail;
   }
   if (S.step === 'Image') render();
@@ -1458,7 +1458,7 @@ setInterval(() => {
 }, reducedMotion() ? 12000 : 7000);
 
 // ---------------------------------------------------------------- autotest
-// FERRIX_USB_AUTOTEST_IMAGE (with FERRIX_USB_TEST_TARGET) makes the window go
+// ZIRAH_USB_AUTOTEST_IMAGE (with ZIRAH_USB_TEST_TARGET) makes the window go
 // through the whole flow by itself, then quit with the result: a check that
 // the window and the engine work together.
 function autotestEnd(ok, message) {

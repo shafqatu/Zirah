@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // A sheet over the window: the page dims and a card holds the content.
 // Escape or a click outside closes it (unless `modal`).

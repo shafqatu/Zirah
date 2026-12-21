@@ -1,16 +1,16 @@
-// ferrix-weather-fetch: the only part of Ferrix Weather that goes online.
+// zirah-weather-fetch: the only part of Zirah Weather that goes online.
 // It asks MET Norway for each of your places' forecast, MeteoAlarm (Europe,
 // by country) and the US National Weather Service (by state) for warnings,
-// and keeps the answers in ~/.cache/ferrix/weather (wxforecast.h, wxwarn.h),
+// and keeps the answers in ~/.cache/zirah/weather (wxforecast.h, wxwarn.h),
 // then ends. The shell starts it while the computer is in use (or when you
 // look, as Weather's settings say), the app when it opens and on Refresh.
 //
-//   ferrix-weather-fetch [--why use|look|refresh] [--nowcast]
+//   zirah-weather-fetch [--why use|look|refresh] [--nowcast]
 //
-// What is sent (docs/design.md, "Ferrix Weather"): each place's coordinates
+// What is sent (docs/design.md, "Zirah Weather"): each place's coordinates
 // rounded to two decimals (about 1 km) and its town's height; the country or
-// the state for warnings; "Ferrix-Weather/<version> https://github.com/
-// shafqatu/Ferrix" as the User-Agent, the same on every computer. Never an
+// the state for warnings; "Zirah-Weather/<version> https://github.com/
+// shafqatu/Zirah" as the User-Agent, the same on every computer. Never an
 // account, an address, or a place guessed from the internet address.
 //
 // Manners (api.met.no/doc/TermsOfService): never asks again before an
@@ -19,13 +19,13 @@
 // Network) every 3 hours for your first place only (unless you turned that
 // off). 429 and 5xx answers make it wait.
 //
-// Behind ferrix-seal's "weather" walls (src/seal: no session bus, no screen,
-// the network) and AppArmor's ferrix.weather-fetch (its cache and its two
+// Behind zirah-seal's "weather" walls (src/seal: no session bus, no screen,
+// the network) and AppArmor's zirah.weather-fetch (its cache and its two
 // settings files only). The firewall names it "Weather" and lets it reach
 // api.met.no, feeds.meteoalarm.org and api.weather.gov only.
 //
-// Tests: FERRIX_WEATHER_SERVER=http://127.0.0.1:PORT (or "server=URL" in
-// /etc/ferrix/weather-test.conf) sends every request to a pretend server
+// Tests: ZIRAH_WEATHER_SERVER=http://127.0.0.1:PORT (or "server=URL" in
+// /etc/zirah/weather-test.conf) sends every request to a pretend server
 // instead, but only from a build folder or on a test disk that has that file.
 #include "seal.h"
 #include "wxcore.h"
@@ -77,7 +77,7 @@ bool writeJson(const QString &path, const QJsonObject &o)
     return f.commit();
 }
 
-void say(const QString &s) { std::fprintf(stderr, "ferrix-weather-fetch: %s\n", qPrintable(s)); }
+void say(const QString &s) { std::fprintf(stderr, "zirah-weather-fetch: %s\n", qPrintable(s)); }
 
 // An HTTP date ("Mon, 07 Dec 2026 23:40:48 GMT", RFC 9110's IMF-fixdate)
 QDateTime httpDate(const QByteArray &raw)
@@ -109,10 +109,10 @@ class Net
     {
         m_nam.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
         m_nam.setStrictTransportSecurityEnabled(true);
-        QString test = qEnvironmentVariable("FERRIX_WEATHER_SERVER");
+        QString test = qEnvironmentVariable("ZIRAH_WEATHER_SERVER");
         // A test disk names its pretend server in the same file that allows one ("server=URL")
         if (test.isEmpty()) {
-            QFile conf(QStringLiteral("/etc/ferrix/weather-test.conf"));
+            QFile conf(QStringLiteral("/etc/zirah/weather-test.conf"));
             if (conf.open(QIODevice::ReadOnly))
                 for (const QByteArray &line : conf.readAll().split('\n'))
                     if (line.startsWith("server=")) test = QString::fromUtf8(line.mid(7).trimmed());
@@ -121,7 +121,7 @@ class Net
             char exe[4096];
             const ssize_t n = ::readlink("/proc/self/exe", exe, sizeof exe - 1);
             const bool buildFolder = n > 0 && std::strncmp(exe, "/usr/", 5) != 0;
-            if (buildFolder || QFile::exists(QStringLiteral("/etc/ferrix/weather-test.conf"))) {
+            if (buildFolder || QFile::exists(QStringLiteral("/etc/zirah/weather-test.conf"))) {
                 m_test = QUrl(test);
                 say(QStringLiteral("test: every request goes to %1").arg(test));
             }
@@ -210,8 +210,8 @@ void pause(int fromSecs, int toSecs)
 
 bool meteredNow()
 {
-    if (qEnvironmentVariable("FERRIX_WEATHER_METERED") == QLatin1String("1")) return true;
-    QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+    if (qEnvironmentVariable("ZIRAH_WEATHER_METERED") == QLatin1String("1")) return true;
+    QFile f(QStringLiteral("/run/zirah-net/network.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value("metered").toBool();
 }
@@ -423,11 +423,11 @@ struct Run
 
 int main(int argc, char *argv[])
 {
-    ferrix::seal("weather", argc, argv);
+    zirah::seal("weather", argc, argv);
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-weather-fetch"));
+    app.setApplicationName(QStringLiteral("zirah-weather-fetch"));
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Fetches Ferrix Weather's forecasts and warnings"));
+    parser.setApplicationDescription(QStringLiteral("Fetches Zirah Weather's forecasts and warnings"));
     parser.addHelpOption();
     parser.addOptions({{"why", "use (the shell's timer), look (the app or the clock panel opened) or refresh", "why", "use"},
                        {"nowcast", "Also the radar's next 90 minutes (Norway, Sweden, Finland, Denmark)"}});

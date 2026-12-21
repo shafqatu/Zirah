@@ -95,8 +95,8 @@ private:
     QVariantList m_users;
     QString m_state = "idle", m_message, m_prompt, m_secret, m_user;
     bool m_sessionCreated = false;
-    ferrix::MinuteClock m_clock;
-    ferrix::KernelNews m_news;
+    zirah::MinuteClock m_clock;
+    zirah::KernelNews m_news;
     QTimer m_facts;
     QString m_timeText, m_dateText;
     QVariantMap m_network, m_battery;

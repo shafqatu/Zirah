@@ -1,7 +1,7 @@
 #pragma once
 // The session's polkit authentication agent: when a program asks to do
 // something as an administrator (pkexec, the Software helper, Flatpak…),
-// polkit asks the agent of the session, and Ferrix's shell shows the password
+// polkit asks the agent of the session, and Zirah's shell shows the password
 // prompt in the desktop's own look (AdminPrompt.qml).
 //
 // The Uninstall dialog collects the password itself, in the same card as the

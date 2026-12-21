@@ -1,9 +1,9 @@
-// ferrix-portal-testbackend: the portal's own D-Bus and PipeWire code, with a
+// zirah-portal-testbackend: the portal's own D-Bus and PipeWire code, with a
 // drawn test picture instead of the screen and answers given on the command
 // line instead of the card. Not installed; tests/run-tests.sh starts it on a
 // private session bus.
 //
-//   ferrix-portal-testbackend [--answer share|deny] [--pick preselect|window|screen|KEY]
+//   zirah-portal-testbackend [--answer share|deny] [--pick preselect|window|screen|KEY]
 //                             [--rule ask|allow] [--frontend PATH] [--gone-after N]
 //                             [--resize-after N] [--fake-screenshot-app]
 //
@@ -11,7 +11,7 @@
 //                          as in the real backend; without it anyone may (direct tests)
 //   --gone-after N         the test window closes after N frames
 //   --resize-after N       the test window grows from 640×480 to 800×600 after N frames
-//   --fake-screenshot-app  also answer as org.ferrix.Screenshot (PickArea, PickColour)
+//   --fake-screenshot-app  also answer as org.zirah.Screenshot (PickArea, PickColour)
 //
 // Each question is printed on stdout as one line "ask {json}", and each
 // cancelled one as "cancelled <id>".
@@ -106,9 +106,9 @@ class FakeSources : public Sources
             s.logical = where;
             return s;
         };
-        return {window(7, QStringLiteral("org.ferrix.Notes"), QStringLiteral("release-checklist.txt"), {100, 80, 640, 480}),
-                window(9, QStringLiteral("org.ferrix.Passwords"), QStringLiteral("Passwords"), {200, 100, 600, 400}),
-                window(10, QStringLiteral("ferrix-keyring-prompt"), QStringLiteral("Keyring"), {300, 200, 400, 300})};
+        return {window(7, QStringLiteral("org.zirah.Notes"), QStringLiteral("release-checklist.txt"), {100, 80, 640, 480}),
+                window(9, QStringLiteral("org.zirah.Passwords"), QStringLiteral("Passwords"), {200, 100, 600, 400}),
+                window(10, QStringLiteral("zirah-keyring-prompt"), QStringLiteral("Keyring"), {300, 200, 400, 300})};
     }
     QList<Source> screens() override
     {
@@ -174,11 +174,11 @@ class AutoAsker : public Asker
     QHash<int, QTimer *> m_pending;
 };
 
-// Stands in for ferrix-screenshot's two portal calls
+// Stands in for zirah-screenshot's two portal calls
 class FakeScreenshotApp : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Screenshot")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Screenshot")
 
   public slots:
     bool PickArea(QString &path)
@@ -222,15 +222,15 @@ int main(int argc, char *argv[])
     PortalService service(ctx);
     QString error;
     if (!service.registerOnBus(&error)) {
-        std::fprintf(stderr, "ferrix-portal-testbackend: %s\n", qPrintable(error));
+        std::fprintf(stderr, "zirah-portal-testbackend: %s\n", qPrintable(error));
         return 1;
     }
 
     FakeScreenshotApp fake;
     if (args.contains(QStringLiteral("--fake-screenshot-app"))) {
         QDBusConnection other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("fake-screenshot"));
-        other.registerObject(QStringLiteral("/org/ferrix/Screenshot"), &fake, QDBusConnection::ExportAllSlots);
-        other.registerService(QStringLiteral("org.ferrix.Screenshot"));
+        other.registerObject(QStringLiteral("/org/zirah/Screenshot"), &fake, QDBusConnection::ExportAllSlots);
+        other.registerService(QStringLiteral("org.zirah.Screenshot"));
     }
     std::printf("ready\n");
     std::fflush(stdout);

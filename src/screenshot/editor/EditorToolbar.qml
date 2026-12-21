@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Draw
+import Zirah.Ui
+import Zirah.Draw
 import "EditorIcons.js" as EIcons
 
 // The toolbar under the title, as in the design: the marks' colour and

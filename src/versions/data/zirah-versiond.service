@@ -1,0 +1,50 @@
+[Unit]
+Description=Older versions of people's files
+Documentation=file:///usr/share/doc/zirah/design.md
+# The homes first; its files are closed before the disks are let go of
+After=local-fs.target dbus.service
+
+[Service]
+Type=dbus
+BusName=org.zirah.Versions
+ExecStart=/usr/libexec/zirah/zirah-versiond
+Restart=on-failure
+RestartSec=2
+# Programs opening files in people's folders wait for its answer. It answers
+# every second at least; if it ever stopped, it's ended and the kernel lets
+# everyone through.
+WatchdogSec=8
+TimeoutStopSec=5
+StateDirectory=zirah/versions
+StateDirectoryMode=0700
+UMask=0077
+LimitNOFILE=20000
+# Watching files takes the administrator's power over the system (fanotify),
+# reading people's files that of reading any file, and telling a read from a
+# write a look at the waiting program's own call. Nothing else: no changing
+# of anyone's files, no network, no other programs.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+# What's in people's files never goes into a core dump
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

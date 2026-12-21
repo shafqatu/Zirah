@@ -1,0 +1,20 @@
+#!/bin/sh
+# Sealed Zirah (emergency.service, in the initrd and the system): when the
+# start of a version still on trial gets this far (a disk, /usr or /etc that
+# won't mount, a target that failed), don't sit in an emergency shell that no
+# one can use: say so and restart. systemd-boot counted this try already;
+# after 3 the previous version starts by itself.
+# A version already marked good (no LoaderBootCountPath, or its file already
+# renamed) gets the usual emergency shell, for repairs.
+VAR=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[ -r "$VAR" ] || exit 0
+# After the initrd: the file may have been marked good meanwhile
+if [ ! -e /etc/initrd-release ] && [ -d /boot/EFI ]; then
+    path=$(cat "$VAR" | tail -c +5 | tr -d '\000' | tr '\\' '/')
+    [ -e "/boot$path" ] || exit 0
+fi
+msg="Zirah couldn't start. Restarting in 10 seconds; if this keeps happening, the previous version starts by itself."
+echo "$msg" > /dev/console
+plymouth display-message --text="$msg" 2>/dev/null
+sleep 10
+systemctl --force reboot

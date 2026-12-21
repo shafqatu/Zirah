@@ -1,0 +1,371 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  org.zirah.Keyring: the keyring's interface for the Passwords app and the
+  Firefox add-on's native-messaging bridge.
+
+  Bus name org.zirah.Keyring (session bus, D-Bus activated), object
+  /org/zirah/Keyring. The same daemon owns org.freedesktop.secrets.
+  Most programs should not code against this file: link the client library
+  in src/keyring/client (keyringclient.h), which does the session crypto.
+
+  WHAT IS SECRET AND HOW IT TRAVELS
+    Other programs of the same user can watch the session bus, so nothing
+    secret crosses it in the clear. Every argument or reply typed "ay" named
+    sealed* is AES-256-GCM over a small JSON object, under a key both sides
+    derive from OpenSession (X25519 + HKDF-SHA256, see client/sessioncrypto.h).
+    Associated data: "zirah-keyring/1|<c2s|s2c>|<method>|<session path>".
+    Login passwords are never sent to this interface at all: when one is
+    needed the daemon shows its own prompt.
+
+  THE RE-ASK AND THE GRACE
+    The passwords collection's secrets need the login password typed again
+    in the daemon's prompt ("Firefox wants to fill your password for
+    github.com"). That gives the asking program five minutes of grace: during
+    it, calls marked [grace] work without asking. The grace is per program
+    (by executable path), so Passwords having it does not let another program
+    read quietly. Calls marked [re-ask] show the prompt when the caller has no
+    grace and reply only when the person has answered: call them with a long
+    timeout (the prompt gives up after 3 minutes; use 200 000 ms). Calls
+    marked [grace] fail at once with Error.Locked when the caller has no
+    grace; call Unlock first. [login] calls need only the login keyring open
+    (it is, from login to logout); they fail with Error.KeyringLocked
+    otherwise (autologin before the first unlock); Unlock opens it too.
+
+  ERRORS
+    org.zirah.Keyring.Error.Locked         no grace for this program: call Unlock
+    org.zirah.Keyring.Error.KeyringLocked  the login keyring is locked: call Unlock
+    org.zirah.Keyring.Error.Cancelled      the person said no, or closed the prompt
+    org.zirah.Keyring.Error.NotFound       no such item
+    org.zirah.Keyring.Error.NoSession      unknown session: OpenSession again
+    org.zirah.Keyring.Error.InvalidArgs    bad arguments (an unreadable setup key…)
+    org.zirah.Keyring.Error.BadFile        not an export, or a damaged one
+    org.zirah.Keyring.Error.Failed         anything else; the message says what
+    Passkeys only:
+    org.zirah.Keyring.Error.BadSite        the origin may not use that RP ID (or isn't secure)
+    org.zirah.Keyring.Error.NotSupported   the site takes no ES256 (P-256) keys
+    org.zirah.Keyring.Error.Exists         a credential the site excluded is here (said in a sheet first)
+    org.zirah.Keyring.Error.UseBrowser     "Other ways…": use Firefox's own WebAuthn (security keys)
+    org.zirah.Keyring.Error.UsePassword    "Other ways…": sign in with the site's password
+
+  ITEMS (a{sv}, never with secrets)
+    id s · kind s ("login", "note", "code", "passkey") · title s · sites as (hosts,
+    "github.com") · username s · hasPassword b · hasNotes b · hasCode b ·
+    created x · modified x · lastUsed x (Unix seconds, 0 = never) ·
+    deleted x (when it went to Recently deleted, 0 = not deleted) ·
+    purgeAt x (when it goes for good, deleted items only) · strength i (0–4) ·
+    weak b · reused b (same password as another item)
+    Passkeys also: rpId s · userDisplayName s · madeIn s (the app it was
+    saved in) · alg i (-7, ES256). Their private key is never returned by any
+    call, and they can't be edited or read with GetSecrets.
+
+  SECRETS (the JSON inside sealed values)
+    {"password": s, "notes": s, "otpauth": s}   otpauth is an otpauth://totp/… link
+    In Create and Update, a field left out stays as it is; "" clears it. A
+    bare base32 secret is accepted for otpauth and stored as a link.
+-->
+<node>
+  <interface name="org.zirah.Keyring">
+
+    <!-- Start an encrypted session. clientKey: an X25519 public key (32 bytes).
+         Sessions end when the caller leaves the bus. -->
+    <method name="OpenSession">
+      <arg name="clientKey" type="ay" direction="in"/>
+      <arg name="session" type="o" direction="out"/>
+      <arg name="serverKey" type="ay" direction="out"/>
+    </method>
+    <method name="CloseSession">
+      <arg name="session" type="o" direction="in"/>
+    </method>
+
+    <!-- No secrets, works always. {exists b, unlocked b (login keyring),
+         passwordsUnlocked b (this program has grace), graceSeconds i (left for
+         this program), needsOldPassword b (the login password was changed
+         elsewhere), canPrompt b (a desktop to show prompts on)} -->
+    <method name="GetStatus">
+      <arg name="status" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+
+    <!-- [login] Sidebar counts: {all, logins, codes, notes, security, deleted, passkeys} (i).
+         all is passwords and notes; passkeys are counted on their own. -->
+    <method name="Counts">
+      <arg name="counts" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+
+    <!-- [re-ask] Ask for the login password so this program gets grace (and
+         open the login keyring if it is locked). purpose names it in the
+         prompt: open ("Passwords wants to show your passwords"), show, copy,
+         fill, edit, update, code, export, import, audit, delete. itemId (or "")
+         lets the prompt name the site. True when allowed (at once when the
+         program already has grace). -->
+    <method name="Unlock">
+      <arg name="purpose" type="s" direction="in"/>
+      <arg name="itemId" type="s" direction="in"/>
+      <arg name="allowed" type="b" direction="out"/>
+    </method>
+    <!-- End every program's grace now; the passwords key is wiped from memory. -->
+    <method name="Lock"/>
+    <!-- Lock the whole keyring (login too) until the next unlock. -->
+    <method name="LockAll"/>
+
+    <!-- [grace] The list, by title (Recently deleted: last deleted first).
+         group: all (passwords and notes), logins, passkeys, codes, notes,
+         security (weak or reused passwords), deleted (Recently deleted, passkeys
+         too). search matches title, sites
+         and username, case-insensitively. -->
+    <method name="List">
+      <arg name="group" type="s" direction="in"/>
+      <arg name="search" type="s" direction="in"/>
+      <arg name="items" type="aa{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
+    </method>
+    <!-- [grace] One item, without secrets. -->
+    <method name="Get">
+      <arg name="id" type="s" direction="in"/>
+      <arg name="item" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] An item's secrets, sealed (s2c). purpose: show, copy, fill,
+         edit (copy and fill also mark it used). -->
+    <method name="GetSecrets">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="id" type="s" direction="in"/>
+      <arg name="purpose" type="s" direction="in"/>
+      <arg name="sealedSecrets" type="ay" direction="out"/>
+    </method>
+    <!-- [re-ask] The verification code now, sealed (s2c):
+         {"code": s, "secondsLeft": i, "period": i, "digits": i}. -->
+    <method name="GetCode">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="id" type="s" direction="in"/>
+      <arg name="sealedCode" type="ay" direction="out"/>
+    </method>
+
+    <!-- [login] A new item. fields: kind, title, sites (as), username.
+         sealedSecrets (c2s, may be empty). Saving never needs the re-ask:
+         secrets are sealed to the collection's public key, and reading them
+         back does need it. Returns the new id. -->
+    <method name="Create">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="fields" type="a{sv}" direction="in"/>
+      <arg name="sealedSecrets" type="ay" direction="in"/>
+      <arg name="id" type="s" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] Change an item (purpose "edit"): only the fields given. -->
+    <method name="Update">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="id" type="s" direction="in"/>
+      <arg name="fields" type="a{sv}" direction="in"/>
+      <arg name="sealedSecrets" type="ay" direction="in"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In2" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] Into Recently deleted (kept 30 days), back out, or gone for
+         good (only from Recently deleted). -->
+    <method name="Delete"><arg name="id" type="s" direction="in"/></method>
+    <method name="Restore"><arg name="id" type="s" direction="in"/></method>
+    <method name="Purge"><arg name="id" type="s" direction="in"/></method>
+    <!-- [login] Note that a login was just used (sorts it first in LoginsFor). -->
+    <method name="MarkUsed"><arg name="id" type="s" direction="in"/></method>
+
+    <!-- [login] The logins saved for a site, best match first, no passwords:
+         [{id s, title s, username s, lastUsed x, site s (the saved host),
+         match s ("exact", "subdomain", "related")}]. site: a URL or a host.
+         Matches stay within one registrable domain ("www." ignored):
+         github.com's logins match gist.github.com, never github.com.evil.example. -->
+    <method name="LoginsFor">
+      <arg name="site" type="s" direction="in"/>
+      <arg name="logins" type="aa{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
+    </method>
+    <!-- [login] Whether to offer saving a password just typed on a site:
+         {state: "new" | "update" (that username has another password) |
+         "same" (already saved) | "never" (the person said never for this
+         site), id: the matching item or ""}. sealedPassword (c2s):
+         {"password": s}. Tells same from changed by a keyed fingerprint,
+         without decrypting anything. -->
+    <method name="CheckSave">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="site" type="s" direction="in"/>
+      <arg name="username" type="s" direction="in"/>
+      <arg name="sealedPassword" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [login] Save a login from the browser: {result: "created" |
+         "updated" | "unchanged", id}. A new login is saved without asking;
+         replacing the password of an existing one goes through the re-ask
+         ("Firefox wants to update your password for …") unless the caller has
+         grace, because it overwrites a stored secret. title "" uses the site. -->
+    <method name="SaveLogin">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="site" type="s" direction="in"/>
+      <arg name="username" type="s" direction="in"/>
+      <arg name="title" type="s" direction="in"/>
+      <arg name="sealedPassword" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [login] "Never for this site", kept in the keyring (applies to the
+         host and its subdomains). -->
+    <method name="NeverSave"><arg name="site" type="s" direction="in"/></method>
+    <method name="AllowSave"><arg name="site" type="s" direction="in"/></method>
+    <method name="NeverSaveList"><arg name="sites" type="as" direction="out"/></method>
+
+    <!-- A new password, sealed (s2c): {"password": s, "strength": i}.
+         options: style "strong" (default: "kofmuz-vyqwep-bin2Ta", one
+         capital, one digit) or "custom" with length i (4–128), lower b,
+         upper b, digits b, symbols b, exclude s (characters not to use). -->
+    <method name="GeneratePassword">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="options" type="a{sv}" direction="in"/>
+      <arg name="sealedPassword" type="ay" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>
+    </method>
+    <!-- [grace] On-device security check (no network, ever): for every login
+         with a password, {id s, strength i, weak b, reused b, reusedWith as}. -->
+    <method name="Audit">
+      <arg name="results" type="aa{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
+    </method>
+
+    <!-- [re-ask] Write everything (login, passwords and apps' collections;
+         not Recently deleted) to one file encrypted with a passphrase
+         (Argon2id + AES-256-GCM). file: opened for writing by the caller.
+         sealedPassphrase (c2s, {"passphrase": s}) or empty: then the daemon's
+         own prompt asks for it, and the caller never sees it (preferred).
+         There is no plaintext export. Returns {items i}. -->
+    <method name="Export">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="file" type="h" direction="in"/>
+      <arg name="sealedPassphrase" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] Merge an export into this keyring, skipping exact
+         duplicates. Same passphrase rules as Export. Returns {added i,
+         skipped i}. -->
+    <method name="Import">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="file" type="h" direction="in"/>
+      <arg name="sealedPassphrase" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] Logins from another browser or manager's CSV (Chrome, Edge,
+         Firefox, Safari/macOS Passwords, Bitwarden layouts), skipping exact
+         duplicates. Returns {added i, skipped i, rejected i, layout s}. The
+         CSV holds passwords in the clear: offer to move it to the Trash
+         afterwards (the daemon can't: it doesn't write outside its folder). -->
+    <method name="ImportCsv">
+      <arg name="file" type="h" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+
+    <!-- TRAVEL MODE (src/travel/CONTRACT.md), for zirah-travel-engine only
+         (AccessDenied for anyone else).
+         [re-ask] What stays at home, written to file (opened for writing) as
+         Export does, under the trip's own password: every entry but the ones
+         that come along (passkeys and Recently deleted too), and the login
+         collection's items that match one of apps. sealedRequest (c2s):
+         {"passphrase": s, "come": [ids], "apps": [{attribute: value}, …]}.
+         Nothing is removed yet. Returns {home i, here i}. -->
+    <method name="TravelOut">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="file" type="h" direction="in"/>
+      <arg name="sealedRequest" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [login] The sealed copy has been read back and compared: exactly what
+         TravelOut handed over goes for good, and the files that held it are
+         written over. One whose password was saved again since then stays.
+         Safe to call again. Returns {removed i, kept i}. -->
+    <method name="TravelForget">
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+    <!-- [re-ask] Home again: TravelOut's file (opened for reading) merged in,
+         exact duplicates skipped, Recently deleted back in Recently deleted.
+         sealedPassphrase (c2s): {"passphrase": s}. Returns {added i, skipped i}. -->
+    <method name="TravelBack">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="file" type="h" direction="in"/>
+      <arg name="sealedPassphrase" type="ay" direction="in"/>
+      <arg name="result" type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+    </method>
+
+    <!-- PASSKEYS (WebAuthn), for the Firefox add-on's bridge. The keyring
+         makes the P-256 key pair (ES256), keeps the private key (no call ever
+         returns it) and signs. The caller passes the origin the browser
+         reported for the frame ("https://host[:port]"); the RP ID must be that
+         host or a domain it is under, never a public suffix, and the client
+         data the site checks is built here from that origin. rpId "" means
+         the origin's host. Binary values are base64url without padding.
+         Attestation is "none" with a zero AAGUID; flags are user present and
+         user verified; the signature counter is always 0 (as synced passkeys').
+
+         [login] The passkeys a page from origin may use for rpId, for the
+         fill list: [{id s (the credential id), title s, username s,
+         displayName s, lastUsed x}]. No secrets, no prompt. -->
+    <method name="PasskeysFor">
+      <arg name="origin" type="s" direction="in"/>
+      <arg name="rpId" type="s" direction="in"/>
+      <arg name="passkeys" type="aa{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QList&lt;QVariantMap&gt;"/>
+    </method>
+    <!-- navigator.credentials.create(). sealedRequest (c2s): {origin s,
+         crossOrigin b, topOrigin s, rpId s, rpName s, userId s, userName s,
+         userDisplayName s, challenge s, algs ai, exclude as, token s}. Shows
+         the Save sheet, which always asks the login password (and then gives
+         the caller its five minutes). An earlier passkey for the same account
+         (user id) on the site goes to Recently deleted. Reply (s2c):
+         {credentialId, clientDataJSON, attestationObject, authenticatorData,
+         publicKey (SPKI DER), alg, userName}. -->
+    <method name="PasskeyCreate">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="sealedRequest" type="ay" direction="in"/>
+      <arg name="sealedResult" type="ay" direction="out"/>
+    </method>
+    <!-- navigator.credentials.get(). sealedRequest (c2s): {origin s,
+         crossOrigin b, topOrigin s, rpId s, challenge s, allow as,
+         mediation s, picked s (a credential id the person picked in the fill
+         list), token s}. The Sign in sheet: the accounts, and the login
+         password unless the caller has its five minutes [re-ask, then grace];
+         a pick from the fill list within the five minutes signs without a
+         sheet. No passkey here for the site: the "Other ways" sheet; none of
+         the allowed credentials here: NotFound at once, with no sheet.
+         Reply (s2c): {credentialId, clientDataJSON, authenticatorData,
+         signature, userHandle, userName}. -->
+    <method name="PasskeyGet">
+      <arg name="session" type="o" direction="in"/>
+      <arg name="sealedRequest" type="ay" direction="in"/>
+      <arg name="sealedResult" type="ay" direction="out"/>
+    </method>
+    <!-- The page gave up on a request (its token): close its sheet. -->
+    <method name="PasskeyCancel"><arg name="token" type="s" direction="in"/></method>
+
+    <!--
+      Zirah Passwords' bridge for a Chrome-type browser (started by
+      zirah-browser-host for an extension in a Flatpak browser) hands over its
+      connection to the browser's sandbox, before each call. The keyring reads
+      the far end itself (SO_PEERCRED, the sandbox's own /.flatpak-info) and
+      names that app in what this caller asks from then on ("Google Chrome
+      wants to fill your password for …"), with five minutes of its own.
+      Only the bridge's own program may (/usr/libexec/zirah/zirah-passwords-bridge,
+      else AccessDenied, nothing changes); a socket whose far end isn't a Store
+      app makes the caller "an unknown program" (AccessDenied too). Forgotten
+      when the caller leaves the bus.
+    -->
+    <method name="SpeakFor"><arg name="socket" type="h" direction="in"/></method>
+
+    <!-- Something in the passwords collection changed: list again. -->
+    <signal name="ItemsChanged"/>
+    <!-- Locked, unlocked, or a program's grace began or ended: GetStatus again. -->
+    <signal name="StateChanged"/>
+  </interface>
+</node>

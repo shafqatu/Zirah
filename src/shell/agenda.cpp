@@ -94,7 +94,7 @@ void Agenda::openCalendar(const QString &what)
     if (what == "new") args << "--new";
     else if (what.contains('|')) args << "--event" << what;
     else if (!what.isEmpty()) args << "--date" << what;
-    ferrix::launchDetached(QStringList{QStringLiteral("ferrix-calendar")} + args, QStringLiteral("org.ferrix.Calendar"));
+    zirah::launchDetached(QStringList{QStringLiteral("zirah-calendar")} + args, QStringLiteral("org.zirah.Calendar"));
 }
 
 void Agenda::join(const QString &link)
@@ -102,7 +102,7 @@ void Agenda::join(const QString &link)
     const QUrl u(link);
     if (u.scheme() != "https" && u.scheme() != "http") return;
     // The meeting's page, in Firefox (web pages always open there)
-    ferrix::launchDetached({QStringLiteral("firefox-esr"), u.toString()}, QStringLiteral("firefox-esr"));
+    zirah::launchDetached({QStringLiteral("firefox-esr"), u.toString()}, QStringLiteral("firefox-esr"));
 }
 
 void Agenda::remind(const QVariantMap &note)
@@ -134,10 +134,10 @@ void Agenda::remind(const QVariantMap &note)
     if (!note.value("link").toString().isEmpty()) actions << QStringLiteral("join") << tr("Join call");
     actions << QStringLiteral("default") << tr("Open");
     const QString app = tr("Calendar") + QStringLiteral(" · ") + note.value("calendarName").toString();
-    const uint id = n->notify(app, 0, QStringLiteral("org.ferrix.Calendar"), summary, hide ? QString() : body, actions,
-                              {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Calendar")},
+    const uint id = n->notify(app, 0, QStringLiteral("org.zirah.Calendar"), summary, hide ? QString() : body, actions,
+                              {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Calendar")},
                                {QStringLiteral("urgency"), 1},   // Do Not Disturb holds it in the clock's list
-                               {QStringLiteral("category"), QStringLiteral("x-ferrix.reminder")}},
+                               {QStringLiteral("category"), QStringLiteral("x-zirah.reminder")}},
                               0);
     m_notes.insert(id, note);
 }

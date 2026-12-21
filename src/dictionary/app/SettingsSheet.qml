@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Dictionary
+import Zirah.Ui
+import Zirah.Dictionary
 
 // Dictionary's settings: looking online (Wiktionary, on unless switched
 // off, and exactly what is sent), speech (an add-on), languages (FreeDict
@@ -85,7 +85,7 @@ Item {
                         text: Dictionary.speech ? qsTr("eSpeak NG is here: speakers say words, and how a word is said is written in IPA.")
                               : Dictionary.speechState === "getting" ? qsTr("Getting eSpeak NG… %1%").arg(Dictionary.speechProgress)
                               : Dictionary.addonsHere ? qsTr("Saying words needs eSpeak NG, an add-on of about 11 MB. It’s fetched the first time you press a speaker, or now.")
-                              : qsTr("Saying words needs eSpeak NG, an add-on. Add-ons come on an installed Ferrix; this one can’t fetch them.")
+                              : qsTr("Saying words needs eSpeak NG, an add-on. Add-ons come on an installed Zirah; this one can’t fetch them.")
                     }
                     IconBtn {
                         visible: !Dictionary.speech && Dictionary.addonsHere && Dictionary.speechState !== "getting"
@@ -99,7 +99,7 @@ Item {
                     Small {
                         width: parent.width
                         text: qsTr("Dictionaries between English and other languages, from FreeDict, each an add-on (an administrator’s password). A language you get shows in the list under the search.")
-                              + (Dictionary.addonsHere ? "" : " " + qsTr("This Ferrix can’t fetch add-ons; an installed one can."))
+                              + (Dictionary.addonsHere ? "" : " " + qsTr("This Zirah can’t fetch add-ons; an installed one can."))
                     }
                     Grid {
                         width: parent.width
@@ -161,7 +161,7 @@ Item {
                     Repeater {
                         model: [{ a: qsTr("WordNet 3.0"), b: qsTr("Princeton University: meanings, examples, similar words, opposites, word families. WordNet licence.") },
                                 { a: qsTr("GCIDE"), b: qsTr("Webster’s Revised Unabridged Dictionary (1913) with additions, from the GNU project: older meanings, syllables, origins. GPL 2 or later.") },
-                                { a: qsTr("Wiktionary and OPED"), b: qsTr("Urdu, Pashto and English: Wiktionary’s Urdu and Pashto words (CC BY-SA 4.0) and the Austrian Academy of Sciences’ Open Pashto–English Dictionary (CC BY 4.0). Urdu–Pashto is matched by Ferrix through English.") },
+                                { a: qsTr("Wiktionary and OPED"), b: qsTr("Urdu, Pashto and English: Wiktionary’s Urdu and Pashto words (CC BY-SA 4.0) and the Austrian Academy of Sciences’ Open Pashto–English Dictionary (CC BY 4.0). Urdu–Pashto is matched by Zirah through English.") },
                                 { a: qsTr("FreeDict"), b: qsTr("The language add-ons; each dictionary’s own licence (GPL or CC BY-SA) comes with it.") },
                                 { a: qsTr("Wiktionary"), b: qsTr("Online, for words not found here. CC BY-SA 4.0.") },
                                 { a: qsTr("eSpeak NG"), b: qsTr("Speech and IPA, in the speech add-on. GPL 3.") }]
@@ -174,7 +174,7 @@ Item {
                             color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
                         }
                     }
-                    Small { width: parent.width; text: qsTr("Their licences are in /usr/share/ferrix/dictionary/licences (Urdu and Pashto: /usr/share/doc/ferrix-dictionary-ur-ps/copyright).") }
+                    Small { width: parent.width; text: qsTr("Their licences are in /usr/share/zirah/dictionary/licences (Urdu and Pashto: /usr/share/doc/zirah-dictionary-ur-ps/copyright).") }
                 }
             }
         }

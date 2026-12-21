@@ -1,18 +1,18 @@
-// ferrix-windows-wall: the walls one Windows app runs behind (src/windows/CONTRACT.md).
+// zirah-windows-wall: the walls one Windows app runs behind (src/windows/CONTRACT.md).
 //
-//   ferrix-windows-wall --id ID --drive LOWER:UPPER:WORK | --plain-drive DIR
+//   zirah-windows-wall --id ID --drive LOWER:UPPER:WORK | --plain-drive DIR
 //                       [--folder NAME:see|own:PRIVATE]… [--file REL]… [--no-network]
 //                       [--no-drives] [--no-screen] [--report] [-- PROGRAM ARGS…]
-//   ferrix-windows-wall --link URL       (inside the walls: a link the app opened)
+//   zirah-windows-wall --link URL       (inside the walls: a link the app opened)
 //
-// Started by ferrix-windows (never by hand). One app = one set of walls, shared
+// Started by zirah-windows (never by hand). One app = one set of walls, shared
 // by every program of that app that runs at the same time: the first start makes
 // them, later starts are handed to it through its door
-// (/run/user/<uid>/ferrix-windows/<id>.door, outside the walls).
+// (/run/user/<uid>/zirah-windows/<id>.door, outside the walls).
 //
 // Two processes:
 //   - the porter, outside the walls: keeps the door and the app's link socket.
-//     It opens links the app hands it with ferrix-open, a few a minute.
+//     It opens links the app hands it with zirah-open, a few a minute.
 //   - the keeper, inside: makes the walls, then starts programs for the porter
 //     and waits for every one of them (it is their subreaper, so wineserver and
 //     the programs a program starts come back to it). One that closed by itself
@@ -31,7 +31,7 @@
 //   - Landlock: no signals, ptrace or abstract sockets across the walls (the
 //     keeper too: all the app's processes share one domain, as wineserver
 //     signals and reads its programs);
-//   - each program: a seccomp filter (as ferrix-seal's, but Windows programs
+//   - each program: a seccomp filter (as zirah-seal's, but Windows programs
 //     need modify_ldt, and wineserver needs ptrace and process_vm_* within the
 //     walls, which Landlock keeps inside).
 // The programs run without capabilities (not 0 in the namespace: dropped at exec).
@@ -76,7 +76,7 @@
 #elif defined(__aarch64__)
 #define WALL_AUDIT_ARCH AUDIT_ARCH_AARCH64
 #else
-#error "ferrix-windows-wall's seccomp filter is written for x86_64 and aarch64"
+#error "zirah-windows-wall's seccomp filter is written for x86_64 and aarch64"
 #endif
 
 #ifndef __NR_open_tree_attr
@@ -95,9 +95,9 @@
 namespace
 {
 constexpr int kFailed = 70;
-const char *const kRuntime = "/usr/lib/ferrix/windows/bin/";
-const char *const kOpener = "/usr/bin/ferrix-open";
-const char *const kDiary = "/usr/bin/ferrix-diary";
+const char *const kRuntime = "/usr/lib/zirah/windows/bin/";
+const char *const kOpener = "/usr/bin/zirah-open";
+const char *const kDiary = "/usr/bin/zirah-diary";
 // Started by a putting back, to see whether the app starts (src/diary): what falls
 // over this soon isn't its diary's, it's the answer, as the walls' own end code
 constexpr long long kChecking = 16000;
@@ -112,11 +112,11 @@ const char *const kDrives[] = {"/media", "/run/media", "/mnt"};
 
 [[noreturn]] void fail(const std::string &what, int err = errno)
 {
-    std::fprintf(stderr, "ferrix-windows-wall: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
+    std::fprintf(stderr, "zirah-windows-wall: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
     std::_Exit(kFailed);
 }
 
-void note(const std::string &what) { std::fprintf(stderr, "ferrix-windows-wall: %s\n", what.c_str()); }
+void note(const std::string &what) { std::fprintf(stderr, "zirah-windows-wall: %s\n", what.c_str()); }
 
 // Milliseconds since the computer started, as the kernel dates processes
 long long sinceBoot()
@@ -239,13 +239,13 @@ void readOnly(const std::string &path)
 
 void tmpfs(const std::string &path, const char *options)
 {
-    if (::mount("ferrix-windows", path.c_str(), "tmpfs", MS_NOSUID | MS_NODEV, options) != 0) fail("can't make " + path);
+    if (::mount("zirah-windows", path.c_str(), "tmpfs", MS_NOSUID | MS_NODEV, options) != 0) fail("can't make " + path);
 }
 
 void coverFolder(const char *path)
 {
     if (!isDir(path)) return;
-    if (::mount("ferrix-windows", path, "tmpfs", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, "size=4k,nr_inodes=1,mode=0755") != 0)
+    if (::mount("zirah-windows", path, "tmpfs", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, "size=4k,nr_inodes=1,mode=0755") != 0)
         fail(std::string("can't cover ") + path);
 }
 
@@ -469,11 +469,11 @@ std::vector<std::string> split(const std::string &s, char sep)
 [[noreturn]] void usage()
 {
     std::fprintf(stderr,
-                 "usage: ferrix-windows-wall --id ID (--drive LOWER:UPPER:WORK | --plain-drive DIR) [--folder NAME:see|own:PRIVATE]…\n"
+                 "usage: zirah-windows-wall --id ID (--drive LOWER:UPPER:WORK | --plain-drive DIR) [--folder NAME:see|own:PRIVATE]…\n"
                  "                           [--file SLOT<tab>PATH]… [--cwd DIR] [--no-network] [--no-drives] [--no-screen] [--report]\n"
                  "                           [-- PROGRAM ARGS…]\n"
-                 "       ferrix-windows-wall --link URL\n"
-                 "(started by ferrix-windows)\n");
+                 "       zirah-windows-wall --link URL\n"
+                 "(started by zirah-windows)\n");
     std::_Exit(2);
 }
 
@@ -542,7 +542,7 @@ struct Keeper
     bool started = false;
     time_t born = 0;
     unsigned opened = 0;
-    ferrixwindows::CrashWatch crashes;
+    zirahwindows::CrashWatch crashes;
 
     // A file handed to a program: shown at ~/.opened/SLOT/NAME. Paths under the
     // home folder are found from before the walls; others as they are here.
@@ -610,7 +610,7 @@ struct Keeper
             // program as a pipe it can't open: Node and so every Electron app (VS
             // Code, Slack, Discord, Teams) stops at start with "open EBADF". They
             // become /dev/null; a file or a terminal (someone running it from a
-            // shell, FERRIX_WINDOWS_DEBUG) stays as it is.
+            // shell, ZIRAH_WINDOWS_DEBUG) stays as it is.
             if (const int null = ::open("/dev/null", O_RDWR | O_CLOEXEC); null >= 0) {
                 for (int fd = 0; fd <= 2; ++fd) {
                     struct stat st;
@@ -666,7 +666,7 @@ struct Keeper
     // Closed by itself: for the app's diary, which the porter can reach
     void tellCrash(bool last)
     {
-        ferrixwindows::CrashWatch::Crash c;
+        zirahwindows::CrashWatch::Crash c;
         if (crashes.due(sinceBoot(), last, &c)) answer({"C", c.first ? "1" : "0", std::to_string(onTheClock(c.from)), std::to_string(onTheClock(c.gone)), std::to_string(onTheClock(c.run))});
     }
 
@@ -864,7 +864,7 @@ struct Keeper
     ::unsetenv("SSH_AUTH_SOCK");
     ::unsetenv("GNUPGHOME");
     if (!s.screen) ::unsetenv("WAYLAND_DISPLAY");
-    ::setenv("FERRIX_WINDOWS_APP", s.id.c_str(), 1);
+    ::setenv("ZIRAH_WINDOWS_APP", s.id.c_str(), 1);
     ::setenv("XDG_RUNTIME_DIR", k.run.c_str(), 1);
     if (::chdir(k.home.c_str()) != 0) fail("can't go home");
     k.loop();
@@ -872,7 +872,7 @@ struct Keeper
 
 // ---- The porter (outside) -------------------------------------------------------------
 
-// A link the app opened: to ferrix-open, a few a minute
+// A link the app opened: to zirah-open, a few a minute
 struct LinkGate
 {
     time_t window = 0;
@@ -965,7 +965,7 @@ struct Client
     ::stat(doorPath.c_str(), &doorFile);
     int pair[2];
     if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair) != 0) fail("can't talk to the keeper");
-    const std::string linkPath = own + "/ferrix-windows-link";
+    const std::string linkPath = own + "/zirah-windows-link";
     const int link = listenAt(linkPath, SOCK_STREAM);
 
     sigset_t mask;
@@ -1000,7 +1000,7 @@ struct Client
     unsigned next = 1;
     LinkGate gate;
     DiaryTeller diary;
-    const bool checking = std::getenv("FERRIX_DIARY_CHECKING") != nullptr;
+    const bool checking = std::getenv("ZIRAH_DIARY_CHECKING") != nullptr;
     const long long since = onTheClock(sinceBoot());
     bool fellOver = false;
     int exitCode = 0;
@@ -1179,10 +1179,10 @@ bool handOver(const std::string &doorPath, const Settings &s)
 int link(const char *url)
 {
     const char *run = std::getenv("XDG_RUNTIME_DIR");
-    if (!run || !std::getenv("FERRIX_WINDOWS_APP")) return 2;
+    if (!run || !std::getenv("ZIRAH_WINDOWS_APP")) return 2;
     const std::string u = url;
     if (!goodLink(u)) return 2;
-    const int fd = connectTo(std::string(run) + "/ferrix-windows-link", SOCK_STREAM);
+    const int fd = connectTo(std::string(run) + "/zirah-windows-link", SOCK_STREAM);
     if (fd < 0) return 1;
     const bool ok = sendAll(fd, "url " + u + "\n");
     ::close(fd);
@@ -1192,9 +1192,9 @@ int link(const char *url)
 
 int main(int argc, char *argv[])
 {
-    // /usr/libexec/ferrix-windows-link (a link to this program): the app's "browser"
+    // /usr/libexec/zirah-windows-link (a link to this program): the app's "browser"
     const char *self = std::strrchr(argv[0], '/');
-    if (std::strcmp(self ? self + 1 : argv[0], "ferrix-windows-link") == 0) return argc >= 2 ? link(argv[argc - 1]) : 2;
+    if (std::strcmp(self ? self + 1 : argv[0], "zirah-windows-link") == 0) return argc >= 2 ? link(argv[argc - 1]) : 2;
     if (argc == 3 && std::strcmp(argv[1], "--link") == 0) return link(argv[2]);
     // winebrowser hands over "%s" with the link as its one argument, sometimes after a flag
     if (argc >= 2 && std::strcmp(argv[1], "--link") == 0) return link(argv[argc - 1]);
@@ -1210,7 +1210,7 @@ int main(int argc, char *argv[])
     if (::lstat(run.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != uid) fail(run + " isn't the person's runtime folder", 0);
 
     // ---- One set of walls per app: its door decides --------------------------------
-    const std::string doors = run + "/ferrix-windows";
+    const std::string doors = run + "/zirah-windows";
     mkdirOwn(doors);
     const std::string doorPath = doors + '/' + s.id + ".door";
     const int lock = ::open((doors + '/' + s.id + ".lock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
@@ -1219,7 +1219,7 @@ int main(int argc, char *argv[])
     const int door = listenAt(doorPath, SOCK_SEQPACKET);
 
     // ---- The app's runtime folder and what it shows --------------------------------
-    const std::string apps = run + "/ferrix-apps";
+    const std::string apps = run + "/zirah-apps";
     mkdirOwn(apps);
     const std::string own = apps + "/windows-" + s.id;
     mkdirOwn(own);

@@ -12,7 +12,7 @@
  "100% busy": "100% व्यस्त",
  "90 seconds": "90 सेकंड",
  "Accessibility bus": "सुलभता बस",
- "Apps, background tasks and Ferrix itself": "ऐप, बैकग्राउंड कार्य और खुद Ferrix",
+ "Apps, background tasks and Zirah itself": "ऐप, बैकग्राउंड कार्य और खुद Zirah",
  "Asked %1 to close.": "%1 से बंद होने को कहा गया।",
  "At start": "शुरू में",
  "Available": "उपलब्ध",
@@ -58,11 +58,11 @@
  "Sound devices": "साउंड डिवाइस",
  "Sound for older apps": "पुराने ऐप के लिए आवाज़",
  "Sound server": "साउंड सर्वर",
- "Started by Ferrix": "Ferrix ने शुरू किया",
+ "Started by Zirah": "Zirah ने शुरू किया",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "सिस्टम सेवाएँ शुरू और बंद करने के लिए एडमिन चाहिए और यह बाद में आएगा; तब तक टर्मिनल में “systemctl” इस्तेमाल करें। आपके खोले हुए ऐप प्रोसेस टैब में हैं।",
  "Starts": "शुरू होती है",
  "Swap used": "इस्तेमाल हुआ स्वैप",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "यह Ferrix या सिस्टम का हिस्सा है, इसलिए इसे यहाँ से खत्म नहीं किया जा सकता।",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "यह Zirah या सिस्टम का हिस्सा है, इसलिए इसे यहाँ से खत्म नहीं किया जा सकता।",
  "Threads": "थ्रेड",
  "Up for": "चालू रहने का समय",
  "Used": "इस्तेमाल हुआ",
@@ -74,5 +74,5 @@
  "When needed": "ज़रूरत पड़ने पर",
  "Window manager": "विंडो मैनेजर",
  "Yours: started for your login": "आपकी: आपके लॉगिन पर शुरू हुई",
- "part of Ferrix or the system": "Ferrix या सिस्टम का हिस्सा"
+ "part of Zirah or the system": "Zirah या सिस्टम का हिस्सा"
 }

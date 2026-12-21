@@ -1,15 +1,15 @@
-// ferrix-recorder-test: the recorder's pipeline without a screen (not
+// zirah-recorder-test: the recorder's pipeline without a screen (not
 // installed). Records a moving test picture and test tones through the real
 // Recorder (frame thread, sound thread, encoder, ffmpeg, remux), and runs
 // the trim window's exports, so the files can be checked with ffprobe.
 //
-//   ferrix-recorder-test record [--format mp4|webm] [--fps 30|60] [--size WxH]
+//   zirah-recorder-test record [--format mp4|webm] [--fps 30|60] [--size WxH]
 //                               [--seconds N] [--pause] [--toggle-mic] [--folder DIR]
-//   ferrix-recorder-test export FILE [--start S] [--end E] [--format mp4|webm|gif]
+//   zirah-recorder-test export FILE [--start S] [--end E] [--format mp4|webm|gif]
 //                               [--quality smaller|balanced|best] [--mic 0|1] [--app 0|1] [--copy]
-//   ferrix-recorder-test thumbs FILE
+//   zirah-recorder-test thumbs FILE
 //
-// Run with QT_QPA_PLATFORM=offscreen; FERRIX_RECORDER_TEST=1 is set here.
+// Run with QT_QPA_PLATFORM=offscreen; ZIRAH_RECORDER_TEST=1 is set here.
 #include "recorder.h"
 #include "trimsession.h"
 
@@ -26,13 +26,13 @@ static QString arg(const QStringList &a, const QString &name, const QString &fal
 
 int main(int argc, char **argv)
 {
-    if (!qEnvironmentVariableIsSet("FERRIX_RECORDER_TEST")) qputenv("FERRIX_RECORDER_TEST", "1");
+    if (!qEnvironmentVariableIsSet("ZIRAH_RECORDER_TEST")) qputenv("ZIRAH_RECORDER_TEST", "1");
     QGuiApplication app(argc, argv);
     const QStringList a = app.arguments();
     const QString mode = a.value(1);
 
     if (mode == "record") {
-        if (a.contains("--folder")) qputenv("FERRIX_RECORDER_FOLDER", arg(a, "--folder").toUtf8());
+        if (a.contains("--folder")) qputenv("ZIRAH_RECORDER_FOLDER", arg(a, "--folder").toUtf8());
         const QStringList size = arg(a, "--size", "1280x720").split('x');
         const double seconds = arg(a, "--seconds", "5").toDouble();
         Recorder *r = Recorder::instance();
@@ -106,6 +106,6 @@ int main(int argc, char **argv)
         return app.exec();
     }
 
-    fprintf(stderr, "usage: ferrix-recorder-test record|export FILE|thumbs FILE [options]\n");
+    fprintf(stderr, "usage: zirah-recorder-test record|export FILE|thumbs FILE [options]\n");
     return 2;
 }

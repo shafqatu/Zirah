@@ -108,9 +108,9 @@ void FileOps::clearRecent()
 QString FileOps::openInTerminal(const QString &dir)
 {
     if (!QFileInfo(dir).isDir()) return tr("That isn’t a folder.");
-    if (ferrix::launchApp("org.ferrix.Terminal", {"--working-directory", dir})) return {};
-    const QString term = QStandardPaths::findExecutable("ferrix-terminal");
-    if (!term.isEmpty() && ferrix::launchDetached({term, "--working-directory", dir}, "org.ferrix.Terminal")) return {};
+    if (zirah::launchApp("org.zirah.Terminal", {"--working-directory", dir})) return {};
+    const QString term = QStandardPaths::findExecutable("zirah-terminal");
+    if (!term.isEmpty() && zirah::launchDetached({term, "--working-directory", dir}, "org.zirah.Terminal")) return {};
     return tr("Terminal didn’t start.");
 }
 
@@ -125,9 +125,9 @@ bool FileOps::hasMarkdown(const QString &dir) const
 QString FileOps::readInNotes(const QString &dir)
 {
     if (!QFileInfo(dir).isDir()) return tr("That isn’t a folder.");
-    if (ferrix::launchApp("org.ferrix.Notes", {dir})) return {};
-    const QString notes = QStandardPaths::findExecutable("ferrix-notes");
-    if (!notes.isEmpty() && ferrix::launchDetached({notes, dir}, "org.ferrix.Notes")) return {};
+    if (zirah::launchApp("org.zirah.Notes", {dir})) return {};
+    const QString notes = QStandardPaths::findExecutable("zirah-notes");
+    if (!notes.isEmpty() && zirah::launchDetached({notes, dir}, "org.zirah.Notes")) return {};
     return tr("Notes didn’t start.");
 }
 
@@ -135,18 +135,18 @@ QVariantMap FileOps::appsFor(const QString &path) const
 {
     static QMimeDatabase mimes;
     const QMimeType mime = mimes.mimeTypeForFile(path);
-    const QString chosen = ferrix::defaultAppFor(path);
+    const QString chosen = zirah::defaultAppFor(path);
     // The apps for this type, then for the types it's a kind of (a .md file is text too)
     QStringList ids;
     QStringList types{mime.name()};
     types += mime.allAncestors();
     for (const QString &t : std::as_const(types))
-        for (const QString &id : ferrix::appsForType(t))
+        for (const QString &id : zirah::appsForType(t))
             if (!ids.contains(id)) ids << id;
     QVariantList apps;
     if (!chosen.isEmpty() && ids.contains(chosen)) { ids.removeAll(chosen); ids.prepend(chosen); }
     for (const QString &id : std::as_const(ids))
-        apps << QVariantMap{{"id", id}, {"name", ferrix::appName(id)}, {"icon", ferrix::appIcon(id)}, {"isDefault", id == chosen}};
+        apps << QVariantMap{{"id", id}, {"name", zirah::appName(id)}, {"icon", zirah::appIcon(id)}, {"isDefault", id == chosen}};
     return {{"mime", mime.name()}, {"kind", mime.comment()}, {"apps", apps}};
 }
 
@@ -155,9 +155,9 @@ QString FileOps::openWith(const QString &path, const QString &appId, bool always
     if (!QFileInfo::exists(path)) return tr("“%1” isn't there any more.").arg(QFileInfo(path).fileName());
     if (always) {
         static QMimeDatabase mimes;
-        ferrix::setDefaultApp(mimes.mimeTypeForFile(path).name(), appId);
+        zirah::setDefaultApp(mimes.mimeTypeForFile(path).name(), appId);
     }
-    if (!ferrix::launchApp(appId, {path})) return tr("%1 didn’t start.").arg(ferrix::appName(appId));
+    if (!zirah::launchApp(appId, {path})) return tr("%1 didn’t start.").arg(zirah::appName(appId));
     recent::add(path);
     return {};
 }

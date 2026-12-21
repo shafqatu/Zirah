@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // A small chart for disk health (Hardware › Storage): a line and the area
@@ -90,7 +90,7 @@ Rectangle {
             Text {
                 visible: ch.values.length < 2
                 anchors.centerIn: parent
-                text: qsTr("Ferrix keeps a sample a day; this fills in over time.")
+                text: qsTr("Zirah keeps a sample a day; this fills in over time.")
                 color: ch.c.muted; font.family: ch.t.font; font.pixelSize: Theme.fs(11)
             }
         }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // Under the picture: the zoom (a click offers others), the picture's size,
 // where the pointer is, and the layer being painted on

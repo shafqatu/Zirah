@@ -1,0 +1,14 @@
+# Cast in the background: started by D-Bus activation (the Cast panel opening,
+# a TV button in Zirah Video or Zirah Pictures), never enabled. It quits by
+# itself when nobody looks for screens and nothing is cast.
+[Unit]
+Description=Zirah Cast
+
+[Service]
+Type=dbus
+BusName=org.zirah.Cast
+ExecStart=/usr/bin/zirah-cast
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+Slice=app.slice

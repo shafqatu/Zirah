@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Mermaid text you can type in (canvas board WhiteboardMermaid's editor, and
 // the template preview): a gutter with marks and line numbers, the text in

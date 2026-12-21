@@ -58,8 +58,8 @@ QString bucketDir(int edge)
 }
 
 // The everyday kinds Files reads itself. Everything rarer (HEIC, AVIF, JPEG XL,
-// camera raw, PSD, TIFF, EXR …) is read by Ferrix Pictures' walled reader
-// (`ferrix-pictures --thumbnail`, behind its AppArmor profile: no network, no
+// camera raw, PSD, TIFF, EXR …) is read by Zirah Pictures' walled reader
+// (`zirah-pictures --thumbnail`, behind its AppArmor profile: no network, no
 // secrets), so a booby-trapped picture never runs code inside Files.
 bool readsItself(const QString &path)
 {
@@ -70,9 +70,9 @@ bool readsItself(const QString &path)
 
 QImage walledPicture(const QString &path, int edge)
 {
-    const QString reader = QStandardPaths::findExecutable(QStringLiteral("ferrix-pictures"));
+    const QString reader = QStandardPaths::findExecutable(QStringLiteral("zirah-pictures"));
     if (reader.isEmpty()) return {};          // no walled reader: no preview, rather than reading it here
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/ferrix-files-previews";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/zirah-files-previews";
     QDir().mkpath(dir);
     const QString out = dir + '/' + QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Md5).toHex()) + '-' + QString::number(edge) + ".png";
     QProcess p;
@@ -85,13 +85,13 @@ QImage walledPicture(const QString &path, int edge)
     return image;
 }
 
-// A picture from inside a video, by Ferrix Video's own thumbnailer (behind its
+// A picture from inside a video, by Zirah Video's own thumbnailer (behind its
 // AppArmor walls, like the pictures above)
 QImage videoFrame(const QString &path, int edge)
 {
-    const QString player = QStandardPaths::findExecutable(QStringLiteral("ferrix-video"));
+    const QString player = QStandardPaths::findExecutable(QStringLiteral("zirah-video"));
     if (player.isEmpty()) return {};
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/ferrix-files-previews";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/zirah-files-previews";
     QDir().mkpath(dir);
     const QString out = dir + '/' + QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Md5).toHex()) + "-v" + QString::number(edge) + ".png";
     QProcess p;
@@ -121,7 +121,7 @@ QImage readPicture(const QString &path, int edge)
     return image;
 }
 
-// A PDF's first page, from Ferrix's safe reader: Files parses no PDF itself
+// A PDF's first page, from Zirah's safe reader: Files parses no PDF itself
 QImage make(const QString &path, int edge, const std::atomic_bool *cancelled)
 {
     static QMimeDatabase mimes;
@@ -129,7 +129,7 @@ QImage make(const QString &path, int edge, const std::atomic_bool *cancelled)
         return pdfpreview::page(path, 0, edge, false, cancelled);
     if (mimes.mimeTypeForFile(path, QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("video/"))) return videoFrame(path, edge);
     // Word, Excel, PowerPoint and OpenDocument files: their first page, from
-    // Ferrix Office's sealed reader (the picture the file carries, or a page
+    // Zirah Office's sealed reader (the picture the file carries, or a page
     // drawn from its words); Files parses none of them itself
     if (!officepeek::kindOf(path).isEmpty()) return officepeek::thumbnail(path, edge, cancelled);
     return readPicture(path, edge);
@@ -151,7 +151,7 @@ void toDisk(QImage image, const QString &file, const QString &uri, qint64 mtime,
     image.setText("Thumb::URI", uri);
     image.setText("Thumb::MTime", QString::number(mtime));
     image.setText("Thumb::Size", QString::number(size));
-    image.setText("Software", "Ferrix Files");
+    image.setText("Software", "Zirah Files");
     QSaveFile out(file);
     if (!out.open(QIODevice::WriteOnly)) return;
     out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);

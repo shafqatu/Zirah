@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // Sealing: copied, read back and compared, only then taken off, then the empty
 // space. It goes on without this window.

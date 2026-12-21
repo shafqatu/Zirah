@@ -4,7 +4,7 @@
 //   node tests/passkeys-test.mjs
 // Checks the request that goes up (only known fields, base64url), the objects
 // the page gets back (prototypes, ArrayBuffers, toJSON), requests as you type
-// (only a pick answers them), aborts, errors, and that everything Ferrix
+// (only a pick answers them), aborts, errors, and that everything Zirah
 // doesn't answer reaches Firefox's own code unchanged.
 import { readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
@@ -40,7 +40,7 @@ const navigator = { credentials: new CredentialsContainer() };
 // ---- the add-on's background, standing in -------------------------------------------------------------------
 const sent = [];
 let answer = () => ({ ok: false, error: "failed" });
-const browser = { runtime: { id: "passwords@ferrix", sendMessage: async (m) => { sent.push(JSON.parse(JSON.stringify(m))); return answer(m); } } };
+const browser = { runtime: { id: "passwords@zirah", sendMessage: async (m) => { sent.push(JSON.parse(JSON.stringify(m))); return answer(m); } } };
 
 const common = { document, window, navigator, CustomEvent, DOMException, ArrayBuffer, Uint8Array, atob, btoa, crypto: webcrypto, setTimeout,
   clearTimeout, JSON, Promise, Object, Array, String, Number, Set, Map, Error, TypeError, console };
@@ -52,8 +52,8 @@ vm.runInContext(readFileSync(new URL("passkeys-page.js", dir), "utf8"), page, { 
 const addon = vm.createContext({ ...common, browser, location: { protocol: "https:" }, globalThis: undefined });
 addon.globalThis = addon;
 addon.window = window;
-vm.runInContext(readFileSync(new URL("passkeys.js", dir), "utf8") + "\n;globalThis.FerrixPasskeys = FerrixPasskeys;", addon, { filename: "passkeys.js" });
-const FerrixPasskeys = addon.FerrixPasskeys;
+vm.runInContext(readFileSync(new URL("passkeys.js", dir), "utf8") + "\n;globalThis.ZirahPasskeys = ZirahPasskeys;", addon, { filename: "passkeys.js" });
+const ZirahPasskeys = addon.ZirahPasskeys;
 
 const b64u = (bytes) => Buffer.from(bytes).toString("base64url");
 const bytesOf = (buf) => Buffer.from(new Uint8Array(buf));
@@ -134,15 +134,15 @@ let done = null;
 const first = navigator.credentials.get({ mediation: "conditional", publicKey: { challenge, rpId: "fieldnote.example" } }).catch((e) => e.name);
 await tick();
 check(!sent.length, "as you type: nothing asked yet", sent);
-check(FerrixPasskeys.conditional() && FerrixPasskeys.conditional().rpId === "fieldnote.example", "as you type: the fill list knows a request waits");
+check(ZirahPasskeys.conditional() && ZirahPasskeys.conditional().rpId === "fieldnote.example", "as you type: the fill list knows a request waits");
 // The page itself can't pick: an event claiming a pick is just another request
 // (it takes the older one's place), and nothing is sent.
-document.dispatchEvent(new CustomEvent("ferrix-passkey-request", { detail: JSON.stringify({ id: "pagefake0001", kind: "get", request: { challenge: "AA", mediation: "conditional", picked: "Y3JlZC0x" } }) }));
+document.dispatchEvent(new CustomEvent("zirah-passkey-request", { detail: JSON.stringify({ id: "pagefake0001", kind: "get", request: { challenge: "AA", mediation: "conditional", picked: "Y3JlZC0x" } }) }));
 await tick();
 check(!sent.length && await first === "NotAllowedError", "as you type: a page's own 'pick' sends nothing", sent);
 const pending = navigator.credentials.get({ mediation: "conditional", publicKey: { challenge, rpId: "fieldnote.example" } }).then((x) => { done = x; });
 await tick();
-FerrixPasskeys.usePicked("Y3JlZC0x");
+ZirahPasskeys.usePicked("Y3JlZC0x");
 await pending;
 check(sent.length === 1 && sent[0].request.picked === "Y3JlZC0x" && sent[0].request.mediation === "conditional" && done instanceof PublicKeyCredential,
       "as you type: the pick answers the page", sent);

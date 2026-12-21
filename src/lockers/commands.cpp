@@ -17,11 +17,11 @@ using namespace answers;
 
 namespace
 {
-// Where Ferrix's own commands are
-// (in pictures, FERRIX_LOCKERS_SAMPLE: the programs in own-bin beside the sample)
+// Where Zirah's own commands are
+// (in pictures, ZIRAH_LOCKERS_SAMPLE: the programs in own-bin beside the sample)
 QString ownPath()
 {
-    const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE");
+    const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE");
     return sample.isEmpty() ? QStringLiteral("/usr/local/bin:/usr/bin:/bin:/usr/games") : QFileInfo(sample).path() + QStringLiteral("/own-bin");
 }
 
@@ -72,7 +72,7 @@ BoxCommands *BoxCommands::instance()
 }
 
 BoxCommands::BoxCommands(QObject *parent)
-    : QObject(parent), m_rows(new ferrix::RowsModel({"key", "what", "note", "who"}, this))
+    : QObject(parent), m_rows(new zirah::RowsModel({"key", "what", "note", "who"}, this))
 {
     m_soon.setSingleShot(true);
     m_soon.setInterval(150);
@@ -100,7 +100,7 @@ const Box *BoxCommands::box(const QString &name) const
 void BoxCommands::read()
 {
     m_boxes = readBoxes();
-    m_ferrix = readFerrix();
+    m_zirah = readZirah();
     m_settings = Settings::read();
     m_byName.clear();
     for (int i = 0; i < m_boxes.size(); ++i) m_byName << i;
@@ -120,7 +120,7 @@ void BoxCommands::read()
 
 void BoxCommands::refresh(const QString &box)
 {
-    if (!qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE").isEmpty()) { read(); return; }
+    if (!qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE").isEmpty()) { read(); return; }
     if (m_reading) { m_again = true; return; }
     m_reading = true;
     emit changed();
@@ -150,10 +150,10 @@ QString BoxCommands::about(const QString &command) const
 
 QVariantMap BoxCommands::row(const QString &command) const
 {
-    const bool own = !ferrixProgram(command, ownPath()).isEmpty();
+    const bool own = !zirahProgram(command, ownPath()).isEmpty();
     const Answer a = decide(command, {}, m_settings, m_boxes, own);
-    QVariantList who{QVariantMap{{"box", ""}, {"has", own}, {"on", a.who == Answer::Ferrix},
-                                 {"text", own ? m_ferrix.commands.value(command).version : QString()}}};
+    QVariantList who{QVariantMap{{"box", ""}, {"has", own}, {"on", a.who == Answer::Zirah},
+                                 {"text", own ? m_zirah.commands.value(command).version : QString()}}};
     for (const int i : m_byName) {
         const Box &b = m_boxes.at(i);
         who << QVariantMap{{"box", b.name}, {"has", b.has(command)}, {"on", a.who == Answer::Box && a.box == b.name}, {"text", b.commands.value(command).version}};
@@ -167,7 +167,7 @@ QVariantMap BoxCommands::row(const QString &command) const
         for (const Known &k : kKnown) {
             const QString c = QString::fromLatin1(k.command);
             if (c == command || familyOf(c) != familyOf(command) || m_settings.commands.contains(c)) continue;
-            const Answer other = decide(c, {}, m_settings, m_boxes, !ferrixProgram(c, ownPath()).isEmpty());
+            const Answer other = decide(c, {}, m_settings, m_boxes, !zirahProgram(c, ownPath()).isEmpty());
             if (other.who == Answer::Box && other.why == Answer::With && other.box == a.box && with.size() < 3) with << c;
         }
         if (!with.isEmpty()) note = words(QT_TRANSLATE_NOOP("BoxCommandsPage", "with %1")).arg(with.join(QStringLiteral(", ")));
@@ -185,7 +185,7 @@ void BoxCommands::fillRows()
         for (const Folder &f : std::as_const(m_settings.folders)) names << f.commands;
         for (const Known &k : kKnown) names << QString::fromLatin1(k.command);
         names.removeDuplicates();
-        names.removeIf([&](const QString &c) { return ferrixOnly(c) || !somewhere(c); });
+        names.removeIf([&](const QString &c) { return zirahOnly(c) || !somewhere(c); });
         // (the known ones keep their order; gcc is first whatever was chosen first)
         std::stable_sort(names.begin(), names.end(), [](const QString &a, const QString &b) {
             auto place = [](const QString &c) {
@@ -200,7 +200,7 @@ void BoxCommands::fillRows()
         for (const Box &b : std::as_const(m_boxes))
             for (auto it = b.commands.keyBegin(); it != b.commands.keyEnd(); ++it) ++count[*it];
         for (auto it = count.begin(); it != count.end(); ++it) {
-            if (ferrixOnly(it.key())) continue;
+            if (zirahOnly(it.key())) continue;
             if (!m_find.isEmpty() ? !it.key().contains(m_find, Qt::CaseInsensitive) : m_show == QLatin1String("two") && it.value() < 2) continue;
             names << it.key();
         }
@@ -218,13 +218,13 @@ void BoxCommands::fillRows()
     rows.reserve(names.size());
     for (const QString &n : std::as_const(names)) rows << row(n);
     m_rows->setRows(rows);
-    // The picture: the first that Ferrix doesn't have and a box answers, best where two have it
+    // The picture: the first that Zirah doesn't have and a box answers, best where two have it
     m_example = {};
     int best = -1;
     for (const Known &k : kKnown) {
         const QString c = QString::fromLatin1(k.command);
-        if (!somewhere(c) || ferrixOnly(c)) continue;
-        const bool own = !ferrixProgram(c, ownPath()).isEmpty();
+        if (!somewhere(c) || zirahOnly(c)) continue;
+        const bool own = !zirahProgram(c, ownPath()).isEmpty();
         const Answer a = decide(c, {}, m_settings, m_boxes, own);
         const int having = int(std::count_if(m_boxes.begin(), m_boxes.end(), [&c](const Box &b) { return b.has(c); }));
         const int score = (own ? 0 : 4) + (having > 1 ? 2 : 0) + (a.who == Answer::Box ? 1 : 0);
@@ -250,7 +250,7 @@ void BoxCommands::setFind(const QString &textIn)
 
 QVariantMap BoxCommands::one(const QString &command) const
 {
-    const QString own = ferrixProgram(command, ownPath());
+    const QString own = zirahProgram(command, ownPath());
     const Answer a = decide(command, {}, m_settings, m_boxes, !own.isEmpty());
     auto parts = [](const QString &v) {
         QList<int> n;
@@ -258,8 +258,8 @@ QVariantMap BoxCommands::one(const QString &command) const
         return n;
     };
     QVariantList ways;
-    if (!own.isEmpty()) ways << QVariantMap{{"box", ""}, {"name", "Ferrix"}, {"version", m_ferrix.commands.value(command).version}, {"on", a.who == Answer::Ferrix}};
-    const QList<int> ours = parts(m_ferrix.commands.value(command).version);
+    if (!own.isEmpty()) ways << QVariantMap{{"box", ""}, {"name", "Zirah"}, {"version", m_zirah.commands.value(command).version}, {"on", a.who == Answer::Zirah}};
+    const QList<int> ours = parts(m_zirah.commands.value(command).version);
     QList<int> best = ours;
     int newer = 0;
     for (const int i : m_byName) {
@@ -277,7 +277,7 @@ QVariantMap BoxCommands::one(const QString &command) const
             if (m.value("newer").toBool() && parts(m.value("version").toString()) == best) m["newest"] = true;
             w = m;
         }
-    return {{"command", command}, {"ferrix", !own.isEmpty()}, {"only", ferrixOnly(command)}, {"asks", a.who == Answer::Ask}, {"ways", ways}};
+    return {{"command", command}, {"zirah", !own.isEmpty()}, {"only", zirahOnly(command)}, {"asks", a.who == Answer::Ask}, {"ways", ways}};
 }
 
 void BoxCommands::choose(const QString &command, const QString &box)
@@ -314,7 +314,7 @@ void BoxCommands::fillFolders()
         if (!f.sees.isEmpty()) {
             QStringList also;
             // (in one piece, read from the left, inside a sentence read from the right)
-            for (const QString &s : f.sees) also << (ferrix::language::rightToLeft() ? QStringLiteral(u"\u2066") + shown(s) + QStringLiteral(u"\u2069") : shown(s));
+            for (const QString &s : f.sees) also << (zirah::language::rightToLeft() ? QStringLiteral(u"\u2066") + shown(s) + QStringLiteral(u"\u2069") : shown(s));
             text << tr("also sees %1").arg(also.join(QStringLiteral(", ")));
         }
         if (f.lastUsed) text << tr("last used %1").arg(whenUsed(f.lastUsed));
@@ -390,9 +390,9 @@ void BoxCommands::findClash()
     const QSet<QString> before(m_clashBefore.begin(), m_clashBefore.end());
     QStringList others;
     for (auto it = b->commands.keyBegin(); it != b->commands.keyEnd(); ++it) {
-        if (before.contains(*it) || ferrixOnly(*it)) continue;
-        const Answer a = decide(*it, {}, m_settings, m_boxes, !ferrixProgram(*it, ownPath()).isEmpty());
-        if (a.who == Answer::Ask || a.who == Answer::Ferrix || (a.who == Answer::Box && a.box != m_clashBox)) others << *it;
+        if (before.contains(*it) || zirahOnly(*it)) continue;
+        const Answer a = decide(*it, {}, m_settings, m_boxes, !zirahProgram(*it, ownPath()).isEmpty());
+        if (a.who == Answer::Ask || a.who == Answer::Zirah || (a.who == Answer::Box && a.box != m_clashBox)) others << *it;
     }
     if (others.isEmpty()) return;
     others.sort();
@@ -400,9 +400,9 @@ void BoxCommands::findClash()
     for (const Known &k : kKnown)
         if (c.isEmpty() && others.contains(QLatin1String(k.command))) c = QString::fromLatin1(k.command);
     if (c.isEmpty()) return;   // only small helpers: the table has them
-    const Answer a = decide(c, {}, m_settings, m_boxes, !ferrixProgram(c, ownPath()).isEmpty());
+    const Answer a = decide(c, {}, m_settings, m_boxes, !zirahProgram(c, ownPath()).isEmpty());
     const Choice choice = m_settings.commands.value(c);
-    m_clash = {{"command", c}, {"who", a.who == Answer::Box ? a.box : a.who == Answer::Ferrix ? QStringLiteral("Ferrix") : QString()},
+    m_clash = {{"command", c}, {"who", a.who == Answer::Box ? a.box : a.who == Answer::Zirah ? QStringLiteral("Zirah") : QString()},
                {"since", a.why == Answer::Chosen && choice.since ? whenUsed(choice.since) : QString()},
                {"today", choice.since && QDateTime::fromSecsSinceEpoch(choice.since).date() == QDate::currentDate()}};
     emit changed();

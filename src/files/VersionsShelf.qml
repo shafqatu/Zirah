@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The shelf along the bottom: every version of the file as a little page, the
 // oldest left, the file as it is now at the right after a line. Copies from

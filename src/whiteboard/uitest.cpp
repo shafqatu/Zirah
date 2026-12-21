@@ -5,7 +5,7 @@
 #include "board.h"
 #include "canvas.h"
 #include "export.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "mermaidboard.h"
 #include "mermaidedit.h"
 #include "parts.h"
@@ -176,7 +176,7 @@ int countOf(const Board *b, Type t)
 
 void setLook(const QString &theme, bool dark)
 {
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/shell.json";
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/shell.json";
     QDir().mkpath(QFileInfo(path).absolutePath());
     QFile f(path);
     f.open(QIODevice::WriteOnly | QIODevice::Truncate);
@@ -1678,7 +1678,7 @@ void sharingUi(Driver &d, QObject *root, WhiteboardApp *app, Board *b)
     QMetaObject::invokeMethod(joinSheet, "close");
     wait(100);
 #ifndef Q_OS_MACOS
-    // Ferrix: a certificate locked with a password (the .p12 the engine checks made): the Join
+    // Zirah: a certificate locked with a password (the .p12 the engine checks made): the Join
     // sheet asks for it before knocking, says when it's wrong, and empties the field after
     if (const QString p12 = g_dir + QStringLiteral("/sam-identity.p12"); QFile::exists(p12)) {
         Policy::instance()->setForTest({{"TrustedCertificateAuthority", QString::fromLatin1(TestCerts::kCa)}});
@@ -2123,10 +2123,10 @@ int runUiTest(const QString &folder)
     QFile::remove(folder + QStringLiteral("/ui-known-guests.json"));
     setLook("Frosted", false);
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     WhiteboardApp *app = WhiteboardApp::instance();
     app->start(QString(), {}, true);
-    engine.loadFromModule("Ferrix.Whiteboard", "Main");
+    engine.loadFromModule("Zirah.Whiteboard", "Main");
     if (engine.rootObjects().isEmpty()) {
         check(false, "the window loads");
         return 1;

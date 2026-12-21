@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make sample mail for `ferrix-mail --demo` and ferrix-mail-tests, with the
+# Make sample mail for `zirah-mail --demo` and zirah-mail-tests, with the
 # openssl command line: a test authority, people's certificates, signed,
 # encrypted, tampered and Microsoft-protected messages. example.com only.
 #
@@ -7,7 +7,7 @@
 #
 # OUT gets keys/ (the test authority and everyone's keys) and mail/ (the
 # messages, newest first by file name). With DATA_HOME, Alex's certificate
-# store is set up under DATA_HOME/ferrix/certificates as Mail expects it.
+# store is set up under DATA_HOME/zirah/certificates as Mail expects it.
 set -eu
 out=$(realpath -m "$1")
 data=${2:-}
@@ -31,7 +31,7 @@ person alex "Alex Example" alex@example.com
 person dana "Dana Lee" dana@example.com
 person sam "Sam Okafor" sam@example.com
 person it "Example IT" it@example.com
-person updates "Ferrix Updates" updates@example.com
+person updates "Zirah Updates" updates@example.com
 # Someone who made their own certificate
 openssl req -x509 -newkey rsa:2048 -nodes -keyout mallory.key -out mallory.pem -days 365 -sha256 \
     -subj "/CN=Mallory/emailAddress=mallory@example.net" -addext "subjectAltName=email:mallory@example.net" \
@@ -106,18 +106,18 @@ Content-Disposition: attachment; filename="message.html"
 --ome--
 EOF
 
-# 3. Signed only, from Ferrix Updates
+# 3. Signed only, from Zirah Updates
 cat > update.txt <<EOF
 Content-Type: text/plain; charset=utf-8
 
 Security update 0.0.2 is ready. It installs at the next restart and can be undone from Control Panel › Software.
 
-Details: https://example.com/ferrix/0.0.2
+Details: https://example.com/zirah/0.0.2
 EOF
 {
     printf 'Date: %s 08:00:00 %s\nMessage-ID: <update-1@example.com>\n' "$yesterday" "$tz"
     openssl cms -sign -in update.txt -signer updates.pem -inkey updates.key -md sha256 \
-        -from "Ferrix Updates <updates@example.com>" -to "alex@example.com" -subject "Security update 0.0.2 is ready"
+        -from "Zirah Updates <updates@example.com>" -to "alex@example.com" -subject "Security update 0.0.2 is ready"
 } > "$m/03-signed.eml"
 
 # 4. Photos (an attachment and an inline image), HTML with a remote image and a script
@@ -219,7 +219,7 @@ openssl cms -sign -in update.txt -signer mallory.pem -inkey mallory.key -md sha2
     -from "Mallory <mallory@example.net>" -to "alex@example.com" -subject "Trust me" > "$t/selfsigned.eml"
 # Opaque signed-data (application/pkcs7-mime; smime-type=signed-data)
 openssl cms -sign -nodetach -in update.txt -signer updates.pem -inkey updates.key -md sha256 \
-    -from "Ferrix Updates <updates@example.com>" -to "alex@example.com" -subject "Opaque" > "$t/opaque.eml"
+    -from "Zirah Updates <updates@example.com>" -to "alex@example.com" -subject "Opaque" > "$t/opaque.eml"
 # Encrypted for someone else (Dana)
 openssl cms -encrypt -in update.txt -aes256 -from "x@example.com" -to "dana@example.com" -subject "Not for Alex" dana.pem > "$t/not-for-alex.eml"
 # Rights-protected (Purview / IRM): message.rpmsg
@@ -245,7 +245,7 @@ EOF
 cp "$m/01-secure.eml" "$m/02-ome.eml" "$m/04-photos.eml" "$t/"
 
 if [ -n "$data" ]; then
-    s="$data/ferrix/certificates"
+    s="$data/zirah/certificates"
     rm -rf "$s"
     mkdir -p "$s/yours/alex" "$s/authorities" "$s/people" "$s/distrusted"
     chmod 700 "$s" "$s/yours" "$s/yours/alex"

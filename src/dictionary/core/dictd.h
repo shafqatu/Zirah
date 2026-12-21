@@ -46,7 +46,7 @@ private:
 };
 
 /** Fold a word for comparing: lower case, letters, digits and single spaces;
-    Arabic-script letters as Ferrix's search folds them (textfold.h). */
+    Arabic-script letters as Zirah's search folds them (textfold.h). */
 std::string foldKey(const QString &word);
 /** A file's bytes, unpacked if it's gzipped */
 QByteArray readFile(const QString &path);

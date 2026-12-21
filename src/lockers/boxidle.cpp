@@ -1,22 +1,22 @@
-// ferrix-box-idle: stops the Linux boxes whose "Stop when I'm not using it"
+// zirah-box-idle: stops the Linux boxes whose "Stop when I'm not using it"
 // is on (Lockers, a box's page) once nothing of the person's has run in them
 // for the minutes they chose. What counts as theirs is boxuse.h's business:
 // apps, open terminals and servers, with or without a window.
 //
-// Runs as the person (user unit ferrix-box-idle.service, started by its path
-// unit while ~/.config/ferrix/lockers/box-idle.json exists; Lockers writes it
+// Runs as the person (user unit zirah-box-idle.service, started by its path
+// unit while ~/.config/zirah/lockers/box-idle.json exists; Lockers writes it
 // and deletes it with the last switch). Once a minute it looks at the running
 // boxes; a box is in use when
 //   - a program of the person's runs in it, or
 //   - it used the processor since the last look (an idle box uses none: 0 µs
 //     in a minute, measured with its X server on, also after apps closed),
 //     which shows what came and went in between, or
-//   - ferrix-box opened something from it (it touches the box's lock file).
+//   - zirah-box opened something from it (it touches the box's lock file).
 // Time the computer slept doesn't count. Right before stopping it looks once
 // more, holding the box's lock, so an app opened at that moment waits for the
 // stop and then starts the box again.
 //
-// It tells Lockers what it sees in $XDG_RUNTIME_DIR/ferrix-lockers/box-idle.json.
+// It tells Lockers what it sees in $XDG_RUNTIME_DIR/zirah-lockers/box-idle.json.
 // Podman runs only to name a container that's new here and to stop a box.
 // 12 December 2026.
 #include "boxuse.h"
@@ -44,7 +44,7 @@
 
 using namespace lockers;
 
-static QString configFile() { return QDir::homePath() + QStringLiteral("/.config/ferrix/lockers/box-idle.json"); }
+static QString configFile() { return QDir::homePath() + QStringLiteral("/.config/zirah/lockers/box-idle.json"); }
 static QString stateFile() { return QFileInfo(boxLockFile(QStringLiteral("x"))).path() + QStringLiteral("/box-idle.json"); }
 
 static QJsonObject readObject(const QString &path)
@@ -69,7 +69,7 @@ class Agent : public QObject
         m_stopped = readObject(stateFile()).value(QStringLiteral("stopped")).toObject();
         m_watch.addPath(QFileInfo(configFile()).path());
         // Between the minutes: when the switches changed, and, so that Lockers'
-        // page is right, when ferrix-box opens something (it touches the box's
+        // page is right, when zirah-box opens something (it touches the box's
         // lock file here) or the page asks (box-idle.look, while it's shown)
         m_watch.addPath(QFileInfo(stateFile()).path());
         connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, [this] { if (!m_soon.isActive()) m_soon.start(); });
@@ -78,7 +78,7 @@ class Agent : public QObject
         connect(&m_soon, &QTimer::timeout, this, [this] { look(); });
         m_minute.setTimerType(Qt::VeryCoarseTimer);
         // (shorter for tests)
-        m_minute.setInterval(qMax(1, qEnvironmentVariableIntValue("FERRIX_BOX_IDLE_EVERY") ?: 60) * 1000);
+        m_minute.setInterval(qMax(1, qEnvironmentVariableIntValue("ZIRAH_BOX_IDLE_EVERY") ?: 60) * 1000);
         connect(&m_minute, &QTimer::timeout, this, [this] { look(); });
         m_minute.start();
         QTimer::singleShot(0, this, [this] { look(); });
@@ -133,7 +133,7 @@ class Agent : public QObject
     {
         if (const auto it = m_names.constFind(id); it != m_names.constEnd()) return *it;
         QProcess p;
-        p.start(QStringLiteral("podman"), {"container", "inspect", "--format", "{{index .Config.Labels \"org.ferrix.box\"}} {{.Name}}", id});
+        p.start(QStringLiteral("podman"), {"container", "inspect", "--format", "{{index .Config.Labels \"org.zirah.box\"}} {{.Name}}", id});
         if (!p.waitForFinished(20000) || p.exitCode() != 0) return {};   // gone already, or asked again next time
         const QString out = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
         const QString name = out.startsWith(QLatin1String("1 ")) ? out.mid(2) : QString();
@@ -187,7 +187,7 @@ class Agent : public QObject
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-box-idle"));
+    app.setApplicationName(QStringLiteral("zirah-box-idle"));
     Agent agent;
     return app.exec();
 }

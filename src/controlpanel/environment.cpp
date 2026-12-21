@@ -20,15 +20,15 @@ EnvironmentEditor::EnvironmentEditor(QObject *parent) : QObject(parent) {}
 
 QString EnvironmentEditor::variablesFile() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/environment.d/50-ferrix.conf";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/environment.d/50-zirah.conf";
 }
 QString EnvironmentEditor::zshFile() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/environment.zsh";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/environment.zsh";
 }
 QString EnvironmentEditor::aliasesFile() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/aliases.zsh";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/aliases.zsh";
 }
 
 // Reading back what we wrote: the zsh file holds every variable, with a
@@ -92,7 +92,7 @@ QVariantMap EnvironmentEditor::checkVariable(const QString &name, const QString 
     static const QSet<QString> session{"HOME", "USER", "LOGNAME", "SHELL", "PWD", "OLDPWD", "SHLVL", "XDG_RUNTIME_DIR",
                                        "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_SESSION_ID",
                                        "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "XDG_SEAT", "XDG_VTNR", "WAYFIRE_SOCKET"};
-    if (session.contains(name)) return note(tr("Ferrix sets %1 itself; changing it would break your session.").arg(name), "bad");
+    if (session.contains(name)) return note(tr("Zirah sets %1 itself; changing it would break your session.").arg(name), "bad");
     for (const QChar ch : value)
         if (ch.category() == QChar::Other_Control) return note(tr("Values are one line, without control characters."), "bad");
     // Every $ must start a variable name
@@ -124,9 +124,9 @@ QVariantMap EnvironmentEditor::checkVariable(const QString &name, const QString 
                                             : tr("%1 folders don't exist yet: %2").arg(missing.size()).arg(missing.join(", ")), "warn");
         if (keeps) {
             const bool atStart = !(parts.first() == "$" + name || parts.first() == "${" + name + "}");
-            return note(atStart ? ferrix::plural(added, tr("Adds 1 folder to the start of the search path; it wins over the system's."),
+            return note(atStart ? zirah::plural(added, tr("Adds 1 folder to the start of the search path; it wins over the system's."),
                                                  tr("Adds %1 folders to the start of the search path; they win over the system's."))
-                                : ferrix::plural(added, tr("Adds 1 folder to the end of the search path."),
+                                : zirah::plural(added, tr("Adds 1 folder to the end of the search path."),
                                                  tr("Adds %1 folders to the end of the search path.")), atStart ? "warn" : "ok");
         }
         return note("", "none");
@@ -237,7 +237,7 @@ static QString homeForm(const QString &p)
 
 QVariantList EnvironmentEditor::systemFolders() const
 {
-    // The service manager's default search path, which every Ferrix session starts from
+    // The service manager's default search path, which every Zirah session starts from
     QString def;
     QProcess p;
     p.start("systemd-path", {"search-binaries-default"});
@@ -295,7 +295,7 @@ QVariantMap EnvironmentEditor::checkFolder(const QString &path, bool first, cons
         programs << x.fileName();
     const int count = programs.size();
     if (first) {
-        // Which of Ferrix's commands it would replace
+        // Which of Zirah's commands it would replace
         QStringList replaced;
         for (const QString &name : programs) {
             for (const QVariant &s : systemFolders())
@@ -303,8 +303,8 @@ QVariantMap EnvironmentEditor::checkFolder(const QString &path, bool first, cons
             if (replaced.size() >= 3) break;
         }
         if (!replaced.isEmpty())
-            return note(tr("Replaces Ferrix’s %1").arg(replaced.join(", ")), "warn", count);
-        return note(tr("Searched before Ferrix’s folders, so its programs win"), "warn", count);
+            return note(tr("Replaces Zirah’s %1").arg(replaced.join(", ")), "warn", count);
+        return note(tr("Searched before Zirah’s folders, so its programs win"), "warn", count);
     }
     if (count == 0) return note(tr("No programs in it yet"), "none", 0);
     QStringList shown = programs.mid(0, 3);

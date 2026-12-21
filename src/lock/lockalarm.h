@@ -1,7 +1,7 @@
 #pragma once
-// An alarm or a timer ringing while the screen is locked (Ferrix Clocks'
-// board "Locked"): ferrix-lock draws its card itself, with Snooze and Stop,
-// no password needed, nothing else opens. It asks ferrix-clocks-agent over
+// An alarm or a timer ringing while the screen is locked (Zirah Clocks'
+// board "Locked"): zirah-lock draws its card itself, with Snooze and Stop,
+// no password needed, nothing else opens. It asks zirah-clocks-agent over
 // its socket (src/clocks/client), as the shell does.
 #include <QObject>
 #include <QVariantMap>

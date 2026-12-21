@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Virtual machines, as on the board: the live card on top (how many run,
 // the processor they use, the memory given to them) and a card per VM with
@@ -109,7 +109,7 @@ Item {
                             radius: Look.square ? 0 : 7
                             color: Qt.rgba(1, 1, 1, Look.mono ? 0.25 : 0.18)
                             clip: true
-                            readonly property var parts: (page.totals.memParts || []).concat([{ name: qsTr("Ferrix and apps"), bytes: page.totals.memOthers || 0 }])
+                            readonly property var parts: (page.totals.memParts || []).concat([{ name: qsTr("Zirah and apps"), bytes: page.totals.memOthers || 0 }])
                             Row {
                                 anchors.fill: parent
                                 Repeater {
@@ -270,7 +270,7 @@ Item {
                 Text {
                     width: Math.min(480, parent.width); anchors.horizontalCenter: parent.horizontalCenter
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-                    text: qsTr("No virtual machines yet. A virtual machine runs a whole other system, Windows too, in a window of its own: from a disc image, Windows 11, Ferrix itself or a ready-made Linux.")
+                    text: qsTr("No virtual machines yet. A virtual machine runs a whole other system, Windows too, in a window of its own: from a disc image, Windows 11, Zirah itself or a ready-made Linux.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); lineHeight: 1.2
                 }
                 PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("New virtual machine"); primary: true; onClicked: win.go("newVm") }

@@ -12,7 +12,7 @@
  "100% busy": "100% aizņemts",
  "90 seconds": "90 sekundes",
  "Accessibility bus": "Pieejamības kopne",
- "Apps, background tasks and Ferrix itself": "Lietotnes, fona uzdevumi un pati sistēma Ferrix",
+ "Apps, background tasks and Zirah itself": "Lietotnes, fona uzdevumi un pati sistēma Zirah",
  "Asked %1 to close.": "Lūgts aizvērt: %1.",
  "At start": "Startējot",
  "Available": "Pieejams",
@@ -58,11 +58,11 @@
  "Sound devices": "Skaņas ierīces",
  "Sound for older apps": "Skaņa vecākām lietotnēm",
  "Sound server": "Skaņas serveris",
- "Started by Ferrix": "Startējusi Ferrix",
+ "Started by Zirah": "Startējusi Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Sistēmas pakalpojumu startēšanai un apturēšanai vajadzīgs administrators, un tas parādīsies vēlāk; līdz tam izmantojiet „systemctl“ Terminālī. Jūsu atvērtās lietotnes ir cilnē Procesi.",
  "Starts": "Startē",
  "Swap used": "Izmantots swap",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Tā ir sistēmas Ferrix daļa vai pieder sistēmai, tāpēc to nevar beigt no šejienes.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Tā ir sistēmas Zirah daļa vai pieder sistēmai, tāpēc to nevar beigt no šejienes.",
  "Threads": "Pavedieni",
  "Total": "Kopā",
  "Up for": "Darbojas",
@@ -75,5 +75,5 @@
  "When needed": "Kad vajadzīgs",
  "Window manager": "Logu pārvaldnieks",
  "Yours: started for your login": "Jūsu: startēts jūsu pierakstīšanās laikā",
- "part of Ferrix or the system": "sistēmas Ferrix vai sistēmas daļa"
+ "part of Zirah or the system": "sistēmas Zirah vai sistēmas daļa"
 }

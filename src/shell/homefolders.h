@@ -27,7 +27,7 @@ QString language();
 QList<Folder> outOfLanguage();
 
 /** Renames them (what's inside goes with them), writes user-dirs.dirs and
- *  user-dirs.locale, and puts the new paths in Files' pins and Ferrix's own
+ *  user-dirs.locale, and puts the new paths in Files' pins and Zirah's own
  *  settings (not the shell's: moves, old path → new, is for it). Returns the
  *  names that stayed: a folder with the new name already had files in it. */
 QStringList rename(const QList<Folder> &folders, QMap<QString, QString> *moves = nullptr);
@@ -36,7 +36,7 @@ QStringList rename(const QList<Folder> &folders, QMap<QString, QString> *moves =
 QString movedPath(const QString &path, const QMap<QString, QString> &moves);
 
 /** "Keep these names": not asked again until the language changes again
- *  (~/.config/ferrix/folder-names-kept; user-dirs.locale stays the language
+ *  (~/.config/zirah/folder-names-kept; user-dirs.locale stays the language
  *  they're named in, so the next language's names can still be offered). */
 void keep();
 }

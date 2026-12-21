@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-travel-sweep: root's part of travel mode (../CONTRACT.md). The packed
+// zirah-travel-sweep: root's part of travel mode (../CONTRACT.md). The packed
 // files' own blocks were written over before they were removed; this is for
 // what older saves, moves and deleted copies of them left in the empty space.
 //
@@ -14,7 +14,7 @@
 //      off again right after
 //
 // It takes nothing from whoever starts it: no arguments, no input. Progress for
-// everyone to read, in /run/ferrix/travel-sweep.json:
+// everyone to read, in /run/zirah/travel-sweep.json:
 //   {"done":…,"total":…,"finished":false,"ssd":true,"trimmed":true,"journal":true,"left":…}
 // Meanwhile the disk looks nearly full: src/common/travelsweep.h tells whoever
 // would make room or warn that it isn't
@@ -42,8 +42,8 @@
 
 namespace
 {
-constexpr const char *kState = "/run/ferrix/travel-sweep.json";
-constexpr const char *kKey = "/var/lib/ferrix/disk/management.key";
+constexpr const char *kState = "/run/zirah/travel-sweep.json";
+constexpr const char *kKey = "/var/lib/zirah/disk/management.key";
 constexpr uint32_t kAllowDiscards = 1u << 3, kRefresh = 1u << 18, kSuspended = 1u << 21;
 
 volatile sig_atomic_t g_stop = 0;
@@ -60,7 +60,7 @@ struct State
         const int n = snprintf(text, sizeof text, "{\"done\":%llu,\"total\":%llu,\"left\":%llu,\"finished\":%s,\"ssd\":%s,\"trimmed\":%s,\"journal\":%s}\n", done, total, left, b(finished),
                                b(ssd), b(trimmed), b(journal));
         const std::string next = std::string(kState) + ".new";
-        ::mkdir("/run/ferrix", 0755);
+        ::mkdir("/run/zirah", 0755);
         const int fd = ::open(next.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
         if (fd < 0) return;
         (void)::fchmod(fd, 0644);
@@ -84,7 +84,7 @@ void sayAlive()
             }
         }).detach();
     } catch (const std::exception &e) {
-        std::fprintf(stderr, "ferrix-travel-sweep: %s\n", e.what());
+        std::fprintf(stderr, "zirah-travel-sweep: %s\n", e.what());
     }
     ::pthread_sigmask(SIG_SETMASK, &before, nullptr);
 }
@@ -151,7 +151,7 @@ bool discards(const std::string &name, bool allow, uint32_t *was)
             else {
                 const int r = activate(cd, name.c_str(), -1 /* any key slot */, key.data(), key.size(), flags | kRefresh);
                 ok = r >= 0;
-                if (!ok) std::fprintf(stderr, "ferrix-travel-sweep: the encrypted disk's options: %s\n", std::strerror(-r));
+                if (!ok) std::fprintf(stderr, "zirah-travel-sweep: the encrypted disk's options: %s\n", std::strerror(-r));
             }
         }
         release(cd);
@@ -174,7 +174,7 @@ bool trim(int fd, dev_t dev, State *state)
     if (opened) {
         struct fstrim_range range = {0, ~0ull, 0};
         done = ::ioctl(fd, FITRIM, &range) == 0;
-        if (!done && (state->ssd || errno != EOPNOTSUPP)) std::fprintf(stderr, "ferrix-travel-sweep: TRIM: %s\n", std::strerror(errno));
+        if (!done && (state->ssd || errno != EOPNOTSUPP)) std::fprintf(stderr, "zirah-travel-sweep: TRIM: %s\n", std::strerror(errno));
         if (!name.empty()) {
             ::sync();      // (what's still on its way)
             for (int i = 0; i < 5 && !discards(name, false, &was); ++i) ::sleep(1);
@@ -224,7 +224,7 @@ unsigned long long rest(int home, int fill, unsigned long long size, const std::
         if (fd < 0) break;
         const bool taken = ::fallocate(fd, 0, 0, off_t(want)) == 0;
         if (done >= 0) { ::close(done); done = -1; }
-        else if (taken && ::ftruncate(fill, off_t(size - want)) != 0) std::perror("ferrix-travel-sweep: giving back");
+        else if (taken && ::ftruncate(fill, off_t(size - want)) != 0) std::perror("zirah-travel-sweep: giving back");
         if (!taken || !writeOver(fd, random, 0, want)) { ::close(fd); return state->left; }
         done = fd;
         state->left = spare;
@@ -250,7 +250,7 @@ int main()
     const int home = ::open("/home", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     struct stat st = {};
     unsigned long long people = 0, all = 0;
-    if (home < 0 || ::fstat(home, &st) != 0 || !freeNow(home, &people, &all)) { std::perror("ferrix-travel-sweep: /home"); state.write(); return 1; }
+    if (home < 0 || ::fstat(home, &st) != 0 || !freeNow(home, &people, &all)) { std::perror("zirah-travel-sweep: /home"); state.write(); return 1; }
     const std::string queue = "/sys/dev/block/" + std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev));
     std::string spins = readSmall(queue + "/queue/rotational");
     if (spins.empty()) spins = readSmall(queue + "/../queue/rotational");
@@ -264,7 +264,7 @@ int main()
     sayAlive();
     bool ok = true;
     const int fill = ::open("/home", O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
-    if (fill < 0) { std::perror("ferrix-travel-sweep: a file for the empty space"); ok = false; }
+    if (fill < 0) { std::perror("zirah-travel-sweep: a file for the empty space"); ok = false; }
     std::vector<char> random(4 << 20);
     for (size_t at = 0; at < random.size();) {
         const ssize_t n = ::getrandom(random.data() + at, random.size() - at, 0);
@@ -279,11 +279,11 @@ int main()
         const ssize_t w = ::write(fill, random.data(), n);
         if (w < 0 && errno == EINTR) continue;
         if (w < 0 && errno == ENOSPC) break;
-        if (w <= 0) { std::perror("ferrix-travel-sweep: writing"); ok = false; break; }
+        if (w <= 0) { std::perror("zirah-travel-sweep: writing"); ok = false; break; }
         written += (unsigned long long)w;
         if (written - synced >= (256ull << 20)) {
             // Down to the disk, and out of the memory's copy: the computer stays usable
-            if (::fdatasync(fill) != 0) { std::perror("ferrix-travel-sweep: writing"); ok = false; break; }
+            if (::fdatasync(fill) != 0) { std::perror("zirah-travel-sweep: writing"); ok = false; break; }
             ::posix_fadvise(fill, off_t(synced), off_t(written - synced), POSIX_FADV_DONTNEED);
             synced = written;
             state.done = written;
@@ -305,7 +305,7 @@ int main()
     struct statfs fs = {};
     if (!g_stop && ::fstatfs(home, &fs) == 0 && fs.f_type == 0xEF53) {
         state.journal = ::ioctl(home, EXT4_IOC_CHECKPOINT, &flags) == 0;
-        if (!state.journal) { std::perror("ferrix-travel-sweep: the journal"); ok = false; }
+        if (!state.journal) { std::perror("zirah-travel-sweep: the journal"); ok = false; }
     }
 
     // ---- 3. TRIM. A disk without it: the writing over is what there is

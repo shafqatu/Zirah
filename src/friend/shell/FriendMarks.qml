@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // What the friend points at: their pointer with their name, rings, lines and
 // notes, where they put them. On the screen only while there is something;
@@ -18,7 +18,7 @@ Window {
     width: Screen.width; height: Screen.height
     readonly property bool something: FriendHelp.live && (FriendHelp.pointing || FriendHelp.marks.length > 0)
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight, -1, Layer.KeyboardNone, "ferrix-capture-hidden-friend-marks")
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight, -1, Layer.KeyboardNone, "zirah-capture-hidden-friend-marks")
         Layer.setInputRect(win, -8, -8, 1, 1)
         presence.ready = true
     }

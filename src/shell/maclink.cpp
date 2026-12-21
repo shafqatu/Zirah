@@ -1,4 +1,4 @@
-// Ferrix for Mac, the desktop's side: see maclink.h
+// Zirah for Mac, the desktop's side: see maclink.h
 #include "maclink.h"
 #include "clipboard.h"
 #include "clipwatch.h"
@@ -20,8 +20,8 @@
 #include <cmath>
 
 static MacLink *s_instance = nullptr;
-static const char SOCKET[] = "/run/ferrix-mac/session.sock";
-static const char DROPS[] = "/run/ferrix-mac/drops";
+static const char SOCKET[] = "/run/zirah-mac/session.sock";
+static const char DROPS[] = "/run/zirah-mac/drops";
 static constexpr qint64 MAX_LINE = 48 << 20;
 
 MacLink::MacLink(QObject *parent) : QObject(parent)
@@ -80,7 +80,7 @@ void MacLink::connectNow()
         m_socket->deleteLater();
         m_socket = nullptr;
         if (m_connected) { m_connected = false; emit changed(); }
-        m_retry->start();   // ferrix-mac restarted: find it again
+        m_retry->start();   // zirah-mac restarted: find it again
     };
     connect(m_socket, &QLocalSocket::disconnected, this, lost);
     connect(m_socket, &QLocalSocket::errorOccurred, this, lost);
@@ -96,7 +96,7 @@ void MacLink::send(const QJsonObject &o)
 void MacLink::request(const QString &what)
 {
     // A moment later: the power menu that asked closes first (a pause would
-    // otherwise keep its last picture, menu and all, until Ferrix carries on)
+    // otherwise keep its last picture, menu and all, until Zirah carries on)
     if (what == QLatin1String("pause") || what == QLatin1String("leaveFullScreen"))
         QTimer::singleShot(250, this, [this, what] { send(QJsonObject{{QStringLiteral("t"), what}}); });
 }
@@ -142,7 +142,7 @@ void MacLink::settings(const QJsonObject &o)
     sendLook();
 }
 
-// Ferrix's look, so the Mac app's own windows (Settings, the paused card) wear it
+// Zirah's look, so the Mac app's own windows (Settings, the paused card) wear it
 void MacLink::sendLook()
 {
     ShellController *c = ShellController::instance();
@@ -155,7 +155,7 @@ void MacLink::sendLook()
 
 // ---------------------------------------------------------------- clipboard
 
-// Kinds that mean something on the Mac too (a Ferrix file list doesn't)
+// Kinds that mean something on the Mac too (a Zirah file list doesn't)
 static const QStringList kinds{QStringLiteral("text/plain;charset=utf-8"), QStringLiteral("text/plain"),
                                QStringLiteral("text/html"), QStringLiteral("image/png")};
 
@@ -190,7 +190,7 @@ void MacLink::clipFromMac(const QJsonObject &o)
 // ---------------------------------------------------------------- Finder drops
 
 // The Mac app copies the dropped files into the shared drops folder
-// (/run/ferrix-mac/drops/<id>/…, read only here) and names them; they're
+// (/run/zirah-mac/drops/<id>/…, read only here) and names them; they're
 // copied into Downloads under names not taken yet.
 static QString freeName(const QDir &dir, const QString &name)
 {
@@ -239,6 +239,6 @@ void MacLink::dropped(const QJsonObject &o)
     if (NotificationServer *n = NotificationServer::instance()) {
         const QString summary = names.size() == 1 ? tr("“%1” from your Mac is in Downloads").arg(names.first())
                                                   : tr("%n files from your Mac are in Downloads", nullptr, int(names.size()));
-        n->notify(tr("Files"), 0, QStringLiteral("org.ferrix.Files"), summary, QString(), {}, {}, 6000);
+        n->notify(tr("Files"), 0, QStringLiteral("org.zirah.Files"), summary, QString(), {}, {}, 6000);
     }
 }

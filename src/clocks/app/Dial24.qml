@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 import "Sun.js" as Sun
 
 // The next 24 hours as a dial on the alarms' deep card (board "Alarms"):

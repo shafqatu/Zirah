@@ -1,6 +1,6 @@
 #pragma once
 // Search's settings (Control Panel › Search), one JSON file of the person's:
-// ~/.config/ferrix/search.json. The service reads it at start and writes it
+// ~/.config/zirah/search.json. The service reads it at start and writes it
 // when Control Panel changes something through it (SetSetting).
 //
 //   on            search works at all (off: the box finds apps and settings only)

@@ -1,12 +1,12 @@
-// ferrix-calculator: simple sums for everyone, and science, graphs, units and
+// zirah-calculator: simple sums for everyone, and science, graphs, units and
 // programmer tools when you open it up.
-//   ferrix-calculator                    the window, as you left it
-//   ferrix-calculator --advanced --tab graph
-//   ferrix-calculator --eval "240 + 15%" "f(x) = x^2" "f(3)"   answers on the terminal
-//   ferrix-calculator --solve "x^2 - 5x + 6 = 0"
+//   zirah-calculator                    the window, as you left it
+//   zirah-calculator --advanced --tab graph
+//   zirah-calculator --eval "240 + 15%" "f(x) = x^2" "f(3)"   answers on the terminal
+//   zirah-calculator --solve "x^2 - 5x + 6 = 0"
 #include "appactivation.h"
 #include "engine.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "worker.h"
 
@@ -30,7 +30,7 @@ int answerOnTerminal(int argc, char *argv[])
     const bool degrees = args.removeAll(QStringLiteral("--degrees")) > 0;
     CalcWorker worker;
     if (!worker.load()) {
-        print(QStringLiteral("ferrix-calculator: libqalculate's definitions didn't load"));
+        print(QStringLiteral("zirah-calculator: libqalculate's definitions didn't load"));
         return 1;
     }
     if (args.value(0) == QLatin1String("--solve")) {
@@ -67,12 +67,12 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], "--eval") == 0 || qstrcmp(argv[i], "--solve") == 0) return answerOnTerminal(argc, argv);
 
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-calculator");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-calculator");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Calculator"));
-    app.setDesktopFileName("org.ferrix.Calculator");
+    app.setDesktopFileName("org.zirah.Calculator");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -90,7 +90,7 @@ int main(int argc, char *argv[])
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     // Already open: that window comes forward with this start's token (src/common/appactivation.h)
-    if (bus.isConnected() && !ferrix::claimOrActivate("org.ferrix.Calculator", "/org/ferrix/Calculator")) return 0;
+    if (bus.isConnected() && !zirah::claimOrActivate("org.zirah.Calculator", "/org/zirah/Calculator")) return 0;
 
     CalcEngine::setStart(parser.isSet(advanced) || parser.isSet(tab) ? QStringLiteral("advanced")
                          : parser.isSet(simple)                      ? QStringLiteral("simple")
@@ -98,10 +98,10 @@ int main(int argc, char *argv[])
                          parser.value(tab).toLower(), parser.isSet(demo));
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.loadFromModule("Ferrix.Calculator", "Main");
+    zirah::registerAppTypes(engine);
+    engine.loadFromModule("Zirah.Calculator", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

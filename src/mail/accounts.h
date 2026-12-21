@@ -1,5 +1,5 @@
 #pragma once
-// Mail accounts as the person set them up, in ~/.config/ferrix/mail.json.
+// Mail accounts as the person set them up, in ~/.config/zirah/mail.json.
 // No passwords or tokens here: those live in the secret store.
 #include <QJsonObject>
 #include <QList>
@@ -39,7 +39,7 @@ QString newAccountId();
 /** Settings for a provider, with servers guessed from the address for "other". */
 Account preset(const QString &provider, const QString &email);
 
-/** OAuth2 client registration, from /etc/ferrix/mail-oauth.conf. */
+/** OAuth2 client registration, from /etc/zirah/mail-oauth.conf. */
 struct OAuthClient
 {
     QString provider, clientId, clientSecret, tenant;

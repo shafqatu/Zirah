@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ferrix USB Maker",
-  "mainBinaryName": "ferrix-usb-maker",
+  "productName": "Zirah USB Maker",
+  "mainBinaryName": "zirah-usb-maker",
   "version": "0.1.1",
-  "identifier": "org.ferrix.usbmaker",
+  "identifier": "org.zirah.usbmaker",
   "build": {
     "frontendDist": "../ui"
   },
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Ferrix USB Maker",
+        "title": "Zirah USB Maker",
         "width": 940,
         "height": 620,
         "resizable": false,
@@ -43,9 +43,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../../LICENSE": "LICENSE.txt"
+    },
     "category": "Utility",
-    "shortDescription": "Writes Ferrix to a USB stick",
-    "longDescription": "Ferrix USB Maker writes a Ferrix image to a USB stick and reads it back to check every byte. It only ever lists USB sticks and other removable disks.",
+    "shortDescription": "Writes Zirah to a USB stick",
+    "longDescription": "Zirah USB Maker writes a Zirah image to a USB stick and reads it back to check every byte. It only ever lists USB sticks and other removable disks.",
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-"

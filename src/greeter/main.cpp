@@ -1,7 +1,7 @@
 #include <QImage>
 #include <QQuickWindow>
 #include <QTimer>
-// ferrix-greeter: the Ferrix login screen. Started by greetd inside cage.
+// zirah-greeter: the Zirah login screen. Started by greetd inside cage.
 #include "fullframes.h"
 #include "greeter.h"
 #include "screens.h"
@@ -57,7 +57,7 @@ static double loginScale()
         }
         const QString port = c.section('-', 1);
         const bool inside = port.startsWith("eDP") || port.startsWith("LVDS") || port.startsWith("DSI");
-        const double s = ferrix::screens::defaultScale(w, h, mmW, mmH, inside);
+        const double s = zirah::screens::defaultScale(w, h, mmW, mmH, inside);
         if (inside) builtIn = s;
         largest = std::max(largest, s);
     }
@@ -72,17 +72,17 @@ int main(int argc, char *argv[])
         if (const double s = loginScale(); s > 1.01) qputenv("QT_SCALE_FACTOR", QByteArray::number(s, 'f', 2));
 
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-greeter");
-    app.setDesktopFileName("org.ferrix.Greeter");
+    app.setApplicationName("zirah-greeter");
+    app.setDesktopFileName("org.zirah.Greeter");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
     QQmlApplicationEngine engine;
-    engine.loadFromModule("Ferrix.Greeter", "Main");
+    engine.loadFromModule("Zirah.Greeter", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    // For tests: FERRIX_SNAPSHOT=/path.png saves the screen after a moment and quits
-    if (const QString shot = qEnvironmentVariable("FERRIX_SNAPSHOT"); !shot.isEmpty())
+    zirah::paintWholeFramesForAllWindows();
+    // For tests: ZIRAH_SNAPSHOT=/path.png saves the screen after a moment and quits
+    if (const QString shot = qEnvironmentVariable("ZIRAH_SNAPSHOT"); !shot.isEmpty())
         QTimer::singleShot(3000, [shot] {
             for (QWindow *w : QGuiApplication::topLevelWindows())
                 if (auto *qw = qobject_cast<QQuickWindow *>(w)) { qw->grabWindow().save(shot); break; }

@@ -1,9 +1,9 @@
 #pragma once
 // What Nearby Share keeps between runs:
 //
-//   ~/.config/ferrix/nearby.json            who can send, the name others see, where files go,
+//   ~/.config/zirah/nearby.json            who can send, the name others see, where files go,
 //                                           devices you know (by key) and ones seen once
-//   ~/.local/share/ferrix/nearby/history.json   what was sent and received (30 days, 500 entries)
+//   ~/.local/share/zirah/nearby/history.json   what was sent and received (30 days, 500 entries)
 //
 // Nothing here leaves the computer.
 #include <QJsonArray>

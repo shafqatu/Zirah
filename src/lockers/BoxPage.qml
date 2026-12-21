@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// One Linux box: how many commands it has for Ferrix Terminal and which it was
+// One Linux box: how many commands it has for Zirah Terminal and which it was
 // chosen for (commands.cpp), its apps (each on the dock and in search, or not,
 // with a badge naming the box), adding software from its own Linux (Find lists
 // all it has for the words, however long that is), where its files are, its USB and serial devices (the
 // switch, and what is plugged in and passed). "Terminal in it" opens a shell
-// inside it in Ferrix Terminal.
+// inside it in Zirah Terminal.
 Item {
     id: page
     property string name: ""
@@ -95,7 +95,7 @@ Item {
         PushButton { text: qsTr("Remove…"); danger: true; onClicked: win.askRemove(page.row) }
     }
 
-    // Tabs: its apps (and the rest of the page), its copies in Ferrix Backup
+    // Tabs: its apps (and the rest of the page), its copies in Zirah Backup
     Item {
         id: tabs
         anchors.top: head.bottom; anchors.topMargin: 10
@@ -164,7 +164,7 @@ Item {
                 width: leftFlick.width - 12
                 spacing: 10
 
-                // Every command in it works in Ferrix Terminal
+                // Every command in it works in Zirah Terminal
                 Rectangle {
                     id: cmdCard
                     readonly property var look: Look.heroOf("#0F766E")
@@ -194,8 +194,8 @@ Item {
                                 spacing: 1
                                 Text {
                                     width: parent.width; wrapMode: Text.Wrap
-                                    text: page.cmds.count > 0 ? (page.cmds.count === 1 ? qsTr("1 command, ready in Ferrix Terminal") : qsTr("%1 commands, ready in Ferrix Terminal").arg(page.cmds.count.toLocaleString(Qt.locale(), "f", 0)))
-                                        : BoxCommands.reading ? qsTr("Looking for its commands…") : qsTr("Its commands work in Ferrix Terminal")
+                                    text: page.cmds.count > 0 ? (page.cmds.count === 1 ? qsTr("1 command, ready in Zirah Terminal") : qsTr("%1 commands, ready in Zirah Terminal").arg(page.cmds.count.toLocaleString(Qt.locale(), "f", 0)))
+                                        : BoxCommands.reading ? qsTr("Looking for its commands…") : qsTr("Its commands work in Zirah Terminal")
                                     color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                                 }
                                 Text { width: parent.width; wrapMode: Text.Wrap; text: page.cmds.count > 0 || BoxCommands.reading || page.row.running ? qsTr("Found when you type them. Nothing to add here.") : qsTr("Start the box once, and they are found."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
@@ -289,7 +289,7 @@ Item {
                             x: 12; width: parent.width - 24
                             topPadding: 10; bottomPadding: 12
                             wrapMode: Text.Wrap
-                            text: qsTr("In Ferrix Terminal: %1").arg(Boxes.commands.join(", "))
+                            text: qsTr("In Zirah Terminal: %1").arg(Boxes.commands.join(", "))
                             color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                         }
                     }
@@ -342,8 +342,8 @@ Item {
                         Text {
                             readonly property var k: page.clash
                             width: parent.width; wrapMode: Text.Wrap
-                            text: (k.who === "Ferrix" ? qsTr("When you type %1, Ferrix’s own answers.").arg(k.command || "")
-                                 : !k.who ? qsTr("When you type %1, Ferrix Terminal asks which box answers.").arg(k.command || "")
+                            text: (k.who === "Zirah" ? qsTr("When you type %1, Zirah’s own answers.").arg(k.command || "")
+                                 : !k.who ? qsTr("When you type %1, Zirah Terminal asks which box answers.").arg(k.command || "")
                                  : k.today ? qsTr("When you type %1, %2 answers: you chose it today.").arg(k.command).arg(k.who)
                                  : k.since ? qsTr("When you type %1, %2 answers: you chose it on %3.").arg(k.command).arg(k.who).arg(k.since)
                                  : qsTr("When you type %1, %2 answers.").arg(k.command).arg(k.who))
@@ -353,14 +353,14 @@ Item {
                         Flow {
                             width: parent.width
                             spacing: 8
-                            PushButton { primary: true; fontSize: 12; text: page.clash.who === "Ferrix" ? qsTr("Keep Ferrix’s") : page.clash.who ? qsTr("Keep %1’s").arg(page.clash.who) : qsTr("Ask me"); onClicked: BoxCommands.settleClash("") }
+                            PushButton { primary: true; fontSize: 12; text: page.clash.who === "Zirah" ? qsTr("Keep Zirah’s") : page.clash.who ? qsTr("Keep %1’s").arg(page.clash.who) : qsTr("Ask me"); onClicked: BoxCommands.settleClash("") }
                             PushButton { fontSize: 12; text: qsTr("Use %1’s").arg(page.name); onClicked: BoxCommands.settleClash(page.name) }
                         }
                     }
                 }
                 Text {
                     width: leftCol.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix itself stays sealed: what you add here lives in the box and goes away with it.")
+                    text: qsTr("Zirah itself stays sealed: what you add here lives in the box and goes away with it.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                 }
                 Text {
@@ -491,7 +491,7 @@ Item {
                             }
                         }
                     }
-                    // Your folders it has been in through Ferrix Terminal, and the one it's in now
+                    // Your folders it has been in through Zirah Terminal, and the one it's in now
                     Text { visible: !page.appsBox; text: qsTr("WHAT IT CAN OPEN"); color: page.hero.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8; topPadding: 4 }
                     Rectangle {
                         visible: !page.appsBox
@@ -649,7 +649,7 @@ Item {
                             }
                         }
                     }
-                    // Apps that need X11: the box's own X server (ferrix-box-x11)
+                    // Apps that need X11: the box's own X server (zirah-box-x11)
                     Rectangle {
                         readonly property bool on: (Boxes.x11Boxes || []).indexOf(page.name) >= 0
                         readonly property bool adding: Boxes.addingX11.running === true && Boxes.addingX11.box === page.name
@@ -668,11 +668,11 @@ Item {
                             }
                             Text {
                                 width: parent.width; wrapMode: Text.Wrap
-                                text: !Boxes.x11Available ? qsTr("Not in this copy of Ferrix: it has no X server for Linux boxes.")
+                                text: !Boxes.x11Available ? qsTr("Not in this copy of Zirah: it has no X server for Linux boxes.")
                                     : parent.parent.adding ? qsTr("Adding Xwayland to the box…")
                                     : !parent.parent.on && Boxes.addingX11.box === page.name && Boxes.addingX11.error ? Boxes.addingX11.error
-                                    : parent.parent.on ? qsTr("KiCad, Vivado’s Java GUI, older Quartus and other X11-only apps open here, each in its own window. Their X server runs inside this box: other boxes and Ferrix’s own apps can’t reach it.")
-                                    : qsTr("Off: apps that only draw with X11 (KiCad, Vivado’s Java GUI, older Quartus) don’t open. Ferrix itself has no X11.")
+                                    : parent.parent.on ? qsTr("KiCad, Vivado’s Java GUI, older Quartus and other X11-only apps open here, each in its own window. Their X server runs inside this box: other boxes and Zirah’s own apps can’t reach it.")
+                                    : qsTr("Off: apps that only draw with X11 (KiCad, Vivado’s Java GUI, older Quartus) don’t open. Zirah itself has no X11.")
                                 color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                         }
@@ -684,7 +684,7 @@ Item {
                             onToggled: (on) => Boxes.setX11(page.name, on)
                         }
                     }
-                    // Stop when I'm not using it: ferrix-box-idle (boxidle.cpp)
+                    // Stop when I'm not using it: zirah-box-idle (boxidle.cpp)
                     Rectangle {
                         width: parent.width; height: idleCol.implicitHeight + 18
                         radius: Look.ir
@@ -815,7 +815,7 @@ Item {
                                     width: visible ? 46 : 0; height: 46
                                     AppIcon {
                                         size: 46
-                                        appId: "ferrix-box-" + page.name + "-" + docked.key
+                                        appId: "zirah-box-" + page.name + "-" + docked.key
                                         icon: docked.iconPath !== "" ? docked.iconPath : docked.icon
                                         badge: page.row.letter || ""
                                         badgeColor: page.row.hue || "#64748B"
@@ -842,7 +842,7 @@ Item {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("Apps from the box start through ferrix-box, which starts the box first when needed. Their windows and icons carry the box’s badge.")
+                        text: qsTr("Apps from the box start through zirah-box, which starts the box first when needed. Their windows and icons carry the box’s badge.")
                         color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }

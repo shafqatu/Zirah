@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 
 // The shutter: a blue disc for photos, red for films (a square while filming),
 // a stop square during the timer; a dashed ring in QR code mode (it looks by itself).

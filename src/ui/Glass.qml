@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A panel surface in the current theme: translucent glass, glossy gel,
 // beveled classic or flat mono, depending on the theme. kind picks the tokens.

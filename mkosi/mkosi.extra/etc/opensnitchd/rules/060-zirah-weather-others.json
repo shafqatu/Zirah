@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "name": "060-zirah-weather-others",
+  "description": "Zirah Weather: its fetcher is refused everywhere but its three services (040-zirah-weather-hosts); a refusal beats the allow Zirah's own programs get at Standard",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/usr/libexec/zirah-weather-fetch",
+    "list": null
+  }
+}

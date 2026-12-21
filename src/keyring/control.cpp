@@ -105,8 +105,8 @@ bool matches(const QJsonObject &have, const Attributes &want)
 // Who the control socket answers: this user (a test build may name another uid, to see a stranger refused)
 uid_t peerUid()
 {
-    if (keyringTestMode() && qEnvironmentVariableIsSet("FERRIX_KEYRING_TEST_PEER_UID"))
-        return uid_t(qEnvironmentVariableIntValue("FERRIX_KEYRING_TEST_PEER_UID"));
+    if (keyringTestMode() && qEnvironmentVariableIsSet("ZIRAH_KEYRING_TEST_PEER_UID"))
+        return uid_t(qEnvironmentVariableIntValue("ZIRAH_KEYRING_TEST_PEER_UID"));
     return ::getuid();
 }
 
@@ -125,7 +125,7 @@ QString controlSocketPath(const QString &runtimeDir)
 {
     QString dir = runtimeDir.isEmpty() ? qEnvironmentVariable("XDG_RUNTIME_DIR") : runtimeDir;
     if (dir.isEmpty()) dir = QStringLiteral("/run/user/%1").arg(::getuid());
-    return dir + "/ferrix-keyring/control";
+    return dir + "/zirah-keyring/control";
 }
 
 ControlServer::ControlServer(Broker &broker, StatusFn status, QObject *parent)
@@ -161,7 +161,7 @@ int ControlServer::bindSocket(const QString &path)
 {
     const QString dir = QFileInfo(path).path();
     if (!makePrivateDir(dir)) {
-        qWarning("ferrix-keyring: can't make %s", qPrintable(dir));
+        qWarning("zirah-keyring: can't make %s", qPrintable(dir));
         return -1;
     }
     const QByteArray p = QFile::encodeName(path);
@@ -446,7 +446,7 @@ void ControlServer::secretStore(quint64 id, const Caller &caller, const Attribut
             saved = !k.addItem(Keyring::kLogin, meta, value).isEmpty();
         }
         wipe(value);
-        if (!saved) qWarning("ferrix-keyring: a secret couldn't be saved: %s", qPrintable(k.lastError()));
+        if (!saved) qWarning("zirah-keyring: a secret couldn't be saved: %s", qPrintable(k.lastError()));
         reply(id, saved ? Done : Malformed);
     });
 }

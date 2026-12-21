@@ -1,5 +1,5 @@
 #pragma once
-// `ferrix-backup run`: one backup, if one is due (or now), then thinning out
+// `zirah-backup run`: one backup, if one is due (or now), then thinning out
 // the old ones by the keeping rule, writing what happens to the status file
 // as it goes (the Control Panel shows it).
 #include "backupcore.h"
@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace ferrix::backup
+namespace zirah::backup
 {
 class Runner
 {

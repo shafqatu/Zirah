@@ -19,7 +19,7 @@
 #include <pwd.h>
 #include <unistd.h>
 
-namespace ferrix::backup
+namespace zirah::backup
 {
 namespace
 {
@@ -125,12 +125,12 @@ QString lastLine(const QString &text)
 
 QString configPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/backup.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/backup.json");
 }
 
 QString statusPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/backup-status.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/backup-status.json");
 }
 
 QString lockPath()
@@ -138,7 +138,7 @@ QString lockPath()
     QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (dir.isEmpty()) dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (dir.isEmpty()) dir = QDir::tempPath();
-    return dir + QStringLiteral("/ferrix-backup.lock");
+    return dir + QStringLiteral("/zirah-backup.lock");
 }
 
 QStringList defaultLeaveOut()
@@ -202,7 +202,7 @@ QList<Drive> removableDrives()
 {
     const DeviceFacts facts = deviceFacts();
     QList<Drive> out;
-    for (const QStorageInfo &si : ferrix::drivesBelow(ferrix::driveFolders(userName()))) out << driveFrom(si, facts);
+    for (const QStorageInfo &si : zirah::drivesBelow(zirah::driveFolders(userName()))) out << driveFrom(si, facts);
     std::sort(out.begin(), out.end(), [](const Drive &a, const Drive &b) { return a.label.localeAwareCompare(b.label) < 0; });
     return out;
 }
@@ -212,7 +212,7 @@ Drive driveByUuid(const QString &uuid)
     Drive best;
     if (uuid.isEmpty()) return best;
     const DeviceFacts facts = deviceFacts();
-    for (const ferrix::MountLine &m : ferrix::mountLines(ferrix::mountTable())) {
+    for (const zirah::MountLine &m : zirah::mountLines(zirah::mountTable())) {
         // Only the drive itself is asked: a server that's gone must not hold a backup up
         if (facts.uuid.value(realDevice(m.source)) != uuid) continue;
         const QStorageInfo si(m.point);
@@ -261,9 +261,9 @@ QString literalPattern(const QString &path)
 
 QStringList lockerKeptMachines()
 {
-    // Written by ferrix-lockers backup (src/lockers/copy): per locker, its last copy that was kept
+    // Written by zirah-lockers backup (src/lockers/copy): per locker, its last copy that was kept
     const QJsonObject lockers = readJson(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation)
-                                         + QStringLiteral("/ferrix/lockers-copies.json"))
+                                         + QStringLiteral("/zirah/lockers-copies.json"))
                                     .value(QLatin1String("lockers")).toObject();
     const QDateTime weekAgo = QDateTime::currentDateTimeUtc().addDays(-7);
     static const QRegularExpression valid(QStringLiteral("^[a-z0-9][a-z0-9-]{0,62}$"));
@@ -291,19 +291,19 @@ QStringList leaveOutArgs(const Config &c)
         ".npm/_cacache", ".cargo/registry/cache", ".gradle/caches",
         // Cloud drives (src/clouds): the drives themselves are mounts (left out
         // above) and kept folders' local copies are the service's files
-        "Clouds", ".local/share/ferrix/clouds",
-        // Ferrix Phone (src/phone): messages kept from linked phones (encrypted;
+        "Clouds", ".local/share/zirah/clouds",
+        // Zirah Phone (src/phone): messages kept from linked phones (encrypted;
         // the phone keeps the real copies; the user's answer, "not in Backup")
-        ".local/share/ferrix/phone/messages",
+        ".local/share/zirah/phone/messages",
         // Lockers (src/lockers): Podman's own store can't be put back from a
         // copy of its files (files owned by the box's other user IDs can't be
         // read, nor their owners set again); Lockers' copies keep containers
-        // and boxes properly (ferrix-lockers backup). A VM's picture of its
+        // and boxes properly (zirah-lockers backup). A VM's picture of its
         // disk taken for a copy is only there while the copy runs.
         ".local/share/containers", "Virtual machines/*/.copy-fleece.qcow2",
         // Ways back of apps in lockers (src/diary): a week of copies of what's
         // kept here anyway, hard-linked among themselves
-        ".local/share/ferrix/ways",
+        ".local/share/zirah/ways",
     };
     for (const char *p : always) args << QStringLiteral("--exclude") << base + QLatin1String(p);
     // Virtual machines that Lockers copied properly this past week: their
@@ -349,7 +349,7 @@ Problem explain(int exitCode, const QString &errorText, const Config &c)
         return {QStringLiteral("not-set-up"), tr("Backups aren’t set up yet.")};
     case NoPassword:
         return {QStringLiteral("password-missing"),
-                tr("The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.")};
+                tr("The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.")};
     case NoRestic:
         return {QStringLiteral("no-restic"), tr("restic, which makes the backups, isn’t installed.")};
     case Busy:
@@ -378,7 +378,7 @@ Problem explain(int exitCode, const QString &errorText, const Config &c)
                 tr("This computer doesn’t know %1 yet. Connect to it once in the Terminal (ssh %1) to check and accept its key.").arg(host)};
     if (e.contains(QLatin1String("permission denied (")) || e.contains(QLatin1String("too many authentication failures")))
         return {QStringLiteral("ssh-login"),
-                tr("%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.").arg(host)};
+                tr("%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.").arg(host)};
     if (e.contains(QLatin1String("could not resolve hostname")) || e.contains(QLatin1String("name or service not known")))
         return {QStringLiteral("unreachable"), tr("Couldn’t find %1 on the network.").arg(host)};
     if (e.contains(QLatin1String("connection refused")) || e.contains(QLatin1String("timed out")) || e.contains(QLatin1String("no route to host"))

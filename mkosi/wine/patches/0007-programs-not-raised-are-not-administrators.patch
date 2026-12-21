@@ -1,4 +1,4 @@
-Ferrix: a program that wasn't raised isn't told it is an administrator
+Zirah: a program that wasn't raised isn't told it is an administrator
 
 Wine starts programs with a limited token, as Windows does with UAC on, but
 the limited token keeps the Administrators group enabled (Wine lets every
@@ -16,7 +16,7 @@ sets AdminUser and Privileged on its own and is unchanged.
 So that an old installer with no run level in its manifest still finds
 itself an administrator, Windows' installer detection comes too: such a
 program whose name says it installs (setup, install, update, patch) starts
-raised, as Windows starts it after asking. Ferrix asks for the person's
+raised, as Windows starts it after asking. Zirah asks for the person's
 password before any installer runs.
 
 --- a/dlls/kernelbase/security.c
@@ -25,7 +25,7 @@ password before any installer runs.
      return (status == STATUS_SUCCESS) || (status == STATUS_NOT_ALL_ASSIGNED);
  }
  
-+/* Ferrix: BUILTIN\\Administrators, which a limited token holds only to deny */
++/* Zirah: BUILTIN\\Administrators, which a limited token holds only to deny */
 +static BOOL is_builtin_admins( PSID sid )
 +{
 +    SID_IDENTIFIER_AUTHORITY nt = { SECURITY_NT_AUTHORITY };
@@ -48,7 +48,7 @@ password before any installer runs.
          }
      }
  
-+    /* Ferrix: as on Windows with UAC on, a program that wasn't raised isn't an
++    /* Zirah: as on Windows with UAC on, a program that wasn't raised isn't an
 +     * administrator: its limited token holds Administrators only to deny. Here
 +     * the group stays enabled in it (Wine lets every program in), so without
 +     * this every program is told it is one: VS Code calls itself
@@ -74,7 +74,7 @@ password before any installer runs.
      }
  }
  
-+/* Ferrix: Windows' installer detection. A program whose manifest names no run
++/* Zirah: Windows' installer detection. A program whose manifest names no run
 + * level and whose name says it installs (setup, install, update, patch) starts
 + * raised, as Windows starts it with UAC on (after asking). Only a raised program
 + * is told it is an administrator (CheckTokenMembership), so an old installer

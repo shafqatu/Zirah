@@ -1,8 +1,8 @@
 #pragma once
-// Ferrix's safe PDF reader: what its client (client.h, in Ferrix Reader and
-// Files) and the reader itself (src/reader/render, /usr/libexec/ferrix-pdf-render)
-// both need to know. QtCore only. Ferrix Reader's safe book reader
-// (src/reader/book, /usr/libexec/ferrix-reader-book) speaks the same wire.
+// Zirah's safe PDF reader: what its client (client.h, in Zirah Reader and
+// Files) and the reader itself (src/reader/render, /usr/libexec/zirah-pdf-render)
+// both need to know. QtCore only. Zirah Reader's safe book reader
+// (src/reader/book, /usr/libexec/zirah-reader-book) speaks the same wire.
 //
 // The reader is a child process with one socket, fd 3. Each message is a
 // 4-byte big-endian length, then that many bytes of CBOR, always a map:
@@ -25,16 +25,16 @@
 
 namespace pdfrender
 {
-// The biggest PDF handed to a reader, and so the biggest one Ferrix PDF opens
+// The biggest PDF handed to a reader, and so the biggest one Zirah PDF opens
 constexpr qint64 kMaxPdfBytes = qint64(1) << 30;
 // A picture's widest side, and the most pixels in one (256 MB as rgb32)
 constexpr int kMaxSide = 16384;
 constexpr qint64 kMaxPixels = qint64(64) << 20;
-// Annotations Ferrix PDF marks for redaction carry this in their name (NM)
-inline constexpr char kRedactPrefix[] = "ferrix-pdf-redact-";
+// Annotations Zirah PDF marks for redaction carry this in their name (NM)
+inline constexpr char kRedactPrefix[] = "zirah-pdf-redact-";
 
 // Memory a reader may use (RLIMIT_DATA): a base for Qt, Poppler, fonts and
-// the largest picture Ferrix PDF asks for, plus room for the document itself
+// the largest picture Zirah PDF asks for, plus room for the document itself
 // several times over (its bytes as sent, as Poppler holds them, as qpdf
 // rewrites them, and the reply). How it was measured: src/reader/render/main.cpp.
 constexpr qint64 kBaseDataMB = 1024;

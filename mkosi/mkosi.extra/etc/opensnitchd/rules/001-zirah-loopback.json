@@ -1,0 +1,12 @@
+{
+  "created": "2026-12-01T00:00:00Z",
+  "updated": "2026-12-01T00:00:00Z",
+  "name": "001-zirah-loopback",
+  "description": "Zirah: this computer talking to itself (127.0.0.0/8) never asks",
+  "enabled": true,
+  "precedence": true,
+  "nolog": true,
+  "action": "allow",
+  "duration": "always",
+  "operator": {"type": "network", "operand": "dest.network", "sensitive": false, "data": "127.0.0.0/8", "list": null}
+}

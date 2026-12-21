@@ -17,8 +17,8 @@ namespace weekly
  *  chosen  the same as a browser, for downloads, players and programs people type
  *          into (a terminal's tools, boxes, virtual machines, anything opened once)
  *  web     a web app: one site, its own
- *  cloud   the cloud drives Ferrix carries for Files
- *  ferrix  Ferrix itself and its own apps: named, never called odd */
+ *  cloud   the cloud drives Zirah carries for Files
+ *  zirah  Zirah itself and its own apps: named, never called odd */
 QString classOf(const QString &key, const QString &kind, const QString &name, const QStringList &categories);
 /** True if its places may be kept by name at all. */
 bool namesKept(const QString &cls);
@@ -34,7 +34,7 @@ bool isMaker(const QString &host, const QString &key, const QString &name);
 
 struct Whose
 {
-    QString who;       // "GitHub", "Google Fonts", or "" when Ferrix doesn't know
+    QString who;       // "GitHub", "Google Fonts", or "" when Zirah doesn't know
     QString country;   // "SG", "LAN" for this network, or ""
 };
 using Lookup = std::function<Whose(const QString &host, const QString &ip)>;

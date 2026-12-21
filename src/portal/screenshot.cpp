@@ -27,27 +27,27 @@ namespace portal
 {
 namespace
 {
-// The answer came from Ferrix Screenshot. A reply doesn't say who sent it
+// The answer came from Zirah Screenshot. A reply doesn't say who sent it
 // (QDBusMessage::service() is empty for replies), but the bus delivers it
 // only from the connection that was called: the owner of the name.
 bool fromScreenshot(const PortalContext &ctx)
 {
     if (ctx.screenshotExe.isEmpty()) return true;
     if (!ctx.bus.interface()) return false;
-    const QDBusReply<QString> owner = ctx.bus.interface()->serviceOwner(QStringLiteral("org.ferrix.Screenshot"));
+    const QDBusReply<QString> owner = ctx.bus.interface()->serviceOwner(QStringLiteral("org.zirah.Screenshot"));
     return owner.isValid() && ownerIsCaptureProgram(ctx.bus, owner.value(), ctx.screenshotExe);
 }
 
 QDBusMessage screenshotCall(const QString &method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Screenshot"), QStringLiteral("/org/ferrix/Screenshot"),
-                                          QStringLiteral("org.ferrix.Screenshot"), method);
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Screenshot"), QStringLiteral("/org/zirah/Screenshot"),
+                                          QStringLiteral("org.zirah.Screenshot"), method);
 }
 
 // The person's choice in Screenshot's settings: include the pointer or not
 bool pointerWanted()
 {
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/screenshot.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/screenshot.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("pointer")).toBool(false);
 }
@@ -77,7 +77,7 @@ ScreenshotPortal::ScreenshotPortal(PortalContext *ctx, QObject *parent) : QObjec
 QString ScreenshotPortal::outputFolder()
 {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return runtime.isEmpty() ? QString() : runtime + QStringLiteral("/ferrix-portal");
+    return runtime.isEmpty() ? QString() : runtime + QStringLiteral("/zirah-portal");
 }
 
 void ScreenshotPortal::screenshot(const QDBusMessage &call, const QString &handle, const QString &appId, const QVariantMap &options)
@@ -91,7 +91,7 @@ void ScreenshotPortal::screenshot(const QDBusMessage &call, const QString &handl
 
 void ScreenshotPortal::pickArea(Request *request, const AppInfo &app)
 {
-    // The person draws the area on Ferrix Screenshot's overlay; that is the
+    // The person draws the area on Zirah Screenshot's overlay; that is the
     // permission, so there's no card. The call waits as long as they take.
     auto *watcher = new QDBusPendingCallWatcher(m_ctx->bus.asyncCall(screenshotCall(QStringLiteral("PickArea")), INT_MAX), request);
     QPointer<Request> req(request);
@@ -101,9 +101,9 @@ void ScreenshotPortal::pickArea(Request *request, const AppInfo &app)
         const QDBusMessage reply = watcher->reply();
         const bool trusted = fromScreenshot(*m_ctx);
         if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 2 || !trusted) {
-            // Ferrix Screenshot isn't there (or something else took its name): the whole screen, asked first
-            qWarning("xdg-desktop-portal-ferrix: no area picker (%s); asking for the whole screen",
-                     qPrintable(trusted ? reply.errorMessage() : QStringLiteral("not ferrix-screenshot")));
+            // Zirah Screenshot isn't there (or something else took its name): the whole screen, asked first
+            qWarning("xdg-desktop-portal-zirah: no area picker (%s); asking for the whole screen",
+                     qPrintable(trusted ? reply.errorMessage() : QStringLiteral("not zirah-screenshot")));
             askThenShoot(req, app);
             return;
         }
@@ -172,7 +172,7 @@ void ScreenshotPortal::shoot(Request *request, const AppInfo &app)
         watcher->deleteLater();
         if (!req || req->answered()) return;
         if (!g.ok()) {
-            qWarning("xdg-desktop-portal-ferrix: screenshot failed: %s", qPrintable(g.error));
+            qWarning("xdg-desktop-portal-zirah: screenshot failed: %s", qPrintable(g.error));
             req->reply(Failed);
             return;
         }
@@ -201,7 +201,7 @@ void ScreenshotPortal::shoot(Request *request, const AppInfo &app)
 
 QString ScreenshotPortal::adopt(const QString &path)
 {
-    // ferrix-screenshot leaves its picture in the runtime folder. Only a plain
+    // zirah-screenshot leaves its picture in the runtime folder. Only a plain
     // file of ours there is taken, and it is read as a picture and saved anew,
     // so whatever answered can't hand an app some other file of the person's.
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
@@ -229,7 +229,7 @@ void ScreenshotPortal::pickColor(const QDBusMessage &call, const QString &handle
         const QDBusMessage reply = watcher->reply();
         const bool trusted = fromScreenshot(*m_ctx);
         if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 4 || !trusted) {
-            qWarning("xdg-desktop-portal-ferrix: no colour picker: %s", qPrintable(reply.errorMessage()));
+            qWarning("xdg-desktop-portal-zirah: no colour picker: %s", qPrintable(reply.errorMessage()));
             req->reply(Failed);
             return;
         }

@@ -1,19 +1,19 @@
-// ferrix-seal: starts one of Ferrix's walled apps behind walls that Ferrix's
+// zirah-seal: starts one of Zirah's walled apps behind walls that Zirah's
 // kernel (Debian's 6.12) really enforces (docs/design.md, "Sealed apps").
 //
-//   ferrix-seal SPEC -- ARGS…     start SPEC's program with ARGS behind its walls
+//   zirah-seal SPEC -- ARGS…     start SPEC's program with ARGS behind its walls
 //
 // Why: AppArmor's file and network rules hold on 6.12, but its unix-socket and
-// D-Bus rules don't (they came upstream later), so a taken-over Ferrix Reader or
+// D-Bus rules don't (they came upstream later), so a taken-over Zirah Reader or
 // Mail could still connect to the session bus or systemd's private socket and
 // have any program started. Here those sockets are simply not there:
 //
 //   - a user namespace (the person's own number mapped to itself, nothing
 //     else; no rights outside it) and a mount namespace of the app's own, in
 //     which /run/user/<uid> is the app's own folder
-//     (/run/user/<uid>/ferrix-apps/<spec>, shared by its copies, so a second
+//     (/run/user/<uid>/zirah-apps/<spec>, shared by its copies, so a second
 //     start still finds the first's socket) showing only what its spec names:
-//     the Wayland socket, ferrix-open's socket, its own folders. No session
+//     the Wayland socket, zirah-open's socket, its own folders. No session
 //     bus, no systemd, no keys agents, no PipeWire, no Podman;
 //   - a /tmp of its own (other programs' sockets live in the shared one);
 //   - the system bus, seatd, sshd's local socket and systemd's credentials
@@ -27,7 +27,7 @@
 //   - a seccomp filter: no new namespaces (so no undoing the above), no
 //     mounts, ptrace, BPF, keys, io_uring or kernel modules.
 //
-// The app's AppArmor profile still applies as before (ferrix-seal starts it
+// The app's AppArmor profile still applies as before (zirah-seal starts it
 // with px, so the profile attaches to the program as usual). The app runs
 // with no capabilities: the person's number isn't 0 in the namespace, so the
 // kernel drops the namespace's rights at exec.
@@ -63,7 +63,7 @@
 #elif defined(__aarch64__)
 #define SEAL_AUDIT_ARCH AUDIT_ARCH_AARCH64
 #else
-#error "ferrix-seal's seccomp filter is written for x86_64 and aarch64"
+#error "zirah-seal's seccomp filter is written for x86_64 and aarch64"
 #endif
 
 #ifndef __NR_mount_setattr
@@ -109,76 +109,76 @@ struct Spec
     bool sharedTmp = false;
 };
 
-// ferrix-open: the opener's socket (ferrix-open.socket), so links and Files
-// work. ferrix-print-jobs: the shell's printing card. ferrix-mail: the
+// zirah-open: the opener's socket (zirah-open.socket), so links and Files
+// work. zirah-print-jobs: the shell's printing card. zirah-mail: the
 // attachments Mail opened, which the others are asked to show.
 const std::vector<Spec> &specs()
 {
     static const std::vector<Spec> all{
-        // Ferrix Reader: no network (scanning's network part runs as its own
-        // service: ferrix-reader-scan.socket); its folder, shared with that helper
-        {"reader", "/usr/bin/ferrix-reader", true, false,
-         {{"ferrix-reader", true, true}, {"ferrix-reader-scan", false, false}, {"ferrix-open", false, false},
-          {"ferrix-print-jobs", true, true}, {"ferrix-mail", false, true}}},
+        // Zirah Reader: no network (scanning's network part runs as its own
+        // service: zirah-reader-scan.socket); its folder, shared with that helper
+        {"reader", "/usr/bin/zirah-reader", true, false,
+         {{"zirah-reader", true, true}, {"zirah-reader-scan", false, false}, {"zirah-open", false, false},
+          {"zirah-print-jobs", true, true}, {"zirah-mail", false, true}}},
         // Mail: the network, and the keyring's own socket for account passwords
-        {"mail", "/usr/bin/ferrix-mail", true, true,
-         {{"ferrix-mail", true, true}, {"ferrix-keyring", false, false}, {"ferrix-open", false, false}, {"ferrix-print-jobs", true, true},
+        {"mail", "/usr/bin/zirah-mail", true, true,
+         {{"zirah-mail", true, true}, {"zirah-keyring", false, false}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true},
           // Calendar and Contacts' service, its narrow door for Mail only (src/pim/core/wire.h)
-          {"ferrix-pim-mail", false, true}}},
+          {"zirah-pim-mail", false, true}}},
         // Calendar and Contacts' service (src/pim): no screen; the network to the
         // person's account servers, its two sockets' folders, the keyring's socket
-        {"pim", "/usr/libexec/ferrix-pim", false, true,
-         {{"ferrix-pim", true, true}, {"ferrix-pim-mail", true, true}, {"ferrix-keyring", false, false}}},
-        // Ferrix Pictures: no network; search by meaning's narrow door for it (which
+        {"pim", "/usr/libexec/zirah-pim", false, true,
+         {{"zirah-pim", true, true}, {"zirah-pim-mail", true, true}, {"zirah-keyring", false, false}}},
+        // Zirah Pictures: no network; search by meaning's narrow door for it (which
         // pictures show a red car: src/search/service/picturesdoor.h)
-        {"pictures", "/usr/bin/ferrix-pictures", true, false,
-         {{"ferrix-open", false, false}, {"ferrix-print-jobs", true, true}, {"ferrix-mail", false, true}, {"ferrix-search-pictures", false, true}}},
-        // Ferrix Camera: no network; PipeWire's socket (the cameras, and the
+        {"pictures", "/usr/bin/zirah-pictures", true, false,
+         {{"zirah-open", false, false}, {"zirah-print-jobs", true, true}, {"zirah-mail", false, true}, {"zirah-search-pictures", false, true}}},
+        // Zirah Camera: no network; PipeWire's socket (the cameras, and the
         // microphone while filming; the top bar's light names it), and its own
         // folder, where Contacts' "Take one…" picture waits to be picked up
-        {"camera", "/usr/bin/ferrix-camera", true, false, {{"pipewire-0", false, false}, {"ferrix-open", false, false}}},
-        // Ferrix Clocks' alarm keeper (src/clocks): no screen, no network; its
+        {"camera", "/usr/bin/zirah-camera", true, false, {{"pipewire-0", false, false}, {"zirah-open", false, false}}},
+        // Zirah Clocks' alarm keeper (src/clocks): no screen, no network; its
         // socket's folder (the app, the shell and the lock screen connect) and
         // PipeWire's sockets (it rings, and turns the speakers up for the ring)
-        {"clocks", "/usr/libexec/ferrix-clocks-agent", false, false,
-         {{"ferrix-clocks", true, true}, {"pipewire-0", false, false}, {"pipewire-0-manager", false, false}}},
+        {"clocks", "/usr/libexec/zirah-clocks-agent", false, false,
+         {{"zirah-clocks", true, true}, {"pipewire-0", false, false}, {"pipewire-0-manager", false, false}}},
         // Files' previews of rare picture kinds and of videos: no screen, no
         // network, nothing but the folder the preview is written to
-        {"pictures-preview", "/usr/bin/ferrix-pictures", false, false, {{"ferrix-files-previews", true, true}}},
-        {"video-preview", "/usr/bin/ferrix-video", false, false, {{"ferrix-files-previews", true, true}}},
-        // Ferrix Phone's engine (src/phone): no screen; the network to phones,
+        {"pictures-preview", "/usr/bin/zirah-pictures", false, false, {{"zirah-files-previews", true, true}}},
+        {"video-preview", "/usr/bin/zirah-video", false, false, {{"zirah-files-previews", true, true}}},
+        // Zirah Phone's engine (src/phone): no screen; the network to phones,
         // the phone link's own folder (its socket to the bridge, icons, the
         // iPhone's saved messages), the keyring's socket for the message key
-        {"phone", "/usr/libexec/ferrix-phone-engine", false, true, {{"ferrix-phone", true, true}, {"ferrix-keyring", false, false}}},
-        // Ferrix Weather's fetcher (src/weather): no screen; the network (the firewall
+        {"phone", "/usr/libexec/zirah-phone-engine", false, true, {{"zirah-phone", true, true}, {"zirah-keyring", false, false}}},
+        // Zirah Weather's fetcher (src/weather): no screen; the network (the firewall
         // lets it reach its three services only); its cache is in the home folder
-        {"weather", "/usr/libexec/ferrix-weather-fetch", false, true, {}},
-        // Ferrix Dictionary's online part (src/dictionary): one word to Wiktionary;
+        {"weather", "/usr/libexec/zirah-weather-fetch", false, true, {}},
+        // Zirah Dictionary's online part (src/dictionary): one word to Wiktionary;
         // no screen, the network (the firewall lets it reach en.wiktionary.org
         // only), no files of yours: it answers on its standard output
-        {"dictionary", "/usr/libexec/ferrix-dictionary-fetch", false, true, {}},
-        // Ferrix Notes' pictures (src/notes/pictures): a Markdown note's pictures
+        {"dictionary", "/usr/libexec/zirah-dictionary-fetch", false, true, {}},
+        // Zirah Notes' pictures (src/notes/pictures): a Markdown note's pictures
         // turned into plain pixels. No screen, no files of yours (the bytes come
         // in on stdin); pictures on this computer without the network, pictures
         // on sites the person allowed with it (the firewall names it "Notes")
-        {"notes-pictures", "/usr/libexec/ferrix-notes-pictures", false, false, {}},
-        {"notes-web-pictures", "/usr/libexec/ferrix-notes-pictures", false, true, {}},
-        // Ferrix Office's editor (LibreOffice, started by ferrix-office-edit): no
-        // network; links go out through ferrix-open (asked first), Mail's opened
-        // attachments to read, and Ferrix AI's one door (ferrix-office-ai.socket,
+        {"notes-pictures", "/usr/libexec/zirah-notes-pictures", false, false, {}},
+        {"notes-web-pictures", "/usr/libexec/zirah-notes-pictures", false, true, {}},
+        // Zirah Office's editor (LibreOffice, started by zirah-office-edit): no
+        // network; links go out through zirah-open (asked first), Mail's opened
+        // attachments to read, and Zirah AI's one door (zirah-office-ai.socket,
         // which asks the AI service for it). Its copies find each other through
         // its own folder here: their /tmp is shared (LibreOffice's pipe), unlike
         // other apps'
-        {"office", "/usr/libexec/ferrix-office-edit", true, false,
-         {{"ferrix-open", false, false}, {"ferrix-mail", false, true}, {"ferrix-office-ai", false, false}}, true},
+        {"office", "/usr/libexec/zirah-office-edit", true, false,
+         {{"zirah-open", false, false}, {"zirah-mail", false, true}, {"zirah-office-ai", false, false}}, true},
         // Exact pages of an office file (LibreOffice without a window): no screen,
         // no network, nothing shown; a copy comes in on stdin, a PDF goes out
-        {"office-render", "/usr/libexec/ferrix-office-render", false, false, {}},
+        {"office-render", "/usr/libexec/zirah-office-render", false, false, {}},
         // Help from a friend (src/friend): the line to the other computer (the network,
         // nothing else), and the unpacking of the pictures that come from there
         // (nothing at all): bytes in on stdin, out on stdout
-        {"friend-line", "/usr/libexec/ferrix/ferrix-friend-line", false, true, {}},
-        {"friend-view", "/usr/libexec/ferrix/ferrix-friend-view", false, false, {}},
+        {"friend-line", "/usr/libexec/zirah/zirah-friend-line", false, true, {}},
+        {"friend-view", "/usr/libexec/zirah/zirah-friend-view", false, false, {}},
     };
     return all;
 }
@@ -202,7 +202,7 @@ const char *const kHiddenFoldersOffline[] = {"/run/systemd/resolve", "/run/avahi
 
 [[noreturn]] void fail(const std::string &what, int err = errno)
 {
-    std::fprintf(stderr, "ferrix-seal: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
+    std::fprintf(stderr, "zirah-seal: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
     std::exit(kFailed);
 }
 
@@ -271,7 +271,7 @@ void coverFolder(const char *path)
 {
     struct stat st{};
     if (::stat(path, &st) != 0 || !isDir(st)) return;   // not on this computer
-    if (::mount("ferrix-seal", path, "tmpfs", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, "size=4k,nr_inodes=1,mode=0755") != 0)
+    if (::mount("zirah-seal", path, "tmpfs", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC, "size=4k,nr_inodes=1,mode=0755") != 0)
         fail(std::string("can't cover ") + path);
 }
 
@@ -290,7 +290,7 @@ bool landlockScope()
 #ifdef LANDLOCK_SCOPE_SIGNAL
     const long abi = ::syscall(__NR_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
     if (abi < 6) {
-        std::fprintf(stderr, "ferrix-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
+        std::fprintf(stderr, "zirah-seal: this kernel's Landlock (ABI %ld) can't scope abstract sockets and signals\n", abi < 0 ? 0 : abi);
         return true;   // the namespaces still hold; 6.12 has ABI 6
     }
     landlock_ruleset_attr attr{};
@@ -299,7 +299,7 @@ bool landlockScope()
     if (fd < 0) return false;
     // Allowed without no_new_privs: it holds CAP_SYS_ADMIN in its own user
     // namespace. The app keeps the right to change AppArmor profiles at exec
-    // (no_new_privs would stop Ferrix Reader starting its reader under its own).
+    // (no_new_privs would stop Zirah Reader starting its reader under its own).
     const long rc = ::syscall(__NR_landlock_restrict_self, fd, 0);
     ::close(fd);
     return rc == 0;
@@ -396,7 +396,7 @@ bool seccomp()
 
 int usage()
 {
-    std::fprintf(stderr, "usage: ferrix-seal SPEC -- ARGS…   (SPEC:");
+    std::fprintf(stderr, "usage: zirah-seal SPEC -- ARGS…   (SPEC:");
     for (const Spec &s : specs()) std::fprintf(stderr, " %s", s.name);
     std::fprintf(stderr, ")\n");
     return 2;
@@ -420,7 +420,7 @@ int main(int argc, char *argv[])
     if (::lstat(run.c_str(), &st) != 0 || !isDir(st) || st.st_uid != uid) fail(run + " isn't the person's runtime folder", 0);
 
     // ---- The app's folder and what it may see, before anything is hidden --------
-    const std::string apps = run + "/ferrix-apps";
+    const std::string apps = run + "/zirah-apps";
     const std::string own = apps + '/' + spec->name;
     mkdirOwn(apps);
     mkdirOwn(own);
@@ -472,7 +472,7 @@ int main(int argc, char *argv[])
     // Its own /tmp (others' sockets live in the shared one: X11, tmux, ssh agents)
     // (shared: the copies' own .tmp, now at the app's /run/user/<uid>/.tmp, on the runtime folder's tmpfs)
     if (spec->sharedTmp) bind(run + "/.tmp", "/tmp");
-    else if (::mount("ferrix-seal", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700") != 0) fail("can't make the app's /tmp");
+    else if (::mount("zirah-seal", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV, "mode=0700") != 0) fail("can't make the app's /tmp");
     for (const char *f : kHiddenFolders) coverFolder(f);
     for (const char *s : kHiddenSockets) coverSocket(s);
     if (!spec->network)
@@ -484,7 +484,7 @@ int main(int argc, char *argv[])
     // ---- Start the app -----------------------------------------------------------
     ::unsetenv("DBUS_SESSION_BUS_ADDRESS");   // there's no bus in here
     if (!spec->screen) ::unsetenv("WAYLAND_DISPLAY");
-    ::setenv("FERRIX_SEALED", spec->name, 1);
+    ::setenv("ZIRAH_SEALED", spec->name, 1);
     std::vector<char *> args;
     args.push_back(const_cast<char *>(spec->program));
     for (int i = 3; i < argc; ++i) args.push_back(argv[i]);

@@ -41,8 +41,8 @@ struct KdfParams
 };
 /**
  * The parameters new keys get: t=3, m=64 MiB, p=4 (RFC 9106's second
- * choice), about 0.3 s on a mid-range laptop. FERRIX_KEYRING_KDF=fast (with
- * FERRIX_KEYRING_TEST=1) makes tests quick. Always with a fresh salt.
+ * choice), about 0.3 s on a mid-range laptop. ZIRAH_KEYRING_KDF=fast (with
+ * ZIRAH_KEYRING_TEST=1) makes tests quick. Always with a fresh salt.
  */
 KdfParams defaultKdf();
 /** Stronger, for export files that leave the computer: t=4, m=256 MiB. */

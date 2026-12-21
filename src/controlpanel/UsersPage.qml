@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Users (the canvas board "Users, Power & Battery, Keyboard &
 // Mouse"): your card first (your picture in a ring, your account, and the
 // login screen as it shows you), logging in by itself, then everyone else as
 // cards, each Standard or Administrator. Changing anyone else's account asks
-// for an administrator's password (ferrix-users-helper).
+// for an administrator's password (zirah-users-helper).
 Column {
     id: page
     property var host
@@ -269,7 +269,7 @@ Column {
         }
     }
 
-    // ---- Your fingers (fingerprint login; only with a reader Ferrix can use) ----
+    // ---- Your fingers (fingerprint login; only with a reader Zirah can use) ----
     FingersCard { width: parent.width; host: page.host }
 
     // ---- Logging in by itself ----

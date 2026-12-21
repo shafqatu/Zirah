@@ -1,5 +1,5 @@
 .pragma library
-// Ferrix Workflows' line icons (24-unit, stroked), as the canvas boards draw them
+// Zirah Workflows' line icons (24-unit, stroked), as the canvas boards draw them
 var flow = "M3 5h7v5H3z M14 14h7v5h-7z M10 7.5c4 0 0 9 4 9"
 var drop = "M12 3v9 M8 8.5l4 4 4-4 M4 14v6h16v-6"
 var diamond = "M12 3l9 9-9 9-9-9z"

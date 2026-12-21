@@ -170,9 +170,9 @@ void readComponents(const QString &path, const std::function<bool(const Componen
 }
 }   // namespace
 
-QVariantMap find(const ferrix::PackageInfo &info)
+QVariantMap find(const zirah::PackageInfo &info)
 {
-    QString path = qEnvironmentVariable("FERRIX_STORE_APPSTREAM");
+    QString path = qEnvironmentVariable("ZIRAH_STORE_APPSTREAM");
     // Flatpak 1.16 keeps it plain (appstream.xml), sometimes also gzip'd; gzread reads both
     if (path.isEmpty()) path = dataFolder() + QStringLiteral("/appstream.xml");
     if (!QFileInfo(path).isFile()) path = dataFolder() + QStringLiteral("/appstream.xml.gz");

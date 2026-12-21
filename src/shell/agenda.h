@@ -1,9 +1,9 @@
 #pragma once
-// The desktop's side of Calendar and Contacts' service (src/pim, ferrix-pim):
+// The desktop's side of Calendar and Contacts' service (src/pim, zirah-pim):
 // today's events for the clock's panel (under the month, which keeps its
 // week column), the next event as a pill in the top bar from 15 minutes
 // before (Control Panel › Desktop & Dock › Top bar › Next event; 0 is off)
-// and while it lasts, and reminders as Ferrix notifications with Snooze,
+// and while it lasts, and reminders as Zirah notifications with Snooze,
 // Open and Join. The service fires reminders, so they come while Calendar is
 // closed; while the screen is shared, banners don't say what the event is.
 #include <QHash>

@@ -1,6 +1,6 @@
 [package]
-name = "ferrix-usb-maker"
-description = "Ferrix USB Maker: writes a Ferrix image to a USB stick"
+name = "zirah-usb-maker"
+description = "Zirah USB Maker: writes a Zirah image to a USB stick"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,10 +11,10 @@ tauri-build = { version = "2", features = [] }
 
 [features]
 default = ["download"]
-download = ["ferrix-usb-core/download"]
+download = ["zirah-usb-core/download"]
 
 [dependencies]
-ferrix-usb-core = { path = "../core" }
+zirah-usb-core = { path = "../core" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }

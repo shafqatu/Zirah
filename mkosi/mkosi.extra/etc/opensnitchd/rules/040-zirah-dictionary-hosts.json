@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "name": "040-zirah-dictionary-hosts",
+  "description": "Zirah Dictionary: its online part (zirah-dictionary-fetch) may reach Wiktionary, and nothing else (060-zirah-dictionary-others)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "[{\"type\":\"simple\",\"operand\":\"process.path\",\"sensitive\":false,\"data\":\"/usr/libexec/zirah-dictionary-fetch\",\"list\":null},{\"type\":\"regexp\",\"operand\":\"dest.host\",\"sensitive\":false,\"data\":\"^en\\\\.wiktionary\\\\.org$\",\"list\":null}]",
+    "list": [
+      {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "/usr/libexec/zirah-dictionary-fetch",
+        "list": null
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^en\\.wiktionary\\.org$",
+        "list": null
+      }
+    ]
+  }
+}

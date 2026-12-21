@@ -1,0 +1,22 @@
+# Sealed Zirah: what a different version needs once, at its first start
+# (see /usr/lib/zirah/zirah-version-changed): systemd's once-after-an-update
+# services, which go by /usr's time and every version's /usr has the same
+# one (reproducible builds), and fresh copies of the build's caches in /var.
+[Unit]
+Description=Zirah steps for a new version
+Documentation=file:///usr/share/doc/zirah/design.md
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/zirah
+After=systemd-remount-fs.service
+Before=systemd-sysusers.service ldconfig.service systemd-hwdb-update.service
+Before=systemd-journal-catalog-update.service systemd-update-done.service
+Before=systemd-tmpfiles-setup.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-version-changed
+
+[Install]
+WantedBy=sysinit.target

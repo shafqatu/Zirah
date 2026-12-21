@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Hardware › Fingerprint reader (canvas board "Fingerprint
@@ -20,7 +20,7 @@ Column {
     readonly property string ids: rd.ids || ""
     readonly property bool unsupported: !rd.present && ids.indexOf("unsupported") >= 0
     readonly property string fp24: "M12 10.8v4.2 M9.2 9.6a2.9 2.9 0 0 1 5.6 0v6.2 M14.8 18.6a6.6 6.6 0 0 1-.7 1.7 M6.6 15.2V9.8a5.4 5.4 0 0 1 10.8 0v2.4 M9.2 13.4v2.8a5 5 0 0 0 1.4 3.4 M4 12.4V9.8a8 8 0 0 1 16 0v3 M5.8 4.6a10.2 10.2 0 0 1 12.4 0"
-    // Pictures for the docs (FERRIX_FINGERS_SHEET=reader): scrolled into view
+    // Pictures for the docs (ZIRAH_FINGERS_SHEET=reader): scrolled into view
     Timer {
         interval: 1200
         running: Fingers.sampleSheet === "reader"
@@ -154,7 +154,7 @@ Column {
                            color: rc.c.muted; font.family: rc.t.monoFont; font.pixelSize: Theme.fs(11) }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: ({ unsupported: qsTr("This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead."),
+                        text: ({ unsupported: qsTr("This computer has a fingerprint reader Zirah can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Zirah looks again after each update. A USB reader from libfprint’s list works instead."),
                                  none: qsTr("This computer has no fingerprint reader, so Users doesn’t show the Fingerprints card. Plugging in a supported USB reader adds it; USBGuard asks first."),
                                  lid: qsTr("The reader is under the lid, so every question goes straight to the password. Opening the lid brings the ring back."),
                                  reader: qsTr("Your fingers were set up while another reader was here. Type your password, then they work on this one if it has them.") })[parent.parent.parent.kind]

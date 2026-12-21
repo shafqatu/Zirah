@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // The Shapes library (the sidebar's Shapes tab): basic shapes and flowcharts

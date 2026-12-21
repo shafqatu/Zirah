@@ -1,21 +1,21 @@
-// ferrix-pdf-render: Ferrix's safe PDF reader (/usr/libexec/ferrix-pdf-render).
-// Ferrix Reader and Files never parse a PDF in their own process: they start
+// zirah-pdf-render: Zirah's safe PDF reader (/usr/libexec/zirah-pdf-render).
+// Zirah Reader and Files never parse a PDF in their own process: they start
 // this with a socket as fd 3 and nothing else (src/common/pdfrender/client.h),
 // send it a document's bytes and ask for pages, text, annotations, forms and
 // changed bytes (server.h lists the requests). Poppler and qpdf run here, in
 // a process that seals itself before it reads a byte of the PDF (sandbox.h)
-// and that AppArmor confines too (ferrix.pdf-render), so a PDF that takes
+// and that AppArmor confines too (zirah.pdf-render), so a PDF that takes
 // it over can't read your files, write anything, use the network or start
 // programs. It never opens a user's file itself.
 //
-//   ferrix-pdf-render --serve [--data-mb N] [--test-ops]   what the client runs
-//   ferrix-pdf-render --check-sandbox [--data-mb N]        seal, try what an attacker
+//   zirah-pdf-render --serve [--data-mb N] [--test-ops]   what the client runs
+//   zirah-pdf-render --check-sandbox [--data-mb N]        seal, try what an attacker
 //                                                          would, say what was refused
 //
 // Its memory limit (RLIMIT_DATA, --data-mb) comes from the client:
 // pdfrender::dataLimitMB() in wire.h, 1024 MB plus 6× the document's size
 // (and a quarter more for growth). Measured on 3 Dec 2026 (arm64, peak data
-// sampled from /proc while ferrix-pdf-render-bench --memory ran):
+// sampled from /proc while zirah-pdf-render-bench --memory ran):
 //   - 20-page A4 text PDF (106 KB): 184 MB at most, across a whole page at
 //     2600 px (the largest the window asks for before it draws in tiles), a
 //     1536 px tile at 400% zoom on a 3× screen, a page at 300 dpi in greys
@@ -46,9 +46,9 @@ namespace
 {
 int usage()
 {
-    fprintf(stderr, "usage: ferrix-pdf-render --serve [--data-mb N] [--test-ops]\n"
-                    "       ferrix-pdf-render --check-sandbox [--data-mb N]\n"
-                    "Ferrix's safe PDF reader: Ferrix Reader and Files start it; it talks on fd 3.\n");
+    fprintf(stderr, "usage: zirah-pdf-render --serve [--data-mb N] [--test-ops]\n"
+                    "       zirah-pdf-render --check-sandbox [--data-mb N]\n"
+                    "Zirah's safe PDF reader: Zirah Reader and Files start it; it talks on fd 3.\n");
     return 2;
 }
 }
@@ -69,7 +69,7 @@ int main(int argc, char **argv)
     if (serve) {
         struct stat st{};
         if (fstat(3, &st) != 0 || !S_ISSOCK(st.st_mode)) {
-            fprintf(stderr, "ferrix-pdf-render: fd 3 isn't a socket; it is started by Ferrix Reader and Files\n");
+            fprintf(stderr, "zirah-pdf-render: fd 3 isn't a socket; it is started by Zirah Reader and Files\n");
             return 2;
         }
     }

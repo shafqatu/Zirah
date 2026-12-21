@@ -1,0 +1,37 @@
+# Loads the graphics driver while the start-up screen still moves, so the
+# login screen's compositor (cage) starts at once after it (zirah-wait-screen
+# --warm-up; docs/design.md, "Start-up on slow disks"). Started with the login
+# screen (greetd.service.d/zirah-vt1.conf). Nothing comes of it but the
+# driver's files in memory: it may fail or be skipped without harm.
+[Unit]
+Description=Load the graphics driver before the login screen
+Before=plymouth-quit.service greetd.service
+ConditionPathIsDirectory=/dev/dri
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zirah-wait-screen --warm-up
+TimeoutStartSec=30s
+SuccessExitStatus=0 1
+DynamicUser=yes
+SupplementaryGroups=render video
+Environment=MESA_SHADER_CACHE_DISABLE=true
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

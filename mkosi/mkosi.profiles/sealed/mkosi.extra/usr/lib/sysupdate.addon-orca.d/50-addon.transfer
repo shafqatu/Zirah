@@ -1,18 +1,18 @@
-# Sealed Ferrix: the system add-on "orca" (the screen reader; docs/design.md,
-# "System add-ons"), a signed sysext image built for each Ferrix version (scripts/build-addon.sh).
-# Only used once it's installed: ferrix-updated runs
+# Sealed Zirah: the system add-on "orca" (the screen reader; docs/design.md,
+# "System add-ons"), a signed sysext image built for each Zirah version (scripts/build-addon.sh).
+# Only used once it's installed: zirah-updated runs
 #   systemd-sysupdate --component=addon-orca update VERSION
 # for the running version (Control Panel › Accessibility › Screen reader, or Super+Alt+S) and for each
 # update it downloads, so an update and its add-ons come as one set. The
-# images go to /var/lib/ferrix/addons/orca/ (on the data partition), where
-# /usr/lib/ferrix/ferrix-addons-link picks the running version's at start.
+# images go to /var/lib/zirah/addons/orca/ (on the data partition), where
+# /usr/lib/zirah/zirah-addons-link picks the running version's at start.
 [Transfer]
 # The running version's add-on is never removed (going back keeps the one
 # before it too: up to 3 are kept, the previous, the running and the next)
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key
+# Only files listed in SHA256SUMS, signed with Zirah's key
 # (/usr/lib/systemd/import-pubring.gpg). The image itself is signed as well:
-# systemd-sysext merges it only when its dm-verity signature is Ferrix's.
+# systemd-sysext merges it only when its dm-verity signature is Zirah's.
 Verify=yes
 
 [Source]
@@ -22,7 +22,7 @@ MatchPattern=addon-orca_@v.raw.xz
 
 [Target]
 Type=regular-file
-Path=/var/lib/ferrix/addons/orca
+Path=/var/lib/zirah/addons/orca
 MatchPattern=orca_@v.raw
 Mode=0444
 InstancesMax=3

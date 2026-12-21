@@ -56,6 +56,6 @@ Tokens refreshTokens(const OAuthClient &client, const QString &refreshToken);
 
 QString pkceVerifier();
 QString pkceChallenge(const QString &verifier);
-/** Open a web page in the person's browser (Ferrix may ask first about a link from a new sender). */
+/** Open a web page in the person's browser (Zirah may ask first about a link from a new sender). */
 bool openInBrowser(const QString &url, bool fromNewSender = false);
 }

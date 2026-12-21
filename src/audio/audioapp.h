@@ -1,9 +1,9 @@
 #pragma once
-// Ferrix Audio as a whole, for QML (the singleton AudioApp): the player, the
+// Zirah Audio as a whole, for QML (the singleton AudioApp): the player, the
 // queue, the library, the lyrics, the sleep timer and Cast, the song playing
-// now, the settings (~/.config/ferrix/audio.json), the queue kept between
-// runs (~/.local/state/ferrix/audio/queue.json), files opened from
-// elsewhere, MPRIS and the D-Bus service org.ferrix.Audio.
+// now, the settings (~/.config/zirah/audio.json), the queue kept between
+// runs (~/.local/state/zirah/audio/queue.json), files opened from
+// elsewhere, MPRIS and the D-Bus service org.zirah.Audio.
 #include "castlink.h"
 #include "library.h"
 #include "lyrics.h"
@@ -166,7 +166,7 @@ class AudioApp : public QObject
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Audio")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Audio")
 
   public:
     explicit Service(AudioApp *app);

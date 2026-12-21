@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// Look up anywhere (Ferrix Dictionary's design C; lookup.h): Super+Shift+D
+// Look up anywhere (Zirah Dictionary's design C; lookup.h): Super+Shift+D
 // shows the selected word's first meanings at the top of the screen, from the
 // dictionaries on this computer. Type another word and press Enter; Enter
-// again (or "Open in Dictionary") opens it in Ferrix Dictionary. Esc, or a
+// again (or "Open in Dictionary") opens it in Zirah Dictionary. Esc, or a
 // click elsewhere, closes it.
 Window {
     id: win
@@ -30,7 +30,7 @@ Window {
     height: 470
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "ferrix-lookup", 120, 0, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "zirah-lookup", 120, 0, 0, 0)
         updateInput()
         if (shown) opened()
         presence.ready = true
@@ -77,7 +77,7 @@ Window {
 
     function openInDictionary() {
         const w = found ? card.word : (field.text.trim() || LookUp.word)
-        Shell.launchArgs("org.ferrix.Dictionary", w ? [w] : [])
+        Shell.launchArgs("org.zirah.Dictionary", w ? [w] : [])
         LookUp.close()
     }
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
@@ -162,7 +162,7 @@ Window {
                     visible: LookUp.state === "missing"
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: qsTr("Ferrix Dictionary isn’t installed, so words can’t be looked up here.")
+                    text: qsTr("Zirah Dictionary isn’t installed, so words can’t be looked up here.")
                     color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
                 }
 
@@ -272,7 +272,7 @@ Window {
                     Text {
                         width: parent.width
                         wrapMode: Text.Wrap
-                        text: qsTr("Ferrix Dictionary can ask Wiktionary about it.")
+                        text: qsTr("Zirah Dictionary can ask Wiktionary about it.")
                         color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }

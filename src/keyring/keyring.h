@@ -52,7 +52,7 @@ class Keyring : public QObject
 
     explicit Keyring(const QString &dir, QObject *parent = nullptr);
     ~Keyring() override;
-    /** $HOME/.local/share/ferrix/keyring (the PAM helper knows only HOME). */
+    /** $HOME/.local/share/zirah/keyring (the PAM helper knows only HOME). */
     static QString defaultDir(const QString &home = QString());
     QString dir() const { return m_dir; }
     QString lastError() const { return m_error; }

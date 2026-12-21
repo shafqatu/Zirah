@@ -97,7 +97,7 @@ QString daysWords(const QList<int> &days)
     return w.join(QStringLiteral(", ")) + tr(" and ") + last;
 }
 
-QStringList ferrixSounds()
+QStringList zirahSounds()
 {
     return {QStringLiteral("harbour-bell"), QStringLiteral("steel-chime"), QStringLiteral("beacon"), QStringLiteral("soft-rise"), QStringLiteral("classic-bell")};
 }
@@ -117,9 +117,9 @@ QString soundName(const QString &sound)
 
 QString soundFile(const QString &sound)
 {
-    const QString dir = qEnvironmentVariable("FERRIX_CLOCKS_SOUNDS", QStringLiteral("/usr/share/sounds/ferrix/alarms"));
+    const QString dir = qEnvironmentVariable("ZIRAH_CLOCKS_SOUNDS", QStringLiteral("/usr/share/sounds/zirah/alarms"));
     QString f;
-    if (ferrixSounds().contains(sound)) f = dir + QLatin1Char('/') + sound + QStringLiteral(".oga");
+    if (zirahSounds().contains(sound)) f = dir + QLatin1Char('/') + sound + QStringLiteral(".oga");
     else if (sound == QLatin1String("freedesktop")) f = QStringLiteral("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga");
     else if (sound.startsWith(QLatin1String("file:"))) f = sound.mid(5);
     if (f.isEmpty() || !QFileInfo(f).isFile()) f = dir + QStringLiteral("/harbour-bell.oga");   // the default when a song is gone

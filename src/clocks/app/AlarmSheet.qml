@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // A new alarm, or changing one (board "New alarm"): the time (type it, scroll
-// the numbers or use the arrow keys), the days, a name, one of Ferrix's five
+// the numbers or use the arrow keys), the days, a name, one of Zirah's five
 // sounds (or a song from Music), how it gets louder, the snooze, and whether
 // it wakes the computer from sleep (on by default).
 Item {
@@ -322,7 +322,7 @@ Item {
                         linkColor: Look.accent
                         text: (sheet.sound.startsWith("file:") ? qsTr("Playing a song: %1.").arg(sheet.sound.split("/").pop()) + " "
                                : sheet.sound === "freedesktop" ? qsTr("The freedesktop alarm sound.") + " "
-                               : qsTr("Five Ferrix sounds, made for Ferrix (about 40 KB each).") + " ")
+                               : qsTr("Five Zirah sounds, made for Zirah (about 40 KB each).") + " ")
                               + "<a href=\"songs\">" + qsTr("Or a song from Music…") + "</a>"
                         color: Theme.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11)
                         onLinkActivated: sheet.songs = !sheet.songs

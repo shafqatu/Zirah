@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The weekly report's colours in each look, from its boards (WeeklyReport,
 // WeeklyReportAround): washed cards, tones, and the hues of its charts. The

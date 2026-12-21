@@ -19,11 +19,11 @@ constexpr double kPi = 3.14159265358979323846;
 double radians(double degrees) { return degrees * kPi / 180; }
 double degreesOf(double r) { return r * 180 / kPi; }
 
-// FERRIX_SCAN_TRACE=1 prints what each analysis measured and decided, for
+// ZIRAH_SCAN_TRACE=1 prints what each analysis measured and decided, for
 // working out why a page came out the way it did.
 bool tracing()
 {
-    static const bool on = qEnvironmentVariableIsSet("FERRIX_SCAN_TRACE");
+    static const bool on = qEnvironmentVariableIsSet("ZIRAH_SCAN_TRACE");
     return on;
 }
 

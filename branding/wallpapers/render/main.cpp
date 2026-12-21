@@ -1,4 +1,4 @@
-// wallrender: renders the Ferrix 3D wallpapers.
+// wallrender: renders the Zirah 3D wallpapers.
 //   wallrender list
 //   wallrender <scene> -o out.png [-w 3840 -h 2400] [--spp MIN MAX] [--photons SCALE]
 //              [--hdr save.pfm] [--from-hdr in.pfm] [--preview small.png] [--region X Y W H]

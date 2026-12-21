@@ -49,7 +49,7 @@ bool makeKey(QByteArray *keyPem, QByteArray *certPem)
     X509_set_pubkey(x.get(), key.get());
     X509_NAME *name = X509_get_subject_name(x.get());
     X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char *>("LocalSend User"), -1, -1, 0);
-    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC, reinterpret_cast<const unsigned char *>("Ferrix"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "O", MBSTRING_ASC, reinterpret_cast<const unsigned char *>("Zirah"), -1, -1, 0);
     X509_set_issuer_name(x.get(), name);
     if (!X509_sign(x.get(), key.get(), EVP_sha256())) return false;
 

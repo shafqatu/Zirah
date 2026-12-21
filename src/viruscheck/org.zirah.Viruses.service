@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.zirah.Viruses
+Exec=/bin/false
+User=root
+SystemdService=zirah-virusd.service

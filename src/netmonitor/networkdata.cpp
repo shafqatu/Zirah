@@ -25,9 +25,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security");
-const QString kInterface = QStringLiteral("org.ferrix.Security1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security");
+const QString kInterface = QStringLiteral("org.zirah.Security1");
 constexpr int kPollMs = 2000;          // while the window is visible (1 s is too often)
 constexpr int kRetryMs = 5000;         // while the service is missing
 constexpr int kAskTimeoutMs = 10000;
@@ -39,7 +39,7 @@ QString tr(const char *text)
 }
 
 // Colours for apps, in the order they first appear (the design's: Firefox
-// orange, then pink, sky, green…). Ferrix itself is always violet; red and
+// orange, then pink, sky, green…). Zirah itself is always violet; red and
 // amber are kept for blocked and waiting. {dot and line, tile top, tile bottom}
 struct Hue { const char *base, *light, *dark; };
 const Hue kPalette[] = {
@@ -48,7 +48,7 @@ const Hue kPalette[] = {
     {"#14B8A6", "#2DD4BF", "#0F766E"}, {"#6366F1", "#818CF8", "#4338CA"}, {"#84CC16", "#A3E635", "#4D7C0F"},
     {"#06B6D4", "#22D3EE", "#0E7490"}, {"#A855F7", "#C084FC", "#7E22CE"},
 };
-const Hue kFerrixHue{"#8B5CF6", "#A78BFA", "#6D28D9"};
+const Hue kZirahHue{"#8B5CF6", "#A78BFA", "#6D28D9"};
 constexpr int kPaletteSize = int(sizeof(kPalette) / sizeof(kPalette[0]));
 
 // ---- digesting an answer (on the worker) ------------------------------------------
@@ -85,11 +85,11 @@ QString answerText(const QString &action, const QString &why)
         if (why.startsWith("list:")) return tr("Blocked · on a blocklist");
         if (why == "quiet") return tr("Blocked · in Quiet mode");
         if (why == "noanswer") return tr("Blocked · no answer");
-        if (why == "builtin") return tr("Blocked · came with Ferrix");
+        if (why == "builtin") return tr("Blocked · came with Zirah");
         if (why == "clouds") return tr("Blocked · not one of its drives’ servers");
         return tr("Blocked");
     }
-    if (why == "builtin") return tr("Allowed · came with Ferrix");
+    if (why == "builtin") return tr("Allowed · came with Zirah");
     if (why == "clouds") return tr("Allowed · one of its drives’ servers");
     if (why == "you") return tr("Allowed · by you");
     return tr("Allowed");
@@ -399,17 +399,17 @@ NetworkData::NetworkData(QObject *parent)
 {
     const QStringList appRoles{"key", "name", "letter", "icon", "hasIcon", "kind", "state", "rate", "sub", "dot",
                                "color", "light", "dark", "siteCount", "tries"};
-    m_apps = new ferrix::RowsModel(appRoles, this);
-    m_sites = new ferrix::RowsModel({"key", "host", "ip", "label", "port", "proto", "known", "company", "service", "what",
+    m_apps = new zirah::RowsModel(appRoles, this);
+    m_sites = new zirah::RowsModel({"key", "host", "ip", "label", "port", "proto", "known", "company", "service", "what",
                                      "use", "cc", "country", "kind", "secure", "data", "count", "last", "action", "why",
                                      "answer", "tone", "reason", "everyApp"}, this);
-    m_later = new ferrix::RowsModel({"key", "id", "appKey", "name", "letter", "icon", "hasIcon", "host", "ip", "label",
+    m_later = new zirah::RowsModel({"key", "id", "appKey", "name", "letter", "icon", "hasIcon", "host", "ip", "label",
                                      "port", "kind", "sub", "color", "light", "dark"}, this);
 
     const netmon::Place here = netmon::home();
     m_home = {{"known", here.known}, {"x", here.at.x()}, {"y", here.at.y()}, {"zone", here.name}};
 
-    m_samplePath = qEnvironmentVariable("FERRIX_NETMON_SAMPLE");
+    m_samplePath = qEnvironmentVariable("ZIRAH_NETMON_SAMPLE");
     m_timer.setInterval(kPollMs);
     connect(&m_timer, &QTimer::timeout, this, &NetworkData::tick);
     m_changed.setSingleShot(true);
@@ -552,7 +552,7 @@ QString NetworkData::describe(const QDBusError &e) const
     if (isSlow(e)) return tr("The security service isn’t answering. Network Monitor keeps trying.");
     if (isOtherVersion(e)) return tr("The security service is a different version, so there’s nothing to show.");
     // The service's own errors are written as plain sentences
-    if (e.name().startsWith(QLatin1String("org.ferrix.")) && !e.message().isEmpty()) return e.message();
+    if (e.name().startsWith(QLatin1String("org.zirah.")) && !e.message().isEmpty()) return e.message();
     return tr("The security service ran into a problem. Network Monitor keeps trying.");
 }
 
@@ -658,7 +658,7 @@ void NetworkData::digestLater()
 void NetworkData::colour(QVariantMap &row)
 {
     const QString key = row.value("appKey", row.value("key")).toString();
-    const Hue *hue = &kFerrixHue;
+    const Hue *hue = &kZirahHue;
     if (key != "system") {
         auto it = m_colourOf.constFind(key);
         if (it == m_colourOf.cend()) it = m_colourOf.insert(key, int(m_colourOf.size()));
@@ -669,7 +669,7 @@ void NetworkData::colour(QVariantMap &row)
     row.insert("dark", QString::fromLatin1(hue->dark));
     const QString icon = row.value("icon").toString();
     if (!icon.isEmpty() && !m_hasIcon.contains(icon)) {
-        const QMutexLocker locked(&ferrix::iconThemes());   // (its pictures are looked up in another thread)
+        const QMutexLocker locked(&zirah::iconThemes());   // (its pictures are looked up in another thread)
         m_hasIcon.insert(icon, icon.startsWith('/') ? QFileInfo(icon).isFile() : QIcon::hasThemeIcon(icon));
     }
     row.insert("hasIcon", !icon.isEmpty() && m_hasIcon.value(icon));
@@ -763,7 +763,7 @@ void NetworkData::applyBlocklists(const QByteArray &json)
                                               : tr("%1 sites").arg(count);
         QString sub;
         if (!installed) sub = tr("Not installed yet");
-        else if (on) sub = tr("On for everyone · updated with Ferrix · %1 sites").arg(count);
+        else if (on) sub = tr("On for everyone · updated with Zirah · %1 sites").arg(count);
         else sub = tr("Off · blocks %1 in every app").arg(what);
         lists.append(QVariantMap{{"id", id}, {"name", o.value("name").toString(id)}, {"on", on}, {"installed", installed}, {"sub", sub}});
     }
@@ -777,7 +777,7 @@ void NetworkData::applyBlocklists(const QByteArray &json)
 void NetworkData::act(const QString &method, const QVariantList &args, const QString &failure, const QString &success)
 {
     if (sample()) {
-        qInfo().noquote() << "ferrix-network-monitor (sample, nothing sent):" << method << args;
+        qInfo().noquote() << "zirah-network-monitor (sample, nothing sent):" << method << args;
         return;
     }
     call(method, args, kActTimeoutMs,
@@ -792,7 +792,7 @@ void NetworkData::act(const QString &method, const QVariantList &args, const QSt
              else if (isDenied(e)) why = tr("You weren’t allowed to.");
              else if (isSlow(e)) why = tr("The security service didn’t answer.");
              else if (isOtherVersion(e)) why = tr("The security service is a different version.");
-             else if (e.name().startsWith(QLatin1String("org.ferrix.")) && !e.message().isEmpty()) why = e.message();
+             else if (e.name().startsWith(QLatin1String("org.zirah.")) && !e.message().isEmpty()) why = e.message();
              else why = tr("The security service ran into a problem.");
              emit notice(failure + " " + why);
          });
@@ -830,5 +830,5 @@ void NetworkData::clearHistory()
 {
     act(QStringLiteral("ClearHistory"), {}, tr("The history wasn’t cleared."), tr("The history is cleared."));
     // The professor's weekly reports let go of the names of sites as well (src/report)
-    if (!sample()) QProcess::startDetached(QStringLiteral("/usr/libexec/ferrix/ferrix-weekly"), {QStringLiteral("forget")});
+    if (!sample()) QProcess::startDetached(QStringLiteral("/usr/libexec/zirah/zirah-weekly"), {QStringLiteral("forget")});
 }

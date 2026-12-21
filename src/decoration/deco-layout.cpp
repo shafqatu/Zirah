@@ -70,7 +70,7 @@ decoration_layout_t::decoration_layout_t(const decoration_theme_t& th,
     damage_callback(callback)
 {}
 
-// The person's first language is read from the right (Urdu, Pashto): Ferrix's
+// The person's first language is read from the right (Urdu, Pashto): Zirah's
 // own windows are turned round then (src/language), with their buttons on the
 // right, so other apps' frames have them there too.
 bool desktop_right_to_left()
@@ -94,7 +94,7 @@ bool desktop_right_to_left()
 
 void decoration_layout_t::create_buttons(wf::point_t origin, int width)
 {
-    // Ferrix puts the window buttons on the left: close, minimize, maximize;
+    // Zirah puts the window buttons on the left: close, minimize, maximize;
     // on the right, close outermost, for a language read from the right.
     std::vector<button_type_t> buttons;
     for (auto type : {BUTTON_CLOSE, BUTTON_MINIMIZE, BUTTON_TOGGLE_MAXIMIZE})
@@ -221,7 +221,7 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
 
     if (previous_area == current_area)
     {
-        // A move starts once the pointer has gone 3 px, as in Ferrix's own
+        // A move starts once the pointer has gone 3 px, as in Zirah's own
         // title bars, so a hand that shifts during a double click still
         // maximizes. The move takes the release, so a double click waiting
         // for it is dropped: left set, a later click on the title toggled

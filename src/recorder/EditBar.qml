@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // The bar under a recording: 15 seconds back, play, 15 seconds on, where the

@@ -20,7 +20,7 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
@@ -38,11 +38,11 @@ bool isDark(sal_Int32 c) { return ((c >> 16 & 0xFF) * 299 + (c >> 8 & 0xFF) * 58
 Palette Palette::forDesktop(const Reference<awt::XWindowPeer> &panelPeer)
 {
     Palette p;
-    // The look Ferrix's shell keeps (ferrix-office-edit reads it too)
+    // The look Zirah's shell keeps (zirah-office-edit reads it too)
     const char *home = std::getenv("HOME");
     std::string shell;
     if (home && *home == '/') {
-        std::ifstream f(std::string(home) + "/.config/ferrix/shell.json", std::ios::binary);
+        std::ifstream f(std::string(home) + "/.config/zirah/shell.json", std::ios::binary);
         shell.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
         if (shell.size() > 256 * 1024) shell.clear();
     }

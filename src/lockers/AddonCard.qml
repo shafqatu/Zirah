@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // QEMU isn't on this computer yet: it comes as a signed add-on to the
 // system (docs/design.md, "System add-ons"), fetched the first time someone
@@ -11,7 +11,7 @@ Rectangle {
     readonly property var a: Machines.addon
     readonly property string state: a.state || "none"
     readonly property bool arm: Machines.hostArch === "aarch64"
-    // What the channel says; before it's asked, what Ferrix 0.x's add-on is
+    // What the channel says; before it's asked, what Zirah 0.x's add-on is
     readonly property real download: a.downloadSize > 0 ? a.downloadSize : (arm ? 21 : 25) * 1048576
     readonly property real onDisk: a.installedSize > 0 ? a.installedSize : (arm ? 502 : 126) * 1048576
     readonly property var hero: Look.heroOf("#0E7490")
@@ -56,7 +56,7 @@ Rectangle {
         spacing: 5
         Text {
             width: parent.width; wrapMode: Text.Wrap
-            text: card.a.service === false ? qsTr("QEMU isn’t on this copy of Ferrix")
+            text: card.a.service === false ? qsTr("QEMU isn’t on this copy of Zirah")
                   : card.state === "installing" ? qsTr("Getting QEMU…")
                   : card.state === "ready" && card.a.live && !card.a.error ? qsTr("QEMU is joining the system…")
                   : card.state === "ready" ? qsTr("QEMU comes in at the next restart")
@@ -66,10 +66,10 @@ Rectangle {
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: card.a.service === false
-                  ? qsTr("Add-ons come with installed Ferrix: this development copy has none. Developers can merge the vm add-on by hand (docs/design.md, “Virtual machines”).")
-                  : card.state === "ready" && card.a.live && !card.a.error ? qsTr("Downloaded and checked: it’s signed by Ferrix.")
-                  : card.state === "ready" ? qsTr("It’s downloaded and signed by Ferrix, but couldn’t join the system while it runs. Restart, then make your virtual machine.")
-                  : qsTr("QEMU, its UEFI firmware and its helpers come as a signed add-on to the system, made by Ferrix for this version: %1 to download, %2 on disk. Nothing else changes, and Remove takes it away again.")
+                  ? qsTr("Add-ons come with installed Zirah: this development copy has none. Developers can merge the vm add-on by hand (docs/design.md, “Virtual machines”).")
+                  : card.state === "ready" && card.a.live && !card.a.error ? qsTr("Downloaded and checked: it’s signed by Zirah.")
+                  : card.state === "ready" ? qsTr("It’s downloaded and signed by Zirah, but couldn’t join the system while it runs. Restart, then make your virtual machine.")
+                  : qsTr("QEMU, its UEFI firmware and its helpers come as a signed add-on to the system, made by Zirah for this version: %1 to download, %2 on disk. Nothing else changes, and Remove takes it away again.")
                         .arg(Machines.niceSize(card.download)).arg(Machines.niceSize(card.onDisk))
             color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); lineHeight: 1.15
         }

@@ -23,7 +23,7 @@ class BoxUseTest : public QObject
     {
         return {p(2082, 2079, 2082, 1000, "podman-init", {"/run/podman-init", "--", "sleep", "infinity"}),
                 p(2092, 2082, 2082, 1002, "sleep", {"sleep", "infinity"}),
-                p(2214, 2211, 2214, 1200, "xwayland-satell", {"/usr/local/libexec/ferrix/xwayland-satellite", ":0"}),
+                p(2214, 2211, 2214, 1200, "xwayland-satell", {"/usr/local/libexec/zirah/xwayland-satellite", ":0"}),
                 p(2215, 2214, 2214, 1210, "Xwayland", {"Xwayland", ":0", "-rootless"})};
     }
 

@@ -1,6 +1,6 @@
-// Ferrix's IPC server (see ipc-server.hpp). The wire format and the method
+// Zirah's IPC server (see ipc-server.hpp). The wire format and the method
 // repository are Wayfire 0.9's (plugins/ipc, MIT, see LICENSE.wayfire); the
-// server around them is Ferrix's own.
+// server around them is Zirah's own.
 #include "ipc-server.hpp"
 #include "gate.hpp"
 #include "trust.hpp"
@@ -19,7 +19,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 namespace
 {
@@ -29,7 +29,7 @@ struct ipc_program_t
 {
     const char *path;
     std::vector<std::string> methods;   // empty: every method
-    // Recognised only by the group ferrix-capture, never by its file: run
+    // Recognised only by the group zirah-capture, never by its file: run
     // in a way that drops the setgid (started under ptrace), it keeps the
     // person's group and can be attached to, so it isn't the program anymore
     bool by_group = false;
@@ -47,15 +47,15 @@ const std::vector<ipc_program_t>& ipc_programs()
         // focusing, minimising and closing windows, grid, overview and
         // workspaces, the theme and effects (set-config-options), the
         // person's shortcuts (command/register-binding), the red light
-        // (ferrix-capture/sessions) and protecting its own overlay
+        // (zirah-capture/sessions) and protecting its own overlay
         // Known by its saved group only (it isn't dumpable: capture.h,
         // "Starting a protected desktop program")
-        {"/usr/bin/ferrix-shell", {}, true},
+        {"/usr/bin/zirah-shell", {}, true},
         // Picking a window or the screen to capture, and Scroll for me
-        {"/usr/bin/ferrix-screenshot", {"window-rules/list-views", "window-rules/get-focused-view",
-            "window-rules/get-focused-output", "ferrix-capture/scroll"}, true},
+        {"/usr/bin/zirah-screenshot", {"window-rules/list-views", "window-rules/get-focused-view",
+            "window-rules/get-focused-output", "zirah-capture/scroll"}, true},
         // The windows offered when an app asks to share one
-        {"/usr/libexec/xdg-desktop-portal-ferrix", {"window-rules/list-views"}, true},
+        {"/usr/libexec/xdg-desktop-portal-zirah", {"window-rules/list-views"}, true},
     };
     return list;
 }
@@ -74,7 +74,7 @@ int64_t now_ms()
     return int64_t(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
 }
 
-// A 32-bit length in the machine's order (little-endian on every Ferrix
+// A 32-bit length in the machine's order (little-endian on every Zirah
 // architecture, as Wayfire's server writes it), then the JSON
 std::string frame(const nlohmann::json& json)
 {
@@ -151,7 +151,7 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         std::string message = frame(json);
         if (message.size() > max_message)
         {
-            LOGE("ferrix-capture: IPC: a message for ", exe, " (pid ", pid, ") is too long");
+            LOGE("zirah-capture: IPC: a message for ", exe, " (pid ", pid, ") is too long");
             fail();
             return;
         }
@@ -186,7 +186,7 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         out.erase(0, sent);
         if (out.size() > max_unread)
         {
-            LOGW("ferrix-capture: IPC: ", exe, " (pid ", pid, ") isn't reading its messages; disconnected");
+            LOGW("zirah-capture: IPC: ", exe, " (pid ", pid, ") isn't reading its messages; disconnected");
             fail();
             return;
         }
@@ -242,7 +242,7 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
                 memcpy(&len, in.data(), sizeof(len));
                 if (len > max_message - sizeof(len))
                 {
-                    LOGW("ferrix-capture: IPC: ", exe, " (pid ", pid, ") sent too long a message");
+                    LOGW("zirah-capture: IPC: ", exe, " (pid ", pid, ") sent too long a message");
                     return false;
                 }
 
@@ -271,7 +271,7 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         {
             // Wayfire's server takes the compositor down when "method" isn't
             // a string; it drops the client for the rest, and so do we
-            LOGW("ferrix-capture: IPC: ", exe, " (pid ", pid, ") sent something that isn't a method call");
+            LOGW("zirah-capture: IPC: ", exe, " (pid ", pid, ") sent something that isn't a method call");
             return false;
         }
 
@@ -280,10 +280,10 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         {
             if (server->should_log(exe + " " + method))
             {
-                LOGW("ferrix-capture: IPC: refused ", method, " to ", exe, " (pid ", pid, ")");
+                LOGW("zirah-capture: IPC: refused ", method, " to ", exe, " (pid ", pid, ")");
             }
 
-            send_json(wf::ipc::json_error("Ferrix doesn't let this program call " + method));
+            send_json(wf::ipc::json_error("Zirah doesn't let this program call " + method));
             return true;
         }
 
@@ -295,7 +295,7 @@ struct ipc_server_t::client_t : public wf::ipc::client_interface_t
         {
             // A method that reads a field as the wrong type throws; under
             // Wayfire's server that ends the session
-            LOGW("ferrix-capture: IPC: ", method, " from ", exe, " (pid ", pid, ") failed: ", e.what());
+            LOGW("zirah-capture: IPC: ", method, " from ", exe, " (pid ", pid, ") failed: ", e.what());
             reply = wf::ipc::json_error(method + ": " + e.what());
         }
 
@@ -311,7 +311,7 @@ ipc_server_t::ipc_server_t()
     addr.sun_family = AF_UNIX;
     if (path.size() >= sizeof(addr.sun_path))
     {
-        LOGE("ferrix-capture: IPC: no socket, the path is too long: ", path);
+        LOGE("zirah-capture: IPC: no socket, the path is too long: ", path);
         unsetenv("WAYFIRE_SOCKET");
         return;
     }
@@ -323,7 +323,7 @@ ipc_server_t::ipc_server_t()
     if ((fd < 0) || (bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) ||
         (chmod(path.c_str(), 0700) != 0) || (listen(fd, 16) != 0))
     {
-        LOGE("ferrix-capture: IPC: no socket at ", path, ": ", strerror(errno));
+        LOGE("zirah-capture: IPC: no socket at ", path, ": ", strerror(errno));
         if (fd >= 0)
         {
             close(fd);
@@ -337,7 +337,7 @@ ipc_server_t::ipc_server_t()
 
     source = wl_event_loop_add_fd(wf::get_core().ev_loop, fd, WL_EVENT_READABLE, on_listening, this);
     setenv("WAYFIRE_SOCKET", path.c_str(), 1);
-    LOGI("ferrix-capture: IPC socket at ", path, ", for Ferrix's own programs only");
+    LOGI("zirah-capture: IPC socket at ", path, ", for Zirah's own programs only");
 }
 
 ipc_server_t::~ipc_server_t()
@@ -379,7 +379,7 @@ void ipc_server_t::accept_clients()
         {
             if ((errno != EAGAIN) && (errno != EWOULDBLOCK))
             {
-                LOGW("ferrix-capture: IPC: can't accept a connection: ", strerror(errno));
+                LOGW("zirah-capture: IPC: can't accept a connection: ", strerror(errno));
             }
 
             return;
@@ -399,10 +399,10 @@ void ipc_server_t::admit(int cfd)
     } else if (cred.uid != getuid())
     {
         why = "runs as another user";
-    } else if (ferrix_trust::peer_is_protected(cfd, ferrix_trust::protected_program::shell))
+    } else if (zirah_trust::peer_is_protected(cfd, zirah_trust::protected_program::shell))
     {
         // The shell, kernel-protected (trust.hpp): its saved group says so
-        exe = "/usr/bin/ferrix-shell";
+        exe = "/usr/bin/zirah-shell";
         for (const auto& p : ipc_programs())
         {
             if (exe == p.path)
@@ -413,7 +413,7 @@ void ipc_server_t::admit(int cfd)
         }
     } else if ((capture_gid() != static_cast<gid_t>(-1)) && (cred.gid == capture_gid()))
     {
-        // Screenshot or the portal: installed setgid ferrix-capture, so the
+        // Screenshot or the portal: installed setgid zirah-capture, so the
         // kernel recorded that group when it connected (no app can get it
         // into a connection of its own), and not dumpable, so its /proc
         // files can't be read and distrust() can't look (nor can anything
@@ -446,7 +446,7 @@ void ipc_server_t::admit(int cfd)
 
         if (!program)
         {
-            why = "isn't one of Ferrix's own programs";
+            why = "isn't one of Zirah's own programs";
         } else
         {
             why = distrust(cred.pid, exe);
@@ -462,19 +462,19 @@ void ipc_server_t::admit(int cfd)
     {
         if (should_log(who + " connect"))
         {
-            LOGW("ferrix-capture: IPC: refused ", who, " (pid ", cred.pid, "): it ", why);
+            LOGW("zirah-capture: IPC: refused ", who, " (pid ", cred.pid, "): it ", why);
         }
 
         // One answer, so a script sees why, then nothing more
         const std::string refusal = frame(wf::ipc::json_error(
-            "Ferrix's compositor answers only Ferrix's own programs"));
+            "Zirah's compositor answers only Zirah's own programs"));
         (void)!send(cfd, refusal.data(), refusal.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
         shutdown(cfd, SHUT_RDWR);
         close(cfd);
         return;
     }
 
-    LOGI("ferrix-capture: IPC: ", exe, " (pid ", cred.pid, ") connected",
+    LOGI("zirah-capture: IPC: ", exe, " (pid ", cred.pid, ") connected",
         program->methods.empty() ? ", may call every method" : ", may call its own methods");
     auto client = std::make_unique<client_t>(this, cfd, cred.pid, exe, program);
     client->source = wl_event_loop_add_fd(wf::get_core().ev_loop, cfd, WL_EVENT_READABLE, on_client,

@@ -15,7 +15,7 @@
 #include <QSvgRenderer>
 
 #include <algorithm>
-#ifdef FERRIX_FRIEND_ICU
+#ifdef ZIRAH_FRIEND_ICU
 #include <unicode/rbnf.h>
 #endif
 
@@ -145,7 +145,7 @@ QStringList code(const QString &words)
 
 QString spoken(int number)
 {
-#ifdef FERRIX_FRIEND_ICU
+#ifdef ZIRAH_FRIEND_ICU
     UErrorCode error = U_ZERO_ERROR;
     const QString language = QLocale().bcp47Name();
     icu::RuleBasedNumberFormat f(icu::URBNF_SPELLOUT, icu::Locale::forLanguageTag(language.toStdString(), error), error);

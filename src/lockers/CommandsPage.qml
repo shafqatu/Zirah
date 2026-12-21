@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// Terminal commands: what you type in Ferrix Terminal and which Linux box
+// Terminal commands: what you type in Zirah Terminal and which Linux box
 // answers (one command in a picture, then a table where a click on another
 // box changes it), and the folders boxes have been in. commands.cpp.
 Item {
@@ -15,7 +15,7 @@ Item {
     Component.onCompleted: BoxCommands.refresh()
     Component.onDestruction: BoxCommands.find = ""
 
-    // A column for Ferrix and one for each box; with many boxes, only tiles
+    // A column for Zirah and one for each box; with many boxes, only tiles
     readonly property int cols: boxes.length + 1
     readonly property real tableW: width - 36
     readonly property real nameW: Math.max(170, Math.min(300, tableW - cols * 132 - 28))
@@ -26,7 +26,7 @@ Item {
         id: head
         x: 18; y: 14; width: parent.width - 36
         title: qsTr("Terminal commands")
-        sub: qsTr("What you type in Ferrix Terminal, and which box answers")
+        sub: qsTr("What you type in Zirah Terminal, and which box answers")
         PushButton { text: qsTr("Open Terminal"); onClicked: Lockers.openTerminal() }
     }
 
@@ -69,8 +69,8 @@ Item {
         Text {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             text: BoxCommands.reading ? qsTr("Looking through your boxes…")
-                : Lockers.totals.boxes > 0 ? qsTr("Your boxes haven’t been looked through yet. Start one, and its commands work in Ferrix Terminal.")
-                : qsTr("Make a Linux box, and every command in it works in Ferrix Terminal: type gcc, and the box that has it answers.")
+                : Lockers.totals.boxes > 0 ? qsTr("Your boxes haven’t been looked through yet. Start one, and its commands work in Zirah Terminal.")
+                : qsTr("Make a Linux box, and every command in it works in Zirah Terminal: type gcc, and the box that has it answers.")
             color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); lineHeight: 1.25
         }
         PushButton {
@@ -118,8 +118,8 @@ Item {
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Type it, and the right box answers"); color: hero.deep.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold; lineHeight: 1.05 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: (page.boxes.length === 1 ? qsTr("%1 commands in your box work in Ferrix Terminal.").arg(BoxCommands.total.toLocaleString(Qt.locale(), "f", 0))
-                                                   : qsTr("%1 commands in your %2 boxes work in Ferrix Terminal.").arg(BoxCommands.total.toLocaleString(Qt.locale(), "f", 0)).arg(page.boxes.length))
+                    text: (page.boxes.length === 1 ? qsTr("%1 commands in your box work in Zirah Terminal.").arg(BoxCommands.total.toLocaleString(Qt.locale(), "f", 0))
+                                                   : qsTr("%1 commands in your %2 boxes work in Zirah Terminal.").arg(BoxCommands.total.toLocaleString(Qt.locale(), "f", 0)).arg(page.boxes.length))
                         + (BoxCommands.chosen === 1 ? " " + qsTr("For one of them you have chosen a box.") : BoxCommands.chosen > 1 ? " " + qsTr("For %1 of them you have chosen a box.").arg(BoxCommands.chosen) : "")
                     color: hero.deep.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
                 }
@@ -175,7 +175,7 @@ Item {
                     id: door
                     required property var modelData
                     readonly property bool on: modelData.on
-                    readonly property string called: modelData.box === "" ? "Ferrix" : modelData.box
+                    readonly property string called: modelData.box === "" ? "Zirah" : modelData.box
                     x: hero.doorX; y: modelData.at - 23
                     width: 220; height: 46; radius: Look.ir
                     color: on ? (Look.mono ? Look.paper : Look.dark ? Qt.rgba(1, 1, 1, 0.94) : "#FFFFFF") : (Look.mono ? Look.ink : Qt.rgba(1, 1, 1, 0.12))
@@ -255,7 +255,7 @@ Item {
                         delegate: Text {
                             required property string modelData
                             width: page.colW; leftPadding: page.tight ? 0 : 8; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                            text: modelData === "" ? "Ferrix" : modelData
+                            text: modelData === "" ? "Zirah" : modelData
                             color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         }
                     }
@@ -294,7 +294,7 @@ Item {
                                 required property var modelData
                                 readonly property bool on: modelData.on
                                 readonly property bool has: modelData.has
-                                readonly property string called: modelData.box === "" ? "Ferrix" : modelData.box
+                                readonly property string called: modelData.box === "" ? "Zirah" : modelData.box
                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 width: page.tight ? Math.min(page.colW, 62) : page.colW; height: 32
                                 radius: Look.square ? 0 : 16
@@ -323,7 +323,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: chip.pick()
                                 }
-                                // Ferrix has it too: what changes is worth a look first
+                                // Zirah has it too: what changes is worth a look first
                                 function pick() {
                                     if (row.who[0].has) win.askWho(row.key)
                                     else BoxCommands.choose(row.key, chip.modelData.box)
@@ -471,7 +471,7 @@ Item {
                     visible: BoxCommands.folders.length === 0
                     x: 14; width: parent.width - 28; height: parent.height
                     verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap
-                    text: qsTr("No box has been in your folders yet. Type one of its commands in a folder in Ferrix Terminal, and the folder is listed here.")
+                    text: qsTr("No box has been in your folders yet. Type one of its commands in a folder in Zirah Terminal, and the folder is listed here.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }
                 Column {

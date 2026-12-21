@@ -16,7 +16,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ferrix Passwords: content script test</title>
+<title>Zirah Passwords: content script test</title>
 <style>
   body { margin: 0; padding: 16px 24px 400px; background: #F7F3EE; color: #3B2A1A; font: 14px Georgia, serif; }
   h2 { font-size: 15px; margin: 18px 0 6px; }
@@ -202,7 +202,7 @@
     const out = [];
     let failed = 0;
     for (const [id, want] of cases) {
-      const a = FerrixForms.analyze($(id));
+      const a = ZirahForms.analyze($(id));
       const got = a && { kind: a.kind, username: a.username && a.username.id, current: a.current && a.current.id, fresh: ids(a.fresh) };
       let ok;
       if (want === null) ok = got === null;
@@ -211,19 +211,19 @@
       out.push((ok ? "ok   " : "FAIL ") + id + "  " + JSON.stringify(got));
     }
     // Look tokens for every theme, and odd values cleaned
-    for (const theme of FerrixLook.themes) {
-      const tk = FerrixLook.tokens({ theme, accent: "#FF00AA" });
+    for (const theme of ZirahLook.themes) {
+      const tk = ZirahLook.tokens({ theme, accent: "#FF00AA" });
       const missing = ["font", "text", "muted", "accent", "popBg", "popBorder", "popShadow", "sBg", "pBg", "selBg", "selText", "line", "codeBg"]
         .filter((k) => typeof tk[k] !== "string" || !tk[k]);
       const ok = missing.length === 0 && (theme === "Frosted" ? tk.accent === "#FF00AA" : tk.accent !== "#FF00AA");
       if (!ok) failed++;
       out.push((ok ? "ok   " : "FAIL ") + "look " + theme + (missing.length ? " missing " + missing : ""));
     }
-    const odd = FerrixLook.clean({ theme: "constructor", accent: "red;x", uiFont: "x'; background:url(y)", textSize: "__proto__", reduceMotion: "yes" });
+    const odd = ZirahLook.clean({ theme: "constructor", accent: "red;x", uiFont: "x'; background:url(y)", textSize: "__proto__", reduceMotion: "yes" });
     const oddOk = odd.theme === "Frosted" && odd.accent === "" && odd.uiFont === "" && odd.textSize === "Default" && odd.reduceMotion === false;
     if (!oddOk) failed++;
     out.push((oddOk ? "ok   " : "FAIL ") + "odd look values fall back " + JSON.stringify(odd));
-    window.__results = { failed, total: cases.length + FerrixLook.themes.length + 1, lines: out };
+    window.__results = { failed, total: cases.length + ZirahLook.themes.length + 1, lines: out };
     document.getElementById("results").textContent = `${failed} failed of ${window.__results.total}\n` + out.join("\n");
   }, 600);
 </script>

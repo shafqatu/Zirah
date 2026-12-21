@@ -1,0 +1,11 @@
+[Unit]
+Description=Update Zirah Store's apps now and then
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+RandomizedDelaySec=45min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

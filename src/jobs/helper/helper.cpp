@@ -1,12 +1,12 @@
-// ferrix-jobs-helper: system jobs, as root, through pkexec (polkit action
-// org.ferrix.jobs.system: the administrator's password, kept for 5 minutes).
+// zirah-jobs-helper: system jobs, as root, through pkexec (polkit action
+// org.zirah.jobs.system: the administrator's password, kept for 5 minutes).
 //
 //   save                 a system job from the JSON on stdin: {"job": {…}, "script": "…"}
 //   delete ID | pause ID | resume ID | run ID | stop ID
-//   run-own UNIT         start one of Ferrix's own timed services now
+//   run-own UNIT         start one of Zirah's own timed services now
 //   log UNIT FROM UNTIL  a system unit's journal lines (ms since the epoch), as JSON lines
 //
-// The script is copied into /etc/ferrix/jobs/ID.sh (root's, 0700), so what
+// The script is copied into /etc/zirah/jobs/ID.sh (root's, 0700), so what
 // runs as root can't be changed later through the file it came from.
 // Exit: 0 done, 1 failed, 2 refused, 3 wrong use. Errors are one line on stderr.
 #include "job.h"
@@ -45,11 +45,11 @@ bool systemctl(const QStringList &args, QString *err = nullptr)
     return p.exitCode() == 0;
 }
 
-// One of Ferrix's own timed services: shipped in /usr with a timer of the same name
+// One of Zirah's own timed services: shipped in /usr with a timer of the same name
 bool ownUnit(const QString &unit)
 {
     static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9@_.-]+\\.service$"));
-    if (!re.match(unit).hasMatch() || unit.startsWith(QLatin1String("ferrix-job-"))) return false;
+    if (!re.match(unit).hasMatch() || unit.startsWith(QLatin1String("zirah-job-"))) return false;
     const QString base = unit.chopped(8);
     for (const char *dir : {"/usr/lib/systemd/system/", "/lib/systemd/system/"})
         if (QFileInfo::exists(QString::fromLatin1(dir) + base + QStringLiteral(".timer")) && QFileInfo::exists(QString::fromLatin1(dir) + unit)) return true;
@@ -141,7 +141,7 @@ int changeJob(const QString &what, const QString &id)
 
 int log(const QString &unit, qint64 from, qint64 until)
 {
-    const bool jobUnit = unit.startsWith(QLatin1String("ferrix-job-")) && unit.endsWith(QLatin1String(".service")) && validId(unit.mid(11).chopped(8));
+    const bool jobUnit = unit.startsWith(QLatin1String("zirah-job-")) && unit.endsWith(QLatin1String(".service")) && validId(unit.mid(11).chopped(8));
     if (!jobUnit && !ownUnit(unit)) return fail(QStringLiteral("That isn't a job's log."), 2);
     QStringList args{QStringLiteral("-u"), unit, QStringLiteral("-o"), QStringLiteral("json"), QStringLiteral("--no-pager"), QStringLiteral("-q"),
                      QStringLiteral("--output-fields=MESSAGE,PRIORITY,__REALTIME_TIMESTAMP")};
@@ -161,17 +161,17 @@ int log(const QString &unit, qint64 from, qint64 until)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    if (geteuid() != 0) return fail(QStringLiteral("ferrix-jobs-helper runs as root, through pkexec"), 3);
+    if (geteuid() != 0) return fail(QStringLiteral("zirah-jobs-helper runs as root, through pkexec"), 3);
     const QStringList a = app.arguments().mid(1);
-    if (a.isEmpty()) return fail(QStringLiteral("usage: ferrix-jobs-helper save | delete|pause|resume|run|stop ID | run-own UNIT | log UNIT FROM UNTIL"), 3);
+    if (a.isEmpty()) return fail(QStringLiteral("usage: zirah-jobs-helper save | delete|pause|resume|run|stop ID | run-own UNIT | log UNIT FROM UNTIL"), 3);
     const QString cmd = a.first();
     if (cmd == QLatin1String("save") && a.size() == 1) return save();
     if (QStringList{"delete", "pause", "resume", "run", "stop"}.contains(cmd) && a.size() == 2) return changeJob(cmd, a[1]);
     if (cmd == QLatin1String("run-own") && a.size() == 2) {
-        if (!ownUnit(a[1])) return fail(QStringLiteral("That isn't one of Ferrix's own jobs."), 2);
+        if (!ownUnit(a[1])) return fail(QStringLiteral("That isn't one of Zirah's own jobs."), 2);
         QString err;
         return systemctl({QStringLiteral("start"), QStringLiteral("--no-block"), a[1]}, &err) ? 0 : fail(err);
     }
     if (cmd == QLatin1String("log") && a.size() == 4) return log(a[1], a[2].toLongLong(), a[3].toLongLong());
-    return fail(QStringLiteral("usage: ferrix-jobs-helper save | delete|pause|resume|run|stop ID | run-own UNIT | log UNIT FROM UNTIL"), 3);
+    return fail(QStringLiteral("usage: zirah-jobs-helper save | delete|pause|resume|run|stop ID | run-own UNIT | log UNIT FROM UNTIL"), 3);
 }

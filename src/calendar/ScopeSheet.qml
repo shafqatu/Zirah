@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // Changing or deleting one time of a repeating event asks once, as on the
 // board: only this one, this and later ones, or all of them, each pictured

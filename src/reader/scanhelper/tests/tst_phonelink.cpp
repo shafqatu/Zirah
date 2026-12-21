@@ -1,4 +1,4 @@
-// Ferrix Reader's side of phone scanning (helperlink.cpp, phonelink.cpp) with the
+// Zirah Reader's side of phone scanning (helperlink.cpp, phonelink.cpp) with the
 // real helper serving on loopback: the code, a page locked the way the phone
 // locks it arriving opened, a page locked with another key refused, notes,
 // time, and stopping.
@@ -110,7 +110,7 @@ private slots:
         QTRY_COMPARE(arrived.count(), 1);
         const QString path = arrived.first().at(0).toString();
         QCOMPARE(arrived.first().at(1).toInt(), 1);
-        QVERIFY(path.startsWith(QDir::tempPath() + "/ferrix-reader-phone-"));
+        QVERIFY(path.startsWith(QDir::tempPath() + "/zirah-reader-phone-"));
         QVERIFY(path.endsWith(".jpg"));
         QFile out(path);
         QVERIFY(out.open(QIODevice::ReadOnly));
@@ -118,7 +118,7 @@ private slots:
         struct stat st {};
         QCOMPARE(::stat(QFile::encodeName(path).constData(), &st), 0);
         QCOMPARE(st.st_mode & 0777, mode_t(0600));
-        QVERIFY(!QFile::exists(m_runtime.path() + "/ferrix-reader/phone/page-1.locked"));
+        QVERIFY(!QFile::exists(m_runtime.path() + "/zirah-reader/phone/page-1.locked"));
         QCOMPARE(link.pagesIn(), 1);
         QFile::remove(path);
 
@@ -129,7 +129,7 @@ private slots:
         QTRY_COMPARE(refused.count(), 1);
         QCOMPARE(refused.first().at(0).toInt(), 2);
         QCOMPARE(arrived.count(), 1);
-        QVERIFY(!QFile::exists(m_runtime.path() + "/ferrix-reader/phone/page-2.locked"));
+        QVERIFY(!QFile::exists(m_runtime.path() + "/zirah-reader/phone/page-2.locked"));
 
         // Ask the phone again; the photo taken for it says which page it replaces
         link.askAgain(1, QStringLiteral("Page 5"));
@@ -145,7 +145,7 @@ private slots:
         QCOMPARE(retaken.first().at(1).toInt(), 1);
         QFile::remove(arrived.last().at(0).toString());
 
-        // The helper's word alone can't make Ferrix Reader read or delete a file
+        // The helper's word alone can't make Zirah Reader read or delete a file
         // that isn't one of its page files
         QTemporaryDir elsewhere;
         const QString decoy = elsewhere.path() + "/page-9.locked";

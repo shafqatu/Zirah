@@ -21,5 +21,5 @@ for one in dtls:dtls/v2 stun:stun sctp:sctp; do
         echo "fixed.sh: Debian's $path changed: does it have the fixes of src/friend/fixes/pion-$name.patch now?" >&2
         exit 1
     fi
-    cp "$here/${name}_fixes_test.go" "$to/ferrix_fixes_test.go"
+    cp "$here/${name}_fixes_test.go" "$to/zirah_fixes_test.go"
 done

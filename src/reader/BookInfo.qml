@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // A book's details (the board's "Book info" step): the cover large, how far
 // you are, when you read it, your highlights and notes, and where the file
 // is. Remove moves the file to the Trash; Export writes your highlights and
-// notes as a Markdown file, which Ferrix Reader opens.
+// notes as a Markdown file, which Zirah Reader opens.
 Rectangle {
     id: info
     required property var win

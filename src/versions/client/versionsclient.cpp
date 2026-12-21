@@ -22,14 +22,14 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Versions");
-const QString kObject = QStringLiteral("/org/ferrix/Versions");
-const QString kInterface = QStringLiteral("org.ferrix.Versions1");
+const QString kService = QStringLiteral("org.zirah.Versions");
+const QString kObject = QStringLiteral("/org/zirah/Versions");
+const QString kInterface = QStringLiteral("org.zirah.Versions1");
 constexpr int kWait = 20000;
 
 QPointer<VersionsClient> g_instance;
 
-QString sample() { return qEnvironmentVariable("FERRIX_VERSIONS_SAMPLE"); }
+QString sample() { return qEnvironmentVariable("ZIRAH_VERSIONS_SAMPLE"); }
 QString sampleFolder(const QString &path) { return sample() + u'/' + QFileInfo(path).fileName(); }
 QJsonObject object(const QVariant &v) { return QJsonDocument::fromJson(v.toString().toUtf8()).object(); }
 }
@@ -99,7 +99,7 @@ void VersionsClient::setChoice(const QVariantMap &choice, const QJSValue &callba
     ++m_asking;
     emit statusChanged();
     ask(QStringLiteral("SetChoice"), {QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(choice)).toJson(QJsonDocument::Compact))},
-        FerrixPassword::kCallerWaitMs, this, [this, callback](const QVariant &, const QString &why) {
+        ZirahPassword::kCallerWaitMs, this, [this, callback](const QVariant &, const QString &why) {
             --m_asking;
             refresh();
             emit statusChanged();
@@ -111,7 +111,7 @@ void VersionsClient::deleteAll(const QJSValue &callback)
 {
     ++m_asking;
     emit statusChanged();
-    ask(QStringLiteral("DeleteAll"), {}, FerrixPassword::kCallerWaitMs, this, [this, callback](const QVariant &, const QString &why) {
+    ask(QStringLiteral("DeleteAll"), {}, ZirahPassword::kCallerWaitMs, this, [this, callback](const QVariant &, const QString &why) {
         --m_asking;
         refresh();
         emit statusChanged();
@@ -168,6 +168,6 @@ VersionsClient *registerVersions(QQmlEngine &engine)
     VersionsClient *client = VersionsClient::instance();
     QJSEngine::setObjectOwnership(client, QJSEngine::CppOwnership);
     Q_UNUSED(engine)
-    qmlRegisterSingletonInstance("Ferrix.Versions", 1, 0, "Versions", client);
+    qmlRegisterSingletonInstance("Zirah.Versions", 1, 0, "Versions", client);
     return client;
 }

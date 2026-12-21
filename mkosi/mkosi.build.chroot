@@ -1,16 +1,16 @@
 #!/bin/sh
-# Compiles Ferrix's own programs (src/, mounted at $SRCDIR/ferrix) and installs
+# Compiles Zirah's own programs (src/, mounted at $SRCDIR/zirah) and installs
 # them into the image. Runs inside the image with BuildPackages= available.
 set -eu
 
-BUILD="${BUILDDIR:-/tmp/ferrix-build}/ferrix"
+BUILD="${BUILDDIR:-/tmp/ferrix-build}/zirah"
 mkdir -p "$BUILD"
 # --- kernel test ---
-# FERRIX_DEBUG_INFO=0 (set by test profiles such as kernel-backports): the
+# ZIRAH_DEBUG_INFO=0 (set by test profiles such as kernel-backports): the
 # same programs (same -O2), compiled without debugging information, which
 # keeps the build folder a few GB smaller. Unset, nothing changes.
 set --
-if [ "${FERRIX_DEBUG_INFO:-1}" = 0 ]; then
+if [ "${ZIRAH_DEBUG_INFO:-1}" = 0 ]; then
     set -- "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
 fi
 # --- end kernel test ---
@@ -26,12 +26,12 @@ if [ -n "${SOURCE_DATE_EPOCH:-}" ] && [ "$(cat "$BUILD/.source-date-epoch" 2>/de
     find "$BUILD" -path '*/.qt/rcc/qrc_*.cpp' ! -name 'qrc_*_init.cpp' -delete
     echo "$SOURCE_DATE_EPOCH" > "$BUILD/.source-date-epoch"
 fi
-cmake -G Ninja -S "$SRCDIR/ferrix" -B "$BUILD" \
+cmake -G Ninja -S "$SRCDIR/zirah" -B "$BUILD" \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DFERRIX_VERSION="${IMAGE_VERSION:-0.0.1}" \
-    -DFERRIX_WHOLE=ON \
-    -DFERRIX_BRANDING_DIR="$SRCDIR/branding" "$@"
+    -DZIRAH_VERSION="${IMAGE_VERSION:-0.0.1}" \
+    -DZIRAH_WHOLE=ON \
+    -DZIRAH_BRANDING_DIR="$SRCDIR/branding" "$@"
 # One compile per 2 GB of free memory: QML compiled to C++ is large, and an
 # image for the other architecture compiles under emulation, which needs more
 JOBS=$(awk '/MemAvailable/ { j = int($2 / 2000000); print (j < 1 ? 1 : j) }' /proc/meminfo)
@@ -40,12 +40,16 @@ cmake --build "$BUILD" --parallel "$JOBS"
 # Installed without their debugging information (a 48 MB shell is 10 MB
 # without it); the build directory keeps the full programs for debugging
 DESTDIR="$DESTDIR" cmake --install "$BUILD" --strip
+# Zirah's Firefox add-ons as Mozilla signed them, where their files match
+# (src/firefox-signed); Firefox checks signatures once all are (zirah.cfg)
+echo "Firefox add-ons:"
+python3 "$SRCDIR/zirah/firefox-signed/use_signed.py" "$DESTDIR/usr/share/zirah/firefox"
 
-# Ferrix's wallpapers (branding/wallpapers), kept as WebP at 3840×2400: the
+# Zirah's wallpapers (branding/wallpapers), kept as WebP at 3840×2400: the
 # 3D renders (renders/, made by render/), lossless where they are dithered
 # (the classic themes' PNGs, whose dots lossy compression would smear), and
 # the photographs. index.json says which belong to which theme.
-WALLS="$DESTDIR/usr/share/ferrix/wallpapers"
+WALLS="$DESTDIR/usr/share/zirah/wallpapers"
 mkdir -p "$WALLS"
 for pic in "$SRCDIR/branding/wallpapers/renders/"*.jpg; do
     [ -e "$pic" ] || continue
@@ -65,40 +69,40 @@ install -m 0644 "$SRCDIR/branding/wallpapers/CREDITS.md" "$WALLS/CREDITS.md"
 # The helper (branding/professor, drawn by its draw/): his moves as animated
 # WebP, in colour and in black and white for Mono, and his head for the top bar
 # (Professor.qml; about 15 MB)
-install -d -m 0755 "$DESTDIR/usr/share/ferrix/professor"
-install -m 0644 "$SRCDIR/branding/professor/"*.webp "$DESTDIR/usr/share/ferrix/professor/"
+install -d -m 0755 "$DESTDIR/usr/share/zirah/professor"
+install -m 0644 "$SRCDIR/branding/professor/"*.webp "$DESTDIR/usr/share/zirah/professor/"
 
-# Ferrix's illustrated icons, one set per theme (branding/icons, generated
+# Zirah's illustrated icons, one set per theme (branding/icons, generated
 # from the design canvas's icon component), rendered here to PNG: Qt's SVG
 # support lacks the filters and patterns the drawings use. 256 pixels, so a
 # 64-point icon stays sharp at 300% and a desktop icon at 200% (FxIcon.qml
 # loads each at the screen's own pixel size).
 for dir in "$SRCDIR/branding/icons/"*/; do
     theme="$(basename "$dir")"
-    mkdir -p "$DESTDIR/usr/share/ferrix/icons/$theme"
+    mkdir -p "$DESTDIR/usr/share/zirah/icons/$theme"
     for svg in "$dir"*.svg; do
-        rsvg-convert -w 256 -h 256 "$svg" -o "$DESTDIR/usr/share/ferrix/icons/$theme/$(basename "$svg" .svg).png"
+        rsvg-convert -w 256 -h 256 "$svg" -o "$DESTDIR/usr/share/zirah/icons/$theme/$(basename "$svg" .svg).png"
     done
 done
 
 # Network Monitor's countries: tor-geoipdb's address ranges (country only),
 # read on this computer and never looked up online. Only the data files are
-# copied, so the image doesn't carry Tor. They are updated with Ferrix.
+# copied, so the image doesn't carry Tor. They are updated with Zirah.
 if [ -f /usr/share/tor/geoip ]; then
-    install -D -m 0644 /usr/share/tor/geoip "$DESTDIR/usr/share/ferrix/geoip/geoip"
-    install -D -m 0644 /usr/share/tor/geoip6 "$DESTDIR/usr/share/ferrix/geoip/geoip6"
+    install -D -m 0644 /usr/share/tor/geoip "$DESTDIR/usr/share/zirah/geoip/geoip"
+    install -D -m 0644 /usr/share/tor/geoip6 "$DESTDIR/usr/share/zirah/geoip/geoip6"
 fi
 # Where each country is and what it's called: tzdata's tables, kept here for
 # Network Monitor (the image has tzdata too since 2 December 2026)
 for tab in zone.tab zone1970.tab iso3166.tab; do
-    [ -f "/usr/share/zoneinfo/$tab" ] && install -D -m 0644 "/usr/share/zoneinfo/$tab" "$DESTDIR/usr/share/ferrix/geoip/$tab"
+    [ -f "/usr/share/zoneinfo/$tab" ] && install -D -m 0644 "/usr/share/zoneinfo/$tab" "$DESTDIR/usr/share/zirah/geoip/$tab"
 done
 
-# Ferrix Dictionary's words (src/dictionary): WordNet 3.0's indexes, synsets
+# Zirah Dictionary's words (src/dictionary): WordNet 3.0's indexes, synsets
 # and irregular forms, and GCIDE (Webster's 1913 with additions) as dictd
 # keeps it (an index and a dictzip file). Their licences are in
-# mkosi.extra/usr/share/ferrix/dictionary/licences.
-DICT="$DESTDIR/usr/share/ferrix/dictionary"
+# mkosi.extra/usr/share/zirah/dictionary/licences.
+DICT="$DESTDIR/usr/share/zirah/dictionary"
 for pos in noun verb adj adv; do
     install -D -m 0644 "/usr/share/wordnet/index.$pos" "$DICT/wordnet/index.$pos"
     install -D -m 0644 "/usr/share/wordnet/data.$pos" "$DICT/wordnet/data.$pos"

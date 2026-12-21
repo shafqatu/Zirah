@@ -8,7 +8,7 @@ D=${1:?usage: make-cert.sh DIR}
 mkdir -p "$D"
 cd "$D"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
-    -subj "/CN=Ferrix passkey tests (made-up CA)" -keyout ca.key -out ca.pem \
+    -subj "/CN=Zirah passkey tests (made-up CA)" -keyout ca.key -out ca.pem \
     -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null
 openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=fieldnote.example" \
     -keyout server.key -out server.csr 2>/dev/null

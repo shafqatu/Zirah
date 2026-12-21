@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // The month, as on the board: six weeks, the week number on each Monday,
 // each day's first three events (all-day ones first), then "N more", which

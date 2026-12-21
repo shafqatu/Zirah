@@ -30,7 +30,7 @@ static QString localized(const QHash<QString, QString> &kv, const QString &key)
 {
     // The shell's own language when it speaks one (Urdu, Pashto: src/language),
     // so the names match the rest of the desktop; otherwise the system's
-    const QString own = ferrix::language::current();
+    const QString own = zirah::language::current();
     const QString lang = own.isEmpty() || own == u"en" ? QLocale::system().name() : own;   // en_US, ur
     const QString shortLang = lang.section('_', 0, 0);       // en
     for (const QString &k : {key + "[" + lang + "]", key + "[" + shortLang + "]", key})
@@ -38,14 +38,14 @@ static QString localized(const QHash<QString, QString> &kv, const QString &key)
     return {};
 }
 
-// Entries Ferrix keeps out of the launcher: helpers that an app installs for
+// Entries Zirah keeps out of the launcher: helpers that an app installs for
 // itself (servers, preference dialogs) rather than things people open. One
-// desktop id per line; users can add their own in ~/.config/ferrix/hidden-apps.
+// desktop id per line; users can add their own in ~/.config/zirah/hidden-apps.
 static QSet<QString> hiddenIds()
 {
     QSet<QString> ids;
-    for (const QString &path : {QString("/usr/share/ferrix/hidden-apps"),
-                                QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/hidden-apps"}) {
+    for (const QString &path : {QString("/usr/share/zirah/hidden-apps"),
+                                QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/hidden-apps"}) {
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
         for (const QString &line : QString::fromUtf8(f.readAll()).split('\n')) {
@@ -80,12 +80,12 @@ void Apps::readDir(const QString &dir, const QString &prefix)
         }
         if (kv.value("Type", "Application") != "Application") continue;
         if (kv.value("NoDisplay") == "true" || kv.value("Hidden") == "true") continue;
-        if (hidden.contains(id)) continue;   // Ferrix's curated list, see /usr/share/ferrix/hidden-apps
+        if (hidden.contains(id)) continue;   // Zirah's curated list, see /usr/share/zirah/hidden-apps
         if (kv.contains("OnlyShowIn")) {
             const QStringList only = kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts);
-            if (!only.contains("Ferrix")) continue;
+            if (!only.contains("Zirah")) continue;
         }
-        if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Ferrix")) continue;
+        if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
         if (kv.contains("TryExec")) {
             const QString t = kv.value("TryExec");
             if (QStandardPaths::findExecutable(t).isEmpty() && !QFile::exists(t)) continue;
@@ -93,7 +93,7 @@ void Apps::readDir(const QString &dir, const QString &prefix)
         AppEntry e;
         e.id = id;
         // (a store app's copy in the person's folder: the store's, and nothing once the app is gone)
-        e.path = ferrix::entryOrigin(fi.filePath(), kv.value("X-Flatpak"), kv.value("X-Ferrix-Wayland-Switches"));
+        e.path = zirah::entryOrigin(fi.filePath(), kv.value("X-Flatpak"), kv.value("X-Zirah-Wayland-Switches"));
         if (e.path.isEmpty()) continue;
         e.name = localized(kv, "Name");
         e.comment = localized(kv, "Comment");
@@ -103,10 +103,10 @@ void Apps::readDir(const QString &dir, const QString &prefix)
         e.wmClass = kv.value("StartupWMClass");
         e.categories = kv.value("Categories").split(';', Qt::SkipEmptyParts);
         e.terminal = kv.value("Terminal") == "true";
-        e.box = kv.value("X-Ferrix-Box");
-        e.boxLetter = kv.value("X-Ferrix-Box-Letter").left(1);
-        e.boxHue = kv.value("X-Ferrix-Box-Hue");
-        if (kv.value("X-Ferrix-Installed") == QLatin1String("windows")) e.windows = kv.value("X-Ferrix-Windows");
+        e.box = kv.value("X-Zirah-Box");
+        e.boxLetter = kv.value("X-Zirah-Box-Letter").left(1);
+        e.boxHue = kv.value("X-Zirah-Box-Hue");
+        if (kv.value("X-Zirah-Installed") == QLatin1String("windows")) e.windows = kv.value("X-Zirah-Windows");
         // Exec: drop field codes (%f %u %F %U %i %c %k and friends), keep quoting.
         QString exec = kv.value("Exec");
         exec.replace(QRegularExpression("%[fFuUdDnNickvm]"), "");
@@ -137,7 +137,7 @@ const AppEntry *Apps::byId(const QString &id) const
 }
 
 // A Windows app's program number: --program N in its Exec, else the -N its entry's
-// name ends with (ferrix-windows-<id>-<n>.desktop); unknown ones sort last
+// name ends with (zirah-windows-<id>-<n>.desktop); unknown ones sort last
 static int windowsProgramNumber(const AppEntry &e)
 {
     const int at = e.exec.indexOf(QStringLiteral("--program"));
@@ -152,13 +152,13 @@ const AppEntry *Apps::forAppId(const QString &appId) const
     if (appId.isEmpty()) return nullptr;
     if (const AppEntry *e = byId(appId)) return e;
     const QString lower = appId.toLower();
-    // A Windows program's window: ferrix.windows.<app id>.<its program's file, lower case>
-    // (src/windows/CONTRACT.md), e.g. ferrix.windows.notepad-plus-plus-3f9a.notepad++.exe:
+    // A Windows program's window: zirah.windows.<app id>.<its program's file, lower case>
+    // (src/windows/CONTRACT.md), e.g. zirah.windows.notepad-plus-plus-3f9a.notepad++.exe:
     // the entry whose StartupWMClass it is; else, as a launcher's game.exe or a helper has
     // none, the app's first program (the lowest --program number), so its windows join the
     // app's dock icon. A program opened once (once-…) has no entry: none, and the window
     // list names it by its title, never by a Linux app that happens to match.
-    if (lower.startsWith(QLatin1String("ferrix.windows."))) {
+    if (lower.startsWith(QLatin1String("zirah.windows."))) {
         const QString win = lower.section(u'.', 2, 2);
         if (win.isEmpty()) return nullptr;
         const AppEntry *first = nullptr;
@@ -175,7 +175,7 @@ const AppEntry *Apps::forAppId(const QString &appId) const
     for (const AppEntry &e : m_entries) {
         if (e.id.compare(appId, Qt::CaseInsensitive) == 0) return &e;
         if (!e.wmClass.isEmpty() && e.wmClass.compare(appId, Qt::CaseInsensitive) == 0) return &e;
-        // Windows apps all start through ferrix-windows: its name says nothing about the window
+        // Windows apps all start through zirah-windows: its name says nothing about the window
         if (!e.windows.isEmpty()) continue;
         const QString exe = QFileInfo(e.exec.value(0)).fileName().toLower();
         if (exe == lower) best = &e;
@@ -187,13 +187,13 @@ const AppEntry *Apps::forAppId(const QString &appId) const
 bool Apps::launchCommand(const QStringList &command, const QString &unitHint) const
 {
     if (command.isEmpty()) return false;
-    const QStringList argv = ferrix::readyFirst(command);   // (a Store app being put back to an earlier day)
+    const QStringList argv = zirah::readyFirst(command);   // (a Store app being put back to an earlier day)
     QString unit = unitHint;
     unit.replace(QRegularExpression("[^A-Za-z0-9_.-]"), "-");
-    unit = QString("app-ferrix-%1-%2").arg(unit).arg(QRandomGenerator::global()->bounded(100000, 999999));
+    unit = QString("app-zirah-%1-%2").arg(unit).arg(QRandomGenerator::global()->bounded(100000, 999999));
     // The person's click or key: the app, or its copy that is already open,
     // comes forward with it (src/common/activation.h)
-    const QString token = ferrix::launchToken();
+    const QString token = zirah::launchToken();
     const QString systemdRun = QStandardPaths::findExecutable("systemd-run");
     if (!systemdRun.isEmpty()) {
         QStringList args{"--user", "--quiet", "--collect", "--same-dir",
@@ -206,7 +206,7 @@ bool Apps::launchCommand(const QStringList &command, const QString &unitHint) co
         QProcess p;
         p.start(systemdRun, args);
         if (p.waitForFinished(3000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) return true;
-        qWarning() << "ferrix-shell: systemd-run failed, starting directly:" << p.readAllStandardError();
+        qWarning() << "zirah-shell: systemd-run failed, starting directly:" << p.readAllStandardError();
     }
     QProcess direct;
     direct.setProgram(argv.first());
@@ -222,8 +222,8 @@ bool Apps::launch(const AppEntry &app, const QStringList &extraArgs) const
 {
     QStringList argv = app.exec + extraArgs;
     if (app.terminal) {
-        // Terminal apps run in Ferrix Terminal (foot if it's missing)
-        QString term = QStandardPaths::findExecutable("ferrix-terminal");
+        // Terminal apps run in Zirah Terminal (foot if it's missing)
+        QString term = QStandardPaths::findExecutable("zirah-terminal");
         if (term.isEmpty()) term = QStandardPaths::findExecutable("foot");
         if (!term.isEmpty()) argv = QStringList{term, term.endsWith("foot") ? "--" : "-e"} + argv;
     }

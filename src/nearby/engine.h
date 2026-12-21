@@ -1,5 +1,5 @@
 #pragma once
-// Nearby Share's engine (the background service, ferrix-nearby --service):
+// Nearby Share's engine (the background service, zirah-nearby --service):
 // LocalSend's protocol over this computer's Wi-Fi or wired network.
 //
 // Receiving. Who may send is the person's choice: no one, devices you know
@@ -58,7 +58,7 @@ public:
     QJsonArray jobs() const;         // sends, now and earlier this session
     QJsonArray incoming() const;     // what is coming in now
     QJsonArray asks() const;         // cards waiting for an answer (the shell redraws them after a restart)
-    QString code() const { return m_code; }   // the code senders must type (only for Ferrix's own parts)
+    QString code() const { return m_code; }   // the code senders must type (only for Zirah's own parts)
 
     // ---- choices
     void setMode(const QString &mode);        // off | known | everyone (10 minutes, also on a network you don't trust)
@@ -81,7 +81,7 @@ public:
     // ---- share by link (a phone without LocalSend): only on a network you trust
     QString shareLink(const QStringList &paths);
     void stopLink() { m_link.close(); }
-    QJsonObject link() const { return m_link.state(); }   // holds the key: Ferrix's own parts only
+    QJsonObject link() const { return m_link.state(); }   // holds the key: Zirah's own parts only
 
 signals:
     void changed();

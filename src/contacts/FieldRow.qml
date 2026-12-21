@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // One labelled field in the editor: "first", "company", "birthday"…
 Row {

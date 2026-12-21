@@ -2,7 +2,7 @@
 //! whole app (and its web view) elevated, the app starts a short-lived copy of
 //! itself as administrator, only when the person presses Erase and write:
 //!
-//!   ferrix-usb-maker.exe --helper \\.\pipe\ferrix-usb-<pid>-<nonce> <job>
+//!   zirah-usb-maker.exe --helper \\.\pipe\zirah-usb-<pid>-<nonce> <job>
 //!
 //! The helper checks everything again (the typed name, the stick's
 //! fingerprint, the image), writes and verifies, and reports progress as JSON
@@ -41,7 +41,7 @@ mod win {
     use std::sync::Arc;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-    const PREFIX: &str = r"\\.\pipe\ferrix-usb-";
+    const PREFIX: &str = r"\\.\pipe\zirah-usb-";
 
     fn create_pipe(name: &str, direction: u32) -> Result<Handle, Failure> {
         let w = wide(name);
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn job_round_trip() {
         let job = Job {
-            image: "C:\\Users\\Alex\\Downloads\\ferrix ü.raw".into(),
+            image: "C:\\Users\\Alex\\Downloads\\zirah ü.raw".into(),
             disk: Disk {
                 id: "2".into(),
                 short_name: "Disk 2".into(),

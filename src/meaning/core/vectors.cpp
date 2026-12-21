@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {

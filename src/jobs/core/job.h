@@ -1,17 +1,17 @@
 #pragma once
-// A Ferrix job: what runs, where, when, and what happens if things go wrong.
+// A Zirah job: what runs, where, when, and what happens if things go wrong.
 //
-// The job's own file is the truth: ~/.config/ferrix/jobs/ID.json for a
-// person's jobs, /etc/ferrix/jobs/ID.json (with its script, ID.sh) for system
+// The job's own file is the truth: ~/.config/zirah/jobs/ID.json for a
+// person's jobs, /etc/zirah/jobs/ID.json (with its script, ID.sh) for system
 // jobs. Its systemd units are made from it:
-//   ferrix-job-ID.timer    when it runs (none for "when I log in")
-//   ferrix-job-ID.service  runs /usr/libexec/ferrix-job-run, which runs the
+//   zirah-job-ID.timer    when it runs (none for "when I log in")
+//   zirah-job-ID.service  runs /usr/libexec/zirah-job-run, which runs the
 //                          command, keeps its last lines, applies the time
 //                          limit and writes the run to the job's history
 // in ~/.config/systemd/user (the person's) or /etc/systemd/system (system).
 //
-// History, one JSON line per run: ~/.local/state/ferrix/jobs/ID.jsonl, or
-// /var/lib/ferrix-jobs/ID.jsonl for system jobs (readable by everyone: times,
+// History, one JSON line per run: ~/.local/state/zirah/jobs/ID.jsonl, or
+// /var/lib/zirah-jobs/ID.jsonl for system jobs (readable by everyone: times,
 // results and the last lines only).
 #include "schedule.h"
 
@@ -28,7 +28,7 @@ struct Job
     QString id;                  // [a-z0-9-], also in the unit names
     QString name;                // "Back up Projects to the NAS"
     QString command;             // shell text (system jobs: the script's own copy is ID.sh)
-    QString where = QStringLiteral("ferrix");   // ferrix | box | container | system
+    QString where = QStringLiteral("zirah");   // zirah | box | container | system
     QString target;              // the box's or container's name
     Schedule schedule;
     QString typed;               // what the person typed for "when"
@@ -50,7 +50,7 @@ struct Job
 
     QJsonObject toJson() const;
     static Job fromJson(const QJsonObject &o, bool system);
-    QString unit() const { return QStringLiteral("ferrix-job-") + id; }
+    QString unit() const { return QStringLiteral("zirah-job-") + id; }
 };
 
 struct Run

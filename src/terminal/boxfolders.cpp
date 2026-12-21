@@ -87,5 +87,5 @@ void BoxFolders::use(const QString &directory, const QString &box)
 
 void BoxFolders::openLockers() const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-lockers"), {QStringLiteral("--page"), QStringLiteral("commands")});
+    QProcess::startDetached(QStringLiteral("zirah-lockers"), {QStringLiteral("--page"), QStringLiteral("commands")});
 }

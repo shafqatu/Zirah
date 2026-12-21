@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Welcome (src/welcome), the first start: zirah-welcome-helper makes the first account and sets this
+     computer up. Nobody may by default; the rule 50-zirah-welcome.rules lets the zirah-welcome user
+     (whom greetd runs Welcome as) in without a password, and the helper refuses everyone once anyone
+     has an account. -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.welcome.setup">
+    <description>Set up this computer at its first start</description>
+    <message>Only Welcome sets up this computer, at its first start.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>no</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-welcome-helper</annotate>
+  </action>
+</policyconfig>

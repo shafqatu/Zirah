@@ -1,7 +1,7 @@
-// Ferrix's input plugin for Wayfire ("ferrix-input"): Mac keyboards, touchpad
+// Zirah's input plugin for Wayfire ("zirah-input"): Mac keyboards, touchpad
 // gestures (Control Panel › Keyboard & Mouse) and Super held down, which
 // brings up the shortcut sheet (src/shell/keysheet.h). The shell switches
-// each part on and off over IPC (wayfire/set-config-options, [ferrix-input])
+// each part on and off over IPC (wayfire/set-config-options, [zirah-input])
 // and is the only program that can call the methods below
 // (src/capture/ipc-server.cpp gives other programs none of them).
 //
@@ -19,7 +19,7 @@
 //   and their fn key can't be seen at all: their F-keys become the special
 //   features unless fkeys_first. The moon key (Do Not Disturb on a Mac) comes
 //   from hid-apple as KEY_SLEEP: it asks the shell for Do Not Disturb, and
-//   Ferrix's /etc/udev/rules.d/70-power-switch.rules keeps logind from
+//   Zirah's /etc/udev/rules.d/70-power-switch.rules keeps logind from
 //   putting the computer to sleep on it. KEY_POWER from an Apple keyboard
 //   (its lock key) locks the screen, as on a Mac.
 //
@@ -32,7 +32,7 @@
 //       Control+C still stops a program).
 //     Alt, for ⌘Tab and ⌘` (the window switchers, which end when that Alt is
 //       let go with Command).
-//     Super, for Control+Command plus a key: every Ferrix shortcut ("Super+T")
+//     Super, for Control+Command plus a key: every Zirah shortcut ("Super+T")
 //       is there on a Mac keyboard as ⌃⌘ plus the same key (Super+Alt+S is
 //       ⌃⌥⌘S).
 //   Some keys do what they do on a Mac instead (the action goes to the shell,
@@ -84,7 +84,7 @@
 //   shell sees it latched and shows the sheet itself.
 //
 // IPC
-//   ferrix-input/watch     events on this client: {"event":"ferrix-input",
+//   zirah-input/watch     events on this client: {"event":"zirah-input",
 //                          "kind":"gesture","what":"up"|"down"|"pinch"|"spread",
 //                          "open":"expo"|"scale"|""} (an overview open then),
 //                          {"kind":"action","what":name} (the keys above:
@@ -94,20 +94,20 @@
 //                          {"kind":"devices", "keyboards":[…]} when Mac
 //                          keyboards come and go, and for Super held down
 //                          {"kind":"hold","what":"on","mods":[…]} with the
-//                          keyboard (as ferrix-input/keyboard says it),
+//                          keyboard (as zirah-input/keyboard says it),
 //                          "mods" (Shift, Ctrl or Alt changed; mods are "ctrl",
 //                          "alt", "shift"), "key" (another key went down:
 //                          "key":evdev code), "click" (on a window) and "off"
 //                          (Super let go). Replies with the devices now.
-//   ferrix-input/devices   {"keyboards":[{"name","apple","mac","fn_key","product"}],
+//   zirah-input/devices   {"keyboards":[{"name","apple","mac","fn_key","product"}],
 //                          "touchpads":[{"name","apple","three_finger_drag"}]}
-//   ferrix-input/keyboard  the keyboard used last: {"mac":bool (⌘ as on a Mac),
+//   zirah-input/keyboard  the keyboard used last: {"mac":bool (⌘ as on a Mac),
 //                          "iso":bool (the extra key beside Shift),
 //                          "letters":{evdev code: what the key types}}
-//   ferrix-input/press     {"binding":"<super> KEY_T"}: does what those keys do
+//   zirah-input/press     {"binding":"<super> KEY_T"}: does what those keys do
 //                          (Wayfire's bindings and the shell's own); no app
 //                          gets a key. {"done":bool}
-//   With nobody watching, an action runs "ferrix-shell --input-action NAME".
+//   With nobody watching, an action runs "zirah-shell --input-action NAME".
 //
 //   Any keyboard, again. A key that opens a text box (Ctrl+L, Ctrl+F) goes
 //   down in the app, and up once Fcitx holds the keyboard: Wayfire 0.9 gives
@@ -147,7 +147,7 @@
 #include <string>
 #include <vector>
 
-namespace ferrix_input
+namespace zirah_input
 {
 namespace
 {
@@ -475,13 +475,13 @@ struct plan_t
 
 class plugin_t : public wf::plugin_interface_t
 {
-    wf::option_wrapper_t<bool> mac_keys{"ferrix-input/mac_keys"};
-    wf::option_wrapper_t<bool> fkeys_first{"ferrix-input/fkeys_first"};
-    wf::option_wrapper_t<std::string> mac_keyboards{"ferrix-input/mac_keyboards"};
-    wf::option_wrapper_t<std::string> terminals{"ferrix-input/terminals"};
-    wf::option_wrapper_t<bool> gestures{"ferrix-input/gestures"};
-    wf::option_wrapper_t<bool> three_finger_drag{"ferrix-input/three_finger_drag"};
-    wf::option_wrapper_t<double> swipe_threshold{"ferrix-input/swipe_threshold"};
+    wf::option_wrapper_t<bool> mac_keys{"zirah-input/mac_keys"};
+    wf::option_wrapper_t<bool> fkeys_first{"zirah-input/fkeys_first"};
+    wf::option_wrapper_t<std::string> mac_keyboards{"zirah-input/mac_keyboards"};
+    wf::option_wrapper_t<std::string> terminals{"zirah-input/terminals"};
+    wf::option_wrapper_t<bool> gestures{"zirah-input/gestures"};
+    wf::option_wrapper_t<bool> three_finger_drag{"zirah-input/three_finger_drag"};
+    wf::option_wrapper_t<double> swipe_threshold{"zirah-input/swipe_threshold"};
 
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
     std::set<wf::ipc::client_interface_t*> watchers;
@@ -529,7 +529,7 @@ class plugin_t : public wf::plugin_interface_t
     std::map<wlr_input_device*, std::set<uint32_t>> with_app;   // keys down that an app knows about
 
     // ---- Super held down
-    wf::option_wrapper_t<int> hold_delay{"ferrix-input/hold_delay"};
+    wf::option_wrapper_t<int> hold_delay{"zirah-input/hold_delay"};
     struct
     {
         wlr_keyboard *kbd = nullptr;     // the keyboard whose Super is down
@@ -543,7 +543,7 @@ class plugin_t : public wf::plugin_interface_t
     // bindings are on
     static constexpr uint32_t KEY_NOBODY = 0x2fd;
     std::shared_ptr<wf::config::option_t<wf::keybinding_t>> probe_key =
-        std::make_shared<wf::config::option_t<wf::keybinding_t>>("ferrix-input/probe", wf::keybinding_t{0, KEY_NOBODY});
+        std::make_shared<wf::config::option_t<wf::keybinding_t>>("zirah-input/probe", wf::keybinding_t{0, KEY_NOBODY});
     bool probed = false;
     wf::key_callback probe = [this] (const wf::keybinding_t&) { probed = true; return true; };
 
@@ -580,10 +580,10 @@ class plugin_t : public wf::plugin_interface_t
         wf::get_core().connect(&on_pinch_begin);
         wf::get_core().connect(&on_pinch_update);
         wf::get_core().connect(&on_pinch_end);
-        ipc->register_method("ferrix-input/watch", ipc_watch);
-        ipc->register_method("ferrix-input/devices", ipc_devices);
-        ipc->register_method("ferrix-input/keyboard", ipc_keyboard);
-        ipc->register_method("ferrix-input/press", ipc_press);
+        ipc->register_method("zirah-input/watch", ipc_watch);
+        ipc->register_method("zirah-input/devices", ipc_devices);
+        ipc->register_method("zirah-input/keyboard", ipc_keyboard);
+        ipc->register_method("zirah-input/press", ipc_press);
         wf::get_core().bindings->add_key(probe_key, &probe);
         hold_delay.set_callback([this] { hold_end(); });
         ipc->connect(&on_client_disconnected);
@@ -595,10 +595,10 @@ class plugin_t : public wf::plugin_interface_t
 
     void fini() override
     {
-        ipc->unregister_method("ferrix-input/watch");
-        ipc->unregister_method("ferrix-input/devices");
-        ipc->unregister_method("ferrix-input/keyboard");
-        ipc->unregister_method("ferrix-input/press");
+        ipc->unregister_method("zirah-input/watch");
+        ipc->unregister_method("zirah-input/devices");
+        ipc->unregister_method("zirah-input/keyboard");
+        ipc->unregister_method("zirah-input/press");
         wf::get_core().bindings->rem_binding(&probe);
         hold_state.timer.disconnect();
         for (auto& [dev, kb] : keyboards)
@@ -651,7 +651,7 @@ class plugin_t : public wf::plugin_interface_t
 
         char product[8];
         snprintf(product, sizeof(product), "%04x", kb.product);
-        LOGI("ferrix-input: Mac keyboard \"", kb.name, "\" (", kb.apple ? "Apple" : "named", ", product ",
+        LOGI("zirah-input: Mac keyboard \"", kb.name, "\" (", kb.apple ? "Apple" : "named", ", product ",
             product, kb.fn_key ? ", fn key seen" : ", no fn key", ")");
         keyboards[dev] = std::move(kb);
         tell({{"kind", "devices"}, {"keyboards", keyboards_json()}});
@@ -1111,7 +1111,7 @@ class plugin_t : public wf::plugin_interface_t
                 p.action = "screenshot-area-copy";
             } else
             {
-                // Ferrix's Super shortcut for the key
+                // Zirah's Super shortcut for the key
                 p.persona = WLR_MODIFIER_LOGO;
                 p.hide    = ctrl_keys;
             }
@@ -1261,7 +1261,7 @@ class plugin_t : public wf::plugin_interface_t
     {
         if (watchers.empty())
         {
-            wf::get_core().run("ferrix-shell --input-action " + what);
+            wf::get_core().run("zirah-shell --input-action " + what);
             return;
         }
 
@@ -1755,7 +1755,7 @@ class plugin_t : public wf::plugin_interface_t
         if (((key == KEY_SLEEP) || (key == KEY_POWER)) && kb.apple)
         {
             // The moon key: Do Not Disturb, never sleep. The lock key (Touch
-            // ID's): lock the screen. (Ferrix's 70-power-switch.rules keeps
+            // ID's): lock the screen. (Zirah's 70-power-switch.rules keeps
             // logind from acting on them.)
             consume();
             kb.held[code] = consumed_key();
@@ -1923,7 +1923,7 @@ class plugin_t : public wf::plugin_interface_t
         const std::string open = open_overview();
         if (watchers.empty())
         {
-            wf::get_core().run("ferrix-shell --input-action gesture-" + what + (open.empty() ? "" : "-" + open));
+            wf::get_core().run("zirah-shell --input-action gesture-" + what + (open.empty() ? "" : "-" + open));
             return;
         }
 
@@ -2027,7 +2027,7 @@ class plugin_t : public wf::plugin_interface_t
 
     void tell(nlohmann::json ev)
     {
-        ev["event"] = "ferrix-input";
+        ev["event"] = "zirah-input";
         for (auto client : watchers)
         {
             client->send_json(ev);
@@ -2083,4 +2083,4 @@ class plugin_t : public wf::plugin_interface_t
 };
 }
 
-DECLARE_WAYFIRE_PLUGIN(ferrix_input::plugin_t);
+DECLARE_WAYFIRE_PLUGIN(zirah_input::plugin_t);

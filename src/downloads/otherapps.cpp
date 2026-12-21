@@ -38,12 +38,12 @@ QString baseOf(QString program)
     return QFileInfo(program).fileName();
 }
 
-// The program a box app's entry starts: "ferrix-box run BOX [env A=B] PROGRAM …"
+// The program a box app's entry starts: "zirah-box run BOX [env A=B] PROGRAM …"
 QString boxProgram(const QString &exec, const QString &box)
 {
     const QStringList w = exec.split(u' ', Qt::SkipEmptyParts);
     for (int i = 0; i + 3 < w.size(); ++i) {
-        if (!w[i].endsWith(QLatin1String("ferrix-box")) || w[i + 1] != QLatin1String("run") || w[i + 2] != box) continue;
+        if (!w[i].endsWith(QLatin1String("zirah-box")) || w[i + 1] != QLatin1String("run") || w[i + 2] != box) continue;
         int j = i + 3;
         if (w[j] == QLatin1String("env") || w[j].endsWith(QLatin1String("/env"))) {
             ++j;
@@ -83,9 +83,9 @@ OtherApps::OtherApps(Engine *engine, QObject *parent) : QObject(parent), m_engin
 
 QString OtherApps::folder()
 {
-    const QString test = qEnvironmentVariable("FERRIX_DOWNLOADS_NOTES");
+    const QString test = qEnvironmentVariable("ZIRAH_DOWNLOADS_NOTES");
     if (!test.isEmpty()) return test;
-    return QStringLiteral("/run/ferrix-downloads/%1").arg(::getuid());
+    return QStringLiteral("/run/zirah-downloads/%1").arg(::getuid());
 }
 
 // The notes' folder; while it isn't there yet, the folder it's made in
@@ -150,7 +150,7 @@ OtherApps::Look OtherApps::lookOf(const QJsonObject &note)
     l.kind = note.value(QLatin1String("kind")).toString();
     if (l.kind == QLatin1String("store")) {
         const QString id = note.value(QLatin1String("app")).toString();
-        l.home = tr("Ferrix Store");
+        l.home = tr("Zirah Store");
         l.name = note.value(QLatin1String("name")).toString();
         for (const QString &dir : {QDir::homePath() + QStringLiteral("/.local/share/flatpak/exports/share/applications"),
                                    QStringLiteral("/var/lib/flatpak/exports/share/applications")}) {
@@ -178,13 +178,13 @@ OtherApps::Look OtherApps::lookOf(const QJsonObject &note)
         if (!w.isEmpty() && !wants.contains(w)) wants << w;
     const QDir apps(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications"));
     bool boxSeen = false;
-    for (const QString &file : apps.entryList({QStringLiteral("ferrix-box-*.desktop")}, QDir::Files)) {
+    for (const QString &file : apps.entryList({QStringLiteral("zirah-box-*.desktop")}, QDir::Files)) {
         const QHash<QString, QString> kv = readEntry(apps.filePath(file));
-        if (kv.value(QStringLiteral("X-Ferrix-Box")) != box) continue;
-        if (!boxSeen && !kv.value(QStringLiteral("X-Ferrix-Box-Letter")).isEmpty()) {
+        if (kv.value(QStringLiteral("X-Zirah-Box")) != box) continue;
+        if (!boxSeen && !kv.value(QStringLiteral("X-Zirah-Box-Letter")).isEmpty()) {
             boxSeen = true;
-            l.badge = kv.value(QStringLiteral("X-Ferrix-Box-Letter"));
-            l.hue = kv.value(QStringLiteral("X-Ferrix-Box-Hue"), l.hue);
+            l.badge = kv.value(QStringLiteral("X-Zirah-Box-Letter"));
+            l.hue = kv.value(QStringLiteral("X-Zirah-Box-Hue"), l.hue);
         }
         const QString program = boxProgram(kv.value(QStringLiteral("Exec")), box);
         if (program.isEmpty()) continue;

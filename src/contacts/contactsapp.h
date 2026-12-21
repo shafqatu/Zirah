@@ -1,5 +1,5 @@
 #pragma once
-// What Ferrix Contacts' window needs besides ferrix-pim (which keeps the
+// What Zirah Contacts' window needs besides zirah-pim (which keeps the
 // people): the file dialogs' last folder, pictures cut to a circle before
 // they're saved, and starting Mail's, Calendar's and Nearby Share's windows.
 #include <QObject>
@@ -35,10 +35,10 @@ class ContactsApp : public QObject
     Q_INVOKABLE QString styled(const QString &base64, const QString &look) const;
     /** Start Mail's, Calendar's or Nearby Share's window (only those). */
     Q_INVOKABLE bool launch(const QString &program, const QStringList &args) const;
-    // "Take one…": Ferrix Camera's one-picture sheet (ferrix-camera --take). Contacts never
+    // "Take one…": Zirah Camera's one-picture sheet (zirah-camera --take). Contacts never
     // gets the camera, only the picture kept: pictureTaken(path) when there is one
     Q_INVOKABLE void takePicture(const QString &forName);
-    // The taken picture, once read, is removed (it waits in Ferrix Camera's runtime folder)
+    // The taken picture, once read, is removed (it waits in Zirah Camera's runtime folder)
     Q_INVOKABLE void forgetTaken(const QString &path);
 
   signals:

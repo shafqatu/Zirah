@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // "Your trip": nothing packed, away, or home with the drive's copy kept.
 Column {

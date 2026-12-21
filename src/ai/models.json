@@ -1,5 +1,5 @@
 {
-  "comment": "Ferrix's list of models for the built-in assistant (docs/design.md, 'Built-in AI'). Each file comes from its publisher's own Hugging Face page at the fixed revision below and must match the size and SHA-256 here, which ship inside the sealed /usr. Checked 3 December 2026. All Apache 2.0.",
+  "comment": "Zirah's list of models for the built-in assistant (docs/design.md, 'Built-in AI'). Each file comes from its publisher's own Hugging Face page at the fixed revision below and must match the size and SHA-256 here, which ship inside the sealed /usr. Checked 3 December 2026. All Apache 2.0.",
   "models": [
     {
       "id": "granite-4.0-350m", "name": "Granite 4.0 350M", "by": "IBM", "tier": "Tiny", "license": "Apache 2.0",

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
-// Ferrix Office's sidebar (the board's left column): New, Home, Recent and
+// Zirah Office's sidebar (the board's left column): New, Home, Recent and
 // Templates, the places and kinds with their counts, and where editing
 // happens. In the viewer it shows the file instead: where it came from and
 // what's inside it.
@@ -77,7 +77,7 @@ Item {
             OfficeIcon { size: 36; kind: "office" }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { text: qsTr("Ferrix Office"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Office"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
                 Text { text: qsTr("Documents, sheets, slides"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
             }
         }
@@ -134,7 +134,7 @@ Item {
                     if (f.locked) out.push({ icon: "lock", tone: "warn", head: qsTr("Locked with a password"), body: qsTr("Only the editor can open it, after you type the password.") })
                     if (f.legacy) out.push({ icon: "info", tone: "none", head: qsTr("An old binary file"), body: qsTr("The safe reader shows its kind only; the editor shows its pages.") })
                     if ((f.macros || 0) > 0) out.push({ icon: "code", tone: "bad", head: f.macros === 1 ? qsTr("Macros: not run") : qsTr("%1 macros: not run").arg(f.macros),
-                                                        body: qsTr("Code in the file (%1). Ferrix never runs code from documents.").arg(f.macroKind || "") })
+                                                        body: qsTr("Code in the file (%1). Zirah never runs code from documents.").arg(f.macroKind || "") })
                     const pics = (f.outsidePictures || []).length
                     if (pics > 0) out.push({ icon: "picture", tone: "bad", head: pics === 1 ? qsTr("1 outside picture: not fetched") : qsTr("%1 outside pictures: not fetched").arg(pics),
                                              body: qsTr("%1 would learn you opened it.").arg((f.outsideHosts || []).join(", ")) })
@@ -225,15 +225,15 @@ Item {
                             : editCol.parent.state === "installing" ? qsTr("Getting LibreOffice…") : qsTr("LibreOffice, when you edit")
                         color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                     }
-                    Text { text: qsTr("walled by Ferrix · no internet"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11) }
+                    Text { text: qsTr("walled by Zirah · no internet"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11) }
                 }
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11)
                 text: editCol.parent.state === "on" ? qsTr("Word, Excel, PowerPoint and OpenDocument files. Macros never run.")
-                    : editCol.parent.state === "installing" ? qsTr("%1% · Ferrix’s signed add-on").arg(side.editor.progress || 0)
-                    : qsTr("Ferrix’s signed add-on, fetched the first time you edit. Looking needs nothing.")
+                    : editCol.parent.state === "installing" ? qsTr("%1% · Zirah’s signed add-on").arg(side.editor.progress || 0)
+                    : qsTr("Zirah’s signed add-on, fetched the first time you edit. Looking needs nothing.")
             }
             Text {
                 visible: editCol.parent.state !== "on"

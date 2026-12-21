@@ -1,20 +1,20 @@
-# Ferrix Downloads for Firefox
+# Zirah Downloads for Firefox
 
-Firefox hands big downloads over to Ferrix Downloads, which fetches them,
+Firefox hands big downloads over to Zirah Downloads, which fetches them,
 checks them against a checksum from the page and carries on after a restart.
 Everything else stays in Firefox as usual. Nothing leaves the computer: the
 bridge has no network code; Downloads does the fetching.
 
 ```
-downloads.onCreated ─▶ background page ──native port──▶ ferrix-downloads-bridge ──session bus──▶ Ferrix Downloads
-                       (downloads@ferrix)                 (/usr/libexec/ferrix)                    (org.ferrix.Downloads)
+downloads.onCreated ─▶ background page ──native port──▶ zirah-downloads-bridge ──session bus──▶ Zirah Downloads
+                       (downloads@zirah)                 (/usr/libexec/zirah)                    (org.zirah.Downloads)
 ```
 
 | Piece | Installed to | Job |
 |---|---|---|
-| `extension/` → `ferrix-downloads.xpi` | `/usr/share/ferrix/firefox/` | the add-on `downloads@ferrix`, force-installed by `policies.json` (not in private windows) |
-| `bridge/` → `ferrix-downloads-bridge` | `/usr/libexec/ferrix/` | Firefox's native-messaging host; calls Downloads on the session bus |
-| `bridge/org.ferrix.downloads.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.ferrix.downloads.json` | tells Firefox where the bridge is, and that only `downloads@ferrix` may start it |
+| `extension/` → `zirah-downloads.xpi` | `/usr/share/zirah/firefox/` | the add-on `downloads@zirah`, force-installed by `policies.json` (not in private windows) |
+| `bridge/` → `zirah-downloads-bridge` | `/usr/libexec/zirah/` | Firefox's native-messaging host; calls Downloads on the session bus |
+| `bridge/org.zirah.downloads.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.zirah.downloads.json` | tells Firefox where the bridge is, and that only `downloads@zirah` may start it |
 
 Shared with `../passwords-firefox`: the theme reader (`bridge/look.cpp`) and
 the theme table (`extension/look.js`, copied into the .xpi at build time), so
@@ -37,7 +37,7 @@ a download's size is known and kept for 30 s.
 Whatever Firefox keeps is **marked** once it's finished (`downloads.onChanged`):
 the bridge writes where it came from on the file itself, as extended
 attributes (`../once/CONTRACT.md`), so Files shows a globe and the address, and
-Ferrix can ask before a program from the internet is opened. A page's own
+Zirah can ask before a program from the internet is opened. A page's own
 script may have made the file (`blob:`): then only the page's site is known.
 Private windows' downloads aren't marked: the add-on isn't there.
 
@@ -56,8 +56,8 @@ to start lost the hand-over, and the empty file Firefox reserves the name
 with stayed, so the file came out as `name(1)`.) Downloads also takes over an
 empty file of the same name that Firefox left when it stopped its copy.
 
-Afterwards a panel in the page (top right, under the toolbar, in the Ferrix
-theme) says "Sent to Ferrix Downloads", the file name, "3.1 GB · from
+Afterwards a panel in the page (top right, under the toolbar, in the Zirah
+theme) says "Sent to Zirah Downloads", the file name, "3.1 GB · from
 downloads.example.com", one line on why, and offers **Keep in Firefox**
 (Downloads drops it with `TakeBack`, Firefox downloads it) and **Open
 Downloads** (`Show()`). It closes after 12 s (not while the pointer is on
@@ -110,7 +110,7 @@ are `badRequest` (nothing reaches Downloads); a different `v` is `badVersion`.
 | `mark` | `path`; optional `url`, `page` | `marked` (bool) | none (the bridge marks the file itself) |
 
 Event from the bridge: `{"v": 1, "event": "theme", "look": {theme, accent, uiFont, textSize, reduceMotion}}`
-when `~/.config/ferrix/shell.json` changes.
+when `~/.config/zirah/shell.json` changes.
 
 Field rules:
 
@@ -164,14 +164,14 @@ limit}`. No addresses or cookies go into the page.
 ## Security reasoning
 
 **Who may hand over.** Downloads takes a hand-over only from
-`/usr/libexec/ferrix/ferrix-downloads-bridge` whose parent is Firefox
+`/usr/libexec/zirah/zirah-downloads-bridge` whose parent is Firefox
 (`/usr/lib/firefox-esr/firefox-esr`). So the bridge makes the D-Bus calls
 itself (no helper in between), stays dumpable (another process of the same
 user can't read `/proc/PID/exe` of one that isn't), refuses to run unless its
 own parent is Firefox (it accepts `… (deleted)` after Firefox was updated
 while running; Downloads may want to as well), runs only for the add-on id
 Firefox passes, and exits when the add-on disconnects. Only the test build
-(`ferrix-downloads-bridge-test`, never installed) can be told another parent.
+(`zirah-downloads-bridge-test`, never installed) can be told another parent.
 
 **What the page sees.** Nothing of the hand-over but the panel: a closed
 shadow root, styles only through the CSSOM (no `<style>`, so a page's CSP
@@ -190,7 +190,7 @@ bridge, passed to Downloads and nowhere else. The bridge logs nothing
 wipes the bytes of every message once handled.
 
 **Marking files.** A message can only put a "came from the internet" note on a
-file just written in the home folder, which at worst makes Ferrix ask before
+file just written in the home folder, which at worst makes Zirah ask before
 opening it. Nothing can be taken off a file or written into it, and nothing is
 read from it.
 
@@ -209,7 +209,7 @@ read, and the add-on isn't allowed in them (`private_browsing: false`).
   unpartitioned ones (a download from another site's frame); other
   arrangements of partitioned cookies aren't covered.
 * Other programs of the same user aren't kept out: one could put its own
-  `~/.mozilla/native-messaging-hosts/org.ferrix.downloads.json` in front of
+  `~/.mozilla/native-messaging-hosts/org.zirah.downloads.json` in front of
   the system one; Downloads' check of the caller's program stops that one
   from handing anything over.
 * A page can cover or remove the panel (it owns the DOM around the host).
@@ -217,11 +217,11 @@ read, and the add-on isn't allowed in them (`private_browsing: false`).
 ## In Chrome, Edge, Brave and Chromium
 
 The same `extension/` files also make a Manifest V3 extension for the
-Chrome-type browsers from the Ferrix Store: `manifest.chrome.json` and
+Chrome-type browsers from the Zirah Store: `manifest.chrome.json` and
 `chrome-background.js` (a service worker that loads `background.js`).
 `background.js` uses `browser.*` in Firefox and `chrome.*` there; the Firefox
 add-on is unchanged. In those browsers the bridge runs with `--browser <id>
-<origin>` on a socket, started by `ferrix-browser-host`, and tells Downloads which
+<origin>` on a socket, started by `zirah-browser-host`, and tells Downloads which
 browser it speaks for. See `../browser-helpers/README.md`. When the shared
 files change, raise `manifest.chrome.json`'s version (Chrome updates only to a
 higher one). The Firefox add-on's version (`manifest.json`) too: Firefox
@@ -233,13 +233,13 @@ and the file just isn't marked. Chrome-type browsers write
 ## Building and testing
 
 ```
-cmake -S src -B /var/tmp/ferrix-dev-dlff -G Ninja -DFERRIX_ONLY="downloads-firefox"
-src/downloads-firefox/tests/run-bridge-tests.sh /var/tmp/ferrix-dev-dlff
+cmake -S src -B /var/tmp/zirah-dev-dlff -G Ninja -DZIRAH_ONLY="downloads-firefox"
+src/downloads-firefox/tests/run-bridge-tests.sh /var/tmp/zirah-dev-dlff
 node src/downloads-firefox/tests/background-test.mjs
 ```
 
 * `tests/bridge_test.py` (via `run-bridge-tests.sh`, on Linux): the test
-  bridge against `ferrix-downloads-fake` (a stand-in Downloads, built from
+  bridge against `zirah-downloads-fake` (a stand-in Downloads, built from
   `tests/fake-downloads.cpp`) on the test's own session bus, where it is
   D-Bus-activated by the first call. Every message type and its D-Bus call
   with types, the caller as Downloads sees it (the bridge's own pid and

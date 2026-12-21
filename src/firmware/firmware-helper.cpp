@@ -1,34 +1,34 @@
-// ferrix-firmware-helper: firmware updates, as root, through pkexec. Its
-// polkit actions (org.ferrix.firmware.policy) ask for an administrator's
+// zirah-firmware-helper: firmware updates, as root, through pkexec. Its
+// polkit actions (org.zirah.firmware.policy) ask for an administrator's
 // password every time; fwupd's own actions ask the same of everyone but root
-// (10-ferrix-fwupd.rules), so this is the way Control Panel changes firmware.
+// (10-zirah-fwupd.rules), so this is the way Control Panel changes firmware.
 //
-//   ferrix-firmware-helper install DEVICE-ID
+//   zirah-firmware-helper install DEVICE-ID
 //       Standard input: the update's cabinet file, as Control Panel
 //       downloaded it from the LVFS (this helper never goes online). A part
-//       that updates while Ferrix runs (a dock, an SSD, a mouse). It must be
+//       that updates while Zirah runs (a dock, an SSD, a mouse). It must be
 //       one of the updates fwupd offers for that part (its checksum is in
 //       fwupd's list); fwupd itself checks its signature. Progress on
 //       standard output, one JSON object a line:
 //         {"status":"writing","percent":62}   {"request":"remove-replug","message":"…"}
 //         {"done":"success"}
-//   ferrix-firmware-helper restart-update DEVICE-ID
+//   zirah-firmware-helper restart-update DEVICE-ID
 //       Standard input: one line (the start-up PIN at Strict, else empty),
 //       then the cabinet file. A part that updates at a restart (this
 //       computer's own firmware, Secure Boot's block list): fwupd gets it
 //       ready (a capsule on the start-up partition, or the list written to
 //       the firmware's variables), then, on a disk sealed to the security
-//       chip, ferrix-disk-helper makes the disk's one-restart pass (the
+//       chip, zirah-disk-helper makes the disk's one-restart pass (the
 //       update changes what Secure Boot measures, PCR 7: see disk-helper.cpp),
 //       then the computer restarts. If the pass can't be made the restart
 //       doesn't happen (exit 5): the update waits for the next restart, and
 //       the disk asks for its recovery key once.
 //         {"done":"scheduled"} {"pass":"made"|"not-needed"} {"restarting":true}
-//   ferrix-firmware-helper set-check daily|manual|never
-//       Whether Ferrix looks for firmware updates once a day (fwupd's list
+//   zirah-firmware-helper set-check daily|manual|never
+//       Whether Zirah looks for firmware updates once a day (fwupd's list
 //       from the LVFS, never on a metered network), only when asked, or
-//       never: /etc/ferrix/firmware.conf. Welcome asks at the first start.
-//   ferrix-firmware-helper send-report
+//       never: /etc/zirah/firmware.conf. Welcome asks at the first start.
+//   zirah-firmware-helper send-report
 //       The person pressed "Send a report to the maker…" after an update
 //       that didn't go in: fwupd sends what its history holds about updates
 //       not yet reported to the LVFS (reports are off otherwise).
@@ -62,11 +62,11 @@
 
 namespace
 {
-const char *kDiskHelper = "/usr/libexec/ferrix/ferrix-disk-helper";
-const QString kConfig = QStringLiteral("/etc/ferrix/firmware.conf");
-// While Ferrix restarts for a firmware update, the start-up screen says so
-// (/usr/lib/ferrix/ferrix-firmware-message, at plymouth-reboot)
-const QString kRestartMark = QStringLiteral("/run/ferrix/firmware-restart");
+const char *kDiskHelper = "/usr/libexec/zirah/zirah-disk-helper";
+const QString kConfig = QStringLiteral("/etc/zirah/firmware.conf");
+// While Zirah restarts for a firmware update, the start-up screen says so
+// (/usr/lib/zirah/zirah-firmware-message, at plymouth-reboot)
+const QString kRestartMark = QStringLiteral("/run/zirah/firmware-restart");
 constexpr qint64 kMaxCab = 256ll << 20;
 
 int refuse(const QString &why, int code = 3)
@@ -242,7 +242,7 @@ int installCommand(const QString &id, bool atRestart)
     const quint64 f = fwupd::flags(device);
     if (!(f & fwupd::Updatable)) return refuse(QStringLiteral("fwupd can’t update this part now."));
     const bool needsRestart = f & (fwupd::NeedsReboot | fwupd::NeedsShutdown);
-    if (atRestart && !needsRestart) return refuse(QStringLiteral("This part updates while Ferrix runs; no restart is needed."), 2);
+    if (atRestart && !needsRestart) return refuse(QStringLiteral("This part updates while Zirah runs; no restart is needed."), 2);
     if (!atRestart && needsRestart) return refuse(QStringLiteral("This part updates at a restart."), 2);
     QString why;
     const QVariantMap release = offeredRelease(id, cab, &why);
@@ -280,8 +280,8 @@ int installCommand(const QString &id, bool atRestart)
         return refuse(QStringLiteral("The update waits for the next restart, but the disk couldn’t be readied for it, so it will ask for its recovery key once. %1").arg(last), 5);
     }
 
-    // Ferrix's restart screen: "Getting the firmware update ready"
-    QDir().mkpath(QStringLiteral("/run/ferrix"));
+    // Zirah's restart screen: "Getting the firmware update ready"
+    QDir().mkpath(QStringLiteral("/run/zirah"));
     QSaveFile mark(kRestartMark);
     if (mark.open(QIODevice::WriteOnly)) {
         mark.write(QJsonDocument(QJsonObject{{QStringLiteral("device"), device.value(QStringLiteral("Name")).toString()},
@@ -306,12 +306,12 @@ int installCommand(const QString &id, bool atRestart)
 int setCheck(const QString &how)
 {
     if (how != QLatin1String("daily") && how != QLatin1String("manual") && how != QLatin1String("never"))
-        return refuse(QStringLiteral("usage: ferrix-firmware-helper set-check daily|manual|never"), 2);
-    QDir().mkpath(QStringLiteral("/etc/ferrix"));
+        return refuse(QStringLiteral("usage: zirah-firmware-helper set-check daily|manual|never"), 2);
+    QDir().mkpath(QStringLiteral("/etc/zirah"));
     QSaveFile f(kConfig);
     if (!f.open(QIODevice::WriteOnly)) return refuse(QStringLiteral("The setting couldn’t be saved."), 4);
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
-    f.write("# Firmware updates (Control Panel › Updates & Recovery, Welcome): whether Ferrix\n"
+    f.write("# Firmware updates (Control Panel › Updates & Recovery, Welcome): whether Zirah\n"
             "# looks at fwupd's list from the LVFS once a day (daily), only when asked\n"
             "# (manual), or never. Nothing about this computer is sent either way.\n");
     f.write("Check=" + how.toLatin1() + '\n');
@@ -344,7 +344,7 @@ int main(int argc, char **argv)
     if (a.size() == 2 && a[0] == QLatin1String("restart-update")) return installCommand(a[1], true);
     if (a.size() == 2 && a[0] == QLatin1String("set-check")) return setCheck(a[1]);
     if (a.size() == 1 && a[0] == QLatin1String("send-report")) return sendReport();
-    return refuse(QStringLiteral("usage: ferrix-firmware-helper install DEVICE-ID | restart-update DEVICE-ID | set-check daily|manual|never | send-report"), 2);
+    return refuse(QStringLiteral("usage: zirah-firmware-helper install DEVICE-ID | restart-update DEVICE-ID | set-check daily|manual|never | send-report"), 2);
 }
 
 #include "firmware-helper.moc"

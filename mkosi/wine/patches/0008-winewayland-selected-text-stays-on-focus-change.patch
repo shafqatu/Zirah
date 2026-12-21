@@ -1,4 +1,4 @@
-Ferrix: selected text stays when a Windows window loses focus
+Zirah: selected text stays when a Windows window loses focus
 
 Wine's Wayland driver sends an empty composition string each time its text
 input leaves a window, to clear what an input method was composing. It did
@@ -16,7 +16,7 @@ cleared only when there is one.
      if (text_input->focused_hwnd)
      {
 -        post_ime_update(text_input->focused_hwnd, 0, NULL, NULL);
-+        /* Ferrix: only when something is being composed (a text field answers
++        /* Zirah: only when something is being composed (a text field answers
 +         * any composition message by replacing its selected text) */
 +        if (text_input->current_preedit.string)
 +            post_ime_update(text_input->focused_hwnd, 0, NULL, NULL);

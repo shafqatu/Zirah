@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the Downloads engine against tests/testserver.py.
 #   run-engine-tests.sh FETCH SERVER
-# FETCH: the built ferrix-downloads-fetch; SERVER: http://host:port of a running
+# FETCH: the built zirah-downloads-fetch; SERVER: http://host:port of a running
 # testserver.py (start it with --rate 2). Each test prints PASS or FAIL.
 set -uo pipefail
 F="$1"
@@ -96,7 +96,7 @@ want=$(want_sha t10.bin 4000000)
 out=$("$F" "$H/f/t10.bin?size=4M" --checksum "sha256:$want" --home "$T/10")
 check "pasted checksum matched" "j['result']=='done' and j['checksum']=='match'" "$out"
 # (without what's after the "?": signed links carry keys there)
-o=$(python3 -c "import os,sys; print(*(os.getxattr(sys.argv[1], 'user.' + n).decode() for n in ('xdg.origin.url', 'ferrix.saved-by')))" "$T/10/files/t10.bin" 2>/dev/null)
+o=$(python3 -c "import os,sys; print(*(os.getxattr(sys.argv[1], 'user.' + n).decode() for n in ('xdg.origin.url', 'zirah.saved-by')))" "$T/10/files/t10.bin" 2>/dev/null)
 [ "$o" = "$H/f/t10.bin Downloads" ] && echo "PASS  where it came from is marked" || echo "INFO  origin marks: '$o'"
 
 # 10. A speed limit

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The timer counting down. The rest of the screen is live meanwhile (open the
 // menu you want in the picture); only this card takes clicks.

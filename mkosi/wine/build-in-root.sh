@@ -1,18 +1,18 @@
 #!/bin/bash
 # Compiles the Windows apps runtime inside the compile root (vm-build.sh
-# binds /work/src, /work/build, /work/dest, /work/ferrix in). Two jobs (the
+# binds /work/src, /work/build, /work/dest, /work/zirah in). Two jobs (the
 # build VM is shared). The second run reuses /work/build: after a patch only
 # what it touched is compiled again.
 #   build-in-root.sh arm64|x86-64
 set -Eeuo pipefail
 ARCH="$1"
-. /work/ferrix/sources.sh
+. /work/zirah/sources.sh
 JOBS=2
 export CFLAGS="-O2" CXXFLAGS="-O2"
 # Wine's Windows half: no debug information (half the size), same optimisation
 export CROSSCFLAGS="-O2"
-# What Ferrix leaves out: packet capture, OpenCL, Samba's netapi, cameras
-# over gphoto, ISDN, OSS, scanners through SANE (Ferrix scans in Ferrix PDF)
+# What Zirah leaves out: packet capture, OpenCL, Samba's netapi, cameras
+# over gphoto, ISDN, OSS, scanners through SANE (Zirah scans in Zirah PDF)
 WITHOUT="--without-pcap --without-opencl --without-netapi --without-gphoto --without-capi --without-oss --without-sane --without-ldap"
 COMMON="--prefix=$PREFIX --disable-tests --with-mingw=clang $WITHOUT"
 mkdir -p /work/build /work/dest

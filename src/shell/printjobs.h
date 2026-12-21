@@ -4,8 +4,8 @@
 // in the top right corner follows the pages to the printer, with Stop and
 // Show queue (Control Panel › Printers & Scanners). The app stays usable.
 //
-// Ferrix's print sheet (src/common/print) leaves a note for each job it hands
-// to CUPS in $XDG_RUNTIME_DIR/ferrix-print-jobs/<job>.json: the job's number,
+// Zirah's print sheet (src/common/print) leaves a note for each job it hands
+// to CUPS in $XDG_RUNTIME_DIR/zirah-print-jobs/<job>.json: the job's number,
 // the app, and how many pages it should come to. Only the number is
 // trusted: the title, the printer and the progress come from CUPS itself,
 // and a job that isn't this person's own isn't shown. CUPS is asked only

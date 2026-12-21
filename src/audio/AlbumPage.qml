@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // An album: its cover, title, artist, year, genre, length, its sound (and

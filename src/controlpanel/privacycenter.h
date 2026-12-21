@@ -1,9 +1,9 @@
 #pragma once
-// Control Panel › Privacy: the camera off for every app (ferrix-settings-helper
+// Control Panel › Privacy: the camera off for every app (zirah-settings-helper
 // camera, which keeps the camera driver from loading), the microphone off
 // (the shell mutes every microphone: shell.json prefs "privacy.mic"), which
 // apps used the camera, microphone and screen and when (the shell's usage
-// log, ~/.local/state/ferrix/privacy-log.json, kept on this computer only),
+// log, ~/.local/state/zirah/privacy-log.json, kept on this computer only),
 // and the recent-files list some apps keep (recently-used.xbel, switched by
 // GTK's own setting, which those apps follow).
 #include <QFileSystemWatcher>

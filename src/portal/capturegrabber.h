@@ -1,5 +1,5 @@
 #pragma once
-// Frames from the ferrix-capture plugin, through its client library.
+// Frames from the zirah-capture plugin, through its client library.
 #include "grabber.h"
 
 namespace portal

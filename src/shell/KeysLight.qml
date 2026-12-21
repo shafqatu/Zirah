@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Sticky keys in the top bar (Control Panel › Accessibility › Typing help):
 // an amber capsule for each modifier held for the next key ("⇧ Shift"), and

@@ -1,0 +1,12 @@
+{
+  "created": "2026-12-01T00:00:00Z",
+  "updated": "2026-12-01T00:00:00Z",
+  "name": "002-zirah-loopback6",
+  "description": "Zirah: this computer talking to itself (::1) never asks",
+  "enabled": true,
+  "precedence": true,
+  "nolog": true,
+  "action": "allow",
+  "duration": "always",
+  "operator": {"type": "simple", "operand": "dest.ip", "sensitive": false, "data": "::1", "list": null}
+}

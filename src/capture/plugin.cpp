@@ -1,23 +1,23 @@
-// ferrix-capture: Ferrix's screen capture, as a Wayfire 0.9 plugin.
+// zirah-capture: Zirah's screen capture, as a Wayfire 0.9 plugin.
 //
 // Wayfire offers wlr-screencopy to every client and has no way to keep a
-// window out of a capture. This plugin serves Ferrix's own protocol
-// (ferrix-capture-v1.xml) instead, to Ferrix's capture programs only (gate.cpp),
+// window out of a capture. This plugin serves Zirah's own protocol
+// (zirah-capture-v1.xml) instead, to Zirah's capture programs only (gate.cpp),
 // paints protected windows black in captures and leaves out the capture
 // tools' own overlays (render.cpp), refuses while the session is locked, and
 // hides wlr-screencopy from everything but wayvnc.
 //
 // It also serves Wayfire's IPC socket in place of Wayfire's ipc plugin, to
-// Ferrix's own programs only, each for the methods it uses (ipc-server.cpp).
+// Zirah's own programs only, each for the methods it uses (ipc-server.cpp).
 //
 // IPC methods of its own (the shell's; Scroll for me is the screenshot app's):
-//   ferrix-capture/protect  {"app-id": "ferrix-overlay", "on": true}
-//   ferrix-capture/sessions → {"sessions": [{"label", "exe", "pid", "since"}]}
-//   ferrix-friend/…         a friend who helps: ../friend/plugin/hand.hpp
-//   ferrix-capture/scroll   {"x", "y", "delta"}: wheel steps (+ = down) to the window
+//   zirah-capture/protect  {"app-id": "zirah-overlay", "on": true}
+//   zirah-capture/sessions → {"sessions": [{"label", "exe", "pid", "since"}]}
+//   zirah-friend/…         a friend who helps: ../friend/plugin/hand.hpp
+//   zirah-capture/scroll   {"x", "y", "delta"}: wheel steps (+ = down) to the window
 //                           under a point, only inside an area being captured
 
-#include "ferrix-capture-v1-server-protocol.h"
+#include "zirah-capture-v1-server-protocol.h"
 #include "gate.hpp"
 #include "guard.hpp"
 #include "hand.hpp"
@@ -47,7 +47,7 @@
 #include <map>
 #include <set>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 class plugin_t;
 
@@ -56,12 +56,12 @@ namespace
 // Windows that are always black in captures: Passwords and the keyring's
 // password prompt. The shell can add its own layer surfaces over IPC.
 const std::set<std::string> builtin_protected = {
-    "org.ferrix.Passwords",
+    "org.zirah.Passwords",
     // The keyring's prompt is a layer surface (src/keyring/prompt), and Wayfire
     // reports a layer surface's namespace as its app id
-    "ferrix-keyring",
-    "ferrix-keyring-prompt",
-    "org.ferrix.KeyringPrompt",
+    "zirah-keyring",
+    "zirah-keyring-prompt",
+    "org.zirah.KeyringPrompt",
 };
 
 // A client counts as streaming this long after its last stream frame.
@@ -74,7 +74,7 @@ constexpr int64_t CLICK_RING_MS = 500;
 // paint over in place; its last box is painted black this long instead.
 constexpr int64_t CLOSED_BLACK_MS = 2000;
 constexpr int MAX_REGION = 32768;
-// The invisible resize margin around floating windows' Ferrix frames
+// The invisible resize margin around floating windows' Zirah frames
 // (src/decoration/deco-theme.hpp RESIZE_MARGIN); it isn't part of the window.
 constexpr int DECORATION_RESIZE_MARGIN = 6;
 
@@ -133,7 +133,7 @@ wf::point_t output_origin(wayfire_view view)
 }
 
 // A window's visible frame, in the coordinates of its surface tree's parent:
-// a Ferrix-framed floating window has a transparent resize margin around it.
+// a Zirah-framed floating window has a transparent resize margin around it.
 wf::geometry_t frame_box(wayfire_view view)
 {
     auto box = view->get_surface_root_node()->get_bounding_box();
@@ -199,24 +199,24 @@ class plugin_t : public wf::plugin_interface_t
     void init() override
     {
         instance = this;
-#ifdef FERRIX_CAPTURE_DEV_CLIENT
-        LOGW("ferrix-capture: development build, ", FERRIX_CAPTURE_DEV_CLIENT, " may capture the screen");
+#ifdef ZIRAH_CAPTURE_DEV_CLIENT
+        LOGW("zirah-capture: development build, ", ZIRAH_CAPTURE_DEV_CLIENT, " may capture the screen");
 #endif
         auto display = wf::get_core().display;
         // The device /usr's files are on now, before any system add-on joins
         // (trust.hpp: the shell, started now, is checked again after that)
-        ferrix_trust::remember_system_file("/usr/bin/ferrix-shell");
+        zirah_trust::remember_system_file("/usr/bin/zirah-shell");
         // First, so WAYFIRE_SOCKET is set before anything is started
         server = std::make_unique<ipc_server_t>();
         gate   = std::make_unique<gate_t>(display);
         guard  = std::make_unique<ipc_guard_t>();
-        global = wl_global_create(display, &ferrix_capture_manager_v1_interface, 1, this, bind_manager);
+        global = wl_global_create(display, &zirah_capture_manager_v1_interface, 1, this, bind_manager);
 
-        ipc->register_method("ferrix-capture/protect", ipc_protect);
-        ipc->register_method("ferrix-capture/sessions", ipc_sessions);
-        ipc->register_method("ferrix-capture/watch", ipc_watch);
+        ipc->register_method("zirah-capture/protect", ipc_protect);
+        ipc->register_method("zirah-capture/sessions", ipc_sessions);
+        ipc->register_method("zirah-capture/watch", ipc_watch);
         ipc->connect(&on_client_disconnected);
-        ipc->register_method("ferrix-capture/scroll", ipc_scroll);
+        ipc->register_method("zirah-capture/scroll", ipc_scroll);
 
         hand = std::make_unique<friend_hand_t>(friend_hand_t::eyes_t{
             [this] (const std::string& app_id) { return is_protected(app_id); },
@@ -253,10 +253,10 @@ class plugin_t : public wf::plugin_interface_t
     void fini() override
     {
         hand.reset();
-        ipc->unregister_method("ferrix-capture/protect");
-        ipc->unregister_method("ferrix-capture/sessions");
-        ipc->unregister_method("ferrix-capture/watch");
-        ipc->unregister_method("ferrix-capture/scroll");
+        ipc->unregister_method("zirah-capture/protect");
+        ipc->unregister_method("zirah-capture/sessions");
+        ipc->unregister_method("zirah-capture/watch");
+        ipc->unregister_method("zirah-capture/scroll");
         for (auto& [id, node] : protect_nodes)
         {
             wf::scene::remove_child(node);
@@ -301,7 +301,7 @@ class plugin_t : public wf::plugin_interface_t
     std::map<wl_resource*, std::shared_ptr<manager_t>> managers;
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
 
-    // Who called ferrix-capture/watch (the shell): told when a recording or a share starts
+    // Who called zirah-capture/watch (the shell): told when a recording or a share starts
     std::set<wf::ipc::client_interface_t*> watchers;
     wf::signal::connection_t<wf::ipc::client_disconnected_signal> on_client_disconnected =
         [this] (wf::ipc::client_disconnected_signal *ev) { watchers.erase(ev->client); };
@@ -315,7 +315,7 @@ class plugin_t : public wf::plugin_interface_t
         return wf::ipc::json_ok();
     };
 
-    std::set<std::string> switched_protected;   // ferrix-* ids the shell switched on
+    std::set<std::string> switched_protected;   // zirah-* ids the shell switched on
     std::map<uint32_t, std::shared_ptr<protect_node_t>> protect_nodes;   // by view id
 
     struct timed_box
@@ -445,7 +445,7 @@ class plugin_t : public wf::plugin_interface_t
     static void bind_manager(wl_client *client, void *data, uint32_t version, uint32_t id)
     {
         auto self = static_cast<plugin_t*>(data);
-        auto res  = wl_resource_create(client, &ferrix_capture_manager_v1_interface, version, id);
+        auto res  = wl_resource_create(client, &zirah_capture_manager_v1_interface, version, id);
         if (!res)
         {
             wl_client_post_no_memory(client);
@@ -457,7 +457,7 @@ class plugin_t : public wf::plugin_interface_t
         const auto& info = self->gate->info(client);
         if (!info.capture)
         {
-            wl_resource_post_error(res, 0, "ferrix_capture_manager_v1 is not offered to this program");
+            wl_resource_post_error(res, 0, "zirah_capture_manager_v1 is not offered to this program");
             return;
         }
 
@@ -523,7 +523,7 @@ class plugin_t : public wf::plugin_interface_t
         wl_resource_destroy(resource);
     }
 
-    static constexpr struct ferrix_capture_manager_v1_interface manager_impl = {
+    static constexpr struct zirah_capture_manager_v1_interface manager_impl = {
         .capture_output = capture_output,
         .capture_region = capture_region,
         .capture_view   = capture_view,
@@ -533,7 +533,7 @@ class plugin_t : public wf::plugin_interface_t
 
     static void start_frame(wl_client *client, wl_resource *manager, uint32_t id, frame_t *frame)
     {
-        auto res = wl_resource_create(client, &ferrix_capture_frame_v1_interface,
+        auto res = wl_resource_create(client, &zirah_capture_frame_v1_interface,
             wl_resource_get_version(manager), id);
         if (!res)
         {
@@ -547,21 +547,21 @@ class plugin_t : public wf::plugin_interface_t
             delete static_cast<frame_t*>(wl_resource_get_user_data(r));
         });
 
-        uint32_t reason = FERRIX_CAPTURE_FRAME_V1_REASON_BUSY;
+        uint32_t reason = ZIRAH_CAPTURE_FRAME_V1_REASON_BUSY;
         if (!instance || !instance->describe(*frame, reason))
         {
             frame->used = true;
-            ferrix_capture_frame_v1_send_failed(res, reason);
+            zirah_capture_frame_v1_send_failed(res, reason);
             return;
         }
 
         frame->spec.view = nullptr;   // looked up again at copy time
         const auto& s = frame->spec;
-        ferrix_capture_frame_v1_send_buffer(res, WL_SHM_FORMAT_ARGB8888, s.width, s.height, s.width * 4);
-        ferrix_capture_frame_v1_send_scale(res, wl_fixed_from_double(s.scale));
-        ferrix_capture_frame_v1_send_geometry(res, s.global_area.x, s.global_area.y,
+        zirah_capture_frame_v1_send_buffer(res, WL_SHM_FORMAT_ARGB8888, s.width, s.height, s.width * 4);
+        zirah_capture_frame_v1_send_scale(res, wl_fixed_from_double(s.scale));
+        zirah_capture_frame_v1_send_geometry(res, s.global_area.x, s.global_area.y,
             s.global_area.width, s.global_area.height);
-        ferrix_capture_frame_v1_send_buffer_done(res);
+        zirah_capture_frame_v1_send_buffer_done(res);
     }
 
     static void copy(wl_client*, wl_resource *res, wl_resource *buffer)
@@ -569,22 +569,22 @@ class plugin_t : public wf::plugin_interface_t
         auto frame = static_cast<frame_t*>(wl_resource_get_user_data(res));
         if (frame->used || !instance)
         {
-            ferrix_capture_frame_v1_send_failed(res, FERRIX_CAPTURE_FRAME_V1_REASON_INVALID);
+            zirah_capture_frame_v1_send_failed(res, ZIRAH_CAPTURE_FRAME_V1_REASON_INVALID);
             return;
         }
 
         frame->used = true;
         // Being traced is checked when a program connects, and again here for
         // every picture: something that attached since could read it out
-        if (auto m = frame->manager.lock(); m && ferrix_trust::traced(m->pid))
+        if (auto m = frame->manager.lock(); m && zirah_trust::traced(m->pid))
         {
             if (!m->told_traced)
             {
-                LOGW("ferrix-capture: refusing pictures to ", m->exe, " (pid ", m->pid, "): it is being traced");
+                LOGW("zirah-capture: refusing pictures to ", m->exe, " (pid ", m->pid, "): it is being traced");
                 m->told_traced = true;
             }
 
-            ferrix_capture_frame_v1_send_failed(res, FERRIX_CAPTURE_FRAME_V1_REASON_BUSY);
+            zirah_capture_frame_v1_send_failed(res, ZIRAH_CAPTURE_FRAME_V1_REASON_BUSY);
             return;
         }
 
@@ -593,17 +593,17 @@ class plugin_t : public wf::plugin_interface_t
         instance->log_timing(*frame, reason, start, wl_resource_get_client(res));
         if (reason != UINT32_MAX)
         {
-            ferrix_capture_frame_v1_send_failed(res, reason);
+            zirah_capture_frame_v1_send_failed(res, reason);
             return;
         }
 
         timespec now;
         clock_gettime(CLOCK_MONOTONIC, &now);
-        ferrix_capture_frame_v1_send_ready(res, (uint64_t)now.tv_sec >> 32, now.tv_sec & 0xffffffff,
+        zirah_capture_frame_v1_send_ready(res, (uint64_t)now.tv_sec >> 32, now.tv_sec & 0xffffffff,
             now.tv_nsec);
     }
 
-    static constexpr struct ferrix_capture_frame_v1_interface frame_impl = {
+    static constexpr struct zirah_capture_frame_v1_interface frame_impl = {
         .copy    = copy,
         .destroy = destroy_resource,
     };
@@ -613,20 +613,20 @@ class plugin_t : public wf::plugin_interface_t
     {
         if (locked())
         {
-            reason = FERRIX_CAPTURE_FRAME_V1_REASON_LOCKED;
+            reason = ZIRAH_CAPTURE_FRAME_V1_REASON_LOCKED;
             return false;
         }
 
-        reason = FERRIX_CAPTURE_FRAME_V1_REASON_INVALID;
+        reason = ZIRAH_CAPTURE_FRAME_V1_REASON_INVALID;
         auto& s = frame.spec;
         s = capture_spec_t{};
-        s.cursor = frame.flags & FERRIX_CAPTURE_MANAGER_V1_FLAGS_CURSOR;
+        s.cursor = frame.flags & ZIRAH_CAPTURE_MANAGER_V1_FLAGS_CURSOR;
         switch (frame.kind)
         {
           case kind_t::output:
             if (!frame.output || !has_output(frame.output))
             {
-                reason = FERRIX_CAPTURE_FRAME_V1_REASON_GONE;
+                reason = ZIRAH_CAPTURE_FRAME_V1_REASON_GONE;
                 return false;
             }
 
@@ -663,7 +663,7 @@ class plugin_t : public wf::plugin_interface_t
             auto view = find_view(frame.view_id);
             if (!view || !view->is_mapped())
             {
-                reason = FERRIX_CAPTURE_FRAME_V1_REASON_GONE;
+                reason = ZIRAH_CAPTURE_FRAME_V1_REASON_GONE;
                 return false;
             }
 
@@ -673,7 +673,7 @@ class plugin_t : public wf::plugin_interface_t
             }
 
             auto box = view->get_surface_root_node()->get_bounding_box();
-            if (!(frame.flags & FERRIX_CAPTURE_MANAGER_V1_FLAGS_SHADOW))
+            if (!(frame.flags & ZIRAH_CAPTURE_MANAGER_V1_FLAGS_SHADOW))
             {
                 box = wf::geometry_intersection(box, frame_box(view));
             }
@@ -709,13 +709,13 @@ class plugin_t : public wf::plugin_interface_t
         const std::string who = gate ? gate->info(client).exe : "";
         if (took > 1000)
         {
-            LOGW("ferrix-capture: a ", frame.spec.width, "x", frame.spec.height, " capture for ", who, " took ",
+            LOGW("zirah-capture: a ", frame.spec.width, "x", frame.spec.height, " capture for ", who, " took ",
                 took, " ms (", result, "; drawing ", (int64_t)t.draw_ms, " ms, which includes shader compiles, ",
                 "reading back ", (int64_t)t.read_ms, " ms, which includes software rasterising; the copy came ",
                 start - frame.created, " ms after the request). It waited on nothing else.");
         } else
         {
-            LOGD("ferrix-capture: ", frame.spec.width, "x", frame.spec.height, " capture for ", who, ": ",
+            LOGD("zirah-capture: ", frame.spec.width, "x", frame.spec.height, " capture for ", who, ": ",
                 result, " in ", took, " ms (drawing ", (int64_t)t.draw_ms, " ms, reading back ",
                 (int64_t)t.read_ms, " ms)");
         }
@@ -755,11 +755,11 @@ class plugin_t : public wf::plugin_interface_t
                 wlr_buffer_unlock(client_buffer);
             }
 
-            return FERRIX_CAPTURE_FRAME_V1_REASON_INVALID;
+            return ZIRAH_CAPTURE_FRAME_V1_REASON_INVALID;
         }
 
         const int64_t now = wf::get_current_time();
-        const uint32_t show_clicks = FERRIX_CAPTURE_MANAGER_V1_FLAGS_STREAM | FERRIX_CAPTURE_MANAGER_V1_FLAGS_CLICKS;
+        const uint32_t show_clicks = ZIRAH_CAPTURE_MANAGER_V1_FLAGS_STREAM | ZIRAH_CAPTURE_MANAGER_V1_FLAGS_CLICKS;
         if ((frame.flags & show_clicks) == show_clicks)
         {
             for (const auto& p : presses)
@@ -798,7 +798,7 @@ class plugin_t : public wf::plugin_interface_t
         s.view = nullptr;   // never kept between requests
         if (!ok)
         {
-            return FERRIX_CAPTURE_FRAME_V1_REASON_BUSY;
+            return ZIRAH_CAPTURE_FRAME_V1_REASON_BUSY;
         }
 
         std::erase_if(recent_areas, [&] (const timed_box& b) { return now - b.time > SCROLL_WINDOW_MS; });
@@ -808,7 +808,7 @@ class plugin_t : public wf::plugin_interface_t
         }
 
         auto manager = frame.manager.lock();
-        if (manager && (frame.flags & FERRIX_CAPTURE_MANAGER_V1_FLAGS_STREAM))
+        if (manager && (frame.flags & ZIRAH_CAPTURE_MANAGER_V1_FLAGS_STREAM))
         {
             const bool starts = (manager->last_stream < 0) || (now - manager->last_stream > STREAM_WINDOW_MS);
             if (starts)
@@ -819,10 +819,10 @@ class plugin_t : public wf::plugin_interface_t
             manager->last_stream = now;
             if (starts)
             {
-                // The shell asks ferrix-capture/sessions then, and only while there is one
+                // The shell asks zirah-capture/sessions then, and only while there is one
                 for (auto client : watchers)
                 {
-                    client->send_json({{"event", "ferrix-capture"}, {"kind", "started"}});
+                    client->send_json({{"event", "zirah-capture"}, {"kind", "started"}});
                 }
             }
         }
@@ -838,9 +838,9 @@ class plugin_t : public wf::plugin_interface_t
         WFJSON_EXPECT_FIELD(data, "on", boolean);
         const std::string app_id = data["app-id"];
         // (Travel's window shows the trip password: black while a friend helps, src/friend)
-        if ((app_id.rfind("ferrix-", 0) != 0) && (app_id != "org.ferrix.Travel"))
+        if ((app_id.rfind("zirah-", 0) != 0) && (app_id != "org.zirah.Travel"))
         {
-            return wf::ipc::json_error("only app ids starting with ferrix- can be switched");
+            return wf::ipc::json_error("only app ids starting with zirah- can be switched");
         }
 
         if (builtin_protected.count(app_id))
@@ -964,4 +964,4 @@ class plugin_t : public wf::plugin_interface_t
 };
 }
 
-DECLARE_WAYFIRE_PLUGIN(ferrix_capture::plugin_t);
+DECLARE_WAYFIRE_PLUGIN(zirah_capture::plugin_t);

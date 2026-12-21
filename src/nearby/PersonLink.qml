@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
+import Zirah.Ui
+import Zirah.Pim
 
 // Names for devices, from Contacts (the design's board "Nearby Share"): a
 // device you keep can carry a contact's name and picture. The link is kept

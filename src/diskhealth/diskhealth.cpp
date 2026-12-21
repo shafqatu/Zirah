@@ -1,5 +1,5 @@
-// ferrix-disk-health: Ferrix's disk watcher (ferrix-disk-health.timer runs it
-// every 10 minutes, as root). udisks2, already in Ferrix, reads the disks'
+// zirah-disk-health: Zirah's disk watcher (zirah-disk-health.timer runs it
+// every 10 minutes, as root). udisks2, already in Zirah, reads the disks'
 // own health: SATA disks' SMART (libatasmart), NVMe disks' health log
 // (libnvme). This asks udisks2 to read again without waking a sleeping disk,
 // keeps the history the charts need, and picks a level for each disk:
@@ -15,14 +15,14 @@
 //   unknown  Not reported: no readings (a USB case that doesn't pass them on)
 //
 // Files (no secrets, no serial numbers; readable by everyone):
-//   /run/ferrix/disk-health.json            every disk now (the shell's notice,
+//   /run/zirah/disk-health.json            every disk now (the shell's notice,
 //                                           Control Panel, Disk Usage and Files)
-//   /var/lib/ferrix/disk-health/<key>.json  each disk's history: one sample a
+//   /var/lib/zirah/disk-health/<key>.json  each disk's history: one sample a
 //                                           day for a year, its temperature
 //                                           every 10 minutes for a day
 // <key> is a hash of udisks2's drive ID, which holds the serial number.
 //
-// Tests only: FERRIX_DISK_HEALTH_DIR and FERRIX_DISK_HEALTH_RUN move the files.
+// Tests only: ZIRAH_DISK_HEALTH_DIR and ZIRAH_DISK_HEALTH_RUN move the files.
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDBusArgument>
@@ -60,13 +60,13 @@ const QString kPartition = QStringLiteral("org.freedesktop.UDisks2.Partition");
 
 QString stateDir()
 {
-    const QString d = qEnvironmentVariable("FERRIX_DISK_HEALTH_DIR");
-    return d.isEmpty() ? QStringLiteral("/var/lib/ferrix/disk-health") : d;
+    const QString d = qEnvironmentVariable("ZIRAH_DISK_HEALTH_DIR");
+    return d.isEmpty() ? QStringLiteral("/var/lib/zirah/disk-health") : d;
 }
 QString runFile()
 {
-    const QString f = qEnvironmentVariable("FERRIX_DISK_HEALTH_RUN");
-    return f.isEmpty() ? QStringLiteral("/run/ferrix/disk-health.json") : f;
+    const QString f = qEnvironmentVariable("ZIRAH_DISK_HEALTH_RUN");
+    return f.isEmpty() ? QStringLiteral("/run/zirah/disk-health.json") : f;
 }
 
 QJsonObject readJson(const QString &path)
@@ -416,6 +416,6 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     const QStringList a = app.arguments().mid(1);
     if (a.isEmpty() || a.first() == QLatin1String("check")) return check();
-    std::fprintf(stderr, "usage: ferrix-disk-health [check]\n");
+    std::fprintf(stderr, "usage: zirah-disk-health [check]\n");
     return 2;
 }

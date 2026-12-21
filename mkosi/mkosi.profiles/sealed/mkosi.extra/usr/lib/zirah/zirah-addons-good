@@ -1,0 +1,22 @@
+#!/bin/sh
+# Zirah's system add-ons (sealed Zirah): once Zirah's start check says
+# this start is good (the login screen or the desktop stayed up,
+# zirah-boot-check), the add-ons linked at this start get their tries back
+# (see /usr/lib/zirah/zirah-addons-link). Runs after zirah-boot-check.service
+# (zirah-addons-good.service).
+set -u
+ADDONS=/var/lib/zirah/addons
+journalctl -b -u zirah-boot-check.service -o cat --no-pager 2>/dev/null | grep -q 'started properly' || {
+    echo "zirah-addons-good: the start check didn't pass at this start; the add-ons' tries stay as they are"
+    exit 0
+}
+for link in /run/extensions/*.raw; do
+    [ -L "$link" ] || continue
+    name=$(basename "$link" .raw)
+    dir="$ADDONS/$name"
+    [ -d "$dir" ] || continue
+    [ "$(cat "$dir/.tries" 2>/dev/null || echo 0)" = 0 ] && continue
+    echo 0 > "$dir/.tries.new" && mv -f "$dir/.tries.new" "$dir/.tries"
+    echo "zirah-addons-good: $name: this start was good"
+done
+exit 0

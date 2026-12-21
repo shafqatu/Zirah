@@ -48,7 +48,7 @@ const tabMessages = [], icons = [];
 let port = null, disconnectNext = false;
 const browser = {
   runtime: {
-    id: "passwords@ferrix",
+    id: "passwords@zirah",
     connectNative(name) {
       const onMsg = [], onDisc = [];
       port = {
@@ -85,7 +85,7 @@ const canvas = () => ({ width: 0, height: 0, getContext: () => ({ beginPath() {}
 const context = vm.createContext({ browser, document: { createElement: canvas }, Path2D: class {}, crypto: webcrypto, URL, setTimeout, clearTimeout, console });
 for (const f of ["look.js", "background.js"]) vm.runInContext(readFileSync(new URL(f, dir), "utf8"), context, { filename: f });
 
-function sender(url, { tab = 7, frameId = 0, top = url, id = "passwords@ferrix", active = true } = {}) {
+function sender(url, { tab = 7, frameId = 0, top = url, id = "passwords@zirah", active = true } = {}) {
   return { id, url, frameId, tab: { id: tab, url: top, active } };
 }
 async function ask(m, s) {
@@ -145,7 +145,7 @@ check(r.ok && r.logins.length === 0, "an ad frame on fieldnote gets no fieldnote
 
 for (const [what, s] of [["about:blank", sender("about:blank")], ["data:", sender("data:text/html,x")], ["file:", sender("file:///etc/passwd")],
                          ["another add-on", sender("https://fieldnote.example/", { id: "evil@example" })],
-                         ["no tab", { id: "passwords@ferrix", url: "https://fieldnote.example/", frameId: 0 }]]) {
+                         ["no tab", { id: "passwords@zirah", url: "https://fieldnote.example/", frameId: 0 }]]) {
   r = await ask({ type: "logins" }, s);
   check(r && !r.ok && r.error === "notHere", "refused: " + what, r);
 }
@@ -334,19 +334,19 @@ check(r.ok && bridgeLog.some((m) => m.type === "passkeyCancel" && m.token === "a
   const results = () => bridgeLog.filter((m) => m.type === "vpnResult");
   bridgeLog.length = 0;
   check(listeners.headers.length === 0, "vpn: no page's headers are looked at without a sign-in");
-  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "b".repeat(32));
+  start(30, "http://127.0.0.1:4000/zirah-vpn/" + "b".repeat(32));
   await tick(); await tick();
   check(listeners.headers.length === 0 && bridgeLog.length === 1, "vpn: a sign-in nobody is waiting for watches nothing", bridgeLog);
   bridgeLog.length = 0;
-  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32), 3);
-  start(30, "https://evil.example/ferrix-vpn/" + "a".repeat(32));
+  start(30, "http://127.0.0.1:4000/zirah-vpn/" + "a".repeat(32), 3);
+  start(30, "https://evil.example/zirah-vpn/" + "a".repeat(32));
   await tick();
   check(bridgeLog.length === 0, "vpn: only the tab's own address on this computer counts", bridgeLog);
   tabUrl = "http://127.0.0.1:4000/";
   jar = [{ name: "acSamlv2Token", value: "LEFT" }];
-  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32));
+  start(30, "http://127.0.0.1:4000/zirah-vpn/" + "a".repeat(32));
   await tick(); await tick(); await tick();
-  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32));
+  start(30, "http://127.0.0.1:4000/zirah-vpn/" + "a".repeat(32));
   await tick();
   check(bridgeLog.filter((m) => m.type === "vpnWatch").length === 1, "vpn: its page loading itself again asks nothing twice", bridgeLog);
   check(listeners.headers.length === 1, "vpn: a waiting sign-in is watched");
@@ -394,7 +394,7 @@ check(!r.ok && r.error === "unavailable", "the bridge gone: unavailable, nothing
   let url = "https://share-files.example/login?x=1", field = true;
   const none = { addListener() {} };
   const onceBrowser = {
-    runtime: { id: "passwords@ferrix", onMessage: none, connectNative() {
+    runtime: { id: "passwords@zirah", onMessage: none, connectNative() {
       const onMsg = [];
       return { onMessage: { addListener: (f) => onMsg.push(f) }, onDisconnect: none, postMessage(m) {
         said.push(m);

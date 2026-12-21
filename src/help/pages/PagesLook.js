@@ -1,5 +1,5 @@
 .pragma library
-// Ferrix Help: Screen and comfort (Pages.js says what each part is)
+// Zirah Help: Screen and comfort (Pages.js says what each part is)
 var pages = [
     { id: "bigger", q: "Make the text bigger",
       words: "letters writing font everything larger smaller size zoom read reading small tiny scale see glasses icons", sure: "bigger larger",
@@ -12,7 +12,7 @@ var pages = [
       label: "Open Displays", open: { page: "displays" },
       about: ["page:displays", "page:fonts", "page:accessibility"], also: ["font", "pointer"] },
 
-    { id: "theme", q: "Change how Ferrix looks",
+    { id: "theme", q: "Change how Zirah looks",
       words: "theme themes look style appearance dark light mode black white colour colours color colors skin design", sure: "theme dark",
       steps: [{ t: "Open Control Panel, then Appearance.", at: { cp: "appearance" } },
               { t: "Pick one of the six looks under Theme.",
@@ -26,7 +26,7 @@ var pages = [
       words: "wallpaper background backdrop desktop photo own set", sure: "wallpaper",
       steps: [{ t: "Open Control Panel, then Wallpaper.", at: { cp: "wallpaper" } },
               { t: "Click a picture, or click Add pictures to use your own.",
-                at: { page: "wallpaper", rows: [["Ferrix’s pictures", "Made for the look you use", ""], ["Your pictures", "Add pictures, or drop them here.", "Add pictures…"], ["Change the picture by itself", "Goes through the pictures in order", "Never"]], n: 1, find: ["Add pictures…"] } }],
+                at: { page: "wallpaper", rows: [["Zirah’s pictures", "Made for the look you use", ""], ["Your pictures", "Add pictures, or drop them here.", "Add pictures…"], ["Change the picture by itself", "Goes through the pictures in order", "Never"]], n: 1, find: ["Add pictures…"] } }],
       note: "Each look remembers its own.",
       say: "Open Control Panel, then Wallpaper.",
       label: "Open Wallpaper", open: { page: "wallpaper" },
@@ -133,19 +133,19 @@ var pages = [
                 at: { page: "language", rows: [["Languages", "English (UK)", "Add a language…"], ["Formats", "Dates, times, numbers and money", "United Kingdom"], ["Time zone", "London", "Change…"], ["24-hour clock", "", "on"]], n: 0, find: ["Add a language"] } },
               { t: "Under Formats, pick the country for dates and money.",
                 at: { page: "language", rows: [["Languages", "English (UK)", "Add a language…"], ["Formats", "Dates, times, numbers and money", "United Kingdom"], ["Time zone", "London", "Change…"], ["24-hour clock", "", "on"]], n: 1, find: ["Formats"] } }],
-      note: "Ferrix comes in English, Urdu and Pashto. The time zone and the clock are on the same page.",
+      note: "Zirah comes in English, Urdu and Pashto. The time zone and the clock are on the same page.",
       say: "Open Control Panel, then Language & Region.",
       label: "Open Language & Region", open: { page: "language" },
       about: ["page:language"], also: ["language", "word"] },
 
     { id: "weather", q: "See the weather in the top bar",
       words: "forecast rain temperature sun sunny wind snow storm today tomorrow degrees town",
-      steps: [{ t: "Click the vault door, type weather and click Ferrix Weather.", at: { start: "weather", hit: "Ferrix Weather", icon: "org.ferrix.Weather" } },
+      steps: [{ t: "Click the vault door, type weather and click Zirah Weather.", at: { start: "weather", hit: "Zirah Weather", icon: "org.zirah.Weather" } },
               { t: "Click Add a place.",
-                at: { app: "org.ferrix.Weather", tools: ["Add a place", "Today", "Week ahead", "Rain and wind"], n: 0, find: ["Add a place"], body: "grid" } },
+                at: { app: "org.zirah.Weather", tools: ["Add a place", "Today", "Week ahead", "Rain and wind"], n: 0, find: ["Add a place"], body: "grid" } },
               { t: "Type your town, pick it from the list and click Add." }],
       note: "It then shows beside the clock. Desktop & Dock in Control Panel can hide it there.",
-      say: "Open Ferrix Weather and add your town. It then shows beside the clock.",
-      label: "Open Weather", open: { app: "org.ferrix.Weather" },
-      about: ["org.ferrix.Weather", "page:desktop"], also: ["top-bar", "alarm"] }
+      say: "Open Zirah Weather and add your town. It then shows beside the clock.",
+      label: "Open Weather", open: { app: "org.zirah.Weather" },
+      about: ["org.zirah.Weather", "page:desktop"], also: ["top-bar", "alarm"] }
 ]

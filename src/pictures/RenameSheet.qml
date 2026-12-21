@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 
 // Rename (F2): a small card with the name picked, the kind kept
 Item {

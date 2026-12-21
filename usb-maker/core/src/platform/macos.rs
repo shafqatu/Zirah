@@ -59,7 +59,7 @@ fn fs_name(content: &str, info: Option<&Dictionary>) -> String {
 
 pub fn list_removable() -> Result<Vec<Disk>, String> {
     // Disk images (hdiutil) only for testing, when asked for explicitly.
-    let allow_images = std::env::var_os("FERRIX_USB_ALLOW_DISK_IMAGES").is_some();
+    let allow_images = std::env::var_os("ZIRAH_USB_ALLOW_DISK_IMAGES").is_some();
     let listing = if allow_images {
         diskutil_plist(&["list", "-plist", "external"])?
     } else {

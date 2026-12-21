@@ -1,9 +1,9 @@
 #pragma once
 // The safe book reader's side of the wire (src/common/pdfrender/wire.h, the
-// same framing and CBOR as ferrix-pdf-render): one request at a time from
+// same framing and CBOR as zirah-pdf-render): one request at a time from
 // fd 3, answered on fd 3. Its requests:
 //
-//   a book (one per reader; Ferrix Reader starts a reader per open book)
+//   a book (one per reader; Zirah Reader starts a reader per open book)
 //     open {epub} → {status: ok|drm|not-epub|damaged, meta, chapters}
 //     layout {w, h, em, css, bookCss, scroll} → {chapters: [pages], total, toc, heights?}
 //     render {chapter, page, scale, x, y, w, h, bg} → picture (rgb32, exactly w × h)

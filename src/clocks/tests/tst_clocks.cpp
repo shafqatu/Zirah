@@ -1,8 +1,8 @@
-// Ferrix Clocks' tests: the arithmetic (repeat days, one-offs, a skipped day,
+// Zirah Clocks' tests: the arithmetic (repeat days, one-offs, a skipped day,
 // summer time's gap and repeated hour), and the agent and the wake helper
 // end to end over their sockets, in a folder of their own.
 //
-//   ninja ferrix-clocks-tests ferrix-clocks-agent ferrix-wake-helper && ./clocks/ferrix-clocks-tests
+//   ninja zirah-clocks-tests zirah-clocks-agent zirah-wake-helper && ./clocks/zirah-clocks-tests
 #include "clockscore.h"
 #include "clocksclient.h"
 
@@ -96,24 +96,24 @@ class ClocksTest : public QObject
 
     void sounds()
     {
-        QCOMPARE(ferrixSounds().size(), 5);
+        QCOMPARE(zirahSounds().size(), 5);
         QCOMPARE(soundName("steel-chime"), QStringLiteral("Steel chime"));
-        qputenv("FERRIX_CLOCKS_SOUNDS", QFile::encodeName(QFINDTESTDATA("../sounds")));
+        qputenv("ZIRAH_CLOCKS_SOUNDS", QFile::encodeName(QFINDTESTDATA("../sounds")));
         QVERIFY(soundFile("beacon").endsWith("beacon.oga"));
         QVERIFY(soundFile("file:/nowhere/song.ogg").endsWith("harbour-bell.oga"));   // a song that's gone: the default
     }
 
     void agent()
     {
-        qputenv("FERRIX_CLOCKS_SOCKET", QFile::encodeName(m_dir.filePath("clocks.sock")));
-        qputenv("FERRIX_WAKE_SOCKET", QFile::encodeName(m_dir.filePath("wake.sock")));
+        qputenv("ZIRAH_CLOCKS_SOCKET", QFile::encodeName(m_dir.filePath("clocks.sock")));
+        qputenv("ZIRAH_WAKE_SOCKET", QFile::encodeName(m_dir.filePath("wake.sock")));
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert("HOME", m_dir.filePath("home"));
         env.insert("XDG_DATA_HOME", m_dir.filePath("home/.local/share"));
         env.insert("PATH", "/nonexistent");   // no pw-play, no wpctl: rings silently
         m_agent.setProcessEnvironment(env);
         m_agent.setProcessChannelMode(QProcess::ForwardedChannels);
-        m_agent.start(m_bin + "/ferrix-clocks-agent");
+        m_agent.start(m_bin + "/zirah-clocks-agent");
         QVERIFY(m_agent.waitForStarted());
 
         ClocksClient c;
@@ -174,8 +174,8 @@ class ClocksTest : public QObject
         // Kept on disk: a new agent finds it all
         m_agent.terminate();
         m_agent.waitForFinished(3000);
-        QVERIFY(QFile::exists(m_dir.filePath("home/.local/share/ferrix/clocks/alarms.json")));
-        m_agent.start(m_bin + "/ferrix-clocks-agent");
+        QVERIFY(QFile::exists(m_dir.filePath("home/.local/share/zirah/clocks/alarms.json")));
+        m_agent.start(m_bin + "/zirah-clocks-agent");
         QVERIFY(m_agent.waitForStarted());
         ClocksClient c2;
         QTRY_VERIFY_WITH_TIMEOUT(c2.state().contains("alarms"), 6000);
@@ -189,14 +189,14 @@ class ClocksTest : public QObject
     {
         QProcess h;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert("FERRIX_WAKE_DRY", "1");
-        env.insert("FERRIX_WAKE_MIN_UID", "1");
-        env.insert("FERRIX_WAKE_DIR", m_dir.filePath("wake"));
-        env.insert("FERRIX_WAKE_DROPIN", m_dir.filePath("dropin/50-when.conf"));
-        env.insert("FERRIX_WAKE_SOCKET", m_dir.filePath("wake.sock"));
+        env.insert("ZIRAH_WAKE_DRY", "1");
+        env.insert("ZIRAH_WAKE_MIN_UID", "1");
+        env.insert("ZIRAH_WAKE_DIR", m_dir.filePath("wake"));
+        env.insert("ZIRAH_WAKE_DROPIN", m_dir.filePath("dropin/50-when.conf"));
+        env.insert("ZIRAH_WAKE_SOCKET", m_dir.filePath("wake.sock"));
         h.setProcessEnvironment(env);
         h.setProcessChannelMode(QProcess::ForwardedChannels);
-        h.start(m_bin + "/ferrix-wake-helper", {"--listen"});
+        h.start(m_bin + "/zirah-wake-helper", {"--listen"});
         QVERIFY(h.waitForStarted());
         QTRY_VERIFY(QFile::exists(m_dir.filePath("wake.sock")));
         const qint64 t = QDateTime::currentSecsSinceEpoch();

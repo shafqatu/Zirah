@@ -27,6 +27,6 @@ QString writeImage(const QImage &image, const QString &path, const QString &form
 /** Whether this Qt can write the format (WebP needs qt6-image-formats-plugins). */
 bool canWrite(const QString &format);
 
-/** A private folder for pictures that aren't kept ($XDG_RUNTIME_DIR/ferrix-screenshot, 0700). */
+/** A private folder for pictures that aren't kept ($XDG_RUNTIME_DIR/zirah-screenshot, 0700). */
 QString privateFolder();
 }

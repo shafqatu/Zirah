@@ -2,7 +2,7 @@
 // Control Panel's firmware updates (Updates & Recovery's firmware card,
 // Hardware's firmware list and security ladder): fwupd on the system bus
 // (src/firmware/fwupdbus.h), read without a password. Installing goes through
-// Ferrix's root helper (ferrix-firmware-helper, pkexec: an administrator's
+// Zirah's root helper (zirah-firmware-helper, pkexec: an administrator's
 // password every time): this downloads the update from the LVFS as the person,
 // checks it against fwupd's list, and hands it over on the helper's standard
 // input, so the helper never goes online.
@@ -17,7 +17,7 @@
 // job: what's under way: { id, kind: look | download | install | restart |
 //   report | check, percent, status, error, done }
 //
-// Pictures without fwupd: FERRIX_FIRMWARE_SAMPLE=<file.json> with service,
+// Pictures without fwupd: ZIRAH_FIRMWARE_SAMPLE=<file.json> with service,
 // check, listTime, parts, history, security, devices, noUpdates, power,
 // windows and job as above (the sample's own words), read in place of fwupd.
 #include <QByteArray>
@@ -43,14 +43,14 @@ class Firmware : public QObject
     Q_PROPERTY(qlonglong listTime READ listTime NOTIFY changed)   // when fwupd's list last came (seconds), 0: never
     Q_PROPERTY(QVariantList history READ history NOTIFY changed)
     // Hardware's firmware list: every part fwupd knows with a firmware version, updatable or not:
-    // [{ id, name, version, kind, source: lvfs | ferrix | none, ready: the offered version or "" }]
+    // [{ id, name, version, kind, source: lvfs | zirah | none, ready: the offered version or "" }]
     Q_PROPERTY(QVariantList devices READ devices NOTIFY changed)
     Q_PROPERTY(QVariantMap security READ security NOTIFY changed)
     Q_PROPERTY(QVariantMap job READ job NOTIFY jobChanged)
     Q_PROPERTY(QVariantMap power READ power NOTIFY changed)       // { battery: % or -1, charger: bool, hasBattery }
     Q_PROPERTY(bool windows READ windows CONSTANT)                // Windows starts from this computer too
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
-    // Pictures: the restart sheet opened at once for this part (FERRIX_FIRMWARE_SHEET)
+    // Pictures: the restart sheet opened at once for this part (ZIRAH_FIRMWARE_SHEET)
     Q_PROPERTY(QString sampleSheet READ sampleSheet CONSTANT)
 
 public:
@@ -69,13 +69,13 @@ public:
     QVariantMap power() const;
     bool windows() const;
     int updateCount() const;
-    QString sampleSheet() const { return qEnvironmentVariable("FERRIX_FIRMWARE_SHEET"); }
+    QString sampleSheet() const { return qEnvironmentVariable("ZIRAH_FIRMWARE_SHEET"); }
 
     Q_INVOKABLE void refresh();
     // fwupd's list from the LVFS, now (as the person; "Look now")
     Q_INVOKABLE void lookNow();
     Q_INVOKABLE void setCheck(const QString &how);
-    // A part that updates while Ferrix runs
+    // A part that updates while Zirah runs
     Q_INVOKABLE void update(const QString &id);
     // A part that updates at a restart: the computer restarts once it's ready
     Q_INVOKABLE void restartUpdate(const QString &id, const QString &pin);

@@ -21,7 +21,7 @@
 #include <functional>
 #include <string_view>
 
-namespace ferrix
+namespace zirah
 {
 class KernelNews
 {

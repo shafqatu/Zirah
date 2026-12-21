@@ -285,7 +285,7 @@ Parsed parseCron(const QString &text)
         else { p.error = tr("Cron doesn’t know “%1”. Try @hourly, @daily, @weekly, @monthly, @yearly or @reboot.").arg(text.trimmed()); return p; }
         p.ok = true;
         p.schedule = s;
-        if (s.kind == Schedule::Startup) p.note = tr("Runs once Ferrix starts your jobs: at start-up, or when you log in if they don’t run while you’re logged out.");
+        if (s.kind == Schedule::Startup) p.note = tr("Runs once Zirah starts your jobs: at start-up, or when you log in if they don’t run while you’re logged out.");
         return p;
     }
     const QStringList f = t.split(QLatin1Char(' '));
@@ -424,7 +424,7 @@ Parsed parseCalendar(const QString &text)
     s.raw = lines;
     p.ok = true;
     p.schedule = s;
-    p.note = tr("Kept as you wrote it. Ferrix checks it with systemd.");
+    p.note = tr("Kept as you wrote it. Zirah checks it with systemd.");
     return p;
 }
 
@@ -548,7 +548,7 @@ Parsed parseWords(const QString &input)
     if (t.isEmpty()) { p.error = tr("Say when it runs, for example “every weekday at 9:00”."); return p; }
 
     // At start-up, when I log in
-    static const QRegularExpression startup(QStringLiteral("^(?:(?:after|at|on|when|whenever)\\s+)?(?:the\\s+)?(?:start-?up|boot(?:ing)?|(?:the\\s+)?computer\\s+starts?|ferrix\\s+starts?|switch(?:ing)?\\s+on|turn(?:ing)?\\s+on)$"));
+    static const QRegularExpression startup(QStringLiteral("^(?:(?:after|at|on|when|whenever)\\s+)?(?:the\\s+)?(?:start-?up|boot(?:ing)?|(?:the\\s+)?computer\\s+starts?|zirah\\s+starts?|switch(?:ing)?\\s+on|turn(?:ing)?\\s+on)$"));
     static const QRegularExpression login(QStringLiteral("^(?:(?:after|at|on|when|whenever)\\s+)?(?:i\\s+|you\\s+)?(?:log(?:ging)?\\s*-?\\s*in|login|sign(?:ing)?\\s*-?\\s*in)$"));
     if (startup.match(t).hasMatch()) { p.ok = true; p.schedule.kind = Schedule::Startup; return p; }
     if (login.match(t).hasMatch()) { p.ok = true; p.schedule.kind = Schedule::Login; return p; }
@@ -573,7 +573,7 @@ Parsed parseWords(const QString &input)
         if (m.hasMatch()) {
             const int n = numberWord(m.captured(1));
             const bool mins = m.captured(2).startsWith(QLatin1Char('m'));
-            if (n < 1) { p.error = tr("“%1” isn’t a number Ferrix knows.").arg(m.captured(1)); return p; }
+            if (n < 1) { p.error = tr("“%1” isn’t a number Zirah knows.").arg(m.captured(1)); return p; }
             if (mins && n >= 60 && n % 60 == 0) iv = {n / 60, false};
             else iv = {n, mins};
         }
@@ -604,12 +604,12 @@ Parsed parseWords(const QString &input)
                 ap1 = (readTime(m.captured(1), m.captured(2), ap2, &a) && readTime(m.captured(4), m.captured(5), ap2, &b) && a.h * 60 + a.m <= b.h * 60 + b.m) ? ap2 : QStringLiteral("am");
             }
             if (!readTime(m.captured(1), m.captured(2), ap1, &spanA) || !readTime(m.captured(4), m.captured(5), ap2, &spanB)) {
-                p.error = tr("“%1” has a time Ferrix can’t read.").arg(m.captured(0).trimmed());
+                p.error = tr("“%1” has a time Zirah can’t read.").arg(m.captured(0).trimmed());
                 return p;
             }
             // "from 9 to 5": 5 in the afternoon
             if (ap1.isEmpty() && ap2.isEmpty() && m.captured(2).isEmpty() && m.captured(5).isEmpty() && spanB.h < spanA.h && spanB.h + 12 <= 23) spanB.h += 12;
-            if (spanB.h * 60 + spanB.m < spanA.h * 60 + spanA.m) { p.error = tr("The span ends before it starts. Ferrix jobs can’t run across midnight in one span."); return p; }
+            if (spanB.h * 60 + spanB.m < spanA.h * 60 + spanA.m) { p.error = tr("The span ends before it starts. Zirah jobs can’t run across midnight in one span."); return p; }
             span = true;
         }
     }
@@ -714,7 +714,7 @@ Parsed parseWords(const QString &input)
     for (const QString &w : rest.split(QRegularExpression(QStringLiteral("[\\s,]+")), Qt::SkipEmptyParts))
         if (!filler.contains(w)) unknown << w;
     if (!unknown.isEmpty()) {
-        p.error = tr("Ferrix didn’t understand “%1”. Try “every weekday at 9:00”, “every 15 minutes”, or cron text.").arg(unknown.join(QLatin1Char(' ')));
+        p.error = tr("Zirah didn’t understand “%1”. Try “every weekday at 9:00”, “every 15 minutes”, or cron text.").arg(unknown.join(QLatin1Char(' ')));
         return p;
     }
 

@@ -56,7 +56,7 @@ PimClient::PimClient(Door door, bool watch, QObject *parent) : QObject(parent), 
             if (now - it->since > (it->sent ? 120 : 30)) old << it.key();
         for (qint64 id : old) {
             Waiting w = m_waiting.take(id);
-            if (w.answer) w.answer({{"error", tr("Ferrix’s calendar service isn’t answering.")}});
+            if (w.answer) w.answer({{"error", tr("Zirah’s calendar service isn’t answering.")}});
         }
     });
     m_expire.start();
@@ -273,7 +273,7 @@ QImage dressPhoto(const QImage &source, bool round, bool mono, bool muted)
 PimClient *registerPim(QQmlEngine &engine, bool watch)
 {
     auto *client = new PimClient(PimClient::Full, watch, &engine);
-    qmlRegisterSingletonInstance("Ferrix.Pim", 1, 0, "Pim", client);
+    qmlRegisterSingletonInstance("Zirah.Pim", 1, 0, "Pim", client);
     engine.addImageProvider(QStringLiteral("pim"), new PimPhotos);
     return client;
 }

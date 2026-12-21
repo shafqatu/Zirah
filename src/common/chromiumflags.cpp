@@ -13,7 +13,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
-namespace ferrix::chromium {
+namespace zirah::chromium {
 namespace {
 
 // Chromium-family browsers on Flathub and the flags file their wrapper
@@ -29,8 +29,8 @@ const Browser kBrowsers[] = {
     {"com.microsoft.EdgeDev", "edge-dev-flags.conf"},
 };
 
-const char *kMarkerKey = "X-Ferrix-Wayland-Switches";
-const char *kSourceKey = "X-Ferrix-Wayland-Source";
+const char *kMarkerKey = "X-Zirah-Wayland-Switches";
+const char *kSourceKey = "X-Zirah-Wayland-Source";
 
 QString home() { return QDir::homePath(); }
 QString userApps() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications"); }
@@ -162,7 +162,7 @@ Deploy deployOf(const QString &appId)
 
 // What was found about each app, by its deployed commit, so a login doesn't
 // look through every app's files again
-QString cachePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/chromium-apps.json"); }
+QString cachePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/chromium-apps.json"); }
 
 bool chromiumApp(const QString &appId, const Deploy &d, QJsonObject *cache)
 {
@@ -214,7 +214,7 @@ void applyTo(const QString &appId, QJsonObject *cache)
             const QByteArray mine = readAll(target);
             bool changed = false;
             if (mine.isEmpty() || markerIn(mine) == QLatin1String("made")) {
-                // Ferrix's copy: made again when the app's entry changed
+                // Zirah's copy: made again when the app's entry changed
                 if (!mine.isEmpty() && sourceIn(mine) == hash) continue;
                 writeAll(target, editEntry(source, appId, QStringLiteral("made"), hash, &changed));
             } else {
@@ -269,8 +269,8 @@ bool addToFlagsFile(const QString &path)
     if (add.isEmpty()) return false;
     QString out = text;
     if (!out.isEmpty() && !out.endsWith(QLatin1Char('\n'))) out += QLatin1Char('\n');
-    if (!text.contains(QLatin1String("Ferrix")))
-        out += QStringLiteral("# Added by Ferrix: Wayland, and typing through Fcitx (text-input-v3). Your own lines stay.\n");
+    if (!text.contains(QLatin1String("Zirah")))
+        out += QStringLiteral("# Added by Zirah: Wayland, and typing through Fcitx (text-input-v3). Your own lines stay.\n");
     out += add.join(QLatin1Char('\n')) + QLatin1Char('\n');
     return writeAll(path, out.toUtf8());
 }
@@ -298,8 +298,8 @@ bool folderLooksChromium(const QString &dir, int depth)
 bool commandLooksChromium(const QString &exec)
 {
     QStringList t = tokens(exec);
-    // A box's entry: "ferrix-box run BOX program …"
-    if (t.size() > 3 && unquote(t.at(0)) == QLatin1String("ferrix-box") && t.at(1) == QLatin1String("run")) t = t.mid(3);
+    // A box's entry: "zirah-box run BOX program …"
+    if (t.size() > 3 && unquote(t.at(0)) == QLatin1String("zirah-box") && t.at(1) == QLatin1String("run")) t = t.mid(3);
     if (t.isEmpty()) return false;
     static const QRegularExpression known(QStringLiteral(
         "^(google-chrome.*|chrome|chromium.*|brave.*|microsoft-edge.*|msedge|vivaldi.*|opera.*|code|code-insiders|codium|cursor|"
@@ -318,7 +318,7 @@ void forgetGone()
 {
     static const QRegularExpression store(QStringLiteral("^X-Flatpak=\\S+\\s*$"), QRegularExpression::MultilineOption);
     for (const QFileInfo &fi : QDir(userApps()).entryInfoList({QStringLiteral("*.desktop")}, QDir::Files)) {
-        if (!ferrix::storeEntry(fi.fileName()).isEmpty()) continue;
+        if (!zirah::storeEntry(fi.fileName()).isEmpty()) continue;
         const QByteArray text = readAll(fi.filePath());
         if (markerIn(text) == QLatin1String("made") && store.match(QString::fromUtf8(text)).hasMatch()) QFile::remove(fi.filePath());
     }
@@ -338,8 +338,8 @@ void sweep()
         for (const QString &id : QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) applyTo(id, &cache);
     writeAll(cachePath(), QJsonDocument(cache).toJson(QJsonDocument::Compact));
 
-    // Apps exported from a box before Ferrix added the switches there
-    for (const QFileInfo &fi : QDir(userApps()).entryInfoList({QStringLiteral("ferrix-box-*.desktop")}, QDir::Files)) {
+    // Apps exported from a box before Zirah added the switches there
+    for (const QFileInfo &fi : QDir(userApps()).entryInfoList({QStringLiteral("zirah-box-*.desktop")}, QDir::Files)) {
         const QByteArray text = readAll(fi.filePath());
         if (!markerIn(text).isEmpty()) continue;
         QString exec;
@@ -354,4 +354,4 @@ void sweep()
     }
 }
 
-}   // namespace ferrix::chromium
+}   // namespace zirah::chromium

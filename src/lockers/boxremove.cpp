@@ -146,7 +146,7 @@ apps() { app_files "$@" | while IFS= read -r f; do sed -n 's/^Name *= *//p' "$f"
 # Its turn, but no waiting like an install does (begin): apt in the box's terminal may
 # be asking something, and the person is looking at the Uninstall card
 if [ "$do" = remove ]; then
-  exec 9>/run/ferrix-install.lock; bn=0
+  exec 9>/run/zirah-install.lock; bn=0
   until turn && ! others; do bn=$((bn+1)); [ "$bn" -lt 5 ] || end busy; sleep 1; done
 fi
 pkg=$(owner "$file")

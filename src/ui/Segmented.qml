@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A row of choices where one is picked (effects, dock position, text size…).
 // options: strings, or { label, value }.

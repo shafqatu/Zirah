@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Greeter
+import Zirah.Ui
+import Zirah.Greeter
 
 // The login screen in Morning steel (until 10 Dec 2026 dark steel and gold):
 // white light falling on brushed steel, a large clock in dark steel, and a
@@ -35,7 +35,7 @@ Window {
     readonly property color warn: "#B45309"
     readonly property string displayFont: "Sora"
 
-    // Fingerprint login (pam_ferrix_finger and the finger broker): the ring,
+    // Fingerprint login (pam_zirah_finger and the finger broker): the ring,
     // the badge and the line under Sign in
     readonly property bool fingerOn: Greeter.finger !== "" && Greeter.finger !== "password"
     readonly property color fingerInk: Greeter.finger === "missed" || Greeter.finger === "retry" ? win.warn
@@ -62,7 +62,7 @@ Window {
 
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/ferrix/login.png"
+        source: "file:///usr/share/zirah/login.png"
         fillMode: Image.PreserveAspectCrop
         // Decoded at the screen's own pixels, so it stays sharp at 200%
         sourceSize.width: Math.round(win.width * Screen.devicePixelRatio); sourceSize.height: Math.round(win.height * Screen.devicePixelRatio)
@@ -106,10 +106,10 @@ Window {
                 color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
             }
         }
-        Mark { anchors.verticalCenter: parent.verticalCenter; size: 44; finish: "steelGold" }
+        Mark { anchors.verticalCenter: parent.verticalCenter; size: 44; finish: "blueSteel" }
     }
 
-    // ---- an alarm ringing for someone who isn't logged in: the time only (Ferrix Clocks)
+    // ---- an alarm ringing for someone who isn't logged in: the time only (Zirah Clocks)
     Rectangle {
         id: alarmCard
         readonly property var due: GreeterAlarm.due

@@ -9,11 +9,11 @@
 // program with more rights (nosuid, nodev).
 //
 // Its .git goes in read only, unless the box is the one that answers git:
-// git runs programs a repository's settings name, and Ferrix's own git (and
+// git runs programs a repository's settings name, and Zirah's own git (and
 // the prompt in Terminal) would run those outside the box.
 //
 // Who still needs it: each command holds a shared lock on the folder's record
-// ($XDG_RUNTIME_DIR/ferrix-lockers/open/BOX/HASH.json). The kernel drops the
+// ($XDG_RUNTIME_DIR/zirah-lockers/open/BOX/HASH.json). The kernel drops the
 // lock when its holder ends, also if it's killed, and whoever finds a record
 // nobody holds takes the folder out (tidy()). The record has the mount's ID,
 // so it's found again where a box has moved a folder above it. The empty

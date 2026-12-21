@@ -6,18 +6,18 @@
 //
 //   deb packages      the Software helper, through pkexec (see src/admin)
 //   Flatpak apps      flatpak uninstall (Flatpak asks polkit itself if needed)
-//   Windows apps      ferrix-windows remove ID (no password: the app and its C: drive
+//   Windows apps      zirah-windows remove ID (no password: the app and its C: drive
 //                     are the person's own), the whole app with all its programs
 //   apps in a Linux box the person made in Lockers: uninstalled in the box, by its own
-//                     package manager (ferrix-apps-box look / remove; no password: the
+//                     package manager (zirah-apps-box look / remove; no password: the
 //                     box is theirs)
 //   your own entries  ~/.local/share/applications: the entry goes to the Trash,
-//                     with the single-file app it starts when Ferrix's installer
-//                     put it in ~/Applications (X-Ferrix-Installed=appimage)
+//                     with the single-file app it starts when Zirah's installer
+//                     put it in ~/Applications (X-Zirah-Installed=appimage)
 //
 // The dialog calls every kind just "App": never the package format.
 //
-// Apps that are part of Ferrix (its own, and everything the image came with)
+// Apps that are part of Zirah (its own, and everything the image came with)
 // can't be uninstalled; the dialog says so and offers to take them off the dock.
 #include <QObject>
 #include <QVariantMap>

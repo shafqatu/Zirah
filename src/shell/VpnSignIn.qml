@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// Signing in to a VPN (the canvas boards "VPN" and "Any VPN"): Ferrix's
+// Signing in to a VPN (the canvas boards "VPN" and "Any VPN"): Zirah's
 // security service asks the shell (NetExtras.vpnAsk), the way iwd asks for a
 // Wi-Fi password. Overlay.qml shows this card, takes the keyboard for it and
 // keeps it out of screenshots while it's up. The question's kind:
@@ -208,7 +208,7 @@ Glass {
                     color: card.t.text; font.family: "monospace"; font.pixelSize: Theme.fs(12.5)
                 }
             }
-            Words { text: qsTr("Ferrix never sees your password there.") }
+            Words { text: qsTr("Zirah never sees your password there.") }
         }
 
         // ---- A certificate nobody vouches for ----
@@ -259,7 +259,7 @@ Glass {
                         warn: row.password && card.trouble !== "" && text === ""
                         placeholder: row.modelData.kept ? qsTr("The one you kept") : ""
                         input.echoMode: row.password && !card.showPasswords ? TextInput.Password : TextInput.Normal
-                        // (Ferrix.Ui's fields don't take Tab by themselves: these do, in order)
+                        // (Zirah.Ui's fields don't take Tab by themselves: these do, in order)
                         input.activeFocusOnTab: true
                         Component.onCompleted: text = card.values[row.name] || ""
                         onTextChanged: if (!row.select && card.values[row.name] !== text) card.set(row.name, text)

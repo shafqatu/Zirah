@@ -1,7 +1,7 @@
 #pragma once
 // This computer's key for Nearby Share: a private key and a self-signed
 // certificate, made the first time Nearby Share runs and kept in
-// ~/.local/share/ferrix/nearby (only this person can read them).
+// ~/.local/share/zirah/nearby (only this person can read them).
 //
 // LocalSend's apps know a device by its certificate: the "fingerprint" they
 // announce is the SHA-256 of it, and since LocalSend 1.19 both sides show

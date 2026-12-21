@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
@@ -8,7 +8,7 @@ import "NetFormat.js" as F
 // networks", step "This network"). A gauge of the plan used so far (or the
 // data used in 30 days when there's no plan), the choice (Guess for me,
 // Metered, Not metered), and what waits while you're on it, each with a way
-// to go and see. Ferrix's security service keeps the choice per Wi-Fi name,
+// to go and see. Zirah's security service keeps the choice per Wi-Fi name,
 // or per router for a cable.
 Column {
     id: tn
@@ -34,7 +34,7 @@ Column {
     function openOwner(key) {
         if (key === "updates") page.host.open("updates")
         else if (key === "backup") page.host.open("backup")
-        else if (key === "downloads") { const why = ControlPanel.openApp("org.ferrix.Downloads"); if (why) page.host.toast(why) }
+        else if (key === "downloads") { const why = ControlPanel.openApp("org.zirah.Downloads"); if (why) page.host.toast(why) }
     }
     function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "" }
     function guessShort(g) {
@@ -93,7 +93,7 @@ Column {
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: (tn.metered ? qsTr("METERED") : qsTr("NOT METERED")) + " · "
-                          + (tn.choice !== "auto" ? qsTr("YOU SAID SO") : tn.metered ? qsTr("FERRIX GUESSED IT") : qsTr("FERRIX’S GUESS"))
+                          + (tn.choice !== "auto" ? qsTr("YOU SAID SO") : tn.metered ? qsTr("ZIRAH GUESSED IT") : qsTr("ZIRAH’S GUESS"))
                     color: tn.c.mono ? tn.c.text : tn.hue.ink
                     font.family: tn.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
                 }

@@ -1,19 +1,19 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.DiskUsage
+import Zirah.Ui
+import Zirah.App
+import Zirah.DiskUsage
 import "parts.js" as PJ
 
 // Disks (was Disk Usage), two tabs. Space: how full the drive is, a map of your home folder (or a
 // removable drive) to click through, the largest things in it, and ways to
 // free space. The window as USB Maker draws it: the theme's backdrop with
 // the drives in a sidebar and the chosen one floating beside it as panels.
-// Each drive carries its health (Ferrix's disk watcher, every 10 minutes): a
+// Each drive carries its health (Zirah's disk watcher, every 10 minutes): a
 // pill in the sidebar, and for a disk that needs care a card over the map
 // with what to do and its bad blocks (or read errors) week by week.
 // Parts: every disk drawn to scale as its parts, with what each holds, what's
-// locked and why, and the changes Ferrix allows, one at a time (PartsView).
+// locked and why, and the changes Zirah allows, one at a time (PartsView).
 Window {
     id: win
     width: 1120; height: 760
@@ -57,7 +57,7 @@ Window {
         return Disk.drives.length ? Disk.drives[0] : ({})
     }
     Connections { target: Disk; function onDriveChanged() { win.path = [] } }
-    // A health tone's colours (ok, warn, bad, none), the same in every Ferrix picture of a disk
+    // A health tone's colours (ok, warn, bad, none), the same in every Zirah picture of a disk
     function toneInk(k) { return c.mono ? c.text : k === "ok" ? c.ok : k === "warn" ? (t.dark ? "#FBBF24" : "#B45309") : k === "bad" ? c.bad : c.muted }
     function toneSoft(k) {
         if (c.mono) return "transparent"
@@ -173,7 +173,7 @@ Window {
                     AppIcon {
                         id: appMark
                         x: 4; anchors.verticalCenter: parent.verticalCenter
-                        appId: "org.ferrix.DiskUsage"
+                        appId: "org.zirah.DiskUsage"
                         size: 42
                     }
                     Column {
@@ -490,7 +490,7 @@ Window {
             anchors.fill: parent
             disk: win.partsDisk
             onEraseAsked: (d) => eraseDialog.open(d)
-            onRestartAsked: (d) => confirmDialog.ask(qsTr("Restart from the Ferrix USB stick?"),
+            onRestartAsked: (d) => confirmDialog.ask(qsTr("Restart from the Zirah USB stick?"),
                                                     qsTr("Save your work first: the computer restarts now, once, from the stick. Next time it starts from this disk again."),
                                                     qsTr("Restart"), () => Parts.restartToStick(d.path))
         }

@@ -13,7 +13,7 @@
 #include <algorithm>
 
 namespace {
-const QString kDir = QStringLiteral("/var/lib/ferrix-security/traffic");
+const QString kDir = QStringLiteral("/var/lib/zirah-security/traffic");
 constexpr int kKeepDays = 30;
 
 QString norm(const QString &ip)

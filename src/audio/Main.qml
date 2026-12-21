@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.App
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
-// Ferrix Audio, as the AudioPlayer board draws it: the window is the theme's
+// Zirah Audio, as the AudioPlayer board draws it: the window is the theme's
 // backdrop (the USB Maker frame) with floating panels on it. The library has
 // a sidebar (search, its lists, playlists) and a content panel (albums, an
 // album, songs, artists…) with the playing bar floating at its foot; Now
@@ -23,8 +23,8 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: view === "about" ? qsTr("What Ferrix Audio plays")
-         : view === "now" && AudioApp.title !== "" ? qsTr("%1 — Ferrix Audio").arg(AudioApp.title) : qsTr("Ferrix Audio")
+    title: view === "about" ? qsTr("What Zirah Audio plays")
+         : view === "now" && AudioApp.title !== "" ? qsTr("%1 — Zirah Audio").arg(AudioApp.title) : qsTr("Zirah Audio")
 
     // The desktop's look, live (or the one --screenshot asks for)
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }
@@ -179,7 +179,7 @@ Window {
             { id: "addlib", label: qsTr("Add to library"), enabled: now.canAddToLibrary === true },
             { separator: true },
             { id: "about", label: qsTr("What plays, and what doesn't") },
-            { id: "quit", label: qsTr("Quit Ferrix Audio") }
+            { id: "quit", label: qsTr("Quit Zirah Audio") }
         ]
         menu.openAt(Math.max(8, p.x - 200), p.y - 12 - list.length * 30, list)
     }

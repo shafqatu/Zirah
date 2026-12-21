@@ -22,9 +22,9 @@
 #include <cstring>
 #include <algorithm>
 
-// QT_LOGGING_RULES="ferrix.securityd.containers.debug=true" shows how
+// QT_LOGGING_RULES="zirah.securityd.containers.debug=true" shows how
 // Podman's helpers were matched to containers
-Q_LOGGING_CATEGORY(lcCtr, "ferrix.securityd.containers", QtWarningMsg)
+Q_LOGGING_CATEGORY(lcCtr, "zirah.securityd.containers", QtWarningMsg)
 
 namespace {
 QString shortened(const QString &s);
@@ -85,7 +85,7 @@ QByteArray readSmallFile(const QString &path, qint64 max)
     return out;
 }
 
-// Flatpak apps (Ferrix Store): bubblewrap gives each sandbox /.flatpak-info,
+// Flatpak apps (Zirah Store): bubblewrap gives each sandbox /.flatpak-info,
 // whose [Application] name is the app's id, and flatpak runs each in a
 // systemd scope named app-flatpak-<app id>-<number>.scope. The file decides:
 // any program of the person can start itself in a scope of that name
@@ -112,8 +112,8 @@ QString flatpakAppOf(uint pid)
     return infoName;
 }
 
-// The unit an app was started in by Ferrix's launcher (src/common/opener.cpp):
-// app-ferrix-<desktop id>-<number>.scope. Other launchers use app-<them>-….
+// The unit an app was started in by Zirah's launcher (src/common/opener.cpp):
+// app-zirah-<desktop id>-<number>.scope. Other launchers use app-<them>-….
 QString desktopIdOf(uint pid)
 {
     const QString cg = readText(QStringLiteral("/proc/%1/cgroup").arg(pid));
@@ -126,7 +126,7 @@ QString desktopIdOf(uint pid)
             if (id.endsWith(QLatin1String(".desktop"))) id.chop(8);
             static const QRegularExpression tail(QStringLiteral("-[0-9a-f]+$"));
             id.remove(tail);
-            if (id.startsWith(QLatin1String("ferrix-"))) id = id.mid(7);
+            if (id.startsWith(QLatin1String("zirah-"))) id = id.mid(7);
             else if (id.contains(u'-')) id = id.section(u'-', 1);   // app-<launcher>-<id>
             if (!id.isEmpty()) return id;
         }
@@ -301,7 +301,7 @@ QString friendlyAppImageName(const QString &file)
 
 // ---- Virtual machines (Lockers) ----
 //
-// Lockers runs each VM as the person, in the user unit ferrix-vm@NAME.service:
+// Lockers runs each VM as the person, in the user unit zirah-vm@NAME.service:
 // QEMU is its main process, and its traffic leaves through passt, beside it in
 // the same unit. A process counts as a VM's only when it's passt or QEMU from
 // /usr, in such a unit, with QEMU running in it, and the VM's folder
@@ -331,7 +331,7 @@ bool isQemu(const QString &exe)
 // person's own), and only while its keeper runs in that unit too.
 Identity onceIdentity(uint pid, uint uid, const QString &exe)
 {
-    static const QRegularExpression unitRe(QStringLiteral("^0::(/.*/app-ferrix-once-([0-9a-f]{8})\\.service)(/.*)?$"));
+    static const QRegularExpression unitRe(QStringLiteral("^0::(/.*/app-zirah-once-([0-9a-f]{8})\\.service)(/.*)?$"));
     QString cgroup, once;
     for (const QString &line : readKernelFile(QStringLiteral("/proc/%1/cgroup").arg(pid), 8192).split(u'\n')) {
         const QRegularExpressionMatch m = unitRe.match(line.trimmed());
@@ -344,10 +344,10 @@ Identity onceIdentity(uint pid, uint uid, const QString &exe)
     bool keeper = false;
     for (const QString &p : readKernelFile(QStringLiteral("/sys/fs/cgroup") + cgroup + QStringLiteral("/cgroup.procs"), 65536).split(u'\n', Qt::SkipEmptyParts)) {
         const uint other = p.trimmed().toUInt();
-        if (other && realPath(QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(other))) == QLatin1String("/usr/bin/ferrix-once")) { keeper = true; break; }
+        if (other && realPath(QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(other))) == QLatin1String("/usr/bin/zirah-once")) { keeper = true; break; }
     }
     if (!keeper) return {};
-    const QJsonObject s = QJsonDocument::fromJson(readOwned(QStringLiteral("/run/user/%1/ferrix-once/%2.json").arg(uid).arg(once), uid, 1 << 20)).object();
+    const QJsonObject s = QJsonDocument::fromJson(readOwned(QStringLiteral("/run/user/%1/zirah-once/%2.json").arg(uid).arg(once), uid, 1 << 20)).object();
     const QString title = shortened(s.value(QLatin1String("title")).toString().simplified());
     Identity id;
     id.uid = uid;
@@ -355,14 +355,14 @@ Identity onceIdentity(uint pid, uint uid, const QString &exe)
     id.key = QStringLiteral("once:") + once;   // its answers are for this once only: the next has another number
     id.kind = QStringLiteral("once");
     id.name = title.isEmpty() ? QStringLiteral("Just this once") : QStringLiteral("%1, just this once").arg(title);
-    id.icon = QStringLiteral("org.ferrix.Once");
+    id.icon = QStringLiteral("org.zirah.Once");
     id.origin = QStringLiteral("Opened just this once, in a locker of its own");
     return id;
 }
 
 Identity vmIdentity(uint pid, uint uid, const QString &exe)
 {
-    static const QRegularExpression unitRe(QStringLiteral("^0::(/.*/ferrix-vm@([a-z0-9][a-z0-9-]{0,39})\\.service)$"));
+    static const QRegularExpression unitRe(QStringLiteral("^0::(/.*/zirah-vm@([a-z0-9][a-z0-9-]{0,39})\\.service)$"));
     QString cgroup, name;
     for (const QString &line : readKernelFile(QStringLiteral("/proc/%1/cgroup").arg(pid), 8192).split(u'\n')) {
         const QRegularExpressionMatch m = unitRe.match(line.trimmed());
@@ -392,7 +392,7 @@ Identity vmIdentity(uint pid, uint uid, const QString &exe)
     // them go online unless blocked, Strict asks)
     id.kind = QStringLiteral("container");
     id.name = name;
-    id.icon = QStringLiteral("org.ferrix.Lockers");
+    id.icon = QStringLiteral("org.zirah.Lockers");
     id.exe = exe;
     id.file = exe;
     id.system = cfg.value(QLatin1String("os")).toString().left(80);
@@ -423,7 +423,7 @@ QByteArray procPath(uint pid, const char *what)
 }
 
 // A path as the process sees it: through its own root, so /tmp is its /tmp
-// (this service's own is private: ferrix-securityd.service)
+// (this service's own is private: zirah-securityd.service)
 QByteArray inRootOf(uint pid, const QString &path)
 {
     return procPath(pid, "root") + QFile::encodeName(path);
@@ -509,11 +509,11 @@ QString verifiedAppImage(uint pid, uint uid, const QString &claimed)
 // ---- Interpreters and network tools ----
 //
 // A script goes online as its interpreter: to the engine every Python script
-// is /usr/bin/python3.13, which came with Ferrix. So an interpreter is asked
+// is /usr/bin/python3.13, which came with Zirah. So an interpreter is asked
 // about per script ("python3 running backup.py", the answer kept for that
 // script), and a network tool (curl, nc) per tool, or per the script that
-// started it. A script that came with Ferrix, run by an interpreter that came
-// with Ferrix with nothing of the person's loaded first, is part of Ferrix.
+// started it. A script that came with Zirah, run by an interpreter that came
+// with Zirah with nothing of the person's loaded first, is part of Zirah.
 
 enum class Lang { None, Python, Perl, Ruby, Node, Lua, Php, Tcl, Shell, Awk };
 
@@ -745,7 +745,7 @@ bool libraryFile(const QString &path)
     return lib.match(path).hasMatch();
 }
 
-// A script that came with Ferrix: named by a path under /usr (or the merged
+// A script that came with Zirah: named by a path under /usr (or the merged
 // /bin, /sbin, /lib) that still leads into /usr once links are followed, to a
 // plain file of root's that nobody else may change, in a folder of root's
 // that nobody else may change. Not /usr/local (the administrator's own), not
@@ -763,8 +763,8 @@ bool systemScriptFile(const QString &written, const QString &canonical)
 }
 
 // Variables that make the loader or an interpreter run code from elsewhere
-// before (or instead of) its script: with one set, even a script of Ferrix's
-// isn't only Ferrix's
+// before (or instead of) its script: with one set, even a script of Zirah's
+// isn't only Zirah's
 bool codeFromElsewhere(const QHash<QString, QString> &env)
 {
     static const QStringList vars{
@@ -874,7 +874,7 @@ bool Identities::isBuiltin(const QString &exe)
 {
     if (!m_baseLoaded) {
         m_baseLoaded = true;
-        const QString list = readText(QStringLiteral("/usr/share/ferrix/base-programs"), 64 << 20);
+        const QString list = readText(QStringLiteral("/usr/share/zirah/base-programs"), 64 << 20);
         for (const QString &line : list.split(u'\n', Qt::SkipEmptyParts)) m_base.insert(line.trimmed());
     }
     return m_base.contains(exe) || m_base.contains(realPath(exe));
@@ -904,7 +904,7 @@ Identities::Entry Identities::desktopEntry(const QString &id, uint uid)
             else if (line.startsWith(QLatin1String("Icon="))) e.icon = line.mid(5);
             else if (line.startsWith(QLatin1String("Exec="))) exec = line.mid(5);
             else if (line.startsWith(QLatin1String("TryExec="))) tryExec = line.mid(8);
-            else if (line.startsWith(QLatin1String("X-Ferrix-File="))) e.file = line.mid(14);
+            else if (line.startsWith(QLatin1String("X-Zirah-File="))) e.file = line.mid(14);
         }
         e.program = programOf(exec);
         if (e.program.isEmpty() && !tryExec.isEmpty()) e.program = programOf(tryExec);
@@ -923,7 +923,7 @@ Identities::Entry Identities::appImageEntry(const QString &file, uint uid)
     QDir dir(home + QStringLiteral("/.local/share/applications"));
     for (const QString &name : dir.entryList({QStringLiteral("*.desktop")}, QDir::Files)) {
         const QString text = readText(dir.filePath(name));
-        if (!text.contains(QStringLiteral("X-Ferrix-File=") + file)) continue;
+        if (!text.contains(QStringLiteral("X-Zirah-File=") + file)) continue;
         e = desktopEntry(name.chopped(8), uid);
         break;
     }
@@ -995,11 +995,11 @@ Identity Identities::scriptIdentity(uint pid, uint uid, const QString &exe, cons
         id.name = QStringLiteral("%1 running typed commands").arg(shown);
     }
 
-    // A script that came with Ferrix (systemScriptFile), named by its full
-    // path, run by an interpreter that came with Ferrix that sees the
+    // A script that came with Zirah (systemScriptFile), named by its full
+    // path, run by an interpreter that came with Zirah that sees the
     // computer's own files, with nothing of anyone else's loaded first or
     // since, nobody attached to it, and a command line that still says the
-    // same: part of Ferrix, so it goes online at Standard as Ferrix's
+    // same: part of Zirah, so it goes online at Standard as Zirah's
     // programs do (at Strict it asks, as they do). A shell must hold the
     // script open too (above).
     bool system = confirmed && run.what.startsWith(u'/') && isBuiltin(real) && systemScriptFile(sp.written, sp.canonical) && hostMounts(pid)
@@ -1009,7 +1009,7 @@ Identity Identities::scriptIdentity(uint pid, uint uid, const QString &exe, cons
         system = again.kind == Run::Script && again.what == run.what;
     }
     id.builtin = system;
-    id.origin = system ? QStringLiteral("Came with Ferrix") : QString();
+    id.origin = system ? QStringLiteral("Came with Zirah") : QString();
     if (system) id.file.clear();   // updates change it; the system's updates are checked, not this service
     return id;
 }
@@ -1019,8 +1019,8 @@ Identity Identities::scriptIdentity(uint pid, uint uid, const QString &exe, cons
 // command on (timeout, env, xargs): "curl, from backup.sh"; or, started any
 // other way (typed in a terminal, by a program), by itself: one "curl" per
 // person. It always asks when a person's program runs it: a script of
-// Ferrix's that starts a program it's told to (sensible-browser runs
-// $BROWSER) would otherwise let anything through, and none of Ferrix's own
+// Zirah's that starts a program it's told to (sensible-browser runs
+// $BROWSER) would otherwise let anything through, and none of Zirah's own
 // programs run these tools as a person.
 Identity Identities::toolIdentity(uint pid, uint uid, const QString &exe, const QString &real)
 {
@@ -1064,7 +1064,7 @@ Identity Identities::toolIdentity(uint pid, uint uid, const QString &exe, const 
     }
     // Noticed when it changes: the script that started it, or a tool of the person's own
     id.file = !id.script.isEmpty() ? id.script : isBuiltin(real) ? QString() : real;
-    id.origin = isBuiltin(real) ? QStringLiteral("Came with Ferrix: a network tool") : QString();
+    id.origin = isBuiltin(real) ? QStringLiteral("Came with Zirah: a network tool") : QString();
     return id;
 }
 
@@ -1081,28 +1081,28 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
     // Services of the system itself: system accounts (below 1000, and from
     // 60000 up, like nobody and systemd's dynamic users); people are 1000–59999
     if (uid < 1000 || uid >= 60000) {
-        id.uid = 0;   // all of the system's services are one "Ferrix", whichever account runs them
+        id.uid = 0;   // all of the system's services are one "Zirah", whichever account runs them
         id.key = QStringLiteral("system");
         id.kind = QStringLiteral("system");
-        id.name = QStringLiteral("Ferrix");
-        id.icon = QStringLiteral("org.ferrix.ControlPanel");
-        id.origin = QStringLiteral("Part of Ferrix");
+        id.name = QStringLiteral("Zirah");
+        id.icon = QStringLiteral("org.zirah.ControlPanel");
+        id.origin = QStringLiteral("Part of Zirah");
         id.builtin = true;
         id.file = exe;
         // The VPN helpers that carry traffic of their own, by name (Network
         // Monitor, the app firewall's list): Rosenpass's post-quantum keys
-        // for one VPN (ferrix-rosenpass@ID.service), and Tailscale's daemon
+        // for one VPN (zirah-rosenpass@ID.service), and Tailscale's daemon
         if (exe == QLatin1String("/usr/bin/rosenpass")) {
-            static const QRegularExpression unit(QStringLiteral("ferrix-rosenpass@([0-9a-f]+)\\.service"));
+            static const QRegularExpression unit(QStringLiteral("zirah-rosenpass@([0-9a-f]+)\\.service"));
             const auto m = unit.match(readText(QStringLiteral("/proc/%1/cgroup").arg(pid), 8192));
-            const QString vpn = m.hasMatch() ? readText(QStringLiteral("/run/ferrix-rosenpass/%1.name").arg(m.captured(1)), 256).trimmed() : QString();
+            const QString vpn = m.hasMatch() ? readText(QStringLiteral("/run/zirah-rosenpass/%1.name").arg(m.captured(1)), 256).trimmed() : QString();
             id.key = QStringLiteral("system:rosenpass");
             id.name = vpn.isEmpty() ? QStringLiteral("Rosenpass") : QStringLiteral("Rosenpass (%1)").arg(vpn);
-            id.origin = QStringLiteral("Part of Ferrix: a VPN’s post-quantum keys");
+            id.origin = QStringLiteral("Part of Zirah: a VPN’s post-quantum keys");
         } else if (exe == QLatin1String("/usr/sbin/tailscaled")) {
             id.key = QStringLiteral("system:tailscale");
             id.name = QStringLiteral("Tailscale");
-            id.origin = QStringLiteral("A Ferrix add-on: your tailnet");
+            id.origin = QStringLiteral("A Zirah add-on: your tailnet");
         }
         return id;
     }
@@ -1110,7 +1110,7 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
     const QString realExe = realPath(exe);
     // Windows apps: every program of every app runs as the same runtime files, so a
     // process of the runtime is always named after its app, never after those files
-    if (realExe.startsWith(QLatin1String("/usr/lib/ferrix/windows/"))) return windowsIdentity(pid, uid, exe, env);
+    if (realExe.startsWith(QLatin1String("/usr/lib/zirah/windows/"))) return windowsIdentity(pid, uid, exe, env);
 
     // Virtual machines: their passt (and QEMU), named after the VM
     if (isPasst(realExe) || isQemu(realExe)) {
@@ -1140,7 +1140,7 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.kind = QStringLiteral("flatpak");
         id.name = e.found && !e.name.isEmpty() ? e.name : flatpak.section(u'.', -1);
         id.icon = e.found && !e.icon.isEmpty() ? e.icon : flatpak;
-        id.origin = QFileInfo::exists(QStringLiteral("/var/lib/flatpak/app/") + flatpak) ? QStringLiteral("From Ferrix Store, in its own walls")
+        id.origin = QFileInfo::exists(QStringLiteral("/var/lib/flatpak/app/") + flatpak) ? QStringLiteral("From Zirah Store, in its own walls")
                                                                                        : QStringLiteral("A Flatpak app you installed, in its own walls");
         id.file.clear();   // its files change with every update; Flatpak checks them, not this service
         return id;
@@ -1155,10 +1155,10 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
     const Entry app = desktopId.isEmpty() ? Entry() : desktopEntry(desktopId, uid);
 
     // Web apps (Control Panel › Web Apps, src/sites): Firefox in a profile of
-    // its own, started by ferrix-site in a unit named after the app
-    // (app-ferrix-org.ferrix.Site.<id>-…), so it is named after the app and
+    // its own, started by zirah-site in a unit named after the app
+    // (app-zirah-org.zirah.Site.<id>-…), so it is named after the app and
     // its answers are its own, not Firefox's
-    if (desktopId.startsWith(QLatin1String("org.ferrix.Site.")) && realExe == QLatin1String("/usr/lib/firefox-esr/firefox-esr")) {
+    if (desktopId.startsWith(QLatin1String("org.zirah.Site.")) && realExe == QLatin1String("/usr/lib/firefox-esr/firefox-esr")) {
         id.key = QStringLiteral("site:") + desktopId.mid(16);
         id.kind = QStringLiteral("site");
         id.name = app.found && !app.name.isEmpty() ? app.name : desktopId.mid(16);
@@ -1197,7 +1197,7 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.kind = QStringLiteral("app");
         id.name = app.name.isEmpty() ? desktopId : app.name;
         id.icon = app.icon.isEmpty() ? desktopId : app.icon;
-        id.origin = id.builtin ? QStringLiteral("Came with Ferrix") : QStringLiteral("Installed on this computer");
+        id.origin = id.builtin ? QStringLiteral("Came with Zirah") : QStringLiteral("Installed on this computer");
         return id;
     }
     // A program without a window of its own, named by its file and where it started
@@ -1205,78 +1205,78 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
     id.kind = QStringLiteral("program");
     id.name = QFileInfo(real).fileName();
     // Web Apps' helper: fetches an app's icon when it's turned on, and Google's video add-on
-    if (real == QLatin1String("/usr/bin/ferrix-site")) {
+    if (real == QLatin1String("/usr/bin/zirah-site")) {
         id.name = QStringLiteral("Web Apps");
-        id.icon = QStringLiteral("org.ferrix.ControlPanel");
+        id.icon = QStringLiteral("org.zirah.ControlPanel");
     }
     // Cloud drives in Files (src/clouds): rclone, the engine, and the service
     // that signs in and makes share links; one name for both, their own key
-    if (real == QLatin1String("/usr/libexec/ferrix/ferrix-rclone") || real == QLatin1String("/usr/libexec/ferrix-clouds")) {
-        id.key = QStringLiteral("ferrix:clouds");
+    if (real == QLatin1String("/usr/libexec/zirah/zirah-rclone") || real == QLatin1String("/usr/libexec/zirah-clouds")) {
+        id.key = QStringLiteral("zirah:clouds");
         id.name = QStringLiteral("Cloud drives");
-        id.icon = QStringLiteral("org.ferrix.Files");
-        id.origin = QStringLiteral("Came with Ferrix: Files’ cloud drives, to the services you signed in to");
+        id.icon = QStringLiteral("org.zirah.Files");
+        id.origin = QStringLiteral("Came with Zirah: Files’ cloud drives, to the services you signed in to");
     }
-    // Ferrix Weather (src/weather): its fetcher, the only part of Weather that goes
+    // Zirah Weather (src/weather): its fetcher, the only part of Weather that goes
     // online (to MET Norway, MeteoAlarm and the US National Weather Service only:
-    // the rules 040/060-ferrix-weather-*.json)
-    if (real == QLatin1String("/usr/libexec/ferrix-weather-fetch")) {
-        id.key = QStringLiteral("ferrix:weather");
+    // the rules 040/060-zirah-weather-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah-weather-fetch")) {
+        id.key = QStringLiteral("zirah:weather");
         id.name = QStringLiteral("Weather");
-        id.icon = QStringLiteral("org.ferrix.Weather");
+        id.icon = QStringLiteral("org.zirah.Weather");
     }
-    // Ferrix Dictionary (src/dictionary): its online part, which asks Wiktionary
+    // Zirah Dictionary (src/dictionary): its online part, which asks Wiktionary
     // about one word not found on this computer (en.wiktionary.org only: the
-    // rules 040/060-ferrix-dictionary-*.json)
-    if (real == QLatin1String("/usr/libexec/ferrix-dictionary-fetch")) {
-        id.key = QStringLiteral("ferrix:dictionary");
+    // rules 040/060-zirah-dictionary-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah-dictionary-fetch")) {
+        id.key = QStringLiteral("zirah:dictionary");
         id.name = QStringLiteral("Dictionary");
-        id.icon = QStringLiteral("org.ferrix.Dictionary");
+        id.icon = QStringLiteral("org.zirah.Dictionary");
     }
     // "Any VPN" (vpnrun/): asks an address which kind of VPN answers there, and how far
     // a provider's servers are. The VPN itself runs as the system, not as the person.
-    if (real == QLatin1String("/usr/libexec/ferrix/ferrix-vpn-run")) {
-        id.key = QStringLiteral("ferrix:vpn");
+    if (real == QLatin1String("/usr/libexec/zirah/zirah-vpn-run")) {
+        id.key = QStringLiteral("zirah:vpn");
         id.name = QStringLiteral("Add a VPN");
-        id.icon = QStringLiteral("org.ferrix.ControlPanel");
-        id.origin = QStringLiteral("Came with Ferrix: asks a VPN’s server which kind it is, and how far it is");
+        id.icon = QStringLiteral("org.zirah.ControlPanel");
+        id.origin = QStringLiteral("Came with Zirah: asks a VPN’s server which kind it is, and how far it is");
     }
     // Help from a friend (src/friend): the line to the other computer, and nothing but that
-    if (real == QLatin1String("/usr/libexec/ferrix/ferrix-friend-line")) {
-        id.key = QStringLiteral("ferrix:friend");
+    if (real == QLatin1String("/usr/libexec/zirah/zirah-friend-line")) {
+        id.key = QStringLiteral("zirah:friend");
         id.name = QStringLiteral("Help from a friend");
-        id.icon = QStringLiteral("org.ferrix.Friend");
-        id.origin = QStringLiteral("Came with Ferrix: finds a friend’s computer with a code, then goes straight there");
+        id.icon = QStringLiteral("org.zirah.Friend");
+        id.origin = QStringLiteral("Came with Zirah: finds a friend’s computer with a code, then goes straight there");
     }
     // "Check for viruses" (src/viruscheck): ClamAV's own freshclam, in the checker's add-on,
     // which fetches the list of known viruses before a check (ClamAV's servers only: the
-    // rules 040/060-ferrix-viruses-*.json)
-    if (real == QLatin1String("/usr/libexec/ferrix/freshclam")) {
-        id.key = QStringLiteral("ferrix:viruses");
+    // rules 040/060-zirah-viruses-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah/freshclam")) {
+        id.key = QStringLiteral("zirah:viruses");
         id.name = QStringLiteral("Check for viruses");
-        id.icon = QStringLiteral("org.ferrix.VirusCheck");
+        id.icon = QStringLiteral("org.zirah.VirusCheck");
         id.origin = QStringLiteral("Came with the virus check’s add-on: fetches ClamAV’s list of known viruses, before a check");
     }
-    // Ferrix Notes (src/notes): its picture helper, which fetches a Markdown
+    // Zirah Notes (src/notes): its picture helper, which fetches a Markdown
     // note's pictures from the sites the person allowed (by the bar over the page)
-    if (real == QLatin1String("/usr/libexec/ferrix-notes-pictures")) {
-        id.key = QStringLiteral("ferrix:notes");
+    if (real == QLatin1String("/usr/libexec/zirah-notes-pictures")) {
+        id.key = QStringLiteral("zirah:notes");
         id.name = QStringLiteral("Notes");
-        id.icon = QStringLiteral("org.ferrix.Notes");
+        id.icon = QStringLiteral("org.zirah.Notes");
     }
     id.from = app.found ? app.name : QString();
-    id.origin = id.builtin ? QStringLiteral("Came with Ferrix") : QString();
+    id.origin = id.builtin ? QStringLiteral("Came with Zirah") : QString();
     id.helper = Containers::isHelper(real);
     return id;
 }
 
 // Windows apps (src/windows/CONTRACT.md). Their programs run inside the app's walls
-// with FERRIX_WINDOWS_APP=<id> in their environment (the runtime gives their windows
-// the app id ferrix.windows.<id>.<program> by the same variable). The app's name and
-// icon come from the person's own ~/.local/share/ferrix/windows/apps/<id>/app.json,
+// with ZIRAH_WINDOWS_APP=<id> in their environment (the runtime gives their windows
+// the app id zirah.windows.<id>.<program> by the same variable). The app's name and
+// icon come from the person's own ~/.local/share/zirah/windows/apps/<id>/app.json,
 // the home found from the process's owner, so a question reads "Notepad++ wants to
 // go online". Its answers are kept by this service (kept): to the engine every Windows
-// program is the same runtime file. Nor is it "Came with Ferrix": the runtime did, the
+// program is the same runtime file. Nor is it "Came with Zirah": the runtime did, the
 // program it runs didn't. A program opened once (once-…), or one whose app isn't
 // there, is named by its own file and asks for itself, run by run.
 Identity Identities::windowsIdentity(uint pid, uint uid, const QString &exe, const QHash<QString, QString> &envIn)
@@ -1293,7 +1293,7 @@ Identity Identities::windowsIdentity(uint pid, uint uid, const QString &exe, con
     id.kind = QStringLiteral("app");
     id.kept = true;
     id.builtin = false;
-    const QString win = (envIn.contains(QStringLiteral("FERRIX_WINDOWS_APP")) ? envIn : environOf(pid)).value(QStringLiteral("FERRIX_WINDOWS_APP"));
+    const QString win = (envIn.contains(QStringLiteral("ZIRAH_WINDOWS_APP")) ? envIn : environOf(pid)).value(QStringLiteral("ZIRAH_WINDOWS_APP"));
     static const QRegularExpression validId(QStringLiteral("^[a-z0-9-]{1,40}$"));
     const bool valid = validId.match(win).hasMatch();
 
@@ -1306,7 +1306,7 @@ Identity Identities::windowsIdentity(uint pid, uint uid, const QString &exe, con
 
     const QString home = homeOf(uid);
     if (valid && !win.startsWith(QLatin1String("once-")) && !home.isEmpty()) {
-        const QString dir = home + QStringLiteral("/.local/share/ferrix/windows/apps/") + win;
+        const QString dir = home + QStringLiteral("/.local/share/zirah/windows/apps/") + win;
         const QJsonObject o = QJsonDocument::fromJson(readSmallFile(dir + QStringLiteral("/app.json"), 4 << 20)).object();
         const QString name = o.value(QLatin1String("name")).toString().simplified();
         if (o.value(QLatin1String("id")).toString() == win && !name.isEmpty()) {
@@ -1407,8 +1407,8 @@ const Containers::Scan &Containers::scan(uint uid, bool fresh)
             }
             c.hostNet = !netEntry;
             const QJsonObject ann = spec.value(QLatin1String("annotations")).toObject();
-            c.box = ann.value(QLatin1String("org.ferrix.box")).toString() == QLatin1String("1");
-            c.system = ann.value(QLatin1String("org.ferrix.box.system")).toString();
+            c.box = ann.value(QLatin1String("org.zirah.box")).toString() == QLatin1String("1");
+            c.system = ann.value(QLatin1String("org.zirah.box.system")).toString();
             c.project = ann.value(QLatin1String("com.docker.compose.project")).toString();
         }
         s.ctrs.append(c);
@@ -1473,7 +1473,7 @@ Identity Containers::named(const QList<Ctr> &ctrs, uint uid, const QString &exe)
     Identity id;
     id.uid = uid;
     id.kind = QStringLiteral("container");
-    id.icon = QStringLiteral("org.ferrix.Lockers");
+    id.icon = QStringLiteral("org.zirah.Lockers");
     id.exe = exe;
     // A pod's infra container only holds the network for the others; a
     // container restarting has two conmons for a moment (one leaving) that

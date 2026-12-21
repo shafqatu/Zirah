@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.TaskManager
+import Zirah.Ui
+import Zirah.TaskManager
 import "Icons.js" as Icons
 
-// The Processes tab: apps, background tasks and Ferrix itself, with how much
+// The Processes tab: apps, background tasks and Zirah itself, with how much
 // processor, memory and disk each uses right now.
 Item {
     id: view
@@ -24,11 +24,11 @@ Item {
         const a = Math.min(pct, 60) / 60 * 0.16
         return Theme.t.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(37 / 255, 99 / 255, 235 / 255, a)
     }
-    // Ferrix's own apps wear their drawings
-    readonly property var drawn: ["org.ferrix.Files", "org.ferrix.Notes", "org.ferrix.Terminal", "org.ferrix.ControlPanel",
-                                  "org.ferrix.TaskManager", "org.ferrix.Console", "org.ferrix.DiskUsage", "org.ferrix.Calculator",
-                                  "org.ferrix.Mail", "org.ferrix.Passwords", "org.ferrix.Reader", "org.ferrix.Installer",
-                                  "org.ferrix.NetworkMonitor", "org.ferrix.Downloads", "org.ferrix.Screenshot", "org.ferrix.Whiteboard"]
+    // Zirah's own apps wear their drawings
+    readonly property var drawn: ["org.zirah.Files", "org.zirah.Notes", "org.zirah.Terminal", "org.zirah.ControlPanel",
+                                  "org.zirah.TaskManager", "org.zirah.Console", "org.zirah.DiskUsage", "org.zirah.Calculator",
+                                  "org.zirah.Mail", "org.zirah.Passwords", "org.zirah.Reader", "org.zirah.Installer",
+                                  "org.zirah.NetworkMonitor", "org.zirah.Downloads", "org.zirah.Screenshot", "org.zirah.Whiteboard"]
 
     // Header: names and totals, click to sort (on the panel, no fill of its own)
     Item {

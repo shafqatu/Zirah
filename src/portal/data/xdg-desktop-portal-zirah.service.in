@@ -1,0 +1,17 @@
+# Zirah's backend for xdg-desktop-portal (screenshots, colour picking and
+# screen sharing for other apps). Started by D-Bus activation when
+# xdg-desktop-portal first needs it; never enabled. It needs the session's
+# WAYLAND_DISPLAY and WAYFIRE_SOCKET, which Wayfire's autostart imports into
+# the service manager before anything can ask.
+[Unit]
+Description=Portal service (Zirah implementation)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.zirah
+ExecStart=@PORTAL_EXE@
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

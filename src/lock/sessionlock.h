@@ -7,7 +7,7 @@
 // While the lock is held the compositor shows only the lock surfaces and
 // sends input only to them. If this program crashes or is killed, the
 // session stays locked (the protocol's rule; Wayfire keeps the outputs
-// inhibited), and another ferrix-lock can take over.
+// inhibited), and another zirah-lock can take over.
 #include <QObject>
 #include <QSize>
 
@@ -15,7 +15,7 @@ class QScreen;
 class QWindow;
 namespace QtWaylandClient { class QWaylandDisplay; }
 
-namespace ferrix_lock
+namespace zirah_lock
 {
 class LockIntegration;
 

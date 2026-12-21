@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.Print
 
-// Ferrix's print sheet, the same in every app (canvas board PrintEmail): the
-// pages as they'll come out on the left (the real pages, drawn by Ferrix's
+// Zirah's print sheet, the same in every app (canvas board PrintEmail): the
+// pages as they'll come out on the left (the real pages, drawn by Zirah's
 // safe PDF reader, or the sheets of paper when two sides or several pages to
 // a sheet are chosen); the printer, pages, copies, both sides, pages on a
 // sheet, ink, paper and its turn on the right, as small drawings rather than
@@ -18,7 +18,7 @@ import Ferrix.Print
 // (the print portal's PreparePrint) gets mode "settings": the paper and the
 // layout, and the words saying so.
 //
-// No printer yet: Ferrix has no printer drivers and uses the printers that
+// No printer yet: Zirah has no printer drivers and uses the printers that
 // need none, so the sheet says which those are, offers Save as PDF, and
 // "Add a printer…" opens Control Panel › Printers & Scanners.
 Item {
@@ -684,7 +684,7 @@ Item {
                     visible: sheet.noPrinters && sheet.canSavePdf
                     width: parent.width
                     spacing: 6
-                    PrintCaption { text: qsTr("Printers Ferrix uses, with no driver") }
+                    PrintCaption { text: qsTr("Printers Zirah uses, with no driver") }
                     Row {
                         width: parent.width
                         spacing: 6

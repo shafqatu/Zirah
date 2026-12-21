@@ -1,5 +1,5 @@
 #pragma once
-// When a Ferrix job runs: one model that plain words, cron text and systemd's
+// When a Zirah job runs: one model that plain words, cron text and systemd's
 // calendar text all turn into, and back.
 //
 // The model is cron's: sets of minutes, hours, days of the month, months and

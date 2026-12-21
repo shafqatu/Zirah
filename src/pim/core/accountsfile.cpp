@@ -17,7 +17,7 @@ namespace
 {
 QString configDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah");
 }
 
 QJsonArray parse(const QByteArray &bytes, bool *ok)
@@ -77,7 +77,7 @@ QJsonArray loadLocked(bool *exists)
 
 QString accountsPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_ACCOUNTS_FILE");
+    const QString env = qEnvironmentVariable("ZIRAH_ACCOUNTS_FILE");
     return env.isEmpty() ? configDir() + QStringLiteral("/accounts.json") : env;
 }
 

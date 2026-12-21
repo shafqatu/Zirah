@@ -23,9 +23,9 @@
 #include <unistd.h>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security");
-const QString kInterface = QStringLiteral("org.ferrix.Security1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security");
+const QString kInterface = QStringLiteral("org.zirah.Security1");
 SecurityAgent *s_instance = nullptr;
 
 QDBusMessage method(const QString &name) { return QDBusMessage::createMethodCall(kService, kPath, kInterface, name); }
@@ -75,15 +75,15 @@ SecurityAgent::SecurityAgent(QObject *parent) : QObject(parent)
     // Giving a USB device to a virtual machine asks here first (src/lockers/
     // vmusb.cpp). Only from the helper's own bus name, which only root may own;
     // the helper takes the answer only from this shell (kernel-protected)
-    bus.connect(QStringLiteral("org.ferrix.VmUsb"), QStringLiteral("/org/ferrix/VmUsb"), QStringLiteral("org.ferrix.VmUsb1"),
+    bus.connect(QStringLiteral("org.zirah.VmUsb"), QStringLiteral("/org/zirah/VmUsb"), QStringLiteral("org.zirah.VmUsb1"),
                 QStringLiteral("Asked"), this, SLOT(onGiveAsked(QString,uint)));
-    bus.connect(QStringLiteral("org.ferrix.VmUsb"), QStringLiteral("/org/ferrix/VmUsb"), QStringLiteral("org.ferrix.VmUsb1"),
+    bus.connect(QStringLiteral("org.zirah.VmUsb"), QStringLiteral("/org/zirah/VmUsb"), QStringLiteral("org.zirah.VmUsb1"),
                 QStringLiteral("Closed"), this, SLOT(onGiveClosed(QString)));
     bus.connect(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"), QStringLiteral("org.usbguard.Devices1"),
                 QStringLiteral("DevicePresenceChanged"), this, SLOT(onUsbPresence(uint,uint,uint,QString,QMap<QString,QString>)));
 
     // For pictures: made-up questions from a file (a JSON list, as Questions() gives)
-    if (const QString sample = qEnvironmentVariable("FERRIX_SECURITY_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_SECURITY_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             m_sample = true;
@@ -127,8 +127,8 @@ void SecurityAgent::onGiveAsked(const QString &id, uint uid)
 {
     // Every session hears the helper; each shows only its own person's
     if (uid != uint(::getuid()) || id.isEmpty() || id.size() > 64) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.VmUsb"), QStringLiteral("/org/ferrix/VmUsb"),
-                                                    QStringLiteral("org.ferrix.VmUsb1"), QStringLiteral("Details"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.VmUsb"), QStringLiteral("/org/zirah/VmUsb"),
+                                                    QStringLiteral("org.zirah.VmUsb1"), QStringLiteral("Details"));
     m << id;
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, id](QDBusPendingCallWatcher *w) {
@@ -225,10 +225,10 @@ void SecurityAgent::onUsbPresence(uint id, uint event, uint target, const QStrin
     // interfaces are only serial ports, the maker's own or a firmware loader
     // go in without the question, so a board that re-plugs itself in its
     // loader mode while being flashed isn't stopped (devboard.h)
-    if (standard() && ferrix::devboard::hardwareOn()
-        && ferrix::devboard::quietInterfaces(ferrix::devboard::attribute(rule, attributes, QStringLiteral("with-interface")))) {
-        devboardOrAsk(d, ferrix::devboard::attribute(rule, attributes, QStringLiteral("via-port")),
-                      ferrix::devboard::attribute(rule, attributes, QStringLiteral("id")), 0);
+    if (standard() && zirah::devboard::hardwareOn()
+        && zirah::devboard::quietInterfaces(zirah::devboard::attribute(rule, attributes, QStringLiteral("with-interface")))) {
+        devboardOrAsk(d, zirah::devboard::attribute(rule, attributes, QStringLiteral("via-port")),
+                      zirah::devboard::attribute(rule, attributes, QStringLiteral("id")), 0);
         return;
     }
     askOrLetIn(d);
@@ -242,7 +242,7 @@ bool SecurityAgent::standard() const
 // USB answers go through the security service, which takes them only from
 // this (kernel-protected) shell and passes them to USBGuard as root: USBGuard
 // itself asks other callers for an administrator's password
-// (50-ferrix-security.rules), so no app can let a device in on its own.
+// (50-zirah-security.rules), so no app can let a device in on its own.
 void SecurityAgent::answerUsb(uint id, bool allow, bool remember)
 {
     QDBusMessage m = method(QStringLiteral("AnswerUsb"));
@@ -265,13 +265,13 @@ void SecurityAgent::askOrLetIn(const Usb &d)
 void SecurityAgent::devboardOrAsk(const Usb &d, const QString &port, const QString &usbId, int attempt)
 {
     QString kind;
-    const auto listed = ferrix::devboard::listed(port, usbId, &kind);
-    if (listed == ferrix::devboard::Listed::NotYet && attempt < 30) {
+    const auto listed = zirah::devboard::listed(port, usbId, &kind);
+    if (listed == zirah::devboard::Listed::NotYet && attempt < 30) {
         QTimer::singleShot(100, this, [this, d, port, usbId, attempt] { devboardOrAsk(d, port, usbId, attempt + 1); });
         return;
     }
     // Still Standard and still on (either may have changed meanwhile)
-    if (listed != ferrix::devboard::Listed::Yes || !standard() || !ferrix::devboard::hardwareOn()) {
+    if (listed != zirah::devboard::Listed::Yes || !standard() || !zirah::devboard::hardwareOn()) {
         askOrLetIn(d);
         return;
     }
@@ -283,9 +283,9 @@ void SecurityAgent::devboardOrAsk(const Usb &d, const QString &port, const QStri
                                                      {QStringLiteral("instrument"), QT_TR_NOOP("instrument")}};
     const QString what = tr(words.value(kind, QT_TR_NOOP("development board")));
     if (NotificationServer *n = NotificationServer::instance())
-        n->notify(tr("USB control"), 0, QStringLiteral("org.ferrix.Lockers"), tr("Allowed the %1 %2").arg(what, d.name),
+        n->notify(tr("USB control"), 0, QStringLiteral("org.zirah.Lockers"), tr("Allowed the %1 %2").arg(what, d.name),
                   tr("Hardware work is on: known probes and boards don't ask at the Standard level."), {},
-                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Lockers")}, {QStringLiteral("transient"), true},
+                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Lockers")}, {QStringLiteral("transient"), true},
                    {QStringLiteral("category"), QStringLiteral("device.added")}},
                   6000);
 }
@@ -302,8 +302,8 @@ void SecurityAgent::answer(const QString &id, const QVariantMap &a)
     const bool allow = a.value(QStringLiteral("verdict")).toString() == QLatin1String("allow");
     QDBusConnection bus = QDBusConnection::systemBus();
     if (id.startsWith(QLatin1String("give-"))) {
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.VmUsb"), QStringLiteral("/org/ferrix/VmUsb"),
-                                                        QStringLiteral("org.ferrix.VmUsb1"), QStringLiteral("Answer"));
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.VmUsb"), QStringLiteral("/org/zirah/VmUsb"),
+                                                        QStringLiteral("org.zirah.VmUsb1"), QStringLiteral("Answer"));
         m << id.mid(5) << allow;
         bus.asyncCall(m);
         removeQuestion(id);
@@ -356,10 +356,10 @@ void SecurityAgent::setOffline(bool on)
 
 void SecurityAgent::openNetworkMonitor()
 {
-    if (ShellController *s = ShellController::instance()) s->launchOrFocus(QStringLiteral("org.ferrix.NetworkMonitor"));
+    if (ShellController *s = ShellController::instance()) s->launchOrFocus(QStringLiteral("org.zirah.NetworkMonitor"));
 }
 
-// The lock screen is up when Ferrix's lock screen (ferrix-lock; swaylock
+// The lock screen is up when Zirah's lock screen (zirah-lock; swaylock
 // before it) runs in this account
 bool SecurityAgent::locked() const
 {
@@ -370,7 +370,7 @@ bool SecurityAgent::locked() const
         QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
         if (!comm.open(QIODevice::ReadOnly)) continue;
         const QByteArray name = comm.readAll().trimmed();
-        if (name == "ferrix-lock" || name == "swaylock") return true;
+        if (name == "zirah-lock" || name == "swaylock") return true;
     }
     return false;
 }

@@ -9,8 +9,8 @@
 //     or 144 (ShellController::applyDisplays asks calm()).
 //   - batteryPlain: windows without blur, when the effects are on Auto
 //     (ShellController::level asks plain()).
-// It also asks ferrix-power-helper to work out the power mode again when what
-// that says is in force (/run/ferrix/power) doesn't fit the battery any more:
+// It also asks zirah-power-helper to work out the power mode again when what
+// that says is in force (/run/zirah/power) doesn't fit the battery any more:
 // at 20% the kernel says nothing, so no udev rule can start it.
 #include <QObject>
 #include <QTimer>
@@ -19,7 +19,7 @@
 class SessionSettings;
 class ShellController;
 
-// Asks ferrix-power-helper (no password). Not detached: pkexec refuses a
+// Asks zirah-power-helper (no password). Not detached: pkexec refuses a
 // program whose parent is gone ("dead parents"), so the low-battery card's
 // "Save power" did nothing until 18 December 2026
 void powerHelper(const QStringList &args);

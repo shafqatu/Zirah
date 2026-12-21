@@ -1,11 +1,11 @@
-// ferrix-apps-box: the Debian apps box and the Fedora box, the Linux boxes
-// (Lockers, rootless Podman) that software packages install into. Ferrix's
+// zirah-apps-box: the Debian apps box and the Fedora box, the Linux boxes
+// (Lockers, rootless Podman) that software packages install into. Zirah's
 // own system is sealed (read-only /usr), so a .deb, an .rpm or a single-file
 // app (AppImage) never goes into it; it goes into a box of the person's own,
 // made by itself the first time.
 //
-// A box here is an ordinary Lockers box (label org.ferrix.box=1, its own home
-// in ~/Linux files/NAME), with label org.ferrix.box.apps=SYSTEM, made from the
+// A box here is an ordinary Lockers box (label org.zirah.box=1, its own home
+// in ~/Linux files/NAME), with label org.zirah.box.apps=SYSTEM, made from the
 // plain distribution image (debian:13, fedora:45). It sees the visible
 // folders read and write (Desktop, Documents, Downloads, Music, Pictures,
 // Videos, at the same paths), never the dotfiles or other apps' data; it gets
@@ -13,37 +13,37 @@
 // cameras, the GPU and the network. The person has no sudo inside; packages
 // go in as the box's root (which is the person outside, through user
 // namespaces). Its apps are exported as Lockers does, as
-// ~/.local/share/applications/ferrix-box-BOX-APP.desktop with the box's badge
-// (X-Ferrix-Box*), plus X-Ferrix-Box-Package so removing knows what to take
-// out. What was installed is kept in ~/.local/share/ferrix/boxes/BOX/apps.json
+// ~/.local/share/applications/zirah-box-BOX-APP.desktop with the box's badge
+// (X-Zirah-Box*), plus X-Zirah-Box-Package so removing knows what to take
+// out. What was installed is kept in ~/.local/share/zirah/boxes/BOX/apps.json
 // (sizes, the parts each package brought, the repositories it added).
 //
 // Commands print one JSON object per line as they go
 //   {"stage": "auth|image|walls|package|apps|remove|update", "progress": 0..1, "text": …}
 // and end with {"done": true, …} (exit 0) or {"error": "…"} (exit 1):
 //
-//   ferrix-apps-box size SYSTEM            before making a box: its download size (asks the registry)
-//   ferrix-apps-box install FILE [--sha256 SUM] [--name NAME]
+//   zirah-apps-box size SYSTEM            before making a box: its download size (asks the registry)
+//   zirah-apps-box install FILE [--sha256 SUM] [--name NAME]
 //                                          .deb → Debian apps box, .rpm → Fedora box, AppImage → kept in
 //                                          the Debian apps box. Asks for an administrator's password first
-//                                          (polkit org.ferrix.software.box), makes the box if needed.
-//   ferrix-apps-box once-image debian|fedora   the saved copy fresh boxes for "Open it just this once"
+//                                          (polkit org.zirah.software.box), makes the box if needed.
+//   zirah-apps-box once-image debian|fedora   the saved copy fresh boxes for "Open it just this once"
 //                                          (src/once) start from, made the first time: {"image": NAME}
-//   ferrix-apps-box remove DESKTOP-ID      takes the app out of its box, with the parts only it needed;
+//   zirah-apps-box remove DESKTOP-ID      takes the app out of its box, with the parts only it needed;
 //                                          the box goes with its last app (its home stays)
 //                                          An app of any other box (one the person made in Lockers) is
 //                                          uninstalled in that box, with its own package manager
 //                                          (boxremove.h): --as STATE and --with NAMES are what "look" said
 //                                          and the person saw; anything else than that isn't done
-//   ferrix-apps-box look DESKTOP-ID        for such an app: what would happen (one JSON object)
-//   ferrix-apps-box rest BOX               stops a box "look" had to start, unless something runs in it
-//   ferrix-apps-box update [SYSTEM]        apt/dnf upgrade in each apps box (the daily user timer;
+//   zirah-apps-box look DESKTOP-ID        for such an app: what would happen (one JSON object)
+//   zirah-apps-box rest BOX               stops a box "look" had to start, unless something runs in it
+//   zirah-apps-box update [SYSTEM]        apt/dnf upgrade in each apps box (the daily user timer;
 //                                          waits on metered networks unless --anyway)
-//   ferrix-apps-box list                   everything installed in apps boxes, with sizes (one JSON object)
-//   ferrix-apps-box walls SYSTEM --mic on|off   mic and camera for the box (Lockers' switch): the box is
+//   zirah-apps-box list                   everything installed in apps boxes, with sizes (one JSON object)
+//   zirah-apps-box walls SYSTEM --mic on|off   mic and camera for the box (Lockers' switch): the box is
 //                                          made again from a snapshot of itself, so nothing installed is lost
 //
-// FERRIX_APPS_BOX_SAMPLE=FILE: "list" prints that file instead (pictures without Podman).
+// ZIRAH_APPS_BOX_SAMPLE=FILE: "list" prints that file instead (pictures without Podman).
 #include "boxremove.h"
 #include "boxuse.h"
 #include "chromiumflags.h"
@@ -212,7 +212,7 @@ QString shellQuote(const QString &s)
 
 // ---- where things are --------------------------------------------------------------------
 QString appsDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/applications"; }
-QString boxData(const Kind &k) { return QDir::homePath() + "/.local/share/ferrix/boxes/" + k.box; }
+QString boxData(const Kind &k) { return QDir::homePath() + "/.local/share/zirah/boxes/" + k.box; }
 QString boxHome(const Kind &k) { return QDir::homePath() + "/Linux files/" + k.box; }
 QString recordPath(const Kind &k) { return boxData(k) + "/apps.json"; }
 
@@ -255,12 +255,12 @@ QString desktopIdFor(const QString &box, const QString &appKey)
 {
     QString key = appKey;
     key.replace(QRegularExpression("[^A-Za-z0-9_.-]"), "_");
-    return "ferrix-box-" + box + '-' + key;
+    return "zirah-box-" + box + '-' + key;
 }
 
 void setPinned(const QString &desktopId, bool on)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "SetPinned");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "SetPinned");
     m.setArguments({desktopId, on});
     QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
 }
@@ -268,7 +268,7 @@ void setPinned(const QString &desktopId, bool on)
 // The network: metered? (written by the security service; no file: not metered)
 QString meteredName()
 {
-    QFile f(qEnvironmentVariable("FERRIX_NET_FILE", QStringLiteral("/run/ferrix-net/network.json")));
+    QFile f(qEnvironmentVariable("ZIRAH_NET_FILE", QStringLiteral("/run/zirah-net/network.json")));
     if (!f.open(QIODevice::ReadOnly)) return {};
     const QJsonObject o = QJsonDocument::fromJson(f.read(64 * 1024)).object();
     if (!o.value("metered").toBool(false)) return {};
@@ -292,12 +292,12 @@ BoxState inspect(const QString &box)
     if (r.code != 0) return s;
     const QJsonObject c = QJsonDocument::fromJson(r.out).array().at(0).toObject();
     const QJsonObject labels = c.value("Config").toObject().value("Labels").toObject();
-    if (labels.value("org.ferrix.box").toString() != "1") return s;   // something else has the name
+    if (labels.value("org.zirah.box").toString() != "1") return s;   // something else has the name
     s.exists = true;
     s.running = c.value("State").toObject().value("Running").toBool();
     s.id = c.value("Id").toString();
     s.imageId = c.value("Image").toString();
-    s.uses = labels.value("org.ferrix.box.uses").toString().split(',', Qt::SkipEmptyParts);
+    s.uses = labels.value("org.zirah.box.uses").toString().split(',', Qt::SkipEmptyParts);
     s.made = c.value("Created").toString();
     return s;
 }
@@ -310,7 +310,7 @@ void tellDiary(const QStringList &args)
     QProcess p;
     p.setStandardInputFile(QProcess::nullDevice());
     p.setStandardOutputFile(QProcess::nullDevice());
-    p.start(QStringLiteral("/usr/bin/ferrix-diary"), args);
+    p.start(QStringLiteral("/usr/bin/zirah-diary"), args);
     p.waitForFinished(60 * 60 * 1000);   // (a big box's copy takes a while; cut short is safe)
 }
 
@@ -319,13 +319,13 @@ void tellDiary(const QStringList &args)
 // is done in the box (the person is told why; src/diary)
 bool putBackDone(const QString &box)
 {
-    if (!ferrix::putBackLeft(QStringLiteral("box_") + box)) return true;
+    if (!zirah::putBackLeft(QStringLiteral("box_") + box)) return true;
     tellDiary({QStringLiteral("ready"), QStringLiteral("box:") + box});
-    return !ferrix::putBackLeft(QStringLiteral("box_") + box);
+    return !zirah::putBackLeft(QStringLiteral("box_") + box);
 }
 
 // Starts it (or restarts it once when it was started before this login: its
-// window and sound sockets are the session's), the way ferrix-box does
+// window and sound sockets are the session's), the way zirah-box does
 bool startBox(const QString &box, QString *why = nullptr)
 {
     if (!putBackDone(box)) return false;
@@ -339,7 +339,7 @@ bool startBox(const QString &box, QString *why = nullptr)
         if (fd >= 0 && flock(fd, LOCK_SH) == 0) held << box;
         else if (fd >= 0) close(fd);
     }
-    const Ran r = run("ferrix-box", {"run", box, "true"}, 120000);
+    const Ran r = run("zirah-box", {"run", box, "true"}, 120000);
     if (r.code != 0 && why) *why = lastWords(r.err, 1);
     return r.code == 0;
 }
@@ -433,10 +433,10 @@ QStringList createArgs(const Kind &k, const QString &image, bool mic)
     QDir().mkpath(boxHome(k));
     QStringList uses{"windows", "sound", "network"};
     QStringList args{"create", "--name", k.box, "--hostname", k.box,
-                     "--label", "org.ferrix.box=1", "--label", "org.ferrix.box.system=" + k.os,
-                     "--label", "org.ferrix.box.home=" + boxHome(k), "--label", "org.ferrix.lockers=1",
-                     "--label", "org.ferrix.box.apps=" + k.key,
-                     "--annotation", "org.ferrix.box=1", "--annotation", "org.ferrix.box.system=" + k.os,
+                     "--label", "org.zirah.box=1", "--label", "org.zirah.box.system=" + k.os,
+                     "--label", "org.zirah.box.home=" + boxHome(k), "--label", "org.zirah.lockers=1",
+                     "--label", "org.zirah.box.apps=" + k.key,
+                     "--annotation", "org.zirah.box=1", "--annotation", "org.zirah.box.system=" + k.os,
                      "--userns", "keep-id", "--init",
                      "--volume", boxHome(k) + ':' + home,
                      "--env", "XDG_RUNTIME_DIR=" + inRun, "--env", "HOME=" + home,
@@ -447,11 +447,11 @@ QStringList createArgs(const Kind &k, const QString &image, bool mic)
     args << "--volume" << sock + ':' + inRun + "/wayland-0" << "--env" << "WAYLAND_DISPLAY=wayland-0"
          << "--env" << "XDG_SESSION_TYPE=wayland" << "--env" << "QT_QPA_PLATFORM=wayland;xcb" << "--env" << "GDK_BACKEND=wayland,x11"
          << "--env" << "SDL_VIDEODRIVER=wayland,x11" << "--env" << "MOZ_ENABLE_WAYLAND=1" << "--env" << "ELECTRON_OZONE_PLATFORM_HINT=wayland"
-         << "--volume" << "/usr/share/fonts:/usr/local/share/fonts/ferrix:ro";
-    // Sound. With the microphone off the box gets only Ferrix's sound door
+         << "--volume" << "/usr/share/fonts:/usr/local/share/fonts/zirah:ro";
+    // Sound. With the microphone off the box gets only Zirah's sound door
     // for boxes (pipewire-pulse's restricted address, where recording is
     // blocked), never PipeWire itself
-    const QString nomic = runtime + "/pulse/ferrix-box";
+    const QString nomic = runtime + "/pulse/zirah-box";
     if (mic) {
         if (QFileInfo::exists(runtime + "/pipewire-0")) args << "--volume" << runtime + "/pipewire-0:" + inRun + "/pipewire-0";
         if (QFileInfo::exists(runtime + "/pulse/native"))
@@ -464,7 +464,7 @@ QStringList createArgs(const Kind &k, const QString &image, bool mic)
         args << "--volume" << nomic + ':' + inRun + "/pulse/native" << "--env" << "PULSE_SERVER=unix:" + inRun + "/pulse/native";
     }
     if (QFileInfo::exists("/dev/dri")) { args << "--device" << "/dev/dri"; uses << "gpu"; }
-    args << "--label" << "org.ferrix.box.uses=" + uses.join(',');
+    args << "--label" << "org.zirah.box.uses=" + uses.join(',');
     args << image << "sleep" << "infinity";
     return args;
 }
@@ -482,12 +482,12 @@ bool setUpBox(const Kind &k)
         "[ -n \"$u\" ] || { echo 'Your account is missing in the box' >&2; exit 1; }\n"
         "mkdir -p /run/user/%1 && chown %1:$(id -g \"$u\") /run/user/%1 && chmod 0700 /run/user/%1\n"
         "echo %2 > /etc/hostname 2>/dev/null || true\n"
-        "mkdir -p /var/cache/ferrix-install && chmod 0700 /var/cache/ferrix-install\n")
+        "mkdir -p /var/cache/zirah-install && chmod 0700 /var/cache/zirah-install\n")
         .arg(getuid()).arg(k.box);
     QString pm;
     if (k.pm == "apt")
         pm = QStringLiteral(
-                 "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50ferrix\n"
+                 "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50zirah\n"
                  "export DEBIAN_FRONTEND=noninteractive\n"
                  "apt-get update -q >/dev/null\n"
                  "case %1 in C|C.*|POSIX) ;; *) apt-get install -y -q --no-install-recommends locales >/dev/null &&"
@@ -540,7 +540,7 @@ bool authorized(const QString &what)
     // polkit asks the session's agent (the shell) on this process's behalf
     // (no details: polkit takes them only from root; the message names the action)
     Q_UNUSED(what)
-    const Ran r = run("pkcheck", {"--action-id", "org.ferrix.software.box", "--process", QString::number(getpid()),
+    const Ran r = run("pkcheck", {"--action-id", "org.zirah.software.box", "--process", QString::number(getpid()),
                                   "--allow-user-interaction"},
                       10 * 60 * 1000);
     if (r.code == 0) return true;
@@ -588,15 +588,15 @@ QString writeEntry(const Kind &k, const QString &key, const QHash<QString, QStri
     if (!kv.value("Comment").isEmpty()) lines << "Comment=" + kv.value("Comment");
     if (!kv.value("GenericName").isEmpty()) lines << "GenericName=" + kv.value("GenericName");
     lines << "Icon=" + (icon.isEmpty() ? QStringLiteral("application-x-executable") : icon)
-          << "Exec=ferrix-box run " + k.box + ' ' + exec
-          << "TryExec=ferrix-box"
+          << "Exec=zirah-box run " + k.box + ' ' + exec
+          << "TryExec=zirah-box"
           << "Terminal=" + QString(kv.value("Terminal") == "true" ? "true" : "false");
     for (const char *key2 : {"Categories", "MimeType", "Keywords"})
         if (!kv.value(key2).isEmpty()) lines << QString::fromLatin1(key2) + '=' + kv.value(key2);
     lines << "StartupWMClass=" + kv.value("StartupWMClass", key)
-          << "X-Ferrix-Box=" + k.box << "X-Ferrix-Box-App=" + key << "X-Ferrix-Box-System=" + k.os
-          << "X-Ferrix-Box-Letter=" + k.letter << "X-Ferrix-Box-Hue=" + k.hue
-          << "X-Ferrix-Box-Package=" + package << "X-Ferrix-Installed=" + kind;
+          << "X-Zirah-Box=" + k.box << "X-Zirah-Box-App=" + key << "X-Zirah-Box-System=" + k.os
+          << "X-Zirah-Box-Letter=" + k.letter << "X-Zirah-Box-Hue=" + k.hue
+          << "X-Zirah-Box-Package=" + package << "X-Zirah-Installed=" + kind;
     QDir().mkpath(appsDir());
     QSaveFile f(appsDir() + '/' + id + ".desktop");
     if (!f.open(QIODevice::WriteOnly)) return {};
@@ -612,7 +612,7 @@ QJsonArray exportPackage(const Kind &k, const QString &package, bool pinFirst)
                           list + " 2>/dev/null | grep -E '^/usr/share/applications/[^/]+\\.desktop$' | while read -r f; do "
                                  "[ -f \"$f\" ] && { echo \"@@ENTRY $f\"; cat \"$f\"; echo; }; done"});
     // A Chromium-based browser or an Electron app: its command gets Wayland's
-    // and the input method's switches (Ferrix has no X11; typing goes
+    // and the input method's switches (Zirah has no X11; typing goes
     // through Fcitx and text-input-v3: chromiumflags.h)
     const bool chromium = podman({"exec", k.box, "sh", "-c",
                                   list + " 2>/dev/null | grep -q -E '/(chrome-sandbox|app\\.asar|libcef\\.so|chrome_crashpad_handler)$'"}).code == 0;
@@ -625,8 +625,8 @@ QJsonArray exportPackage(const Kind &k, const QString &package, bool pinFirst)
         if (kv.value("Name").isEmpty() || kv.value("Exec").isEmpty()) continue;
         const QString icon = copyIcon(k, kv.value("Icon"));
         QString exec = kv.value("Exec");
-        if (chromium || ferrix::chromium::commandLooksChromium(exec))
-            exec = ferrix::chromium::withSwitches(exec, exec.section(' ', 0, 0).remove('"'));
+        if (chromium || zirah::chromium::commandLooksChromium(exec))
+            exec = zirah::chromium::withSwitches(exec, exec.section(' ', 0, 0).remove('"'));
         const QString id = writeEntry(k, key, kv, exec, icon, package, k.pm == "apt" ? "deb" : "rpm");
         if (id.isEmpty()) continue;
         if (pinFirst && out.isEmpty()) setPinned(id, true);
@@ -635,9 +635,9 @@ QJsonArray exportPackage(const Kind &k, const QString &package, bool pinFirst)
     return out;
 }
 
-// A package with no window of its own: its programs as commands in Ferrix
+// A package with no window of its own: its programs as commands in Zirah
 // Terminal (~/.local/bin scripts, as Lockers writes them), never taking the
-// place of a command Ferrix has
+// place of a command Zirah has
 QJsonArray addCommands(const Kind &k, const QString &package)
 {
     const QString list = k.pm == "apt" ? "dpkg -L " + shellQuote(package) : "rpm -ql " + shellQuote(package);
@@ -646,20 +646,20 @@ QJsonArray addCommands(const Kind &k, const QString &package)
     const QString dir = QDir::homePath() + "/.local/bin";
     QStringList path = qEnvironmentVariable("PATH", "/usr/local/bin:/usr/bin:/bin").split(':', Qt::SkipEmptyParts);
     path.removeAll(dir);
-    path.removeIf([](const QString &p) { return p.endsWith(QLatin1String("/ferrix/box-commands")); });   // other boxes' (boxanswers.h)
+    path.removeIf([](const QString &p) { return p.endsWith(QLatin1String("/zirah/box-commands")); });   // other boxes' (boxanswers.h)
     for (const QString &file : QString::fromUtf8(r.out).split('\n', Qt::SkipEmptyParts)) {
         const QString name = QFileInfo(file).fileName();
         if (!QRegularExpression("^[A-Za-z0-9_.+-]+$").match(name).hasMatch()) continue;
-        if (!QStandardPaths::findExecutable(name, path).isEmpty()) continue;   // Ferrix has its own
+        if (!QStandardPaths::findExecutable(name, path).isEmpty()) continue;   // Zirah has its own
         const QString target = dir + '/' + name;
         if (QFileInfo::exists(target)) {
             QFile old(target);
-            if (!old.open(QIODevice::ReadOnly) || !QString::fromUtf8(old.read(4096)).contains("# ferrix-box ")) continue;
+            if (!old.open(QIODevice::ReadOnly) || !QString::fromUtf8(old.read(4096)).contains("# zirah-box ")) continue;
         }
         QDir().mkpath(dir);
         QSaveFile f(target);
         if (!f.open(QIODevice::WriteOnly)) continue;
-        f.write(QStringLiteral("#!/bin/sh\n# ferrix-box %1\n# %2 from the %3 (installed by Ferrix's Installer)\nexec ferrix-box cmd --box %1 %2 \"$@\"\n")
+        f.write(QStringLiteral("#!/bin/sh\n# zirah-box %1\n# %2 from the %3 (installed by Zirah's Installer)\nexec zirah-box cmd --box %1 %2 \"$@\"\n")
                     .arg(k.box, name, k.title).toUtf8());
         if (!f.commit()) continue;
         QFile::setPermissions(target, QFile::permissions(target) | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther);
@@ -674,7 +674,7 @@ void removeCommands(const Kind &k, const QJsonArray &commands)
         const QString path = QDir::homePath() + "/.local/bin/" + c.toString();
         QFile f(path);
         if (c.toString().contains('/') || !f.open(QIODevice::ReadOnly)) continue;
-        const bool ours = QString::fromUtf8(f.read(4096)).contains("# ferrix-box " + k.box + "\n");
+        const bool ours = QString::fromUtf8(f.read(4096)).contains("# zirah-box " + k.box + "\n");
         f.close();
         if (ours) QFile::remove(path);
     }
@@ -750,10 +750,10 @@ QString sha256Of(const QString &path)
 // A private copy first: nobody can change it after it's checked
 QString privateCopy(const QString &file, const QString &sha, QString *why, const QString &ext)
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix/apps-box";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zirah/apps-box";
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    // (a name of Ferrix's own, ending as apt and dnf want: it goes into commands in the box)
+    // (a name of Zirah's own, ending as apt and dnf want: it goes into commands in the box)
     const QString copy = dir + '/' + QUuid::createUuid().toString(QUuid::WithoutBraces) + '.' + ext;
     if (!QFile::copy(file, copy)) { *why = tr("The package couldn’t be copied (is the disk full?)."); return {}; }
     if (!sha.isEmpty() && sha256Of(copy) != sha) {
@@ -773,8 +773,8 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
     QString package;
     bool made = false;
     if (!ensureBox(k, &made)) return 1;
-    const QString inside = "/var/cache/ferrix-install/" + QFileInfo(copy).fileName();
-    inBox(k, "mkdir -p /var/cache/ferrix-install && chmod 0700 /var/cache/ferrix-install");
+    const QString inside = "/var/cache/zirah-install/" + QFileInfo(copy).fileName();
+    inBox(k, "mkdir -p /var/cache/zirah-install && chmod 0700 /var/cache/zirah-install");
     if (podman({"cp", copy, k.box + ':' + inside}).code != 0) return fail(tr("The package couldn’t be put in the box."));
     // Its name, read inside the box (the package is from anyone: nothing of
     // it is parsed out here, unconfined)
@@ -783,7 +783,7 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
     if (!QRegularExpression("^[A-Za-z0-9][A-Za-z0-9+._-]*$").match(package).hasMatch()) package.clear();
     if (package.isEmpty()) {
         inBox(k, "rm -f " + inside);
-        return fail(tr("That isn’t a software package Ferrix can install."));
+        return fail(tr("That isn’t a software package Zirah can install."));
     }
     const QHash<QString, qint64> before = installedSizes(k);
     const QStringList reposBefore = repoFiles(k);
@@ -807,7 +807,7 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
         code = runLines("podman",
                         {"exec", "--user", "root", k.box, "sh", "-c",
                          "export DEBIAN_FRONTEND=noninteractive; apt-get install -y -q -o APT::Status-Fd=3 " + inside +
-                             " 3>&1 >/var/cache/ferrix-install/apt.log 2>&1 || { r=$?; echo @@FAIL; tail -n 8 /var/cache/ferrix-install/apt.log; exit $r; }"},
+                             " 3>&1 >/var/cache/zirah-install/apt.log 2>&1 || { r=$?; echo @@FAIL; tail -n 8 /var/cache/zirah-install/apt.log; exit $r; }"},
                         [&](const QByteArray &line) {
                             const QList<QByteArray> f = line.split(':');
                             if (line.startsWith("@@FAIL")) return;
@@ -894,13 +894,13 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
 // What they expect of a desktop, in the Debian apps box (once)
 bool appImageBase(const Kind &k)
 {
-    const Ran have = inBox(k, "test -f /var/lib/ferrix-appimage-base");
+    const Ran have = inBox(k, "test -f /var/lib/zirah-appimage-base");
     if (have.code == 0) return true;
     stage("package", 0.05, tr("Adding what single-file apps expect…"));
     const Ran r = inBox(k, "export DEBIAN_FRONTEND=noninteractive; "
                            "find /var/lib/apt/lists -maxdepth 1 -name '*Packages*' -mmin -360 | grep -q . || apt-get update -q >/dev/null 2>&1; "
-                           "apt-get install -y -q --no-install-recommends " + kAppImageBase.join(' ') + " >/var/cache/ferrix-install/base.log 2>&1 "
-                           "&& touch /var/lib/ferrix-appimage-base && apt-get clean || { tail -n 4 /var/cache/ferrix-install/base.log >&2; exit 1; }",
+                           "apt-get install -y -q --no-install-recommends " + kAppImageBase.join(' ') + " >/var/cache/zirah-install/base.log 2>&1 "
+                           "&& touch /var/lib/zirah-appimage-base && apt-get clean || { tail -n 4 /var/cache/zirah-install/base.log >&2; exit 1; }",
                         30 * 60 * 1000);
     if (r.code != 0) { say({{"error", tr("Couldn’t add what single-file apps need: %1").arg(lastWords(r.err, 2))}}); return false; }
     return true;
@@ -973,7 +973,7 @@ int keepAppImage(const QString &file, const QString &sha, const QString &nameIn)
     QString args = kv.value("Exec").section(' ', 1);   // its field codes (%U…)
     QString exec = '"' + homeIn + "/Applications/" + name + "/AppRun\"" + (args.isEmpty() ? QString() : ' ' + args);
     // An Electron or Chromium AppImage: Wayland's and the input method's switches (chromiumflags.h)
-    if (ferrix::chromium::folderLooksChromium(folder, 4)) exec = ferrix::chromium::withSwitches(exec, QStringLiteral("AppRun"));
+    if (zirah::chromium::folderLooksChromium(folder, 4)) exec = zirah::chromium::withSwitches(exec, QStringLiteral("AppRun"));
     const QString key = "appimage-" + name.toLower().replace(' ', '-');
     const QString id = writeEntry(k, key, kv, exec, icon, QString(), "appimage");
     if (id.isEmpty()) return fail(tr("Couldn’t add it to Apps."));
@@ -1005,23 +1005,23 @@ const QStringList kOnceFedora{
     "xcb-util-cursor", "procps-ng", "findutils", "which"};
 constexpr int kOnceDays = 7;   // older copies are made again by the daily update (its Debian or Fedora has moved on)
 
-QString onceImage(const Kind &k) { return "localhost/ferrix-once/" + k.key + ":current"; }
-QString onceRecord(const Kind &k) { return QDir::homePath() + "/.local/share/ferrix/once/image-" + k.key + ".json"; }
+QString onceImage(const Kind &k) { return "localhost/zirah-once/" + k.key + ":current"; }
+QString onceRecord(const Kind &k) { return QDir::homePath() + "/.local/share/zirah/once/image-" + k.key + ".json"; }
 
 bool makeOnceImage(const Kind &k)
 {
     if (!pullImage(k)) return false;
-    const QString name = "ferrix-once-make-" + k.key;
+    const QString name = "zirah-once-make-" + k.key;
     podman({"rm", "--force", "--ignore", name});
     stage("package", 0.02, tr("Adding what apps expect…"));
     const QString script = k.pm == "apt"
         ? QStringLiteral("set -e; export DEBIAN_FRONTEND=noninteractive\n"
-                         "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50ferrix\n"
+                         "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50zirah\n"
                          "apt-get update -q >/dev/null\napt-get -y -q full-upgrade >/dev/null\n"
                          "apt-get install -y -q --no-install-recommends -o APT::Status-Fd=3 ") + (QStringList(kAppImageBase) << "xwayland" << "libxcb-cursor0" << "procps").join(' ')
-              + " 3>&1 >/tmp/once.log 2>&1 || { tail -n 4 /tmp/once.log >&2; exit 1; }\napt-get clean; rm -f /tmp/once.log; mkdir -p /usr/local/libexec/ferrix"
+              + " 3>&1 >/tmp/once.log 2>&1 || { tail -n 4 /tmp/once.log >&2; exit 1; }\napt-get clean; rm -f /tmp/once.log; mkdir -p /usr/local/libexec/zirah"
         : "set -e\ndnf -y -q --refresh upgrade >/dev/null\ndnf -y install --setopt=install_weak_deps=False " + kOnceFedora.join(' ')
-              + " 2>&1\ndnf clean packages >/dev/null 2>&1; mkdir -p /usr/local/libexec/ferrix";
+              + " 2>&1\ndnf clean packages >/dev/null 2>&1; mkdir -p /usr/local/libexec/zirah";
     QElapsedTimer lastSaid;
     lastSaid.start();
     double dl = 0, pm = 0;
@@ -1077,7 +1077,7 @@ int removeBoxIfEmpty(const Kind &k, QJsonObject &rec, bool *gone)
     *gone = false;
     if (!rec.value("apps").toArray().isEmpty()) return 0;
     // Apps someone added in Lockers keep it
-    if (!QDir(appsDir()).entryList({"ferrix-box-" + k.box + "-*.desktop"}, QDir::Files).isEmpty()) return 0;
+    if (!QDir(appsDir()).entryList({"zirah-box-" + k.box + "-*.desktop"}, QDir::Files).isEmpty()) return 0;
     stage("remove", 0.9, tr("The box goes with its last app…"));
     const BoxState s = inspect(k);
     podman({"rm", "--force", "--time", "3", k.box});
@@ -1096,13 +1096,13 @@ int removeApp(const QString &desktopIdIn)
     QHash<QString, QString> kv;
     // A package with no app entry: pkg:BOX:PACKAGE (Control Panel › Software)
     if (desktopId.startsWith("pkg:")) {
-        kv.insert("X-Ferrix-Box", desktopId.section(':', 1, 1));
-        kv.insert("X-Ferrix-Box-Package", desktopId.section(':', 2));
+        kv.insert("X-Zirah-Box", desktopId.section(':', 1, 1));
+        kv.insert("X-Zirah-Box-Package", desktopId.section(':', 2));
         desktopId.clear();
     } else {
         kv = readEntryFile(appsDir() + '/' + desktopId + ".desktop");
     }
-    const QString box = kv.value("X-Ferrix-Box");
+    const QString box = kv.value("X-Zirah-Box");
     const Kind *kp = kindFor(box);
     if (!kp || box != kp->box) return fail(tr("That app isn’t in an apps box."));
     const Kind &k = *kp;
@@ -1114,32 +1114,32 @@ int removeApp(const QString &desktopIdIn)
         bool mine = false;
         for (const auto &a : v.toObject().value("apps").toArray())
             if (a.toObject().value("id").toString() == desktopId) mine = true;
-        if (!mine && !kv.value("X-Ferrix-Box-Package").isEmpty() && v.toObject().value("package").toString() == kv.value("X-Ferrix-Box-Package"))
+        if (!mine && !kv.value("X-Zirah-Box-Package").isEmpty() && v.toObject().value("package").toString() == kv.value("X-Zirah-Box-Package"))
             mine = true;
         if (mine) app = v.toObject();
         else rest << v;
     }
     QString package = app.value("package").toString();
-    if (package.isEmpty()) package = kv.value("X-Ferrix-Box-Package");
+    if (package.isEmpty()) package = kv.value("X-Zirah-Box-Package");
     const qint64 freed = qint64(app.value("bytes").toDouble());
     stage("remove", 0.1, tr("Taking it out of the box…"));
     QStringList ids;
     for (const auto &a : app.value("apps").toArray()) ids << a.toObject().value("id").toString();
     if (!desktopId.isEmpty() && !ids.contains(desktopId)) ids << desktopId;
     removeCommands(k, app.value("commands").toArray());
-    if (kv.value("X-Ferrix-Installed") == "appimage" || app.value("kind").toString() == "appimage") {
+    if (kv.value("X-Zirah-Installed") == "appimage" || app.value("kind").toString() == "appimage") {
         const QString folder = app.value("folder").toString();
         if (folder.startsWith("Applications/") && !folder.contains("..")) QDir(boxHome(k) + '/' + folder).removeRecursively();
     } else {
         if (package.isEmpty() || !QRegularExpression("^[A-Za-z0-9][A-Za-z0-9+._-]*$").match(package).hasMatch())
-            return fail(tr("Ferrix doesn’t know which package that app came in."));
+            return fail(tr("Zirah doesn’t know which package that app came in."));
         if (!startBox(k)) return fail(tr("The %1 didn’t start.").arg(k.title));
         // Its package, and the parts only it needed
         const QString script = k.pm == "apt"
-            ? "export DEBIAN_FRONTEND=noninteractive; apt-get purge -y -q " + package + " >/var/cache/ferrix-install/rm.log 2>&1 && "
-              "apt-get autoremove --purge -y -q >>/var/cache/ferrix-install/rm.log 2>&1 && apt-get clean || { tail -n 4 /var/cache/ferrix-install/rm.log >&2; exit 1; }"
-            : "dnf -y remove " + package + " >/tmp/ferrix-rm.log 2>&1 || { tail -n 4 /tmp/ferrix-rm.log >&2; exit 1; }";
-        const Ran r = inBox(k, "mkdir -p /var/cache/ferrix-install; " + script, 15 * 60 * 1000);
+            ? "export DEBIAN_FRONTEND=noninteractive; apt-get purge -y -q " + package + " >/var/cache/zirah-install/rm.log 2>&1 && "
+              "apt-get autoremove --purge -y -q >>/var/cache/zirah-install/rm.log 2>&1 && apt-get clean || { tail -n 4 /var/cache/zirah-install/rm.log >&2; exit 1; }"
+            : "dnf -y remove " + package + " >/tmp/zirah-rm.log 2>&1 || { tail -n 4 /tmp/zirah-rm.log >&2; exit 1; }";
+        const Ran r = inBox(k, "mkdir -p /var/cache/zirah-install; " + script, 15 * 60 * 1000);
         if (r.code != 0) return fail(tr("Couldn’t take %1 out of the box: %2").arg(package, lastWords(r.err, 2)));
         // A repository it added goes too (apt keeps it after a purge)
         if (k.pm == "apt" && !app.value("repo").toString().isEmpty())
@@ -1147,9 +1147,9 @@ int removeApp(const QString &desktopIdIn)
     }
     stage("remove", 0.7, tr("Taking it out of Apps…"));
     // Every entry of that package in this box
-    for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + k.box + "-*.desktop"}, QDir::Files)) {
+    for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + k.box + "-*.desktop"}, QDir::Files)) {
         const QHash<QString, QString> e = readEntryFile(fi.filePath());
-        if (ids.contains(fi.completeBaseName()) || (!package.isEmpty() && e.value("X-Ferrix-Box-Package") == package)) {
+        if (ids.contains(fi.completeBaseName()) || (!package.isEmpty() && e.value("X-Zirah-Box-Package") == package)) {
             if (e.value("Icon").startsWith(boxData(k) + "/icons/")) QFile::remove(e.value("Icon"));
             setPinned(fi.completeBaseName(), false);
             QFile::remove(fi.filePath());
@@ -1181,8 +1181,8 @@ OwnApp ownApp(const QString &desktopIdIn)
     OwnApp a;
     a.id = desktopIdIn.endsWith(QLatin1String(".desktop")) ? desktopIdIn.chopped(8) : desktopIdIn;
     const QHash<QString, QString> kv = a.id.contains(u'/') ? QHash<QString, QString>() : readEntryFile(appsDir() + '/' + a.id + ".desktop");
-    a.box = kv.value("X-Ferrix-Box");
-    a.app = kv.value("X-Ferrix-Box-App");
+    a.box = kv.value("X-Zirah-Box");
+    a.app = kv.value("X-Zirah-Box-App");
     if (!plainName(a.box) || !plainName(a.app)) a.why = tr("That app isn’t in a box.");
     return a;
 }
@@ -1193,7 +1193,7 @@ bool installersOwn(const OwnApp &a)
     const Kind *k = kindFor(a.box);
     if (!k || k->box != a.box) return false;
     const QHash<QString, QString> kv = readEntryFile(appsDir() + '/' + a.id + ".desktop");
-    if (!kv.value("X-Ferrix-Box-Package").isEmpty() || kv.value("X-Ferrix-Installed") == "appimage") return true;
+    if (!kv.value("X-Zirah-Box-Package").isEmpty() || kv.value("X-Zirah-Installed") == "appimage") return true;
     const QJsonObject rec = loadRecord(*k);
     for (const auto &v : rec.value("apps").toArray())
         for (const auto &e : v.toObject().value("apps").toArray())
@@ -1239,9 +1239,9 @@ void forget(const QString &desktopId)
     const QHash<QString, QString> kv = readEntryFile(file);
     setPinned(desktopId, false);
     QFile::remove(file);
-    const QString icon = kv.value("Icon"), box = kv.value("X-Ferrix-Box");
-    if (!icon.startsWith(QDir::homePath() + "/.local/share/ferrix/boxes/" + box + "/icons/") || icon.contains("..")) return;
-    for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + box + "-*.desktop"}, QDir::Files))
+    const QString icon = kv.value("Icon"), box = kv.value("X-Zirah-Box");
+    if (!icon.startsWith(QDir::homePath() + "/.local/share/zirah/boxes/" + box + "/icons/") || icon.contains("..")) return;
+    for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + box + "-*.desktop"}, QDir::Files))
         if (readEntryFile(fi.filePath()).value("Icon") == icon) return;   // another app of the box has the same
     QFile::remove(icon);
 }
@@ -1288,13 +1288,13 @@ int removeOwn(const OwnApp &a, const QString &as, const QString &with)
     if (s.exists && (uninstalled || l.state == QLatin1String("gone"))) {
         // The other apps that went along. A single-file app the Installer
         // keeps in its box has no entry in there
-        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + a.box + "-*.desktop"}, QDir::Files)) {
+        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + a.box + "-*.desktop"}, QDir::Files)) {
             const QHash<QString, QString> e = readEntryFile(fi.filePath());
-            if (e.value("X-Ferrix-Box") != a.box || e.value("X-Ferrix-Installed") == "appimage" || l.still.contains(e.value("X-Ferrix-Box-App"))) continue;
+            if (e.value("X-Zirah-Box") != a.box || e.value("X-Zirah-Installed") == "appimage" || l.still.contains(e.value("X-Zirah-Box-App"))) continue;
             forget(fi.completeBaseName());
         }
-        // …and its commands, for Ferrix Terminal
-        run("/usr/libexec/ferrix/ferrix-box-commands", {"index", a.box}, 60000);
+        // …and its commands, for Zirah Terminal
+        run("/usr/libexec/zirah/zirah-box-commands", {"index", a.box}, 60000);
     }
     say({{"done", true}, {"box", a.box}, {"package", l.package}, {"uninstalled", uninstalled}});
     return 0;
@@ -1332,19 +1332,19 @@ int update(const QString &only, bool anyway)
         stage("update", -1, tr("Updating the %1…").arg(k->title), {{"box", k->box}});
         // A way back to before it (src/diary; nothing when it was left out, or has just been made)
         if (!s.running || !boxUse(s.id).any()) tellDiary({QStringLiteral("way"), QStringLiteral("box:") + k->box, QStringLiteral("update")});
-        if (ferrix::putBackLeft(QStringLiteral("box_") + k->box)) continue;   // (between two days: not now, and nobody asked)
+        if (zirah::putBackLeft(QStringLiteral("box_") + k->box)) continue;   // (between two days: not now, and nobody asked)
         if (!startBox(*k)) continue;
         int count = 0;
         Ran r;
         if (k->pm == "apt") {
-            r = inBox(*k, "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/ferrix-install; apt-get update -q >/dev/null 2>&1; "
-                          "apt-get -y -q full-upgrade >/var/cache/ferrix-install/up.log 2>&1; r=$?; tail -n 40 /var/cache/ferrix-install/up.log; "
+            r = inBox(*k, "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/zirah-install; apt-get update -q >/dev/null 2>&1; "
+                          "apt-get -y -q full-upgrade >/var/cache/zirah-install/up.log 2>&1; r=$?; tail -n 40 /var/cache/zirah-install/up.log; "
                           "apt-get clean; exit $r", 60 * 60 * 1000);
             static const QRegularExpression n("(\\d+) upgraded");
             const auto m = n.match(QString::fromUtf8(r.out));
             if (m.hasMatch()) count = m.captured(1).toInt();
         } else {
-            r = inBox(*k, "dnf -y upgrade --refresh >/tmp/ferrix-up.log 2>&1; r=$?; tail -n 40 /tmp/ferrix-up.log; dnf clean packages >/dev/null 2>&1; exit $r",
+            r = inBox(*k, "dnf -y upgrade --refresh >/tmp/zirah-up.log 2>&1; r=$?; tail -n 40 /tmp/zirah-up.log; dnf clean packages >/dev/null 2>&1; exit $r",
                       60 * 60 * 1000);
             static const QRegularExpression n("Upgrading\\s+(\\d+)\\s+package");
             const auto m = n.match(QString::fromUtf8(r.out));
@@ -1386,7 +1386,7 @@ int update(const QString &only, bool anyway)
 // ---- listing -------------------------------------------------------------------------------
 int list()
 {
-    if (const QString sample = qEnvironmentVariable("FERRIX_APPS_BOX_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_APPS_BOX_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) std::fputs(f.readAll().constData(), stdout);
         return 0;
@@ -1411,7 +1411,7 @@ int list()
             apps << a;
         }
         // Apps someone exported from this box in Lockers
-        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + k->box + "-*.desktop"}, QDir::Files)) {
+        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + k->box + "-*.desktop"}, QDir::Files)) {
             bool known = false;
             for (const auto &a : std::as_const(apps))
                 for (const auto &e : a.toObject().value("apps").toArray())
@@ -1477,7 +1477,7 @@ int walls(const Kind &k, bool mic)
     stage("walls", 0.1, tr("Stopping the box…"));
     podman({"stop", "--time", "5", k.box});
     stage("walls", 0.3, tr("Keeping what's installed…"));
-    const QString snap = "localhost/ferrix-apps-box/" + k.box + ":current";
+    const QString snap = "localhost/zirah-apps-box/" + k.box + ":current";
     const QString oldSnap = QString::fromUtf8(podman({"image", "inspect", "--format", "{{.Id}}", snap}).out).trimmed();
     const Ran c = podman({"commit", "--quiet", k.box, snap}, 30 * 60 * 1000);
     if (c.code != 0) { startBox(k); return fail(tr("Couldn’t change the box: %1").arg(lastWords(c.err, 1))); }
@@ -1496,9 +1496,9 @@ int walls(const Kind &k, bool mic)
 
 int usage()
 {
-    std::fputs("usage: ferrix-apps-box size SYSTEM | install FILE [--sha256 SUM] [--name NAME] | once-image SYSTEM\n"
-               "       ferrix-apps-box remove DESKTOP-ID [--as STATE --with NAMES] | look DESKTOP-ID | rest BOX\n"
-               "       ferrix-apps-box update [SYSTEM] [--anyway] | list | walls SYSTEM --mic on|off\n",
+    std::fputs("usage: zirah-apps-box size SYSTEM | install FILE [--sha256 SUM] [--name NAME] | once-image SYSTEM\n"
+               "       zirah-apps-box remove DESKTOP-ID [--as STATE --with NAMES] | look DESKTOP-ID | rest BOX\n"
+               "       zirah-apps-box update [SYSTEM] [--anyway] | list | walls SYSTEM --mic on|off\n",
                stderr);
     return 2;
 }
@@ -1507,7 +1507,7 @@ int usage()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName("ferrix-apps-box");
+    app.setApplicationName("zirah-apps-box");
     QStringList args = app.arguments().mid(1);
     auto option = [&](const QString &name) {
         const int i = args.indexOf(name);
@@ -1551,7 +1551,7 @@ int main(int argc, char *argv[])
         const bool deb = head.startsWith("!<arch>\n");
         const bool rpm = head.startsWith("\xed\xab\xee\xdb");
         const bool appimage = head.startsWith("\x7f" "ELF") && head.mid(8, 3) == QByteArray("AI\x02", 3);
-        if (!deb && !rpm && !appimage) return fail(tr("That isn’t a software package Ferrix can install."));
+        if (!deb && !rpm && !appimage) return fail(tr("That isn’t a software package Zirah can install."));
         const Kind &k = rpm ? fedora() : debian();
         if (!authorized(k.title)) return 1;
         if (appimage) return keepAppImage(file, sha, name);

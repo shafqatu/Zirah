@@ -1,13 +1,13 @@
 /*
- * ferrix-browser-shim: the native-messaging host a Flatpak browser starts for
- * Ferrix's extensions (Ferrix Passwords, Ferrix Downloads). It runs inside the
- * browser's sandbox, where Ferrix's own programs and libraries aren't, so it is
- * built static and does one thing: it connects to Ferrix's browser socket
- * ($XDG_RUNTIME_DIR/ferrix-bridges/browser.sock, shown to the browser by its
+ * zirah-browser-shim: the native-messaging host a Flatpak browser starts for
+ * Zirah's extensions (Zirah Passwords, Zirah Downloads). It runs inside the
+ * browser's sandbox, where Zirah's own programs and libraries aren't, so it is
+ * built static and does one thing: it connects to Zirah's browser socket
+ * ($XDG_RUNTIME_DIR/zirah-bridges/browser.sock, shown to the browser by its
  * Flatpak override) and copies bytes both ways between it and the browser's
  * pipes, after one line saying which extension asked:
  *
- *     ferrix-shim 1 chrome-extension://<32 letters a-p>/\n
+ *     zirah-shim 1 chrome-extension://<32 letters a-p>/\n
  *
  * It decides nothing and holds nothing secret. Who is asking is decided on the
  * other side of the socket, by the kernel's word (SO_PEERCRED, the caller's own
@@ -30,7 +30,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-#define SOCKET_NAME "/ferrix-bridges/browser.sock"
+#define SOCKET_NAME "/zirah-bridges/browser.sock"
 #define BUFFER (64 * 1024)
 
 /* chrome-extension://<32 letters a-p>/ and nothing else */
@@ -88,10 +88,10 @@ int main(int argc, char *argv[])
     signal(SIGPIPE, SIG_IGN);
 
     const int sock = connect_socket();
-    if (sock < 0) return 1;   /* not set up for this browser, or Ferrix's side isn't running */
+    if (sock < 0) return 1;   /* not set up for this browser, or Zirah's side isn't running */
 
     char line[96];
-    const int len = snprintf(line, sizeof line, "ferrix-shim 1 %s\n", argv[1]);
+    const int len = snprintf(line, sizeof line, "zirah-shim 1 %s\n", argv[1]);
     if (len < 0 || (size_t)len >= sizeof line || write_all(sock, line, (size_t)len) != 0) return 1;
 
     static char up[BUFFER], down[BUFFER];
@@ -106,7 +106,7 @@ int main(int argc, char *argv[])
             const ssize_t r = read(0, up, sizeof up);
             if (r < 0 && (errno == EINTR || errno == EAGAIN)) continue;
             if (r <= 0) {
-                /* The extension went away: Ferrix's side sees the end and finishes */
+                /* The extension went away: Zirah's side sees the end and finishes */
                 from_browser = 0;
                 shutdown(sock, SHUT_WR);
             } else if (write_all(sock, up, (size_t)r) != 0) {
@@ -116,7 +116,7 @@ int main(int argc, char *argv[])
         if (p[1].revents & (POLLIN | POLLHUP | POLLERR)) {
             const ssize_t r = read(sock, down, sizeof down);
             if (r < 0 && (errno == EINTR || errno == EAGAIN)) continue;
-            if (r <= 0) return 0;   /* Ferrix's side finished (or said "off") */
+            if (r <= 0) return 0;   /* Zirah's side finished (or said "off") */
             if (write_all(1, down, (size_t)r) != 0) return 1;
         }
     }

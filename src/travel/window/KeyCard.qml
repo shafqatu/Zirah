@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One saved password: its letter, name and user, and what it's for.
 PlainCard {

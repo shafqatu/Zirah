@@ -1,6 +1,6 @@
-# What Ferrix's Windows apps runtime is built from (sourced by vm-build.sh).
+# What Zirah's Windows apps runtime is built from (sourced by vm-build.sh).
 #
-# One Wine version on both architectures, so Ferrix's own changes
+# One Wine version on both architectures, so Zirah's own changes
 # (mkosi/wine/patches/) are written once:
 # - x86-64: Wine itself, from WineHQ's source tarball (new WoW64: one 64-bit
 #   build runs 32-bit and 64-bit Windows programs, no 32-bit Linux libraries).
@@ -50,8 +50,8 @@ GECKO_X86_SHA256="2cfc8d5c948602e21eff8a78613e1826f2d033df9672cace87fed56e8310af
 GECKO_X86_64_URL="https://dl.winehq.org/wine/wine-gecko/$GECKO_VERSION/wine-gecko-$GECKO_VERSION-x86_64.tar.xz"
 GECKO_X86_64_SHA256="fd88fc7e537d058d7a8abf0c1ebc90c574892a466de86706a26d254710a82814"
 
-# Where it's installed in the image: under Ferrix's own folder, never as
+# Where it's installed in the image: under Zirah's own folder, never as
 # /usr/bin/wine (people see "Windows apps", not Wine; the licences say Wine)
-PREFIX=/usr/lib/ferrix/windows
-PKG=ferrix-windows-runtime
-PKG_VERSION="$WINE_VERSION-0ferrix7"
+PREFIX=/usr/lib/zirah/windows
+PKG=zirah-windows-runtime
+PKG_VERSION="$WINE_VERSION-0zirah7"

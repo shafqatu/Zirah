@@ -1,16 +1,16 @@
-// ferrix-welcome-helper: what Welcome (src/welcome, the first start) needs
-// root for. Run only through pkexec, only for the ferrix-welcome user greetd
-// runs Welcome as (polkit action org.ferrix.welcome.setup, which nobody gets
-// but that user, by the rule 50-ferrix-welcome.rules), and only while nobody
+// zirah-welcome-helper: what Welcome (src/welcome, the first start) needs
+// root for. Run only through pkexec, only for the zirah-welcome user greetd
+// runs Welcome as (polkit action org.zirah.welcome.setup, which nobody gets
+// but that user, by the rule 50-zirah-welcome.rules), and only while nobody
 // has an account here yet: once the first account exists (a user number from
 // 1000 to 59999), it refuses everything.
 //
-//   ferrix-welcome-helper disk-status          ferrix-disk-helper status (one line of JSON)
-//   ferrix-welcome-helper set-pin              ferrix-disk-helper set-pin (the PIN on standard input)
-//   ferrix-welcome-helper set-password         ferrix-disk-helper set-password (the start-up password
+//   zirah-welcome-helper disk-status          zirah-disk-helper status (one line of JSON)
+//   zirah-welcome-helper set-pin              zirah-disk-helper set-pin (the PIN on standard input)
+//   zirah-welcome-helper set-password         zirah-disk-helper set-password (the start-up password
 //                                              on standard input: a disk without the security chip)
-//   ferrix-welcome-helper make-recovery-key    ferrix-disk-helper make-recovery-key (prints the key)
-//   ferrix-welcome-helper finish               the choices on standard input, one "key=value" a line,
+//   zirah-welcome-helper make-recovery-key    zirah-disk-helper make-recovery-key (prints the key)
+//   zirah-welcome-helper finish               the choices on standard input, one "key=value" a line,
 //                                              the password last:
 //       user=alex                  the account name
 //       fullname=Alex Lee
@@ -22,38 +22,38 @@
 //       level=standard             or strict
 //       theme=Frosted              dark=yes|no, accent=#2563EB (or empty: the theme's own)
 //       camera=on                  on|off (the system's camera switch); mic=on|off (the person's)
-//       firmware=daily             daily|manual|never: whether Ferrix looks for firmware updates
-//                                  (fwupd's list from the LVFS; ferrix-firmware-helper set-check)
+//       firmware=daily             daily|manual|never: whether Zirah looks for firmware updates
+//                                  (fwupd's list from the LVFS; zirah-firmware-helper set-check)
 //       ai=off                     on|off: the AI assistant (Welcome's step 8), and aimodel=qwen3-8b,
 //                                  the listed model to download after setup
-//       picture=/run/user/…/ferrix-welcome/picture.png   (a round PNG Welcome drew; may be empty)
+//       picture=/run/user/…/zirah-welcome/picture.png   (a round PNG Welcome drew; may be empty)
 //       browser=firefox            firefox|chrome|edge|brave|chromium (Welcome's "Your web browser"),
 //       webapps=yes                and whether web apps open in it too
 //       password=…                 everything after "=" up to the end of the line
-//   ferrix-welcome-helper guest                Try Ferrix from the install stick: a guest account
-//                                              (ferrix-guest, no password, its home in memory) for
+//   zirah-welcome-helper guest                Try Zirah from the install stick: a guest account
+//                                              (zirah-guest, no password, its home in memory) for
 //                                              greetd to log in. Standard input: language=, formats=,
 //                                              keyboard=, variant=, timezone= as for finish
-//   ferrix-welcome-helper end-guest            the guest gone again: logged out, its home and
+//   zirah-welcome-helper end-guest            the guest gone again: logged out, its home and
 //                                              account removed (Welcome at its start, and the
-//                                              stick's ferrix-install-stick at every start)
-//   ferrix-welcome-helper carried              root only, not through pkexec (ferrix-carried.service,
+//                                              stick's zirah-install-stick at every start)
+//   zirah-welcome-helper carried              root only, not through pkexec (zirah-carried.service,
 //                                              before the login screen): what the install stick
-//                                              carried to this computer (/run/ferrix-start/carry,
-//                                              from the start-up partition's /loader/ferrix/carry)
+//                                              carried to this computer (/run/zirah-start/carry,
+//                                              from the start-up partition's /loader/zirah/carry)
 //                                              checked and applied: the Wi-Fi as iwd's network
 //                                              file, the keyboard, language and time zone; what
-//                                              Welcome should know in /run/ferrix/carried (no
+//                                              Welcome should know in /run/zirah/carried (no
 //                                              password); then the file wiped (zeros) and removed
 //
-// "finish" makes the account (ferrix-users-helper add NAME FULLNAME admin:
+// "finish" makes the account (zirah-users-helper add NAME FULLNAME admin:
 // the first account is an administrator), lets it read the whole system log
 // (systemd-journal, as Console expects of the first person), gives it the
 // picture, and writes the person's own settings as them, in a new home only
-// (look, languages, formats and privacy in ~/.config/ferrix/shell.json, the
+// (look, languages, formats and privacy in ~/.config/zirah/shell.json, the
 // keyboard in session.json, the web browser in browser.conf). Then the computer's side: the language made and
-// set (ferrix-settings-helper locale and system-locale), the keyboard for
-// the login screen and the start-up screen (ferrix-settings-helper keyboard:
+// set (zirah-settings-helper locale and system-locale), the keyboard for
+// the login screen and the start-up screen (zirah-settings-helper keyboard:
 // /etc/default/keyboard, and the credential on the start-up partition
 // that tells the initrd), the time zone (timedatectl)
 // and the security level (the security service), then the AI assistant
@@ -75,22 +75,22 @@
 using namespace helper;
 
 namespace {
-const char *kWelcomeUser = "ferrix-welcome";
-const char *kDiskHelper = "/usr/libexec/ferrix/ferrix-disk-helper";
-const char *kUsersHelper = "/usr/libexec/ferrix/ferrix-users-helper";
-const char *kSettingsHelper = "/usr/libexec/ferrix/ferrix-settings-helper";
-const char *kPictures = "/var/lib/ferrix/users";
-// Try Ferrix (install stick only): the guest, its home a tmpfs that goes with
-// it, and the marks Welcome, the shell and Install Ferrix read
-const char *kGuest = "ferrix-guest";
-const char *kGuestHome = "/home/ferrix-guest";
-const char *kGuestMark = "/run/ferrix/guest";
-const char *kStickChoices = "/run/ferrix/stick-choices";
-const char *kStickMark = "/run/ferrix/install-stick";
+const char *kWelcomeUser = "zirah-welcome";
+const char *kDiskHelper = "/usr/libexec/zirah/zirah-disk-helper";
+const char *kUsersHelper = "/usr/libexec/zirah/zirah-users-helper";
+const char *kSettingsHelper = "/usr/libexec/zirah/zirah-settings-helper";
+const char *kPictures = "/var/lib/zirah/users";
+// Try Zirah (install stick only): the guest, its home a tmpfs that goes with
+// it, and the marks Welcome, the shell and Install Zirah read
+const char *kGuest = "zirah-guest";
+const char *kGuestHome = "/home/zirah-guest";
+const char *kGuestMark = "/run/zirah/guest";
+const char *kStickChoices = "/run/zirah/stick-choices";
+const char *kStickMark = "/run/zirah/install-stick";
 
 // Anyone with an account here: a user number from 1000 to 59999 (the same
-// test ferrix-greetd-start makes before it runs Welcome). The guest of Try
-// Ferrix doesn't count: it has no password and goes at the next start.
+// test zirah-greetd-start makes before it runs Welcome). The guest of Try
+// Zirah doesn't count: it has no password and goes at the next start.
 bool anyPerson()
 {
     bool found = false;
@@ -125,7 +125,7 @@ std::string readInput(size_t limit)
     return in;
 }
 
-// ferrix-disk-helper's answer, passed on as it is; for `status` only its line
+// zirah-disk-helper's answer, passed on as it is; for `status` only its line
 // of JSON (the last line that is one), whatever else came before it
 int disk(const std::string &command, const std::string &input = {})
 {
@@ -234,7 +234,7 @@ int finish()
     const std::string aiModel = v["aimodel"];
     // The web browser (Welcome's "Your web browser"): Firefox is built in; the
     // others come from Flathub after setup (Pending), which another part of
-    // Ferrix reads from browser.conf. Edge isn't made for ARM computers.
+    // Zirah reads from browser.conf. Edge isn't made for ARM computers.
     const std::string browser = v["browser"].empty() ? "firefox" : v["browser"];
     static const std::set<std::string> browsers{"firefox", "chrome", "edge", "brave", "chromium"};
     if (!browsers.count(browser)) return refuse("That browser isn’t known.", 2);
@@ -244,8 +244,8 @@ int finish()
     const bool webApps = v["webapps"] != "no";
     static const std::set<std::string> themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
     if (!match(user, "^[a-z][a-z0-9_-]{0,30}$")) return refuse("That account name can’t be used.", 2);
-    // Ferrix's own names (the guest of Try Ferrix, the first start's user)
-    if (user.rfind("ferrix-", 0) == 0) return refuse("That account name is Ferrix’s own; choose another.", 2);
+    // Zirah's own names (the guest of Try Zirah, the first start's user)
+    if (user.rfind("zirah-", 0) == 0) return refuse("That account name is Zirah’s own; choose another.", 2);
     if (password.empty()) return refuse("A password is needed.", 2);
     if (!language.empty() && !match(language, "^[a-z]{2,3}_[A-Z]{2}$")) return refuse("That language isn’t known.", 2);
     if (!formats.empty() && !match(formats, "^[a-z]{2,3}_[A-Z]{2}$")) return refuse("Those formats aren’t known.", 2);
@@ -256,7 +256,7 @@ int finish()
     if (level != "standard" && level != "strict") return refuse("The level is standard or strict.", 2);
     if (!themes.count(theme)) return refuse("That look isn’t known.", 2);
     if (!accent.empty() && !match(accent, "^#[0-9A-Fa-f]{6}$")) return refuse("That accent isn’t a colour.", 2);
-    // A model's id from Ferrix's list (the AI service checks it's listed)
+    // A model's id from Zirah's list (the AI service checks it's listed)
     if (ai && !aiModel.empty() && !match(aiModel, "^[a-z0-9][a-z0-9.-]{0,63}$")) return refuse("That model isn’t known.", 2);
 
     std::vector<std::string> notes;
@@ -291,7 +291,7 @@ int finish()
             close(fd);
         }
         static const std::string png("\x89PNG\r\n\x1a\n", 8);
-        mkdir("/var/lib/ferrix", 0755);
+        mkdir("/var/lib/zirah", 0755);
         mkdir(kPictures, 0755);
         if (data.size() > (2u << 20) || data.compare(0, 8, png) != 0
             || !writeFile(std::string(kPictures) + "/" + user + ".png", data, 0644))
@@ -299,7 +299,7 @@ int finish()
     }
 
     // ---- the person's own settings, written as them ----
-    const std::string config = home + "/.config/ferrix";
+    const std::string config = home + "/.config/zirah";
     std::string prefs;
     if (!language.empty()) prefs += "\"region.languages\": \"" + language + "\", ";
     if (!formats.empty()) prefs += "\"region.formats\": \"" + formats + ".UTF-8\", ";
@@ -310,8 +310,8 @@ int finish()
     // The camera is one switch for everyone (Control Panel › Privacy uses the same helper)
     if (!camera && helper::run({kSettingsHelper, "camera", "off"}).status != 0) notes.push_back("The camera wasn’t turned off; turn it off in Control Panel › Privacy");
     // Firmware updates: one setting for the computer (Control Panel › Updates & Recovery changes it)
-    if (access("/usr/libexec/ferrix/ferrix-firmware-helper", X_OK) == 0
-        && helper::run({"/usr/libexec/ferrix/ferrix-firmware-helper", "set-check", firmware}).status != 0)
+    if (access("/usr/libexec/zirah/zirah-firmware-helper", X_OK) == 0
+        && helper::run({"/usr/libexec/zirah/zirah-firmware-helper", "set-check", firmware}).status != 0)
         notes.push_back("Firmware updates weren’t set; choose in Control Panel › Updates & Recovery");
     const std::string shell = "{\n    \"theme\": \"" + theme + "\",\n    \"dark\": " + (dark ? "true" : "false") + ",\n"
                             + (accent.empty() ? std::string() : "    \"accent\": \"" + accent + "\",\n")
@@ -347,7 +347,7 @@ int finish()
         if (r.status != 0) note("The computer’s language wasn’t set", r);
     }
     // The login screen's keyboard, and the start-up screen's (unlocking the
-    // disk: its PIN or start-up password is typed there before Ferrix starts)
+    // disk: its PIN or start-up password is typed there before Zirah starts)
     if (!keyboard.empty()) {
         r = variant.empty() ? run({kSettingsHelper, "keyboard", keyboard}) : run({kSettingsHelper, "keyboard", keyboard, variant});
         if (r.status != 0) note("The keyboard at start-up and on the login screen wasn’t set", r);
@@ -358,17 +358,17 @@ int finish()
     }
 
     // ---- the security level (root may set it without asking) ----
-    r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.ferrix.Security", "/org/ferrix/Security", "org.ferrix.Security1",
+    r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.zirah.Security", "/org/zirah/Security", "org.zirah.Security1",
              "SetLevel", "s", level});
     if (r.status != 0) note("The security level stays Standard for now", r);
 
     // ---- the AI assistant: on, and its model's download started (it waits
     // for a network that isn't metered, and goes on after a restart) ----
     if (ai) {
-        r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.ferrix.AI", "/org/ferrix/AI", "org.ferrix.AI1", "SetOn", "b", "true"});
+        r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.zirah.AI", "/org/zirah/AI", "org.zirah.AI1", "SetOn", "b", "true"});
         if (r.status != 0) note("The AI assistant stays off for now; turn it on in Control Panel › Professor", r);
         else if (!aiModel.empty()) {
-            r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.ferrix.AI", "/org/ferrix/AI", "org.ferrix.AI1", "Download", "s", aiModel});
+            r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.zirah.AI", "/org/zirah/AI", "org.zirah.AI1", "Download", "s", aiModel});
             if (r.status != 0) note("The AI model didn’t start downloading; choose it in Control Panel › Professor", r);
         }
     }
@@ -420,13 +420,13 @@ void wipe(const std::string &path)
     if (d >= 0) { fsync(d); close(d); }
 }
 
-// ferrix-carried.service: the stick's choices, checked as strictly as the
+// zirah-carried.service: the stick's choices, checked as strictly as the
 // install helper checked them before writing (nothing signs the file), applied
 // before the login screen, then gone from the start-up partition
 int carried()
 {
     if (std::getenv("PKEXEC_UID") || getuid() != 0) return refuse("Only the start-up service does this.", 3);
-    const char *kIn = "/run/ferrix-start/carry";
+    const char *kIn = "/run/zirah-start/carry";
     std::string in = readFile(kIn, 512);
     // Where it came from, to wipe: beside the install mark on the start files' partition
     const Result where = run({"/usr/bin/bootctl", "--print-boot-path"});
@@ -445,7 +445,7 @@ int carried()
     std::string language = v["language"], keyboard = v["keyboard"], variant = v["variant"], zone = v["timezone"];
     auto localeOk = [](const std::string &l) {
         if (!match(l, "^[a-z]{2,3}_[A-Z]{2}$")) return false;
-        for (const char *f : {"/usr/share/i18n/SUPPORTED", "/usr/share/ferrix/SUPPORTED"})
+        for (const char *f : {"/usr/share/i18n/SUPPORTED", "/usr/share/zirah/SUPPORTED"})
             if (("\n" + readFile(f, 1 << 20)).find("\n" + l + ".UTF-8 UTF-8") != std::string::npos) return true;
         return false;
     };
@@ -471,7 +471,7 @@ int carried()
     }
     for (auto &[k, val] : v) std::fill(val.begin(), val.end(), '\0');
 
-    std::string told;   // for Welcome (/run/ferrix/carried): no password
+    std::string told;   // for Welcome (/run/zirah/carried): no password
     // ---- the Wi-Fi: iwd's own file for the network (it joins by itself) ----
     if (!ssid.empty()) {
         bool plain = true;
@@ -498,39 +498,39 @@ int carried()
     }
     // ---- the time zone (as timedatectl would, without waiting for D-Bus) ----
     if (!zone.empty()) {
-        const std::string tmp = "/etc/localtime.ferrix-new";
+        const std::string tmp = "/etc/localtime.zirah-new";
         unlink(tmp.c_str());
         if (symlink(("../usr/share/zoneinfo/" + zone).c_str(), tmp.c_str()) == 0 && rename(tmp.c_str(), "/etc/localtime") == 0) {
             writeFile("/etc/timezone", zone + "\n", 0644);
             told += "timezone=" + zone + "\n";
         } else unlink(tmp.c_str());
     }
-    mkdir("/run/ferrix", 0755);
-    if (!told.empty()) writeFile("/run/ferrix/carried", told, 0644);
+    mkdir("/run/zirah", 0755);
+    if (!told.empty()) writeFile("/run/zirah/carried", told, 0644);
 
     // ---- gone from the start-up partition (zeros first: a Wi-Fi password was there) ----
     if (where.status == 0 && !boot.empty() && boot[0] == '/' && boot.find('\n') == std::string::npos)
-        wipe(boot + "/loader/ferrix/carry");
+        wipe(boot + "/loader/zirah/carry");
     wipe(kIn);
     std::printf("carried:%s\n", told.empty() ? " nothing" : "");
     return 0;
 }
 
-// ---- Try Ferrix: the guest ------------------------------------------------------------------
+// ---- Try Zirah: the guest ------------------------------------------------------------------
 
 // The guest gone: its session ended, what it left in the shared temporary
 // folders deleted, its home (a tmpfs) unmounted and the account removed.
-// Only an account called ferrix-guest whose home is /home/ferrix-guest and
+// Only an account called zirah-guest whose home is /home/zirah-guest and
 // that isn't an administrator: anything else by that name is left alone.
 int endGuest()
 {
     if (const passwd *pw = getpwnam(kGuest)) {
         const uid_t uid = pw->pw_uid;
         const std::string home = pw->pw_dir;
-        if (home != kGuestHome || uid < 1000 || uid >= 60000) return refuse("ferrix-guest isn’t Try Ferrix’s guest, so it was left alone.", 3);
+        if (home != kGuestHome || uid < 1000 || uid >= 60000) return refuse("zirah-guest isn’t Try Zirah’s guest, so it was left alone.", 3);
         if (const group *g = getgrnam("sudo"))
             for (char **m = g->gr_mem; m && *m; ++m)
-                if (std::string(*m) == kGuest) return refuse("ferrix-guest is an administrator, so it was left alone.", 3);
+                if (std::string(*m) == kGuest) return refuse("zirah-guest is an administrator, so it was left alone.", 3);
         const std::string id = std::to_string(uid);
         run({"/usr/bin/loginctl", "terminate-user", kGuest});
         run({"/usr/bin/pkill", "-KILL", "-U", id});
@@ -551,14 +551,14 @@ int endGuest()
     return 0;
 }
 
-// Try Ferrix: the guest made, for greetd to log in with no password (its PAM
+// Try Zirah: the guest made, for greetd to log in with no password (its PAM
 // stack's pam_unix has nullok). Its home is a tmpfs, so nothing it does is
 // written to the stick; the language and keyboard picked on the stick come
-// with it, and are kept in /run/ferrix/stick-choices for Install Ferrix to
+// with it, and are kept in /run/zirah/stick-choices for Install Zirah to
 // carry to the computer.
 int guest()
 {
-    if (access(kStickMark, F_OK) != 0) return refuse("Try Ferrix is only for the install stick.", 3);
+    if (access(kStickMark, F_OK) != 0) return refuse("Try Zirah is only for the install stick.", 3);
     std::map<std::string, std::string> v = readChoices(4096);
     const std::string language = v["language"], formats = v["formats"], keyboard = v["keyboard"], variant = v["variant"];
     const std::string zone = v["timezone"];
@@ -571,7 +571,7 @@ int guest()
     // A guest from before goes first
     if (const int r = endGuest(); r != 0) return r;
 
-    // The groups every account gets (as ferrix-users-helper add), never sudo
+    // The groups every account gets (as zirah-users-helper add), never sudo
     std::string groups;
     for (const char *g : {"audio", "video", "render", "netdev", "bluetooth"})
         if (getgrnam(g)) groups += std::string(groups.empty() ? "" : ",") + g;
@@ -595,14 +595,14 @@ int guest()
     struct stat st{};
     if (lstat(kGuestHome, &st) != 0 || !S_ISDIR(st.st_mode)) return undo("The guest’s home couldn’t be made.");
     r = run({"/usr/bin/mount", "-t", "tmpfs", "-o",
-             "mode=0700,uid=" + std::to_string(uid) + ",gid=" + std::to_string(gid) + ",nosuid,nodev,size=40%", "ferrix-guest", kGuestHome});
+             "mode=0700,uid=" + std::to_string(uid) + ",gid=" + std::to_string(gid) + ",nosuid,nodev,size=40%", "zirah-guest", kGuestHome});
     if (r.status != 0) return undo("The guest’s home couldn’t be made in memory: " + lastWords(r.out));
     run({"/usr/bin/cp", "-rT", "--no-preserve=ownership", "/etc/skel", kGuestHome});
     run({"/usr/bin/chown", "-R", "--no-dereference", std::to_string(uid) + ":" + std::to_string(gid), kGuestHome});
 
     // Its settings: the language and keyboard picked on the stick, no tour
     // (the guest card says what this is), and the language for the session
-    const std::string config = std::string(kGuestHome) + "/.config/ferrix";
+    const std::string config = std::string(kGuestHome) + "/.config/zirah";
     std::string prefs;
     if (!language.empty()) prefs += "\"region.languages\": \"" + language + "\", ";
     if (!formats.empty()) prefs += "\"region.formats\": \"" + formats + ".UTF-8\", ";
@@ -620,8 +620,8 @@ int guest()
         writeAsPerson(uid, gid, kGuest, config, "session.env", env);
     }
 
-    // What was picked, for Install Ferrix to carry to the computer (no secrets)
-    mkdir("/run/ferrix", 0755);
+    // What was picked, for Install Zirah to carry to the computer (no secrets)
+    mkdir("/run/zirah", 0755);
     std::string picked;
     const std::vector<std::pair<std::string, std::string>> pairs{{"language", language}, {"formats", formats}, {"keyboard", keyboard},
                                                                  {"variant", variant}, {"timezone", zone}};
@@ -639,7 +639,7 @@ int main(int argc, char **argv)
     const std::vector<std::string> a(argv + 1, argv + argc);
     if (geteuid() != 0) return refuse("This helper runs only through pkexec.", 2);
     if (!callerAllowed()) return refuse("Only Welcome, at the first start, does this.", 3);
-    // The guest goes whoever has an account (it only removes Try Ferrix's guest)
+    // The guest goes whoever has an account (it only removes Try Zirah's guest)
     if (a.size() == 1 && a[0] == "end-guest") return endGuest();
     if (a.size() == 1 && a[0] == "carried") return carried();
     if (anyPerson()) return refuse("This computer is set up already: someone has an account.", 3);
@@ -650,5 +650,5 @@ int main(int argc, char **argv)
     if (a.size() == 1 && a[0] == "set-pin") return disk("set-pin", readInput(64));
     if (a.size() == 1 && a[0] == "set-password") return disk("set-password", readInput(1024));
     if (a.size() == 1 && a[0] == "finish") return finish();
-    return refuse("usage: ferrix-welcome-helper disk-status | set-pin | set-password | make-recovery-key | finish | guest | end-guest", 2);
+    return refuse("usage: zirah-welcome-helper disk-status | set-pin | set-password | make-recovery-key | finish | guest | end-guest", 2);
 }

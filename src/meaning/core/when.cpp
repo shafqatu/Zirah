@@ -7,7 +7,7 @@
 #include <QList>
 #include <QSet>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {
@@ -27,7 +27,7 @@ QList<Word> wordsOf(const QString &text)
         if (in && from < 0) from = i;
         if (!in && from >= 0) {
             const QString w = text.mid(from, i - from);
-            out.append({ferrix::fold(w), from, i - from, w[0].isUpper()});
+            out.append({zirah::fold(w), from, i - from, w[0].isUpper()});
             from = -1;
         }
     }
@@ -47,7 +47,7 @@ bool leadsOut(const QString &w)
 {
     static const QSet<QString> set = [] {
         QSet<QString> s;
-        for (const char *x : {"کی", "کے", "کا", "میں", "سے", "والی", "والا", "والے", "की", "के", "का", "में", "से", "वाली", "वाला"}) s.insert(ferrix::fold(QString::fromUtf8(x)));
+        for (const char *x : {"کی", "کے", "کا", "میں", "سے", "والی", "والا", "والے", "की", "के", "का", "में", "से", "वाली", "वाला"}) s.insert(zirah::fold(QString::fromUtf8(x)));
         return s;
     }();
     return set.contains(w);
@@ -66,7 +66,7 @@ QHash<QString, int> months(const QLocale &language)
     for (const QLocale &l : {QLocale(QLocale::English), language})
         for (int i = 1; i <= 12; ++i)
             for (const QString &n : {l.standaloneMonthName(i), l.monthName(i), l.standaloneMonthName(i, QLocale::ShortFormat)}) {
-                QString f = ferrix::fold(n);
+                QString f = zirah::fold(n);
                 while (f.endsWith(u'.')) f.chop(1);
                 // Names of more than one word or of numbers ("3月") are found as a whole below
                 if (f.size() >= 3 && !f.contains(u' ') && f[0].isLetter()) m.insert(f, i);

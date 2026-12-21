@@ -1,15 +1,15 @@
-// ferrix-dictionary-lookup: Ferrix Dictionary's words without its window, for
+// zirah-dictionary-lookup: Zirah Dictionary's words without its window, for
 // the shell's Look up card (Super+Shift+D, right-click › Look up) and for
 // tests. Reads only the dictionaries on this computer; never goes online.
 //
-//   ferrix-dictionary-lookup --card WORD     the card's JSON (first meanings, IPA when eSpeak NG is here)
-//   ferrix-dictionary-lookup --entry WORD    everything, as the app shows it (JSON)
-//   ferrix-dictionary-lookup --list PREFIX   the word list (JSON)
-//   ferrix-dictionary-lookup --in ID WORD    a word in a language dictionary (ferrix-three: Urdu, Pashto and English)
-//   ferrix-dictionary-lookup --list-in ID PREFIX
-//   ferrix-dictionary-lookup --ipa WORD      how it's said, in IPA (eSpeak NG)
-//   ferrix-dictionary-lookup --say WORD      say it aloud (eSpeak NG)
-//   ferrix-dictionary-lookup --selftest      check the dictionaries and the reading of them
+//   zirah-dictionary-lookup --card WORD     the card's JSON (first meanings, IPA when eSpeak NG is here)
+//   zirah-dictionary-lookup --entry WORD    everything, as the app shows it (JSON)
+//   zirah-dictionary-lookup --list PREFIX   the word list (JSON)
+//   zirah-dictionary-lookup --in ID WORD    a word in a language dictionary (zirah-three: Urdu, Pashto and English)
+//   zirah-dictionary-lookup --list-in ID PREFIX
+//   zirah-dictionary-lookup --ipa WORD      how it's said, in IPA (eSpeak NG)
+//   zirah-dictionary-lookup --say WORD      say it aloud (eSpeak NG)
+//   zirah-dictionary-lookup --selftest      check the dictionaries and the reading of them
 #include "engine.h"
 #include "speech.h"
 
@@ -118,7 +118,7 @@ int selftest()
         if (!some.isEmpty()) check(e.entryIn(id, words(some).first()).value("found").toBool(), qPrintable(QStringLiteral("entry in ") + id));
     }
 
-    // Ferrix's Urdu, Pashto and English (in the image unless it's a small test machine)
+    // Zirah's Urdu, Pashto and English (in the image unless it's a small test machine)
     if (!langs.isEmpty() && langs.first().toMap().value("three").toBool()) {
         auto cards = [](const QVariantMap &m) {
             QStringList out;
@@ -167,7 +167,7 @@ int main(int argc, char *argv[])
     }
     if (cmd == QLatin1String("--selftest")) return selftest();
     if (cmd.isEmpty() || (arg.isEmpty() && cmd != QLatin1String("--list"))) {
-        std::fprintf(stderr, "usage: ferrix-dictionary-lookup --card|--entry|--list|--ipa|--say WORD, or --selftest\n");
+        std::fprintf(stderr, "usage: zirah-dictionary-lookup --card|--entry|--list|--ipa|--say WORD, or --selftest\n");
         return 2;
     }
     if (cmd == QLatin1String("--say")) return dict::Speech::say(arg) ? 0 : 1;
@@ -186,6 +186,6 @@ int main(int argc, char *argv[])
         print(c);
         return 0;
     }
-    std::fprintf(stderr, "ferrix-dictionary-lookup: unknown %s\n", qPrintable(cmd));
+    std::fprintf(stderr, "zirah-dictionary-lookup: unknown %s\n", qPrintable(cmd));
     return 2;
 }

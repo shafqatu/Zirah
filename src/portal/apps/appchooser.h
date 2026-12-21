@@ -1,8 +1,8 @@
 #pragma once
 // org.freedesktop.impl.portal.AppChooser: "Open with", when an app opens a
 // file or a link (xdg-desktop-portal's OpenURI asks here when more than one
-// app could, or when the app asked to choose). Ferrix's card lists the apps
-// xdg-desktop-portal offers, each with its icon (Ferrix's own drawn ones),
+// app could, or when the app asked to choose). Zirah's card lists the apps
+// xdg-desktop-portal offers, each with its icon (Zirah's own drawn ones),
 // the last one chosen first; Enter opens, Escape says no.
 #include "appsportal.h"
 

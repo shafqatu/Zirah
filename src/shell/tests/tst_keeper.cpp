@@ -1,5 +1,5 @@
 // When the desktop is started again after it stopped, and when no more: the
-// rules (keeper/rules.h) and ferrix-desktop-keeper itself, with small scripts
+// rules (keeper/rules.h) and zirah-desktop-keeper itself, with small scripts
 // in place of the desktop and of the strip (make tests APP=keeper)
 #include "keeper/rules.h"
 
@@ -14,7 +14,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-using ferrixkeeper::Rules;
+using zirahkeeper::Rules;
 
 class KeeperTests : public QObject
 {
@@ -63,7 +63,7 @@ class KeeperTests : public QObject
         env.remove("QT_QUICK_BACKEND");
         m_keeper->setProcessEnvironment(env);
         m_keeper->setProcessChannelMode(QProcess::ForwardedChannels);
-        m_keeper->start(QStringLiteral(FERRIX_KEEPER), {path("desktop"), path("strip")});
+        m_keeper->start(QStringLiteral(ZIRAH_KEEPER), {path("desktop"), path("strip")});
         QVERIFY(m_keeper->waitForStarted());
     }
 
@@ -105,8 +105,8 @@ private slots:
     // It crashes once after it was drawn: started again, and told what ended the one before
     void comesBack()
     {
-        script("desktop", "echo \"[$FERRIX_SHELL_STOPPED] [$QT_QUICK_BACKEND]\" >> starts.log\n"
-                          "[ $(wc -l < starts.log) -gt 1 ] && exec sleep 60\ntouch ferrix-desktop-ready\nkill -SEGV $$");
+        script("desktop", "echo \"[$ZIRAH_SHELL_STOPPED] [$QT_QUICK_BACKEND]\" >> starts.log\n"
+                          "[ $(wc -l < starts.log) -gt 1 ] && exec sleep 60\ntouch zirah-desktop-ready\nkill -SEGV $$");
         QElapsedTimer t;
         t.start();
         keep();
@@ -123,7 +123,7 @@ private slots:
     // Before anything was drawn (the wait screen is still there) there's nothing to tell
     void quietlyBehindTheWaitScreen()
     {
-        script("desktop", "echo \"[$FERRIX_SHELL_STOPPED]\" >> starts.log\n[ $(wc -l < starts.log) -gt 1 ] && exec sleep 60\nexit 3");
+        script("desktop", "echo \"[$ZIRAH_SHELL_STOPPED]\" >> starts.log\n[ $(wc -l < starts.log) -gt 1 ] && exec sleep 60\nexit 3");
         keep();
         QTRY_COMPARE_WITH_TIMEOUT(lines("starts.log").size(), 2, 5000);
         QCOMPARE(lines("starts.log"), (QList<QByteArray>{"[]", "[]"}));
@@ -132,7 +132,7 @@ private slots:
     void doesNotGoOnForEver()
     {
         script("desktop", "echo \"[$QT_QUICK_BACKEND]\" >> starts.log\n[ -e strip.log ] && exec sleep 60\nexit 1");
-        script("strip", "echo \"$1 $(test -e ferrix-desktop-ready && echo uncovered)\" >> strip.log\nexit 10");
+        script("strip", "echo \"$1 $(test -e zirah-desktop-ready && echo uncovered)\" >> strip.log\nexit 10");
         keep();
         QTRY_COMPARE_WITH_TIMEOUT(lines("starts.log").size(), 5, 15000);
         QCOMPARE(lines("starts.log"), (QList<QByteArray>{"[]", "[]", "[]", "[software]", "[]"}));

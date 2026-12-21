@@ -18,7 +18,7 @@ namespace portal
 namespace
 {
 // Wayfire's IPC socket. If D-Bus started us before the session told the
-// service manager about it, it is where Ferrix's compositor always puts it
+// service manager about it, it is where Zirah's compositor always puts it
 // (src/capture/ipc-server.hpp), as long as it is ours. It answers this portal
 // only for window-rules/list-views.
 QString wayfireSocket()
@@ -71,8 +71,8 @@ QJsonDocument wayfireCall(const QString &method, QLocalSocket *kept)
 bool isProtectedAppId(const QString &waylandAppId)
 {
     // The same list the capture plugin draws black (it can't be changed at run time)
-    static const QStringList ids{QStringLiteral("org.ferrix.Passwords"), QStringLiteral("ferrix-keyring"),
-                                 QStringLiteral("ferrix-keyring-prompt"), QStringLiteral("org.ferrix.KeyringPrompt")};
+    static const QStringList ids{QStringLiteral("org.zirah.Passwords"), QStringLiteral("zirah-keyring"),
+                                 QStringLiteral("zirah-keyring-prompt"), QStringLiteral("org.zirah.KeyringPrompt")};
     return ids.contains(waylandAppId);
 }
 

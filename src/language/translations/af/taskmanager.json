@@ -12,7 +12,7 @@
  "100% busy": "100% besig",
  "90 seconds": "90 sekondes",
  "Accessibility bus": "Toeganklikheidsbus",
- "Apps, background tasks and Ferrix itself": "Programme, agtergrondtake en Ferrix self",
+ "Apps, background tasks and Zirah itself": "Programme, agtergrondtake en Zirah self",
  "Asked %1 to close.": "Het %1 gevra om toe te maak.",
  "At start": "By aanskakeling",
  "Available": "Beskikbaar",
@@ -58,11 +58,11 @@
  "Sound devices": "Klanktoestelle",
  "Sound for older apps": "Klank vir ouer programme",
  "Sound server": "Klankbediener",
- "Started by Ferrix": "Deur Ferrix begin",
+ "Started by Zirah": "Deur Zirah begin",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Om stelseldienste te begin en te stop het ’n administrateur nodig en kom later; tot dan gebruik “systemctl” in Terminaal. Programme wat jy oopgemaak het, is op die Prosesse-oortjie.",
  "Starts": "Begin",
  "Swap used": "Ruilspasie gebruik",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Dit is deel van Ferrix of behoort aan die stelsel, so dit kan nie van hier af beëindig word nie.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Dit is deel van Zirah of behoort aan die stelsel, so dit kan nie van hier af beëindig word nie.",
  "Threads": "Drade",
  "Total": "Totaal",
  "Up for": "Aan vir",
@@ -75,5 +75,5 @@
  "When needed": "Wanneer nodig",
  "Window manager": "Vensterbestuurder",
  "Yours: started for your login": "Joune: begin vir jou aanmelding",
- "part of Ferrix or the system": "deel van Ferrix of die stelsel"
+ "part of Zirah or the system": "deel van Zirah of die stelsel"
 }

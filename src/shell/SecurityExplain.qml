@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Shell
+import Zirah.Shell
 
 // "Explain this request" on a security question (canvas board AIDesktop
 // "Explain this request"): one explanation at a time, kept here rather than in

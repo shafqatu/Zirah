@@ -2,8 +2,8 @@
 #pragma once
 // "Open it just this once" (src/once/CONTRACT.md), the part many programs
 // share: where a file came from (extended attributes), the person's settings,
-// which files Ferrix asks about before opening them, and starting one.
-// Header only: the opener (opener.cpp) is built into most Ferrix programs.
+// which files Zirah asks about before opening them, and starting one.
+// Header only: the opener (opener.cpp) is built into most Zirah programs.
 //
 // What's read here may come from anyone (a mail attachment, a download), so
 // nothing is unpacked: a document's list of parts is enough to see macros.
@@ -27,19 +27,19 @@
 #include <sys/xattr.h>
 #endif
 
-namespace ferrix::once
+namespace zirah::once
 {
-inline constexpr const char *kProgram = "/usr/bin/ferrix-once";
+inline constexpr const char *kProgram = "/usr/bin/zirah-once";
 
 // ---- Where a file came from -------------------------------------------------------
 
 inline constexpr const char *kMarkUrl = "user.xdg.origin.url";
 inline constexpr const char *kMarkPage = "user.xdg.referrer.url";
-inline constexpr const char *kMarkSavedBy = "user.ferrix.saved-by";
-inline constexpr const char *kMarkMailFrom = "user.ferrix.mail-from";
-inline constexpr const char *kMarkNewSender = "user.ferrix.new-sender";
-inline constexpr const char *kMarkWhen = "user.ferrix.downloaded";   // when it was saved: "2026-12-18T14:21:00Z" (Downloads' and Nearby Share's mark)
-inline constexpr const char *kMarkOpened = "user.ferrix.opened";
+inline constexpr const char *kMarkSavedBy = "user.zirah.saved-by";
+inline constexpr const char *kMarkMailFrom = "user.zirah.mail-from";
+inline constexpr const char *kMarkNewSender = "user.zirah.new-sender";
+inline constexpr const char *kMarkWhen = "user.zirah.downloaded";   // when it was saved: "2026-12-18T14:21:00Z" (Downloads' and Nearby Share's mark)
+inline constexpr const char *kMarkOpened = "user.zirah.opened";
 
 inline QString readMark(const QString &path, const char *name)
 {
@@ -154,7 +154,7 @@ inline bool openedNormally(const QString &path)
 }
 inline void rememberOpened(const QString &path) { setMark(path, kMarkOpened, fileStamp(path)); }
 
-// ---- Settings (~/.config/ferrix/once.json) ----------------------------------------------
+// ---- Settings (~/.config/zirah/once.json) ----------------------------------------------
 
 struct Settings
 {
@@ -163,7 +163,7 @@ struct Settings
     QString clipboard = QStringLiteral("in");    // "in", "both"
     QString files = QStringLiteral("ask");       // "ask", "never"
 
-    static QString path() { return QDir::homePath() + QStringLiteral("/.config/ferrix/once.json"); }
+    static QString path() { return QDir::homePath() + QStringLiteral("/.config/zirah/once.json"); }
     static Settings load()
     {
         Settings s;
@@ -242,7 +242,7 @@ inline Kind kindOf(const QString &fileOrUrl)
 }
 
 /** "Open just this once" makes sense for it (Files' menu). */
-inline bool canOpen(const QString &fileOrUrl) { return !qEnvironmentVariableIsSet("FERRIX_ONCE") && kindOf(fileOrUrl) != Kind::None; }
+inline bool canOpen(const QString &fileOrUrl) { return !qEnvironmentVariableIsSet("ZIRAH_ONCE") && kindOf(fileOrUrl) != Kind::None; }
 
 // ---- Macros ------------------------------------------------------------------------------------
 
@@ -312,11 +312,11 @@ inline bool hasMacros(const QString &path)
 
 // ---- Ask first? ------------------------------------------------------------------------------------
 
-/** Why Ferrix asks before opening it: "program", "macros", "new-sender", or "". */
+/** Why Zirah asks before opening it: "program", "macros", "new-sender", or "". */
 inline QString whyAsk(const QString &path, const Settings &s = Settings::load())
 {
     // (Inside a once-locker everything is in its own walls already)
-    if (qEnvironmentVariableIsSet("FERRIX_ONCE") || !QFile::exists(QString::fromLatin1(kProgram)) || openedNormally(path)) return {};
+    if (qEnvironmentVariableIsSet("ZIRAH_ONCE") || !QFile::exists(QString::fromLatin1(kProgram)) || openedNormally(path)) return {};
     const Kind kind = kindOf(path);
     if (kind == Kind::None) return {};
     const Origin o = originOf(path);
@@ -325,4 +325,4 @@ inline QString whyAsk(const QString &path, const Settings &s = Settings::load())
     if (s.askMacros && hasMacros(path)) return QStringLiteral("macros");
     return {};
 }
-}   // namespace ferrix::once
+}   // namespace zirah::once

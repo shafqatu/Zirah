@@ -1,9 +1,9 @@
 #pragma once
 // Media keys and "now playing" for the rest of the desktop: the MPRIS D-Bus
 // interfaces (org.mpris.MediaPlayer2 and .Player) as
-// org.mpris.MediaPlayer2.ferrix_audio. The shell's top bar shows the song
+// org.mpris.MediaPlayer2.zirah_audio. The shell's top bar shows the song
 // from here (title, artist, album, the 512 px cover as a file), and
-// ferrix-media sends the keyboard's media keys here. Adapted from Ferrix
+// zirah-media sends the keyboard's media keys here. Adapted from Zirah
 // Video's (src/video/mpris.*): Shuffle, LoopStatus, Rate and Volume can be
 // set, and the queue gives Next and Previous.
 #include <QDBusAbstractAdaptor>
@@ -44,8 +44,8 @@ class MprisRoot : public QDBusAbstractAdaptor
     bool canQuit() const { return true; }
     bool canRaise() const { return true; }
     bool hasTrackList() const { return false; }
-    QString identity() const { return QStringLiteral("Ferrix Audio"); }
-    QString desktopEntry() const { return QStringLiteral("org.ferrix.Audio"); }
+    QString identity() const { return QStringLiteral("Zirah Audio"); }
+    QString desktopEntry() const { return QStringLiteral("org.zirah.Audio"); }
     QStringList schemes() const { return {QStringLiteral("file")}; }
     QStringList mimeTypes() const;
   public slots:

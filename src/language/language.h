@@ -1,22 +1,22 @@
 #pragma once
-// The language a Ferrix program speaks (docs/design.md, "Urdu and Pashto").
+// The language a Zirah program speaks (docs/design.md, "Urdu and Pashto").
 //
 // Every program starts with this by itself (start(), run from QCoreApplication):
-//   - its translation, /usr/share/ferrix/translations/ferrix_<language>.qm,
+//   - its translation, /usr/share/zirah/translations/zirah_<language>.qm,
 //     for the first of the person's languages (LANGUAGE, else LANG) that this
 //     program speaks: translations/programs.txt names it only once ALL its
 //     words are translated, so none is half in one language and half in
 //     another. Until then it speaks English, read from the left;
 //   - the letters Arabic script is drawn in, in every program: Nastaliq for
 //     someone who reads Urdu, Naskh for others, or what Control Panel ›
-//     Language & Region says (FERRIX_LETTERS);
+//     Language & Region says (ZIRAH_LETTERS);
 //   - windows turned round for a language read from the right (turner.h).
 //
 // The language is the session's: Control Panel changes it for the next sign-in.
 #include <QDateTime>
 #include <QString>
 
-namespace ferrix::language
+namespace zirah::language
 {
 /** What this program speaks: "en", "ur", "ps". */
 QString current();

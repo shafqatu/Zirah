@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.KeyringPrompt
+import Zirah.Ui
+import Zirah.App
+import Zirah.KeyringPrompt
 
 // The keyring's prompt: the desktop dimmed, and a card in the middle like
 // the shell's "An administrator's password is needed" card. The daemon sends

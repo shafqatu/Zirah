@@ -1,8 +1,8 @@
 #pragma once
-// Ferrix's one-window apps on the session bus: a second start hands the
+// Zirah's one-window apps on the session bus: a second start hands the
 // running copy its activation token (activation.h) through the freedesktop
 // org.freedesktop.Application interface, at the app's own name and path
-// (org.ferrix.Paint, /org/ferrix/Paint), then makes the app's own call (Open,
+// (org.zirah.Paint, /org/zirah/Paint), then makes the app's own call (Open,
 // ShowPage …). Callers that follow the freedesktop spec (DBusActivatable
 // launchers) can use it the same way.
 #include <QDBusAbstractAdaptor>
@@ -12,7 +12,7 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 /** org.freedesktop.Application on an app's exported object. Make it on that
  *  object, and register the object with QDBusConnection::ExportAdaptors. */

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Clouds
 import "CloudParts.js" as P
 
 // The sidebar's Cloud drives (the canvas board "Cloud drives in Files"):

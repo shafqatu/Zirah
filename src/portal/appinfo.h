@@ -2,7 +2,7 @@
 // Who is asking. xdg-desktop-portal passes the app id it knows: a Flatpak's
 // id, or for apps outside a sandbox what it reads from the app's systemd unit
 // name (often nothing). The request's object path also carries the app's own
-// bus connection, which gives its process: its unit (the id Ferrix's launcher
+// bus connection, which gives its process: its unit (the id Zirah's launcher
 // gave it) and its program file. The card names the app from its desktop
 // file; the program file is kept so "Always allow" can't be borrowed by
 // another program that names itself after an allowed app.

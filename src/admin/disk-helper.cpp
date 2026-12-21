@@ -1,27 +1,27 @@
-// ferrix-disk-helper: the key that unlocks the encrypted data partition (/,
-// with /etc's changes, /var and /home) on a disk Install Ferrix set up. Its
-// first start made the partition (LUKS2, the initrd's ferrix-data-partition):
-// sealed to the security chip (TPM 2.0) under Ferrix's signed PCR 11 policy,
+// zirah-disk-helper: the key that unlocks the encrypted data partition (/,
+// with /etc's changes, /var and /home) on a disk Install Zirah set up. Its
+// first start made the partition (LUKS2, the initrd's zirah-data-partition):
+// sealed to the security chip (TPM 2.0) under Zirah's signed PCR 11 policy,
 // or, on a computer without a chip, with an empty key until a start-up
 // password replaces it. This adds the PIN, the start-up password and the
 // recovery key, with systemd-cryptenroll. Root only: Welcome at the first
-// start (through ferrix-welcome-helper), Control Panel through pkexec
-// (polkit actions org.ferrix.disk.*: an administrator’s password).
+// start (through zirah-welcome-helper), Control Panel through pkexec
+// (polkit actions org.zirah.disk.*: an administrator’s password).
 //
 // The chip unlocks the disk only during early start-up: the initrd extends
-// PCR 11 right after (ferrix-pcr-close), so once Ferrix runs the chip gives
+// PCR 11 right after (zirah-pcr-close), so once Zirah runs the chip gives
 // the key to nobody, this helper included. So the first start also gives the
 // disk a management key (a random key in a key slot of its own, kept inside
-// the encrypted partition at /var/lib/ferrix/disk/management.key, root only):
+// the encrypted partition at /var/lib/zirah/disk/management.key, root only):
 // that's how everything here gets in, after the administrator's password, and
 // the PIN or password now isn't asked (it can't be checked: the chip doesn't
 // answer). Whoever can read that file has the disk open already. Its key slot
-// is marked with a token of Ferrix's own ("ferrix-management") so it never
+// is marked with a token of Zirah's own ("zirah-management") so it never
 // counts as a start-up password. A disk made before it existed is changed as
 // it was: with the PIN or password now, or the recovery key.
 //
-//   ferrix-disk-helper status              one line of JSON, also kept in /run/ferrix/disk.json for
-//                                          everyone to read (ferrix-disk-status.service at start-up):
+//   zirah-disk-helper status              one line of JSON, also kept in /run/zirah/disk.json for
+//                                          everyone to read (zirah-disk-status.service at start-up):
 //       {"encrypted":true,"tpm":true,"chip":true,"hasPin":false,"hasPassword":false,"emptyKey":false,
 //        "hasRecoveryKey":true,"chipFailed":false,"managed":true,"device":"/dev/nvme0n1p8"}
 //       tpm: the computer has a security chip; chip: the disk's key is sealed to it; hasPin: the
@@ -33,32 +33,32 @@
 //       replaced: someone typed the recovery key), so it wants setting up again (set-pin).
 //       Wrong PINs and the chip's lockout aren't the chip failing. managed: the management
 //       key gets in, so nothing below needs the PIN, the password or the recovery key typed.
-//   ferrix-disk-helper set-pin             standard input: the new PIN (6 to 32 digits; an empty line
+//   zirah-disk-helper set-pin             standard input: the new PIN (6 to 32 digits; an empty line
 //                                          takes the PIN away: the chip alone), then the PIN now, if
 //                                          there is one, or the recovery key. The chip's key is sealed
 //                                          again, with the same signed policy (so this also sets up a
 //                                          chip that was reset or replaced, with the recovery key)
-//   ferrix-disk-helper set-password        standard input: the new start-up password (8 or more
+//   zirah-disk-helper set-password        standard input: the new start-up password (8 or more
 //                                          characters), then the one now (none while the empty key is
 //                                          there, which it replaces). Only on a disk without the chip
-//   ferrix-disk-helper make-recovery-key   prints a new recovery key once, in systemd's format (8
+//   zirah-disk-helper make-recovery-key   prints a new recovery key once, in systemd's format (8
 //                                          groups of 8 letters from c b d e f g h i j k l n r t u v,
 //                                          joined by "-"), replacing any earlier one. Standard input:
 //                                          what unlocks the disk when the chip can't alone (the PIN,
 //                                          the start-up password or the recovery key)
-//   ferrix-disk-helper set-level standard|strict
+//   zirah-disk-helper set-level standard|strict
 //                                          Security Center's level: on a disk the chip unlocks, Strict
 //                                          adds the PIN (standard input: the new PIN, then the recovery
 //                                          key if the chip can't unlock now) and Standard takes it away
 //                                          (standard input: an empty line, then the PIN now or the
 //                                          recovery key); then the security service's level (root
 //                                          may set it). One administrator's password for both.
-//   ferrix-disk-helper tidy-start          at start-up (ferrix-disk-status.service): the start-up
+//   zirah-disk-helper tidy-start          at start-up (zirah-disk-status.service): the start-up
 //                                          partition's credentials that would change PCR 12, which the
-//                                          chip slot binds, go: an older Ferrix's install mark and
-//                                          keyboard (moved to /loader/ferrix/ first) and systemd-pcrlock's
-//   ferrix-disk-helper auto-reseal         at start-up: the chip refused only because Secure Boot's
-//                                          settings changed (PCR 7), Secure Boot is on and Ferrix's
+//                                          chip slot binds, go: an older Zirah's install mark and
+//                                          keyboard (moved to /loader/zirah/ first) and systemd-pcrlock's
+//   zirah-disk-helper auto-reseal         at start-up: the chip refused only because Secure Boot's
+//                                          settings changed (PCR 7), Secure Boot is on and Zirah's
 //                                          key trusted, the chip alone (Standard): sealed again by
 //                                          itself with the management key. Or this start came through
 //                                          a firmware pass (the initrd found one and the chip, not the
@@ -66,20 +66,20 @@
 //                                          slot was sealed under): sealed again under the new PCR 7, at
 //                                          Strict with the PIN typed on the restart sheet. That PIN is
 //                                          wiped here either way, used or not
-//   ferrix-disk-helper firmware-pass       before a restart for a firmware update or a new Secure Boot
-//                                          block list (ferrix-firmware-helper restart-update only: the
+//   zirah-disk-helper firmware-pass       before a restart for a firmware update or a new Secure Boot
+//                                          block list (zirah-firmware-helper restart-update only: the
 //                                          polkit rule refuses it through pkexec). Standard input: the
 //                                          start-up PIN at Strict, else an empty line. Such a restart
 //                                          changes what Secure Boot measures (PCR 7), so the main chip
 //                                          slot would refuse once. This makes the disk a one-restart
-//                                          "firmware pass" (ferrix-pass-tpm make, firmware-pass-tpm.c):
+//                                          "firmware pass" (zirah-pass-tpm make, firmware-pass-tpm.c):
 //                                          a key slot of its own whose key the chip keeps under the same
 //                                          signed PCR 11 and PCR 12 with nothing added, without PCR 7,
-//                                          plus Ferrix's chip counter at its value now (and the PIN at
-//                                          Strict), in a LUKS2 token of type "ferrix-firmware-pass". At
+//                                          plus Zirah's chip counter at its value now (and the PIN at
+//                                          Strict), in a LUKS2 token of type "zirah-firmware-pass". At
 //                                          Strict the PIN is kept for the one reseal after
-//                                          (/var/lib/ferrix/disk/pass-pin, root only, on the encrypted
-//                                          disk). The initrd's ferrix-pass-end ends the pass at the next
+//                                          (/var/lib/zirah/disk/pass-pin, root only, on the encrypted
+//                                          disk). The initrd's zirah-pass-end ends the pass at the next
 //                                          start, whatever opened the disk, before anything on the disk
 //                                          runs: the counter moves on (so no copy of the header opens
 //                                          anything again), the slot and token go; tidy-start sweeps
@@ -87,17 +87,17 @@
 //                                          Refused: a pass already there (never two), no management
 //                                          key, a PIN that isn't 6 to 32 digits at Strict. Not made
 //                                          ("not needed", exit 0): no chip slot, or Secure Boot off or
-//                                          Ferrix's key not trusted (the disk asks for the recovery key
-//                                          once then, as it would without Ferrix's help).
-//   ferrix-disk-helper firmware-pass-end   the pass goes now, and its PIN (the restart didn't happen)
-//   ferrix-disk-helper reset               "Reset this computer" (standard input: the word "erase"):
+//                                          Zirah's key not trusted (the disk asks for the recovery key
+//                                          once then, as it would without Zirah's help).
+//   zirah-disk-helper firmware-pass-end   the pass goes now, and its PIN (the restart didn't happen)
+//   zirah-disk-helper reset               "Reset this computer" (standard input: the word "erase"):
 //                                          the data partition (every account, file and setting) is
 //                                          erased for good and made new at the next start, which is
 //                                          a first start again (Welcome). Its LUKS header and key
 //                                          slots are wiped (the data can't be decrypted any more) and
 //                                          it leaves the partition table; the running system goes on
 //                                          from memory until the restart this starts. Only on an
-//                                          encrypted data partition (a disk Install Ferrix set up)
+//                                          encrypted data partition (a disk Install Zirah set up)
 //
 // Nothing secret is ever an argument or in the environment: systemd-cryptenroll
 // gets the PINs and passwords as credentials (cryptenroll.tpm2-pin, …) in a
@@ -126,12 +126,12 @@ using namespace helper;
 namespace {
 
 const char *kCryptenroll = "/usr/bin/systemd-cryptenroll";
-// The public half of Ferrix's initrd PCR key (scripts/build.sh), as the image ships it: it signs
+// The public half of Zirah's initrd PCR key (scripts/build.sh), as the image ships it: it signs
 // only PCR 11's value on entering the initrd, so a chip slot bound to it opens only there
 const char *kPcrKey = "/usr/lib/systemd/tpm2-pcr-public-key.pem";
-// And two more PCRs, as the initrd's ferrix-data-partition binds them:
+// And two more PCRs, as the initrd's zirah-data-partition binds them:
 //   7, Secure Boot's state and keys, at its value when the key is sealed: with Secure Boot off
-//     anyone could start a program of their own that extends PCR 11 as Ferrix's start file would;
+//     anyone could start a program of their own that extends PCR 11 as Zirah's start file would;
 //     turning it off, or a change to its keys (a db/dbx update), makes the chip refuse until the
 //     key is sealed again (auto-reseal, or "Set up the chip" in Security Center);
 //   12 at its value when nothing was added at start (all zeros): systemd-stub measures there what
@@ -141,28 +141,28 @@ const char *kPcrs = "--tpm2-pcrs=7+12:sha256=00000000000000000000000000000000000
 // What the key was sealed under, written with each seal (and by the initrd at the first start):
 // "pcr7=<PCR 7 then>" and "srk=<sha256 of the chip's storage key>", so a start the chip refused
 // can be told apart: Secure Boot's settings changed (PCR 7 differs, same chip) or another chip
-const char *kChipState = "/var/lib/ferrix/disk/chip-state";
-const char *kStatusFile = "/run/ferrix/disk.json";
+const char *kChipState = "/var/lib/zirah/disk/chip-state";
+const char *kStatusFile = "/run/zirah/disk.json";
 
 // The management key (see above), and the type of the token that marks its key slot
-const char *kManagementKey = "/var/lib/ferrix/disk/management.key";
-const char *kManagementToken = "ferrix-management";
+const char *kManagementKey = "/var/lib/zirah/disk/management.key";
+const char *kManagementToken = "zirah-management";
 
 // Set once the chip's key was sealed again at this start, so a failure the
 // journal still shows from the start itself isn't reported any more
-const char *kChipRenewed = "/run/ferrix/disk-chip-renewed";
+const char *kChipRenewed = "/run/zirah/disk-chip-renewed";
 // Set when auto-reseal sealed it again by itself at this start (Security Center says so)
-const char *kResealed = "/run/ferrix/disk-resealed";
+const char *kResealed = "/run/zirah/disk-resealed";
 
 // The firmware pass (see firmware-pass above): the token type marking its key slot, the PIN kept
-// for the one reseal after it (Strict), what the initrd's ferrix-pass-end found at this start,
-// the initrd's mark that the pass opened the disk at this start (ferrix-unlock), and the program
-// that makes and ends passes (ferrix-pass-tpm.c)
-const char *kPassToken = "ferrix-firmware-pass";
-const char *kPassPin = "/var/lib/ferrix/disk/pass-pin";
-const char *kPassEnded = "/run/ferrix-pass/ended";
-const char *kPassUsed = "/run/ferrix-pass/used";
-const char *kPassTool = "/usr/libexec/ferrix/ferrix-pass-tpm";
+// for the one reseal after it (Strict), what the initrd's zirah-pass-end found at this start,
+// the initrd's mark that the pass opened the disk at this start (zirah-unlock), and the program
+// that makes and ends passes (zirah-pass-tpm.c)
+const char *kPassToken = "zirah-firmware-pass";
+const char *kPassPin = "/var/lib/zirah/disk/pass-pin";
+const char *kPassEnded = "/run/zirah-pass/ended";
+const char *kPassUsed = "/run/zirah-pass/used";
+const char *kPassTool = "/usr/libexec/zirah/zirah-pass-tpm";
 
 struct Disk
 {
@@ -173,7 +173,7 @@ struct Disk
     // password unlocks it" is known, and hasPassword stays false)
     bool emptyKeyKnown = true;
     // The chip refused at this start because Secure Boot's settings changed (PCR 7), and the key
-    // wasn't sealed again by itself: "sb-off" (Secure Boot is off now, or Ferrix's key isn't
+    // wasn't sealed again by itself: "sb-off" (Secure Boot is off now, or Zirah's key isn't
     // trusted: sealing it then would be the weaker seal, so only "Set up anyway"), "pin" (Strict:
     // sealing again needs the PIN), "auto" (auto-reseal does it at this start), "extra"
     // (something was added to this start, PCR 12: rightly refused, nothing to set up), or ""
@@ -305,8 +305,8 @@ Run runWithCredentials(const std::vector<std::string> &argv, const std::map<std:
     Run r;
     std::string credDir;
     if (!credentials.empty()) {
-        mkdir("/run/ferrix", 0755);
-        char tmpl[] = "/run/ferrix/disk-helper.XXXXXX";
+        mkdir("/run/zirah", 0755);
+        char tmpl[] = "/run/zirah/disk-helper.XXXXXX";
         if (!mkdtemp(tmpl)) { r.err = "No room for the PIN or password: " + std::string(std::strerror(errno)); return r; }
         credDir = tmpl;
         chmod(credDir.c_str(), 0700);
@@ -568,11 +568,11 @@ bool secureBootOn()
     return v.size() >= 5 && v[4] == 1;
 }
 
-// Ferrix's Secure Boot certificate is trusted: in the firmware's db or MokManager's list (as
-// Security Center's tile and Install Ferrix check)
-bool ferrixKeyTrusted()
+// Zirah's Secure Boot certificate is trusted: in the firmware's db or MokManager's list (as
+// Security Center's tile and Install Zirah check)
+bool zirahKeyTrusted()
 {
-    const std::string der = readFile("/usr/share/ferrix/secureboot/ferrix-mok.der", 1 << 16);
+    const std::string der = readFile("/usr/share/zirah/secureboot/zirah-mok.der", 1 << 16);
     if (der.size() < 64) return false;
     std::vector<std::string> lists{"/sys/firmware/efi/mok-variables/MokListRT",
                                    "/sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f"};
@@ -602,7 +602,7 @@ void keepChipState()
 {
     const std::string pcr7 = pcrValue(7), srk = srkHash();
     if (pcr7.empty()) return;
-    mkdir("/var/lib/ferrix/disk", 0700);
+    mkdir("/var/lib/zirah/disk", 0700);
     writeFile(kChipState, "pcr7=" + pcr7 + "\nsrk=" + srk + "\n", 0600);
 }
 
@@ -620,7 +620,7 @@ bool fellBackAtStart()
 // to traditional unlocking" means the recovery key (or a password) was typed
 // instead. Not when that came from wrong PINs ("TPM2 PIN unlock failed") or
 // the chip's lockout after too many of them ("…: No locks available", or the
-// initrd's ferrix-unlock leaving a locked-out chip out): the chip itself is
+// initrd's zirah-unlock leaving a locked-out chip out): the chip itself is
 // fine then. What's left is a chip that was reset or replaced, or one that can't
 // read the disk's key any more: set it up again with the recovery key.
 bool chipFailedAtStart()
@@ -631,11 +631,11 @@ bool chipFailedAtStart()
     if (r.status != 0) return false;
     auto said = [&r](const char *words) { return r.out.find(words) != std::string::npos; };
     if (!said("falling back to traditional unlocking")) return false;
-    // (ferrix-unlock leaves a locked-out chip out of the start and says so)
+    // (zirah-unlock leaves a locked-out chip out of the start and says so)
     return !said("TPM2 PIN unlock failed") && !said("No locks available") && !said("security chip is locked out");
 }
 
-// The initrd's ferrix-pass-end found a firmware pass at this start (root only, in /run)
+// The initrd's zirah-pass-end found a firmware pass at this start (root only, in /run)
 bool passAtStart()
 {
     struct stat st{};
@@ -643,7 +643,7 @@ bool passAtStart()
     return readFile(kPassEnded, 1024).find("present=yes\n") != std::string::npos;
 }
 
-// The pass itself opened the disk at this start: the initrd's ferrix-unlock marks it once
+// The pass itself opened the disk at this start: the initrd's zirah-unlock marks it once
 // systemd-cryptsetup opened the disk with the key the chip unsealed (root only, in /run)
 bool passUsedAtStart()
 {
@@ -754,7 +754,7 @@ Disk look(bool checkEmptyKey = true)
         const std::string now7 = pcrValue(7), now12 = pcrValue(12);
         if (p7 != st.end() && !now7.empty() && p7->second != now7 && srk != st.end() && !srk->second.empty()
             && srk->second == srkHash() && !now12.empty() && now12.find_first_not_of('0') == std::string::npos) {
-            d.sealWait = !secureBootOn() || !ferrixKeyTrusted() ? "sb-off" : (d.hasPin && !passPinKept()) ? "pin" : "pass";
+            d.sealWait = !secureBootOn() || !zirahKeyTrusted() ? "sb-off" : (d.hasPin && !passPinKept()) ? "pin" : "pass";
             return d;
         }
     }
@@ -765,7 +765,7 @@ Disk look(bool checkEmptyKey = true)
         if (p7 != st.end() && !now7.empty() && p7->second != now7 && srk != st.end() && !srk->second.empty()
             && srk->second == srkHash() && now12.find_first_not_of('0') == std::string::npos && fellBackAtStart()) {
             d.chipFailed = false;
-            d.sealWait = !secureBootOn() || !ferrixKeyTrusted() ? "sb-off" : d.hasPin ? "pin" : "auto";
+            d.sealWait = !secureBootOn() || !zirahKeyTrusted() ? "sb-off" : d.hasPin ? "pin" : "auto";
         }
     }
     return d;
@@ -786,7 +786,7 @@ std::string json(const Disk &d)
 // What Control Panel and the shell read without asking anyone (no secrets in it)
 void keep(const Disk &d)
 {
-    mkdir("/run/ferrix", 0755);
+    mkdir("/run/zirah", 0755);
     writeFile(kStatusFile, json(d) + "\n", 0644);
 }
 
@@ -881,10 +881,10 @@ int changePin(std::string &pin, std::string &current)
     if (!d.encrypted) return refuse("This disk isn’t encrypted, so there’s no PIN to set.", 3);
     if (!d.chip) return refuse("This disk isn’t locked to a security chip, so it takes a start-up password, not a PIN.", 3);
     if (!d.tpm) return refuse("The security chip isn’t there, so the PIN can’t be set now.", 3);
-    if (access(kPcrKey, R_OK) != 0) return refuse("Ferrix’s signing key for the security chip is missing from this system.", 4);
+    if (access(kPcrKey, R_OK) != 0) return refuse("Zirah’s signing key for the security chip is missing from this system.", 4);
     const Unlock u = unlockWith(d, current);
     if (!u.refusal.empty()) return refuse(u.refusal, 3);
-    // The chip's key sealed again, the same policy (Ferrix's signed PCR 11, PCR 7
+    // The chip's key sealed again, the same policy (Zirah's signed PCR 11, PCR 7
     // as it is now, PCR 12 with nothing added), with or without the PIN; then the old one goes. No
     // pcrlock policy either (systemd-cryptenroll would add the one
     // systemd-pcrlock keeps in /var/lib/systemd/pcrlock.json, which a
@@ -956,8 +956,8 @@ int setLevel(const std::string &level)
     }
     std::fill(pin.begin(), pin.end(), '\0');
     std::fill(current.begin(), current.end(), '\0');
-    const Run r = runWithCredentials({"/usr/bin/busctl", "call", "--timeout=20", "org.ferrix.Security", "/org/ferrix/Security",
-                                      "org.ferrix.Security1", "SetLevel", "s", level}, {});
+    const Run r = runWithCredentials({"/usr/bin/busctl", "call", "--timeout=20", "org.zirah.Security", "/org/zirah/Security",
+                                      "org.zirah.Security1", "SetLevel", "s", level}, {});
     if (r.status != 0)
         return refuse(d.encrypted && d.chip ? "The disk’s PIN is set, but the security level wasn’t changed: " + lastWords(r)
                                             : "The security level wasn’t changed: " + lastWords(r), 4);
@@ -966,7 +966,7 @@ int setLevel(const std::string &level)
 
 // "Reset this computer": the data partition goes for good, and the next start
 // is a first start (the initrd makes it new, encrypted and locked to this
-// computer's chip again, as Install Ferrix's mark asks; then Welcome). Its
+// computer's chip again, as Install Zirah's mark asks; then Welcome). Its
 // table entry goes first (sfdisk, without asking the kernel to re-read: the
 // running system keeps its partition until the restart); if that fails,
 // nothing has changed. Then the LUKS header, both copies, and every key slot
@@ -979,7 +979,7 @@ int reset()
     const std::vector<std::string> in = inputLines(64);
     if (in.empty() || in[0] != "erase") return refuse("Confirm by typing the word asked for.", 2);
     const Disk d = look(false);
-    if (!d.encrypted) return refuse("Only Ferrix installed on a disk can be reset this way: this disk isn’t encrypted.", 3);
+    if (!d.encrypted) return refuse("Only Zirah installed on a disk can be reset this way: this disk isn’t encrypted.", 3);
     if (d.dataOffset < (1u << 20) || d.dataOffset > (256u << 20)) return refuse("The disk’s encryption header doesn’t look as expected, so nothing was changed.", 4);
     // The partition (vda5, nvme0n1p8), the disk it's on, and its number there
     const std::string name = d.device.substr(d.device.rfind('/') + 1);
@@ -997,8 +997,8 @@ int reset()
     if (number.empty() || disk.empty() || !std::regex_match(number, std::regex("^[0-9]{1,3}$"))
         || access(("/sys/class/block/" + disk + "/" + name).c_str(), F_OK) != 0)
         return refuse("The data partition’s disk wasn’t found, so nothing was changed.", 4);
-    if (uevent.find("\nPARTNAME=ferrix-data\n") == std::string::npos)
-        return refuse("The encrypted partition isn’t Ferrix’s data partition, so nothing was changed.", 4);
+    if (uevent.find("\nPARTNAME=zirah-data\n") == std::string::npos)
+        return refuse("The encrypted partition isn’t Zirah’s data partition, so nothing was changed.", 4);
 
     // 1. Out of the partition table (the next start makes it anew)
     const Run del = runWithCredentials({"/usr/sbin/sfdisk", "--no-reread", "--no-tell-kernel", "--delete", "/dev/" + disk, number}, {});
@@ -1022,7 +1022,7 @@ int reset()
     const Run where = runWithCredentials({"/usr/bin/bootctl", "--print-boot-path"}, {});
     const std::string boot = trim(where.out);
     if (where.status == 0 && !boot.empty() && boot[0] == '/' && boot.find('\n') == std::string::npos)
-        unlink((boot + "/loader/ferrix/keyboard").c_str());
+        unlink((boot + "/loader/zirah/keyboard").c_str());
     unlink(kStatusFile);
     std::printf("reset\n");
     std::fflush(stdout);
@@ -1033,7 +1033,7 @@ int reset()
 
 // ---- the firmware pass -------------------------------------------------------------------
 
-// The pass ends (ferrix-pass-tpm end): Ferrix's chip counter moves on and goes first, so no copy
+// The pass ends (zirah-pass-tpm end): Zirah's chip counter moves on and goes first, so no copy
 // of the pass opens anything again, then its key slots and tokens (wiping a slot needs no key).
 // Done whether or not the header still shows a pass: the counter may be there without one. Then
 // the header is read again.
@@ -1046,7 +1046,7 @@ bool wipePass(const Disk &d)
     return r.status == 0 && look(false).passSlots.empty();
 }
 
-// See the usage at the top. Refusals first, then the pass (ferrix-pass-tpm make does it all or
+// See the usage at the top. Refusals first, then the pass (zirah-pass-tpm make does it all or
 // nothing: the counter, the sealed key, its slot and token), then the PIN; any failure takes
 // everything back.
 int firmwarePass()
@@ -1064,14 +1064,14 @@ int firmwarePass()
         wipePin();
         return refuse("A firmware pass is there already; it goes at the next start. No second one is made.", 3);
     }
-    if (!secureBootOn() || !ferrixKeyTrusted()) {
+    if (!secureBootOn() || !zirahKeyTrusted()) {
         wipePin();
-        std::printf("not needed: Secure Boot is off or doesn't trust Ferrix's key, so the disk asks for its recovery key once\n");
+        std::printf("not needed: Secure Boot is off or doesn't trust Zirah's key, so the disk asks for its recovery key once\n");
         return 0;
     }
     if (!d.managed) {
         wipePin();
-        return refuse("The disk has no management key (it was set up by an older Ferrix), so it can't be readied: it will ask for its recovery key once.", 3);
+        return refuse("The disk has no management key (it was set up by an older Zirah), so it can't be readied: it will ask for its recovery key once.", 3);
     }
     if (d.hasPin && !std::regex_match(pin, std::regex("^[0-9]{6,32}$"))) {
         wipePin();
@@ -1080,11 +1080,11 @@ int firmwarePass()
     if (!d.hasPin) wipePin();
     if (access(kPcrKey, R_OK) != 0) {
         wipePin();
-        return refuse("Ferrix’s signing key for the security chip is missing from this system.", 4);
+        return refuse("Zirah’s signing key for the security chip is missing from this system.", 4);
     }
 
-    // The pass: its own key slot, the key sealed by the chip under Ferrix's signed PCR 11, PCR 12
-    // with nothing added and Ferrix's counter at its value now (and the PIN at Strict), without
+    // The pass: its own key slot, the key sealed by the chip under Zirah's signed PCR 11, PCR 12
+    // with nothing added and Zirah's counter at its value now (and the PIN at Strict), without
     // PCR 7. The PIN goes as a credential (a file only root reads), never an argument.
     std::map<std::string, std::string> creds;
     if (d.hasPin) creds["pass-pin"] = pin;
@@ -1097,7 +1097,7 @@ int firmwarePass()
     }
     // Strict: the PIN for the one reseal after (on the encrypted disk, root only)
     if (d.hasPin) {
-        mkdir("/var/lib/ferrix/disk", 0700);
+        mkdir("/var/lib/zirah/disk", 0700);
         if (!writeFile(kPassPin, pin + "\n", 0600)) {
             wipePin();
             wipePass(look(false));
@@ -1123,9 +1123,9 @@ int firmwarePassEnd()
     return 0;
 }
 
-// At start-up (ferrix-disk-status.service): the chip refused only because Secure Boot's settings
+// At start-up (zirah-disk-status.service): the chip refused only because Secure Boot's settings
 // changed (a db/dbx update, Secure Boot turned on again after it was sealed with it off), the
-// recovery key opened the disk, Secure Boot is on now and Ferrix's key trusted: the key is sealed
+// recovery key opened the disk, Secure Boot is on now and Zirah's key trusted: the key is sealed
 // again under the new PCR 7, with the management key, without asking (the person typed the
 // recovery key, and nothing weaker is sealed: Secure Boot is on). With Secure Boot off, or at
 // Strict (the PIN is needed), nothing happens here: Security Center asks.
@@ -1152,12 +1152,12 @@ int autoReseal()
     const int rc = changePin(none, current);
     if (rc == 0) {
         writeFile(kResealed, "The security chip's key was sealed again by itself: Secure Boot's settings had changed.\n", 0644);
-        std::printf("sealed again under the new PCR 7 (Secure Boot is on, Ferrix's key trusted)\n");
+        std::printf("sealed again under the new PCR 7 (Secure Boot is on, Zirah's key trusted)\n");
     }
     return rc;
 }
 
-// The start-up partition(s) Ferrix starts from, as bootctl finds them
+// The start-up partition(s) Zirah starts from, as bootctl finds them
 std::vector<std::string> bootDirs()
 {
     std::vector<std::string> dirs;
@@ -1173,14 +1173,14 @@ std::vector<std::string> bootDirs()
 
 // Credentials on the start-up partition are measured into PCR 12 by
 // systemd-stub, and the chip slot binds PCR 12 to "nothing added at start".
-// So an older Ferrix's two (the install mark and the keyboard) move to plain
-// files in /loader/ferrix/, which the initrd reads as data, and
+// So an older Zirah's two (the install mark and the keyboard) move to plain
+// files in /loader/zirah/, which the initrd reads as data, and
 // systemd-pcrlock's policy credentials go. Anything else there stays: it
-// isn't Ferrix's (and the chip then rightly asks for the recovery key).
+// isn't Zirah's (and the chip then rightly asks for the recovery key).
 int tidyStart()
 {
-    // A firmware pass the initrd couldn't end (or one from a start without Ferrix's initrd): its
-    // counter (which may be there without a token: ferrix-pass-tpm end looks at the chip), slots
+    // A firmware pass the initrd couldn't end (or one from a start without Zirah's initrd): its
+    // counter (which may be there without a token: zirah-pass-tpm end looks at the chip), slots
     // and tokens
     if (const Disk d = look(false); d.encrypted && (d.tpm || !d.passSlots.empty())) {
         const Run r = runWithCredentials({kPassTool, "end", d.device}, {});
@@ -1194,7 +1194,7 @@ int tidyStart()
     }
     static const std::regex pcrlock("^pcrlock\\.[A-Za-z0-9_.-]+\\.cred$");
     for (const std::string &boot : bootDirs()) {
-        const std::string creds = boot + "/loader/credentials", own = boot + "/loader/ferrix";
+        const std::string creds = boot + "/loader/credentials", own = boot + "/loader/zirah";
         DIR *dir = opendir(creds.c_str());
         if (!dir) continue;
         std::vector<std::string> names;
@@ -1202,8 +1202,8 @@ int tidyStart()
         closedir(dir);
         for (const std::string &n : names) {
             const std::string path = creds + "/" + n;
-            if (n == "ferrix.installed.cred" || n == "ferrix.keyboard.cred") {
-                const std::string to = own + (n == "ferrix.installed.cred" ? "/installed" : "/keyboard");
+            if (n == "zirah.installed.cred" || n == "zirah.keyboard.cred") {
+                const std::string to = own + (n == "zirah.installed.cred" ? "/installed" : "/keyboard");
                 mkdir(own.c_str(), 0755);
                 if (access(to.c_str(), F_OK) != 0) {
                     const std::string text = readFile(path, 512);
@@ -1282,11 +1282,11 @@ int main(int argc, char **argv)
     const std::vector<std::string> a(argv + 1, argv + argc);
     if (geteuid() != 0) return refuse("This helper runs only as root.", 2);
     umask(022);
-    // One at a time: at the first start Welcome and ferrix-disk-status.service both ask for the
+    // One at a time: at the first start Welcome and zirah-disk-status.service both ask for the
     // status, and two empty-key checks at once each want the key derivation's memory (on a 4 GB
     // computer one of them may then not get it). Held until this process ends.
-    mkdir("/run/ferrix", 0755);
-    if (const int lock = open("/run/ferrix/disk-helper.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600); lock >= 0)
+    mkdir("/run/zirah", 0755);
+    if (const int lock = open("/run/zirah/disk-helper.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600); lock >= 0)
         while (flock(lock, LOCK_EX) < 0 && errno == EINTR) {}
     if (a.size() == 1 && a[0] == "status") {
         const Disk d = look();
@@ -1295,7 +1295,7 @@ int main(int argc, char **argv)
         return 0;
     }
     if (a.size() == 1 && a[0] == "set-pin") return setPin();
-    // The same work as set-pin, under its own polkit action (org.ferrix.disk.chip),
+    // The same work as set-pin, under its own polkit action (org.zirah.disk.chip),
     // so the password card says what's being done
     if (a.size() == 1 && a[0] == "set-up-chip") return setPin();
     if (a.size() == 1 && a[0] == "set-password") return setPassword();
@@ -1306,6 +1306,6 @@ int main(int argc, char **argv)
     if (a.size() == 1 && a[0] == "auto-reseal") return autoReseal();
     if (a.size() == 1 && a[0] == "firmware-pass") return firmwarePass();
     if (a.size() == 1 && a[0] == "firmware-pass-end") return firmwarePassEnd();
-    return refuse("usage: ferrix-disk-helper status | set-pin | set-up-chip | set-password | make-recovery-key | set-level standard|strict | reset"
+    return refuse("usage: zirah-disk-helper status | set-pin | set-up-chip | set-password | make-recovery-key | set-level standard|strict | reset"
                   " | firmware-pass | firmware-pass-end", 2);
 }

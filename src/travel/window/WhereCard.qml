@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the three places, with what each is good at and what it costs.
 Rectangle {

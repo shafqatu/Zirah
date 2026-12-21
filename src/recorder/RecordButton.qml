@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // The big red button: a dot to record (or resume), two bars to pause. Square

@@ -15,9 +15,9 @@ The `.dsc` beside them is Debian's signed description of the two (its
 checksums match). `../CMakeLists.txt` unpacks them, applies Debian's patches
 (`debian/patches/series`) and builds only the `whisper` library, against the
 system ggml, with no examples, tools, SDL, curl or tests. It is installed
-privately (`/usr/lib/<multiarch>/whisper/`), for Ferrix's captions engine only
+privately (`/usr/lib/<multiarch>/whisper/`), for Zirah's captions engine only
 (`../engine.cpp`). Debian's packaging carries two spoken Wikipedia samples
-(`debian/tests/samples`, CC BY-SA); Ferrix uses the English one only to test.
+(`debian/tests/samples`, CC BY-SA); Zirah uses the English one only to test.
 
 To move to a newer Debian version: replace the three files, update the
 hashes here and in `../CMakeLists.txt`, and check that ggml in

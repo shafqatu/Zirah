@@ -44,11 +44,11 @@ Engine *Engine::instance()
 
 Engine::Engine(QObject *parent)
     : QObject(parent),
-      m_items(new ferrix::RowsModel(itemRoles, this)),
-      m_images(new ferrix::RowsModel(imageRoles, this)),
-      m_projects(new ferrix::RowsModel(projectRoles, this)),
-      m_results(new ferrix::RowsModel(resultRoles, this)),
-      m_volumes(new ferrix::RowsModel({"key", "name", "size", "sizeText", "usedBy", "project", "created", "createdText"}, this))
+      m_items(new zirah::RowsModel(itemRoles, this)),
+      m_images(new zirah::RowsModel(imageRoles, this)),
+      m_projects(new zirah::RowsModel(projectRoles, this)),
+      m_results(new zirah::RowsModel(resultRoles, this)),
+      m_volumes(new zirah::RowsModel({"key", "name", "size", "sizeText", "usedBy", "project", "created", "createdText"}, this))
 {
     loadSettings();
     m_refresh.setSingleShot(true);
@@ -59,9 +59,9 @@ Engine::Engine(QObject *parent)
         if (!m_statsStream && m_watching) startStats();
         if (!m_eventStream) startEvents();
     });
-    // Made-up containers for pictures and tests without Podman (FERRIX_LOCKERS_SAMPLE=file.json):
+    // Made-up containers for pictures and tests without Podman (ZIRAH_LOCKERS_SAMPLE=file.json):
     // { containers, images, df, volumes } in Podman's own API formats, and stats: { ID: { cpu, mem } }
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
@@ -116,7 +116,7 @@ void Engine::setStatus(const QString &status, const QString &text)
 
 void Engine::connectSocket(int attempt)
 {
-    // podman.socket is on in every session (Ferrix enables it); if it was
+    // podman.socket is on in every session (Zirah enables it); if it was
     // stopped, start it once and try again
     auto *probe = new UnixHttp(socketPath(), this);
     connect(probe, &UnixHttp::finished, this, [this](int status, const QByteArray &) {
@@ -234,7 +234,7 @@ void Engine::applyDisk(const QJsonObject &o)
         // Which images and containers belong to boxes
         QSet<QString> boxIds, boxImages;
         for (const QJsonObject &c : std::as_const(m_raw))
-            if (c.value("Labels").toObject().value("org.ferrix.box").toString() == "1") {
+            if (c.value("Labels").toObject().value("org.zirah.box").toString() == "1") {
                 boxIds << c.value("Id").toString();
                 boxImages << c.value("ImageID").toString();
             }
@@ -349,8 +349,8 @@ QString Engine::niceSize(double b) const
 
 QVariantMap Engine::metered() const
 {
-    // FERRIX_NET_FILE: another file, for trying it out
-    QFile f(qEnvironmentVariable("FERRIX_NET_FILE", QStringLiteral("/run/ferrix-net/network.json")));
+    // ZIRAH_NET_FILE: another file, for trying it out
+    QFile f(qEnvironmentVariable("ZIRAH_NET_FILE", QStringLiteral("/run/zirah-net/network.json")));
     if (!f.open(QIODevice::ReadOnly)) return {{"ask", false}, {"name", QString()}};   // no word: not metered
     const QJsonObject o = QJsonDocument::fromJson(f.read(64 * 1024)).object();
     const bool metered = o.value("metered").toBool(false);
@@ -382,7 +382,7 @@ void Engine::rebuildItems()
         const QString id = c.value("Id").toString();
         const QString name = firstName(c);
         const QJsonObject labels = c.value("Labels").toObject();
-        const bool box = labels.value("org.ferrix.box").toString() == "1";
+        const bool box = labels.value("org.zirah.box").toString() == "1";
         const QString state = c.value("State").toString();
         const bool running = state == "running";
         const int exitCode = c.value("ExitCode").toInt();
@@ -407,7 +407,7 @@ void Engine::rebuildItems()
         const double cpu = st.value("cpu").toDouble() / cores;
         const double mem = st.value("mem").toDouble();
         const QString image = c.value("Image").toString();
-        const QString system = labels.value("org.ferrix.box.system").toString();
+        const QString system = labels.value("org.zirah.box.system").toString();
         const QVariantMap tile = tileFor(box ? (system.isEmpty() ? image : system.toLower()) : image);
         rows << QVariantMap{
             {"key", id}, {"name", name}, {"kind", box ? "box" : "container"}, {"image", image},
@@ -419,10 +419,10 @@ void Engine::rebuildItems()
             {"mem", running ? mem : -1.0}, {"memText", running && !st.isEmpty() ? niceSize(mem) : QString("—")}, {"memFrac", 0.0},
             {"ports", ports}, {"reach", reach}, {"letter", tile.value("letter")}, {"hue", tile.value("hue")}, {"system", system},
             {"unit", labels.value("PODMAN_SYSTEMD_UNIT").toString()}, {"atLogin", !labels.value("PODMAN_SYSTEMD_UNIT").toString().isEmpty()},
-            {"boxHome", labels.value("org.ferrix.box.home").toString()},
+            {"boxHome", labels.value("org.zirah.box.home").toString()},
             // The Debian apps box and the Fedora box (packages install into them; appsbox.cpp)
-            {"appsBox", labels.value("org.ferrix.box.apps").toString()},
-            {"uses", labels.value("org.ferrix.box.uses").toString().split(',', Qt::SkipEmptyParts)},
+            {"appsBox", labels.value("org.zirah.box.apps").toString()},
+            {"uses", labels.value("org.zirah.box.uses").toString().split(',', Qt::SkipEmptyParts)},
             {"created", c.value("Created").toVariant()}};
     }
     // Running first, then by name; memory bars relative to the biggest
@@ -494,7 +494,7 @@ void Engine::rebuildImages()
         const QString img = c.value("ImageID").toString();
         const QString name = firstName(c);
         usedBy[img] << name;
-        if (c.value("Labels").toObject().value("org.ferrix.box").toString() == "1") boxOf[img] = name;
+        if (c.value("Labels").toObject().value("org.zirah.box").toString() == "1") boxOf[img] = name;
     }
     QVariantList rows;
     for (const Pull &p : std::as_const(m_pulls)) {
@@ -618,8 +618,8 @@ void Engine::start(const QString &name)
         return;
     }
     // A box being put back to an earlier day: that's finished first, or it stays closed (src/diary)
-    if (ferrix::putBackLeft(QStringLiteral("box_") + name)) {
-        run("/usr/bin/ferrix-diary", {"ready", "box:" + name, "--quiet"}, [this, name](int code, QByteArray, QByteArray err) {
+    if (zirah::putBackLeft(QStringLiteral("box_") + name)) {
+        run("/usr/bin/zirah-diary", {"ready", "box:" + name, "--quiet"}, [this, name](int code, QByteArray, QByteArray err) {
             if (code == 0) return action("start", name, {"start", name});
             emit done("start", false, QString::fromUtf8(err).trimmed().section('\n', -1));
             refresh();
@@ -695,7 +695,7 @@ void Engine::walls(const QString &name)
         emit wallsReady(name, {{"files", files}, {"ports", ports}, {"online", net != "none"}, {"network", net},
                                {"privileged", host.value("Privileged").toBool()},
                                {"devices", host.value("Devices").toArray().size()},
-                               {"box", o.value("Config").toObject().value("Labels").toObject().value("org.ferrix.box").toString() == "1"}});
+                               {"box", o.value("Config").toObject().value("Labels").toObject().value("org.zirah.box").toString() == "1"}});
     });
 }
 
@@ -1049,8 +1049,8 @@ void Engine::create(const QVariantMap &spec)
         const Parts p = partsOf(spec);
         if (spec.value("atLogin").toBool()) {
             // A Quadlet file: systemd starts it with the session (default.target)
-            QStringList unit{"# Made by Lockers (Ferrix). Edit here or in Lockers.", "[Unit]", "Description=" + name + " (Lockers)", "",
-                             "[Container]", "ContainerName=" + name, "Image=" + image, "Label=org.ferrix.lockers=1"};
+            QStringList unit{"# Made by Lockers (Zirah). Edit here or in Lockers.", "[Unit]", "Description=" + name + " (Lockers)", "",
+                             "[Container]", "ContainerName=" + name, "Image=" + image, "Label=org.zirah.lockers=1"};
             for (const QString &s : p.ports) unit << "PublishPort=" + s;
             for (const QString &s : p.volumes) unit << "Volume=" + quadletValue(s);
             for (const QString &s : p.env) unit << "Environment=" + quadletValue(s);
@@ -1075,7 +1075,7 @@ void Engine::create(const QVariantMap &spec)
             });
             return;
         }
-        QStringList args{"run", "-d", "--name", name, "--label", "org.ferrix.lockers=1"};
+        QStringList args{"run", "-d", "--name", name, "--label", "org.zirah.lockers=1"};
         for (const QString &s : p.ports) args << "-p" << s;
         for (const QString &s : p.volumes) args << "-v" << s;
         for (const QString &s : p.secrets) args << "--secret" << s;
@@ -1105,7 +1105,7 @@ void Engine::create(const QVariantMap &spec)
 
 void Engine::loadSettings()
 {
-    QFile f(QDir::homePath() + "/.config/ferrix/lockers.json");
+    QFile f(QDir::homePath() + "/.config/zirah/lockers.json");
     if (!f.open(QIODevice::ReadOnly)) return;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     const QJsonObject p = o.value("projects").toObject();
@@ -1116,8 +1116,8 @@ void Engine::saveSettings() const
 {
     QJsonObject p;
     for (auto it = m_projectFiles.begin(); it != m_projectFiles.end(); ++it) p.insert(it.key(), it.value());
-    QDir().mkpath(QDir::homePath() + "/.config/ferrix");
-    QSaveFile f(QDir::homePath() + "/.config/ferrix/lockers.json");
+    QDir().mkpath(QDir::homePath() + "/.config/zirah");
+    QSaveFile f(QDir::homePath() + "/.config/zirah/lockers.json");
     if (f.open(QIODevice::WriteOnly)) { f.write(QJsonDocument(QJsonObject{{"projects", p}}).toJson()); f.commit(); }
 }
 
@@ -1227,7 +1227,7 @@ void Engine::openTerminal(const QStringList &command, const QString &note) const
         "if [ $s -ge 125 ] && [ $s -le 127 ] && [ $(($(date +%s) - t)) -lt 3 ]; then read -r _; fi; exit $s");
     QStringList args;
     if (!command.isEmpty()) args = QStringList{"--working-directory", QDir::homePath(), "-e", "sh", "-c", run, "sh", note} + command;
-    QProcess::startDetached("ferrix-terminal", args);
+    QProcess::startDetached("zirah-terminal", args);
 }
 
 QStringList Engine::composeFiles() const

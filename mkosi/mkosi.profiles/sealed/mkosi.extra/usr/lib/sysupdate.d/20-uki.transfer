@@ -1,29 +1,29 @@
-# Sealed Ferrix: the start file (UKI: kernel, initrd and the command line with
+# Sealed Zirah: the start file (UKI: kernel, initrd and the command line with
 # usrhash=, signed). Written last, once the partitions are complete, so a
 # half-finished download never starts. It goes in with 3 tries
-# (ferrix_<version>+3-0.efi): systemd-boot counts each start down, Ferrix's
-# start check (ferrix-boot-check.service) lets systemd-bless-boot mark it good
-# (ferrix_<version>.efi) once the login screen and desktop stay up, and after
+# (zirah_<version>+3-0.efi): systemd-boot counts each start down, Zirah's
+# start check (zirah-boot-check.service) lets systemd-bless-boot mark it good
+# (zirah_<version>.efi) once the login screen and desktop stay up, and after
 # 3 failed tries systemd-boot starts the previous version again by itself.
 [Transfer]
 # The running version is never replaced (the other copy is)
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key
+# Only files listed in SHA256SUMS, signed with Zirah's key
 # (/usr/lib/systemd/import-pubring.gpg)
 Verify=yes
 
 [Source]
 Type=url-file
 Path=@URL@
-MatchPattern=ferrix_@v.efi.xz
+MatchPattern=zirah_@v.efi.xz
 
 [Target]
 Type=regular-file
 Path=/EFI/Linux
 PathRelativeTo=boot
-MatchPattern=ferrix_@v+@l-@d.efi \
-             ferrix_@v+@l.efi \
-             ferrix_@v.efi
+MatchPattern=zirah_@v+@l-@d.efi \
+             zirah_@v+@l.efi \
+             zirah_@v.efi
 Mode=0444
 TriesLeft=3
 TriesDone=0

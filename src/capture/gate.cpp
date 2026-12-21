@@ -14,27 +14,27 @@
 #include <unistd.h>
 #include <vector>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 namespace
 {
-// The programs that may read the screen, installed setgid ferrix-capture
+// The programs that may read the screen, installed setgid zirah-capture
 // (mkosi.postinst.chroot). Compiled in on purpose; see gate.hpp. They are
 // recognised by that group, not by these paths: they aren't dumpable, so
 // their /proc can't be read. The paths name them in logs.
 const char *const capture_programs[] = {
-    "/usr/bin/ferrix-screenshot",
-    "/usr/libexec/xdg-desktop-portal-ferrix",
+    "/usr/bin/zirah-screenshot",
+    "/usr/libexec/xdg-desktop-portal-zirah",
     // Cast: the screen or one window on a TV, started by the shell only
-    "/usr/libexec/ferrix-cast-mirror",
+    "/usr/libexec/zirah-cast-mirror",
 };
 
-#ifdef FERRIX_CAPTURE_DEV_CLIENT
-// Development builds only (cmake -DFERRIX_CAPTURE_DEV=ON): the test client,
+#ifdef ZIRAH_CAPTURE_DEV_CLIENT
+// Development builds only (cmake -DZIRAH_CAPTURE_DEV=ON): the test client,
 // by its path and the checks below, like every other listed program.
 const char *const dev_capture_clients[] = {
-    "/usr/libexec/ferrix/ferrix-capture-test",
-    FERRIX_CAPTURE_DEV_CLIENT,
+    "/usr/libexec/zirah/zirah-capture-test",
+    ZIRAH_CAPTURE_DEV_CLIENT,
 };
 #endif
 
@@ -49,14 +49,14 @@ struct program_t
 // wayvnc only as the shell's remote desktop (Control Panel › Sharing, behind
 // the shell's door and the account's password): any app could start a wayvnc
 // of its own, without a password, and watch the screen and type through it.
-const program_t wayvnc{"/usr/bin/wayvnc", "/usr/bin/ferrix-shell"};
+const program_t wayvnc{"/usr/bin/wayvnc", "/usr/bin/zirah-shell"};
 
 // The shell itself: clipboard history (it reads what's copied without having
 // the focus), and pasting a copy or a picked emoji and the on-screen
 // keyboard's keys where no text box has the focus (it types through a
 // virtual keyboard). Recognised like everything here: the same file as
-// /usr/bin/ferrix-shell, with nothing loaded into it (distrust()).
-const program_t shell{"/usr/bin/ferrix-shell"};
+// /usr/bin/zirah-shell, with nothing loaded into it (distrust()).
+const program_t shell{"/usr/bin/zirah-shell"};
 
 // Fcitx 5, the typing service, only as the shell started it (src/shell/
 // typing.cpp: the shell's own environment, its private link on a file
@@ -65,7 +65,7 @@ const program_t shell{"/usr/bin/ferrix-shell"};
 // plugin hands the input method to whichever program binds it first, so
 // these globals must never be offered to anyone else, from the session's
 // first moment.
-const program_t fcitx{"/usr/bin/fcitx5", "/usr/bin/ferrix-shell"};
+const program_t fcitx{"/usr/bin/fcitx5", "/usr/bin/zirah-shell"};
 
 // Every sensitive global and the programs that may see it (see gate.hpp). An
 // empty list hides the global from everyone.
@@ -103,9 +103,9 @@ const std::vector<sensitive_t>& sensitive_globals()
         {"zwp_input_panel_v1", {fcitx}},
         {"zwp_input_method_manager_v2", {fcitx}},
         // Locking the screen: a program that could would draw its own lock
-        // screen and ask for the password. Ferrix's lock screen alone
+        // screen and ask for the password. Zirah's lock screen alone
         // (src/lock; started by swayidle, so no parent is required)
-        {"ext_session_lock_manager_v1", {{"/usr/bin/ferrix-lock"}}},
+        {"ext_session_lock_manager_v1", {{"/usr/bin/zirah-lock"}}},
         // The screen's colours (night light), turning screens off when idle,
         // and their resolution and layout (Control Panel › Displays)
         {"zwlr_gamma_control_manager_v1", {{"/usr/bin/wlsunset"}}},
@@ -150,7 +150,7 @@ const sensitive_t *sensitive(const char *interface)
 // the compositor (trust.cpp, shared with Screenshot's check of the shell).
 bool runs(pid_t pid, const char *path)
 {
-    return ferrix_trust::runs(pid, path);
+    return zirah_trust::runs(pid, path);
 }
 
 namespace
@@ -176,13 +176,13 @@ const char *listed(pid_t pid, const char *const (&list)[N])
 // the same user, which only sandboxing other apps would.
 std::string distrust(pid_t pid, const std::string& exe)
 {
-    return ferrix_trust::distrust(pid, exe);
+    return zirah_trust::distrust(pid, exe);
 }
 
 gid_t capture_gid()
 {
     static const gid_t gid = [] {
-        const group *g = getgrnam("ferrix-capture");
+        const group *g = getgrnam("zirah-capture");
         return g ? g->gr_gid : static_cast<gid_t>(-1);
     }();
     return gid;
@@ -190,14 +190,14 @@ gid_t capture_gid()
 
 std::string capture_program(pid_t pid)
 {
-    const std::string exe = ferrix_trust::exe_of(pid);
+    const std::string exe = zirah_trust::exe_of(pid);
     if (!exe.empty())
     {
         return exe;
     }
 
     // The kernel keeps 15 characters of the program's name
-    const std::string comm = ferrix_trust::comm_of(pid);
+    const std::string comm = zirah_trust::comm_of(pid);
     for (auto path : capture_programs)
     {
         const std::string name = std::string(path).substr(std::string(path).rfind('/') + 1);
@@ -214,7 +214,7 @@ namespace
 {
 pid_t parent_of(pid_t pid)
 {
-    return ferrix_trust::parent_of(pid);
+    return zirah_trust::parent_of(pid);
 }
 
 // The program was started by @parent (if it must be), and that parent can be
@@ -237,7 +237,7 @@ bool started_as_needed(pid_t pid, const program_t& program)
     // the login session, could attach to what it starts
     if (!strcmp(program.parent, shell.path))
     {
-        return ferrix_trust::is_protected(ppid, -1, ferrix_trust::protected_program::shell, getuid());
+        return zirah_trust::is_protected(ppid, -1, zirah_trust::protected_program::shell, getuid());
     }
 
     if (!runs(ppid, program.parent))
@@ -248,7 +248,7 @@ bool started_as_needed(pid_t pid, const program_t& program)
     const std::string why = distrust(ppid, program.parent);
     if (!why.empty())
     {
-        LOGW("ferrix-capture: not trusting ", program.path, " (pid ", pid, "): its parent ", program.parent,
+        LOGW("zirah-capture: not trusting ", program.path, " (pid ", pid, "): its parent ", program.parent,
             " ", why);
         return false;
     }
@@ -264,7 +264,7 @@ client_info inspect(const wl_client *client)
     gid_t gid;
     wl_client_get_credentials(const_cast<wl_client*>(client), &pid, &uid, &gid);
     ci.pid = pid;
-    ci.once = !ferrix_once_id(pid).empty();   // (also as another user: the root of its own box)
+    ci.once = !zirah_once_id(pid).empty();   // (also as another user: the root of its own box)
     if (uid != getuid())
     {
         return ci;
@@ -277,13 +277,13 @@ client_info inspect(const wl_client *client)
     // file. Asked when the client first looks at the globals, after it has
     // made up its mind.
     const int fd = wl_client_get_fd(const_cast<wl_client*>(client));
-    const std::pair<ferrix_trust::protected_program, const char*> protected_programs[] = {
-        {ferrix_trust::protected_program::shell, shell.path},
-        {ferrix_trust::protected_program::lock, "/usr/bin/ferrix-lock"},
+    const std::pair<zirah_trust::protected_program, const char*> protected_programs[] = {
+        {zirah_trust::protected_program::shell, shell.path},
+        {zirah_trust::protected_program::lock, "/usr/bin/zirah-lock"},
     };
     for (const auto& [which, path] : protected_programs)
     {
-        if (!ferrix_trust::peer_is_protected(fd, which))
+        if (!zirah_trust::peer_is_protected(fd, which))
         {
             continue;
         }
@@ -305,13 +305,13 @@ client_info inspect(const wl_client *client)
 
         if (!names.empty())
         {
-            LOGI("ferrix-capture: ", ci.exe, " (pid ", pid, ") may use ", names);
+            LOGI("zirah-capture: ", ci.exe, " (pid ", pid, ") may use ", names);
         }
 
         return ci;
     }
 
-    // One of Ferrix's capture programs: it held the ferrix-capture group when
+    // One of Zirah's capture programs: it held the zirah-capture group when
     // it connected (the kernel's record, taken at connect). Not dumpable from
     // its first instruction, so nothing can have attached to it or loaded
     // code into it since, and it clears the loader variables itself
@@ -320,14 +320,14 @@ client_info inspect(const wl_client *client)
     if ((capture_gid() != static_cast<gid_t>(-1)) && (gid == capture_gid()))
     {
         ci.exe = capture_program(pid);
-        if (ferrix_trust::traced(pid))
+        if (zirah_trust::traced(pid))
         {
-            LOGW("ferrix-capture: not offering screen capture to ", ci.exe, " (pid ", pid, "): it is being traced");
+            LOGW("zirah-capture: not offering screen capture to ", ci.exe, " (pid ", pid, "): it is being traced");
             return ci;
         }
 
         ci.capture = true;
-        LOGI("ferrix-capture: ", ci.exe, " (pid ", pid, ") may capture the screen");
+        LOGI("zirah-capture: ", ci.exe, " (pid ", pid, ") may capture the screen");
         return ci;
     }
 
@@ -339,7 +339,7 @@ client_info inspect(const wl_client *client)
     }
 
     ci.exe.assign(exe, n);
-#ifdef FERRIX_CAPTURE_DEV_CLIENT
+#ifdef ZIRAH_CAPTURE_DEV_CLIENT
     const char *capture = listed(pid, dev_capture_clients);
 #else
     const char *capture = nullptr;
@@ -367,7 +367,7 @@ client_info inspect(const wl_client *client)
     const std::string why = distrust(pid, ci.exe);
     if (!why.empty())
     {
-        LOGW("ferrix-capture: not offering screen capture or other sensitive globals to ", ci.exe,
+        LOGW("zirah-capture: not offering screen capture or other sensitive globals to ", ci.exe,
             " (pid ", pid, "): it ", why);
         return ci;
     }
@@ -376,12 +376,12 @@ client_info inspect(const wl_client *client)
     ci.allowed = std::move(allowed);
     if (ci.capture)
     {
-        LOGI("ferrix-capture: ", ci.exe, " (pid ", pid, ") may capture the screen");
+        LOGI("zirah-capture: ", ci.exe, " (pid ", pid, ") may capture the screen");
     }
 
     if (!names.empty())
     {
-        LOGI("ferrix-capture: ", ci.exe, " (pid ", pid, ") may use ", names);
+        LOGI("zirah-capture: ", ci.exe, " (pid ", pid, ") may use ", names);
     }
 
     return ci;
@@ -520,7 +520,7 @@ bool gate_t::filter(const wl_client *client, const wl_global *global, void *data
 {
     auto self = static_cast<gate_t*>(data);
     const char *name = wl_global_get_interface(global)->name;
-    if (!strcmp(name, "ferrix_capture_manager_v1"))
+    if (!strcmp(name, "zirah_capture_manager_v1"))
     {
         return self->info(client).capture;
     }

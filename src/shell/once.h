@@ -4,11 +4,11 @@
 // (OnceLight.qml) and opens their list (OnceList.qml); the chip on one's window
 // opens what it has done so far (OncePanel.qml), as does its row in the list.
 //
-// Each once-locker's keeper writes /run/user/<uid>/ferrix-once/<id>.json and
+// Each once-locker's keeper writes /run/user/<uid>/zirah-once/<id>.json and
 // renames it into place; the folder is watched. What's in it was partly chosen
 // by the file that was opened (its name, its sites, its programs), so it's
 // checked, shortened and shown as plain text. "Throw away" and "Let it go
-// online" run ferrix-once, which does the work.
+// online" run zirah-once, which does the work.
 //
 // A panel is the shell's open panel "once:<id>", so whatever closes the others
 // closes it. One that asks for the internet opens its panel by itself, once
@@ -106,7 +106,7 @@ private:
 
     struct Seen { qint64 at = 0; QSet<QString> sites; };   // the question was put away: when, knowing which sites
     const QString m_dir;
-    const bool m_sample;                  // FERRIX_ONCE_DIR: made-up ones, for pictures
+    const bool m_sample;                  // ZIRAH_ONCE_DIR: made-up ones, for pictures
     QFileSystemWatcher m_watcher;
     QTimer m_reread, m_reset, m_tick;
     QElapsedTimer m_clock;

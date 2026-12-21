@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // The Mermaid editor docked beside the board (460 px) or below it (264 px)

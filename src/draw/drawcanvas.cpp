@@ -14,7 +14,7 @@
 #include <cmath>
 #include <functional>
 
-using namespace FerrixDraw;
+using namespace ZirahDraw;
 
 namespace
 {

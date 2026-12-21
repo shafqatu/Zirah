@@ -2,7 +2,7 @@
 // replaced when the person said so, two folders are put together without
 // losing anything, and what was replaced can be brought back or is at least
 // never half gone. The "other disk" is /dev/shm, or the folder in
-// FERRIX_TEST_OTHER_DISK (a server's, mounted with sshfs).
+// ZIRAH_TEST_OTHER_DISK (a server's, mounted with sshfs).
 #include "folder.h"
 #include "jobs.h"
 
@@ -57,7 +57,7 @@ class TestTransfer : public QObject
     void init()
     {
         m_home = std::make_unique<QTemporaryDir>(QDir::homePath() + "/t-XXXXXX");
-        m_other = std::make_unique<QTemporaryDir>(qEnvironmentVariable("FERRIX_TEST_OTHER_DISK", "/dev/shm") + "/ferrix-files-XXXXXX");
+        m_other = std::make_unique<QTemporaryDir>(qEnvironmentVariable("ZIRAH_TEST_OTHER_DISK", "/dev/shm") + "/zirah-files-XXXXXX");
         QVERIFY(m_home->isValid() && m_other->isValid());
         src = m_home->path() + "/src";
         dst = m_home->path() + "/dst";
@@ -317,7 +317,7 @@ class TestTransfer : public QObject
             ::chmod(QFile::encodeName(src + "/a.txt").constData(), 0600);
             QVERIFY(!r.message.isEmpty());
             QCOMPARE(get(to + "/a.txt"), "old");
-            QCOMPARE(names(to).filter(".ferrix"), QStringList());
+            QCOMPARE(names(to).filter(".zirah"), QStringList());
         }
     }
 

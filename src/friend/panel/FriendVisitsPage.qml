@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Security Center › Help from a friend: the visits of the last 30 days, each
 // with its bar and what was opened, changed and sent, and the way back from a

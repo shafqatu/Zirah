@@ -14,7 +14,7 @@
 
 class QSocketNotifier;
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 class Framing : public QObject
 {

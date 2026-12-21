@@ -154,7 +154,7 @@ QByteArray output(const QStringList &command, int *status, int seconds)
     QProcess p;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("PATH"), QString::fromLatin1(kSystemPath));
-    // Podman leaves a box's keeper in a systemd service's group when this is set (ferrix-box)
+    // Podman leaves a box's keeper in a systemd service's group when this is set (zirah-box)
     env.remove(QStringLiteral("INVOCATION_ID"));
     p.setProcessEnvironment(env);
     p.setStandardInputFile(QProcess::nullDevice());
@@ -178,7 +178,7 @@ QList<Live> liveBoxes(bool *ok)
 {
     int status = 0;
     const QByteArray out = output({QStringLiteral("podman"), QStringLiteral("ps"), QStringLiteral("--all"), QStringLiteral("--no-trunc"), QStringLiteral("--filter"),
-                                   QStringLiteral("label=org.ferrix.box=1"), QStringLiteral("--format"), QStringLiteral("json")}, &status);
+                                   QStringLiteral("label=org.zirah.box=1"), QStringLiteral("--format"), QStringLiteral("json")}, &status);
     if (ok) *ok = status == 0;
     QList<Live> boxes;
     for (const QJsonValue &v : QJsonDocument::fromJson(out).array()) {
@@ -186,9 +186,9 @@ QList<Live> liveBoxes(bool *ok)
         Live b;
         b.name = c.value("Names").toArray().first().toString();
         b.id = c.value("Id").toString();
-        b.system = labels.value("org.ferrix.box.system").toString();
-        b.home = labels.value("org.ferrix.box.home").toString();
-        b.apps = labels.value("org.ferrix.box.apps").toString();
+        b.system = labels.value("org.zirah.box.system").toString();
+        b.home = labels.value("org.zirah.box.home").toString();
+        b.apps = labels.value("org.zirah.box.apps").toString();
         b.running = c.value("State").toString() == QLatin1String("running");
         b.pid = b.running ? pid_t(c.value("Pid").toInt()) : 0;
         b.startedAt = c.value("StartedAt").toInteger();
@@ -279,22 +279,22 @@ bool readDetails(const Live &live, Box *box)
     return true;
 }
 
-void refreshFerrix()
+void refreshZirah()
 {
     const int root = open("/", O_PATH | O_DIRECTORY | O_CLOEXEC);
     if (root < 0) return;
     const QString stamp = stampOf(root, QString());
-    Box ferrix = readFerrix();
-    if (ferrix.stamp != stamp) {
-        ferrix = {};
-        ferrix.name = QStringLiteral("Ferrix");
-        ferrix.stamp = stamp;
+    Box zirah = readZirah();
+    if (zirah.stamp != stamp) {
+        zirah = {};
+        zirah.name = QStringLiteral("Zirah");
+        zirah.stamp = stamp;
         QStringList names;
         for (const char *f : kFolders) list(root, f, &names);
         names.removeDuplicates();
-        setNames(&ferrix, names);
-        addDetails(root, QString::fromUtf8(output({QStringLiteral("sh"), QStringLiteral("-c"), kPackages})), &ferrix);
-        writeFerrix(ferrix);
+        setNames(&zirah, names);
+        addDetails(root, QString::fromUtf8(output({QStringLiteral("sh"), QStringLiteral("-c"), kPackages})), &zirah);
+        writeZirah(zirah);
     }
     close(root);
 }

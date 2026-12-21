@@ -1,4 +1,4 @@
-// ferrix-pim: keeping calendars and address books in step with the person's
+// zirah-pim: keeping calendars and address books in step with the person's
 // accounts: CalDAV/CardDAV (iCloud, Fastmail, Nextcloud, Google with a
 // sign-in token, any server), Microsoft Graph, and web calendars by link.
 // Changes made here go first (with If-Match, so a newer copy on the server is
@@ -95,7 +95,7 @@ void PimService::withToken(const QString &id, std::function<void(const QString &
         const QByteArray refresh = mail::SecretStore::instance().read(id, "refresh_token");
         mail::Tokens t;
         if (refresh.isEmpty()) {
-            t.error = QObject::tr("Sign in again: Ferrix has no sign-in for this account.");
+            t.error = QObject::tr("Sign in again: Zirah has no sign-in for this account.");
             t.signInAgain = true;
         } else t = mail::refreshTokens(client, QString::fromUtf8(refresh));
         QMetaObject::invokeMethod(self, [self, id, t, then] {
@@ -136,7 +136,7 @@ void PimService::syncAccount(const QString &id, bool force)
     const QString kind = a.value("kind").toString();
     const bool cal = a.value("calendar").toObject().value("on").toBool(), book = a.value("contacts").toObject().value("on").toBool();
     if (kind == "mail" || (!cal && !book)) return;
-    if (qEnvironmentVariableIsSet("FERRIX_PIM_NOSYNC")) {
+    if (qEnvironmentVariableIsSet("ZIRAH_PIM_NOSYNC")) {
         // Pictures and tests: nothing leaves; the account looks as if it synced two minutes ago
         s.status = a.value("demoStatus").toString("ok");
         s.problem = a.value("demoProblem").toString();
@@ -718,7 +718,7 @@ void PimService::addAccount(const QJsonObject &req, Reply reply)
     const QString kind = req.value("kind").toString();
     const QString email = req.value("email").toString().trimmed();
     if (!(isDavKind(kind) || kind == "microsoft" || kind == "webcal")) {
-        reply({{"error", tr("Ferrix doesn’t know that kind of account.")}});
+        reply({{"error", tr("Zirah doesn’t know that kind of account.")}});
         return;
     }
     QString url;

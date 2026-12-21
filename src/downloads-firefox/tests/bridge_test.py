@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The bridge against a stand-in Ferrix Downloads, speaking Firefox's framing.
+"""The bridge against a stand-in Zirah Downloads, speaking Firefox's framing.
 
     python3 bridge_test.py BUILD_DIR     (run-bridge-tests.sh builds what it needs first)
 
-BUILD_DIR has ferrix-downloads-bridge, ferrix-downloads-bridge-test and
-ferrix-downloads-fake. The test starts its own session bus (a dbus-daemon with
-a private config) on which org.ferrix.Downloads is D-Bus-activatable: the
+BUILD_DIR has zirah-downloads-bridge, zirah-downloads-bridge-test and
+zirah-downloads-fake. The test starts its own session bus (a dbus-daemon with
+a private config) on which org.zirah.Downloads is D-Bus-activatable: the
 stand-in starts on the first call, as the real Downloads would. The harness
 plays Firefox: the bridge is its child, and the test build of the bridge is
-told (FERRIX_DOWNLOADS_TEST_PARENT) to take this interpreter for Firefox.
+told (ZIRAH_DOWNLOADS_TEST_PARENT) to take this interpreter for Firefox.
 Only made-up data. Exits non-zero on any failure.
 """
 import json
@@ -26,11 +26,11 @@ import select
 
 BUILD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 HERE = os.path.join(BUILD, "downloads-firefox")
-BRIDGE = os.path.join(HERE, "ferrix-downloads-bridge-test")
-RELEASE = os.path.join(HERE, "ferrix-downloads-bridge")
-FAKE = os.path.join(HERE, "ferrix-downloads-fake")
-ADDON = "downloads@ferrix"
-MANIFEST = "/usr/lib/mozilla/native-messaging-hosts/org.ferrix.downloads.json"
+BRIDGE = os.path.join(HERE, "zirah-downloads-bridge-test")
+RELEASE = os.path.join(HERE, "zirah-downloads-bridge")
+FAKE = os.path.join(HERE, "zirah-downloads-fake")
+ADDON = "downloads@zirah"
+MANIFEST = "/usr/lib/mozilla/native-messaging-hosts/org.zirah.downloads.json"
 PYTHON = os.path.realpath(sys.executable)
 SECRET = "s3cr3t-cookie-value"
 MB = 1024 * 1024
@@ -51,12 +51,12 @@ def check(cond, what, detail=""):
 tmp = tempfile.mkdtemp(prefix="dlfx-")
 home = os.path.join(tmp, "home")
 services = os.path.join(tmp, "services")
-os.makedirs(os.path.join(home, ".config", "ferrix"))
+os.makedirs(os.path.join(home, ".config", "zirah"))
 os.makedirs(services)
 config, log = os.path.join(tmp, "fake.json"), os.path.join(tmp, "fake.log")
-service_file = os.path.join(services, "org.ferrix.Downloads.service")
+service_file = os.path.join(services, "org.zirah.Downloads.service")
 with open(service_file, "w") as f:
-    f.write(f"[D-BUS Service]\nName=org.ferrix.Downloads\nExec={FAKE} {config} {log}\n")
+    f.write(f"[D-BUS Service]\nName=org.zirah.Downloads\nExec={FAKE} {config} {log}\n")
 with open(os.path.join(tmp, "bus.conf"), "w") as f:
     f.write(f"""<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
@@ -77,7 +77,7 @@ address = daemon.stdout.readline().strip()
 check(address.startswith("unix:"), "a private session bus", address)
 
 env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=os.path.join(home, ".config"), DBUS_SESSION_BUS_ADDRESS=address,
-           FERRIX_DOWNLOADS_TEST_PARENT=PYTHON)
+           ZIRAH_DOWNLOADS_TEST_PARENT=PYTHON)
 env.pop("DBUS_STARTER_ADDRESS", None)
 
 
@@ -100,7 +100,7 @@ def bus(method, *args):
 
 
 def downloads_running():
-    return "boolean true" in bus("NameHasOwner", "string:org.ferrix.Downloads")
+    return "boolean true" in bus("NameHasOwner", "string:org.zirah.Downloads")
 
 
 # ---- a bridge, as Firefox starts it ----------------------------------------------------------------------
@@ -300,7 +300,7 @@ def file(name, text=b"MZ", where=None):
 
 
 def marks(path):
-    names = ("user.xdg.origin.url", "user.xdg.referrer.url", "user.ferrix.saved-by", "user.ferrix.downloaded")
+    names = ("user.xdg.origin.url", "user.xdg.referrer.url", "user.zirah.saved-by", "user.zirah.downloaded")
     have = os.listxattr(path)
     return [os.getxattr(path, n).decode() if n in have else "" for n in names]
 
@@ -454,7 +454,7 @@ check(sum(1 for m in got if m and m.get("ok")) == 16, "the 16 waiting are answer
 check(list(errors.values()).count("badRequest") == 1, "an id still being answered can't be used again", errors)
 fake()
 
-t = Bridge(extra_env={"FERRIX_DOWNLOADS_TEST_TIMEOUT_MS": "1000"})
+t = Bridge(extra_env={"ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS": "1000"})
 fake(replyDelayMs=4000)
 t0 = time.time()
 r = t.call("settings", timeout=10)
@@ -468,7 +468,7 @@ t.close()
 
 # ---- Downloads slower to start than one call: waited for, then asked again ------------------------------------------
 def stop_downloads():
-    m = re.search(r"uint32 (\d+)", bus("GetConnectionUnixProcessID", "string:org.ferrix.Downloads"))
+    m = re.search(r"uint32 (\d+)", bus("GetConnectionUnixProcessID", "string:org.zirah.Downloads"))
     if m:
         os.kill(int(m.group(1)), signal.SIGTERM)
     end = time.time() + 5
@@ -479,7 +479,7 @@ def stop_downloads():
 stop_downloads()
 check(not downloads_running(), "Downloads stopped, to start slowly")
 fake(startDelayMs=2500, status="accepted", download="dl-slow")
-s = Bridge(extra_env={"FERRIX_DOWNLOADS_TEST_TIMEOUT_MS": "1000", "FERRIX_DOWNLOADS_TEST_WAIT_MS": "8000"})
+s = Bridge(extra_env={"ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS": "1000", "ZIRAH_DOWNLOADS_TEST_WAIT_MS": "8000"})
 n = len(calls())
 t0 = time.time()
 r = s.call("handOver", timeout=15, **item())
@@ -494,7 +494,7 @@ check(len(c) < 2 or late[0] < (t0 + 2.4) * 1000, "one sent while it started is p
 s.close()
 stop_downloads()
 fake(startDelayMs=6000)
-s = Bridge(extra_env={"FERRIX_DOWNLOADS_TEST_TIMEOUT_MS": "1000", "FERRIX_DOWNLOADS_TEST_WAIT_MS": "3000"})
+s = Bridge(extra_env={"ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS": "1000", "ZIRAH_DOWNLOADS_TEST_WAIT_MS": "3000"})
 t0 = time.time()
 r = s.call("settings", timeout=15)
 check(r and r.get("ok") is False and r.get("error") == "unavailable" and time.time() - t0 < 5,
@@ -503,7 +503,7 @@ s.close()
 fake()
 
 # ---- the theme --------------------------------------------------------------------------------------------------------
-with open(os.path.join(home, ".config", "ferrix", "shell.json"), "w") as f:
+with open(os.path.join(home, ".config", "zirah", "shell.json"), "w") as f:
     json.dump({"theme": "Glass", "textSize": "Large", "uiFont": "x'; }"}, f)
 m = None
 end = time.time() + 5
@@ -518,7 +518,7 @@ r = b.call("hello")
 check(r and r.get("look", {}).get("theme") == "Glass", "hello has the new theme", r)
 
 # ---- Downloads not installed ----------------------------------------------------------------------------------------
-out = bus("GetConnectionUnixProcessID", "string:org.ferrix.Downloads")
+out = bus("GetConnectionUnixProcessID", "string:org.zirah.Downloads")
 fake_pid = int(out.split()[-1]) if "uint32" in out else 0
 os.remove(service_file)
 bus("ReloadConfig")
@@ -547,8 +547,8 @@ code = x.close()
 err = x.stderr().decode()
 check(code == 2 and "only Firefox" in err and x.read(0.2) is None, "the installed bridge refuses to run under anything but Firefox", (code, err))
 with open(RELEASE, "rb") as f:
-    check(b"FERRIX_DOWNLOADS_TEST" not in f.read(), "the installed bridge has no test hooks")
-x = Bridge(extra_env={"FERRIX_DOWNLOADS_TEST_PARENT": "/usr/lib/firefox-esr/firefox-esr"})
+    check(b"ZIRAH_DOWNLOADS_TEST" not in f.read(), "the installed bridge has no test hooks")
+x = Bridge(extra_env={"ZIRAH_DOWNLOADS_TEST_PARENT": "/usr/lib/firefox-esr/firefox-esr"})
 code = x.close()
 check(code == 2 and "only Firefox" in x.stderr().decode(), "the test bridge too, when its parent isn't the one it's told", code)
 x = Bridge(addon="evil@example")

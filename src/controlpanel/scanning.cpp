@@ -108,7 +108,7 @@ QVariantMap writePages(const QStringList &pages, const QString &base, const QStr
         const QString path = base + QStringLiteral(".pdf");
         {
             QPdfWriter pdf(path);
-            pdf.setCreator(QStringLiteral("Ferrix"));
+            pdf.setCreator(QStringLiteral("Zirah"));
             pdf.setTitle(QFileInfo(path).completeBaseName());
             pdf.setResolution(res);
             QPainter painter;
@@ -303,7 +303,7 @@ void Scanning::findUsbScanners()
 
 void Scanning::writeUsbConfig()
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/sane");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/sane");
     const QString file = dir + QStringLiteral("/airscan.conf");
     m_saneDir.clear();
     if (m_usb.isEmpty()) {
@@ -311,7 +311,7 @@ void Scanning::writeUsbConfig()
         return;
     }
     std::sort(m_usb.begin(), m_usb.end());
-    QString text = QStringLiteral("# Ferrix Control Panel, for its own scanning: scanners plugged in by USB,\n"
+    QString text = QStringLiteral("# Zirah Control Panel, for its own scanning: scanners plugged in by USB,\n"
                                   "# which ipp-usb serves on this computer but can't announce.\n[devices]\n");
     for (const auto &[port, model] : std::as_const(m_usb))
         text += QStringLiteral("\"%1 (USB)\" = http://localhost:%2/eSCL, eSCL\n").arg(QString(model).remove(u'"'), QString::number(port));
@@ -554,7 +554,7 @@ bool Scanning::ensureTmp()
 {
     if (m_tmp && m_tmp->isValid()) return true;
     // On disk, not in memory: a page from the feeder at 600 dpi is a hundred megabytes until it's saved
-    const QString parent = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix");
+    const QString parent = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah");
     QDir().mkpath(parent);
     m_tmp = std::make_unique<QTemporaryDir>(parent + QStringLiteral("/scan-XXXXXX"));
     if (m_tmp->isValid()) return true;
@@ -723,5 +723,5 @@ void Scanning::save(const QStringList &pages, const QString &dir, const QString 
 
 QString Scanning::open(const QString &path) const
 {
-    return ferrix::openDocument(path.startsWith(QLatin1String("file:")) ? QUrl(path).toLocalFile() : path);
+    return zirah::openDocument(path.startsWith(QLatin1String("file:")) ? QUrl(path).toLocalFile() : path);
 }

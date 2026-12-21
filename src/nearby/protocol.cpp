@@ -64,7 +64,7 @@ QString platformOf(const QString &deviceType, const QString &deviceModel)
     if (m.contains(QLatin1String("iphone")) || m.contains(QLatin1String("ipad")) || m == QLatin1String("ios")) return QStringLiteral("iOS");
     if (m.contains(QLatin1String("mac"))) return QStringLiteral("macOS");
     if (m.contains(QLatin1String("windows"))) return QStringLiteral("Windows");
-    if (m.contains(QLatin1String("linux")) || m.contains(QLatin1String("ferrix"))) return QStringLiteral("Linux");
+    if (m.contains(QLatin1String("linux")) || m.contains(QLatin1String("zirah"))) return QStringLiteral("Linux");
     if (deviceType == QLatin1String("mobile") && !m.isEmpty()) return QStringLiteral("Android");
     if (deviceType == QLatin1String("web")) return QStringLiteral("a browser");
     return {};

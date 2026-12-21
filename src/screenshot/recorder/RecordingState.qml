@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // What the recording bar and the surfaces share while recording: drawing
 // on or off, the pen, the camera bubble, and where the recorded area lies

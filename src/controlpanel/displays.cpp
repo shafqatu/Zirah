@@ -21,7 +21,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace ferrix::screens;
+using namespace zirah::screens;
 
 DisplayConfig::DisplayConfig(QObject *parent) : QObject(parent)
 {
@@ -57,7 +57,7 @@ static Output outputFrom(const QVariantMap &m)
 // The built-in screen's own rate while the battery keeps it slower, else 0
 static double slowerOnBattery(const Output &o, const QString &saved)
 {
-    if (!o.builtIn() || !ferrix::power::read().onBattery) return 0;
+    if (!o.builtIn() || !zirah::power::read().onBattery) return 0;
     const QString kept = saved.section(u'@', 1), size = saved.section(u'@', 0, 0);
     const bool mine = size == QStringLiteral("%1x%2").arg(o.current.width).arg(o.current.height);
     const double plugged = mine ? kept.toDouble() : o.preferred.refresh;
@@ -76,7 +76,7 @@ void DisplayConfig::refresh()
     const QString exe = QStandardPaths::findExecutable("wlr-randr");
     if (exe.isEmpty() || qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) {
         m_available = false;
-        m_error = exe.isEmpty() ? tr("wlr-randr isn't installed.") : tr("Screens can only be changed inside a Ferrix session.");
+        m_error = exe.isEmpty() ? tr("wlr-randr isn't installed.") : tr("Screens can only be changed inside a Zirah session.");
         emit changed();
         return;
     }
@@ -115,8 +115,8 @@ void DisplayConfig::refresh()
         for (const Mode &m : bySize)
             if (m.width == o.current.width && m.height == o.current.height) rates << modeMap(m);
         // For screenshots of the laptop's and the monitor's drawings inside a
-        // virtual machine: FERRIX_SCREEN_KIND=laptop or monitor (first screen)
-        static const QString pretend = qEnvironmentVariable("FERRIX_SCREEN_KIND");
+        // virtual machine: ZIRAH_SCREEN_KIND=laptop or monitor (first screen)
+        static const QString pretend = qEnvironmentVariable("ZIRAH_SCREEN_KIND");
         const bool fakeLaptop = n == 0 && pretend == "laptop", fakeMonitor = n == 0 && pretend == "monitor";
         const bool builtIn = fakeLaptop || (!fakeMonitor && o.builtIn());
         const bool isVirtual = !fakeLaptop && !fakeMonitor && o.isVirtual();
@@ -386,8 +386,8 @@ QString DisplayConfig::place(const QString &name, int x, int y)
 void DisplayConfig::shell(const QString &method, const QVariantList &args)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.ferrix.Shell")) return;
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", method);
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.zirah.Shell")) return;
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", method);
     m.setArguments(args);
     bus.call(m, QDBus::Block, 3000);
 }
@@ -418,10 +418,10 @@ void DisplayConfig::setMirror(bool on)
     QTimer::singleShot(1500, this, &DisplayConfig::refresh);
 }
 
-// FERRIX_POWER_TEST_ROOT: a made-up computer, for tests and pictures (as Battery & Power's)
+// ZIRAH_POWER_TEST_ROOT: a made-up computer, for tests and pictures (as Battery & Power's)
 void DisplayConfig::readLamp()
 {
-    const ferrix::backlight::Lamp lamp = ferrix::backlight::read(qEnvironmentVariable("FERRIX_POWER_TEST_ROOT"));
+    const zirah::backlight::Lamp lamp = zirah::backlight::read(qEnvironmentVariable("ZIRAH_POWER_TEST_ROOT"));
     const bool same = lamp.device == m_lamp.device && lamp.max == m_lamp.max && lamp.now == m_lamp.now;
     m_lamp = lamp;
     if (!same) emit brightnessChanged();
@@ -432,7 +432,7 @@ void DisplayConfig::setBrightness(int percent)
     if (!m_lamp.present()) return;
     const int value = m_lamp.valueFor(percent);
     if (value == m_lamp.now) return;
-    ferrix::backlight::set(m_lamp, percent);
+    zirah::backlight::set(m_lamp, percent);
     m_lamp.now = value;
     m_lampAt.start();
     emit brightnessChanged();
@@ -440,7 +440,7 @@ void DisplayConfig::setBrightness(int percent)
 
 static QString shellJsonPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/shell.json";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/shell.json";
 }
 
 void DisplayConfig::reloadNight()
@@ -449,9 +449,9 @@ void DisplayConfig::reloadNight()
     QJsonObject o;
     if (f.open(QIODevice::ReadOnly)) o = QJsonDocument::fromJson(f.read(256 * 1024)).object();
     const QJsonObject n = o.value("night").toObject();
-    const ferrix::sunclock::Place place = ferrix::sunclock::place();
+    const zirah::sunclock::Place place = zirah::sunclock::place();
     double rise = 7, set = 19.5;
-    const bool sun = ferrix::sunclock::sunTimes(place, QDate::currentDate(), rise, set);
+    const bool sun = zirah::sunclock::sunTimes(place, QDate::currentDate(), rise, set);
     const QVariantMap night{{"on", o.value("nightLight").toBool()}, {"mode", n.value("mode").toString("sun")},
                             {"from", n.value("from").toString("19:30")}, {"to", n.value("to").toString("07:00")},
                             {"temperature", n.value("temperature").toInt(4000)},
@@ -463,7 +463,7 @@ void DisplayConfig::reloadNight()
 void DisplayConfig::setNight(const QString &mode, const QString &from, const QString &to, int temperature)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Shell")) {
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Shell")) {
         shell("SetNightLightOptions", {mode, from, to, temperature});
     } else {
         // No desktop running (Control Panel on its own): the shell reads it at the next login

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.Once
 
 // The question, with "Just this once" picked.
 FocusScope {

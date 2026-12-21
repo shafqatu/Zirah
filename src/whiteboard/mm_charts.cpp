@@ -671,7 +671,7 @@ QString templatePie()
 {
     return QStringLiteral(
         "pie showData\n"
-        "    title Where a Ferrix image's space goes (MB)\n"
+        "    title Where a Zirah image's space goes (MB)\n"
         "    \"Desktop and apps\" : 520\n"
         "    \"Kernel and firmware\" : 410\n"
         "    \"Drivers\" : 380\n"
@@ -939,7 +939,7 @@ QString templateQuadrant()
 {
     return QStringLiteral(
         "quadrantChart\n"
-        "    title Ferrix apps: what to build next\n"
+        "    title Zirah apps: what to build next\n"
         "    x-axis Little work --> Lots of work\n"
         "    y-axis Nice to have --> Must have\n"
         "    quadrant-1 Plan it well\n"
@@ -1400,7 +1400,7 @@ QString templateXY()
 {
     return QStringLiteral(
         "xychart-beta\n"
-        "    title \"Building a Ferrix image\"\n"
+        "    title \"Building a Zirah image\"\n"
         "    x-axis \"Release\" [\"0.1\", \"0.2\", \"0.3\", \"0.4\", \"0.5\", \"0.6\"]\n"
         "    y-axis \"Minutes\" 0 --> 60\n"
         "    bar \"Whole build\" [52, 47, 41, 38, 33, 29]\n"
@@ -1772,9 +1772,9 @@ QString templateSankey()
     return QStringLiteral(
         "sankey-beta\n"
         "\n"
-        "Ferrix downloads,USB stick,640\n"
-        "Ferrix downloads,Virtual machine,210\n"
-        "Ferrix downloads,Not used,90\n"
+        "Zirah downloads,USB stick,640\n"
+        "Zirah downloads,Virtual machine,210\n"
+        "Zirah downloads,Not used,90\n"
         "USB stick,Installed,520\n"
         "USB stick,Live session only,120\n"
         "Virtual machine,Installed,80\n"
@@ -2177,7 +2177,7 @@ QString templateRadar()
 {
     return QStringLiteral(
         "radar-beta\n"
-        "    title Ferrix desktop themes\n"
+        "    title Zirah desktop themes\n"
         "    axis contrast[\"Contrast\"], colour[\"Colour\"], depth[\"Depth\"]\n"
         "    axis speed[\"Speed\"], retro[\"Retro feel\"], night[\"At night\"]\n"
         "    curve frosted[\"Frosted\"]{4, 4, 5, 3, 1, 4}\n"
@@ -2525,7 +2525,7 @@ QString templateTreemap()
 {
     return QStringLiteral(
         "treemap-beta\n"
-        "title Ferrix image size by package group (MB)\n"
+        "title Zirah image size by package group (MB)\n"
         "\"System\"\n"
         "    \"Kernel\": 140\n"
         "    \"Firmware\": 270\n"
@@ -2736,7 +2736,7 @@ QString templatePacket()
 {
     return QStringLiteral(
         "packet-beta\n"
-        "    title Ferrix USB stick header\n"
+        "    title Zirah USB stick header\n"
         "    0-31: \"Magic: FRXU\"\n"
         "    32-39: \"Version\"\n"
         "    40: \"Signed\"\n"

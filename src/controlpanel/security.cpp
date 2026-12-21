@@ -22,9 +22,9 @@
 #include <sys/sysmacros.h>
 
 namespace {
-// The verified system (sealed Ferrix): /usr is a dm-verity device, every
+// The verified system (sealed Zirah): /usr is a dm-verity device, every
 // block checked against a root hash that comes from the signed start file's
-// command line (usrhash=), so nothing can change Ferrix's system unseen. The
+// command line (usrhash=), so nothing can change Zirah's system unseen. The
 // development image's /usr is an ordinary folder.
 bool usrVerified()
 {
@@ -40,18 +40,18 @@ bool usrVerified()
         if (f.size() > 4 && f.at(4) == "/usr") { dev = QString::fromLatin1(f.at(2)); break; }
     }
     if (dev.isEmpty() || dev.startsWith(QLatin1String("0:"))) return false;
-    const QString uuid = ferrix::readLine(QStringLiteral("/sys/dev/block/%1/dm/uuid").arg(dev));
-    return uuid.startsWith(QLatin1String("CRYPT-VERITY-")) && ferrix::readLine(QStringLiteral("/proc/cmdline")).contains(QLatin1String("usrhash="));
+    const QString uuid = zirah::readLine(QStringLiteral("/sys/dev/block/%1/dm/uuid").arg(dev));
+    return uuid.startsWith(QLatin1String("CRYPT-VERITY-")) && zirah::readLine(QStringLiteral("/proc/cmdline")).contains(QLatin1String("usrhash="));
 }
 
-// Whether the firmware's chain trusts Ferrix's Secure Boot key: its
-// certificate (/usr/share/ferrix/secureboot/ferrix-mok.der, sealed Ferrix)
+// Whether the firmware's chain trusts Zirah's Secure Boot key: its
+// certificate (/usr/share/zirah/secureboot/zirah-mok.der, sealed Zirah)
 // in MokManager's list, which shim hands to Linux (MokListRT, or the MOK
 // table under /sys/firmware/efi/mok-variables when the list is long), or in
 // the firmware's own db. 1 yes, 0 no, -1 can't tell (no certificate here).
-int ferrixKeyEnrolled()
+int zirahKeyEnrolled()
 {
-    QFile cert(QStringLiteral("/usr/share/ferrix/secureboot/ferrix-mok.der"));
+    QFile cert(QStringLiteral("/usr/share/zirah/secureboot/zirah-mok.der"));
     if (!cert.open(QIODevice::ReadOnly)) return -1;
     const QByteArray der = cert.readAll();
     if (der.size() < 64) return -1;
@@ -66,9 +66,9 @@ int ferrixKeyEnrolled()
     return 0;
 }
 
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security");
-const QString kInterface = QStringLiteral("org.ferrix.Security1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security");
+const QString kInterface = QStringLiteral("org.zirah.Security1");
 const QString kUsb = QStringLiteral("org.usbguard1");
 const QString kUsbDevices = QStringLiteral("/org/usbguard1/Devices");
 const QString kUsbPolicy = QStringLiteral("/org/usbguard1/Policy");
@@ -170,9 +170,9 @@ void SecurityStatus::refresh()
 
     if (!service) {
         key = "service";
-        add(tr("Security service"), tr("Ferrix’s security service isn’t running, so the app firewall and the switches below can’t work."), tr("Off"), "warn");
+        add(tr("Security service"), tr("Zirah’s security service isn’t running, so the app firewall and the switches below can’t work."), tr("Off"), "warn");
     }
-    // Firewall (nftables): Ferrix's table, read by the service
+    // Firewall (nftables): Zirah's table, read by the service
     key = "firewall";
     if (m_status.value(QStringLiteral("firewall")).toBool())
         add(tr("Firewall"), tr("Connections from outside are blocked. Always on."), tr("On"), "ok");
@@ -215,14 +215,14 @@ void SecurityStatus::refresh()
                                  {"detail", parts.join(QStringLiteral("; "))}};
         }
     }
-    // App isolation (AppArmor): Ferrix's profiles for the apps that open files from strangers
-    const bool apparmor = ferrix::readLine(QStringLiteral("/sys/module/apparmor/parameters/enabled")) == QLatin1String("Y");
-    const int confined = QDir(QStringLiteral("/etc/apparmor.d")).entryList({QStringLiteral("ferrix.*")}, QDir::Files).size();
+    // App isolation (AppArmor): Zirah's profiles for the apps that open files from strangers
+    const bool apparmor = zirah::readLine(QStringLiteral("/sys/module/apparmor/parameters/enabled")) == QLatin1String("Y");
+    const int confined = QDir(QStringLiteral("/etc/apparmor.d")).entryList({QStringLiteral("zirah.*")}, QDir::Files).size();
     key = "apparmor";
     if (apparmor && confined > 0)
-        add(tr("App isolation"), tr("Ferrix Reader, Mail and the Installer are confined by AppArmor."), tr("On"), "ok");
+        add(tr("App isolation"), tr("Zirah Reader, Mail and the Installer are confined by AppArmor."), tr("On"), "ok");
     else if (apparmor)
-        add(tr("App isolation"), tr("AppArmor is on, but Ferrix’s profiles aren’t installed."), tr("On"), "warn");
+        add(tr("App isolation"), tr("AppArmor is on, but Zirah’s profiles aren’t installed."), tr("On"), "warn");
     else
         add(tr("App isolation"), tr("AppArmor is off in this kernel."), tr("Off"), "warn");
     if (service) {
@@ -237,16 +237,16 @@ void SecurityStatus::refresh()
     key = "windows";
     add(tr("Window isolation"), tr("Apps can’t read other windows or keystrokes."), tr("On"), "ok");
     // Disk encryption: how the disk unlocks and whether there's a recovery
-    // key, from ferrix-disk-helper's status (/run/ferrix/disk.json, written at
+    // key, from zirah-disk-helper's status (/run/zirah/disk.json, written at
     // start-up; the DiskKey singleton reads the same and makes a key)
     key = "encryption";
     QVariantMap disk;
     {
-        QFile f(qEnvironmentVariable("FERRIX_DISK_STATUS_TEST", QStringLiteral("/run/ferrix/disk.json")));   // tests: another file
+        QFile f(qEnvironmentVariable("ZIRAH_DISK_STATUS_TEST", QStringLiteral("/run/zirah/disk.json")));   // tests: another file
         if (f.open(QIODevice::ReadOnly)) disk = QJsonDocument::fromJson(f.readAll()).toVariant().toMap();
     }
-    const bool encrypted = disk.isEmpty() ? ferrix::rootIsEncrypted() : disk.value(QStringLiteral("encrypted")).toBool();
-    const int sb = ferrix::secureBootState();
+    const bool encrypted = disk.isEmpty() ? zirah::rootIsEncrypted() : disk.value(QStringLiteral("encrypted")).toBool();
+    const int sb = zirah::secureBootState();
     if (encrypted && !disk.isEmpty()) {
         const bool chip = disk.value(QStringLiteral("chip")).toBool(), pin = disk.value(QStringLiteral("hasPin")).toBool();
         const bool password = disk.value(QStringLiteral("hasPassword")).toBool(), keyMade = disk.value(QStringLiteral("hasRecoveryKey")).toBool();
@@ -268,7 +268,7 @@ void SecurityStatus::refresh()
                     : chipFailed ? tr("The chip didn’t unlock it at this start.")
                     : chip ? (pin ? tr("The chip and your PIN unlock it.") : tr("The security chip unlocks it."))
                     : password ? tr("Your start-up password unlocks it.")
-                    : unchecked ? tr("Ferrix couldn’t check how it unlocks: too little memory was free. Close some apps, then look again.")
+                    : unchecked ? tr("Zirah couldn’t check how it unlocks: too little memory was free. Close some apps, then look again.")
                                : tr("It opens without a password, so anyone with this computer can read your files.");
         if (chip && sealWait.isEmpty() && !chipFailed && disk.value(QStringLiteral("resealed")).toBool())
             how = tr("Sealed to the chip again by itself: Secure Boot’s settings had changed.");
@@ -293,39 +293,39 @@ void SecurityStatus::refresh()
         if (kind == QLatin1String("warn")) ++warns;
     } else if (encrypted) {
         add(tr("Disk encryption"), tr("Your files can’t be read if the disk is taken out."), tr("On"), "ok");
-    } else if (QFile host(QStringLiteral("/run/ferrix-mac/host.json")); host.open(QIODevice::ReadOnly)) {
-        // Ferrix for Mac: Ferrix's disk is a file on the Mac, so the Mac's FileVault is its lock
+    } else if (QFile host(QStringLiteral("/run/zirah-mac/host.json")); host.open(QIODevice::ReadOnly)) {
+        // Zirah for Mac: Zirah's disk is a file on the Mac, so the Mac's FileVault is its lock
         // (src/mac/macd.h; the Mac app says whether it's on)
         if (QJsonDocument::fromJson(host.read(1 << 16)).object().value(QLatin1String("fileVault")).toBool())
-            add(tr("Disk encryption"), tr("Ferrix’s disk is a file on your Mac, and FileVault keeps the Mac’s disk locked."), tr("FileVault"), "ok");
+            add(tr("Disk encryption"), tr("Zirah’s disk is a file on your Mac, and FileVault keeps the Mac’s disk locked."), tr("FileVault"), "ok");
         else
-            add(tr("Disk encryption"), tr("Ferrix’s disk is a file on your Mac. Turn on FileVault in the Mac’s System Settings › Privacy & Security to lock it."), tr("Off"), "warn");
+            add(tr("Disk encryption"), tr("Zirah’s disk is a file on your Mac. Turn on FileVault in the Mac’s System Settings › Privacy & Security to lock it."), tr("Off"), "warn");
     } else {
-        add(tr("Disk encryption"), tr("Set up when Ferrix is installed on a disk."), tr("Later"), "none");
+        add(tr("Disk encryption"), tr("Set up when Zirah is installed on a disk."), tr("Later"), "none");
     }
     key = "secureboot";
-    const int sbKey = sb >= 0 ? ferrixKeyEnrolled() : -1;
-    const bool onMac = QFileInfo::exists(QStringLiteral("/run/ferrix-mac"));
+    const int sbKey = sb >= 0 ? zirahKeyEnrolled() : -1;
+    const bool onMac = QFileInfo::exists(QStringLiteral("/run/zirah-mac"));
     if (onMac && sb != 1)
-        // Ferrix for Mac: Apple's machines start without Secure Boot, and nothing in them can turn it on
-        add(tr("Secure Boot"), tr("Apple’s virtual machines have none. Ferrix for Mac checked both of Ferrix’s signatures when it downloaded it, and updates are checked the same way."),
+        // Zirah for Mac: Apple's machines start without Secure Boot, and nothing in them can turn it on
+        add(tr("Secure Boot"), tr("Apple’s virtual machines have none. Zirah for Mac checked both of Zirah’s signatures when it downloaded it, and updates are checked the same way."),
             tr("Not on a Mac"), "none");
     else if (sb == 1)
-        add(tr("Secure Boot"), sbKey == 1 ? tr("Only signed start-up files can start this computer. Ferrix’s key is enrolled.")
+        add(tr("Secure Boot"), sbKey == 1 ? tr("Only signed start-up files can start this computer. Zirah’s key is enrolled.")
                                           : tr("Only signed start-up files can start this computer."), tr("On"), "ok");
     else if (sb == 0)
-        add(tr("Secure Boot"), sbKey == 1 ? tr("Off in the firmware settings. Ferrix’s key is enrolled, so you can turn it on there.")
-                               : sbKey == 0 ? tr("Off in the firmware settings. Ferrix’s key isn’t enrolled yet, so Ferrix wouldn’t start with it on.")
+        add(tr("Secure Boot"), sbKey == 1 ? tr("Off in the firmware settings. Zirah’s key is enrolled, so you can turn it on there.")
+                               : sbKey == 0 ? tr("Off in the firmware settings. Zirah’s key isn’t enrolled yet, so Zirah wouldn’t start with it on.")
                                             : tr("Off in the firmware settings."), tr("Off"), "warn");
-    // Ferrix for Mac: its own machine on the Mac, which sees only the folders shared with it
+    // Zirah for Mac: its own machine on the Mac, which sees only the folders shared with it
     key = "mac";
     if (onMac)
-        add(tr("Running on a Mac"), tr("Ferrix runs in a machine of its own on your Mac. It sees only the Mac folders you share with it, and the Mac’s apps can’t see into it."),
+        add(tr("Running on a Mac"), tr("Zirah runs in a machine of its own on your Mac. It sees only the Mac folders you share with it, and the Mac’s apps can’t see into it."),
             tr("Walled"), "ok");
     key = "verified";
     if (usrVerified())
-        add(tr("Verified system"), sb == 1 ? tr("Ferrix’s system is checked block by block against its signed fingerprint, and Secure Boot checks the signature at every start.")
-                                           : tr("Ferrix’s system is checked block by block against its signed fingerprint, so nothing can change it unseen."),
+        add(tr("Verified system"), sb == 1 ? tr("Zirah’s system is checked block by block against its signed fingerprint, and Secure Boot checks the signature at every start.")
+                                           : tr("Zirah’s system is checked block by block against its signed fingerprint, so nothing can change it unseen."),
             tr("On"), "ok");
     else
         add(tr("Verified system"), tr("Arrives with automatic updates."), tr("Later"), "none");
@@ -399,7 +399,7 @@ void SecurityStatus::call(const QString &method, const QVariantList &args, bool 
     m.setArguments(args);
     if (interactive) m.setInteractiveAuthorizationAllowed(true);
     // A password may take a while (passwordwait.h: the service gives up first)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, interactive ? FerrixPassword::kCallerWaitMs : 10000), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, interactive ? ZirahPassword::kCallerWaitMs : 10000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage r = w->reply();
@@ -417,11 +417,11 @@ void SecurityStatus::setAppRule(const QString &key, const QString &verdict) { ca
 void SecurityStatus::setDevice(uint id, bool allow)
 {
     // USBGuard asks for an administrator's password here (only the shell's
-    // cards answer without one: 50-ferrix-security.rules), so wait for it
+    // cards answer without one: 50-zirah-security.rules), so wait for it
     QDBusMessage m = QDBusMessage::createMethodCall(kUsb, kUsbDevices, QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));
     m << id << uint(allow ? 0 : 1) << true;
     m.setInteractiveAuthorizationAllowed(true);
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         refresh();

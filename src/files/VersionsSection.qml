@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // The details pane's "Older versions": the last three, with what's gone since,
 // and all of them a click away. Only there when the file has some.

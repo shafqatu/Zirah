@@ -23,9 +23,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Downloads");
-const QString kPath = QStringLiteral("/org/ferrix/Downloads");
-const QString kBridge = QStringLiteral("/usr/libexec/ferrix/ferrix-downloads-bridge");
+const QString kService = QStringLiteral("org.zirah.Downloads");
+const QString kPath = QStringLiteral("/org/zirah/Downloads");
+const QString kBridge = QStringLiteral("/usr/libexec/zirah/zirah-downloads-bridge");
 const QStringList kFirefox{QStringLiteral("/usr/lib/firefox-esr/firefox-esr"), QStringLiteral("/usr/lib/firefox/firefox")};
 
 QString exeOf(uint pid)
@@ -105,8 +105,8 @@ Service::Service(App *app, Engine *engine, DownloadSettings *settings, QObject *
         const Download *d = m_engine->find(id);
         if (!d) return;
         const QString body = d->watched
-            ? tr("%1 downloaded it, but its checksum didn’t match what %2 published, so Ferrix keeps it locked until you decide.").arg(d->appName, d->url.host())
-            : tr("Its checksum didn’t match what %1 published, so Ferrix keeps it locked until you decide.").arg(d->url.host());
+            ? tr("%1 downloaded it, but its checksum didn’t match what %2 published, so Zirah keeps it locked until you decide.").arg(d->appName, d->url.host())
+            : tr("Its checksum didn’t match what %1 published, so Zirah keeps it locked until you decide.").arg(d->url.host());
         const uint n = notify(tr("%1 isn’t the file the site described").arg(d->name), body, {QStringLiteral("show"), tr("Show")}, 1);
         if (n) m_about.insert(n, id);
     });
@@ -128,7 +128,7 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     // org.freedesktop.Application too: whoever opens Downloads hands over the
     // person's activation token first, so the window comes forward (src/common/activation.h)
-    new ferrix::AppActivation(this);
+    new zirah::AppActivation(this);
     if (!bus.registerObject(kPath, this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
     if (!bus.registerService(kService)) {
         bus.unregisterObject(kPath);
@@ -167,7 +167,7 @@ void Service::Resume(bool atLogin)
     QTimer::singleShot(*tries == 0 ? 1500 : 0, this, [say] { (*say)(); });
 }
 
-// The bridge for a Chrome-type browser's extension (ferrix-browser-host
+// The bridge for a Chrome-type browser's extension (zirah-browser-host
 // started it, so its parent isn't Firefox) hands over its connection to the
 // browser before each call; Downloads reads the browser itself.
 void Service::SpeakFor(const QDBusUnixFileDescriptor &socket)
@@ -175,15 +175,15 @@ void Service::SpeakFor(const QDBusUnixFileDescriptor &socket)
     const QString owner = calledFromDBus() ? message().service() : QString();
     const uint pid = callerPid();
     if (owner.isEmpty() || !pid || exeOf(pid) != kBridge || !socket.isValid()) {
-        sendErrorReply(QDBusError::AccessDenied, tr("Only Ferrix’s browser bridge may say which browser it speaks for"));
+        sendErrorReply(QDBusError::AccessDenied, tr("Only Zirah’s browser bridge may say which browser it speaks for"));
         return;
     }
     const char *why = "";
-    const ferrix_browser *browser = ferrix_browser_peer(socket.fileDescriptor(), &why);
+    const zirah_browser *browser = zirah_browser_peer(socket.fileDescriptor(), &why);
     if (!browser) {
         m_speakers.remove(owner);
-        qWarning("ferrix-downloads: the bridge's browser wasn't one Downloads takes hand-overs from (%s)", why);
-        sendErrorReply(QDBusError::AccessDenied, tr("Downloads takes hand-overs only from the browsers Ferrix supports"));
+        qWarning("zirah-downloads: the bridge's browser wasn't one Downloads takes hand-overs from (%s)", why);
+        sendErrorReply(QDBusError::AccessDenied, tr("Downloads takes hand-overs only from the browsers Zirah supports"));
         return;
     }
     m_speakers.insert(owner, QString::fromUtf8(browser->id));
@@ -202,7 +202,7 @@ QString Service::HandOver(const QVariantMap &item, QString &id)
     // Firefox's bridge, or the bridge speaking for a Chrome-type browser
     const QString browser = callerBrowser();
     if (browser.isEmpty() && !callerIsFirefoxBridge()) {
-        qWarning("ferrix-downloads: a hand-over came from something other than a browser's bridge; refused");
+        qWarning("zirah-downloads: a hand-over came from something other than a browser's bridge; refused");
         return QStringLiteral("declined");
     }
     // Sent before Downloads finished starting, and given up on by the bridge
@@ -215,7 +215,7 @@ QString Service::HandOver(const QVariantMap &item, QString &id)
     n.url = url;
     n.name = item.value(QStringLiteral("filename")).toString();
     n.via = browser.isEmpty() ? QStringLiteral("firefox") : QStringLiteral("browser:") + browser;
-    if (!browser.isEmpty()) n.viaName = ferrix::appName(browser);
+    if (!browser.isEmpty()) n.viaName = zirah::appName(browser);
     n.page = item.value(QStringLiteral("page")).toString();
     n.referrer = item.value(QStringLiteral("referrer")).toString();
     n.mime = item.value(QStringLiteral("mime")).toString();
@@ -254,11 +254,11 @@ void Service::ShowFile(const QString &path)
 
 QVariantMap Service::About(const QString &path)
 {
-    // Only for Ferrix's own Files and Installer: what Downloads knows of a file
+    // Only for Zirah's own Files and Installer: what Downloads knows of a file
     // it marked, when the file itself can't say (locked files can't be read)
     const uint pid = callerPid();
     const QString exe = pid ? exeOf(pid) : QString();
-    if (exe != QLatin1String("/usr/bin/ferrix-installer") && exe != QLatin1String("/usr/bin/ferrix-files")) return {};
+    if (exe != QLatin1String("/usr/bin/zirah-installer") && exe != QLatin1String("/usr/bin/zirah-files")) return {};
     const Download *d = m_engine->findByFile(path);
     if (!d) return {};
     QString host = (d->finalUrl.isEmpty() ? d->url : d->finalUrl).host();
@@ -294,7 +294,7 @@ QString Service::Request(const QString &url, const QString &name)
     if (m_askedBy.value(app) >= 3) return QStringLiteral("declined");
     const QString file = dl::safeName(name.isEmpty() ? dl::nameFromUrl(u) : name);
     const uint n = notify(tr("%1 wants to download a file").arg(app),
-                          tr("%1 from %2. Apps can hand downloads to Ferrix Downloads, but only you say what it fetches.").arg(file, u.host()),
+                          tr("%1 from %2. Apps can hand downloads to Zirah Downloads, but only you say what it fetches.").arg(file, u.host()),
                           {QStringLiteral("download"), tr("Download"), QStringLiteral("decline"), tr("Don’t download")}, 2);
     if (!n) return QStringLiteral("error");
     m_requests.insert(n, {url, file, app});
@@ -381,8 +381,8 @@ QString Service::callerAppName() const
     const uint pid = callerPid();
     const QString exe = pid ? exeOf(pid) : QString();
     if (exe.isEmpty()) return tr("An app");
-    const QString id = ferrix::appForProgram(exe);
-    if (!id.isEmpty()) return ferrix::appName(id);
+    const QString id = zirah::appForProgram(exe);
+    if (!id.isEmpty()) return zirah::appName(id);
     return QFileInfo(exe).fileName();
 }
 
@@ -393,8 +393,8 @@ uint Service::notify(const QString &summary, const QString &body, const QStringL
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                        QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
     QVariantMap hints{{QStringLiteral("urgency"), QVariant::fromValue(uchar(urgency))},
-                      {QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Downloads")}};
-    call << QStringLiteral("Downloads") << replaces << QStringLiteral("org.ferrix.Downloads") << summary << body << actions
+                      {QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Downloads")}};
+    call << QStringLiteral("Downloads") << replaces << QStringLiteral("org.zirah.Downloads") << summary << body << actions
          << hints << int(urgency == 2 ? 0 : -1);
     const QDBusMessage reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 3000);
     if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return 0;
@@ -412,9 +412,9 @@ void Service::updateDock()
     int count = 0;
     for (const Download *d : m_engine->downloads())
         if (d->hasWork() && !d->watched) ++count;   // other apps' downloads are theirs, not Downloads' work
-    QDBusMessage signal = QDBusMessage::createSignal(QStringLiteral("/org/ferrix/Downloads/launcher"),
+    QDBusMessage signal = QDBusMessage::createSignal(QStringLiteral("/org/zirah/Downloads/launcher"),
                                                      QStringLiteral("com.canonical.Unity.LauncherEntry"), QStringLiteral("Update"));
-    signal << QStringLiteral("application://org.ferrix.Downloads.desktop")
+    signal << QStringLiteral("application://org.zirah.Downloads.desktop")
            << QVariantMap{{QStringLiteral("progress"), m_engine->overallFraction()},
                           {QStringLiteral("progress-visible"), work},
                           {QStringLiteral("count"), qint64(count)},

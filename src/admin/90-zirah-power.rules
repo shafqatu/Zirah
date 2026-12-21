@@ -1,0 +1,3 @@
+# The charger came or went: the power mode for it (zirah-power-helper), and
+# the app updates that waited for power
+SUBSYSTEM=="power_supply", ACTION=="add|change|remove", ENV{POWER_SUPPLY_TYPE}=="Mains|USB", RUN+="/usr/bin/systemctl start --no-block zirah-power.service"

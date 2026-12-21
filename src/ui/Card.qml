@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card on an app's page (Control Panel, Task Manager…): rows and sections
 // stack inside it, edge to edge, each drawing its own divider.

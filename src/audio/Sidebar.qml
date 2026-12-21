@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // The sidebar: search, the library's lists with their counts, the

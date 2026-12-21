@@ -82,8 +82,8 @@
  "Take back %1": "%1 visszavétele",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "A fájlban lévő szöveg megpróbálhat utasításokat adni az asszisztensnek. Ez itt nem okozhat kárt: a válaszai csak szavak és javaslatok, és Ön dönti el, mire kattint.",
  "That couldn’t be opened.": "Ezt nem lehetett megnyitni.",
- "That isn’t one of Ferrix’s themes.": "Ez nem a Ferrix egyik témája.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "A Ferrix asztal itt nem fut, ezért a beállítás most nem módosítható. A Vezérlőpulton is megtalálja.",
+ "That isn’t one of Zirah’s themes.": "Ez nem a Zirah egyik témája.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "A Zirah asztal itt nem fut, ezért a beállítás most nem módosítható. A Vezérlőpulton is megtalálja.",
  "The answer is on the clipboard.": "A válasz a vágólapon van.",
  "The app the selected text comes from": "Az alkalmazás, amelyből a kijelölt szöveg származik",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Az asszisztens itt, ezen a számítógépen válaszol. A kérdései nem hagyják el a gépet.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Nincs több hely. Előbb vegyen vissza valamit.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Nincs több hely: az asszisztens egyszerre nagyjából %1 karaktert tud olvasni. Előbb vegyen vissza valamit.",
  "Things people ask": "Amit mások kérdeznek",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "A Ferrix ezen példánya MI-szolgáltatás nélkül érkezett, így nincs kit kérdezni. A korábbi válaszok az Előzményekben olvashatók maradnak.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "A Zirah ezen példánya MI-szolgáltatás nélkül érkezett, így nincs kit kérdezni. A korábbi válaszok az Előzményekben olvashatók maradnak.",
  "What to ask": "Mit kérdezzen",
  "What would you like to know?": "Mit szeretne tudni?",
  "What you type, select or drop here. Nothing else.": "Amit itt beír, kijelöl vagy ide húz. Semmi más.",
  "Why does my laptop get warm?": "Miért melegszik fel a laptopom?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "FERRIX_AI_SAMPLE esetén: a terv egy lépése, képekhez",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "ZIRAH_AI_SAMPLE esetén: a terv egy lépése, képekhez",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Úgy döntött, hogy nem őrzi meg a válaszokat. Az előzmények beállításaiban megőrizheti őket egy napig, egy hétig vagy 30 napig.",
  "You stopped it after %1 s · not kept": "Leállította %1 mp után · nincs megőrizve",
  "You used: %1. Suggestions aren’t offered again from history.": "Ezt használta: %1. A javaslatokat az előzményekből nem kínáljuk fel újra.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "%1 napig megőrizve az előzményekben",
  "kept in your history for a day": "egy napig megőrizve az előzményekben",
  "kept in your history for a week": "egy hétig megőrizve az előzményekben",
- "not kept: your keyring is locked": "nincs megőrizve: a kulcskarika zárolva van"
+ "not kept: your keyring is locked": "nincs megőrizve: a kulcskarika zárolva van",
+ "Made by AI": "MI készítette"
 }

@@ -1,7 +1,7 @@
 #pragma once
 // The person's certificate store, shared with Control Panel › Certificates:
 //
-//   ~/.local/share/ferrix/certificates/            (0700)
+//   ~/.local/share/zirah/certificates/            (0700)
 //     yours/<id>/cert.pem    the person's certificate, then optionally its chain
 //     yours/<id>/key.pem     its private key, PKCS#8 PEM (0600)
 //     yours/<id>/meta.json   {"name", "purposes": [email-sign, email-encrypt, doc-sign, client-auth], "created"}

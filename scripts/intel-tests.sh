@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ferrix's test programs as Intel programs (make tests-intel; APP="keyring windows" for some),
+# Zirah's test programs as Intel programs (make tests-intel; APP="keyring windows" for some),
 # under emulation in the build VM. `make tests` runs them as ARM programs, and that hides
 # faults only an Intel or AMD PC has: the order a call's arguments are worked out in, char's
 # sign, code only compiled there. In 0.9.2 both the saved passwords and every 32-bit Windows
@@ -15,7 +15,7 @@
 # Intel machine (scripts/run.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-VM="${FERRIX_VM:-ferrix-build}"; PACK=
+VM="${ZIRAH_VM:-ferrix-build}"; PACK=
 [ "${1:-}" = --pack ] && { PACK=1; shift; }
 exec limactl shell "$VM" -- sudo PACK=$PACK bash -euo pipefail -c '
 ROOT=$1; shift
@@ -25,12 +25,12 @@ for t in x86-64-sealed-hardware x86-64-hardware x86-64-sealed; do [ -e $V/$t/mko
 for t in x86-64-hardware x86-64-sealed-hardware x86-64-sealed; do [ -d $V/$t/mkosi.builddir ] && { BUILT=$V/$t/mkosi.builddir; break; }; done
 [ -n "${TREE:-}" ] && [ -n "${BUILT:-}" ] || { echo "There is no x86-64 image build in the VM yet: make image-pc" >&2; exit 1; }
 mkdir -p $W/out
-rsync -a --delete --exclude mkosi.builddir --exclude mkosi.cache --exclude mkosi.output --exclude src --exclude out --exclude etc/ferrix-pcr $TREE/ $W/
+rsync -a --delete --exclude mkosi.builddir --exclude mkosi.cache --exclude mkosi.output --exclude src --exclude out --exclude etc/zirah-pcr $TREE/ $W/
 rsync -a --delete $TREE/src/ $W/src/    # with the dates the programs were compiled from
 rsync -rlpgoD --checksum --delete --chown=root:root "$ROOT/src/" $W/src/
 # (what some tests read outside src/)
-mkdir -p $W/src/.beside/mkosi/mkosi.extra/etc/ferrix
-install -m 644 "$ROOT/mkosi/mkosi.extra/etc/ferrix/wayfire.ini" $W/src/.beside/mkosi/mkosi.extra/etc/ferrix/
+mkdir -p $W/src/.beside/mkosi/mkosi.extra/etc/zirah
+install -m 644 "$ROOT/mkosi/mkosi.extra/etc/zirah/wayfire.ini" $W/src/.beside/mkosi/mkosi.extra/etc/zirah/
 rsync -a --chown=root:root "$ROOT/scripts" $W/src/.beside/
 rm -rf $W/mkosi.images $W/mkosi.postinst.chroot $W/mkosi.finalize* $W/mkosi.profiles
 install -m 755 "$ROOT/scripts/intel-tests-build.sh" $W/mkosi.build.chroot

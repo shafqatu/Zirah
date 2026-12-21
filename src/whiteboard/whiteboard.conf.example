@@ -1,8 +1,8 @@
-# /etc/ferrix/whiteboard.conf: an organization's settings for Whiteboard
+# /etc/zirah/whiteboard.conf: an organization's settings for Whiteboard
 # (policy.h), which the people using it can't change. Key=Value lines; # for
 # notes. Leave a setting out (or this whole file) and each person decides it.
 # A value that can't be read counts as the strictest it could be.
-# Check what is in force with: ferrix-whiteboard --policies
+# Check what is in force with: zirah-whiteboard --policies
 
 # false: boards can't be shared from this computer
 #AllowSharing=true
@@ -42,4 +42,4 @@
 
 # The organization's certificate authorities, PEM files (commas between them);
 # guests' certificates must chain to one for the ✓ beside their name
-#TrustedCertificateAuthority=/etc/ferrix/whiteboard-ca.pem
+#TrustedCertificateAuthority=/etc/zirah/whiteboard-ca.pem

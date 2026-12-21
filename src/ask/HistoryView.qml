@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // Past answers (board AIRecords "Past answers"): search, the list by day, and
 // one answer opened: what it was handed, the question, the answer, when it
@@ -49,8 +49,8 @@ Item {
     Component.onCompleted: load()
 
     // Where a question came from, as that app's icon (the assistant's otherwise)
-    readonly property var sourceApps: ({ "Notes": "org.ferrix.Notes", "Mail": "org.ferrix.Mail", "Files": "org.ferrix.Files", "Terminal": "org.ferrix.Terminal",
-                                         "Calculator": "org.ferrix.Calculator", "Ferrix Reader": "org.ferrix.Reader", "Ferrix PDF": "org.ferrix.Reader", "Whiteboard": "org.ferrix.Whiteboard" })
+    readonly property var sourceApps: ({ "Notes": "org.zirah.Notes", "Mail": "org.zirah.Mail", "Files": "org.zirah.Files", "Terminal": "org.zirah.Terminal",
+                                         "Calculator": "org.zirah.Calculator", "Zirah Reader": "org.zirah.Reader", "Zirah PDF": "org.zirah.Reader", "Whiteboard": "org.zirah.Whiteboard" })
 
     function deletesWords(at) {
         if (!at) return ""

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Above everything: the dialogs the desktop itself shows, and menus that
 // don't fit in a small surface (the dock's).
@@ -37,7 +37,7 @@ Window {
     // pairing codes (BlueZ's agent), whichever app started the joining
     readonly property bool wifiOpen: !uninstallOpen && !adminOpen && WifiAgent.request.kind !== undefined
     readonly property bool btOpen: !uninstallOpen && !adminOpen && !wifiOpen && BtAgent.request.kind !== undefined
-    // Signing in to a VPN (Ferrix's security service asks:
+    // Signing in to a VPN (Zirah's security service asks:
     // NetExtras.vpnAsk; VpnSignIn.qml). The newest question wins
     property string vpnAskId: ""
     property var vpnQuestion: ({})
@@ -59,7 +59,7 @@ Window {
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,
-                    -1, Layer.KeyboardNone, "ferrix-overlay")
+                    -1, Layer.KeyboardNone, "zirah-overlay")
         updateInput()
         presence.ready = true
     }
@@ -106,7 +106,7 @@ Window {
         const running = Shell.windows.some(w => w.app === appId)
         const list = [{ id: "open", label: running ? qsTr("New window") : qsTr("Open") },
                       { id: "pin", label: pinned ? qsTr("Remove from dock") : qsTr("Keep in dock") }]
-        if (!appId.startsWith("org.ferrix.") || appId.startsWith("org.ferrix.Site.")) list.push({ separator: true }, { id: "uninstall", label: appId.startsWith("org.ferrix.Site.") ? qsTr("Remove…") : qsTr("Uninstall…") })
+        if (!appId.startsWith("org.zirah.") || appId.startsWith("org.zirah.Site.")) list.push({ separator: true }, { id: "uninstall", label: appId.startsWith("org.zirah.Site.") ? qsTr("Remove…") : qsTr("Uninstall…") })
         // An app in a locker: what it did today on top, then its diary and the way back (src/diary)
         const diary = Diary.keyFor(appId) !== ""
         if (diary) {
@@ -401,7 +401,7 @@ Window {
             Accessible.role: Accessible.AlertMessage
             Accessible.name: pTitle.text
             readonly property string what: Shell.powerAsk
-            // Shutting down with an alarm or timer due within a day (Ferrix Clocks): no countdown, Sleep instead
+            // Shutting down with an alarm or timer due within a day (Zirah Clocks): no countdown, Sleep instead
             readonly property var alarm: what === "shutdown" ? Clocks.shutdownAlarm : ({})
             readonly property bool alarmDue: !!alarm.at && Shell.powerSeconds === 0
             readonly property var openApps: {
@@ -448,7 +448,7 @@ Window {
                             text: pCard.alarmDue ? (pCard.alarm.name ? "“" + pCard.alarm.name + "”, " : "") + (new Date(pCard.alarm.at).toDateString() === new Date().toDateString() ? qsTr("today") : qsTr("tomorrow"))
                                                    + ". " + qsTr("Asleep, the computer wakes for it.")
                                                    + (Shell.battery.present ? " " + qsTr("Sleep uses about 1% of the battery an hour here; you have %1%.").arg(Shell.battery.percent) : "")
-                                : pCard.what === "logout" ? qsTr("Ferrix logs you out by itself in %1.").arg(secs)
+                                : pCard.what === "logout" ? qsTr("Zirah logs you out by itself in %1.").arg(secs)
                                 : pCard.what === "restart" ? qsTr("The computer restarts by itself in %1.").arg(secs)
                                 : qsTr("The computer shuts down by itself in %1.").arg(secs)
                             color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
@@ -457,14 +457,14 @@ Window {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
-                    // Trying Ferrix from the install stick: nothing the guest made is kept
-                    text: (Shell.userName === "ferrix-guest"
-                           ? qsTr("You’re trying Ferrix: nothing you made is kept. Save what you want onto a stick or a cloud drive first.")
+                    // Trying Zirah from the install stick: nothing the guest made is kept
+                    text: (Shell.userName === "zirah-guest"
+                           ? qsTr("You’re trying Zirah: nothing you made is kept. Save what you want onto a stick or a cloud drive first.")
                            : qsTr("Open apps are asked to close first, so they can save your work."))
                           + (pCard.openApps.length ? " " + qsTr("Open now: %1.").arg(pCard.openApps.join(", ")) : "")
                     color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13)
                 }
-                // Why not start the computer for the alarm? (Ferrix Clocks)
+                // Why not start the computer for the alarm? (Zirah Clocks)
                 Rectangle {
                     visible: pCard.alarmDue
                     width: parent.width; height: whyText.implicitHeight + 20
@@ -473,7 +473,7 @@ Window {
                     Text {
                         id: whyText
                         x: 10; y: 10; width: parent.width - 20; wrapMode: Text.Wrap
-                        text: qsTr("Why not start the computer for the alarm? Some computers can switch themselves on at a set time, many laptops can’t, and the disk unlock and login would come first. Ferrix doesn’t promise what the hardware decides.")
+                        text: qsTr("Why not start the computer for the alarm? Some computers can switch themselves on at a set time, many laptops can’t, and the disk unlock and login would come first. Zirah doesn’t promise what the hardware decides.")
                         color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -613,15 +613,15 @@ Window {
                             switch (uCard.boxState) {
                             case "package": {
                                 const needs = win.info.needsIt || [], others = win.info.otherApps || []
-                                let s = qsTr("Ferrix uninstalls it in your box %1 and takes it out of Applications and the dock.").arg(b)
+                                let s = qsTr("Zirah uninstalls it in your box %1 and takes it out of Applications and the dock.").arg(b)
                                 if (needs.length) s += " " + qsTr("These need it, so they go too: %1.").arg(uCard.some(needs))
                                 if (others.length) s += " " + (others.length === 1 ? qsTr("This app goes with it: %1.") : qsTr("These apps go with it: %1.")).arg(uCard.some(others))
                                 return s + " " + qsTr("No password: the box is yours.")
                             }
                             case "gone": return qsTr("It’s already gone from your box %1. Only its place in Applications and on the dock is left to clear.").arg(b)
                             case "nobox": return qsTr("Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.").arg(b)
-                            case "hand": return qsTr("It was put into your box %1 by hand, not by the box’s software manager, so Ferrix can’t uninstall it there.").arg(b)
-                            case "vital": return qsTr("Your box %1 needs it to run, so Ferrix doesn’t uninstall it there.").arg(b)
+                            case "hand": return qsTr("It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.").arg(b)
+                            case "vital": return qsTr("Your box %1 needs it to run, so Zirah doesn’t uninstall it there.").arg(b)
                             case "stuck": return qsTr("The software manager in your box %1 can’t uninstall it right now.").arg(b) + (win.info.why ? " " + qsTr("It says: %1").arg(win.info.why) : "")
                             default: return qsTr("Your box %1 didn’t start, so nothing can be uninstalled in it right now.").arg(b) + (win.info.why ? " " + qsTr("It says: %1").arg(win.info.why) : "")
                             }
@@ -642,16 +642,16 @@ Window {
                                                     : qsTr("Its entry goes to the Trash, so you can still put it back.")
                         if (win.info.kind === "box") {
                             const parts = win.info.parts || 0
-                            let s = win.info.appImage ? qsTr("Ferrix takes %1 out of the %2.").arg(name).arg(win.info.boxTitle || "")
-                                  : parts === 0 ? qsTr("Ferrix takes it out of the %1.").arg(win.info.boxTitle || "")
-                                  : parts === 1 ? qsTr("Ferrix takes it out of the %1, with the 1 part it needed.").arg(win.info.boxTitle || "")
-                                  : qsTr("Ferrix takes it out of the %1, with the %2 parts it needed.").arg(win.info.boxTitle || "").arg(parts)
+                            let s = win.info.appImage ? qsTr("Zirah takes %1 out of the %2.").arg(name).arg(win.info.boxTitle || "")
+                                  : parts === 0 ? qsTr("Zirah takes it out of the %1.").arg(win.info.boxTitle || "")
+                                  : parts === 1 ? qsTr("Zirah takes it out of the %1, with the 1 part it needed.").arg(win.info.boxTitle || "")
+                                  : qsTr("Zirah takes it out of the %1, with the %2 parts it needed.").arg(win.info.boxTitle || "").arg(parts)
                             if (win.info.repo) s = s.replace(/\.$/, "") + " " + qsTr("and its own repository.")
                             if (win.info.lastApp) s += " " + qsTr("It’s the box’s last app, so the box goes too.")
                             return s + " " + qsTr("Your files in your folders stay where they are. No password: the box is yours.")
                         }
                         if (win.info.kind === "flatpak")
-                            return win.info.system ? qsTr("%1 is removed for everyone on this computer. You can install it again from Ferrix Store.").arg(name)
+                            return win.info.system ? qsTr("%1 is removed for everyone on this computer. You can install it again from Zirah Store.").arg(name)
                                                    : qsTr("%1 is removed from your account; you installed it just for you, so no password.").arg(name)
                         const onlyIt = (win.info.onlyIt || []).length
                         const needsIt = win.info.needsIt || []
@@ -731,8 +731,8 @@ Window {
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         readonly property string where: ({ Trash: qsTr("the Trash"), dock: qsTr("the dock"), launcher: qsTr("the launcher"), Software: qsTr("Control Panel") })[win.info.from] || qsTr("the desktop")
-                        text: win.info.kind === "flatpak" ? qsTr("Asked by Ferrix Store’s helper, from %1 · removes %2 for every account").arg(where).arg(win.info.appId || "")
-                            : qsTr("Asked by Ferrix’s Software helper, from %1 · removes the package “%2”").arg(where).arg(win.info.package || "")
+                        text: win.info.kind === "flatpak" ? qsTr("Asked by Zirah Store’s helper, from %1 · removes %2 for every account").arg(where).arg(win.info.appId || "")
+                            : qsTr("Asked by Zirah’s Software helper, from %1 · removes the package “%2”").arg(where).arg(win.info.package || "")
                         color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11)
                     }
                 }
@@ -757,7 +757,7 @@ Window {
                         FButton {
                             visible: !!win.info.blocked
                             text: qsTr("Open Lockers")
-                            onClicked: { Uninstall.cancel(); Shell.launch("org.ferrix.Lockers") }
+                            onClicked: { Uninstall.cancel(); Shell.launch("org.zirah.Lockers") }
                         }
                         FButton {
                             id: uninstallButton
@@ -833,7 +833,7 @@ Window {
                 Text {
                     visible: adminCard.sudo && Admin.request.doubt === true
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Another program is reaching into this request, so Ferrix can’t say what it will really run. Cancel unless you’re sure.")
+                    text: qsTr("Another program is reaching into this request, so Zirah can’t say what it will really run. Cancel unless you’re sure.")
                     color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                 }
                 // A service of the program's own, or a long command that pkexec shortened
@@ -841,7 +841,7 @@ Window {
                     id: unsaid
                     visible: adminCard.sudo && Admin.request.unsaid === true && Admin.request.doubt !== true
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix can’t say what it will really run. Cancel unless you’re sure.")
+                    text: qsTr("Zirah can’t say what it will really run. Cancel unless you’re sure.")
                     color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                 }
                 // The command, as run0 sent it: two lines, then "Show all"
@@ -953,9 +953,9 @@ Window {
                         visible: text !== ""
                         width: Math.min(implicitWidth, parent.width - askedMore.implicitWidth - 8)
                         wrapMode: Text.Wrap
-                        text: Admin.request.action === "org.ferrix.software.box"
-                              ? qsTr("Asked by the Installer · puts an app Ferrix can’t check into your apps box")
-                              : Admin.request.action === "org.ferrix.software.windows"
+                        text: Admin.request.action === "org.zirah.software.box"
+                              ? qsTr("Asked by the Installer · puts an app Zirah can’t check into your apps box")
+                              : Admin.request.action === "org.zirah.software.windows"
                               ? qsTr("Asked by the Installer · adds a Windows app, walled off on its own C: drive")
                               : adminCard.sudo ? ""   // (the title says it)
                               : Admin.request.app || Admin.request.program ? qsTr("Asked by %1").arg(Admin.request.app || Admin.request.program) : ""
@@ -998,7 +998,7 @@ Window {
         }
     }
 
-    // ---- notes: done, or part of Ferrix ---------------------------------------------------
+    // ---- notes: done, or part of Zirah ---------------------------------------------------
     Timer { id: noteTimer; interval: 9000; onTriggered: if (!noteMouse.containsMouse) Uninstall.dismiss(); else restart() }
     Glass {
         id: note
@@ -1025,7 +1025,7 @@ Window {
                 spacing: 3
                 Text {
                     width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
-                    text: win.uState === "done" ? (win.info.kind === "windows" || uCard.entryOnly ? qsTr("%1 was removed") : qsTr("%1 was uninstalled")).arg(win.info.name || "") : qsTr("%1 is part of Ferrix").arg(win.info.name || "")
+                    text: win.uState === "done" ? (win.info.kind === "windows" || uCard.entryOnly ? qsTr("%1 was removed") : qsTr("%1 was uninstalled")).arg(win.info.name || "") : qsTr("%1 is part of Zirah").arg(win.info.name || "")
                     color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                 }
                 Text {

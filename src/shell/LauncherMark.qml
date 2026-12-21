@@ -1,13 +1,17 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// The start button's icon: the Ferrix door as a small accent tile with the
-// vault handle in white (option A of the start button designs, 8 Dec 2026).
-// It draws its own hover and pressed looks, so its BarButton is quiet:
-// lighter on hover, darker (or sunken, in the classic themes) while held.
-// The handle turns a third of a turn as the launcher opens; it has three
-// knobs, so it ends looking as it started. While a package is dragged over
-// the button the handle becomes a down arrow: the drop installs it.
+// The start button's icon: the Zirah shield (21 Dec 2026, the user: "Yes,
+// plain shield"; until then the door as a rounded accent tile, option A of
+// 8 Dec 2026) in the accent with the vault handle in white, drawn in each
+// theme's own way: glassy with a gradient (Frosted, Glass, Gel), a Motif
+// bevel (Unix Classic), a Platinum outline (Gray Classic), pixel by pixel
+// (Mono). On a dark bar the classic edges turn light so the shield's outline
+// doesn't vanish. It draws its own hover and pressed looks, so its BarButton
+// is quiet: lighter on hover, darker (or sunken, in the classic themes) while
+// held. The handle turns a third of a turn as the launcher opens; it has
+// three knobs, so it ends looking as it started. While a package is dragged
+// over the button the handle becomes a down arrow: the drop installs it.
 // Mono is drawn pixel by pixel, without smoothing, and doesn't turn.
 Item {
     id: mark
@@ -41,21 +45,71 @@ Item {
                                 : [Qt.lighter(fill, 1.2), Qt.darker(fill, t.dark ? 1.6 : 1.2)]
 
     // The handle (or the arrow), in 18-unit space: strokes [x1, y1, x2, y2, width],
-    // dots [x, y, r] and holes [x, y, r] (the hub's hole shows the tile)
+    // dots [x, y, r] and holes [x, y, r] (the hub's hole shows the shield)
     readonly property real hubX: 9
-    readonly property real hubY: 9.9
+    readonly property real hubY: 8.5
     function geometry(arrow) {
         if (arrow)
-            return { segs: [[9, 4, 9, 11.6, 1.8], [5.6, 8.3, 9, 11.7, 1.8], [12.4, 8.3, 9, 11.7, 1.8], [5.2, 14.3, 12.8, 14.3, 1.6]],
+            return { segs: [[9, 3.8, 9, 10.6, 1.7], [5.9, 7.7, 9, 10.7, 1.7], [12.1, 7.7, 9, 10.7, 1.7], [5.8, 13.2, 12.2, 13.2, 1.5]],
                      dots: [], holes: [] }
         const segs = [], dots = []
         for (const deg of [-90, 30, 150]) {
-            const a = deg * Math.PI / 180, x = hubX + 5.2 * Math.cos(a), y = hubY + 5.2 * Math.sin(a)
-            segs.push([hubX, hubY, x, y, 1.7])
-            dots.push([x, y, 1.75])
+            const a = deg * Math.PI / 180, x = hubX + 4.4 * Math.cos(a), y = hubY + 4.4 * Math.sin(a)
+            segs.push([hubX, hubY, x, y, 1.55])
+            dots.push([x, y, 1.4])
         }
-        dots.push([hubX, hubY, 2.1])
-        return { segs: segs, dots: dots, holes: [[hubX, hubY, 0.8]] }
+        dots.push([hubX, hubY, 1.75])
+        return { segs: segs, dots: dots, holes: [[hubX, hubY, 0.7]] }
+    }
+    // The shield (branding/mark.py's outline) in 18-unit space, s times its
+    // size about its middle: a path for the canvas, and a polygon for Mono
+    readonly property var outline: [[9, 0.4], [16.6, 2.4], [16.6, 8.15], [16.6, 12.78, 13.2, 15.8, 9, 17.6],
+                                    [4.8, 15.8, 1.4, 12.78, 1.4, 8.15], [1.4, 2.4]]
+    function sp(v, s) { return 9 + (v - 9) * s }
+    function shieldPath(ctx, s) {
+        const o = outline
+        ctx.beginPath()
+        ctx.moveTo(sp(o[0][0], s), sp(o[0][1], s))
+        for (let i = 1; i < o.length; i++) {
+            const p = o[i]
+            if (p.length === 6) ctx.bezierCurveTo(sp(p[0], s), sp(p[1], s), sp(p[2], s), sp(p[3], s), sp(p[4], s), sp(p[5], s))
+            else ctx.lineTo(sp(p[0], s), sp(p[1], s))
+        }
+        ctx.closePath()
+    }
+    // The left and top edges (light in a bevel), and the right side and the
+    // point (dark), as open paths
+    function upperLeft(ctx, s) {
+        ctx.beginPath(); ctx.moveTo(sp(1.4, s), sp(10.5, s)); ctx.lineTo(sp(1.4, s), sp(2.4, s)); ctx.lineTo(sp(9, s), sp(0.4, s))
+    }
+    function lowerRight(ctx, s) {
+        ctx.beginPath(); ctx.moveTo(sp(9, s), sp(0.4, s)); ctx.lineTo(sp(16.6, s), sp(2.4, s)); ctx.lineTo(sp(16.6, s), sp(8.15, s))
+        ctx.bezierCurveTo(sp(16.6, s), sp(12.78, s), sp(13.2, s), sp(15.8, s), sp(9, s), sp(17.6, s))
+        ctx.bezierCurveTo(sp(4.8, s), sp(15.8, s), sp(1.4, s), sp(12.78, s), sp(1.4, s), sp(10.5, s))
+    }
+    readonly property var polygon: {
+        const pts = [], o = outline
+        let cur = o[0]
+        pts.push(cur)
+        for (let i = 1; i < o.length; i++) {
+            const p = o[i]
+            if (p.length === 6) {
+                for (let k = 1; k <= 12; k++) {
+                    const u = k / 12, v = 1 - u
+                    pts.push([v * v * v * cur[0] + 3 * v * v * u * p[0] + 3 * v * u * u * p[2] + u * u * u * p[4],
+                              v * v * v * cur[1] + 3 * v * v * u * p[1] + 3 * v * u * u * p[3] + u * u * u * p[5]])
+                }
+                cur = [p[4], p[5]]
+            } else { pts.push(p); cur = p }
+        }
+        return pts
+    }
+    function inShield(x, y) {
+        const p = polygon
+        let c = false
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+            if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c
+        return c
     }
     function inside(g, x, y) {
         for (const h of g.holes) if (Math.hypot(x - h[0], y - h[1]) <= h[2]) return false
@@ -83,50 +137,52 @@ Item {
             ctx.clearRect(0, 0, width, height)
             const n = Math.round(width), k = width / 18, st = mark.style
             if (mark.mono) {
-                // Pixel by pixel: a black tile with the corners cut and a white
-                // handle; hovered or held, a white tile with a black edge and handle
+                // Pixel by pixel: a black shield with a white handle; hovered
+                // or held, a white shield with a black edge and handle
                 const g = mark.geometry(mark.dropping), inv = mark.hovered || mark.held
                 const dark = mark.t.barText, light = mark.t.barSolid
                 for (let py = 0; py < n; py++) {
                     for (let px = 0; px < n; px++) {
-                        const edgeX = px === 0 || px === n - 1, edgeY = py === 0 || py === n - 1
-                        if (edgeX && edgeY) continue
-                        const on = mark.inside(g, (px + 0.5) / k, (py + 0.5) / k)
-                        ctx.fillStyle = inv ? (on || edgeX || edgeY ? dark : light) : (on ? light : dark)
+                        const x = (px + 0.5) / k, y = (py + 0.5) / k
+                        if (!mark.inShield(x, y)) continue
+                        const edge = !mark.inShield(x - 1 / k, y) || !mark.inShield(x + 1 / k, y) || !mark.inShield(x, y - 1 / k) || !mark.inShield(x, y + 1 / k)
+                        const on = mark.inside(g, x, y)
+                        ctx.fillStyle = inv ? (on || edge ? dark : light) : (on ? light : dark)
                         ctx.fillRect(px, py, 1, 1)
                     }
                 }
                 return
             }
             const f = mark.held ? Qt.darker(mark.fill, 1.18) : mark.hovered ? Qt.lighter(mark.fill, 1.12) : mark.fill
+            ctx.scale(k, k)
+            const px1 = 1 / k                       // one pixel, in 18-unit space
+            ctx.lineJoin = "round"
             if (st === "unix") {
-                // Motif: a square bevel, raised, sunken while held
+                // Motif: a bevel round the shield, raised, sunken while held,
+                // inside a thin edge (light on a dark bar)
                 const lt = Qt.lighter(mark.fill, 1.45), dk = Qt.darker(mark.fill, 2.0)
-                ctx.fillStyle = mark.held ? dk : lt
-                ctx.fillRect(0, 0, n, n)
-                ctx.fillStyle = mark.held ? lt : dk
-                ctx.beginPath(); ctx.moveTo(n, 0); ctx.lineTo(n, n); ctx.lineTo(0, n); ctx.lineTo(1, n - 1)
-                ctx.lineTo(n - 1, n - 1); ctx.lineTo(n - 1, 1); ctx.closePath(); ctx.fill()
-                ctx.fillStyle = f
-                ctx.fillRect(1, 1, n - 2, n - 2)
+                mark.shieldPath(ctx, 1); ctx.fillStyle = f; ctx.fill()
+                ctx.lineWidth = 1.2 * px1
+                mark.upperLeft(ctx, 0.88); ctx.strokeStyle = mark.held ? dk : lt; ctx.stroke()
+                mark.lowerRight(ctx, 0.88); ctx.strokeStyle = mark.held ? lt : dk; ctx.stroke()
+                mark.shieldPath(ctx, 1); ctx.lineWidth = px1
+                ctx.strokeStyle = mark.t.dark ? Qt.rgba(1, 1, 1, 0.6) : mark.t.barBorder; ctx.stroke()
                 return
             }
             if (st === "gray") {
-                // Platinum: a black outline, a light inner edge top and left (dark while held)
-                ctx.beginPath(); ctx.roundedRect(0.5, 0.5, n - 1, n - 1, 2.5, 2.5)
-                ctx.fillStyle = f; ctx.fill()
-                ctx.lineWidth = 1; ctx.strokeStyle = "#000000"; ctx.stroke()
-                ctx.strokeStyle = mark.held ? Qt.darker(mark.fill, 1.6) : Qt.lighter(mark.fill, 1.4)
-                ctx.beginPath(); ctx.moveTo(1.5, n - 3); ctx.lineTo(1.5, 3); ctx.quadraticCurveTo(1.5, 1.5, 3, 1.5); ctx.lineTo(n - 3, 1.5); ctx.stroke()
+                // Platinum: an outline (black, or light on a dark bar), a light
+                // inner edge along the top and left (dark while held)
+                mark.shieldPath(ctx, 1); ctx.fillStyle = f; ctx.fill()
+                ctx.lineWidth = px1; ctx.strokeStyle = mark.t.dark ? Qt.rgba(1, 1, 1, 0.72) : "#000000"; ctx.stroke()
+                mark.upperLeft(ctx, 0.84); ctx.lineWidth = px1
+                ctx.strokeStyle = mark.held ? Qt.darker(mark.fill, 1.6) : Qt.lighter(mark.fill, 1.4); ctx.stroke()
                 return
             }
-            // Frosted, Glass, Gel: a rounded tile with a gradient, an edge and a highlight
-            ctx.scale(k, k)
-            const r = st === "gel" ? 5 : 4.5
+            // Frosted, Glass, Gel: a gradient shield with an edge and a highlight
             const g = ctx.createLinearGradient(0, 0, 0, 18)
             g.addColorStop(0, mark.grad[0])
             g.addColorStop(1, mark.grad[1])
-            ctx.beginPath(); ctx.roundedRect(0.5, 0.5, 17, 17, r, r)
+            mark.shieldPath(ctx, 0.97)
             ctx.fillStyle = g; ctx.fill()
             if (mark.hovered || mark.held) {
                 ctx.fillStyle = mark.held ? Qt.rgba(0, 0, 0, 0.18) : Qt.rgba(1, 1, 1, 0.16)
@@ -136,19 +192,22 @@ Item {
             ctx.strokeStyle = st === "gel" ? mark.t.pBorder : (mark.t.dark ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.22))
             ctx.stroke()
             if (st === "gel") {
-                // The gel gloss across the top half
-                const gl = ctx.createLinearGradient(0, 1.6, 0, 7.2)
+                // The gel gloss across the top, kept inside the shield
+                ctx.save()
+                mark.shieldPath(ctx, 0.9); ctx.clip()
+                const gl = ctx.createLinearGradient(0, 1.2, 0, 7.2)
                 gl.addColorStop(0, Qt.rgba(1, 1, 1, mark.held ? 0.4 : 0.7)); gl.addColorStop(1, Qt.rgba(1, 1, 1, 0.1))
                 ctx.fillStyle = gl
-                ctx.beginPath(); ctx.moveTo(2, 7.2); ctx.bezierCurveTo(2, 3.2, 3.6, 1.6, 9, 1.6)
-                ctx.bezierCurveTo(14.4, 1.6, 16, 3.2, 16, 7.2); ctx.bezierCurveTo(13.5, 6.2, 11.5, 5.9, 9, 5.9)
-                ctx.bezierCurveTo(6.5, 5.9, 4.5, 6.2, 2, 7.2); ctx.closePath(); ctx.fill()
+                ctx.beginPath(); ctx.moveTo(1, 7.2); ctx.lineTo(1, 0); ctx.lineTo(17, 0); ctx.lineTo(17, 7.2)
+                ctx.bezierCurveTo(13.5, 6.0, 11.5, 5.7, 9, 5.7); ctx.bezierCurveTo(6.5, 5.7, 4.5, 6.0, 1, 7.2)
+                ctx.closePath(); ctx.fill()
+                ctx.restore()
             } else if (!mark.held) {
-                // A light inner edge that fades out by the middle
-                const hl = ctx.createLinearGradient(0, 0, 0, 9)
+                // A light inner edge along the top and left that fades out downwards
+                const hl = ctx.createLinearGradient(0, 0, 0, 10)
                 hl.addColorStop(0, Qt.rgba(1, 1, 1, mark.t.dark ? 0.6 : 0.55)); hl.addColorStop(1, Qt.rgba(1, 1, 1, 0))
                 ctx.lineWidth = 0.7; ctx.strokeStyle = hl
-                ctx.beginPath(); ctx.roundedRect(1.2, 1.2, 15.6, 15.6, r - 0.7, r - 0.7); ctx.stroke()
+                mark.upperLeft(ctx, 0.84); ctx.stroke()
             }
         }
     }

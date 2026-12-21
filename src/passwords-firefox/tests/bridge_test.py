@@ -3,8 +3,8 @@
 
     dbus-run-session -- python3 bridge_test.py BUILD_DIR
 
-BUILD_DIR is a build with ferrix-passwords-bridge, ferrix-keyring and
-ferrix-keyring-tests (which plays the keyring's prompt: it answers from a file
+BUILD_DIR is a build with zirah-passwords-bridge, zirah-keyring and
+zirah-keyring-tests (which plays the keyring's prompt: it answers from a file
 and logs every card it was shown). Only made-up data. Exits non-zero on any
 failure.
 
@@ -27,10 +27,10 @@ import tempfile
 import time
 
 BUILD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-BRIDGE = os.path.join(BUILD, "passwords-firefox", "ferrix-passwords-bridge")
-DAEMON = os.path.join(BUILD, "keyring", "ferrix-keyring")
-PROMPT = os.path.join(BUILD, "keyring", "ferrix-keyring-tests")
-ADDON = "passwords@ferrix"
+BRIDGE = os.path.join(BUILD, "passwords-firefox", "zirah-passwords-bridge")
+DAEMON = os.path.join(BUILD, "keyring", "zirah-keyring")
+PROMPT = os.path.join(BUILD, "keyring", "zirah-keyring-tests")
+ADDON = "passwords@zirah"
 LOGIN_PW = "login-pw-Alex"
 GRACE = 3
 
@@ -49,7 +49,7 @@ def check(cond, what, detail=""):
 # ---- the test home, the daemon and its stand-in prompt -------------------------------------------------
 tmp = tempfile.mkdtemp(prefix="pwfx-")
 home, run = os.path.join(tmp, "home"), os.path.join(tmp, "run")
-os.makedirs(os.path.join(home, ".config", "ferrix"))
+os.makedirs(os.path.join(home, ".config", "zirah"))
 os.makedirs(os.path.join(home, ".local", "share", "applications"))
 os.makedirs(run, mode=0o700)
 answers, prompt_log = os.path.join(tmp, "answers"), os.path.join(tmp, "prompts.log")
@@ -61,8 +61,8 @@ with open(os.path.join(home, ".local", "share", "applications", "firefox-test.de
 
 env = dict(os.environ, HOME=home, XDG_RUNTIME_DIR=run, XDG_CONFIG_HOME=os.path.join(home, ".config"),
            XDG_DATA_HOME=os.path.join(home, ".local", "share"),
-           FERRIX_KEYRING_TEST="1", FERRIX_KEYRING_KDF="fast", FERRIX_KEYRING_GRACE_SECONDS=str(GRACE),
-           FERRIX_KEYRING_PROMPTER=PROMPT, FERRIX_TEST_ANSWERS=answers, FERRIX_TEST_PROMPT_LOG=prompt_log)
+           ZIRAH_KEYRING_TEST="1", ZIRAH_KEYRING_KDF="fast", ZIRAH_KEYRING_GRACE_SECONDS=str(GRACE),
+           ZIRAH_KEYRING_PROMPTER=PROMPT, ZIRAH_TEST_ANSWERS=answers, ZIRAH_TEST_PROMPT_LOG=prompt_log)
 env.pop("XDG_CONFIG_DIRS", None)
 
 
@@ -84,11 +84,11 @@ def bus_has(name):
 
 daemon = subprocess.Popen([DAEMON, "--daemon"], env=env, stderr=open(os.path.join(tmp, "daemon.log"), "w"))
 for _ in range(100):
-    if bus_has("org.ferrix.Keyring") and os.path.exists(os.path.join(run, "ferrix-keyring", "control")):
+    if bus_has("org.zirah.Keyring") and os.path.exists(os.path.join(run, "zirah-keyring", "control")):
         break
     time.sleep(0.05)
 # First login: the keyring is created with the login password (as PAM's hand-off would).
-r = subprocess.run([DAEMON, "--unlock"], input=LOGIN_PW + "\n", env=dict(env, FERRIX_KEYRING_TEST_AS_ROOT="1"), capture_output=True, text=True)
+r = subprocess.run([DAEMON, "--unlock"], input=LOGIN_PW + "\n", env=dict(env, ZIRAH_KEYRING_TEST_AS_ROOT="1"), capture_output=True, text=True)
 check(r.returncode == 0, "the test keyring is set up", r.stderr)
 
 
@@ -100,7 +100,7 @@ def cli(*args):
 class Bridge:
     def __init__(self, addon=ADDON):
         self.err = tempfile.TemporaryFile()
-        self.p = subprocess.Popen([BRIDGE, "/usr/lib/mozilla/native-messaging-hosts/org.ferrix.passwords.json", addon],
+        self.p = subprocess.Popen([BRIDGE, "/usr/lib/mozilla/native-messaging-hosts/org.zirah.passwords.json", addon],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err, env=env)
         self.buf = b""
         self.next = 1
@@ -173,7 +173,7 @@ b = Bridge()
 # ---- the process: dumpable, no core files, a child of "Firefox" --------------------------------------------
 pid = b.p.pid
 time.sleep(0.2)
-check(os.readlink(f"/proc/{pid}/exe").endswith("ferrix-passwords-bridge"), "the keyring can read the bridge's /proc/PID/exe (dumpable)")
+check(os.readlink(f"/proc/{pid}/exe").endswith("zirah-passwords-bridge"), "the keyring can read the bridge's /proc/PID/exe (dumpable)")
 with open(f"/proc/{pid}/limits") as f:
     core = [l for l in f if l.startswith("Max core file size")]
 check(core and core[0].split()[4] == "0", "no core files", core)
@@ -182,7 +182,7 @@ check(core and core[0].split()[4] == "0", "no core files", core)
 m = b.call("hello")
 check(m and m["ok"] and m["protocol"] == 1 and m["keyring"]["available"] and m["keyring"]["unlocked"], "hello", m)
 check(m and m["look"]["theme"] == "Frosted", "no shell.json: Frosted", m)
-with open(os.path.join(home, ".config", "ferrix", "shell.json"), "w") as f:
+with open(os.path.join(home, ".config", "zirah", "shell.json"), "w") as f:
     json.dump({"theme": "Glass", "accent": "#123abc", "uiFont": "Inter'; color:red", "textSize": "Large", "reduceMotion": True}, f)
 ev = None
 for _ in range(30):
@@ -194,7 +194,7 @@ check(ev and ev["look"]["accent"] == "#123ABC" and ev["look"]["uiFont"] == "" an
       and ev["look"]["reduceMotion"] is True, "theme values are checked (a font name with a quote is dropped)", ev)
 m = b.call("theme")
 check(m and m["look"]["theme"] == "Glass", "theme", m)
-with open(os.path.join(home, ".config", "ferrix", "shell.json"), "w") as f:
+with open(os.path.join(home, ".config", "zirah", "shell.json"), "w") as f:
     json.dump({"theme": "Comic Sans"}, f)
 time.sleep(0.6)
 m = b.call("theme")
@@ -241,7 +241,7 @@ title = p[0].get("title", "") if p else ""
 check(title == "Firefox wants to fill your password for fieldnote.example", "the prompt names Firefox (the bridge's parent) and the site", title)
 check(any("isn’t the password" in (x.get("error") or "") for x in p), "a wrong login password is refused", p)
 detail = json.dumps(p[0]) if p else ""
-check("ferrix-passwords-bridge" in detail, "the prompt says the bridge asked", detail)
+check("zirah-passwords-bridge" in detail, "the prompt says the bridge asked", detail)
 asked = len(prompts())
 m = b.call("fill", origin=SITE, login=orders)
 check(m and m["password"] == "shop-Password-9" and len(prompts()) == asked, "within the grace: no prompt", m)
@@ -361,7 +361,7 @@ check(m and not m["ok"] and m["error"] == "cancelled", "passkey: Cancel in the S
 sheet = prompts()[asked] if len(prompts()) > asked else {}
 check(sheet.get("kind") == "passkeySave" and sheet.get("title") == "Save a passkey for fieldnote.example?"
       and sheet.get("fields") == ["password"], "passkey: the Save sheet asks the login password", sheet)
-check(sheet.get("detail") == "Asked by Firefox, through the Ferrix Passwords add-on", "passkey: the sheet names Firefox and the add-on", sheet)
+check(sheet.get("detail") == "Asked by Firefox, through the Zirah Passwords add-on", "passkey: the sheet names Firefox and the add-on", sheet)
 answer(f"password {LOGIN_PW}")
 m = b.call("passkeyCreate", timeout=30, **NEW)
 check(m and m["ok"] and set(m["credential"]) >= {"credentialId", "clientDataJSON", "attestationObject", "authenticatorData", "publicKey"},

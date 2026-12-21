@@ -1,29 +1,29 @@
 #pragma once
-// ferrix-updated: Ferrix's update service (sealed Ferrix), on the system bus as
-// org.ferrix.Updates (/org/ferrix/Updates, interface org.ferrix.Updates1).
+// zirah-updated: Zirah's update service (sealed Zirah), on the system bus as
+// org.zirah.Updates (/org/zirah/Updates, interface org.zirah.Updates1).
 //
 // It wraps systemd-sysupdate (Debian's 257 has no systemd-sysupdated), which
-// writes a new version into the spare copy of Ferrix (/usr, its verity hashes
+// writes a new version into the spare copy of Zirah (/usr, its verity hashes
 // and signature into the other partitions; the UKI with 3 tries onto the ESP),
 // and reads the rest from the disk itself, so it never disagrees with what
 // will start:
 //   - the running version: IMAGE_VERSION in /usr/lib/os-release;
 //   - the two copies: the root disk's usr partitions, labelled
-//     ferrix_<version> or _empty;
-//   - the start files on the ESP: ferrix_<version>.efi (good),
-//     ferrix_<version>+<left>-<done>.efi (on trial, or with no tries left:
+//     zirah_<version> or _empty;
+//   - the start files on the ESP: zirah_<version>.efi (good),
+//     zirah_<version>+<left>-<done>.efi (on trial, or with no tries left:
 //     didn't start, or left with Go back);
-//   - the tries: /var/lib/ferrix-updated/starts.log, written by Ferrix's start
-//     check (/usr/lib/ferrix/ferrix-boot-check).
-// What it keeps itself (/var/lib/ferrix-updated/state.json): the switches,
+//   - the tries: /var/lib/zirah-updated/starts.log, written by Zirah's start
+//     check (/usr/lib/zirah/zirah-boot-check).
+// What it keeps itself (/var/lib/zirah-updated/state.json): the switches,
 // when it last looked, skipped versions, the history, what's new per version.
-// The channel and server live in /etc/ferrix/updates.conf (defaults:
-// /usr/lib/ferrix/updates.conf); another channel than the image's gets
+// The channel and server live in /etc/zirah/updates.conf (defaults:
+// /usr/lib/zirah/updates.conf); another channel than the image's gets
 // copies of the transfer files in /etc/sysupdate.d pointing at it.
 //
 // System add-ons (addons.cpp; docs/design.md "System add-ons"): signed
-// sysext images built for one Ferrix version each, kept in
-// /var/lib/ferrix/addons/NAME/NAME_<version>.raw and downloaded with
+// sysext images built for one Zirah version each, kept in
+// /var/lib/zirah/addons/NAME/NAME_<version>.raw and downloaded with
 // systemd-sysupdate's component addon-NAME. Installed add-ons are part of
 // every update: once a version is downloaded, its add-ons are fetched too,
 // and until they're all there the version is "held" (its start file has no
@@ -32,14 +32,14 @@
 //
 // Smaller updates (smaller.cpp, pieces.cpp; docs/design.md, "Smaller
 // updates"): when the channel has piece lists, a version is put together in
-// /var/lib/ferrix-updated/staging/VERSION/ from the pieces this computer
+// /var/lib/zirah-updated/staging/VERSION/ from the pieces this computer
 // already has (both copies, the start files) and byte ranges of the plain
 // files for the rest, then written from there by systemd-sysupdate; anything
 // that doesn't check out means the whole update, downloaded as before.
 // Add-ons the same way, from their earlier version.
 //
 // Nothing is sent anywhere but the update check and the download themselves.
-// Who may do what is polkit's (org.ferrix.updates.policy): checking,
+// Who may do what is polkit's (org.zirah.updates.policy): checking,
 // downloading and restarting are for the person at the computer; the channel
 // and Go back need an administrator's password.
 #include <QDBusContext>
@@ -62,7 +62,7 @@ class QSocketNotifier;
 class Updates : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Updates1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Updates1")
     Q_PROPERTY(QString Current READ current)
     Q_PROPERTY(QString Previous READ previous)
     Q_PROPERTY(QString Available READ available)
@@ -94,7 +94,7 @@ public:
     QString channel() const;
     bool autoDownload() const;
     bool waitOnMetered() const;
-    // The network now, as Ferrix's security service tells it (/run/ferrix-net/network.json): yes | no | unknown
+    // The network now, as Zirah's security service tells it (/run/zirah-net/network.json): yes | no | unknown
     QString metered() const;
     qlonglong lastCheck() const;
     QString wentBack() const;

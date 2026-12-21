@@ -1,8 +1,8 @@
-// ferrix-downloads-bridge: the Ferrix Downloads add-on's native-messaging
+// zirah-downloads-bridge: the Zirah Downloads add-on's native-messaging
 // host. Firefox starts it (/usr/lib/mozilla/native-messaging-hosts/
-// org.ferrix.downloads.json) when the add-on connects, talks to it on stdin
+// org.zirah.downloads.json) when the add-on connects, talks to it on stdin
 // and stdout, and closes stdin when the add-on goes away. It passes big
-// downloads on to Ferrix Downloads (org.ferrix.Downloads on the session bus).
+// downloads on to Zirah Downloads (org.zirah.Downloads on the session bus).
 // It has no network code and logs nothing.
 //
 // Downloads takes a hand-over only from this program (by /proc/PID/exe) whose
@@ -10,21 +10,21 @@
 // dumpable (other programs of the same user can't read /proc/PID/exe of a
 // process that isn't), and refuses to run under anything but Firefox.
 //
-// Chrome-type browsers from the Ferrix Store (Flatpak) can't start it from
-// their sandbox: ferrix-browser-shim inside it connects to Ferrix's browser
-// socket, ferrix-browser-host checks the browser and becomes this program
+// Chrome-type browsers from the Zirah Store (Flatpak) can't start it from
+// their sandbox: zirah-browser-shim inside it connects to Zirah's browser
+// socket, zirah-browser-host checks the browser and becomes this program
 // (src/browser-helpers):
 //
-//     ferrix-downloads-bridge --browser <app id> chrome-extension://<id>/
+//     zirah-downloads-bridge --browser <app id> chrome-extension://<id>/
 //
 // with that connection as stdin and stdout. Its parent is then systemd, not
 // Firefox: every call hands Downloads the connection first (SpeakFor), and
 // Downloads reads the browser's sandbox itself.
 //
-// Test builds (the ferrix-downloads-bridge-test target, never installed) also
-// read FERRIX_DOWNLOADS_TEST_PARENT (the program to accept as the parent) and
-// FERRIX_DOWNLOADS_TEST_TIMEOUT_MS (one call's wait; then no waiting for a
-// slow start unless FERRIX_DOWNLOADS_TEST_WAIT_MS says how long). The
+// Test builds (the zirah-downloads-bridge-test target, never installed) also
+// read ZIRAH_DOWNLOADS_TEST_PARENT (the program to accept as the parent) and
+// ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS (one call's wait; then no waiting for a
+// slow start unless ZIRAH_DOWNLOADS_TEST_WAIT_MS says how long). The
 // installed program has none of them.
 #include "bridge.h"
 #include "framing.h"
@@ -42,13 +42,13 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#ifndef FERRIX_FIREFOX_EXE
-#define FERRIX_FIREFOX_EXE "/usr/lib/firefox-esr/firefox-esr"
+#ifndef ZIRAH_FIREFOX_EXE
+#define ZIRAH_FIREFOX_EXE "/usr/lib/firefox-esr/firefox-esr"
 #endif
 
 namespace
 {
-constexpr const char *kAddonId = "downloads@ferrix";
+constexpr const char *kAddonId = "downloads@zirah";
 
 void quiet(QtMsgType type, const QMessageLogContext &, const QString &)
 {
@@ -68,9 +68,9 @@ QByteArray exeOf(pid_t pid)
 /** Our parent is Firefox's own program (or, after Firefox was updated while running, its replaced file). */
 bool parentIsFirefox()
 {
-    QByteArray firefox = FERRIX_FIREFOX_EXE;
-#ifdef FERRIX_DOWNLOADS_BRIDGE_TEST
-    if (const char *test = std::getenv("FERRIX_DOWNLOADS_TEST_PARENT"); test && *test) firefox = test;
+    QByteArray firefox = ZIRAH_FIREFOX_EXE;
+#ifdef ZIRAH_DOWNLOADS_BRIDGE_TEST
+    if (const char *test = std::getenv("ZIRAH_DOWNLOADS_TEST_PARENT"); test && *test) firefox = test;
 #endif
     const QByteArray parent = exeOf(::getppid());
     return !parent.isEmpty() && (parent == firefox || parent == firefox + " (deleted)");
@@ -90,39 +90,39 @@ QString browserName(const char *id)
 
 int callTimeout()
 {
-#ifdef FERRIX_DOWNLOADS_BRIDGE_TEST
-    if (const char *test = std::getenv("FERRIX_DOWNLOADS_TEST_TIMEOUT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
+#ifdef ZIRAH_DOWNLOADS_BRIDGE_TEST
+    if (const char *test = std::getenv("ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
 #endif
-    return ferrix::downloads::Bridge::kCallTimeoutMs;
+    return zirah::downloads::Bridge::kCallTimeoutMs;
 }
 
 int startWait()
 {
-#ifdef FERRIX_DOWNLOADS_BRIDGE_TEST
-    if (const char *test = std::getenv("FERRIX_DOWNLOADS_TEST_WAIT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
-    if (const char *test = std::getenv("FERRIX_DOWNLOADS_TEST_TIMEOUT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
+#ifdef ZIRAH_DOWNLOADS_BRIDGE_TEST
+    if (const char *test = std::getenv("ZIRAH_DOWNLOADS_TEST_WAIT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
+    if (const char *test = std::getenv("ZIRAH_DOWNLOADS_TEST_TIMEOUT_MS"); test && std::atoi(test) > 0) return std::atoi(test);
 #endif
-    return ferrix::downloads::Bridge::kStartWaitMs;
+    return zirah::downloads::Bridge::kStartWaitMs;
 }
 }
 
 int main(int argc, char *argv[])
 {
     qInstallMessageHandler(quiet);
-    // A Chrome-type browser's extension, through ferrix-browser-host: stdin
+    // A Chrome-type browser's extension, through zirah-browser-host: stdin
     // and stdout are one socket, whose far end Downloads reads itself
     struct stat in{};
     const bool chromeType = argc == 4 && std::strcmp(argv[1], "--browser") == 0;
     if (chromeType && (::fstat(0, &in) != 0 || !S_ISSOCK(in.st_mode))) return 2;
     if (!chromeType && (::isatty(0) || ::isatty(1))) {
-        std::fputs("ferrix-downloads-bridge: Firefox starts this for the Ferrix Downloads add-on; it isn't run by hand.\n", stderr);
+        std::fputs("zirah-downloads-bridge: Firefox starts this for the Zirah Downloads add-on; it isn't run by hand.\n", stderr);
         return 2;
     }
     // Firefox passes the host manifest's path and the id of the add-on that
     // connected. The manifest already allows only ours; check anyway.
     if (!chromeType && (argc < 3 || std::strcmp(argv[2], kAddonId) != 0)) return 2;
     if (!chromeType && !parentIsFirefox()) {
-        std::fputs("ferrix-downloads-bridge: only Firefox (" FERRIX_FIREFOX_EXE ") may start this.\n", stderr);
+        std::fputs("zirah-downloads-bridge: only Firefox (" ZIRAH_FIREFOX_EXE ") may start this.\n", stderr);
         return 2;
     }
 
@@ -135,11 +135,11 @@ int main(int argc, char *argv[])
     if (flags < 0 || ::fcntl(0, F_SETFL, flags | O_NONBLOCK) < 0) return 1;
 
     QCoreApplication app(argc, argv);
-    app.setApplicationName("ferrix-downloads-bridge");
+    app.setApplicationName("zirah-downloads-bridge");
 
-    ferrix::downloads::Framing io(0, 1);
-    ferrix::passwords::LookWatcher look;
-    ferrix::downloads::Bridge bridge(io, look, callTimeout(), startWait());
+    zirah::downloads::Framing io(0, 1);
+    zirah::passwords::LookWatcher look;
+    zirah::downloads::Bridge bridge(io, look, callTimeout(), startWait());
     if (chromeType) {
         bridge.speakFor(0);
         bridge.setBrowser(browserName(argv[2]));

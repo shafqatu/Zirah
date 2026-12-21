@@ -14,7 +14,7 @@
 // compositor really sent to this program (wlroots checks both), and a token
 // lives 30 s and works once.
 
-namespace ferrix
+namespace zirah
 {
 namespace
 {

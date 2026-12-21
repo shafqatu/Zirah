@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.App
+import Zirah.Help
 import "CpItems.js" as CpItems
 
 // A picture of the place a step is about ("at" in help/pages/Pages.js), drawn
@@ -135,14 +135,14 @@ Rectangle {
                 Cell { what: "over"; x: 42; width: 32
                     PathIcon { anchors.centerIn: parent; size: 17; lineWidth: 1.7; color: pic.t.barText; path: "M3 4.5h11.3v8.3H3z M9.8 11.3H21v8.200H9.8z" } }
                 Cell { what: "app"; x: 78; width: appWord.implicitWidth + 20
-                    BarWords { id: appWord; x: 10; font.weight: Font.DemiBold; text: pic.windowed ? all.windowTitle : all.at.bar === "app" || all.at.snap ? qsTr("Notes") : "Ferrix" } }
+                    BarWords { id: appWord; x: 10; font.weight: Font.DemiBold; text: pic.windowed ? all.windowTitle : all.at.bar === "app" || all.at.snap ? qsTr("Notes") : "Zirah" } }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 6
                     height: parent.height
                     spacing: 10
                     Cell { what: "face"; width: 36; visible: him.status === Image.Ready && Appearance.prefs["professor.show"] !== false
                         Image { id: him; anchors.centerIn: parent; width: 28; height: 28; sourceSize: Qt.size(96, 96); smooth: true; mipmap: true
-                            source: "file:///usr/share/ferrix/professor/face-" + (pic.t.style === "mono" ? "pen" : "ink") + ".webp" } }
+                            source: "file:///usr/share/zirah/professor/face-" + (pic.t.style === "mono" ? "pen" : "ink") + ".webp" } }
                     Cell { what: "signs"; width: 92
                         Row {
                             anchors.centerIn: parent; spacing: 11
@@ -183,7 +183,7 @@ Rectangle {
                     spacing: 9
                     Repeater {
                         model: {
-                            const l = ["org.ferrix.Files", "firefox-esr", "org.ferrix.Mail", "org.ferrix.Calendar", "org.ferrix.Notes", "org.ferrix.Office", "org.ferrix.Pictures", "org.ferrix.Store", "org.ferrix.ControlPanel"]
+                            const l = ["org.zirah.Files", "firefox-esr", "org.zirah.Mail", "org.zirah.Calendar", "org.zirah.Notes", "org.zirah.Office", "org.zirah.Pictures", "org.zirah.Store", "org.zirah.ControlPanel"]
                             const d = all.at.dock || ""
                             if (d !== "" && d !== "trash" && d !== "all" && !l.includes(d)) l[3] = d
                             return l.concat(["allapps", "trash"])
@@ -241,7 +241,7 @@ Rectangle {
                             visible: !all.at.hit
                             columns: 4; topPadding: 4
                             Repeater {
-                                model: all.at.hit ? [] : ["org.ferrix.Notes", "org.ferrix.Calculator", "org.ferrix.Calendar", "org.ferrix.Files", "org.ferrix.Mail", "org.ferrix.Office", "org.ferrix.Pictures", "org.ferrix.Terminal"]
+                                model: all.at.hit ? [] : ["org.zirah.Notes", "org.zirah.Calculator", "org.zirah.Calendar", "org.zirah.Files", "org.zirah.Mail", "org.zirah.Office", "org.zirah.Pictures", "org.zirah.Terminal"]
                                 Item {
                                     required property string modelData
                                     width: 100; height: 84

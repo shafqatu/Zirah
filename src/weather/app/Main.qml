@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.App
+import Zirah.Weather
 
-// Ferrix Weather, as on the design's board "Weather": your places on the
+// Zirah Weather, as on the design's board "Weather": your places on the
 // left with where the forecast comes from; today, the week ahead, rain and
 // wind or a warning on the right, floating as panels on the theme's backdrop
 // like USB Maker. Adding a place and the settings are sheets over it.
@@ -15,7 +15,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Weather")
+    title: qsTr("Zirah Weather")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -228,7 +228,7 @@ Window {
         SettingsSheet { id: settingsSheet; anchors.fill: parent; z: 76 }
     }
 
-    // Pictures of each state (ferrix-weather --demo WHAT): today, week, rain,
+    // Pictures of each state (zirah-weather --demo WHAT): today, week, rain,
     // warning, add:TEXT, settings
     function demo(what) {
         const [kind, a] = String(what).split(":")

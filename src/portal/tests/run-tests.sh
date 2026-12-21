@@ -1,8 +1,8 @@
 #!/bin/bash
-# Tests for xdg-desktop-portal-ferrix's D-Bus and PipeWire code, without a
+# Tests for xdg-desktop-portal-zirah's D-Bus and PipeWire code, without a
 # screen: a private session bus, PipeWire and WirePlumber in a throwaway
-# runtime folder, ferrix-portal-testbackend (the real portal code with a drawn
-# picture and scripted answers) and ferrix-portal-testclient playing an app,
+# runtime folder, zirah-portal-testbackend (the real portal code with a drawn
+# picture and scripted answers) and zirah-portal-testclient playing an app,
 # first calling the backend directly, then through Debian's xdg-desktop-portal.
 #
 #   tests/run-tests.sh BUILD_DIR      (BUILD_DIR/portal holds the test programs)
@@ -15,13 +15,13 @@ BIN="$BUILD/portal"
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 
 if [ -z "${PORTAL_TESTS_INNER:-}" ]; then
-    TMP=$(mktemp -d /tmp/ferrix-portal-tests.XXXXXX)
+    TMP=$(mktemp -d /tmp/zirah-portal-tests.XXXXXX)
     chmod 700 "$TMP"
     mkdir -p "$TMP/home/.config" "$TMP/home/.local/state" "$TMP/run"
     chmod 700 "$TMP/run"
     export PORTAL_TESTS_INNER=1 TMP
     export HOME="$TMP/home" XDG_CONFIG_HOME="$TMP/home/.config" XDG_STATE_HOME="$TMP/home/.local/state"
-    export XDG_RUNTIME_DIR="$TMP/run" XDG_CURRENT_DESKTOP=Ferrix
+    export XDG_RUNTIME_DIR="$TMP/run" XDG_CURRENT_DESKTOP=Zirah
     unset WAYLAND_DISPLAY DISPLAY PIPEWIRE_REMOTE
     dbus-run-session -- "$0" "$@"
     status=$?
@@ -58,7 +58,7 @@ sleep 1
 BACKEND_PID=
 start_backend() {
     stop_backend
-    "$BIN/ferrix-portal-testbackend" "$@" >"$TMP/backend.out" 2>"$TMP/backend.err" &
+    "$BIN/zirah-portal-testbackend" "$@" >"$TMP/backend.out" 2>"$TMP/backend.err" &
     BACKEND_PID=$!
     for _ in $(seq 50); do grep -q '^ready' "$TMP/backend.out" 2>/dev/null && return 0; sleep 0.1; done
     echo "backend didn't start:"; cat "$TMP/backend.err"; return 1
@@ -67,7 +67,7 @@ stop_backend() {
     [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null && wait "$BACKEND_PID" 2>/dev/null
     BACKEND_PID=
 }
-client() { "$BIN/ferrix-portal-testclient" "$@" 2>>"$TMP/client.err"; }
+client() { "$BIN/zirah-portal-testclient" "$@" 2>>"$TMP/client.err"; }
 last_ask() { grep '^ask ' "$TMP/backend.out" | tail -1 | cut -c5-; }
 asks() { grep -c '^ask ' "$TMP/backend.out"; }
 
@@ -110,7 +110,7 @@ start_backend --fake-screenshot-app
 out=$(client screenshot --direct)
 [ "$(json "$out" 'd["image"]')" = "[1280, 720]" ]; check "screenshot (after the card) is the whole screen" $? "$out"
 out=$(client screenshot --direct --interactive)
-[ "$(json "$out" 'd["image"]')" = "[320, 200]" ]; check "interactive screenshot comes from Ferrix Screenshot's area" $? "$out"
+[ "$(json "$out" 'd["image"]')" = "[320, 200]" ]; check "interactive screenshot comes from Zirah Screenshot's area" $? "$out"
 out=$(client pickcolor --direct)
 [ "$(json "$out" 'd["color"]')" = "[0.25, 0.5, 0.75]" ]; check "PickColor hands over the picked colour" $? "$out"
 out=$(client access --direct)
@@ -124,24 +124,24 @@ before=$(asks)
 out=$(client cast --direct --seconds 2 --types 3)
 [ "$(asks)" = "$before" ] && [ "$(json "$out" 'd["size"]')" = "[1280, 720]" ]
 check "an always-allowed program gets what it saw last, without asking" $? "asks $before → $(asks); $out"
-grep -q '"allow"' "$XDG_CONFIG_HOME/ferrix/screen-apps.json"; check "the choice is kept in screen-apps.json" $? "$(cat "$XDG_CONFIG_HOME/ferrix/screen-apps.json")"
-python3 - "$XDG_STATE_HOME/ferrix/screen-apps-history.json" <<'EOF' >/dev/null
+grep -q '"allow"' "$XDG_CONFIG_HOME/zirah/screen-apps.json"; check "the choice is kept in screen-apps.json" $? "$(cat "$XDG_CONFIG_HOME/zirah/screen-apps.json")"
+python3 - "$XDG_STATE_HOME/zirah/screen-apps-history.json" <<'EOF' >/dev/null
 import json, sys
 h = json.load(open(sys.argv[1]))["org.example.Meetly"]
 assert h["what"] == "screen" and h["last"]["output"] == "TEST-1" and h["exe"]
 EOF
-check "what it saw is noted for Control Panel" $? "$(cat "$XDG_STATE_HOME/ferrix/screen-apps-history.json")"
+check "what it saw is noted for Control Panel" $? "$(cat "$XDG_STATE_HOME/zirah/screen-apps-history.json")"
 before=$(asks)
-cp "$BIN/ferrix-portal-testclient" "$TMP/impostor"
+cp "$BIN/zirah-portal-testclient" "$TMP/impostor"
 out=$("$TMP/impostor" cast --direct --seconds 1 --min-frames 1 --types 3 2>/dev/null)
 [ "$(asks)" != "$before" ]; check "another program using the same app id is asked again" $? "asks $before → $(asks)"
 
 echo "== through xdg-desktop-portal"
-rm -f "$XDG_CONFIG_HOME/ferrix/screen-apps.json"
+rm -f "$XDG_CONFIG_HOME/zirah/screen-apps.json"
 mkdir -p "$TMP/portals"
-cp "$HERE/data/ferrix.portal" "$TMP/portals/"
+cp "$HERE/data/zirah.portal" "$TMP/portals/"
 # With XDG_DESKTOP_PORTAL_DIR set, xdg-desktop-portal reads its .conf from there too
-cp "$HERE/data/ferrix-portals.conf" "$TMP/portals/"
+cp "$HERE/data/zirah-portals.conf" "$TMP/portals/"
 start_backend --frontend /usr/libexec/xdg-desktop-portal --fake-screenshot-app
 out=$(client cast --direct --seconds 1 2>&1)
 echo "$out" | grep -q 'Only xdg-desktop-portal'; check "only xdg-desktop-portal may call the backend" $? "$out"

@@ -30,26 +30,26 @@
 // ---- the listener polkit calls (a GObject subclass) ------------------------------
 namespace
 {
-typedef struct _FerrixListener
+typedef struct _ZirahListener
 {
     PolkitAgentListener parent;
     AdminAgent *owner;
-} FerrixListener;
-typedef struct _FerrixListenerClass
+} ZirahListener;
+typedef struct _ZirahListenerClass
 {
     PolkitAgentListenerClass parent_class;
-} FerrixListenerClass;
+} ZirahListenerClass;
 
-G_DEFINE_TYPE(FerrixListener, ferrix_listener, POLKIT_AGENT_TYPE_LISTENER)
+G_DEFINE_TYPE(ZirahListener, zirah_listener, POLKIT_AGENT_TYPE_LISTENER)
 
-void ferrix_listener_initiate(PolkitAgentListener *listener, const gchar *actionId, const gchar *message, const gchar *,
+void zirah_listener_initiate(PolkitAgentListener *listener, const gchar *actionId, const gchar *message, const gchar *,
                               PolkitDetails *details, const gchar *cookie, GList *identities, GCancellable *cancellable,
                               GAsyncReadyCallback callback, gpointer userData)
 {
-    auto *self = reinterpret_cast<FerrixListener *>(listener);
+    auto *self = reinterpret_cast<ZirahListener *>(listener);
     GTask *task = g_task_new(listener, cancellable, callback, userData);
     if (!self->owner) {
-        g_task_return_new_error(task, POLKIT_ERROR, POLKIT_ERROR_FAILED, "The Ferrix agent is shutting down");
+        g_task_return_new_error(task, POLKIT_ERROR, POLKIT_ERROR_FAILED, "The Zirah agent is shutting down");
         g_object_unref(task);
         return;
     }
@@ -62,24 +62,24 @@ void ferrix_listener_initiate(PolkitAgentListener *listener, const gchar *action
     self->owner->begin(task, QString::fromUtf8(actionId), QString::fromUtf8(message), d, QString::fromUtf8(cookie), identities, cancellable);
 }
 
-gboolean ferrix_listener_finish(PolkitAgentListener *, GAsyncResult *result, GError **error)
+gboolean zirah_listener_finish(PolkitAgentListener *, GAsyncResult *result, GError **error)
 {
     return g_task_propagate_boolean(G_TASK(result), error);
 }
 
-void ferrix_listener_init(FerrixListener *self) { self->owner = nullptr; }
-void ferrix_listener_class_init(FerrixListenerClass *klass)
+void zirah_listener_init(ZirahListener *self) { self->owner = nullptr; }
+void zirah_listener_class_init(ZirahListenerClass *klass)
 {
     PolkitAgentListenerClass *listener = POLKIT_AGENT_LISTENER_CLASS(klass);
-    listener->initiate_authentication = ferrix_listener_initiate;
-    listener->initiate_authentication_finish = ferrix_listener_finish;
+    listener->initiate_authentication = zirah_listener_initiate;
+    listener->initiate_authentication_finish = zirah_listener_finish;
 }
 
 AdminAgent *s_instance = nullptr;
 
 // Fingerprint login is on this computer (the finger broker's socket): only
 // then does the card open PAM's question before anything is typed
-bool fingersHere() { return QFileInfo::exists(QStringLiteral("/run/ferrix-finger/pam.sock")); }
+bool fingersHere() { return QFileInfo::exists(QStringLiteral("/run/zirah-finger/pam.sock")); }
 
 QString displayName(uid_t uid)
 {
@@ -89,7 +89,7 @@ QString displayName(uid_t uid)
     return gecos.isEmpty() ? QString::fromUtf8(pw->pw_name) : gecos;
 }
 
-// ---- who is asking, and for what (sudo, which is run0 on Ferrix) ------------------------
+// ---- who is asking, and for what (sudo, which is run0 on Zirah) ------------------------
 //
 // systemd asks polkit for run0 with only "start transient unit 'run-p…'" (the
 // unit's name, chosen by the caller); the command isn't in polkit's details.
@@ -102,7 +102,7 @@ QString displayName(uid_t uid)
 //
 // What a program running as the person could still do: start run0 itself and
 // reach into it (as its parent it may trace it, or load its own library into
-// it), so that the arguments say one thing and the request another. Ferrix can't
+// it), so that the arguments say one thing and the request another. Zirah can't
 // rule that out after the fact; it looks for the signs (being traced, LD_*
 // libraries, code mapped from outside /usr) and then says it can't vouch for
 // the command. It can't make a request look like another program's (the asker
@@ -288,7 +288,7 @@ QString nameOf(const QString &id)
     const QVariantMap app = shell ? shell->app(id) : QVariantMap();
     // (app() also finds one by a similar name, which this card must not)
     const QString name = app.value(QStringLiteral("id")).toString() == id ? app.value(QStringLiteral("name")).toString() : QString();
-    return name.isEmpty() ? ferrix::appName(id) : name;
+    return name.isEmpty() ? zirah::appName(id) : name;
 }
 
 // The installed app a process was started from: up its parents (the person's
@@ -303,7 +303,7 @@ QString appAbove(pid_t pid)
         static const QRegularExpression runner(QStringLiteral("/(sh|dash|bash|zsh|fish|env|python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|node|nodejs|"
                                                               "lua[0-9.]*|tclsh[0-9.]*|systemd-run|run0|sudo|flatpak-spawn|bwrap)$"));
         if ((exe.startsWith(QLatin1String("/usr/")) || exe.startsWith(QLatin1String("/opt/"))) && !runner.match(exe).hasMatch()) {
-            const QString id = ferrix::appForProgram(exe);
+            const QString id = zirah::appForProgram(exe);
             if (!id.isEmpty()) return notItself(pid) ? QString() : nameOf(id);
             if (exe.endsWith(QLatin1String("/systemd"))) break;   // the person's service manager: no app above
         }
@@ -346,10 +346,10 @@ QVariantMap describeAsker(const QVariantMap &details)
                    {"doubt", meddledWith(pid)}};
         } else if (!exe.isEmpty()) {
             // Some other program: its app, or its file's name. The desktop and its
-            // helpers have no app entry: they are Ferrix (nobody else writes to /usr), unless
+            // helpers have no app entry: they are Zirah (nobody else writes to /usr), unless
             // something was loaded into them.
-            if (app.isEmpty() && !notItself(pid) && (exe.startsWith(QLatin1String("/usr/bin/ferrix-")) || exe.startsWith(QLatin1String("/usr/libexec/ferrix"))))
-                app = QStringLiteral("Ferrix");
+            if (app.isEmpty() && !notItself(pid) && (exe.startsWith(QLatin1String("/usr/bin/zirah-")) || exe.startsWith(QLatin1String("/usr/libexec/zirah"))))
+                app = QStringLiteral("Zirah");
             who = {{"app", app}, {"program", QFileInfo(exe).fileName()}};
         }
     }
@@ -393,14 +393,14 @@ AdminAgent::AdminAgent(QObject *parent) : QObject(parent)
     s_instance = this;
     // Fingerprint login: the finger broker says how a finger goes on this
     // card's question (by the token PAM's step gave it)
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security/Fingers"),
-                                         QStringLiteral("org.ferrix.Security.Fingers1"), QStringLiteral("State"), this,
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security/Fingers"),
+                                         QStringLiteral("org.zirah.Security.Fingers1"), QStringLiteral("State"), this,
                                          SLOT(fingerState(QString,QString,QString)));
-    // Pictures without a session (main.cpp's FERRIX_SHELL_PICTURE): nothing to
-    // answer; FERRIX_SHELL_PICTURE_OPEN=admin[-finger[-missed]] shows the card
+    // Pictures without a session (main.cpp's ZIRAH_SHELL_PICTURE): nothing to
+    // answer; ZIRAH_SHELL_PICTURE_OPEN=admin[-finger[-missed]] shows the card
     // with a made-up question (canvas board "Fingerprints", step Admin & sudo)
-    if (qEnvironmentVariableIsSet("FERRIX_SHELL_PICTURE")) {
-        const QString open = qEnvironmentVariable("FERRIX_SHELL_PICTURE_OPEN");
+    if (qEnvironmentVariableIsSet("ZIRAH_SHELL_PICTURE")) {
+        const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
         if (open.startsWith(QLatin1String("admin"))) {
             // (admin-long: a long command; admin-doubt: run0 was reached into; admin-unsaid: a service of its own)
             const QString command = open.contains(QLatin1String("long"))
@@ -425,17 +425,17 @@ AdminAgent::AdminAgent(QObject *parent) : QObject(parent)
     if (!sessionId.isEmpty()) subject = polkit_unix_session_new(sessionId.constData());
     else subject = polkit_unix_session_new_for_process_sync(getpid(), nullptr, &error);
     if (!subject) {
-        qWarning("ferrix-shell: no login session, so no password prompts: %s", error ? error->message : "?");
+        qWarning("zirah-shell: no login session, so no password prompts: %s", error ? error->message : "?");
         g_clear_error(&error);
         return;
     }
-    auto *listener = static_cast<FerrixListener *>(g_object_new(ferrix_listener_get_type(), nullptr));
+    auto *listener = static_cast<ZirahListener *>(g_object_new(zirah_listener_get_type(), nullptr));
     listener->owner = this;
     m_listener = listener;
     m_handle = polkit_agent_listener_register(POLKIT_AGENT_LISTENER(listener), POLKIT_AGENT_REGISTER_FLAGS_NONE, subject,
-                                              "/org/ferrix/PolicyKit1/AuthenticationAgent", nullptr, &error);
+                                              "/org/zirah/PolicyKit1/AuthenticationAgent", nullptr, &error);
     if (!m_handle) {
-        qWarning("ferrix-shell: couldn't become the session's polkit agent: %s", error ? error->message : "?");
+        qWarning("zirah-shell: couldn't become the session's polkit agent: %s", error ? error->message : "?");
         g_clear_error(&error);
     }
     g_object_unref(subject);
@@ -446,7 +446,7 @@ AdminAgent::~AdminAgent()
     if (m_handle) polkit_agent_listener_unregister(m_handle);
     while (!m_queue.isEmpty()) finish(false, true);
     if (m_listener) {
-        static_cast<FerrixListener *>(m_listener)->owner = nullptr;
+        static_cast<ZirahListener *>(m_listener)->owner = nullptr;
         g_object_unref(m_listener);
     }
     if (s_instance == this) s_instance = nullptr;
@@ -505,15 +505,15 @@ void AdminAgent::begin(GTask *task, const QString &actionId, const QString &mess
 
 // Some things ask for the person's own password, whoever they are, not for an
 // administrator (auth_self): clearing their older versions, their fingerprints.
-// Ferrix's own actions say so in their policy files.
+// Zirah's own actions say so in their policy files.
 static bool asksSelf(const QString &action)
 {
     static QHash<QString, bool> known;
-    if (!action.startsWith(QLatin1String("org.ferrix."))) return false;
+    if (!action.startsWith(QLatin1String("org.zirah."))) return false;
     if (const auto it = known.constFind(action); it != known.constEnd()) return *it;
     bool self = false;
     const QDir dir(QStringLiteral("/usr/share/polkit-1/actions"));
-    for (const QString &name : dir.entryList({QStringLiteral("org.ferrix.*.policy")}, QDir::Files)) {
+    for (const QString &name : dir.entryList({QStringLiteral("org.zirah.*.policy")}, QDir::Files)) {
         QFile f(dir.filePath(name));
         if (!f.open(QIODevice::ReadOnly)) continue;
         const QString text = QString::fromUtf8(f.read(1 << 18));
@@ -601,12 +601,12 @@ void AdminAgent::onSessionRequest(PolkitAgentSession *session, const char *, int
     emit a->checkingChanged();
 }
 
-// PAM's information: Ferrix's finger step names its question by a token
+// PAM's information: Zirah's finger step names its question by a token
 void AdminAgent::onSessionInfo(PolkitAgentSession *, const char *text, void *self)
 {
     auto *a = static_cast<AdminAgent *>(self);
     const QString t = QString::fromUtf8(text);
-    if (t.startsWith(QLatin1String("ferrix-finger:"))) {
+    if (t.startsWith(QLatin1String("zirah-finger:"))) {
         a->m_fingerToken = t.mid(14).trimmed();
         a->setFinger(QStringLiteral("waiting"));
     }

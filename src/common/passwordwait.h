@@ -7,8 +7,8 @@
 // never lost to the caller's own timeout ("The update service didn't answer"
 // while the prompt was still up: the end-to-end test's first Go back took six
 // minutes in an emulated computer, past the five both sides allowed then).
-// Used by ferrix-updated, ferrix-securityd and Control Panel.
-namespace FerrixPassword {
+// Used by zirah-updated, zirah-securityd and Control Panel.
+namespace ZirahPassword {
 constexpr int kServiceWaitMs = 30 * 60 * 1000;               // a service waiting for polkit
 constexpr int kCallerWaitMs = kServiceWaitMs + 60 * 1000;    // a caller waiting for the service
 }

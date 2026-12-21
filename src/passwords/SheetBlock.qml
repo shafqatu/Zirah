@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A block in a sheet: an optional heading (with a radio button when the
 // sheet offers a choice), a line of explanation, and fields.

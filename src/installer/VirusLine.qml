@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // The virus check of a program from the internet, in one line of its window
 // (the board VirusAround, "Just this once"): checking, no known virus (never

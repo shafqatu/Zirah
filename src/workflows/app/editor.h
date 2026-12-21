@@ -1,5 +1,5 @@
 #pragma once
-// One workflow open in Ferrix Workflows: its boxes, wires, notes and
+// One workflow open in Zirah Workflows: its boxes, wires, notes and
 // starters as QML sees them, every change saved as it's made (and allowed,
 // since the person made it), undo, trying it with a file, and its runs.
 // A workflow that isn't allowed (from someone else) is view only: no changes
@@ -18,7 +18,7 @@ class Editor : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    QML_UNCREATABLE("Ferrix Workflows opens workflows")
+    QML_UNCREATABLE("Zirah Workflows opens workflows")
     Q_PROPERTY(bool valid READ valid NOTIFY changed)
     Q_PROPERTY(QString id READ id NOTIFY changed)
     Q_PROPERTY(QString name READ name NOTIFY changed)
@@ -45,7 +45,7 @@ class Editor : public QObject
     explicit Editor(QObject *parent = nullptr);
     bool open(const QString &id);
     void close();
-    // Work that touches Ferrix Jobs, one at a time off the window's thread
+    // Work that touches Zirah Jobs, one at a time off the window's thread
     static void inBackground(QObject *context, std::function<QString()> work, std::function<void(const QString &)> done);
 
     bool valid() const { return !m_flow.id.isEmpty(); }

@@ -28,7 +28,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-namespace fb = ferrix::backup;
+namespace fb = zirah::backup;
 
 namespace
 {
@@ -152,7 +152,7 @@ bool isBackupProcess(qint64 pid)
 {
     if (pid <= 0) return false;
     QFile comm(QStringLiteral("/proc/%1/comm").arg(pid));
-    return comm.open(QIODevice::ReadOnly) && comm.readAll().trimmed() == "ferrix-backup";
+    return comm.open(QIODevice::ReadOnly) && comm.readAll().trimmed() == "zirah-backup";
 }
 
 QString folderWords(const QString &dir)
@@ -254,8 +254,8 @@ QString BackupSettings::hostName() const { return fb::hostFolderName(); }
 
 QString BackupSettings::program()
 {
-    const QString found = QStandardPaths::findExecutable(QStringLiteral("ferrix-backup"));
-    return found.isEmpty() ? QStringLiteral("/usr/bin/ferrix-backup") : found;
+    const QString found = QStandardPaths::findExecutable(QStringLiteral("zirah-backup"));
+    return found.isEmpty() ? QStringLiteral("/usr/bin/zirah-backup") : found;
 }
 
 QVariantMap BackupSettings::where() const
@@ -304,7 +304,7 @@ void BackupSettings::clearError()
 
 fb::Problem BackupSettings::problem(int code, const QByteArray &err) const
 {
-    if (code == -2) return {QStringLiteral("no-tool"), tr("Ferrix Backup’s helper (ferrix-backup) isn’t installed.")};
+    if (code == -2) return {QStringLiteral("no-tool"), tr("Zirah Backup’s helper (zirah-backup) isn’t installed.")};
     return fb::explain(code, QString::fromUtf8(err), m_config);
 }
 
@@ -395,7 +395,7 @@ void BackupSettings::readStatus()
         {QStringLiteral("lastErrorKind"), s.value(QLatin1String("lastErrorKind")).toString()},
         {QStringLiteral("lastErrorAt"), ms("lastErrorAt")},
         // Due, and waiting for the charger (src/backup/runner.cpp)
-        {QStringLiteral("waitingPower"), s.value(QLatin1String("waitingPower")).toBool() && ferrix::power::read().onBattery},
+        {QStringLiteral("waitingPower"), s.value(QLatin1String("waitingPower")).toBool() && zirah::power::read().onBattery},
         {QStringLiteral("lastAdded"), double(s.value(QLatin1String("lastAdded")).toInteger(-1))},
         {QStringLiteral("lastFiles"), double(s.value(QLatin1String("lastFiles")).toInteger(-1))},
         {QStringLiteral("homeBytes"), double(s.value(QLatin1String("homeBytes")).toInteger())},
@@ -465,8 +465,8 @@ void BackupSettings::loadSnapshots()
     m_loadingSnapshots = true;
     m_snapshotsError.clear();
     emit snapshotsChanged();
-    // Your files' backups only: Lockers' copies (tag ferrix-locker) are in Lockers › Copies
-    m_snapProc = tool({QStringLiteral("restic"), QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("ferrix")},
+    // Your files' backups only: Lockers' copies (tag zirah-locker) are in Lockers › Copies
+    m_snapProc = tool({QStringLiteral("restic"), QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--tag"), QStringLiteral("zirah")},
                       [this](int code, const QByteArray &out, const QByteArray &err) {
         m_loadingSnapshots = false;
         if (code != 0) {
@@ -543,7 +543,7 @@ void BackupSettings::init(const QStringList &args, QByteArray password)
     spawn(program(), QStringList{QStringLiteral("init")} + args, [this, existing](int code, const QByteArray &out, const QByteArray &err) {
         setBusy({});
         if (code != 0) {
-            // ferrix-backup says what went wrong, in plain words, on its last line
+            // zirah-backup says what went wrong, in plain words, on its last line
             const QStringList lines = QString::fromUtf8(err).split(u'\n', Qt::SkipEmptyParts);
             const QString kind = code == fb::Exists ? QStringLiteral("exists") : problem(code, err).kind;
             setError(lines.isEmpty() ? problem(code, err).words : lines.last().trimmed(), kind);
@@ -562,7 +562,7 @@ void BackupSettings::init(const QStringList &args, QByteArray password)
             emit passwordShown(QString::fromUtf8(password), true);
             fb::wipe(password);
         } else {
-            emit message(tr("Ferrix backs up there from now on."));
+            emit message(tr("Zirah backs up there from now on."));
         }
         emit setUpDone();
         backUpNow();
@@ -574,10 +574,10 @@ void BackupSettings::init(const QStringList &args, QByteArray password)
 
 void BackupSettings::applyTimer()
 {
-    // The timer only starts ferrix-backup, which reads the settings itself; it's on while backups are
+    // The timer only starts zirah-backup, which reads the settings itself; it's on while backups are
     const bool on = m_config.ready && m_config.enabled;
     spawn(QStringLiteral("systemctl"),
-          {QStringLiteral("--user"), on ? QStringLiteral("enable") : QStringLiteral("disable"), QStringLiteral("--now"), QStringLiteral("ferrix-backup.timer")},
+          {QStringLiteral("--user"), on ? QStringLiteral("enable") : QStringLiteral("disable"), QStringLiteral("--now"), QStringLiteral("zirah-backup.timer")},
           [this, on](int code, const QByteArray &, const QByteArray &err) {
               if (code == 0) return;
               const QString why = QString::fromUtf8(err).trimmed();
@@ -657,7 +657,7 @@ void BackupSettings::backUpNow(bool first)
     // A unit of its own, like the timer's backup: it goes on if the Control
     // Panel closes, it's in the journal, and Stop stops it cleanly
     QStringList args{QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
-                           QStringLiteral("--unit=ferrix-backup-now"), QStringLiteral("--slice=background.slice"), QStringLiteral("--nice=10"),
+                           QStringLiteral("--unit=zirah-backup-now"), QStringLiteral("--slice=background.slice"), QStringLiteral("--nice=10"),
                            QStringLiteral("--property=IOSchedulingClass=idle"), QStringLiteral("--property=KillMode=mixed"),
                            QStringLiteral("--property=KillSignal=SIGINT"), QStringLiteral("--property=TimeoutStopSec=90"),
                            QStringLiteral("--property=UMask=0077"), QStringLiteral("--"), exe, QStringLiteral("run"), QStringLiteral("--now")};
@@ -673,7 +673,7 @@ void BackupSettings::backUpNow(bool first)
 void BackupSettings::stop()
 {
     m_startingUntil = {};
-    // ferrix-backup passes it on to restic, which takes its lock off the backup and stops
+    // zirah-backup passes it on to restic, which takes its lock off the backup and stops
     const qint64 pid = fb::readStatus().value(QLatin1String("pid")).toInteger();
     if (isBackupProcess(pid)) ::kill(pid_t(pid), SIGINT);
     readStatus();
@@ -715,7 +715,7 @@ void BackupSettings::revealPassword()
         emit passwordShown(QString::fromUtf8(answer.first), false);
         fb::wipe(answer.first);
     });
-    // The keyring may ask the person first (it was saved by ferrix-backup): not on the window's thread
+    // The keyring may ask the person first (it was saved by zirah-backup): not on the window's thread
     const QString id = m_config.repoId;
     watcher->setFuture(QtConcurrent::run([id] {
         QString why;
@@ -903,7 +903,7 @@ void BackupSettings::clearFind()
 QTemporaryDir *BackupSettings::scratch()
 {
     // Previews of private files: a folder only this person can read, gone when the Control Panel closes
-    if (!m_scratch) m_scratch = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/ferrix-backup-preview-XXXXXX"));
+    if (!m_scratch) m_scratch = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/zirah-backup-preview-XXXXXX"));
     return m_scratch->isValid() ? m_scratch.get() : nullptr;
 }
 
@@ -981,7 +981,7 @@ void BackupSettings::openVersion(const QString &snapshot, const QVariantMap &ent
     const QString path = entry.value(QStringLiteral("path")).toString();
     QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (base.isEmpty()) base = QDir::tempPath();
-    base += QStringLiteral("/ferrix-backup-open");
+    base += QStringLiteral("/zirah-backup-open");
     // A folder per backup and file, so the copy keeps its own name (the app shows it)
     const QString dir = base + u'/' + snapshot.left(8) + u'-' + QString::number(qHash(path), 16);
     if (!QDir().mkpath(dir)) {
@@ -991,7 +991,7 @@ void BackupSettings::openVersion(const QString &snapshot, const QVariantMap &ent
     QFile::setPermissions(base, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QString file = dir + u'/' + entry.value(QStringLiteral("name")).toString();
     auto open = [this](const QString &f) {
-        const QString why = ferrix::openDocument(f);
+        const QString why = zirah::openDocument(f);
         if (!why.isEmpty()) emit message(why);
     };
     if (QFileInfo::exists(file)) {
@@ -1130,7 +1130,7 @@ void BackupSettings::restoreNext()
     }
 
     // A folder (or a link): restic restores it under a hidden folder beside where it goes, then it's moved into place
-    auto staging = std::make_shared<QTemporaryDir>(dest + QStringLiteral("/.ferrix-restore-XXXXXX"));
+    auto staging = std::make_shared<QTemporaryDir>(dest + QStringLiteral("/.zirah-restore-XXXXXX"));
     if (!staging->isValid()) {
         job.failed << tr("“%1”: there’s no room to restore it.").arg(name);
         next();

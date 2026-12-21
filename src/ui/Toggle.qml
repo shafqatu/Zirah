@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An on/off switch for an app's page. It doesn't flip itself: the page sets
 // `checked` from the real setting once the change took.

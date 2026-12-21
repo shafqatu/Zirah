@@ -1,14 +1,14 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.App
+import Zirah.Pim
+import Zirah.Calendar
 
-// Ferrix Calendar, as on the design's boards: the sidebar (the little month,
+// Zirah Calendar, as on the design's boards: the sidebar (the little month,
 // every calendar by account) and the page (week, month, day or agenda),
 // floating as panels on the theme's backdrop like USB Maker. Everything
-// comes from Ferrix's calendars and contacts service (Pim), which keeps the
+// comes from Zirah's calendars and contacts service (Pim), which keeps the
 // accounts in step and fires the reminders, so this window may be closed.
 Window {
     id: win
@@ -404,7 +404,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.top; anchors.topMargin: 12
                     width: waitText.implicitWidth + 28; height: 30; radius: Look.pillR
                     color: Look.tone("warn").soft; border.width: 1; border.color: Look.tone("warn").line
-                    Text { id: waitText; anchors.centerIn: parent; text: qsTr("Waiting for Ferrix’s calendar service…"); color: Look.tone("warn").ink; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
+                    Text { id: waitText; anchors.centerIn: parent; text: qsTr("Waiting for Zirah’s calendar service…"); color: Look.tone("warn").ink; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
                 }
             }
             // Search results, under the search field
@@ -517,7 +517,7 @@ Window {
         ConfirmDialog { id: confirm; z: 80 }
     }
 
-    // ---- pictures of each state (ferrix-calendar --demo WHAT) ----
+    // ---- pictures of each state (zirah-calendar --demo WHAT) ----
     function find(text) { return occ.find(o => o.summary === text) || null }
     function demo(what) {
         const [kind, a] = String(what).split(":")
@@ -535,13 +535,13 @@ Window {
         interval: 500
         onTriggered: {
             if (what === "event") {
-                const o = win.find(arg || "Ferrix review with Sam") || win.occ.find(x => x.kind === "event")
+                const o = win.find(arg || "Zirah review with Sam") || win.occ.find(x => x.kind === "event")
                 if (o) win.openCard(o, Qt.rect(contentPanel.x + contentPanel.width * 0.62, contentPanel.y + 260, 120, 40))
             } else if (what === "editor") {
                 const fri = win.addDays(win.monday(win.todaySecs), 11)
                 editor.calendars = win.calendars
                 editor.openNew(fri + 10 * 3600, "m1alex:work")
-                editor.title = "Ferrix review with Sam"
+                editor.title = "Zirah review with Sam"
                 editor.location = "Room 2 · meet.example.com/fx-review"
                 editor.rule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR"
                 editor.until = Cal.format(win.addDays(fri, 70), "yyyy-MM-dd")

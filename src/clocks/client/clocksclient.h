@@ -1,5 +1,5 @@
 #pragma once
-// The apps' side of ferrix-clocks-agent's socket (clockswire.h): Ferrix
+// The apps' side of zirah-clocks-agent's socket (clockswire.h): Zirah
 // Clocks, the shell (the ringing card, the bar's timer pill and alarm sign,
 // the clock panel's world clocks and next alarm) and the lock screen. It
 // connects by itself, again whenever the agent restarts, and keeps the

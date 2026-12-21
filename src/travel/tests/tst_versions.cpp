@@ -25,7 +25,7 @@ struct Kept { qlonglong id; QString path; QByteArray bytes; };
 class Stand : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Versions1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Versions1")
   public:
     QList<Kept> kept;
     QStringList forgotten;
@@ -94,13 +94,13 @@ class VersionsTest : public QObject
     {
         QMetaObject::invokeMethod(m_stand, [&] {
             QDBusConnection c(QStringLiteral("stand"));
-            if (yes) c.registerService(QStringLiteral("org.ferrix.Versions")); else c.unregisterService(QStringLiteral("org.ferrix.Versions"));
+            if (yes) c.registerService(QStringLiteral("org.zirah.Versions")); else c.unregisterService(QStringLiteral("org.zirah.Versions"));
         }, Qt::BlockingQueuedConnection);
     }
     // (the program stands for "installed": this test itself, or one that isn't there)
     travel::OlderVersions versions(bool installed = true)
     {
-        return travel::OlderVersions(QDBusConnection(QStringLiteral("trip")), 5, installed ? QCoreApplication::applicationFilePath() : QStringLiteral("/usr/libexec/ferrix/not-there"));
+        return travel::OlderVersions(QDBusConnection(QStringLiteral("trip")), 5, installed ? QCoreApplication::applicationFilePath() : QStringLiteral("/usr/libexec/zirah/not-there"));
     }
     static int packed(const QTemporaryDir &d) { return int(QDir(d.path() + QStringLiteral("/versions")).entryList(QDir::Files).size()); }
     static QByteArray at(const QTemporaryDir &d) { return d.path().toLocal8Bit(); }
@@ -118,7 +118,7 @@ class VersionsTest : public QObject
         bool ok = false;
         QMetaObject::invokeMethod(m_stand, [&] {
             QDBusConnection c = QDBusConnection::connectToBus(m_address, QStringLiteral("stand"));
-            ok = c.registerObject(QStringLiteral("/org/ferrix/Versions"), m_stand, QDBusConnection::ExportScriptableSlots);
+            ok = c.registerObject(QStringLiteral("/org/zirah/Versions"), m_stand, QDBusConnection::ExportScriptableSlots);
         }, Qt::BlockingQueuedConnection);
         QVERIFY(ok);
         QVERIFY(QDBusConnection::connectToBus(m_address, QStringLiteral("trip")).isConnected());
@@ -236,7 +236,7 @@ class VersionsTest : public QObject
         versions().back(at(d), &report);
         QVERIFY(!report.contains("versions"));
         QCOMPARE(report.value("versionsMissing").toInt(), 2);
-        // And a Ferrix without that part
+        // And a Zirah without that part
         QTemporaryDir e;
         QVERIFY(versions().pack(m_folders, at(e)).ok);
         here(false);

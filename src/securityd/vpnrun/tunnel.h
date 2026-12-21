@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// The tunnel of a VPN that ferrix-vpn-run runs: its address, what goes
+// The tunnel of a VPN that zirah-vpn-run runs: its address, what goes
 // through it, and its names. The same way for every kind, and the same as a
 // WireGuard VPN's (vpn.cpp): table 51820 holds what the tunnel carries, and
 // everything without the tunnel's own mark asks that table first.

@@ -2,7 +2,7 @@
 
 #include "helperlink.h"
 #include "scansession.h"
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
 #include "scanimaging.h"
 #endif
 
@@ -89,7 +89,7 @@ QStringList pagesIn(const QString &dir)
 }
 
 
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
 // An item (or the page) as the glass's parts, for drawing on the quick look
 QVariantMap shapeOf(const ScanImaging::Item &item, QSizeF previewPx, double pxPerMm)
 {
@@ -139,15 +139,15 @@ void Scanner::clearError()
     emit changed();
 }
 
-// Ferrix Reader has no network of its own (AppArmor), and network scanners
-// speak HTTP: scanimage runs in ferrix-reader-scanhelper when it's installed.
+// Zirah Reader has no network of its own (AppArmor), and network scanners
+// speak HTTP: scanimage runs in zirah-reader-scanhelper when it's installed.
 // Without it (a developer's build) scanimage runs here.
 bool Scanner::useHelper()
 {
     if (m_helperState == 0) {
-        const QString here = QCoreApplication::applicationDirPath() + QStringLiteral("/ferrix-reader-scanhelper");
-        m_helperState = QFileInfo::exists(here) || QFileInfo::exists(QStringLiteral("/usr/bin/ferrix-reader-scanhelper")) ? 1 : -1;
-        if (m_helperState == 1 && qEnvironmentVariableIsSet("FERRIX_READER_NO_HELPER")) m_helperState = -1;
+        const QString here = QCoreApplication::applicationDirPath() + QStringLiteral("/zirah-reader-scanhelper");
+        m_helperState = QFileInfo::exists(here) || QFileInfo::exists(QStringLiteral("/usr/bin/zirah-reader-scanhelper")) ? 1 : -1;
+        if (m_helperState == 1 && qEnvironmentVariableIsSet("ZIRAH_READER_NO_HELPER")) m_helperState = -1;
     }
     if (m_helperState == 1 && !m_helper) m_helper = HelperLink::shared();   // one helper for the app, shared with the phone
     return m_helperState == 1;
@@ -339,8 +339,8 @@ void Scanner::findUsbScanners()
 void Scanner::writeUsbConfig()
 {
     // In the helper's own folder when it runs scanimage (the only place it reads from)
-    const QString dir = useHelper() ? QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-reader/sane")
-                                    : QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/pdf-sane");
+    const QString dir = useHelper() ? QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-reader/sane")
+                                    : QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/pdf-sane");
     const QString file = dir + QStringLiteral("/airscan.conf");
     m_saneDir.clear();
     if (m_usb.isEmpty()) {
@@ -348,7 +348,7 @@ void Scanner::writeUsbConfig()
         return;
     }
     std::sort(m_usb.begin(), m_usb.end());
-    QString text = QStringLiteral("# Ferrix Reader, for its own scanning: scanners plugged in by USB,\n"
+    QString text = QStringLiteral("# Zirah Reader, for its own scanning: scanners plugged in by USB,\n"
                                   "# which ipp-usb serves on this computer but can't announce.\n[devices]\n");
     for (const auto &[port, model] : std::as_const(m_usb))
         text += QStringLiteral("\"%1 (USB)\" = http://localhost:%2/eSCL, eSCL\n").arg(QString(model).remove(u'"'), QString::number(port));
@@ -593,10 +593,10 @@ bool Scanner::ensureTmp()
 {
     if (m_tmp && m_tmp->isValid() && m_store && m_store->isValid()) return true;
     // scanimage writes where the helper allows (its folder in $XDG_RUNTIME_DIR);
-    // finished pages wait on disk in Ferrix's cache (a page at 600 dpi is big)
-    const QString run = useHelper() ? QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-reader")
-                                    : QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix");
-    const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix");
+    // finished pages wait on disk in Zirah's cache (a page at 600 dpi is big)
+    const QString run = useHelper() ? QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-reader")
+                                    : QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah");
+    const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah");
     QDir().mkpath(run);
     QDir().mkpath(cache);
     m_tmp = std::make_unique<QTemporaryDir>(run + QStringLiteral("/scanner-XXXXXX"));
@@ -644,7 +644,7 @@ void Scanner::lookAtPreview()
     m_items.clear();
     // A new name each time, so the picture doesn't come from a cache
     m_preview = QUrl::fromLocalFile(m_previewFile).toString() + QStringLiteral("#") + QString::number(m_serial);
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
     if (!m_previewImage.isNull()) {
         const QSizeF px = m_previewImage.size();
         const double pxPerMm = m_width > 0 ? px.width() / m_width : m_previewDpi / 25.4;
@@ -726,7 +726,7 @@ QList<QImage> Scanner::finish(const QImage &scan, const QVariantMap &how, const 
     if (scan.isNull()) return out;
     const QString colours = how.value("colours").toString();
     auto inLook = [&](QImage img) { return inColours(img, colours); };
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
     if (how.value("whole").toBool() && !preview.isNull()) {
         const double scale = double(scan.width()) / preview.width();
         if (how.value("separate").toBool()) {

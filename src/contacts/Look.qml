@@ -1,9 +1,9 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Contacts' colours in each theme, from the design's boards (the same
-// rules as Ferrix Jobs' and Store's): washed top cards, cards on the page,
+// Zirah Contacts' colours in each theme, from the design's boards (the same
+// rules as Zirah Jobs' and Store's): washed top cards, cards on the page,
 // status colours, lines between rows, faces. Mono stays one bit: black and
 // white, no colours.
 QtObject {

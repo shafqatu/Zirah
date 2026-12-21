@@ -1,17 +1,17 @@
-// ferrix-store: Ferrix Store. Apps from Flathub (checked publishers; community
+// zirah-store: Zirah Store. Apps from Flathub (checked publishers; community
 // apps behind a switch), each in its own walls, installed once for every
 // account in /var/lib/flatpak.
 //
-//   ferrix-store                       the window (one per session)
-//   ferrix-store --app ID              … on that app's page (also appstream://ID)
-//   ferrix-store --page PAGE           discover, installed, updates, settings, or a category
-//   ferrix-store --background          D-Bus activation: wait for ShowApp/Show
+//   zirah-store                       the window (one per session)
+//   zirah-store --app ID              … on that app's page (also appstream://ID)
+//   zirah-store --page PAGE           discover, installed, updates, settings, or a category
+//   zirah-store --background          D-Bus activation: wait for ShowApp/Show
 //
-// Session bus: org.ferrix.Store /org/ferrix/Store, interface org.ferrix.Store:
+// Session bus: org.zirah.Store /org/zirah/Store, interface org.zirah.Store:
 //   ShowApp(s appId)   the app's page (the Installer's "Get it there")
 //   Show(s page)       a page
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "store.h"
 #include "themeicon.h"
@@ -63,7 +63,7 @@ class CachedNam : public QQmlNetworkAccessManagerFactory
 class StoreBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Store")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Store")
   public:
     QObject *window = nullptr;
   public slots:
@@ -81,12 +81,12 @@ int main(int argc, char *argv[])
     // link) hands over on the bus, even from somewhere without a display
     const bool noDisplay = qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
     if (noDisplay) qputenv("QT_QPA_PLATFORM", "offscreen");
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-store");
-    app.setOrganizationName("Ferrix");
-    app.setApplicationDisplayName(QObject::tr("Ferrix Store"));
-    app.setDesktopFileName("org.ferrix.Store");
+    app.setApplicationName("zirah-store");
+    app.setOrganizationName("Zirah");
+    app.setApplicationDisplayName(QObject::tr("Zirah Store"));
+    app.setDesktopFileName("org.zirah.Store");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -104,17 +104,17 @@ int main(int argc, char *argv[])
     const bool background = parser.isSet("background");
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Store")) {
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Store")) {
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning("org.ferrix.Store", "/org/ferrix/Store");
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Store", "/org/ferrix/Store", "org.ferrix.Store",
+        zirah::activateRunning("org.zirah.Store", "/org/zirah/Store");
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Store", "/org/zirah/Store", "org.zirah.Store",
                                                         appId.isEmpty() ? "Show" : "ShowApp");
         m.setArguments({appId.isEmpty() ? page : appId});
         bus.call(m, QDBus::Block, 3000);
         return 0;
     }
     if (noDisplay) {
-        std::fprintf(stderr, "ferrix-store: no display; start it in a Ferrix session\n");
+        std::fprintf(stderr, "zirah-store: no display; start it in a Zirah session\n");
         return 1;
     }
 
@@ -122,9 +122,9 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     CachedNam nam;
     engine.setNetworkAccessManagerFactory(&nam);
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider("themeicon", new ferrix::ThemeIconProvider);
-    engine.loadFromModule("Ferrix.Store", "Main");
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider("themeicon", new zirah::ThemeIconProvider);
+    engine.loadFromModule("Zirah.Store", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     if (!page.isEmpty()) QMetaObject::invokeMethod(win, "showPage", Q_ARG(QVariant, page));
@@ -136,15 +136,15 @@ int main(int argc, char *argv[])
         win->setProperty("visible", false);
         QTimer::singleShot(4000, win, [win] { win->setProperty("visible", true); });
     }
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     StoreBus object;
     object.window = win;
     if (bus.isConnected()) {
-        new ferrix::AppActivation(&object);   // org.freedesktop.Application: a second start's token
-        bus.registerObject("/org/ferrix/Store", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.Store");
+        new zirah::AppActivation(&object);   // org.freedesktop.Application: a second start's token
+        bus.registerObject("/org/zirah/Store", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.Store");
     }
     return app.exec();
 }

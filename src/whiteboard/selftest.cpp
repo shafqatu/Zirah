@@ -4,7 +4,7 @@
 #include "board.h"
 #include "canvas.h"
 #include "export.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "render.h"
 #include "roughpen.h"
 #include "mermaid.h"
@@ -21,7 +21,7 @@
 #include "aiconnect.h"
 #include "aitools.h"
 #include "mcpserver.h"
-#include "shapes.h"   // Ferrix.Draw: shape detection
+#include "shapes.h"   // Zirah.Draw: shape detection
 #include <QRandomGenerator>
 
 #include <QBuffer>
@@ -339,7 +339,7 @@ void testOldBoards(const QString &dir)
 {
     // Two arrows saved at the same side middle (as the arrow tool used to join
     // them), and one whose start named only its shape
-    const QByteArray old = R"({"format":"ferrix-board","version":1,"app":"Ferrix Whiteboard","name":"Old board","elements":[
+    const QByteArray old = R"({"format":"zirah-board","version":1,"app":"Zirah Whiteboard","name":"Old board","elements":[
         {"id":1,"type":"rect","x":0,"y":0,"w":160,"h":80,"stroke":"#1e293b","sketchy":true,"rough":1,"width":2,"seed":5},
         {"id":2,"type":"rect","x":400,"y":-100,"w":120,"h":60,"seed":6},
         {"id":3,"type":"rect","x":400,"y":100,"w":120,"h":60,"seed":7},
@@ -808,12 +808,12 @@ QList<QPointF> polylineOf(const QList<QPointF> &corners, int perSide)
 
 void testRecognizer()
 {
-    namespace S = FerrixDraw::Shapes;
+    namespace S = ZirahDraw::Shapes;
     auto dist = [](QPointF a, QPointF b) { return std::hypot(a.x() - b.x(), a.y() - b.y()); };
     struct Case { QString expect; QList<QPointF> stroke; bool all; };
     QList<Case> cases;
     auto both = [&](const QString &e, const QList<QPointF> &st) { cases << Case{e, st, false} << Case{e, st, true}; };
-    // As Ferrix Draw has them (its own test), with and without the whiteboard's extras
+    // As Zirah Draw has them (its own test), with and without the whiteboard's extras
     both("line", jitterOf(polylineOf({{20, 20}, {300, 180}}, 30), 2, 1));
     both("line", jitterOf(polylineOf({{20, 100}, {400, 104}}, 40), 1.5, 2));
     both("arrow", jitterOf(polylineOf({{20, 200}, {300, 60}, {255, 60}, {300, 60}, {285, 104}}, 12), 1.5, 3));
@@ -834,7 +834,7 @@ void testRecognizer()
         for (int i = 0; i <= 120; ++i) wave << QPointF(20 + i * 7.5, 300 + 11 * std::sin(i / 120.0 * 3 * M_PI));
         both("line", jitterOf(wave, 1.5, 23));
     }
-    // An L: freehand in Ferrix Draw, a right-angle connector on the whiteboard
+    // An L: freehand in Zirah Draw, a right-angle connector on the whiteboard
     const QList<QPointF> ell = jitterOf(polylineOf({{40, 20}, {40, 240}, {200, 240}}, 25), 1, 16);
     cases << Case{"", ell, false} << Case{"elbow", ell, true};
     cases << Case{"elbow", jitterOf(polylineOf({{20, 40}, {160, 42}, {161, 200}, {320, 198}}, 20), 1.5, 24), true};
@@ -1147,7 +1147,7 @@ void testChipTemplates(const QString &dir)
 
 void testDetection()
 {
-    // A wobbly box drawn by hand becomes a rectangle (Ferrix.Draw's detector)
+    // A wobbly box drawn by hand becomes a rectangle (Zirah.Draw's detector)
     Board b;
     Canvas canvas;
     canvas.setBoard(&b);
@@ -1774,13 +1774,13 @@ void testPages(const QString &folder)
         w.add(wire);
         QString newer;
         Board later;
-        later.fromJson(R"({"format":"ferrix-board","version":4,"elements":[]})", &newer);
+        later.fromJson(R"({"format":"zirah-board","version":4,"elements":[]})", &newer);
         check(Parts::isPart(part.symbol) && v.toJson().contains("\"version\":3,") && w.toJson().contains("\"version\":3,") && plain
                   && !newer.isEmpty(),
               "a board with parts or right-angle wires is version 3; one from a newer Whiteboard says some may not show");
     }
     Board old;
-    old.fromJson(R"({"format":"ferrix-board","version":1,"elements":[{"id":1,"type":"rect","x":0,"y":0,"w":10,"h":10,"page":7}]})", &error);
+    old.fromJson(R"({"format":"zirah-board","version":1,"elements":[{"id":1,"type":"rect","x":0,"y":0,"w":10,"h":10,"page":7}]})", &error);
     check(old.pageCount() == 1 && old.find(1) && old.onPage(*old.find(1), 0), "something on a page that isn't there shows on the first");
     {
         Board m;
@@ -2147,7 +2147,7 @@ void skip(const QString &what)
     std::fflush(stdout);
 }
 
-// Ferrix: the organization's certificate locked with a password (a .p12, a PEM key), or on a
+// Zirah: the organization's certificate locked with a password (a .p12, a PEM key), or on a
 // smart card (PKCS#11; SoftHSM stands in for the card). The guest is asked for the password
 // or PIN before knocking, and the host sees them verified.
 void testLockedIdentities(const QString &dir)

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Sealed Zirah's initrd: the end of a firmware pass. Before a restart for a
+# firmware update (or a new Secure Boot block list), which changes what Secure
+# Boot measures (PCR 7), Zirah's firmware helper had zirah-disk-helper make
+# the disk a one-restart pass (zirah-pass-tpm make): a key slot of its own
+# whose key the chip keeps under Zirah's signed PCR 11 and PCR 12 with
+# nothing added, like the main slot, but without PCR 7, and only while
+# Zirah's chip counter has the value it had then (with the PIN at Strict).
+# Its LUKS2 token ("zirah-firmware-pass") holds the sealed key.
+#
+# Whatever opened the disk at this start (the pass, the main slot or the
+# recovery key), the pass ends now, right after the unlock and PCR 11's
+# closing, before anything on the disk is checked, mounted or run
+# (zirah-pass-tpm end): the counter moves on and is deleted first, so no
+# copy of the disk's header taken while the pass existed opens anything
+# again (a chip counter never goes back, not even defined anew), then the
+# pass's key slots and tokens go. The counter is ended even when the header
+# shows no pass (someone may have hidden its token).
+#
+# What was found is left for the running system in /run/zirah-pass/ended
+# (root only): "present=yes", the slots, and whether they're gone. Its
+# zirah-disk-helper then sweeps anything left (tidy-start), and seals the
+# main slot again under the new PCR 7 only if this start provably came
+# through the pass (zirah-unlock's /run/zirah-pass/used; auto-reseal, at
+# Strict with the PIN typed on the restart sheet, kept for this one use in
+# /var/lib/zirah/disk/pass-pin).
+set -u
+DEV=/dev/gpt-auto-root-luks
+[ -e "$DEV" ] || DEV=/dev/disk/by-partlabel/zirah-data
+[ -e "$DEV" ] || exit 0
+TOOL=/usr/lib/zirah/zirah-pass-tpm
+if ! [ -x "$TOOL" ]; then
+    echo "zirah-pass-end: zirah-pass-tpm is missing from this initrd" >&2
+    exit 0
+fi
+
+out=$("$TOOL" end "$DEV")
+rc=$?
+present="" slots="" wiped="" counter=""
+while IFS='=' read -r key val; do
+    case "$key" in
+        present) present=$val ;;
+        slots) slots=$val ;;
+        wiped) wiped=$val ;;
+        counter) counter=$val ;;
+    esac
+done <<EOF
+$out
+EOF
+[ "$present" = yes ] || exit 0
+
+install -d -m 700 /run/zirah-pass
+( umask 077; printf 'present=yes\nslots=%s\nwiped=%s\ncounter=%s\n' "$slots" "$wiped" "$counter" > /run/zirah-pass/ended )
+if [ "$rc" = 0 ]; then
+    echo "zirah-pass-end: the firmware pass has ended (counter: $counter, key slots: ${slots:-none})"
+else
+    echo "zirah-pass-end: the firmware pass couldn't be ended completely here; Zirah finishes it once it runs" >&2
+fi
+exit 0

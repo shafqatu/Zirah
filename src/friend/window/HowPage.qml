@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // How two computers in two homes find each other, what the meeting point can
 // know, and what happens if the way is blocked.
@@ -14,7 +14,7 @@ PageBody {
     RowLayout {
         Layout.fillWidth: true
         spacing: 16
-        TwoLines { Layout.fillWidth: true; heading: true; title: qsTr("How the two of you meet"); titleSize: 22; titleWeight: Font.Bold; text: qsTr("Nothing of Ferrix’s own stands in between."); textSize: 13; spacing: 2 }
+        TwoLines { Layout.fillWidth: true; heading: true; title: qsTr("How the two of you meet"); titleSize: 22; titleWeight: Font.Bold; text: qsTr("Nothing of Zirah’s own stands in between."); textSize: 13; spacing: 2 }
         PushButton { text: qsTr("Back"); onClicked: Asked.show("") }
     }
     HeroCard {
@@ -82,7 +82,7 @@ PageBody {
         Repeater {
             model: [{ n: 1, hue: FriendLook.amber, title: qsTr("You’re introduced"), text: qsTr("A small public server passes on two sealed notes. Only the code opens them.") },
                     { n: 2, hue: FriendLook.teal, title: qsTr("Then it’s just you two"), text: page.who ? qsTr("The picture goes straight from your computer to %1’s, locked on the way.").arg(page.who) : qsTr("The picture goes straight from your computer to your friend’s, locked on the way.") },
-                    { n: 3, hue: FriendLook.slate, title: qsTr("If the way is blocked"), text: qsTr("About one time in five, a network won’t allow it. Ferrix says so and shows other ways: the same Wi-Fi, a phone’s hotspot or Tailscale.") }]
+                    { n: 3, hue: FriendLook.slate, title: qsTr("If the way is blocked"), text: qsTr("About one time in five, a network won’t allow it. Zirah says so and shows other ways: the same Wi-Fi, a phone’s hotspot or Tailscale.") }]
             delegate: PlainCard {
                 id: card
                 required property var modelData

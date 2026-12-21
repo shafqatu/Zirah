@@ -25,7 +25,7 @@ QVariantMap s_testOptions;
 
 QString settingsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/reader.conf";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/reader.conf";
 }
 }
 
@@ -138,32 +138,32 @@ QString PdfApp::freeName(const QString &folder, const QString &name) const
     return name;
 }
 
-// Other apps start through ferrix-open (askopener.h): Ferrix Reader's profile
+// Other apps start through zirah-open (askopener.h): Zirah Reader's profile
 // lets it run that and nothing else, and it checks what's asked.
 bool PdfApp::editInNotes(const QString &path) const
 {
-    return QFileInfo(path).isFile() && ferrix::askOpener({QStringLiteral("edit"), QFileInfo(path).absoluteFilePath()}).isEmpty();
+    return QFileInfo(path).isFile() && zirah::askOpener({QStringLiteral("edit"), QFileInfo(path).absoluteFilePath()}).isEmpty();
 }
 
 void PdfApp::showInFiles(const QString &path) const
 {
     const QFileInfo info(path);
-    if (info.isDir()) ferrix::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
-    else ferrix::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});   // selected in its folder
+    if (info.isDir()) zirah::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
+    else zirah::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});   // selected in its folder
 }
 
-QString PdfApp::olderVersions(const QString &path) const { return ferrix::askOlderVersions(QFileInfo(path).absoluteFilePath()); }
+QString PdfApp::olderVersions(const QString &path) const { return zirah::askOlderVersions(QFileInfo(path).absoluteFilePath()); }
 
 QString PdfApp::openUrl(const QString &url) const
 {
     const QUrl u(url);
-    if (u.scheme() != "http" && u.scheme() != "https" && u.scheme() != "mailto") return tr("Ferrix Reader only opens web and email links.");
-    return ferrix::askOpener({QStringLiteral("url"), url});
+    if (u.scheme() != "http" && u.scheme() != "https" && u.scheme() != "mailto") return tr("Zirah Reader only opens web and email links.");
+    return zirah::askOpener({QStringLiteral("url"), url});
 }
 
 QString PdfApp::openLanguages() const
 {
-    return ferrix::askOpener({QStringLiteral("language")});
+    return zirah::askOpener({QStringLiteral("language")});
 }
 
 QString PdfApp::localPath(const QString &urlOrPath) const
@@ -175,7 +175,7 @@ QString PdfApp::localPath(const QString &urlOrPath) const
 
 QString PdfApp::signatureFolder() const
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/reader/signatures";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/reader/signatures";
     QDir().mkpath(dir);
     return dir;
 }

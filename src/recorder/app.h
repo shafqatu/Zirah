@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Recorder as a whole, for QML: the editor the window shares, the
+// Zirah Recorder as a whole, for QML: the editor the window shares, the
 // --screenshot demo (theme, dark, step) with its made-up recordings, and
 // small helpers.
 #include "editor.h"

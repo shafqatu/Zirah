@@ -1,8 +1,8 @@
 #pragma once
 // The network's notes, as notifications with buttons (the canvas boards
 // "VPN" step "Top bar", "Hotspot" step "Quick settings" and "Metered
-// networks" step "When you join"). Ferrix's security service sends them
-// (NetNote on org.ferrix.Security1; NetExtras::note) and says each only
+// networks" step "When you join"). Zirah's security service sends them
+// (NetNote on org.zirah.Security1; NetExtras::note) and says each only
 // once; this turns them into words:
 //
 //   vpn-dropped          "Brightline VPN dropped" · Stop blocking, Use another VPN

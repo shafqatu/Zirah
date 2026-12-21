@@ -1,7 +1,7 @@
 #pragma once
-// ferrix-audio-scan seals itself after Qt's picture decoders, TagLib and
+// zirah-audio-scan seals itself after Qt's picture decoders, TagLib and
 // FFmpeg have started (reader.h's warm-up) and before it reads a byte of
-// anyone's music. Adapted from Ferrix Reader's reader (src/reader/render/sandbox.*,
+// anyone's music. Adapted from Zirah Reader's reader (src/reader/render/sandbox.*,
 // copied, not shared):
 //
 //   - not dumpable, and no new privileges (PR_SET_DUMPABLE 0, PR_SET_NO_NEW_PRIVS)

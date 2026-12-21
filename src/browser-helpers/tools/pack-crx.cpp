@@ -1,11 +1,11 @@
-// ferrix-pack-crx: packs a Chrome-type browser extension (a zip) into a CRX3
+// zirah-pack-crx: packs a Chrome-type browser extension (a zip) into a CRX3
 // file signed with an RSA key, at build time. Not installed.
 //
-//   ferrix-pack-crx KEY.pem IN.zip OUT.crx OUT.id
+//   zirah-pack-crx KEY.pem IN.zip OUT.crx OUT.id
 //       KEY.pem made first (RSA-2048, PKCS#8, mode 0600) when it doesn't exist;
 //       OUT.id gets the extension id (32 letters a-p), which the browser
 //       derives from the key: the same key always gives the same id.
-//   ferrix-pack-crx --id KEY.pem      prints the id
+//   zirah-pack-crx --id KEY.pem      prints the id
 //
 // The CRX3 format (Chromium's components/crx_file/crx3.proto):
 //   "Cr24", version 3 (LE32), header length (LE32), CrxFileHeader, the zip
@@ -34,7 +34,7 @@ using Bytes = std::vector<unsigned char>;
 
 [[noreturn]] void die(const std::string &what)
 {
-    std::fprintf(stderr, "ferrix-pack-crx: %s\n", what.c_str());
+    std::fprintf(stderr, "zirah-pack-crx: %s\n", what.c_str());
     std::exit(1);
 }
 
@@ -95,7 +95,7 @@ EVP_PKEY *loadOrMakeKey(const std::string &path, bool make)
     if (!f || !PEM_write_PrivateKey(f, key, nullptr, nullptr, 0, nullptr, nullptr) || std::fclose(f) != 0
         || std::rename(tmp.c_str(), path.c_str()) != 0)
         die("can't write the key " + path);
-    std::fprintf(stderr, "ferrix-pack-crx: made a new key, %s (keep it: the extension's id comes from it)\n", path.c_str());
+    std::fprintf(stderr, "zirah-pack-crx: made a new key, %s (keep it: the extension's id comes from it)\n", path.c_str());
     return key;
 }
 
@@ -161,7 +161,7 @@ int main(int argc, char *argv[])
         return 0;
     }
     if (argc != 5) {
-        std::fputs("usage: ferrix-pack-crx KEY.pem IN.zip OUT.crx OUT.id | --id KEY.pem\n", stderr);
+        std::fputs("usage: zirah-pack-crx KEY.pem IN.zip OUT.crx OUT.id | --id KEY.pem\n", stderr);
         return 2;
     }
     EVP_PKEY *key = loadOrMakeKey(argv[1], true);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // The screen or a window as VP8, for a friend who helps (../CONTRACT.md): what
-// ferrix-cast-mirror does with --format vp8. Built into that program, the only
+// zirah-cast-mirror does with --format vp8. Built into that program, the only
 // one the capture plugin gives a stream of the screen to for the desktop.
 //
 // On standard output, for each picture: its length and its time (u32 each,

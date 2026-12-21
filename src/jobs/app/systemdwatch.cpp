@@ -6,7 +6,7 @@
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 
-Q_LOGGING_CATEGORY(lcWatch, "ferrix.jobs.watch", QtWarningMsg)
+Q_LOGGING_CATEGORY(lcWatch, "zirah.jobs.watch", QtWarningMsg)
 
 namespace
 {

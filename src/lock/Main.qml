@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Lock
+import Zirah.Ui
+import Zirah.Lock
 
 // The lock screen, drawn like the login screen (Morning steel, the same in
 // every theme): the clock with "Locked", the person's picture in its ring, a
@@ -59,7 +59,7 @@ Window {
 
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/ferrix/login.png"
+        source: "file:///usr/share/zirah/login.png"
         fillMode: Image.PreserveAspectCrop
         sourceSize.width: Math.round(win.width * Screen.devicePixelRatio); sourceSize.height: Math.round(win.height * Screen.devicePixelRatio)
     }
@@ -108,7 +108,7 @@ Window {
                 color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
             }
         }
-        // From phones (Ferrix Phone): a count per phone, the text hidden
+        // From phones (Zirah Phone): a count per phone, the text hidden
         Repeater {
             model: Lock.phoneCounts
             delegate: Rectangle {
@@ -135,7 +135,7 @@ Window {
         Text { text: Lock.keyboardLayout; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
     }
 
-    // ---- an alarm or timer ringing (Ferrix Clocks): Snooze and Stop, no password ----------
+    // ---- an alarm or timer ringing (Zirah Clocks): Snooze and Stop, no password ----------
     Rectangle {
         id: alarmCard
         readonly property var r: LockAlarm.ring

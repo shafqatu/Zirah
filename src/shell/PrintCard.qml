@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The shell's printing card (PrintJobs, printjobs.h; canvas board PrintEmail,
 // step Printing): the pages on their way to the printer, with Stop and Show

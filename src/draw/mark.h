@@ -13,7 +13,7 @@
 class QFont;
 class QPainterPath;
 
-namespace FerrixDraw
+namespace ZirahDraw
 {
 enum class Kind {
     Rect, Ellipse, Line, Arrow, Pen, Highlighter, Text, Step,

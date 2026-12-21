@@ -1,5 +1,5 @@
 #pragma once
-// ferrix-office-peek seals itself after Qt (pictures, fonts, the offscreen
+// zirah-office-peek seals itself after Qt (pictures, fonts, the offscreen
 // screen) and libarchive have started, and before it reads a byte of the
 // document, which comes on its stdin. Copied from Search's sealed reader
 // (src/search/reader/sandbox.*, copied, not shared):

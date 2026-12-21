@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // The sidebar: the app, a search, what is here (everything, containers,
 // boxes, virtual machines, projects), what is stored (images, disc images,

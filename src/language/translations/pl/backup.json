@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 nie wpuścił Ferrix. Kopie zapasowe wymagają klucza SSH, który działa bez wpisywania hasła.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 nie wpuścił Zirah. Kopie zapasowe wymagają klucza SSH, który działa bez wpisywania hasła.",
  "A backup is running already.": "Kopia zapasowa jest już tworzona.",
  "Backups aren’t set up yet.": "Kopie zapasowe nie są jeszcze skonfigurowane.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Kopie zapasowe nie są skonfigurowane: wybierz miejsce kopii w Panelu sterowania › Kopia zapasowa.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Kopia zapasowa jest zablokowana: używa jej coś innego albo tworzenie kopii przerwano w połowie i została blokada. Jeśli nic innego jej nie używa, odblokuj ją.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Kopii zapasowej nie ma już na dysku. Czy dysk wymazano albo folder „%1” przeniesiono?",
  "The backup password doesn’t open this backup.": "Hasło kopii zapasowej nie otwiera tej kopii.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Hasła kopii zapasowej nie ma w pęku kluczy, więc Ferrix nie może otworzyć kopii. Wpisz je ponownie, aby kontynuować.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Hasła kopii zapasowej nie ma w pęku kluczy, więc Zirah nie może otworzyć kopii. Wpisz je ponownie, aby kontynuować.",
  "The drive %1 isn’t plugged in.": "Dysk %1 nie jest podłączony.",
  "The drive can only be read, not written to.": "Dysk jest tylko do odczytu, nie można na nim zapisywać.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Wystąpił błąd odczytu lub zapisu na dysku. Może się psuć albo został odłączony.",

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
-// The desktop's look for this backend, live: Ferrix.Ui's Theme follows the
+// The desktop's look for this backend, live: Zirah.Ui's Theme follows the
 // shell's settings here once for every window (the picker, Open with), and
 // the Settings portal reads what it tells other apps from these properties.
 QtObject {

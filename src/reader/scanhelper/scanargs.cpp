@@ -83,7 +83,7 @@ QString checkEnv(const QJsonObject &vars, const QString &dir, QProcessEnvironmen
         if (!it.value().isString()) return QStringLiteral("%1 must be text.").arg(name);
         const QString value = it.value().toString();
         if (name == QLatin1String("SANE_CONFIG_DIR")) {
-            // Ferrix Reader's own scanner list (scanners on USB, which ipp-usb
+            // Zirah Reader's own scanner list (scanners on USB, which ipp-usb
             // serves on this computer but can't announce), then SANE's own
             for (const QString &part : value.split(u':', Qt::SkipEmptyParts))
                 if (QDir::cleanPath(part) != QLatin1String("/etc/sane.d") && !inside(part, dir))

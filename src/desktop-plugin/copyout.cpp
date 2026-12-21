@@ -2,9 +2,9 @@
 
 #include <cstring>
 
-ferrix_copyout *ferrix_copyout::one = nullptr;
+zirah_copyout *zirah_copyout::one = nullptr;
 
-void ferrix_copyout::listen(listener_t& to, wl_signal& signal, wl_notify_func_t call)
+void zirah_copyout::listen(listener_t& to, wl_signal& signal, wl_notify_func_t call)
 {
     to.self = this;
     to.link.notify = call;
@@ -12,7 +12,7 @@ void ferrix_copyout::listen(listener_t& to, wl_signal& signal, wl_notify_func_t 
     wl_list_insert(&signal.listener_list, &to.link.link);
 }
 
-void ferrix_copyout::init(wlr_seat *on, ferrix_once::clients_t *known, std::function<bool()> may)
+void zirah_copyout::init(wlr_seat *on, zirah_once::clients_t *known, std::function<bool()> may)
 {
     seat    = on;
     clients = known;
@@ -54,7 +54,7 @@ void ferrix_copyout::init(wlr_seat *on, ferrix_once::clients_t *known, std::func
     });
 }
 
-void ferrix_copyout::fini()
+void zirah_copyout::fini()
 {
     for (auto l : {&selection, &primary, &drag, &selected, &primary_selected})
     {
@@ -71,7 +71,7 @@ void ferrix_copyout::fini()
     one = nullptr;
 }
 
-void ferrix_copyout::hold(void *source, wl_signal& destroyed, wl_client *client, bool middle)
+void zirah_copyout::hold(void *source, wl_signal& destroyed, wl_client *client, bool middle)
 {
     for (auto& h : held)
     {
@@ -94,7 +94,7 @@ void ferrix_copyout::hold(void *source, wl_signal& destroyed, wl_client *client,
     wl_signal_add(&destroyed, &h.gone);
 }
 
-void ferrix_copyout::let_go(bool middle, const std::function<bool(const held_t&)>& which)
+void zirah_copyout::let_go(bool middle, const std::function<bool(const held_t&)>& which)
 {
     std::list<void*> old;
     for (auto& h : held)
@@ -124,7 +124,7 @@ void ferrix_copyout::let_go(bool middle, const std::function<bool(const held_t&)
  * one ("nothing is selected any more") only the serial tells: that of a key or
  * click the program was sent. @who: that program.
  */
-bool ferrix_copyout::refuse(void *source, const char *kind, uint32_t serial, wl_client **who)
+bool zirah_copyout::refuse(void *source, const char *kind, uint32_t serial, wl_client **who)
 {
     if (allowed())
     {
@@ -167,7 +167,7 @@ bool ferrix_copyout::refuse(void *source, const char *kind, uint32_t serial, wl_
 // what is selected already. Wayfire passes that on and wlroots does nothing, so what
 // the person had copied stays.
 
-void ferrix_copyout::on_selection(wlr_seat_request_set_selection_event *ev)
+void zirah_copyout::on_selection(wlr_seat_request_set_selection_event *ev)
 {
     wl_client *who = nullptr;
     if ((ev->source == seat->selection_source) || !refuse(ev->source, "wl_data_source", ev->serial, &who))
@@ -187,7 +187,7 @@ void ferrix_copyout::on_selection(wlr_seat_request_set_selection_event *ev)
     ev->serial = seat->selection_serial;
 }
 
-void ferrix_copyout::on_primary(wlr_seat_request_set_primary_selection_event *ev)
+void zirah_copyout::on_primary(wlr_seat_request_set_primary_selection_event *ev)
 {
     wl_client *who = nullptr;
     if ((ev->source == seat->primary_selection_source) ||
@@ -217,7 +217,7 @@ static const wlr_touch_grab_interface *real_touch;
 static wlr_pointer_grab_interface own_pointer;
 static wlr_touch_grab_interface own_touch;
 
-void ferrix_copyout::on_drag(wlr_seat_request_start_drag_event *ev)
+void zirah_copyout::on_drag(wlr_seat_request_start_drag_event *ev)
 {
     dragging = nullptr;
     wlr_drag *what = ev->drag;
@@ -237,12 +237,12 @@ void ferrix_copyout::on_drag(wlr_seat_request_start_drag_event *ev)
     what->touch_grab.interface   = &own_touch;
 }
 
-bool ferrix_copyout::may_drop_on(wlr_surface *surface) const
+bool zirah_copyout::may_drop_on(wlr_surface *surface) const
 {
     return surface && dragging && clients->together(dragging, wl_resource_get_client(surface->resource));
 }
 
-void ferrix_copyout::pointer_enter(wlr_seat_pointer_grab *grab, wlr_surface *surface, double sx, double sy)
+void zirah_copyout::pointer_enter(wlr_seat_pointer_grab *grab, wlr_surface *surface, double sx, double sy)
 {
     if (one && one->may_drop_on(surface))
     {
@@ -253,7 +253,7 @@ void ferrix_copyout::pointer_enter(wlr_seat_pointer_grab *grab, wlr_surface *sur
     }
 }
 
-void ferrix_copyout::touch_enter(wlr_seat_touch_grab *grab, uint32_t time, wlr_touch_point *point)
+void zirah_copyout::touch_enter(wlr_seat_touch_grab *grab, uint32_t time, wlr_touch_point *point)
 {
     // (There's no clear_focus for a finger: it enters nothing instead)
     wlr_surface *surface = point->focus_surface;

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A status box in the reader or the composer: green when all is well, amber
 // when Mail can't be sure, red when something is wrong. Buttons go inside.

@@ -4,13 +4,13 @@
 # link-window (Firefox's link in the small window) link-sheet (in the window's own sheet)
 set -u
 T="$1"; O="$2"; shift 2
-B=${NEARBY_BUILD:-/var/tmp/ferrix-dev-nearby}
+B=${NEARBY_BUILD:-/var/tmp/zirah-dev-nearby}
 S=$(cd "$(dirname "$0")/../../.." && pwd)
 H=/tmp/nb-home-${T// /}
-rm -rf "$H"; mkdir -p "$H/.config/ferrix" "$H/Downloads/Nearby/Trip" "$H/Pictures" "$H/Documents" "$O"
+rm -rf "$H"; mkdir -p "$H/.config/zirah" "$H/Downloads/Nearby/Trip" "$H/Pictures" "$H/Documents" "$O"
 # The same backdrop pictures USB Maker uses, so the two can be compared
 case "$T" in Frosted) W=wall-frosted.jpg;; Glass) W=wall-glass.jpg;; Gel) W=wall-gel.jpg;; "Unix Classic") W=wall-unix.jpg;; "Gray Classic") W=wall-gray.jpg;; *) W=wall-mono.png;; esac
-printf '{"theme":"%s","wallpapers":{"%s":"%s"}}' "$T" "$T" "$S/usb-maker/ui/look/$W" > "$H/.config/ferrix/shell.json"
+printf '{"theme":"%s","wallpapers":{"%s":"%s"}}' "$T" "$T" "$S/usb-maker/ui/look/$W" > "$H/.config/zirah/shell.json"
 R=$S/branding/wallpapers/renders
 cp "$S/usb-maker/ui/look/wall-frosted.jpg" "$H/Downloads/Nearby/Cove at dusk.jpg"
 cp "$R/gel-ripple.jpg" "$H/Downloads/Nearby/Rock pools.jpg"
@@ -84,8 +84,8 @@ for page in "$@"; do
     link-sheet) compose=$'https://example.com/recipes/bread\tSam Lee\'s bread recipe\there' ;;
   esac
   out="$O/${T// /}-$page.png"
-  HOME="$H" XDG_CONFIG_HOME="$H/.config" QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH=$B/qml FERRIX_NEARBY_SAMPLE="$sample" FERRIX_NEARBY_PAGE="$p" \
-    FERRIX_NEARBY_SAMPLE_COMPOSE="$compose" \
-    FERRIX_SNAPSHOT="$out" FERRIX_SNAPSHOT_DELAY=1500 timeout 25 $B/nearby/ferrix-nearby 2>&1 | grep -iE "qml|warning|error|TypeError|ReferenceError" | sort -u | head -20
+  HOME="$H" XDG_CONFIG_HOME="$H/.config" QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH=$B/qml ZIRAH_NEARBY_SAMPLE="$sample" ZIRAH_NEARBY_PAGE="$p" \
+    ZIRAH_NEARBY_SAMPLE_COMPOSE="$compose" \
+    ZIRAH_SNAPSHOT="$out" ZIRAH_SNAPSHOT_DELAY=1500 timeout 25 $B/nearby/zirah-nearby 2>&1 | grep -iE "qml|warning|error|TypeError|ReferenceError" | sort -u | head -20
   echo "$out"
 done

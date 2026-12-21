@@ -1,0 +1,55 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Clocks
+Name[ur]=‏Zirah گھڑیاں
+Name[ps]=‏Zirah ګړۍ
+Name[sv]=Zirah Klockor
+Name[da]=Zirah Ur
+Name[nb]=Zirah Klokker
+Name[ca]=Zirah Rellotges
+Name[it]=Zirah Orologi
+Name[sk]=Zirah Hodiny
+Name[nl]=Zirah Klokken
+Name[cs]=Zirah Hodiny
+Name[fi]=Zirah-kellot
+Name[pt]=Zirah Relógios
+Name[de]=Zirah Uhren
+Name[fr]=Zirah Horloges
+Name[hr]=Zirah Satovi
+Name[es]=Zirah Relojes
+Name[pt_BR]=Zirah Relógios
+Name[ro]=Zirah Ceasuri
+Name[hu]=Zirah Órák
+Name[et]=Zirah Kellad
+Name[sl]=Zirah Ure
+Name[pl]=Zirah Zegary
+Name[lv]=Zirah Pulksteņi
+Name[lt]=Zirah Laikrodžiai
+Name[tr]=Zirah Saatler
+Name[id]=Zirah Jam
+Name[ms]=Zirah Jam
+Name[vi]=Zirah Đồng hồ
+Name[fil]=Zirah Orasan
+Name[sw]=Zirah Saa
+Name[af]=Zirah Horlosies
+Name[zh_CN]=Zirah 时钟
+Name[hi]=Zirah घड़ी
+Name[ar]=Zirah الساعة
+GenericName=Clocks
+Comment=Alarms that wake the computer, timers, a stopwatch and world clocks
+Keywords=alarm;alarms;clock;clocks;timer;timers;stopwatch;lap;world clock;time zone;wake;
+Exec=zirah-clocks
+Icon=org.zirah.Clocks
+Terminal=false
+StartupNotify=true
+DBusActivatable=false
+Categories=Utility;Clock;
+Actions=new-alarm;new-timer;
+
+[Desktop Action new-alarm]
+Name=New alarm
+Exec=zirah-clocks --page new-alarm
+
+[Desktop Action new-timer]
+Name=New timer
+Exec=zirah-clocks --page new-timer

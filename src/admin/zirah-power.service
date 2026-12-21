@@ -1,0 +1,15 @@
+[Unit]
+Description=Zirah power settings (power mode, battery charge limit)
+# The firmware forgets them at every start: Control Panel › Power & Battery
+# keeps them in /var/lib/zirah/power.conf. Also started each time the charger
+# comes or goes (90-zirah-power.rules), which some chargers do many times in
+# a row: no limit on how often.
+After=systemd-modules-load.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-power-helper apply
+
+[Install]
+WantedBy=multi-user.target

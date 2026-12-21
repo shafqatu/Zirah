@@ -1,0 +1,26 @@
+# Cloud drives in Files (src/clouds): one per person. It mounts each drive at
+# ~/Clouds/<drive> through rclone (/usr/libexec/zirah/zirah-rclone, walled
+# by the AppArmor profile zirah.clouds) and syncs kept folders. Started with
+# the session, and by its socket (Files, Control Panel › Accounts); with no
+# drives it leaves again after two minutes.
+#
+# No mount namespace or NoNewPrivileges here: the drives must show in the
+# session's own file tree, and mounting goes through fusermount3 (setuid).
+# rclone's AppArmor profile is its wall instead.
+[Unit]
+Description=Zirah cloud drives
+After=zirah-keyring.socket
+Requires=zirah-clouds.socket
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
+
+[Service]
+ExecStart=/usr/libexec/zirah-clouds
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+Slice=app.slice
+Nice=5
+
+[Install]
+WantedBy=default.target

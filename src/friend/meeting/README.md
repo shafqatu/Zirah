@@ -1,4 +1,4 @@
-# Ferrix's meeting point
+# Zirah's meeting point
 
 When a friend helps from another home, the two computers first have to find each
 other. They do it here: one of them gets a number, the other one comes with that
@@ -7,8 +7,8 @@ straight to each other, and the meeting point has no part in it any more. It
 never sees the code's pictures, the screen, a name or a message
 ([CONTRACT.md](../CONTRACT.md), "The way between two homes").
 
-Until now Ferrix uses Magic Wormhole's public server for this. That works between
-two Ferrix computers. It doesn't work from the help page in a browser: that server
+Until now Zirah uses Magic Wormhole's public server for this. That works between
+two Zirah computers. It doesn't work from the help page in a browser: that server
 has no certificate (`ws://` only), and a browser lets a page with a lock speak only
 to servers with one. So the page needs a meeting point of our own.
 
@@ -18,9 +18,9 @@ to servers with one. So the page needs a meeting point of our own.
 | `worker.js`, `wrangler.toml` | Its coat for Cloudflare's Workers: nothing to look after, close to whoever asks |
 | `serve.mjs` | Its coat for any computer with Node 22 or newer: for trying it, and for whoever wants to run it themselves |
 
-It speaks the protocol of Magic Wormhole's server as far as Ferrix needs it, so
-Ferrix 0.9.3 can use it too. Two things are its own: it answers at once when nobody
-has the number (the public server says nothing, and Ferrix waits), and a number
+It speaks the protocol of Magic Wormhole's server as far as Zirah needs it, so
+Zirah 0.9.3 can use it too. Two things are its own: it answers at once when nobody
+has the number (the public server says nothing, and Zirah waits), and a number
 says in which of nine places in the world its mailbox is, so that two people near
 each other wait for nothing (`regionOf`). An address that begins with `wss://` is
 therefore asked with `?n=NUMBER`.
@@ -47,17 +47,17 @@ Above that it says no until midnight (UTC), and nothing is billed. Look at the
 [prices](https://developers.cloudflare.com/durable-objects/platform/pricing/) again
 before relying on it.
 
-Once, with an account of Ferrix's own:
+Once, with an account of Zirah's own:
 
 1. Make the account at cloudflare.com and turn on a second factor (My Profile ›
    Authentication). No domain is needed.
    Then choose NAME, the account's part of the address: Workers & Pages › Your
-   subdomain › Change. Everybody sees it and every Ferrix of that release carries
+   subdomain › Change. Everybody sees it and every Zirah of that release carries
    it, so nothing personal, and it can't change while such a release is in use.
 2. In this folder: `npx wrangler@4 login`, then `npx wrangler@4 deploy`. It answers
-   with the address, such as `https://ferrix-meeting.NAME.workers.dev`.
+   with the address, such as `https://zirah-meeting.NAME.workers.dev`.
 3. Try it (below) before anything uses it.
-4. Put `wss://ferrix-meeting.NAME.workers.dev/v1` into **both** `kMeeting`
+4. Put `wss://zirah-meeting.NAME.workers.dev/v1` into **both** `kMeeting`
    (`src/friend/settings.h`) and `MEETING` (`website/help/where.js`), and the page's
    address into `kPage` (`src/friend/settings.h`). The same for both, or the two
    don't find each other.
@@ -65,7 +65,7 @@ Once, with an account of Ferrix's own:
    `.github/workflows/website.yml`, publishes the page.
 
 A domain of our own in front (`meet.…`) is better if there ever is one: then the
-meeting point can move without a new Ferrix. Ferrix computers with the old address
+meeting point can move without a new Zirah. Zirah computers with the old address
 find only each other, so the address must stay up as long as a release with it is
 in use.
 
@@ -87,5 +87,5 @@ One small machine is plenty; people far from it wait a little longer.
 
 and by hand: `node serve.mjs 4000 --folder SITE` (the site, made with
 `--help-page`) serves the help page and the meeting point at http://localhost:4000,
-for a Ferrix whose meeting point is set to `ws://THIS-COMPUTER:4000/v1` (Control
+for a Zirah whose meeting point is set to `ws://THIS-COMPUTER:4000/v1` (Control
 Panel › Security Center › Help between two homes).

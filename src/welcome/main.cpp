@@ -1,14 +1,14 @@
-// ferrix-welcome: Welcome, the first start. greetd runs it (as the
-// ferrix-welcome user, inside cage) instead of the login screen while nobody
+// zirah-welcome: Welcome, the first start. greetd runs it (as the
+// zirah-welcome user, inside cage) instead of the login screen while nobody
 // has an account here yet; it makes the first account, sets the computer up
 // and logs that person in. See welcome.h and system/.
-//   ferrix-welcome
+//   zirah-welcome
 // For pictures: --demo (a made-up computer with an encrypted disk), --step
 // welcome|region|account|security|key|look|privacy|done, --disk encrypted|nochip|plain,
 // --level strict, --size WxH (the whole first-start screen around the window),
 // --stick (started from the install stick: install, try or keep), --carried
 // (the computer's first start after installing from the stick), --arch arm64|x86_64
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "screens.h"
 #include "welcome.h"
@@ -20,7 +20,7 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 
-// Ferrix for Mac: cage, which shows Welcome, has no scale of its own, and
+// Zirah for Mac: cage, which shows Welcome, has no scale of its own, and
 // the Mac's window has two pixels to the point on a Retina screen, so Welcome
 // draws itself bigger there, as the login screen does (src/greeter/main.cpp;
 // at scale 1 it was half its size in the Mac's window, 17 Dec 2026). 0 on
@@ -35,19 +35,19 @@ static double macScale()
         if (!modes.open(QIODevice::ReadOnly)) continue;
         widest = std::max(widest, modes.readLine().trimmed().split('x').value(0).toInt());
     }
-    return ferrix::screens::appleVmScale(widest);
+    return zirah::screens::appleVmScale(widest);
 }
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     if (!qEnvironmentVariableIsSet("QT_SCALE_FACTOR"))
         if (const double s = macScale(); s > 1.01) qputenv("QT_SCALE_FACTOR", QByteArray::number(s, 'f', 2));
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-welcome");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-welcome");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Welcome"));
-    app.setDesktopFileName("org.ferrix.Welcome");
+    app.setDesktopFileName("org.zirah.Welcome");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -71,11 +71,11 @@ int main(int argc, char *argv[])
                        wh.size() == 2 ? QSize(wh[0].toInt(), wh[1].toInt()) : QSize());
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     engine.setInitialProperties({{"startLevel", parser.value(level)}});
-    engine.loadFromModule("Ferrix.Welcome", "Main");
+    engine.loadFromModule("Zirah.Welcome", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

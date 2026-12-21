@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Restore a file (the canvas board "System: printers, updates, backup and
 // privacy", the dialog over Backup): slide along every backup, older on the

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // A browser's made-up letter tile (Firefox F, Chrome C…), never its real

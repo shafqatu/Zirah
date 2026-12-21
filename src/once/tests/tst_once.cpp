@@ -9,7 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-using namespace ferrix::once;
+using namespace zirah::once;
 
 class OnceTests : public QObject
 {
@@ -52,9 +52,9 @@ private slots:
         QCOMPARE(kindOf(file("a.deb", "!<arch>\ndebian-binary   ")), Kind::Linux);
         QCOMPARE(kindOf(file("do.sh", "#!/bin/sh\necho\n")), Kind::Linux);
         QCOMPARE(kindOf(file("letter.txt", "Dear")), Kind::Document);
-        qputenv("FERRIX_ONCE", "0123abcd");   // inside one, nothing is offered again
+        qputenv("ZIRAH_ONCE", "0123abcd");   // inside one, nothing is offered again
         QVERIFY(!canOpen(m_dir.filePath("letter.txt")));
-        qunsetenv("FERRIX_ONCE");
+        qunsetenv("ZIRAH_ONCE");
         QVERIFY(canOpen(m_dir.filePath("letter.txt")));
     }
 

@@ -15,8 +15,8 @@
 
 namespace
 {
-QString settingsPath() { return QDir::homePath() + QStringLiteral("/.config/ferrix/nearby.json"); }
-QString historyPath() { return QDir::homePath() + QStringLiteral("/.local/share/ferrix/nearby/history.json"); }
+QString settingsPath() { return QDir::homePath() + QStringLiteral("/.config/zirah/nearby.json"); }
+QString historyPath() { return QDir::homePath() + QStringLiteral("/.local/share/zirah/nearby/history.json"); }
 
 QJsonObject readObject(const QString &path)
 {

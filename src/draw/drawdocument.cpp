@@ -15,7 +15,7 @@
 #include <QUrl>
 #include <cmath>
 
-using namespace FerrixDraw;
+using namespace ZirahDraw;
 
 namespace
 {
@@ -352,7 +352,7 @@ bool DrawDocument::copyImage() const
 QString DrawDocument::toJson() const
 {
     QJsonObject o;
-    o["format"] = "ferrix-draw";
+    o["format"] = "zirah-draw";
     o["version"] = 1;
     if (!m_source.isEmpty()) o["background"] = m_source;
     if (!m_scene.pageSize.isEmpty()) o["page"] = QJsonObject{{"width", m_scene.pageSize.width()}, {"height", m_scene.pageSize.height()}};
@@ -360,7 +360,7 @@ QString DrawDocument::toJson() const
     o["halos"] = m_scene.halos;
     o["unitScale"] = m_unitScale;
     QJsonArray marks;
-    for (const Mark &m : m_scene.marks) marks.append(FerrixDraw::toJson(m));
+    for (const Mark &m : m_scene.marks) marks.append(ZirahDraw::toJson(m));
     o["marks"] = marks;
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented));
 }
@@ -369,13 +369,13 @@ bool DrawDocument::fromJson(const QString &json)
 {
     QJsonParseError err;
     const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &err);
-    if (!doc.isObject() || doc.object().value("format").toString() != QLatin1String("ferrix-draw")) {
-        setError(tr("This isn't a Ferrix drawing."));
+    if (!doc.isObject() || doc.object().value("format").toString() != QLatin1String("zirah-draw")) {
+        setError(tr("This isn't a Zirah drawing."));
         return false;
     }
     const QJsonObject o = doc.object();
     if (o.value("version").toInt() > 1) {
-        setError(tr("This drawing was made by a newer version of Ferrix."));
+        setError(tr("This drawing was made by a newer version of Zirah."));
         return false;
     }
     QList<Mark> list;
@@ -383,7 +383,7 @@ bool DrawDocument::fromJson(const QString &json)
     int top = 0;
     for (const QJsonValue &v : o.value("marks").toArray()) {
         Mark m;
-        if (!FerrixDraw::fromJson(v.toObject(), &m)) continue;   // unknown kinds from later versions are left out
+        if (!ZirahDraw::fromJson(v.toObject(), &m)) continue;   // unknown kinds from later versions are left out
         top = std::max(top, m.id);
         list << m;
     }
@@ -434,7 +434,7 @@ QVariantMap DrawDocument::mark(int id) const
 {
     const Mark *m = find(id);
     if (!m) return {};
-    QVariantMap v = FerrixDraw::toJson(*m).toVariantMap();
+    QVariantMap v = ZirahDraw::toJson(*m).toVariantMap();
     const QRectF b = visualBounds(*m);
     v["bounds"] = QVariantMap{{"x", b.x()}, {"y", b.y()}, {"width", b.width()}, {"height", b.height()}};
     return v;
@@ -445,7 +445,7 @@ int DrawDocument::addMark(const QVariantMap &v)
     Mark m;
     QJsonObject o = QJsonObject::fromVariantMap(v);
     if (!o.contains("seed")) o["seed"] = 0;
-    if (!FerrixDraw::fromJson(o, &m)) return 0;
+    if (!ZirahDraw::fromJson(o, &m)) return 0;
     if (!v.contains("seed")) m.seed = 0;
     if (!v.contains("id")) m.id = 0;
     if (m.kind == Kind::Step && !v.contains("number")) m.number = nextStepNumber();
@@ -456,11 +456,11 @@ bool DrawDocument::updateMark(int id, const QVariantMap &changes)
 {
     const Mark *m = find(id);
     if (!m) return false;
-    QJsonObject o = FerrixDraw::toJson(*m);
+    QJsonObject o = ZirahDraw::toJson(*m);
     for (auto it = changes.begin(); it != changes.end(); ++it) o[it.key()] = QJsonValue::fromVariant(it.value());
     o["id"] = id;
     Mark changed;
-    if (!FerrixDraw::fromJson(o, &changed)) return false;
+    if (!ZirahDraw::fromJson(o, &changed)) return false;
     return replace(changed);
 }
 

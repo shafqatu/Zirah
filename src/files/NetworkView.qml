@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Files > Network: the shared folders you're connected to, the computers on
 // this network that share, and the addresses used before; Connect to

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // What the friend asks: to use the mouse and keyboard (board HelpGet, "May
 // I"), or to give a file. Only the person at this computer can answer, with
@@ -38,7 +38,7 @@ Window {
     }
     Timer { id: rest; interval: 700; onTriggered: win.awake = true }
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "ferrix-capture-hidden-friend-ask", Shell.barHeight + 82 - spare, 24 - spare)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight, -1, Layer.KeyboardNone, "zirah-capture-hidden-friend-ask", Shell.barHeight + 82 - spare, 24 - spare)
         presence.ready = true
     }
     Presence { id: presence; window: win; shown: win.asking; onBeforeShow: win.settle() }

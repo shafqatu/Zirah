@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package localmailbox is a mailbox server for Ferrix's own tests, speaking
+// Package localmailbox is a mailbox server for Zirah's own tests, speaking
 // Magic Wormhole's protocol as its public server does (numbers, two sides to a
 // mailbox, every message kept and sent again to who opens it, "crowded"). The
 // tests never go to the public one. It keeps an account of everything asked of
-// it, so that the tests can hold Ferrix to its promises.
+// it, so that the tests can hold Zirah to its promises.
 package localmailbox
 
 import (
@@ -77,7 +77,7 @@ type Server struct {
 	Welcome map[string]any
 	// Refuse the next connections (HTTP 503)
 	Down bool
-	// Say at once that nobody has a number, as Ferrix's own meeting point does (../../meeting)
+	// Say at once that nobody has a number, as Zirah's own meeting point does (../../meeting)
 	SaysNobody bool
 	// Change a message on its way (a server that can't be trusted)
 	Meddle func(side, phase, body string) string

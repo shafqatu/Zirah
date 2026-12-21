@@ -143,7 +143,7 @@ QImage render(const Board &board, const Options &o, qreal scale)
 
 QByteArray withBoard(const QByteArray &png, const QByteArray &boardJson)
 {
-    // A tEXt chunk ("ferrix-board", then the board compressed and in base64), before IEND
+    // A tEXt chunk ("zirah-board", then the board compressed and in base64), before IEND
     const qsizetype iend = png.lastIndexOf("IEND");
     if (iend < 8) return png;
     QByteArray body = Board::pngKey().toLatin1() + '\0' + qCompress(boardJson, 9).toBase64();
@@ -192,7 +192,7 @@ QString write(const Board &board, const Options &o, const QString &path)
         gen.setSize(QSize(int(std::ceil(a.width())), int(std::ceil(a.height()))));
         gen.setViewBox(QRectF(0, 0, a.width(), a.height()));
         gen.setTitle(board.name());
-        gen.setDescription(QStringLiteral("Ferrix Whiteboard"));
+        gen.setDescription(QStringLiteral("Zirah Whiteboard"));
         gen.setResolution(96);
         QPainter p(&gen);
         draw(p, board, o, a, 1, onlyFor(board, o), true);
@@ -207,7 +207,7 @@ QString write(const Board &board, const Options &o, const QString &path)
         QPdfWriter pdf(path);
         pdf.setResolution(96);
         pdf.setTitle(board.name());
-        pdf.setCreator(QStringLiteral("Ferrix Whiteboard"));
+        pdf.setCreator(QStringLiteral("Zirah Whiteboard"));
         auto pageFor = [](const QRectF &r) { return QPageSize(QSizeF(r.width() * 0.75, r.height() * 0.75), QPageSize::Point, QString(), QPageSize::ExactMatch); };
         pdf.setPageMargins(QMarginsF(0, 0, 0, 0));
         pdf.setPageSize(pageFor(pages.first().area));
@@ -237,7 +237,7 @@ QString writePrint(const Board &board, const Options &o, const QString &path, co
     QPdfWriter pdf(path);
     pdf.setResolution(300);
     pdf.setTitle(board.name());
-    pdf.setCreator(QStringLiteral("Ferrix Whiteboard"));
+    pdf.setCreator(QStringLiteral("Zirah Whiteboard"));
     pdf.setPageLayout(paper);
     QPainter p;
     if (!p.begin(&pdf)) return QObject::tr("The pages couldn't be made.");

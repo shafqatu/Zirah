@@ -1,5 +1,5 @@
 #pragma once
-// The apps' side of ferrix-pim's socket (wire.h): Ferrix Calendar, Ferrix
+// The apps' side of zirah-pim's socket (wire.h): Zirah Calendar, Zirah
 // Contacts, Control Panel › Accounts, the shell (today, the next-event pill,
 // reminders) and Nearby Share on the full socket; Mail on its narrow one.
 //

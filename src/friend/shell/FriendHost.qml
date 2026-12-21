@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Shell
+import Zirah.Shell
 
 // What's on the main screen while a friend is there (friendhelp.h; board
 // HelpGet, steps Sam points and Sam asks): the frame round the screen, the bar
 // with Stop, what the friend points at, and what they ask. None of it is in
 // the picture the friend gets, and their mouse can't reach it: the compositor
-// knows these windows by their name ("ferrix-capture-hidden…", src/capture).
+// knows these windows by their name ("zirah-capture-hidden…", src/capture).
 Item {
     id: all
     required property Window host

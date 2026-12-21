@@ -82,8 +82,8 @@
  "Take back %1": "Pasiimti atgal: %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Faile esantis tekstas gali bandyti duoti asistentui nurodymų. Čia tai nepakenks: jo atsakymai yra tik žodžiai ir pasiūlymai, o ką spustelėti, nusprendžiate jūs.",
  "That couldn’t be opened.": "Nepavyko to atidaryti.",
- "That isn’t one of Ferrix’s themes.": "Tokios Ferrix temos nėra.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix darbalaukis čia neveikia, todėl nustatymo dabar pakeisti negalima. Valdymo skyde jis taip pat yra.",
+ "That isn’t one of Zirah’s themes.": "Tokios Zirah temos nėra.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah darbalaukis čia neveikia, todėl nustatymo dabar pakeisti negalima. Valdymo skyde jis taip pat yra.",
  "The answer is on the clipboard.": "Atsakymas yra iškarpinėje.",
  "The app the selected text comes from": "Programa, iš kurios paimtas pažymėtas tekstas",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asistentas atsako čia, šiame kompiuteryje. Niekas, ko paklausiate, jo nepalieka.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Daugiau netelpa. Pirmiausia ką nors pasiimkite atgal.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Daugiau netelpa: asistentas vienu metu gali perskaityti apie %1 simbolių. Pirmiausia ką nors pasiimkite atgal.",
  "Things people ask": "Ką žmonės klausia",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ši Ferrix kopija atkeliavo be DI paslaugos, todėl klausti nėra ko. Ankstesni atsakymai lieka skaitomi istorijoje.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ši Zirah kopija atkeliavo be DI paslaugos, todėl klausti nėra ko. Ankstesni atsakymai lieka skaitomi istorijoje.",
  "What to ask": "Ką klausti",
  "What would you like to know?": "Ką norėtumėte sužinoti?",
  "What you type, select or drop here. Nothing else.": "Tai, ką čia įvedate, pažymite ar nuvelkate. Nieko daugiau.",
  "Why does my laptop get warm?": "Kodėl mano nešiojamasis kompiuteris įkaista?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Su FERRIX_AI_SAMPLE: projekto žingsnis, paveikslėliams",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Su ZIRAH_AI_SAMPLE: projekto žingsnis, paveikslėliams",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Pasirinkote nesaugoti atsakymų. Istorijos nustatymuose galima juos saugoti parą, savaitę arba 30 dienų.",
  "You stopped it after %1 s · not kept": "Sustabdėte po %1 s · neišsaugota",
  "You used: %1. Suggestions aren’t offered again from history.": "Naudojote: %1. Pasiūlymai iš istorijos daugiau nesiūlomi.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "saugoma istorijoje: %1 d.",
  "kept in your history for a day": "saugoma istorijoje parą",
  "kept in your history for a week": "saugoma istorijoje savaitę",
- "not kept: your keyring is locked": "neišsaugota: jūsų raktinė užrakinta"
+ "not kept: your keyring is locked": "neišsaugota: jūsų raktinė užrakinta",
+ "Made by AI": "Sukurta DI"
 }

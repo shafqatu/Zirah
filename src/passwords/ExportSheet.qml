@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 
 // Export for a new install: one file with everything in the keyring, locked
 // with a passphrase the person chooses (Argon2id + AES-256-GCM, by the
@@ -139,7 +139,7 @@ Sheet {
         CheckBox {
             id: written
             width: parent.width
-            text: qsTr("I have written the passphrase down. Without it nobody can open the file, not even Ferrix.")
+            text: qsTr("I have written the passphrase down. Without it nobody can open the file, not even Zirah.")
         }
     }
 }

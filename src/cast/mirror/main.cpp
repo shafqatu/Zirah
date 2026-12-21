@@ -1,14 +1,14 @@
-// ferrix-cast-mirror: the screen or one window as a live picture for a TV.
+// zirah-cast-mirror: the screen or one window as a live picture for a TV.
 //
-//   /usr/libexec/ferrix-cast-mirror --output NAME | --view ID  --label TV [--fps N] [--sound] [--no-pointer]
+//   /usr/libexec/zirah-cast-mirror --output NAME | --view ID  --label TV [--fps N] [--sound] [--no-pointer]
 //       [--format ts --size WxH --level 3.1|4.1 --audio aac|lpcm]   Miracast: MPEG-TS at the agreed size
 //       [--format vp8]   for a friend who helps (src/friend/mirror/vp8out.h), where that was built in
-//   /usr/libexec/ferrix-cast-mirror --thumbnails ID,ID,... --dir DIR
+//   /usr/libexec/zirah-cast-mirror --thumbnails ID,ID,... --dir DIR
 //                                   small pictures of those windows (DIR/ID.png) for the shell's window picker
 //
 // Writes fragmented MP4 (H.264, AAC when --sound) to standard output, which
-// the shell hands to ferrix-cast, which hands it to the TV. One of Ferrix's
-// capture programs (setgid ferrix-capture, see src/capture/capture.h): it
+// the shell hands to zirah-cast, which hands it to the TV. One of Zirah's
+// capture programs (setgid zirah-capture, see src/capture/capture.h): it
 // reads the screen through the capture plugin, so Passwords, admin questions
 // and the lock screen come out black, as in every screenshot. Only the shell
 // may start it, after the person chose what to cast in its Cast panel; started
@@ -18,7 +18,7 @@
 // SIGTERM ends it cleanly.
 #include "capture.h"
 #include "trust.hpp"
-#ifdef FERRIX_FRIEND_VP8
+#ifdef ZIRAH_FRIEND_VP8
 #include "vp8out.h"
 #endif
 
@@ -121,19 +121,19 @@ bool writeAll(int fd, const uchar *data, size_t n)
 
 int main(int argc, char **argv)
 {
-    // Installed setgid ferrix-capture: the kernel set our group from the file
+    // Installed setgid zirah-capture: the kernel set our group from the file
     const bool asCaptureProgram = getegid() != getgid();
-    FerrixCapture::startProgram(argc, argv);
+    ZirahCapture::startProgram(argc, argv);
 
     // Only the shell starts a cast of the screen: anything else that runs
     // this file gets nothing (the shell runs it only after the person chose)
     if (asCaptureProgram) {
         const pid_t parent = getppid();
         // The kernel-protected shell (capture.h): known by the group it keeps
-        const std::string why = ferrix_trust::is_protected(parent, -1, ferrix_trust::protected_program::shell, getuid())
+        const std::string why = zirah_trust::is_protected(parent, -1, zirah_trust::protected_program::shell, getuid())
             ? std::string() : std::string("isn't the desktop");
         if (!why.empty()) {
-            std::fprintf(stderr, "ferrix-cast-mirror: refused: the program that started it %s\n", why.c_str());
+            std::fprintf(stderr, "zirah-cast-mirror: refused: the program that started it %s\n", why.c_str());
             return 3;
         }
         // The desktop stops by itself: nobody could end this any more, so it ends too
@@ -161,12 +161,12 @@ int main(int argc, char **argv)
 
     if (p.isSet(QStringLiteral("thumbnails"))) {
         // The window picker's live pictures: each window once, 360 wide
-        FerrixCapture::Client capture;
+        ZirahCapture::Client capture;
         if (!capture.available()) return 4;
         const QString dir = p.value(QStringLiteral("dir"));
         if (dir.isEmpty() || !QFileInfo(dir).isDir()) return 2;
         for (const QString &id : p.value(QStringLiteral("thumbnails")).split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-            const FerrixCapture::Shot shot = capture.captureView(id.toUInt(), 0);
+            const ZirahCapture::Shot shot = capture.captureView(id.toUInt(), 0);
             if (!shot.ok()) continue;
             QImage small = shot.image.width() > 360 ? shot.image.scaledToWidth(360, Qt::SmoothTransformation) : shot.image;
             const QString file = dir + QLatin1Char('/') + QString::number(id.toUInt()) + QStringLiteral(".png");
@@ -178,11 +178,11 @@ int main(int argc, char **argv)
     const QString output = p.value(QStringLiteral("output"));
     const quint32 view = p.value(QStringLiteral("view")).toUInt();
     if (output.isEmpty() == (view == 0)) {
-        std::fprintf(stderr, "ferrix-cast-mirror: give --output or --view\n");
+        std::fprintf(stderr, "zirah-cast-mirror: give --output or --view\n");
         return 2;
     }
     const int fps = qBound(5, p.value(QStringLiteral("fps")).toInt(), 60);
-    const int flags = FerrixCapture::Stream | (p.isSet(QStringLiteral("no-pointer")) ? 0 : FerrixCapture::Cursor);
+    const int flags = ZirahCapture::Stream | (p.isSet(QStringLiteral("no-pointer")) ? 0 : ZirahCapture::Cursor);
 
     struct sigaction sa {};
     sa.sa_handler = [](int sig) {
@@ -195,9 +195,9 @@ int main(int argc, char **argv)
 
     int status = 0;
     std::thread worker([&] {
-        FerrixCapture::Client capture;
+        ZirahCapture::Client capture;
         if (!capture.available()) {
-            std::fprintf(stderr, "ferrix-cast-mirror: the compositor doesn't let this program capture\n");
+            std::fprintf(stderr, "zirah-cast-mirror: the compositor doesn't let this program capture\n");
             status = 4;
             return;
         }
@@ -206,20 +206,20 @@ int main(int argc, char **argv)
         auto grab = [&] { return view ? capture.captureView(view, flags) : capture.captureOutput(output, flags); };
 
         // The first picture decides the stream's size
-        FerrixCapture::Shot first = grab();
+        ZirahCapture::Shot first = grab();
         if (!first.ok()) {
-            std::fprintf(stderr, "ferrix-cast-mirror: no picture: %s\n", qPrintable(first.error));
+            std::fprintf(stderr, "zirah-cast-mirror: no picture: %s\n", qPrintable(first.error));
             status = 5;
             return;
         }
         QImage img = first.image;
         if (forFriend) {
-#ifdef FERRIX_FRIEND_VP8
+#ifdef ZIRAH_FRIEND_VP8
             // Sharp text matters more than a TV's size: every dot, unless it's a 4K screen
             QImage last = img;
             status = friendmirror::stream([&] {
                 while (!g_stop) {
-                    const FerrixCapture::Shot shot = grab();
+                    const ZirahCapture::Shot shot = grab();
                     if (shot.ok()) return last = shot.image.width() > 2600 ? halve(shot.image) : shot.image;
                     if (shot.error == QLatin1String("gone")) return QImage();
                     if (shot.error != QLatin1String("locked") && shot.error != QLatin1String("busy")) return pausePicture(last, last.size());
@@ -229,7 +229,7 @@ int main(int argc, char **argv)
                 return QImage();
             }, fps, g_stop, g_paused);
 #else
-            std::fprintf(stderr, "ferrix-cast-mirror: built without pictures for a friend (libvpx)\n");
+            std::fprintf(stderr, "zirah-cast-mirror: built without pictures for a friend (libvpx)\n");
             status = 6;
 #endif
             return;
@@ -299,7 +299,7 @@ int main(int argc, char **argv)
         ::close(pipeFds[0]);
         const int toFf = pipeFds[1];
         if (rc != 0) {
-            std::fprintf(stderr, "ferrix-cast-mirror: ffmpeg couldn't start: %s\n", strerror(rc));
+            std::fprintf(stderr, "zirah-cast-mirror: ffmpeg couldn't start: %s\n", strerror(rc));
             ::close(toFf);
             status = 6;
             return;
@@ -319,7 +319,7 @@ int main(int argc, char **argv)
                 send = last;
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));
             } else {
-                const FerrixCapture::Shot shot = grab();
+                const ZirahCapture::Shot shot = grab();
                 if (shot.ok()) {
                     QImage pic = half ? halve(shot.image) : shot.image;
                     // An odd pixel over the even size is cut off rather than rescaled
@@ -330,7 +330,7 @@ int main(int argc, char **argv)
                     send = last;
                     showingPause = false;
                 } else if (shot.error == QLatin1String("gone")) {
-                    std::fprintf(stderr, "ferrix-cast-mirror: the %s went away\n", view ? "window" : "screen");
+                    std::fprintf(stderr, "zirah-cast-mirror: the %s went away\n", view ? "window" : "screen");
                     break;
                 } else {
                     // Locked (the lock screen never goes out), minimised, busy: a pause picture

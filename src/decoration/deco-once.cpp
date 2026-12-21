@@ -119,7 +119,7 @@ void hourglass(cairo_t *cr, double x, double y, double size)
 }
 
 // The chip, from its outer edge: the 1 px edge, padding, hourglass, gap, words,
-// padding, edge. Ferrix's own title bars leave the same room: src/ui/TitleBar.qml.
+// padding, edge. Zirah's own title bars leave the same room: src/ui/TitleBar.qml.
 constexpr double CHIP_PAD = 10, CHIP_ICON = 13, CHIP_GAP = 6, CHIP_TEXT = 12;
 constexpr int CHIP_WORDS_MAX = 200;     // a longer translation ends in "…"
 constexpr int CHIP_ICON_ONLY = 31;
@@ -460,7 +460,7 @@ void once_popup_t::follow()
 
 std::string once_label()
 {
-    auto option = wf::get_core().config.get_option("ferrix-decoration/once_label");
+    auto option = wf::get_core().config.get_option("zirah-decoration/once_label");
     return option ? option->get_value_str() : std::string("Just this once");
 }
 
@@ -620,7 +620,7 @@ void once_chip_node_t::clicked()
 
     // From the window's surface to its screen: what the frame is drawn at
     const auto at = view->get_surface_root_node()->to_global(wf::pointf_t{(double)box.x, (double)box.y});
-    ferrix_once::chip_signal ev;
+    zirah_once::chip_signal ev;
     ev.once   = once;
     ev.output = view->get_output()->handle->name;
     ev.box    = {(int)std::round(at.x), (int)std::round(at.y), box.width, box.height};

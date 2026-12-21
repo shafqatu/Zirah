@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Two pictures in one place, the older left of a line and the one from now
 // right of it; the line goes where it's dragged.

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "AiPaint.js" as AiPaint
 
 // The assistant in its room, as the boards draw it (AISetup, AIRecords): on

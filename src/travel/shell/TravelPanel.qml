@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The card under the suitcase: since when, until when, and what's at home. It
 // names no file and no folder: the numbers are all there is to know here.

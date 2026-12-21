@@ -8,7 +8,7 @@
 #include <string.h>   // explicit_bzero
 #include <unistd.h>
 
-namespace ferrix::downloads
+namespace zirah::downloads
 {
 namespace
 {

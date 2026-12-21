@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Hardware › Storage (the canvas board "Disk health"): this computer's disk
@@ -38,7 +38,7 @@ Column {
     readonly property var hist: main ? DiskHealth.history(main.key) : ({})
     readonly property var days: hist.days || []
 
-    // Back up now: Ferrix Backup starts at once, the most important folders
+    // Back up now: Zirah Backup starts at once, the most important folders
     // first; with no backup set up yet, Backup asks where first
     function backUpNow() {
         if (Backup.setUp) Backup.backUpNow(true)
@@ -67,7 +67,7 @@ Column {
     Text {
         visible: st.drives.length === 0
         width: parent.width; wrapMode: Text.Wrap
-        text: DiskHealth.checked > 0 ? qsTr("No disk gives health readings here.") : qsTr("Ferrix hasn’t looked at the disks yet: it does within a minute of starting, then every 10 minutes.")
+        text: DiskHealth.checked > 0 ? qsTr("No disk gives health readings here.") : qsTr("Zirah hasn’t looked at the disks yet: it does within a minute of starting, then every 10 minutes.")
         color: st.c.muted; font.family: st.t.font; font.pixelSize: Theme.fs(13)
     }
 
@@ -379,7 +379,7 @@ Column {
             text: DiskHealth.testError !== "" ? DiskHealth.testError
                   : st.mode === "fail" ? qsTr("A full check reads every block: back up first.")
                   : st.testing ? qsTr("Each check’s result stays in the list: passed, or what failed.")
-                  : qsTr("Ferrix looks every 10 minutes and warns before a disk is likely to fail.")
+                  : qsTr("Zirah looks every 10 minutes and warns before a disk is likely to fail.")
             color: DiskHealth.testError !== "" ? tone.ink("bad") : st.c.muted; font.family: st.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }

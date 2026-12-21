@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refreshes Flathub's signing key in Zirah's remotes from the one in the image
+# (zirah-flathub.service). The subset, title and other settings stay.
+set -e
+repo=/usr/share/zirah/store/flathub.flatpakrepo
+key=$(mktemp)
+trap 'rm -f "$key"' EXIT
+sed -n 's/^GPGKey=//p' "$repo" | base64 -d > "$key"
+for remote in $(flatpak remotes --system --columns=name); do
+    case "$remote" in
+        flathub|flathub-community) flatpak remote-modify --system --gpg-import="$key" "$remote" ;;
+    esac
+done

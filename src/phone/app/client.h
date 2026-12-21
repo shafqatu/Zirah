@@ -1,7 +1,7 @@
 #pragma once
-// The Phone window's side of Ferrix Phone's service (QML: Ferrix.Phone's
+// The Phone window's side of Zirah Phone's service (QML: Zirah.Phone's
 // singleton Phone). Everything comes from the service; nothing is kept here.
-// FERRIX_PHONE_SAMPLE=FILE shows made-up data instead (headless renders for
+// ZIRAH_PHONE_SAMPLE=FILE shows made-up data instead (headless renders for
 // the design checks: tests/render.sh).
 #include <QHash>
 #include <QJsonArray>

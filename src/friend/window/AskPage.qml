@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // One question before there's a code: how did this start? Remote help is the
 // favourite tool of phone tricksters; the second and third answer lead to the

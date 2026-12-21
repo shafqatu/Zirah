@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.PortalApps
+import Zirah.Ui
+import Zirah.App
+import Zirah.PortalApps
 
 // The picker's places, drawn as Files' sidebar: the home folders with
-// Ferrix's illustrated icons, the folders pinned in Files, the drives (one
+// Zirah's illustrated icons, the folders pinned in Files, the drives (one
 // not open yet opens with a click) and the Computer. No Applications, Trash
 // or Network: nothing there can be opened or saved by an app; Recent only
 // when opening.

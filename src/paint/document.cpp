@@ -832,7 +832,7 @@ QRect Document::shapeIntoMasks(const QPainterPath &path, bool closed, const Brus
     return r & QRect(QPoint(), m_size);
 }
 
-bool Document::tidyStroke(const FerrixDraw::Shapes::Result &shape, ShapeFill fill, const QColor &fillColour)
+bool Document::tidyStroke(const ZirahDraw::Shapes::Result &shape, ShapeFill fill, const QColor &fillColour)
 {
     if (!m_stroking || m_tidied || !shape.recognized || m_eraser) return false;
     Layer &l = m_layers[m_current];
@@ -1274,18 +1274,18 @@ void addArrowHead(QPainterPath &path, QPointF tip, QPointF from, qreal width)
 }
 }
 
-QPainterPath tidyPath(const FerrixDraw::Shapes::Result &shape, qreal width, bool *closed)
+QPainterPath tidyPath(const ZirahDraw::Shapes::Result &shape, qreal width, bool *closed)
 {
-    using FerrixDraw::Kind;
-    FerrixDraw::Mark m;
+    using ZirahDraw::Kind;
+    ZirahDraw::Mark m;
     m.kind = shape.kind;
     m.points = shape.points;
     m.rotation = shape.rotation;
     QPainterPath p;
     bool isClosed = true;
     switch (shape.kind) {
-    case Kind::Rect: p.addRect(FerrixDraw::boxRect(m)); break;
-    case Kind::Ellipse: p.addEllipse(FerrixDraw::boxRect(m)); break;
+    case Kind::Rect: p.addRect(ZirahDraw::boxRect(m)); break;
+    case Kind::Ellipse: p.addEllipse(ZirahDraw::boxRect(m)); break;
     case Kind::Line:
         isClosed = false;
         if (m.points.size() >= 2) { p.moveTo(m.points[0]); p.lineTo(m.points[1]); }
@@ -1295,8 +1295,8 @@ QPainterPath tidyPath(const FerrixDraw::Shapes::Result &shape, qreal width, bool
         if (m.points.size() < 2) break;
         p.moveTo(m.points[0]);
         QPointF from = m.points[0];
-        if (FerrixDraw::arrowCurved(m)) {
-            const QPointF c = FerrixDraw::arrowControl(m);
+        if (ZirahDraw::arrowCurved(m)) {
+            const QPointF c = ZirahDraw::arrowControl(m);
             p.quadTo(c, m.points[1]);
             from = c;
         } else {
@@ -1317,7 +1317,7 @@ QPainterPath tidyPath(const FerrixDraw::Shapes::Result &shape, qreal width, bool
         break;
     }
     if (closed) *closed = isClosed;
-    return FerrixDraw::markTransform(m).map(p);
+    return ZirahDraw::markTransform(m).map(p);
 }
 
 QPainterPath shapePath(ShapeKind kind, QPointF from, QPointF to, qreal width, bool *closed)

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // What just happened, in a word, with Undo when it can be undone: at the foot
 // of the folder, or of both when there are two.

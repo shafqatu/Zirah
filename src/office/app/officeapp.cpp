@@ -32,9 +32,9 @@
 
 namespace
 {
-const char *kUpdates = "org.ferrix.Updates";
-const char *kUpdatesPath = "/org/ferrix/Updates";
-const char *kUpdatesIface = "org.ferrix.Updates1";
+const char *kUpdates = "org.zirah.Updates";
+const char *kUpdatesPath = "/org/zirah/Updates";
+const char *kUpdatesIface = "org.zirah.Updates1";
 const char *kSoffice = "/usr/lib/libreoffice/program/soffice";
 constexpr int kPasswordWaitMs = 10 * 60 * 1000;   // polkit's password: the service gives up first
 
@@ -46,11 +46,11 @@ QString standard(QStandardPaths::StandardLocation l, const char *english)
     return p.isEmpty() || p == homeDir() ? homeDir() + u'/' + QLatin1String(english) : p;
 }
 QString documentsDir() { return standard(QStandardPaths::DocumentsLocation, "Documents"); }
-QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/office"); }
+QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/office"); }
 QString mailDir()
 {
-    // (tests and pictures: FERRIX_OFFICE_MAIL_DIR)
-    return qEnvironmentVariable("FERRIX_OFFICE_MAIL_DIR", QStringLiteral("/run/user/%1/ferrix-mail").arg(::getuid()));
+    // (tests and pictures: ZIRAH_OFFICE_MAIL_DIR)
+    return qEnvironmentVariable("ZIRAH_OFFICE_MAIL_DIR", QStringLiteral("/run/user/%1/zirah-mail").arg(::getuid()));
 }
 
 QString program(const char *env, const char *installed)
@@ -107,8 +107,8 @@ OfficeApp::OfficeApp(QObject *parent) : QObject(parent)
     QDBusConnection::systemBus().connect(QString::fromLatin1(kUpdates), QString::fromLatin1(kUpdatesPath), QString::fromLatin1(kUpdatesIface),
                                          QStringLiteral("Changed"), this, SLOT(refreshEditor()));
     readAddon();
-    // Ferrix AI's card: the assistant's state (it tells when it changes)
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.AI"), QStringLiteral("/org/ferrix/AI"), QStringLiteral("org.ferrix.AI1"),
+    // Zirah AI's card: the assistant's state (it tells when it changes)
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.AI"), QStringLiteral("/org/zirah/AI"), QStringLiteral("org.zirah.AI1"),
                                          QStringLiteral("Changed"), this, SLOT(readAi()));
     readAi();
     rescan();
@@ -241,7 +241,7 @@ void OfficeApp::trust(const QString &path)
 
 void OfficeApp::loadTemplates()
 {
-    const QString dir = qEnvironmentVariable("FERRIX_OFFICE_TEMPLATES", QStringLiteral("/usr/share/ferrix/office/templates"));
+    const QString dir = qEnvironmentVariable("ZIRAH_OFFICE_TEMPLATES", QStringLiteral("/usr/share/zirah/office/templates"));
     QFile f(dir + QStringLiteral("/templates.json"));
     QVariantList out;
     if (f.open(QIODevice::ReadOnly)) {
@@ -251,7 +251,7 @@ void OfficeApp::loadTemplates()
             const QVariantMap given = t.value(QStringLiteral("files")).toMap();
             for (auto it = given.cbegin(); it != given.cend(); ++it) files[it.key()] = dir + u'/' + it.value().toString();
             t[QStringLiteral("files")] = files;
-            t[QStringLiteral("ferrix")] = true;
+            t[QStringLiteral("zirah")] = true;
             out << t;
         }
     }
@@ -263,7 +263,7 @@ void OfficeApp::loadTemplates()
         if (kind.isEmpty()) continue;
         out << QVariantMap{{"id", p}, {"title", QFileInfo(p).completeBaseName()}, {"kind", kind}, {"category", "mine"},
                            {"description", tr("Your own template, in Documents › Templates.")},
-                           {"files", QVariantMap{{formatOf(p), p}}}, {"ferrix", false}};
+                           {"files", QVariantMap{{formatOf(p), p}}}, {"zirah", false}};
     }
     m_templates = out;
     emit templatesChanged();
@@ -273,18 +273,18 @@ void OfficeApp::loadTemplates()
 
 bool OfficeApp::editorHere() const
 {
-    if (qEnvironmentVariableIsSet("FERRIX_OFFICE_EDITOR")) return qEnvironmentVariable("FERRIX_OFFICE_EDITOR") == QLatin1String("on");
+    if (qEnvironmentVariableIsSet("ZIRAH_OFFICE_EDITOR")) return qEnvironmentVariable("ZIRAH_OFFICE_EDITOR") == QLatin1String("on");
     return QFileInfo(QString::fromLatin1(kSoffice)).isExecutable();
 }
 
 void OfficeApp::refreshEditor() { readAddon(); }
 
-// Ferrix AI inside the editor: Home's card shows while the assistant and its
-// Ferrix Office switch are on, until it's turned off or hidden here, or the
-// deck has been used (ferrix-office-ai keeps its speed file then)
+// Zirah AI inside the editor: Home's card shows while the assistant and its
+// Zirah Office switch are on, until it's turned off or hidden here, or the
+// deck has been used (zirah-office-ai keeps its speed file then)
 void OfficeApp::readAi()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.AI"), QStringLiteral("/org/ferrix/AI"), QStringLiteral("org.ferrix.AI1"),
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.AI"), QStringLiteral("/org/zirah/AI"), QStringLiteral("org.zirah.AI1"),
                                                     QStringLiteral("Status"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
@@ -294,7 +294,7 @@ void OfficeApp::readAi()
         const bool on = s.value(QLatin1String("on")).toBool();
         const bool officeOn = s.value(QLatin1String("office")).toObject().value(QLatin1String("on")).toBool();
         const bool hidden = QFile::exists(dataDir() + QStringLiteral("/ai-card-hidden"));
-        const bool used = QFile::exists(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/office-ai-speed.json"));
+        const bool used = QFile::exists(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/office-ai-speed.json"));
         const QVariantMap a{{"show", on && officeOn && !hidden && !used}, {"on", on}, {"officeOn", officeOn}};
         if (a == m_ai) return;
         m_ai = a;
@@ -305,12 +305,12 @@ void OfficeApp::readAi()
 void OfficeApp::aiCard(const QString &what)
 {
     if (what == QLatin1String("how")) {
-        ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("ai")});
+        zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("ai")});
         return;
     }
     if (what == QLatin1String("off")) {
         // Control Panel's own switch (the person at the computer may change it)
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.AI"), QStringLiteral("/org/ferrix/AI"), QStringLiteral("org.ferrix.AI1"),
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.AI"), QStringLiteral("/org/zirah/AI"), QStringLiteral("org.zirah.AI1"),
                                                         QStringLiteral("SetSee"));
         m.setArguments({QStringLiteral("office"), false});
         QDBusConnection::systemBus().asyncCall(m, 120000);
@@ -377,7 +377,7 @@ void OfficeApp::getEditor()
         m_editor[QStringLiteral("asking")] = false;
         if (r.isError()) {
             const QString e = r.error().name() == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
-                                  ? tr("Add-ons come from Ferrix's updates, which this computer doesn't have (a development copy of Ferrix).")
+                                  ? tr("Add-ons come from Zirah's updates, which this computer doesn't have (a development copy of Zirah).")
                               : r.error().name() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") || r.error().message().contains(QLatin1String("uthoriz"))
                                   ? tr("Getting the editor needs an administrator’s password.")
                                   : r.error().message();
@@ -393,7 +393,7 @@ void OfficeApp::getEditor()
 bool OfficeApp::startEditor(const QStringList &args)
 {
     if (!editorHere()) return false;
-    const QString exe = program("FERRIX_OFFICE_EDIT", "/usr/libexec/ferrix-office-edit");
+    const QString exe = program("ZIRAH_OFFICE_EDIT", "/usr/libexec/zirah-office-edit");
     qint64 pid = 0;
     if (!QProcess::startDetached(exe, args, QString(), &pid)) {
         emit toast(tr("The editor couldn’t start."));
@@ -521,13 +521,13 @@ QString OfficeApp::exactPdfSync(const QString &path, QString *error)
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(&f);
     f.seek(0);
-    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/office-pages");
+    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/office-pages");
     QDir().mkpath(cacheDir);
     const QString pdf = cacheDir + u'/' + QString::fromLatin1(hash.result().toHex()) + QStringLiteral(".pdf");
     if (QFileInfo(pdf).size() > 0) return pdf;
     QProcess p;
     p.setStandardErrorFile(QProcess::nullDevice());
-    p.start(program("FERRIX_OFFICE_RENDER", "/usr/libexec/ferrix-office-render"), {QStringLiteral("--name"), QFileInfo(path).fileName()});
+    p.start(program("ZIRAH_OFFICE_RENDER", "/usr/libexec/zirah-office-render"), {QStringLiteral("--name"), QFileInfo(path).fileName()});
     if (!p.waitForStarted(5000)) {
         *error = tr("The editor’s page drawer didn’t start.");
         return {};
@@ -547,12 +547,12 @@ QString OfficeApp::exactPdfSync(const QString &path, QString *error)
     if (p.state() == QProcess::Running) {
         p.kill();
         p.waitForFinished(2000);
-        *error = tr("This file stopped Ferrix’s safe converter (it took too long).");
+        *error = tr("This file stopped Zirah’s safe converter (it took too long).");
         return {};
     }
     out += p.readAllStandardOutput();
     if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0 || !out.startsWith("%PDF")) {
-        *error = p.exitCode() == 3 ? tr("Exact pages need the editor.") : tr("This file stopped Ferrix’s safe converter. It may be damaged, or made to attack office apps.");
+        *error = p.exitCode() == 3 ? tr("Exact pages need the editor.") : tr("This file stopped Zirah’s safe converter. It may be damaged, or made to attack office apps.");
         return {};
     }
     QSaveFile s(pdf);
@@ -588,7 +588,7 @@ void OfficeApp::exact(const QString &path)
     }));
 }
 
-// Without the editor: a PDF of the pages Ferrix drew (pictures of pages)
+// Without the editor: a PDF of the pages Zirah drew (pictures of pages)
 QString OfficeApp::pagesPdfSync(const QString &path, QString *error)
 {
     const officepeek::Result r = officepeek::run(QStringLiteral("pages"), path, {QStringLiteral("--width"), QStringLiteral("1400"), QStringLiteral("--pages"), QStringLiteral("200")}, 60000);
@@ -596,12 +596,12 @@ QString OfficeApp::pagesPdfSync(const QString &path, QString *error)
         *error = r.error.isEmpty() ? tr("No pages could be drawn.") : r.error;
         return {};
     }
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-office");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-office");
     QDir().mkpath(dir);
     const QString pdf = dir + QStringLiteral("/print-") + QString::number(QDateTime::currentMSecsSinceEpoch()) + QStringLiteral(".pdf");
     QPdfWriter w(pdf);
     w.setResolution(150);
-    w.setCreator(QStringLiteral("Ferrix Office"));
+    w.setCreator(QStringLiteral("Zirah Office"));
     w.setTitle(QFileInfo(path).completeBaseName());
     QPainter p;
     for (int i = 0; i < r.pages.size(); ++i) {
@@ -668,7 +668,7 @@ QString OfficeApp::stripCopy(const QString &path)
 
 void OfficeApp::showInFiles(const QString &path)
 {
-    QProcess::startDetached(QStringLiteral("ferrix-files"), {QStringLiteral("--select"), path});
+    QProcess::startDetached(QStringLiteral("zirah-files"), {QStringLiteral("--select"), path});
 }
 
 QString OfficeApp::fileSize(qint64 bytes) const { return QLocale().formattedDataSize(bytes, 0, QLocale::DataSizeTraditionalFormat); }
@@ -734,7 +734,7 @@ class ThumbResponse : public QQuickImageResponse
                 QImage s = img;
                 s.setText(QStringLiteral("Thumb::URI"), uri);
                 s.setText(QStringLiteral("Thumb::MTime"), mtime);
-                s.setText(QStringLiteral("Software"), QStringLiteral("Ferrix Office"));
+                s.setText(QStringLiteral("Software"), QStringLiteral("Zirah Office"));
                 QSaveFile out(cache);
                 if (out.open(QIODevice::WriteOnly) && s.save(&out, "PNG")) out.commit();
             }

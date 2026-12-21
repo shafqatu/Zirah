@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 
 // Control Panel › Search › By meaning (canvas board SearchMeaningAround): off
 // until it's turned on, then the files read once, newest first, then what the
-// files are about, as clouds of dots. The service (ferrix-search, through the
+// files are about, as clouds of dots. The service (zirah-search, through the
 // Meaning singleton) knows all of it; the model is fetched and run by
-// ferrix-aid, behind walls. One question more than drawn: pictures can be
+// zirah-aid, behind walls. One question more than drawn: pictures can be
 // added later, and the two rules changed after the first reading too.
 Column {
     id: view
@@ -386,11 +386,11 @@ Column {
                 text: {
                     const m = view.model
                     if (fetchCol.failed) return m.why === "space" ? qsTr("%1 more are needed. Make some room, then try again.").arg(view.mb(m.needs))
-                                              : m.why === "wrong" || m.why === "size" ? qsTr("What came wasn’t the file Ferrix expects, so it was thrown away.")
+                                              : m.why === "wrong" || m.why === "size" ? qsTr("What came wasn’t the file Zirah expects, so it was thrown away.")
                                               : qsTr("Nothing is lost: it goes on from where it stopped.")
                     if (m.state === "waiting") return m.why === "offline" ? qsTr("%1 of %2 are here. It goes on by itself.").arg(view.mb(m.done)).arg(view.mb(m.total))
                                                                         : qsTr("This connection may cost money, so it waits for another one. %1 of %2 are here.").arg(view.mb(m.done)).arg(view.mb(m.total))
-                    if (m.state === "checking") return qsTr("Its fingerprint must match the one Ferrix came with.")
+                    if (m.state === "checking") return qsTr("Its fingerprint must match the one Zirah came with.")
                     if (!m.total) return qsTr("Starting…")
                     const left = m.perSecond > 0 ? Math.round((m.total - m.done) / m.perSecond) : 0
                     const part = qsTr("%1 of %2").arg(view.mb(m.done)).arg(view.mb(m.total))

@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace ferrixai
+namespace zirahai
 {
 int countWords(const OUString &s)
 {

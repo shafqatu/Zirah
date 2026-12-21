@@ -1,0 +1,16 @@
+# Sealed Zirah: /usr from the disk Zirah started from, never a copy of the
+# same version on another disk (the install stick beside a disk installed
+# from it). The partitions /usr is made of get /dev/disk/zirah-boot/usr and
+# /dev/disk/zirah-boot/usr-verity only on that disk, and the UKI's command
+# line names those (see /usr/lib/zirah/zirah-usr-device). After
+# 60-persistent-storage.rules, which reads the partition's type and UUID.
+# The same file is in the initrd (mkosi.images/initrd/mkosi.profiles/sealed).
+ACTION=="remove", GOTO="zirah_usr_end"
+SUBSYSTEM!="block", GOTO="zirah_usr_end"
+ENV{DEVTYPE}!="partition", GOTO="zirah_usr_end"
+ENV{ID_PART_ENTRY_UUID}!="?*", GOTO="zirah_usr_end"
+# usr and usr-verity, x86-64 and arm64 (the Discoverable Partitions Specification)
+ENV{ID_PART_ENTRY_TYPE}=="8484680c-9521-48c6-9c11-b0720656f69e|77ff5f63-e7b6-4633-acf4-1565b864c0e6|b0e01050-ee5f-4390-949a-9101b17104e9|6e11a4e7-fbca-4ded-b9e9-e1a512bb664e", \
+  IMPORT{program}="/usr/lib/zirah/zirah-usr-device %k $env{ID_PART_ENTRY_UUID}"
+ENV{ZIRAH_USR}=="usr|usr-verity", SYMLINK+="disk/zirah-boot/$env{ZIRAH_USR}"
+LABEL="zirah_usr_end"

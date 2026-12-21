@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An on/off switch as the design draws it: 36 × 20, the knob slides
 Item {

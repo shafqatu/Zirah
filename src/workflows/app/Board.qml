@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // The diagram (canvas step "The diagram"): boxes on a dotted board, wires
@@ -33,7 +33,7 @@ Rectangle {
         flick.contentY = Math.max(0, (y1 - 20) * zoom)
     }
     // Fitted once per workflow, when the board has its real size (opened from
-    // Ferrix Jobs, the workflow comes before the window's layout does)
+    // Zirah Jobs, the workflow comes before the window's layout does)
     property string fittedFor: ""
     function fitWhenReady() {
         if (!editor.valid || fittedFor === editor.id || width < 200 || height < 150) return
@@ -213,7 +213,7 @@ Rectangle {
             }
             DropArea {
                 anchors.fill: parent
-                keys: ["ferrix-action"]
+                keys: ["zirah-action"]
                 onDropped: (drop) => { if (drop.source && drop.source.action) board.editor.addNode(drop.source.action, drop.x - 20, drop.y - 20) }
             }
 

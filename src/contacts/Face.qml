@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
-// A person's face: their picture (from ferrix-pim, image://pim/<uid>, cut to
+// A person's face: their picture (from zirah-pim, image://pim/<uid>, cut to
 // a circle and in the theme's look by the picture provider itself, so it
 // needs no shaders), or their initials on their colour. Round, square in the
 // square themes; one bit in Mono, muted in Unix Classic.

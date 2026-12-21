@@ -1,0 +1,42 @@
+#!/bin/sh
+# OpenVPN's up and down script in Zirah (written by zirah-securityd into each
+# VPN's settings; scripts from VPN files themselves never run). Gives the
+# tunnel the names servers (DNS) the VPN's server pushed, through
+# systemd-resolved: for every name when the VPN carries everything
+# (ZIRAH_NAMES=all), only for its own domains when it carries some (some),
+# or none (off).
+case "$script_type" in
+up)
+    [ "${ZIRAH_NAMES:-all}" = off ] && exit 0
+    servers=""; domains=""; i=1
+    while :; do
+        eval "opt=\${foreign_option_$i:-}"
+        [ -z "$opt" ] && break
+        case "$opt" in
+            "dhcp-option DNS "*) servers="$servers ${opt#dhcp-option DNS }" ;;
+            "dhcp-option DNS6 "*) servers="$servers ${opt#dhcp-option DNS6 }" ;;
+            "dhcp-option DOMAIN "*) domains="$domains ${opt#dhcp-option DOMAIN }" ;;
+            "dhcp-option DOMAIN-SEARCH "*) domains="$domains ${opt#dhcp-option DOMAIN-SEARCH }" ;;
+        esac
+        i=$((i + 1))
+    done
+    [ -z "$servers" ] && exit 0
+    # shellcheck disable=SC2086
+    resolvectl dns "$dev" $servers
+    if [ "$ZIRAH_NAMES" = all ]; then
+        # shellcheck disable=SC2086
+        resolvectl domain "$dev" '~.' $domains
+        resolvectl default-route "$dev" true
+    else
+        routing=""
+        for d in $domains; do routing="$routing ~$d"; done
+        # shellcheck disable=SC2086
+        [ -n "$routing" ] && resolvectl domain "$dev" $routing
+        resolvectl default-route "$dev" false
+    fi
+    ;;
+down)
+    resolvectl revert "$dev" 2>/dev/null
+    ;;
+esac
+exit 0

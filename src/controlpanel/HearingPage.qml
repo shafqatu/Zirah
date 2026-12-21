@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Accessibility › Hearing (canvas board AccessibilityMore,
@@ -13,7 +13,7 @@ import "Paint.js" as Paint
 // pref a11y.alert, drawn by the shell's AlertFlash.qml), mono sound and
 // balance. The shell keeps captions and mono sound (prefs a11y.captions,
 // a11y.mono; src/shell/captions.cpp); which sound and which model are in
-// ~/.config/ferrix/captions.json (CaptionsModels, captionsmodels.h); balance
+// ~/.config/zirah/captions.json (CaptionsModels, captionsmodels.h); balance
 // is the output's own (Sound). Loaded by AccessibilityPage.qml for the
 // sub-page "hearing" (`page.go("")` goes back).
 Column {
@@ -241,7 +241,7 @@ Column {
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         readonly property var m: hp.models.length ? hp.models[0] : ({})
-                        text: qsTr("Download the speech model? %1 MB from the whisper.cpp project, checked against Ferrix’s list before it is used.").arg(m.mb || 0)
+                        text: qsTr("Download the speech model? %1 MB from the whisper.cpp project, checked against Zirah’s list before it is used.").arg(m.mb || 0)
                         color: hp.c.text; font.family: hp.t.font; font.pixelSize: Theme.fs(12)
                     }
                     Row {
@@ -380,7 +380,7 @@ Column {
             }
             Text {
                 width: alertCard.width - 28; wrapMode: Text.Wrap
-                text: qsTr("For Ferrix’s alert sounds, notifications that ring, and Terminal’s bell.")
+                text: qsTr("For Zirah’s alert sounds, notifications that ring, and Terminal’s bell.")
                 color: hp.c.muted; font.family: hp.t.font; font.pixelSize: Theme.fs(11)
             }
         }

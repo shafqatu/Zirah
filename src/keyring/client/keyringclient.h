@@ -1,10 +1,10 @@
 #pragma once
-// The keyring for Ferrix's own programs: the Passwords app and the Firefox
+// The keyring for Zirah's own programs: the Passwords app and the Firefox
 // add-on's native-messaging bridge link this (Qt Core + QtDBus + OpenSSL,
-// no QML) instead of calling org.ferrix.Keyring by hand. It opens the
+// no QML) instead of calling org.zirah.Keyring by hand. It opens the
 // encrypted session, seals what goes out and opens what comes back, so no
 // password, verification-code seed or passphrase crosses the session bus in
-// the clear. See ../org.ferrix.Keyring.xml for what each call does and
+// the clear. See ../org.zirah.Keyring.xml for what each call does and
 // which ones show the re-ask prompt.
 //
 // Every call is asynchronous: the callback runs on the caller's thread
@@ -12,7 +12,7 @@
 // show a prompt wait as long as the person takes (up to the prompt's three
 // minutes).
 //
-//   ferrix::keyring::Client keyring;
+//   zirah::keyring::Client keyring;
 //   keyring.list(Group::All, {}, [](QList<Entry> items, Error e) {
 //       if (e.locked()) …show "Passwords is locked" with an Unlock button…
 //   });
@@ -32,7 +32,7 @@
 
 class QDBusMessage;
 
-namespace ferrix::keyring
+namespace zirah::keyring
 {
 /** A Passwords item, without secrets. */
 struct Entry
@@ -157,8 +157,8 @@ class Client : public QObject
     /** The keyring runs or can be started on this session bus. */
     bool isAvailable() const;
     /**
-     * Ferrix Passwords' bridge for a Chrome-type browser: `socketFd` is its
-     * connection to the browser's sandbox (ferrix-browser-host). Every call
+     * Zirah Passwords' bridge for a Chrome-type browser: `socketFd` is its
+     * connection to the browser's sandbox (zirah-browser-host). Every call
      * after this first hands the keyring that connection (SpeakFor), so the
      * keyring, which reads the far end itself, names the browser in its
      * prompts, also after it restarted. The descriptor is copied.
@@ -212,7 +212,7 @@ class Client : public QObject
     /** A CSV from another browser or manager. Offer to move it to the Trash afterwards. */
     void importCsv(const QString &path, Callback<ImportResult> done);
 
-    // ---- Travel mode's engine (ferrix-travel-engine) only
+    // ---- Travel mode's engine (zirah-travel-engine) only
     struct TravelCounts { int home = 0, here = 0; };
     /** What stays at home, into a new file sealed with the trip's password; nothing is removed. */
     void travelOut(const QString &path, QString passphrase, const QStringList &come, const QList<QMap<QString, QString>> &apps, Callback<TravelCounts> done);
@@ -220,7 +220,7 @@ class Client : public QObject
     void travelForget(Callback<int> done);
     void travelBack(const QString &path, QString passphrase, Callback<ImportResult> done);
 
-    // ---- passkeys (the Firefox add-on's bridge); requests and results as in org.ferrix.Keyring.xml
+    // ---- passkeys (the Firefox add-on's bridge); requests and results as in org.zirah.Keyring.xml
     /** The passkeys a page from origin may use for rpId ("" = its host). No prompt. */
     void passkeysFor(const QString &origin, const QString &rpId, Callback<QList<PasskeyListing>> done);
     /** navigator.credentials.create(): the keyring's Save sheet; the result is what the page gets. */

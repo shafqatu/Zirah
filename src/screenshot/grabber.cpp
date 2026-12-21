@@ -5,13 +5,13 @@
 #include <QPainter>
 #include <QScreen>
 
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
 #include "capture.h"
 #endif
 
 struct Grabber::Client {
-#ifdef FERRIX_HAVE_CAPTURE
-    FerrixCapture::Client client;
+#ifdef ZIRAH_HAVE_CAPTURE
+    ZirahCapture::Client client;
 #endif
 };
 
@@ -24,8 +24,8 @@ QRect desktopRect()
     return all;
 }
 
-#ifdef FERRIX_HAVE_CAPTURE
-Grab fromShot(const FerrixCapture::Shot &s)
+#ifdef ZIRAH_HAVE_CAPTURE
+Grab fromShot(const ZirahCapture::Shot &s)
 {
     Grab g;
     // The client's picture points into the compositor's shared buffer, which it
@@ -42,10 +42,10 @@ Grab fromShot(const FerrixCapture::Shot &s)
 
 Grabber::Grabber()
 {
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     if (QGuiApplication::platformName() == QLatin1String("wayland")) m_client = std::make_unique<Client>();
 #endif
-    const QString fake = qEnvironmentVariable("FERRIX_SCREENSHOT_FAKE");
+    const QString fake = qEnvironmentVariable("ZIRAH_SCREENSHOT_FAKE");
     if (!available() && !fake.isEmpty()) {
         // Stretched over the whole desktop, so each screen shows its part of it
         const QImage img(fake);
@@ -60,7 +60,7 @@ Grabber::~Grabber() = default;
 
 bool Grabber::available() const
 {
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     return m_client && m_client->client.available();
 #else
     return false;
@@ -79,7 +79,7 @@ Grab Grabber::fakeRegion(const QRect &r) const
 
 Grab Grabber::output(const QString &name, int flags)
 {
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     if (available()) return fromShot(m_client->client.captureOutput(name, flags));
 #endif
     if (fake()) {
@@ -93,7 +93,7 @@ Grab Grabber::output(const QString &name, int flags)
 
 Grab Grabber::region(const QRect &r, int flags)
 {
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     if (available()) return fromShot(m_client->client.captureRegion(r, flags));
 #endif
     if (fake()) return fakeRegion(r);
@@ -103,7 +103,7 @@ Grab Grabber::region(const QRect &r, int flags)
 
 Grab Grabber::view(quint32 id, int flags)
 {
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     if (available()) return fromShot(m_client->client.captureView(id, flags));
 #endif
     Q_UNUSED(id)
@@ -117,7 +117,7 @@ QString Grabber::explain(const QString &error)
     if (error == QLatin1String("gone")) return QCoreApplication::translate("Grabber", "That window or screen isn’t there any more.");
     if (error == QLatin1String("busy")) return QCoreApplication::translate("Grabber", "The screen was busy. Try again.");
     if (error == QLatin1String("unavailable"))
-        return QCoreApplication::translate("Grabber", "Ferrix’s screen capture isn’t running (the ferrix-capture plugin), so the screen can’t be read.");
+        return QCoreApplication::translate("Grabber", "Zirah’s screen capture isn’t running (the zirah-capture plugin), so the screen can’t be read.");
     if (error == QLatin1String("memory")) return QCoreApplication::translate("Grabber", "There wasn’t enough memory for the picture.");
     return QCoreApplication::translate("Grabber", "The screen couldn’t be read (%1).").arg(error);
 }

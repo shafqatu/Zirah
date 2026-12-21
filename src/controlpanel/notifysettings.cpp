@@ -10,10 +10,10 @@
 #include <QStandardPaths>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Shell");
+const QString kService = QStringLiteral("org.zirah.Shell");
 QString stateDir()
 {
-    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix");
+    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah");
 }
 }
 
@@ -24,7 +24,7 @@ NotifySettings::NotifySettings(QObject *parent) : QObject(parent)
     m_soon.setSingleShot(true);
     m_soon.setInterval(400);
     connect(&m_soon, &QTimer::timeout, this, &NotifySettings::refresh);
-    const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix");
+    const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah");
     QDir().mkpath(stateDir());
     m_watcher.addPaths({config, stateDir()});
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_soon, qOverload<>(&QTimer::start));
@@ -35,7 +35,7 @@ QString NotifySettings::call(const QString &method, const QVariantList &args)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected() || !bus.interface()->isServiceRegistered(kService)) return tr("The desktop isn’t running, so its notifications can’t be changed from here.");
-    QDBusMessage m = QDBusMessage::createMethodCall(kService, QStringLiteral("/org/ferrix/Shell"), kService, method);
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, QStringLiteral("/org/zirah/Shell"), kService, method);
     m.setArguments(args);
     const QDBusMessage r = bus.call(m, QDBus::Block, 3000);
     if (r.type() != QDBusMessage::ReplyMessage) return tr("The desktop didn’t answer.");
@@ -47,7 +47,7 @@ void NotifySettings::refresh()
     QDBusConnection bus = QDBusConnection::sessionBus();
     m_available = bus.isConnected() && bus.interface()->isServiceRegistered(kService);
     if (m_available) {
-        QDBusMessage m = QDBusMessage::createMethodCall(kService, QStringLiteral("/org/ferrix/Shell"), kService, QStringLiteral("NotificationSettings"));
+        QDBusMessage m = QDBusMessage::createMethodCall(kService, QStringLiteral("/org/zirah/Shell"), kService, QStringLiteral("NotificationSettings"));
         const QDBusMessage r = bus.call(m, QDBus::Block, 3000);
         if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
             const QJsonObject o = QJsonDocument::fromJson(r.arguments().first().toString().toUtf8()).object();

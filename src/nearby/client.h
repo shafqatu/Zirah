@@ -1,11 +1,11 @@
 #pragma once
-// The window's link to the background service (org.ferrix.Nearby), as the
-// QML singleton Nearby (module Ferrix.Nearby). The service does the work;
+// The window's link to the background service (org.zirah.Nearby), as the
+// QML singleton Nearby (module Zirah.Nearby). The service does the work;
 // this keeps a copy of its state for the pages and passes the person's
 // choices on. While the window is open the service stays, and while the
 // Send page shows it announces this computer and keeps the list fresh.
 //
-// FERRIX_NEARBY_SAMPLE=file.json shows that state instead of the service's
+// ZIRAH_NEARBY_SAMPLE=file.json shows that state instead of the service's
 // (pictures of the window for the design checks; nothing is sent).
 #include <QObject>
 #include <QStringList>
@@ -104,7 +104,7 @@ public slots:
     void show(const QString &page, const QStringList &files);
     /** Text ready to send (a link and the page's title, shown but not sent). */
     void compose(const QString &text, const QString &title);
-    /** This window was started for a link that comes next (ferrix-nearby --compose-next): show it here. */
+    /** This window was started for a link that comes next (zirah-nearby --compose-next): show it here. */
     void composeNextHere();
 
 private slots:

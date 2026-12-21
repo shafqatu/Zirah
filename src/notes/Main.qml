@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Notes
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.App
+import Zirah.Notes
+import Zirah.Print
 
-// Ferrix Notes: one text file per window, like a classic Notepad, in the
+// Zirah Notes: one text file per window, like a classic Notepad, in the
 // design's Notes window (title bar with window buttons and pinstripes). As
 // USB Maker draws its window: the page floats on the theme's backdrop as a
 // panel, with the menu bar, find bar and status bar inside it. Wayfire adds
@@ -779,7 +779,7 @@ Window {
             { separator: true })
         list.push({ id: "selectAll", label: qsTr("Select All"), shortcut: "Ctrl+A" })
         if (full) list.push({ id: "timeDate", label: qsTr("Time and Date"), shortcut: "F5" })
-        // A selected word: Ferrix Dictionary's card (right-click only)
+        // A selected word: Zirah Dictionary's card (right-click only)
         const word = !full && hasSel ? NotesApp.lookUpWord(editor.selectedText) : ""
         if (word !== "") list.push({ separator: true }, { id: "lookUp", label: qsTr("Look Up “%1”").arg(word) })
         return list
@@ -1603,7 +1603,7 @@ Window {
         }
         FileDialog { id: fileDialog; onClosed: if (win.showEditor) editor.forceActiveFocus(); else preview.forceActiveFocus() }
         ConfirmDialog { id: confirm; onClosed: if (!fileDialog.visible && win.showEditor) editor.forceActiveFocus() }
-        // Print (Ctrl+P): Ferrix's one print sheet; the text is laid out again for each paper.
+        // Print (Ctrl+P): Zirah's one print sheet; the text is laid out again for each paper.
         // Markdown prints as its page.
         PrintOverlay {
             id: printOverlay

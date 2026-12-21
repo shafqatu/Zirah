@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Renaming several at once: find and replace, number them ("Holiday 01,
 // Holiday 02…") or add text before or after their names. The new names show

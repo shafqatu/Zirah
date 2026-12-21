@@ -2,7 +2,7 @@
 
 // What a program in a once-locker may hand to the others ("Open it just this
 // once", src/once/CONTRACT.md): nothing, unless the person allowed it
-// (ferrix-desktop/once_copy_out). It can't set the clipboard or the
+// (zirah-desktop/once_copy_out). It can't set the clipboard or the
 // middle-click selection, and what's dragged out of its window lands nowhere
 // but in the same locker. Pasting and dropping into it work as ever.
 //
@@ -21,24 +21,24 @@
 #include <list>
 #include <string>
 
-class ferrix_copyout
+class zirah_copyout
 {
   public:
-    void init(wlr_seat *seat, ferrix_once::clients_t *clients, std::function<bool()> allowed);
+    void init(wlr_seat *seat, zirah_once::clients_t *clients, std::function<bool()> allowed);
     void fini();
 
   private:
     struct listener_t
     {
         wl_listener link;
-        ferrix_copyout *self;
+        zirah_copyout *self;
     } selection, primary, drag, selected, primary_selected;
 
     // What a once-locker's program copied, known to it alone
     struct held_t
     {
         wl_listener gone;               // (the first thing in it)
-        ferrix_copyout *self;
+        zirah_copyout *self;
         void *source;
         wl_client *client;
         bool middle;                    // the middle-click selection, not the clipboard
@@ -46,7 +46,7 @@ class ferrix_copyout
     std::list<held_t> held;
 
     wlr_seat *seat = nullptr;
-    ferrix_once::clients_t *clients = nullptr;
+    zirah_once::clients_t *clients = nullptr;
     std::function<bool()> allowed;
     wl_client *dragging = nullptr;      // the once-locker's program whose drag goes on
 
@@ -59,7 +59,7 @@ class ferrix_copyout
     void on_drag(wlr_seat_request_start_drag_event *ev);
     bool may_drop_on(wlr_surface *surface) const;
 
-    static ferrix_copyout *one;         // for the grabs below, which carry no data of ours
+    static zirah_copyout *one;         // for the grabs below, which carry no data of ours
     static void pointer_enter(wlr_seat_pointer_grab *grab, wlr_surface *surface, double sx, double sy);
     static void touch_enter(wlr_seat_touch_grab *grab, uint32_t time, wlr_touch_point *point);
 };

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A searchable list to pick one thing from (a font, an app), over the
 // page. Long lists don't fit in a menu.

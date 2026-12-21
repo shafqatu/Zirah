@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // Sources: what to record from, each with its level live (while the panel

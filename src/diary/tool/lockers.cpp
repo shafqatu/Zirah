@@ -31,7 +31,7 @@ QString tr(const char *s) { return QCoreApplication::translate("diary::Tool", s)
 QString home() { return QDir::homePath(); }
 QString entriesDir() { return home() + QStringLiteral("/.local/share/applications"); }
 QString runDir() { return qEnvironmentVariable("XDG_RUNTIME_DIR", QStringLiteral("/run/user/%1").arg(::getuid())); }
-QString boxData(const QString &box) { return home() + QStringLiteral("/.local/share/ferrix/boxes/") + box; }
+QString boxData(const QString &box) { return home() + QStringLiteral("/.local/share/zirah/boxes/") + box; }
 QString boxHome(const QString &box) { return home() + QStringLiteral("/Linux files/") + box; }
 QString flatpakData(const QString &id) { return home() + QStringLiteral("/.var/app/") + id; }
 QString flatpakDir(const QString &id)
@@ -71,7 +71,7 @@ QMap<QString, QHash<QString, QString>> boxEntries(const QString &box)
     QMap<QString, QHash<QString, QString>> out;
     for (const QString &f : QDir(entriesDir()).entryList({QStringLiteral("*.desktop")}, QDir::Files)) {
         const QHash<QString, QString> kv = readEntry(entriesDir() + u'/' + f);
-        if (kv.value(QStringLiteral("X-Ferrix-Box")) == box) out.insert(f.chopped(8), kv);
+        if (kv.value(QStringLiteral("X-Zirah-Box")) == box) out.insert(f.chopped(8), kv);
     }
     return out;
 }
@@ -82,7 +82,7 @@ QJsonObject lastLine(const QByteArray &out)
     return QJsonDocument::fromJson(lines.value(lines.size() - 1)).object();
 }
 
-QJsonObject windowsState(const QString &id) { return lastLine(output({QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("state"), id})); }
+QJsonObject windowsState(const QString &id) { return lastLine(output({QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("state"), id})); }
 
 // "Version" of a package in dpkg's own list
 QHash<QString, QString> debVersions(const QString &root)
@@ -138,7 +138,7 @@ class WindowsLocker : public Locker
 
     void finish(const QJsonObject &to) override
     {
-        output({QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("restored"), m_key.id}, nullptr, 30000, QJsonDocument(to.value(QLatin1String("app")).toObject()).toJson(QJsonDocument::Compact));
+        output({QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("restored"), m_key.id}, nullptr, 30000, QJsonDocument(to.value(QLatin1String("app")).toObject()).toJson(QJsonDocument::Compact));
     }
 
     bool starts(QString *why) override
@@ -153,7 +153,7 @@ class WindowsLocker : public Locker
     Hold m_hold;
 };
 
-// ---- A Ferrix Store app -------------------------------------------------------------
+// ---- A Zirah Store app -------------------------------------------------------------
 
 class StoreLocker : public Locker
 {
@@ -177,19 +177,19 @@ class StoreLocker : public Locker
     {
         const QString wanted = to.value(QLatin1String("commit")).toString();
         if (wanted.isEmpty() || wanted == commit()) return true;
-        QStringList run{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/libexec/ferrix-store-helper"), QStringLiteral("backto"), m_key.id, wanted};
+        QStringList run{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/libexec/zirah-store-helper"), QStringLiteral("backto"), m_key.id, wanted};
         if (m_skip) run << QStringLiteral("--skip");
         bool ok = false;
         const QByteArray out = output(run, &ok, 60 * 60 * 1000);
         if (ok && commit() == wanted) return true;
         *why = tr("Its version of that day couldn’t be brought back. That needs the internet.");
-        std::fprintf(stderr, "ferrix-diary: %s\n", out.right(600).constData());
+        std::fprintf(stderr, "zirah-diary: %s\n", out.right(600).constData());
         return false;
     }
 
     bool skips(bool on) override
     {
-        QStringList run{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/libexec/ferrix-store-helper"), QStringLiteral("backto"), m_key.id, commit()};
+        QStringList run{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/libexec/zirah-store-helper"), QStringLiteral("backto"), m_key.id, commit()};
         if (on) run << QStringLiteral("--skip");
         bool ok = false;
         output(run, &ok, 5 * 60 * 1000);
@@ -300,7 +300,7 @@ class BoxLocker : public Locker
             // Left out once, and back by choice now: no longer left out
             if (!plain.match(package).hasMatch()) return;
             const QString now = debVersions(upper).value(package);
-            QFile f(upper + QStringLiteral("/etc/apt/preferences.d/ferrix-skip-") + QString(package).replace(u'.', u'-'));
+            QFile f(upper + QStringLiteral("/etc/apt/preferences.d/zirah-skip-") + QString(package).replace(u'.', u'-'));
             if (now.isEmpty() || !f.open(QIODevice::ReadOnly) || !f.read(4096).contains("\nPin: version " + now.toUtf8() + '\n')) return;
             f.remove();
             return;
@@ -316,7 +316,7 @@ class BoxLocker : public Locker
             ::chmod(folder.constData(), 0755);
             if (::lchown(folder.constData(), root.st_uid, root.st_gid) != 0) return;
         }
-        QSaveFile f(upper + QStringLiteral("/etc/apt/preferences.d/ferrix-skip-") + QString(package).replace(u'.', u'-'));
+        QSaveFile f(upper + QStringLiteral("/etc/apt/preferences.d/zirah-skip-") + QString(package).replace(u'.', u'-'));
         if (!f.open(QIODevice::WriteOnly)) return;
         f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
         f.write(QStringLiteral("# Put back by its diary: this version isn't taken again, a newer one is\nPackage: %1\nPin: version %2\nPin-Priority: -1\n").arg(package, was.value(package)).toUtf8());
@@ -331,7 +331,7 @@ class BoxLocker : public Locker
         static const QRegularExpression plain(QStringLiteral("^[a-z0-9][a-z0-9+.-]+$"));
         if (!plain.match(package).hasMatch()) return false;
         // (a name apt passes over without a word)
-        const QByteArray on_ = QFile::encodeName(m_facts.value(QLatin1String("upper")).toString() + QStringLiteral("/etc/apt/preferences.d/ferrix-skip-") + QString(package).replace(u'.', u'-'));
+        const QByteArray on_ = QFile::encodeName(m_facts.value(QLatin1String("upper")).toString() + QStringLiteral("/etc/apt/preferences.d/zirah-skip-") + QString(package).replace(u'.', u'-'));
         const QByteArray off = on_ + ".disabled";
         return ::rename((on ? off : on_).constData(), (on ? on_ : off).constData()) == 0 || ::access((on ? on_ : off).constData(), F_OK) == 0;
     }
@@ -340,10 +340,10 @@ class BoxLocker : public Locker
     // The package an app came with: as its entry says, or by dpkg's lists of files
     QString packageOf(const QString &desktop, const QHash<QString, QString> &kv)
     {
-        if (const QString p = kv.value(QStringLiteral("X-Ferrix-Box-Package")); !p.isEmpty()) return p;
+        if (const QString p = kv.value(QStringLiteral("X-Zirah-Box-Package")); !p.isEmpty()) return p;
         if (const auto it = m_packages.constFind(desktop); it != m_packages.constEnd()) return *it;
         QString found;
-        const QByteArray line = "/usr/share/applications/" + kv.value(QStringLiteral("X-Ferrix-Box-App")).toUtf8() + ".desktop\n";
+        const QByteArray line = "/usr/share/applications/" + kv.value(QStringLiteral("X-Zirah-Box-App")).toUtf8() + ".desktop\n";
         QDir info(m_facts.value(QLatin1String("upper")).toString() + QStringLiteral("/var/lib/dpkg/info"));
         for (const QString &f : info.entryList({QStringLiteral("*.list")}, QDir::Files)) {
             QFile l(info.filePath(f));
@@ -365,7 +365,7 @@ class BoxLocker : public Locker
 };
 }
 
-QString waysRoot() { return home() + QStringLiteral("/.local/share/ferrix/ways"); }
+QString waysRoot() { return home() + QStringLiteral("/.local/share/zirah/ways"); }
 
 QByteArray output(const QStringList &command, bool *ok, int ms, const QByteArray &in)
 {
@@ -373,7 +373,7 @@ QByteArray output(const QStringList &command, bool *ok, int ms, const QByteArray
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"));
     env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
-    env.remove(QStringLiteral("INVOCATION_ID"));   // (ferrix-box: what Podman leaves running isn't this service's)
+    env.remove(QStringLiteral("INVOCATION_ID"));   // (zirah-box: what Podman leaves running isn't this service's)
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     p.start(command.first(), command.mid(1));
@@ -400,7 +400,7 @@ About aboutApp(const Key &key)
         a.icon = s.value(QLatin1String("icon")).toString();
         a.version = s.value(QLatin1String("version")).toString();
         a.since = QDateTime::fromString(s.value(QLatin1String("made")).toString(), Qt::ISODate).toSecsSinceEpoch();
-        a.start = {QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("run"), key.id};
+        a.start = {QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("run"), key.id};
     } else if (key.kind == Kind::Flatpak) {
         const QString dir = flatpakDir(key.id);
         a.here = !dir.isEmpty();
@@ -412,7 +412,7 @@ About aboutApp(const Key &key)
         if (a.here) {
             for (const QByteArray &line : output({QStringLiteral("/usr/bin/flatpak"), QStringLiteral("info"), key.id}).split('\n'))
                 if (const QByteArray t = line.trimmed(); t.startsWith("Version:")) a.version = QString::fromUtf8(t.mid(8)).trimmed();
-            const QJsonArray history = readJson(QStringLiteral("/var/lib/ferrix-store/history.json")).value(key.id).toArray();
+            const QJsonArray history = readJson(QStringLiteral("/var/lib/zirah-store/history.json")).value(key.id).toArray();
             for (const QJsonValue &v : history)
                 if (v[QLatin1String("kind")].toString() == QLatin1String("install")) a.since = qint64(v[QLatin1String("when")].toDouble());
         }
@@ -420,14 +420,14 @@ About aboutApp(const Key &key)
     } else if (key.kind == Kind::Box) {
         const auto all = boxEntries(key.box);
         a.here = QFileInfo::exists(boxHome(key.box));
-        // (the two that Ferrix itself puts apps in, by the names it shows everywhere)
+        // (the two that Zirah itself puts apps in, by the names it shows everywhere)
         a.name = key.box == QLatin1String("debian-apps") ? tr("Debian apps box") : key.box == QLatin1String("fedora-apps") ? tr("Fedora box") : key.box;
-        a.icon = QStringLiteral("org.ferrix.Lockers");
-        a.start = {QStringLiteral("/usr/bin/ferrix-box"), QStringLiteral("start"), key.box};
+        a.icon = QStringLiteral("org.zirah.Lockers");
+        a.start = {QStringLiteral("/usr/bin/zirah-box"), QStringLiteral("start"), key.box};
         for (auto it = all.begin(); it != all.end(); ++it) {
-            a.system = it->value(QStringLiteral("X-Ferrix-Box-System"));
-            a.letter = it->value(QStringLiteral("X-Ferrix-Box-Letter")).left(1);
-            a.hue = it->value(QStringLiteral("X-Ferrix-Box-Hue"));
+            a.system = it->value(QStringLiteral("X-Zirah-Box-System"));
+            a.letter = it->value(QStringLiteral("X-Zirah-Box-Letter")).left(1);
+            a.hue = it->value(QStringLiteral("X-Zirah-Box-Hue"));
             if (it.key() != key.id) {
                 a.shared << it->value(QStringLiteral("Name"));
                 continue;
@@ -435,7 +435,7 @@ About aboutApp(const Key &key)
             a.name = it->value(QStringLiteral("Name"));
             a.icon = it->value(QStringLiteral("Icon"));
             a.since = QFileInfo(entriesDir() + u'/' + it.key() + QStringLiteral(".desktop")).birthTime().toSecsSinceEpoch();
-            a.start = {QStringLiteral("/usr/bin/ferrix-box"), QStringLiteral("run"), key.box};
+            a.start = {QStringLiteral("/usr/bin/zirah-box"), QStringLiteral("run"), key.box};
             for (QString w : QProcess::splitCommand(it->value(QStringLiteral("Exec"))).mid(3))
                 if (!w.startsWith(u'%')) a.start << w.replace(QLatin1String("%%"), QLatin1String("%"));
         }
@@ -451,8 +451,8 @@ Key keyOfEntry(const QString &desktopId)
     if (id.endsWith(QLatin1String(".desktop"))) id.chop(8);
     if (id.isEmpty() || id.contains(u'/')) return {};
     if (const QHash<QString, QString> kv = readEntry(entriesDir() + u'/' + id + QStringLiteral(".desktop")); !kv.isEmpty()) {
-        if (kv.contains(QStringLiteral("X-Ferrix-Windows"))) return parseKey(QStringLiteral("windows:") + kv.value(QStringLiteral("X-Ferrix-Windows")));
-        if (kv.contains(QStringLiteral("X-Ferrix-Box"))) return parseKey(QStringLiteral("box:") + kv.value(QStringLiteral("X-Ferrix-Box")) + u':' + id);
+        if (kv.contains(QStringLiteral("X-Zirah-Windows"))) return parseKey(QStringLiteral("windows:") + kv.value(QStringLiteral("X-Zirah-Windows")));
+        if (kv.contains(QStringLiteral("X-Zirah-Box"))) return parseKey(QStringLiteral("box:") + kv.value(QStringLiteral("X-Zirah-Box")) + u':' + id);
     }
     for (const QString &base : {QStringLiteral("/var/lib/flatpak"), home() + QStringLiteral("/.local/share/flatpak")}) {
         const QString app = readEntry(base + QStringLiteral("/exports/share/applications/") + id + QStringLiteral(".desktop")).value(QStringLiteral("X-Flatpak"));
@@ -479,7 +479,7 @@ bool inUse(const Key &key)
 QStringList lockersHere()
 {
     QStringList out;
-    const QString apps = home() + QStringLiteral("/.local/share/ferrix/windows/apps");
+    const QString apps = home() + QStringLiteral("/.local/share/zirah/windows/apps");
     for (const QString &id : QDir(apps).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
         if (QFileInfo::exists(apps + u'/' + id + QStringLiteral("/app.json"))) out << QStringLiteral("windows:") + id;
     for (const QString &base : {QStringLiteral("/var/lib/flatpak/app"), home() + QStringLiteral("/.local/share/flatpak/app")})
@@ -498,7 +498,7 @@ QJsonObject boxFacts(const QString &box)
     const QJsonObject driver = c.value(QLatin1String("GraphDriver")).toObject(), data = driver.value(QLatin1String("Data")).toObject();
     const QJsonObject labels = c.value(QLatin1String("Config")).toObject().value(QLatin1String("Labels")).toObject();
     const QString upper = data.value(QLatin1String("UpperDir")).toString();
-    if (!ok || driver.value(QLatin1String("Name")).toString() != QLatin1String("overlay") || labels.value(QLatin1String("org.ferrix.box")).toString() != QLatin1String("1")) return {};
+    if (!ok || driver.value(QLatin1String("Name")).toString() != QLatin1String("overlay") || labels.value(QLatin1String("org.zirah.box")).toString() != QLatin1String("1")) return {};
     // (only Podman's own folder in this home: what's put back there changes places with a copy)
     if (!upper.startsWith(home() + QStringLiteral("/.local/share/containers/storage/overlay/")) || upper.contains(QLatin1String("/../"))) return {};
     const bool running = c.value(QLatin1String("State")).toObject().value(QLatin1String("Running")).toBool();
@@ -507,8 +507,8 @@ QJsonObject boxFacts(const QString &box)
         // Debian's are read from its files (BoxLocker::state); rpm is asked
         const auto all = boxEntries(box);
         for (auto it = all.begin(); it != all.end(); ++it) {
-            const QString package = it->value(QStringLiteral("X-Ferrix-Box-Package"));
-            if (package.isEmpty() || !it->value(QStringLiteral("X-Ferrix-Installed")).startsWith(QLatin1String("rpm"))) continue;
+            const QString package = it->value(QStringLiteral("X-Zirah-Box-Package"));
+            if (package.isEmpty() || !it->value(QStringLiteral("X-Zirah-Installed")).startsWith(QLatin1String("rpm"))) continue;
             const QByteArray v = output({QStringLiteral("/usr/bin/podman"), QStringLiteral("exec"), box, QStringLiteral("rpm"), QStringLiteral("-q"), QStringLiteral("--qf"), QStringLiteral("%{VERSION}"), package}, &ok).trimmed();
             if (ok && v.size() < 60) versions.insert(it.key(), QString::fromUtf8(v));
         }
@@ -559,9 +559,9 @@ bool Hold::close(const Key &key, QString *why)
     };
     bool ok = false;
     if (key.kind == Kind::Windows) {
-        const QJsonObject r = lastLine(output({QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("stop"), key.id}, &ok));
+        const QJsonObject r = lastLine(output({QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("stop"), key.id}, &ok));
         // Its door's lock: a start waits there until this is done (src/windows/wall.cpp)
-        if (ok && take(runDir() + QStringLiteral("/ferrix-windows/") + key.id + QStringLiteral(".lock"), 10000) && !inUse(key)) return true;
+        if (ok && take(runDir() + QStringLiteral("/zirah-windows/") + key.id + QStringLiteral(".lock"), 10000) && !inUse(key)) return true;
         *why = r.value(QLatin1String("error")).toString(tr("It didn’t close."));
         return false;
     }
@@ -575,15 +575,15 @@ bool Hold::close(const Key &key, QString *why)
         return false;
     }
     if (key.kind == Kind::Box) {
-        // The box's lock: ferrix-box waits for it before it starts anything there
-        if (!take(runDir() + QStringLiteral("/ferrix-lockers/") + key.box + QStringLiteral(".lock"), 60000)) {
+        // The box's lock: zirah-box waits for it before it starts anything there
+        if (!take(runDir() + QStringLiteral("/zirah-lockers/") + key.box + QStringLiteral(".lock"), 60000)) {
             *why = tr("Something else is being done with this box.");
             return false;
         }
         output({QStringLiteral("/usr/bin/podman"), QStringLiteral("stop"), QStringLiteral("--time"), QStringLiteral("10"), key.box}, &ok, 60000);
         if (ok && !boxFacts(key.box).value(QLatin1String("running")).toBool(true)) {
-            // (ferrix-box waits longer than its minute while this is here)
-            m_busy = runDir() + QStringLiteral("/ferrix-lockers/") + key.box + QStringLiteral(".putback");
+            // (zirah-box waits longer than its minute while this is here)
+            m_busy = runDir() + QStringLiteral("/zirah-lockers/") + key.box + QStringLiteral(".putback");
             QFile busy(m_busy);
             if (busy.open(QIODevice::WriteOnly)) busy.close();
             return true;
@@ -600,11 +600,11 @@ bool startsWell(const Key &key, QString *why)
     if (!output({QStringLiteral("/usr/bin/systemctl"), QStringLiteral("--user"), QStringLiteral("show-environment")}).contains("WAYLAND_DISPLAY=")) return true;
     const About a = aboutApp(key);
     if (a.start.isEmpty()) return true;
-    const QString unit = QStringLiteral("app-ferrix-diary-%1").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
+    const QString unit = QStringLiteral("app-zirah-diary-%1").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
     QProcess p;
     p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     p.start(QStringLiteral("/usr/bin/systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--wait"), QStringLiteral("--slice=app.slice"),
-                                                                QStringLiteral("--unit=") + unit, QStringLiteral("--setenv=FERRIX_DIARY_CHECKING=1"), QStringLiteral("--")} + a.start);
+                                                                QStringLiteral("--unit=") + unit, QStringLiteral("--setenv=ZIRAH_DIARY_CHECKING=1"), QStringLiteral("--")} + a.start);
     if (!p.waitForStarted(5000)) return true;
     // A Windows app takes longer to be up, so it has longer to fall over
     const bool ended = p.waitForFinished(key.kind == Kind::Windows ? 15000 : 8000);

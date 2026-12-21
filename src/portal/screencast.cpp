@@ -57,7 +57,7 @@ void ScreenCastPortal::selectSources(const QDBusMessage &call, const QString &ha
     s->multiple = options.value(QStringLiteral("multiple")).toBool();
     s->cursorMode = options.value(QStringLiteral("cursor_mode"), uint(CursorHidden)).toUInt();
     s->persistMode = options.value(QStringLiteral("persist_mode"), 0u).toUInt();
-    // Only virtual screens asked for (which Ferrix doesn't make), or a cursor mode not offered
+    // Only virtual screens asked for (which Zirah doesn't make), or a cursor mode not offered
     if (s->types == 0 || (s->cursorMode != CursorHidden && s->cursorMode != CursorEmbedded)) {
         request->reply(Failed);
         return;
@@ -66,7 +66,7 @@ void ScreenCastPortal::selectSources(const QDBusMessage &call, const QString &ha
     const QVariant restore = options.value(QStringLiteral("restore_data"));
     if (restore.isValid() && restore.canConvert<QDBusArgument>()) {
         const RestoreData data = qdbus_cast<RestoreData>(restore);
-        if (data.vendor == QLatin1String("Ferrix") && data.version == 1) {
+        if (data.vendor == QLatin1String("Zirah") && data.version == 1) {
             const QVariant inner = data.data.variant();
             s->restored = inner.canConvert<QDBusArgument>() ? qdbus_cast<QVariantMap>(inner) : inner.toMap();
         }
@@ -181,7 +181,7 @@ void ScreenCastPortal::share(Session *s, Request *request, const AppInfo &app, c
         const QJsonObject target = describe(source);
         if (ses->persistMode > 0)
             results.insert(QStringLiteral("restore_data"),
-                           QVariant::fromValue(RestoreData{QStringLiteral("Ferrix"), 1, QDBusVariant(target.toVariantMap())}));
+                           QVariant::fromValue(RestoreData{QStringLiteral("Zirah"), 1, QDBusVariant(target.toVariantMap())}));
         Rules::remember(app.key, app.name, app.icon, app.exe, screen ? QStringLiteral("screen") : QStringLiteral("window"), target);
         ses->started = true;
         Request *req = ses->starting;
@@ -189,7 +189,7 @@ void ScreenCastPortal::share(Session *s, Request *request, const AppInfo &app, c
         req->reply(Success, results);
     });
     connect(stream, &ShareStream::failed, s, [ses](const QString &why) {
-        qWarning("xdg-desktop-portal-ferrix: can't share: %s", qPrintable(why));
+        qWarning("xdg-desktop-portal-zirah: can't share: %s", qPrintable(why));
         if (!ses) return;
         if (ses->share) {
             ses->share->stop();
@@ -203,7 +203,7 @@ void ScreenCastPortal::share(Session *s, Request *request, const AppInfo &app, c
         }
     });
     connect(stream, &ShareStream::ended, s, [ses](const QString &why) {
-        qInfo("xdg-desktop-portal-ferrix: share with %s ended: %s", ses ? qPrintable(ses->label) : "?", qPrintable(why));
+        qInfo("xdg-desktop-portal-zirah: share with %s ended: %s", ses ? qPrintable(ses->label) : "?", qPrintable(why));
         if (ses) ses->close(true);
     });
     stream->start();

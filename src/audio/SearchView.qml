@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // What a search found: artists, albums, then songs (FTS5 over title, artist,
 // album and genre; each word a beginning, as you type).

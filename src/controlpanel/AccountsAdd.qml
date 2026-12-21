@@ -1,22 +1,22 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
-import Ferrix.Clouds
+import Zirah.Clouds
 
 // Add an account (the board "Accounts", step "Add"): the common services by
 // name, any IMAP or CalDAV server, a calendar by link, calendars and contacts
 // kept only here, and built-in holidays. Each tile says what it brings and
 // how it signs in; Google and Microsoft say plainly that they wait for
-// Ferrix's registration with them (a pre-release item).
+// Zirah's registration with them (a pre-release item).
 NetSheet {
     id: sheet
     cardWidth: 920
     signal picked(string kind)
     readonly property bool googleReady: AccountSignIn.provider("google").configured === true
     readonly property bool microsoftReady: AccountSignIn.provider("microsoft").configured === true
-    readonly property string pre: qsTr("Before release: needs Ferrix’s registration with this company")
+    readonly property string pre: qsTr("Before release: needs Zirah’s registration with this company")
     readonly property bool dropboxReady: ((Clouds.state.registrations || {}).dropbox || "x") === ""
     readonly property var tiles: [
         { kind: "google", title: qsTr("Google"), sub: qsTr("Gmail, Calendar, Contacts, Drive"), hue: "#2563EB", d: P.icon.globe, brings: ["mail", "calendar", "contacts", "files"],

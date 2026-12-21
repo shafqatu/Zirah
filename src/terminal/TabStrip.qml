@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.Terminal
 
 // The tabs, shown once a window has more than one, along the top of the
 // terminal's panel, on the page's own colour: the current tab is a soft pill

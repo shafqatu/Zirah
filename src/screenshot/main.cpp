@@ -1,18 +1,18 @@
-// ferrix-screenshot: Ferrix's screenshots, and the hand-over to recording.
+// zirah-screenshot: Zirah's screenshots, and the hand-over to recording.
 //
-//   ferrix-screenshot [--bar|--area|--window|--screen|--colour|--text|--record|--stop
+//   zirah-screenshot [--bar|--area|--window|--screen|--colour|--text|--record|--stop
 //                      |--edit FILE|--pin FILE] [--copy]
 //   (--copy alone, or with --bar: the bar with "copy only"; with --area, --window,
 //    --screen: that, copied and not saved)
-//   ferrix-screenshot --background     what D-Bus activation starts: wait for requests
+//   zirah-screenshot --background     what D-Bus activation starts: wait for requests
 //
 // --window and --screen don't wait for anyone to choose, so from a command
-// line (a terminal, an app) the person is asked first: Ferrix's card names the
+// line (a terminal, an app) the person is asked first: Zirah's card names the
 // program that ran it. Print Screen and its friends go through the shell,
 // which calls the service itself and is the one caller let straight through
 // (callers.h).
 //
-// One copy runs, as the D-Bus service org.ferrix.Screenshot (see service.h).
+// One copy runs, as the D-Bus service org.zirah.Screenshot (see service.h).
 // A command line passes its request to that copy (starting it through D-Bus
 // activation when it isn't running) and exits, so a shortcut only waits for
 // the request to arrive. Without an activation file (a build tree) the
@@ -22,13 +22,13 @@
 // own after a few minutes with nothing to do.
 #include "app.h"
 #include "callers.h"
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
 #include "capture.h"
 #endif
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "images.h"
-#ifdef FERRIX_SCREENSHOT_SELFTEST
+#ifdef ZIRAH_SCREENSHOT_SELFTEST
 #include "selftest.h"
 #endif
 #include "service.h"
@@ -70,12 +70,12 @@ struct Request {
 int forward(const Request &r)
 {
     if (r.method.isEmpty()) return 0;
-    QDBusInterface running(QStringLiteral("org.ferrix.Screenshot"), QStringLiteral("/org/ferrix/Screenshot"),
-                           QStringLiteral("org.ferrix.Screenshot"), QDBusConnection::sessionBus());
+    QDBusInterface running(QStringLiteral("org.zirah.Screenshot"), QStringLiteral("/org/zirah/Screenshot"),
+                           QStringLiteral("org.zirah.Screenshot"), QDBusConnection::sessionBus());
     running.setTimeout(10000);
     const QDBusMessage reply = running.callWithArgumentList(QDBus::Block, r.method, r.args);
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-screenshot: %s", qPrintable(reply.errorMessage()));
+        qWarning("zirah-screenshot: %s", qPrintable(reply.errorMessage()));
         return 1;
     }
     return 0;
@@ -103,33 +103,33 @@ void perform(ScreenshotApp *app, const Request &r)
 
 int main(int argc, char *argv[])
 {
-    // Before anything else: this is one of Ferrix's capture programs, started
-    // setgid ferrix-capture. It connects to the compositor and Wayfire's IPC
+    // Before anything else: this is one of Zirah's capture programs, started
+    // setgid zirah-capture. It connects to the compositor and Wayfire's IPC
     // socket (finding them if D-Bus started us before the session told the
     // service manager), then gives the group up for good (src/capture/
     // capture.h, "Starting a capture program"). No app can attach to it,
     // not even one that started it.
-#ifdef FERRIX_HAVE_CAPTURE
-    FerrixCapture::startProgram(argc, argv);
+#ifdef ZIRAH_HAVE_CAPTURE
+    ZirahCapture::startProgram(argc, argv);
 #endif
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     // Without a GPU, llvmpipe must finish each frame on the calling thread
     // (docs/design.md, "Drawing without a GPU"); the session sets this, but a
     // D-Bus-activated service may not have inherited it
-    if (!ferrix::gpuAccelerated() && !qEnvironmentVariableIsSet("LP_NUM_THREADS")) qputenv("LP_NUM_THREADS", "0");
+    if (!zirah::gpuAccelerated() && !qEnvironmentVariableIsSet("LP_NUM_THREADS")) qputenv("LP_NUM_THREADS", "0");
     // Layer surfaces and the editor share one process: never useLayerShell() here (see layer.h)
 
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-screenshot");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-screenshot");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Screenshot"));
-    app.setDesktopFileName("org.ferrix.Screenshot");
+    app.setDesktopFileName("org.zirah.Screenshot");
     app.setQuitOnLastWindowClosed(false);
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("Ferrix screenshots: an area, a window or the screen; scrolling, text and colours"));
+    parser.setApplicationDescription(QObject::tr("Zirah screenshots: an area, a window or the screen; scrolling, text and colours"));
     parser.addHelpOption();
     const QCommandLineOption barOpt("bar", "Open the capture bar (the default)");
     const QCommandLineOption areaOpt("area", "Pick an area");
@@ -163,7 +163,7 @@ int main(int argc, char *argv[])
 
     // Already running: hand the request over
     QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString name = QStringLiteral("org.ferrix.Screenshot");
+    const QString name = QStringLiteral("org.zirah.Screenshot");
     if (bus.interface() && bus.interface()->isServiceRegistered(name)) return background ? 0 : forward(request);
     // Not running: start the service the usual way, so it runs as the session's
     // service with its log in the journal, rather than as a child of the shortcut
@@ -189,21 +189,21 @@ int main(int argc, char *argv[])
     }
 
     QQmlApplicationEngine qml;
-    ferrix::registerAppTypes(qml);
+    zirah::registerAppTypes(qml);
     qml.addImageProvider(QStringLiteral("shot"), new ShotImages);
     // Apps' icons, for the card that asks the person (AppIcon)
-    qml.addImageProvider(QStringLiteral("themeicon"), new ferrix::ThemeIconProvider);
+    qml.addImageProvider(QStringLiteral("themeicon"), new zirah::ThemeIconProvider);
     shots.setEngine(&qml);
-    qml.loadFromModule("Ferrix.Screenshot", "Main");
+    qml.loadFromModule("Zirah.Screenshot", "Main");
     if (qml.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
+    zirah::paintWholeFramesForAllWindows();
 
     // The overlays were only just mapped: give them a moment to get their size
     if (!request.method.isEmpty())
         QTimer::singleShot(150, &shots, [&shots, request] { perform(&shots, request); });
 
     // Development builds only: a scripted session with pictures of the windows (selftest.h)
-#ifdef FERRIX_SCREENSHOT_SELFTEST
+#ifdef ZIRAH_SCREENSHOT_SELFTEST
     const bool scripted = selftest::start(&shots);
 #else
     const bool scripted = false;

@@ -1,6 +1,6 @@
 #pragma once
 // ScreenCast: an app asks to see the screen; the person picks one window or
-// the whole screen on Ferrix's card (or the app is always allowed and gets
+// the whole screen on Zirah's card (or the app is always allowed and gets
 // what it saw last time), and the app reads a PipeWire node fed from the
 // capture plugin. Each session shares one source.
 #include "portal.h"

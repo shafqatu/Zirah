@@ -1,1 +1,1 @@
-rw panic=10 systemd.crash_action=reboot systemd.verity_usr_data=/dev/disk/ferrix-boot/usr systemd.verity_usr_hash=/dev/disk/ferrix-boot/usr-verity systemd.import_credentials=no noresume quiet splash plymouth.ignore-serial-consoles fbcon=map:9
+rw panic=10 systemd.crash_action=reboot systemd.verity_usr_data=/dev/disk/zirah-boot/usr systemd.verity_usr_hash=/dev/disk/zirah-boot/usr-verity systemd.import_credentials=no noresume quiet splash plymouth.ignore-serial-consoles fbcon=map:9

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "WorldMap.js" as World
 import "Paint.js" as Paint
 

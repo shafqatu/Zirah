@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Calendar
 
 // The sidebar's little month: ISO week numbers in front, today in the
 // accent, the days shown on the right as a band, a dot under busy days.

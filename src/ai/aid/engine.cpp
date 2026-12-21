@@ -10,7 +10,7 @@ constexpr int kFirstWordMs = 10 * 60 * 1000;   // an 8,192-piece question on a s
 constexpr int kNextWordMs = 2 * 60 * 1000;
 }
 
-// llama-server's own words for what went wrong, sorted for ferrix-aid
+// llama-server's own words for what went wrong, sorted for zirah-aid
 Engine::Trouble Engine::troubleOf(const QString &why)
 {
     const QString low = why.toLower();
@@ -227,11 +227,11 @@ void Engine::onClosed()
 }
 
 // No word within the limit: give up on this request, as if the engine had
-// gone away; ferrix-aid sees timedOut() and starts the engine afresh
+// gone away; zirah-aid sees timedOut() and starts the engine afresh
 void Engine::silent()
 {
     if (!m_sock) return;
-    if (!m_healthThen) qWarning("ferrix-aid: the engine sent nothing for %d s", (m_gotData ? kNextWordMs : m_firstWordMs) / 1000);
+    if (!m_healthThen) qWarning("zirah-aid: the engine sent nothing for %d s", (m_gotData ? kNextWordMs : m_firstWordMs) / 1000);
     // Set before onClosed(): whoever hears `failed` asks timedOut() at once
     m_timedOut = !m_healthThen;
     m_status = 0;

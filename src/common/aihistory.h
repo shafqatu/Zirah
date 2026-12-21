@@ -5,20 +5,20 @@
 // deletes them.
 //
 // Where it lives, all in the person's own folders and nowhere else:
-//   ~/.config/ferrix/ai.json                   {keepDays: 0 (don't keep) | 1 | 7 | 30}
-//   ~/.local/share/ferrix/ai/history/index.json  [{id, t, source, kind, chars, deletesAt}]
+//   ~/.config/zirah/ai.json                   {keepDays: 0 (don't keep) | 1 | 7 | 30}
+//   ~/.local/share/zirah/ai/history/index.json  [{id, t, source, kind, chars, deletesAt}]
 //     (no words: when, from where and how big, as the AI log keeps too)
-//   ~/.local/share/ferrix/ai/history/<id>.bin  the words, sealed with AES-256-GCM
+//   ~/.local/share/zirah/ai/history/<id>.bin  the words, sealed with AES-256-GCM
 //     (12-byte nonce, ciphertext, 16-byte tag; the id is the associated data)
 // The key (32 random bytes) is kept in the person's keyring through the
-// Secret Service (attribute xdg:schema = org.ferrix.AI.History), which opens
+// Secret Service (attribute xdg:schema = org.zirah.AI.History), which opens
 // when they log in; other people on the computer can't read it, administrators
 // included. With the keyring locked or missing, nothing is kept (keyReady false).
 //
 // An entry, opened: {id, t, source, kind, question, handed: [{kind, label, size, text}],
 //                    answer, model, modelName, ms, suggestions[], used}
 //
-// For pictures: with FERRIX_AI_SAMPLE naming a file that has "sampleHistory"
+// For pictures: with ZIRAH_AI_SAMPLE naming a file that has "sampleHistory"
 // (entries as above, "ago" in seconds instead of t), those entries are shown
 // and kept in memory only; nothing is read from or written to the disk or
 // the keyring.
@@ -40,7 +40,7 @@ class AiHistory : public QObject
     Q_PROPERTY(QVariantList index READ index NOTIFY changed)       // newest first, no words
     Q_PROPERTY(bool keyReady READ keyReady NOTIFY changed)
     // Why there's no key when there isn't: "closed" (the keyring is locked),
-    // "denied" (another Ferrix program made it and this one isn't allowed yet),
+    // "denied" (another Zirah program made it and this one isn't allowed yet),
     // "none" (no keyring answered); "" with a key
     Q_PROPERTY(QString keyWhy READ keyWhy NOTIFY changed)
 
@@ -69,7 +69,7 @@ public:
     Q_INVOKABLE QVariantList perDay(int days) const;
     Q_INVOKABLE void reload();
     // Ask the keyring for the key: its own prompt (the login password when it's
-    // closed, "Allow" for another Ferrix program's key); then `unlocked`
+    // closed, "Allow" for another Zirah program's key); then `unlocked`
     Q_INVOKABLE void unlock();
 
 signals:

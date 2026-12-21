@@ -1,39 +1,39 @@
-// ferrix-open: the one way Ferrix's confined apps (Ferrix Reader, Mail) start
+// zirah-open: the one way Zirah's confined apps (Zirah Reader, Mail) start
 // other apps.
 //
-//   ferrix-open url URL             a web or email link, in its default app
-//   ferrix-open url-from-new-sender URL   the same, from a mail whose sender the person never wrote to:
+//   zirah-open url URL             a web or email link, in its default app
+//   zirah-open url-from-new-sender URL   the same, from a mail whose sender the person never wrote to:
 //                                   asked about first when Security Center says so (Just this once, or normally)
-//   ferrix-open file PATH           a document, in its default app; one with macros or from a new
+//   zirah-open file PATH           a document, in its default app; one with macros or from a new
 //                                   sender is asked about first (src/common/once.h)
-//   ferrix-open folder PATH [ITEM]  Files at a folder (with ITEM in it selected)
-//   ferrix-open versions PATH       Files at a document's older versions (src/versions)
-//   ferrix-open edit PATH           a text file, in Notes
-//   ferrix-open share PATH          a file, to Nearby Share (which asks who to send it to)
-//   ferrix-open with APP PATH       a document, in an app the person picked ("Open with"): an
+//   zirah-open folder PATH [ITEM]  Files at a folder (with ITEM in it selected)
+//   zirah-open versions PATH       Files at a document's older versions (src/versions)
+//   zirah-open edit PATH           a text file, in Notes
+//   zirah-open share PATH          a file, to Nearby Share (which asks who to send it to)
+//   zirah-open with APP PATH       a document, in an app the person picked ("Open with"): an
 //                                   installed app that says it opens that kind of file
-//   ferrix-open printers            Control Panel › Printers & Scanners (the print sheet's "Add a
+//   zirah-open printers            Control Panel › Printers & Scanners (the print sheet's "Add a
 //                                   printer…"); nothing of the caller's is passed on
-//   ferrix-open language            Control Panel › Language & Region at its Typing card, where the
-//                                   fonts for Chinese, Japanese and Korean are got (Ferrix Reader:
+//   zirah-open language            Control Panel › Language & Region at its Typing card, where the
+//                                   fonts for Chinese, Japanese and Korean are got (Zirah Reader:
 //                                   a book needs them); fixed, nothing of the caller's is passed on
-//   ferrix-open wallpaper PATH      a picture, as the desktop's wallpaper (Ferrix Pictures' "Set as
+//   zirah-open wallpaper PATH      a picture, as the desktop's wallpaper (Zirah Pictures' "Set as
 //                                   wallpaper"), handed to the shell
-//   ferrix-open wifi CODE           a Wi-Fi code (WIFI:S:…;;) Ferrix Camera read, handed to the shell,
+//   zirah-open wifi CODE           a Wi-Fi code (WIFI:S:…;;) Zirah Camera read, handed to the shell,
 //                                   whose card asks whether to join (the password is never shown)
-//   ferrix-open contact VCARD       a contact card from a code: Contacts opens with it to check
-//   ferrix-open event ICS           an event from a code: Ferrix Calendar opens with it to check
-//   ferrix-open help ABOUT          Ferrix Help, at the pages about an app ("app:org.ferrix.Mail"), a page
+//   zirah-open contact VCARD       a contact card from a code: Contacts opens with it to check
+//   zirah-open event ICS           an event from a code: Zirah Calendar opens with it to check
+//   zirah-open help ABOUT          Zirah Help, at the pages about an app ("app:org.zirah.Mail"), a page
 //                                   of Control Panel ("page:printers") or one of its own ("find:rename"); "" its first page
-//   ferrix-open privacy             Control Panel › Privacy › Camera (Ferrix Camera's "Open Privacy…")
-//   ferrix-open --dry-run …         check, and print the app and its command instead of starting it
-//   ferrix-open --serve             (systemd --user, ferrix-open@.service) one request from a sealed app
+//   zirah-open privacy             Control Panel › Privacy › Camera (Zirah Camera's "Open Privacy…")
+//   zirah-open --dry-run …         check, and print the app and its command instead of starting it
+//   zirah-open --serve             (systemd --user, zirah-open@.service) one request from a sealed app
 //
 // The apps read files and mail from anyone, so whatever they ask is checked
 // as if a stranger asked (opencheck.h): links are http, https or mailto;
 // files and folders are in the home folder's visible folders, on the
 // person's drives (/media/<user>) or among the attachments Mail opened
-// ($XDG_RUNTIME_DIR/ferrix-mail), decided on the real path; programs,
+// ($XDG_RUNTIME_DIR/zirah-mail), decided on the real path; programs,
 // scripts, desktop entries and packages are never handed on. The app then
 // starts as a user service in app.slice (launch.h), with the service
 // manager's environment: nothing the caller set (its environment, its
@@ -41,12 +41,12 @@
 // person's click in the caller, src/common/activation.h), so the app comes
 // forward; the token is checked to be one, and only works once.
 //
-// Installed as /usr/libexec/ferrix-open, with its own AppArmor profile
-// (ferrix.open): it may read what it needs to decide and ask systemd --user
+// Installed as /usr/libexec/zirah-open, with its own AppArmor profile
+// (zirah.open): it may read what it needs to decide and ask systemd --user
 // to start the app, nothing else.
 //
 // The sealed apps (src/seal) have no session bus inside their walls: there
-// ferrix-open passes the request to the one systemd --user starts on its
+// zirah-open passes the request to the one systemd --user starts on its
 // socket (relay.h), which checks who asks and then the request, as here.
 //
 // Exit status: 0 started (or would be, with --dry-run), 1 refused, 2 wrong
@@ -81,9 +81,9 @@ namespace
 {
 enum Exit { Started = 0, Refused = 1, WrongUse = 2, NotStarted = 3 };
 
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Open", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Open", s); }
 
-using ferrixopen::Outcome;
+using zirahopen::Outcome;
 
 Outcome say(int code, const QString &line) { return {code, line.simplified(), {}}; }
 
@@ -92,13 +92,13 @@ Outcome say(int code, const QString &line) { return {code, line.simplified(), {}
 // What's needed is rebuilt from the user's number and the password database,
 // before Qt reads any of it.
 QString g_activationToken;   // the caller's, taken before the environment is cleaned
-bool g_sealed = false;       // run inside a sealed app's walls (FERRIX_SEALED)
+bool g_sealed = false;       // run inside a sealed app's walls (ZIRAH_SEALED)
 
 void cleanEnvironment()
 {
     if (const char *token = std::getenv("XDG_ACTIVATION_TOKEN"); token && std::strlen(token) < 257)
         g_activationToken = QString::fromLatin1(token);
-    g_sealed = std::getenv("FERRIX_SEALED") != nullptr;
+    g_sealed = std::getenv("ZIRAH_SEALED") != nullptr;
     const uid_t uid = ::getuid();
     const passwd *pw = ::getpwuid(uid);
     const QByteArray home = pw && pw->pw_dir && pw->pw_dir[0] == '/' ? QByteArray(pw->pw_dir) : QByteArray("/nonexistent");
@@ -123,7 +123,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: ferrix-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT"));
 }
 
 QString programPath(const QString &program)
@@ -137,7 +137,7 @@ QString programPath(const QString &program)
 // removed after an hour
 QString handoffFile(const QString &text, const QString &suffix)
 {
-    const QString dir = QStringLiteral("/run/user/%1/ferrix-open-handoff").arg(::getuid());
+    const QString dir = QStringLiteral("/run/user/%1/zirah-open-handoff").arg(::getuid());
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     for (const QFileInfo &old : QDir(dir).entryInfoList(QDir::Files))
@@ -159,102 +159,102 @@ Outcome handle(QStringList args, const QString &activationToken)
         args.removeFirst();
     }
     const QString what = args.value(0);
-    const ferrixopen::Places places = ferrixopen::Places::forUser();
-    if (places.home.isEmpty()) return say(NotStarted, tr("Ferrix's opener can't tell where your home folder is."));
+    const zirahopen::Places places = zirahopen::Places::forUser();
+    if (places.home.isEmpty()) return say(NotStarted, tr("Zirah's opener can't tell where your home folder is."));
 
     QString appId, target, label, older;
     bool askFirst = false;   // "Just this once, or normally?" comes before the app
     if ((what == QLatin1String("url") || what == QLatin1String("url-from-new-sender")) && args.size() == 2) {
-        const ferrixopen::Verdict v = ferrixopen::checkUrl(args.at(1));
+        const zirahopen::Verdict v = zirahopen::checkUrl(args.at(1));
         if (!v.ok()) return say(Refused, v.error);
         target = v.target;
         const QString scheme = QUrl(target).scheme().toLower();
-        askFirst = what != QLatin1String("url") && scheme != QLatin1String("mailto") && QFile::exists(QString::fromLatin1(ferrix::once::kProgram))
-                   && ferrix::once::Settings::load().askLinks;
-        appId = ferrix::defaultAppForType("x-scheme-handler/" + scheme);
+        askFirst = what != QLatin1String("url") && scheme != QLatin1String("mailto") && QFile::exists(QString::fromLatin1(zirah::once::kProgram))
+                   && zirah::once::Settings::load().askLinks;
+        appId = zirah::defaultAppForType("x-scheme-handler/" + scheme);
         if (appId.isEmpty() && scheme != QLatin1String("mailto"))
-            appId = ferrix::defaultAppForTypes({scheme == QLatin1String("http") ? "x-scheme-handler/https" : "x-scheme-handler/http",
+            appId = zirah::defaultAppForTypes({scheme == QLatin1String("http") ? "x-scheme-handler/https" : "x-scheme-handler/http",
                                                 "text/html"});
         if (appId.isEmpty())
             return say(NotStarted, scheme == QLatin1String("mailto") ? tr("There's no app for email links on this computer.")
                                                                      : tr("There's no web browser on this computer."));
     } else if ((what == QLatin1String("file") || what == QLatin1String("edit")) && args.size() == 2) {
-        const ferrixopen::Verdict v = what == QLatin1String("edit") ? ferrixopen::checkTextFile(args.at(1), places)
-                                                                    : ferrixopen::checkFile(args.at(1), places);
+        const zirahopen::Verdict v = what == QLatin1String("edit") ? zirahopen::checkTextFile(args.at(1), places)
+                                                                    : zirahopen::checkFile(args.at(1), places);
         if (!v.ok()) return say(Refused, v.error);
         target = v.target;
         label = QFileInfo(target).fileName();
-        appId = what == QLatin1String("edit") ? QStringLiteral("org.ferrix.Notes") : ferrix::defaultAppFor(target);
+        appId = what == QLatin1String("edit") ? QStringLiteral("org.zirah.Notes") : zirah::defaultAppFor(target);
         if (appId.isEmpty()) return say(NotStarted, tr("No app on this computer can open “%1”.").arg(label));
         // Packages are refused above; the installer is never started from here
-        if (appId == QLatin1String("org.ferrix.Installer"))
-            return say(Refused, ferrix::windowsProgramKind(target).isEmpty()
+        if (appId == QLatin1String("org.zirah.Installer"))
+            return say(Refused, zirah::windowsProgramKind(target).isEmpty()
                                     ? tr("“%1” is a software package, so it isn't opened from here.").arg(label)
                                     : tr("“%1” is a Windows program, so it isn't opened from here.").arg(label));
-        askFirst = what == QLatin1String("file") && !ferrix::once::whyAsk(target).isEmpty();
+        askFirst = what == QLatin1String("file") && !zirah::once::whyAsk(target).isEmpty();
     } else if (what == QLatin1String("share") && args.size() == 2) {
-        // Ferrix Recorder's Share: one file, checked as a document is, handed to
+        // Zirah Recorder's Share: one file, checked as a document is, handed to
         // Nearby Share, which still asks who it goes to (nothing is sent from here)
-        const ferrixopen::Verdict v = ferrixopen::checkFile(args.at(1), places);
+        const zirahopen::Verdict v = zirahopen::checkFile(args.at(1), places);
         if (!v.ok()) return say(Refused, v.error);
         target = v.target;
         label = QFileInfo(target).fileName();
-        appId = QStringLiteral("org.ferrix.Nearby");
+        appId = QStringLiteral("org.zirah.Nearby");
     } else if (what == QLatin1String("versions") && args.size() == 2) {
         // "Older Versions…" in an app's menu: Files shows them, and the person
         // decides there; the app that asked gets nothing back
-        const ferrixopen::Verdict v = ferrixopen::checkFile(args.at(1), places);
+        const zirahopen::Verdict v = zirahopen::checkFile(args.at(1), places);
         if (!v.ok()) return say(Refused, v.error);
         older = v.target;
-        appId = QStringLiteral("org.ferrix.Files");
+        appId = QStringLiteral("org.zirah.Files");
     } else if (what == QLatin1String("with") && args.size() == 3) {
-        // "Open with" (Ferrix Pictures): the document checked as for "file"; the app must be
+        // "Open with" (Zirah Pictures): the document checked as for "file"; the app must be
         // installed and say it opens this kind of file (picture editors take any picture),
         // so a taken-over app can't name a program of its choosing
-        const ferrixopen::Verdict v = ferrixopen::checkFile(args.at(2), places);
+        const zirahopen::Verdict v = zirahopen::checkFile(args.at(2), places);
         if (!v.ok()) return say(Refused, v.error);
         target = v.target;
         label = QFileInfo(target).fileName();
         appId = args.at(1);
         const QString mime = QMimeDatabase().mimeTypeForFile(target).name();
-        static const QStringList pictureEditors{QStringLiteral("org.ferrix.Paint"), QStringLiteral("org.ferrix.Whiteboard")};
-        const bool opensIt = ferrix::appsForType(mime).contains(appId)
+        static const QStringList pictureEditors{QStringLiteral("org.zirah.Paint"), QStringLiteral("org.zirah.Whiteboard")};
+        const bool opensIt = zirah::appsForType(mime).contains(appId)
                              || (mime.startsWith(QLatin1String("image/")) && pictureEditors.contains(appId));
-        if (!opensIt || appId == QLatin1String("org.ferrix.Installer"))
+        if (!opensIt || appId == QLatin1String("org.zirah.Installer"))
             return say(Refused, tr("“%1” isn't opened in that app from here.").arg(label));
     } else if (what == QLatin1String("folder") && (args.size() == 2 || args.size() == 3)) {
-        const ferrixopen::Verdict folder = ferrixopen::checkFolder(args.at(1), places);
+        const zirahopen::Verdict folder = zirahopen::checkFolder(args.at(1), places);
         if (!folder.ok()) return say(Refused, folder.error);
         target = folder.target;
         if (args.size() == 3) {
-            const ferrixopen::Verdict item = ferrixopen::checkFolderItem(folder.target, args.at(2), places);
+            const zirahopen::Verdict item = zirahopen::checkFolderItem(folder.target, args.at(2), places);
             if (!item.ok()) return say(Refused, item.error);
             target = item.target;   // Files opens its folder with it selected
         }
-        appId = QStringLiteral("org.ferrix.Files");
+        appId = QStringLiteral("org.zirah.Files");
     } else if (what == QLatin1String("printers") && args.size() == 1) {
         // The print sheet's "Add a printer…": one fixed page of Control Panel
-        appId = QStringLiteral("org.ferrix.ControlPanel");
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("language") && args.size() == 1) {
-        // Ferrix Reader's "Get the fonts…": one fixed page of Control Panel (the
+        // Zirah Reader's "Get the fonts…": one fixed page of Control Panel (the
         // page and the place on it chosen here, not by the app)
-        appId = QStringLiteral("org.ferrix.ControlPanel");
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("wallpaper") && args.size() == 2) {
-        // Ferrix Pictures' "Set as wallpaper": a picture from an allowed place, handed to
+        // Zirah Pictures' "Set as wallpaper": a picture from an allowed place, handed to
         // the shell (which copies it among the person's wallpapers)
-        const ferrixopen::Verdict v = ferrixopen::checkFile(args.at(1), places);
+        const zirahopen::Verdict v = zirahopen::checkFile(args.at(1), places);
         if (!v.ok()) return say(Refused, v.error);
         if (!QMimeDatabase().mimeTypeForFile(v.target).name().startsWith(QLatin1String("image/")))
             return say(Refused, tr("“%1” isn't a picture.").arg(QFileInfo(v.target).fileName()));
         if (dryRun) return {Started, {}, QStringLiteral("wallpaper: %1\n").arg(v.target)};
-        if (const QString why = ferrixopen::setWallpaper(v.target); !why.isEmpty()) return say(NotStarted, why);
+        if (const QString why = zirahopen::setWallpaper(v.target); !why.isEmpty()) return say(NotStarted, why);
         return {};
     } else if (what == QLatin1String("wifi") && args.size() == 2) {
-        // Ferrix Camera's Wi-Fi code: the shell asks whether to join; nothing joins here
+        // Zirah Camera's Wi-Fi code: the shell asks whether to join; nothing joins here
         const QString code = args.at(1);
         if (!code.startsWith(QLatin1String("WIFI:"), Qt::CaseInsensitive) || code.size() > 1024) return say(Refused, tr("That isn't a Wi-Fi code."));
         if (dryRun) return {Started, {}, QStringLiteral("wifi: shell\n")};
-        if (const QString why = ferrixopen::joinWifiCode(code); !why.isEmpty()) return say(NotStarted, why);
+        if (const QString why = zirahopen::joinWifiCode(code); !why.isEmpty()) return say(NotStarted, why);
         return {};
     } else if ((what == QLatin1String("contact") || what == QLatin1String("event")) && args.size() == 2) {
         // A card or an event from a code: the app opens with it to check; nothing is saved until the person says so there
@@ -262,39 +262,39 @@ Outcome handle(QStringList args, const QString &activationToken)
         const QString text = args.at(1);
         if (text.size() > 8192 || !text.trimmed().startsWith(contact ? QLatin1String("BEGIN:VCARD") : QLatin1String("BEGIN:VCALENDAR"), Qt::CaseInsensitive))
             return say(Refused, contact ? tr("That isn't a contact card.") : tr("That isn't a calendar event."));
-        appId = contact ? QStringLiteral("org.ferrix.Contacts") : QStringLiteral("org.ferrix.Calendar");
+        appId = contact ? QStringLiteral("org.zirah.Contacts") : QStringLiteral("org.zirah.Calendar");
         if (dryRun) {
-            target = QStringLiteral("/run/user/%1/ferrix-open-handoff/code%2").arg(::getuid()).arg(contact ? ".vcf" : ".ics");
+            target = QStringLiteral("/run/user/%1/zirah-open-handoff/code%2").arg(::getuid()).arg(contact ? ".vcf" : ".ics");
         } else {
             target = handoffFile(text, contact ? QStringLiteral(".vcf") : QStringLiteral(".ics"));
             if (target.isEmpty()) return say(NotStarted, tr("The card couldn't be handed over."));
         }
     } else if (what == QLatin1String("privacy") && args.size() == 1) {
-        // Ferrix Camera's "Open Privacy…": one fixed page of Control Panel
-        appId = QStringLiteral("org.ferrix.ControlPanel");
+        // Zirah Camera's "Open Privacy…": one fixed page of Control Panel
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("search") && args.size() == 1) {
-        // Ferrix Pictures' "Find it by what's in it", when that isn't on: Control Panel › Search
-        appId = QStringLiteral("org.ferrix.ControlPanel");
+        // Zirah Pictures' "Find it by what's in it", when that isn't on: Control Panel › Search
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("help") && args.size() == 2) {
-        // F1 and the question marks: Ferrix Help, at the pages about an app or a page of
+        // F1 and the question marks: Zirah Help, at the pages about an app or a page of
         // Control Panel. Only a name of that form goes on, and Help only looks it up
-        if (!ferrix::plausibleHelpAbout(args.at(1))) return say(Refused, tr("That isn't a page of Ferrix Help."));
-        appId = QStringLiteral("org.ferrix.Help");
+        if (!zirah::plausibleHelpAbout(args.at(1))) return say(Refused, tr("That isn't a page of Zirah Help."));
+        appId = QStringLiteral("org.zirah.Help");
     } else {
         return usage();
     }
 
-    QStringList command = ferrix::appCommand(appId, target);
+    QStringList command = zirah::appCommand(appId, target);
     if (what == QLatin1String("printers") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("printers");
     if (what == QLatin1String("language") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/fonts");
     if (!older.isEmpty() && !command.isEmpty()) command << QStringLiteral("--older-versions") << older;
     if (what == QLatin1String("privacy") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("privacy/camera");
     if (what == QLatin1String("search") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("search");
     if (what == QLatin1String("help") && !command.isEmpty() && !args.at(1).isEmpty()) command << QStringLiteral("--for") << args.at(1);
-    QString name = ferrix::appName(appId);
+    QString name = zirah::appName(appId);
     if (askFirst) {
-        command = {QString::fromLatin1(ferrix::once::kProgram), QStringLiteral("ask"), target};
-        appId = QStringLiteral("org.ferrix.Once");
+        command = {QString::fromLatin1(zirah::once::kProgram), QStringLiteral("ask"), target};
+        appId = QStringLiteral("org.zirah.Once");
         name = tr("Just this once");
     }
     if (command.isEmpty()) return say(NotStarted, tr("%1 isn't installed, or can't start.").arg(name));
@@ -309,8 +309,8 @@ Outcome handle(QStringList args, const QString &activationToken)
         for (const QString &a : std::as_const(command)) o.out += QStringLiteral("arg: %1\n").arg(a);
         return o;
     }
-    if (const QString why = ferrixopen::startApp(command, appId, name, places.home,
-                                                 ferrix::plausibleActivationToken(activationToken) ? activationToken : QString());
+    if (const QString why = zirahopen::startApp(command, appId, name, places.home,
+                                                 zirah::plausibleActivationToken(activationToken) ? activationToken : QString());
         !why.isEmpty())
         return say(NotStarted, why);
     return {};
@@ -326,25 +326,25 @@ int finish(const Outcome &o)
 
 int main(int argc, char *argv[])
 {
-    // systemd --user, for a connection on ferrix-open.socket: one request from a
+    // systemd --user, for a connection on zirah-open.socket: one request from a
     // sealed app (relay.h), on the socket it hands over as stdin
     const bool serving = argc == 2 && std::strcmp(argv[1], "--serve") == 0;
     cleanEnvironment();
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-open"));
+    app.setApplicationName(QStringLiteral("zirah-open"));
     if (serving) {
-        const ferrixopen::Request r = ferrixopen::receive(STDIN_FILENO);
+        const zirahopen::Request r = zirahopen::receive(STDIN_FILENO);
         const Outcome o = r.error.isEmpty() ? handle(r.args, r.token) : say(Refused, r.error);
-        std::fprintf(stderr, "ferrix-open: %s asked \"%s\": %s\n", r.caller.isEmpty() ? "an unknown program" : qPrintable(r.caller),
+        std::fprintf(stderr, "zirah-open: %s asked \"%s\": %s\n", r.caller.isEmpty() ? "an unknown program" : qPrintable(r.caller),
                      qPrintable(r.args.value(0) == QLatin1String("--dry-run") ? r.args.value(1) : r.args.value(0)),
                      o.code == Started ? "done" : qPrintable(o.error));
-        ferrixopen::reply(STDIN_FILENO, o);
+        zirahopen::reply(STDIN_FILENO, o);
         return 0;
     }
 
     QStringList args;
     for (int i = 1; i < argc; ++i) args << QString::fromLocal8Bit(argv[i]);
-    // Inside a sealed app's walls there's no session bus: the ferrix-open outside them does it
-    if (g_sealed) return finish(ferrixopen::forward(args, g_activationToken));
+    // Inside a sealed app's walls there's no session bus: the zirah-open outside them does it
+    if (g_sealed) return finish(zirahopen::forward(args, g_activationToken));
     return finish(handle(args, g_activationToken));
 }

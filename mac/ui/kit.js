@@ -1,6 +1,6 @@
-// Ferrix for Mac's pages: USB Maker's look kit (usb-maker/ui/app.js: the
+// Zirah for Mac's pages: USB Maker's look kit (usb-maker/ui/app.js: the
 // helpers, tokens, icons, buttons, cards and the screenshots shown while
-// waiting), so the Mac app's windows wear Ferrix's looks the same way. Keep
+// waiting), so the Mac app's windows wear Zirah's looks the same way. Keep
 // in step with app.js when its kit changes. themes.js, style.css, fonts/ and
 // look/ are copied from usb-maker/ui when the app is built (mac/scripts/build.sh).
 // ---------------------------------------------------------------- helpers
@@ -52,9 +52,9 @@ function announce(text) {
 const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- looks
-const THEMES = ferrixThemes();
+const THEMES = zirahThemes();
 const LOOK_NAMES = ['Frosted', 'Glass', 'Gel', 'Unix Classic', 'Gray Classic', 'Mono'];
-// Each look's desktop as Ferrix shows it before you choose a picture
+// Each look's desktop as Zirah shows it before you choose a picture
 // (branding/wallpapers/index.json "defaults", src/ui/Wallpaper.qml): a photo
 // in Frosted, Glass and Gel, the look's own diagonal pinstripes in the two
 // classic looks (3 and 4 px bands), and a 4 px checker in Mono.
@@ -213,10 +213,10 @@ let markSeq = 0;
 function mark(k, size) {
   if (k.mark.metal) return `<img src="mark-metal.svg" width="${size}" height="${size}" alt="" aria-hidden="true" style="display:block;flex-shrink:0;filter:drop-shadow(0 ${Math.round(size / 24)}px ${Math.round(size / 10)}px rgba(15,23,42,0.28));">`;
   const id = 'fxm' + ++markSeq;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"/><path d="M46 33 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M60.72 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M31.28 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M45.5 50 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0" fill="#000000"/></mask></defs><circle cx="50" cy="50" r="41" fill="none" stroke="${k.mark.ink}" stroke-width="10"/><circle cx="50" cy="50" r="25" fill="${k.mark.accent}" mask="url(#${id})"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><g transform="translate(50 48) scale(.5) translate(-50 -50)"><path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"/><path d="M46 33 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M60.72 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M31.28 58.5 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M45.5 50 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0" fill="#000000"/></g></mask></defs><path d="M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z" fill="none" stroke="${k.mark.ink}" stroke-width="${size < 40 ? 10 : 6.5}" stroke-linejoin="round"/>${size < 40 ? "" : [[50, 29], [66.5, 38.5], [66.5, 57.5], [50, 67], [33.5, 57.5], [33.5, 38.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${k.mark.ink}"/>`).join("")}<circle cx="50" cy="48" r="${size < 40 ? 18 : 12.5}" fill="${k.mark.accent}" mask="url(#${id})"/></svg>`;
 }
 
-// A USB stick with Ferrix's mark on it.
+// A USB stick with Zirah's shield on it.
 function stickArt(k, height, plugged = false) {
   const { c } = k;
   const id = 'st' + ++markSeq;
@@ -236,8 +236,8 @@ function stickArt(k, height, plugged = false) {
     <rect x="6" y="26" width="44" height="72" rx="${flat ? 0 : 9}" fill="${body}" stroke="${edge}" stroke-width="${flat ? 1.5 : 1}"/>
     ${flat ? '' : `<rect x="7" y="27" width="42" height="34" rx="8" fill="url(#${id}g)"/>`}
     <g transform="translate(14 46) scale(0.28)">
-      <circle cx="50" cy="50" r="41" fill="none" stroke="${c.mono ? '#000000' : '#FFFFFF'}" stroke-opacity="${c.mono ? 1 : 0.92}" stroke-width="11"/>
-      <circle cx="50" cy="50" r="19" fill="${c.mono ? '#000000' : '#FFFFFF'}" fill-opacity="${c.mono ? 1 : 0.92}"/>
+      <path d="M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z" fill="none" stroke="${c.mono ? '#000000' : '#FFFFFF'}" stroke-opacity="${c.mono ? 1 : 0.92}" stroke-width="10" stroke-linejoin="round"/>
+      <circle cx="50" cy="49" r="17" fill="${c.mono ? '#000000' : '#FFFFFF'}" fill-opacity="${c.mono ? 1 : 0.92}"/>
     </g>
   </svg>`;
 }
@@ -256,7 +256,7 @@ const card = (k, inner, style = '', label = '') =>
 const tile = (k, icon, size, glyph) =>
   `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${k.c.tileR};background:${k.c.tileBg};border:${k.c.tileBorder};color:${k.c.tileInk};display:flex;align-items:center;justify-content:center;">${svg(icon, glyph, 'currentColor', 1.8)}</span>`;
 
-// A Ferrix disk image: the mark on a tile. Another system's ISO: a disc;
+// A Zirah disk image: the mark on a tile. Another system's ISO: a disc;
 // any other disk image: a file.
 function imageTile(k, size, img) {
   const { c } = k;
@@ -264,18 +264,18 @@ function imageTile(k, size, img) {
     : c.mono ? '#FFFFFF' : c.classic ? '#DDDDDD' : 'linear-gradient(160deg, #FFFFFF 0%, #E8EEF8 100%)';
   const border = c.mono || c.classic ? '1px solid #000000' : c.dark ? '1px solid rgba(255,255,255,0.22)' : '1px solid rgba(15,23,42,0.08)';
   const shadow = c.mono || c.classic ? 'none' : c.dark ? 'inset 0 1px 0 rgba(255,255,255,0.25)' : '0 1px 2px rgba(15,23,42,0.08), 0 6px 16px rgba(37,99,235,0.10)';
-  return `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${c.square ? 0 : Math.round(size / 4.5)}px;background:${bg};border:${border};box-shadow:${shadow};display:flex;align-items:center;justify-content:center;color:${c.tileInk};">${kindOf(img) === 'ferrix' ? mark(k, Math.round(size * 0.66)) : svg(kindOf(img) === 'iso' ? ICON.disc : ICON.file, Math.round(size * 0.5), 'currentColor', 1.8)}</span>`;
+  return `<span aria-hidden="true" style="width:${size}px;height:${size}px;flex-shrink:0;box-sizing:border-box;border-radius:${c.square ? 0 : Math.round(size / 4.5)}px;background:${bg};border:${border};box-shadow:${shadow};display:flex;align-items:center;justify-content:center;color:${c.tileInk};">${kindOf(img) === 'zirah' ? mark(k, Math.round(size * 0.66)) : svg(kindOf(img) === 'iso' ? ICON.disc : ICON.file, Math.round(size * 0.5), 'currentColor', 1.8)}</span>`;
 }
 
-// What goes on the stick: Ferrix, another system's ISO, or some other disk
+// What goes on the stick: Zirah, another system's ISO, or some other disk
 // image. The words on every screen after the image follow it.
-const kindOf = (img) => (!img ? 'ferrix' : img.iso ? 'iso' : img.ferrix ? 'ferrix' : 'other');
-// A release's image goes by its name ("Ferrix 0.9 Beta").
-const what = (img, capital) => (img && img.listed && img.listed.name) || ({ ferrix: 'Ferrix', iso: 'the ISO', other: 'the image' })[kindOf(img)].replace(/^t/, capital ? 'T' : 't');
+const kindOf = (img) => (!img ? 'zirah' : img.iso ? 'iso' : img.zirah ? 'zirah' : 'other');
+// A release's image goes by its name ("Zirah 0.9 Beta").
+const what = (img, capital) => (img && img.listed && img.listed.name) || ({ zirah: 'Zirah', iso: 'the ISO', other: 'the image' })[kindOf(img)].replace(/^t/, capital ? 'T' : 't');
 // What a beta or release candidate says about itself, as the installer does.
 const stageNote = (stage, short) => stage === 'beta'
-  ? (short ? 'A beta: things may still change or break.' : 'This is a beta of Ferrix: things may still change or break, so keep a copy of anything important.')
-  : stage === 'rc' ? (short ? 'A release candidate: nearly finished.' : 'This is a release candidate of Ferrix: nearly finished, but things may still change.') : '';
+  ? (short ? 'A beta: things may still change or break.' : 'This is a beta of Zirah: things may still change or break, so keep a copy of anything important.')
+  : stage === 'rc' ? (short ? 'A release candidate: nearly finished.' : 'This is a release candidate of Zirah: nearly finished, but things may still change.') : '';
 
 function banner(k, kind, title, text) {
   const z = kind === 'danger' ? k.c.dz : k.c.warn;
@@ -307,22 +307,22 @@ function title(k, text, lead = '') {
   </div>`;
 }
 const muted = (k, text, style = '') => `<span style="color:${k.c.muted};${style}">${esc(text)}</span>`;
-// ---------------------------------------------------------------- a look at Ferrix
-// Real screenshots of Ferrix, taken on the 14 Dec 2026 development image as
+// ---------------------------------------------------------------- a look at Zirah
+// Real screenshots of Zirah, taken on the 14 Dec 2026 development image as
 // "Alex" (look/CREDITS.md), shown while the stick is written.
 const SLIDES = [
   ['look/shot-hello.jpg', 'A desktop that says hello', 'The first time you sign in, the professor offers a one-minute tour. After that he waits in the top bar and in Help.'],
   ['look/shot-apps.jpg', 'Every app, one click away', 'The vault door in the corner opens every app, setting and file. Or just start typing.'],
   ['look/shot-looks.jpg', 'Six looks', 'Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with your choice of colour and a dark version. Try them on the left.'],
-  ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Ferrix remembers it.'],
+  ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Zirah remembers it.'],
   ['look/shot-network.jpg', 'Sees every connection', 'Network Monitor shows which apps talk to which countries, now, today and this month.'],
   ['look/shot-files.jpg', 'Files that explain themselves', 'What a folder holds, how big it is and how much space is left, at a glance. With tabs, Quick Look and undo.'],
-  ['look/shot-office.jpg', 'Documents, sheets and slides', 'Ferrix Office opens them safely: files from strangers open read-only, and macros never run.'],
+  ['look/shot-office.jpg', 'Documents, sheets and slides', 'Zirah Office opens them safely: files from strangers open read-only, and macros never run.'],
   ['look/shot-whiteboard.jpg', 'Sketch, or draw from text', 'Whiteboard turns a few lines of text into a diagram, and keeps the two in step as you change either.'],
   ['look/shot-lockers.jpg', 'Apps from any Linux', 'Lockers makes an Ubuntu, Fedora, Debian or Arch box whose apps open on your desktop, walled off from your files.'],
   ['look/shot-calendar.jpg', 'Your week at a glance', 'Calendar shares accounts with Mail and Contacts, and fills in birthdays and holidays by itself.'],
-  ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Ferrix never guesses where you are from your internet address.'],
-  ['look/shot-pictures.jpg', 'Your pictures, big', 'Ferrix Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
+  ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Zirah never guesses where you are from your internet address.'],
+  ['look/shot-pictures.jpg', 'Your pictures, big', 'Zirah Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
   ['look/shot-passwords.jpg', 'Passwords stay with you', 'Kept on this computer, and shown only after your login password.'],
   ['look/shot-help.jpg', 'Help in plain words', 'Say what you want to do, or press F1 in any app to open the page about it.']
 ];

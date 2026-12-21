@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Projects: compose files. The list of projects (and opening another), or
 // one project drawn as its services and the ports into it, its services with

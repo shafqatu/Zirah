@@ -1,5 +1,5 @@
 #pragma once
-// Screenshot & Recording settings, ~/.config/ferrix/screenshot.json. Control
+// Screenshot & Recording settings, ~/.config/zirah/screenshot.json. Control
 // Panel's "Screenshot & Recording" page edits the same file, so changes made
 // there are picked up live, and saving here keeps keys this build doesn't know.
 //
@@ -40,7 +40,7 @@ class ShotSettings : public QObject
     Q_PROPERTY(QStringList recentColours READ recentColours NOTIFY changed)
 
   public:
-    /** path: the settings file; empty = ~/.config/ferrix/screenshot.json. */
+    /** path: the settings file; empty = ~/.config/zirah/screenshot.json. */
     explicit ShotSettings(const QString &path = QString(), QObject *parent = nullptr);
     static ShotSettings *instance();
     static ShotSettings *create(QQmlEngine *, QJSEngine *);

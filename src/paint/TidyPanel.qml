@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // Tidy shapes: on or off, the shapes it knows (each drawn rough, then

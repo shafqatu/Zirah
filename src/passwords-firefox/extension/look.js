@@ -1,14 +1,14 @@
-// The six Ferrix themes, as much of them as the add-on's panels use: the
+// The six Zirah themes, as much of them as the add-on's panels use: the
 // board's theme tokens (popups, buttons, selection) and the derived values
 // from the "Passwords in Firefox" board, with Theme.qml's fonts. The bridge
-// sends the person's theme from ~/.config/ferrix/shell.json.
+// sends the person's theme from ~/.config/zirah/shell.json.
 //
 // Loaded by the background page (toolbar icon) and as a content script
 // (the panels). Values only ever come from this table or are checked here,
 // because they go into CSS.
 "use strict";
 
-var FerrixLook = (() => {
+var ZirahLook = (() => {
   const bevel = "inset 2px 2px 0 #E6E8EE, inset -2px -2px 0 #5E6373";
   const ridge = "inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #888888";
   const frosted = {

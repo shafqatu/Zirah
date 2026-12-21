@@ -1,10 +1,10 @@
 # The screen locks after 5 minutes idle at the Standard level, 2 at Strict
-# (Control Panel > Security Center; Ferrix's security service rewrites this
+# (Control Panel > Security Center; Zirah's security service rewrites this
 # file when the level changes). "loginctl lock-session" (Super+L and the
-# shell's Lock button) locks it at once. ferrix-lock -f (Ferrix's lock screen,
+# shell's Lock button) locks it at once. zirah-lock -f (Zirah's lock screen,
 # src/lock) returns once the lock is in place; the shell then repaints the
 # screen so Wayfire draws the lock screen straight away (Wayfire 0.9 otherwise
 # waits for the next change on screen).
-timeout 300 'ferrix-lock -f && ferrix-shell --repaint'
-before-sleep 'ferrix-lock -f && ferrix-shell --repaint'
-lock 'ferrix-lock -f && ferrix-shell --repaint'
+timeout 300 'zirah-lock -f && zirah-shell --repaint'
+before-sleep 'zirah-lock -f && zirah-shell --repaint'
+lock 'zirah-lock -f && zirah-shell --repaint'

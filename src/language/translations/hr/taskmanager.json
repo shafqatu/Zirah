@@ -12,7 +12,7 @@
  "100% busy": "100% zauzeto",
  "90 seconds": "90 sekundi",
  "Accessibility bus": "Sabirnica pristupačnosti",
- "Apps, background tasks and Ferrix itself": "Aplikacije, pozadinski zadaci i sam Ferrix",
+ "Apps, background tasks and Zirah itself": "Aplikacije, pozadinski zadaci i sam Zirah",
  "Asked %1 to close.": "Aplikaciji %1 poslan je zahtjev za zatvaranje.",
  "At start": "Pri pokretanju",
  "Available": "Dostupno",
@@ -58,11 +58,11 @@
  "Sound devices": "Zvučni uređaji",
  "Sound for older apps": "Zvuk za starije aplikacije",
  "Sound server": "Zvučni poslužitelj",
- "Started by Ferrix": "Pokrenuo Ferrix",
+ "Started by Zirah": "Pokrenuo Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Pokretanje i zaustavljanje usluga sustava traži administratora i stiže kasnije; do tada koristite „systemctl“ u Terminalu. Aplikacije koje ste otvorili nalaze se na kartici Procesi.",
  "Starts": "Pokreće se",
  "Swap used": "Korišten swap",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Ovo je dio Ferrixa ili pripada sustavu pa se ne može završiti odavde.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Ovo je dio Ziraha ili pripada sustavu pa se ne može završiti odavde.",
  "Threads": "Niti",
  "Up for": "Radi već",
  "Used": "Korišteno",
@@ -74,5 +74,5 @@
  "When needed": "Kad zatreba",
  "Window manager": "Upravitelj prozora",
  "Yours: started for your login": "Vaša: pokreće se pri vašoj prijavi",
- "part of Ferrix or the system": "dio Ferrixa ili sustava"
+ "part of Zirah or the system": "dio Ziraha ili sustava"
 }

@@ -3,7 +3,7 @@
 
 #include <QTimer>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 void Away::set(bool away)
 {

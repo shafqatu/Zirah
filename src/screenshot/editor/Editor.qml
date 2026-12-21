@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Draw
+import Zirah.Ui
+import Zirah.App
+import Zirah.Draw
 import "EditorIcons.js" as EIcons
 
 // The screenshot editor, as the design's "Mark up" and "Copy text" steps:

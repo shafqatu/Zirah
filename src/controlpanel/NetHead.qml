@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The top of one of Network's own pages (VPN, Hotspot, Metered networks,
 // Data used): the way back, the page's name and what it's for, and its main

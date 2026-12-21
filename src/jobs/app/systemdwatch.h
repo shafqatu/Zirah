@@ -1,9 +1,9 @@
 #pragma once
-// One systemd manager's signals for Ferrix Jobs (yours on the session bus,
+// One systemd manager's signals for Zirah Jobs (yours on the session bus,
 // the system's on the system bus), boiled down to "something the window shows
 // has changed". Which signals count, and why, is in core/watch.h.
 //
-// QT_LOGGING_RULES=ferrix.jobs.watch.debug=true prints each signal that
+// QT_LOGGING_RULES=zirah.jobs.watch.debug=true prints each signal that
 // brings a look, and each look.
 #include "watch.h"
 

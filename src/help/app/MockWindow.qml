@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A window in Help's pictures: the theme's frame, buttons and title, drawn
 // only (nothing in it can be pressed, or is read out).

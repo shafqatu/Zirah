@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // A song's sound in a lilac tag ("FLAC · 24-bit · 96 kHz", "Album loudness −6.2 dB"),
 // or, over the dark stage, a white-edged one.

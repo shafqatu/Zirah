@@ -25,7 +25,7 @@ namespace
 CalendarApp *s_instance = nullptr;
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/calendar.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/calendar.json");
 }
 QString offsetText(int secs)
 {
@@ -51,7 +51,7 @@ CalendarApp::CalendarApp(QObject *parent) : QObject(parent)
     QFile f(settingsPath());
     if (f.open(QIODevice::ReadOnly)) m_settings = QJsonDocument::fromJson(f.read(64 * 1024)).object().toVariantMap();
     if (!m_settings.contains("view")) m_settings["view"] = QStringLiteral("week");
-    m_demoNow = qEnvironmentVariable("FERRIX_CALENDAR_NOW").toDouble();
+    m_demoNow = qEnvironmentVariable("ZIRAH_CALENDAR_NOW").toDouble();
 }
 
 void CalendarApp::save() const
@@ -171,14 +171,14 @@ QString CalendarApp::format(double secs, const QString &fmt, const QString &zone
         const QTimeZone z(zone.toUtf8());
         if (z.isValid()) t = t.toTimeZone(z);
     }
-    return ferrix::language::date(t, fmt);   // the person's day and month names and digits
+    return zirah::language::date(t, fmt);   // the person's day and month names and digits
 }
 
 void CalendarApp::chooseFile(const QString &purpose, const QString &title, bool save, const QString &name)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return;
-    const QString token = QStringLiteral("ferrixcalendar%1").arg(QRandomGenerator::global()->bounded(1000000));
+    const QString token = QStringLiteral("zirahcalendar%1").arg(QRandomGenerator::global()->bounded(1000000));
     QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
     const QString path = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
     bus.connect(QStringLiteral("org.freedesktop.portal.Desktop"), path, QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),
@@ -203,7 +203,7 @@ void CalendarApp::onPortalResponse(uint response, const QVariantMap &results)
 
 void CalendarApp::openAccounts() const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("accounts")});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("accounts")});
 }
 
 void CalendarApp::openLink(const QString &url) const
@@ -216,5 +216,5 @@ void CalendarApp::openLink(const QString &url) const
 void CalendarApp::openContact(const QString &uid) const
 {
     if (uid.isEmpty()) return;
-    QProcess::startDetached(QStringLiteral("ferrix-contacts"), {QStringLiteral("--card"), uid});
+    QProcess::startDetached(QStringLiteral("zirah-contacts"), {QStringLiteral("--card"), uid});
 }

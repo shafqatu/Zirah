@@ -1,16 +1,16 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // A new virtual machine, as on the board: where it starts from (a disc
-// image, Windows 11, Ferrix itself or a ready-made Linux), what Lockers read
+// image, Windows 11, Zirah itself or a ready-made Linux), what Lockers read
 // on the disc (which system, which chip), what it may use, a name and
 // whether it goes online. QEMU isn't here yet: the add-on card comes first.
 Item {
     id: page
     property string startSource: ""          // where it starts from, when opened from Disc images
     property string startDisc: ""
-    property string source: "disc"          // disc, windows, ferrix, ready
+    property string source: "disc"          // disc, windows, zirah, ready
     property string disc: ""                 // the chosen file
     property var facts: ({})                 // Lockers' reading of it
     property string ready: "debian-13"
@@ -24,10 +24,10 @@ Item {
     readonly property bool windows: source === "windows"
     readonly property var readyChoice: Machines.readyMade.find(r => r.key === ready) || ({})
     readonly property string os: source === "ready" ? (readyChoice.os || "") : (facts.os || (windows ? qsTr("Windows 11") : ""))
-    readonly property string kind: windows ? "windows" : source === "ferrix" ? "ferrix" : source === "ready" ? "linux" : (facts.kind || "linux")
+    readonly property string kind: windows ? "windows" : source === "zirah" ? "zirah" : source === "ready" ? "linux" : (facts.kind || "linux")
     readonly property var spec: ({
         source: source, name: name.trim(), os: os, kind: kind, arch: facts.arch || "",
-        disc: source === "disc" || windows ? disc : "", image: source === "ferrix" ? disc : "", ready: ready,
+        disc: source === "disc" || windows ? disc : "", image: source === "zirah" ? disc : "", ready: ready,
         cores: cores, memoryMB: memoryGB * 1024, diskGB: diskGB, network: network, startNow: true, password: password
     })
     readonly property string problem: Machines.problemWith(spec)
@@ -39,13 +39,13 @@ Item {
         source = s
         disc = ""
         facts = ({})
-        // What it asks for, leaving Ferrix at least 1.5 GB
+        // What it asks for, leaving Zirah at least 1.5 GB
         const most = Math.max(1, Math.floor(Machines.hostMemory / 1073741824 - 1.5))
         if (s === "windows") { cores = Math.min(4, Machines.hostCores); memoryGB = Math.min(8, most); diskGB = 64 }
-        else { cores = Math.min(2, Machines.hostCores); memoryGB = Math.min(4, most); diskGB = s === "ferrix" ? 24 : 40 }
+        else { cores = Math.min(2, Machines.hostCores); memoryGB = Math.min(4, most); diskGB = s === "zirah" ? 24 : 40 }
         rename()
         // The newest disc image that suits, picked for you
-        const want = s === "windows" ? (d => d.kind === "windows") : s === "ferrix" ? (d => d.kind === "ferrix") : (d => d.kind !== "windows" && d.kind !== "ferrix" && !d.image)
+        const want = s === "windows" ? (d => d.kind === "windows") : s === "zirah" ? (d => d.kind === "zirah") : (d => d.kind !== "windows" && d.kind !== "zirah" && !d.image)
         const first = Machines.discs.find(d => want(d) && d.fits)
         if (first && s !== "ready") choose(first.path)
     }
@@ -95,7 +95,7 @@ Item {
                     model: [
                         { key: "disc", title: qsTr("A disc image"), sub: qsTr(".iso: Linux, BSD, others"), icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", hue: page.vmHue },
                         { key: "windows", title: qsTr("Windows 11"), sub: qsTr("with its chip and Secure Boot"), icon: "M3 4h18v12H3z M8 20h8 M12 16v4 M10 7.5h4v4h-4z", hue: "#2563EB" },
-                        { key: "ferrix", title: qsTr("Ferrix"), sub: qsTr("try a version, safely"), icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z M12 3v4 M12 17v4 M3 12h4 M17 12h4", hue: "#1D4ED8" },
+                        { key: "zirah", title: qsTr("Zirah"), sub: qsTr("try a version, safely"), icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z M12 3v4 M12 17v4 M3 12h4 M17 12h4", hue: "#1D4ED8" },
                         { key: "ready", title: qsTr("Ready-made Linux"), sub: qsTr("Debian, Ubuntu: no installing"), icon: Look.icons.arrowIn, hue: "#16A34A" }
                     ]
                     delegate: Rectangle {
@@ -148,7 +148,7 @@ Item {
                                 { icon: Look.icons.shield, title: qsTr("Secure Boot"), text: qsTr("Firmware with Microsoft’s keys, as on a new PC."), chip: qsTr("On"), tone: "ok" },
                                 { icon: Look.icons.vm, title: qsTr("%1 cores, %2 GB memory, %3 GB disk").arg(page.cores).arg(page.memoryGB).arg(page.diskGB), text: qsTr("What Windows 11 asks for. Change it later in Overview."), chip: qsTr("Set"), tone: page.cores >= 2 && page.memoryGB >= 4 && page.diskGB >= 64 ? "ok" : "warn" },
                                 { icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4z", title: qsTr("Drivers disc (virtio-win)"), text: qsTr("Faster disk and network, shared folders and a screen that follows the window. An optional download, its size shown first: not in this version yet."), chip: qsTr("Later"), tone: "none" },
-                                { icon: Look.icons.key, title: qsTr("Windows itself"), text: qsTr("The disc image from Microsoft’s site, and your own licence. Ferrix brings neither."), chip: qsTr("Yours"), tone: "warn" }
+                                { icon: Look.icons.key, title: qsTr("Windows itself"), text: qsTr("The disc image from Microsoft’s site, and your own licence. Zirah brings neither."), chip: qsTr("Yours"), tone: "warn" }
                             ]
                             delegate: Item {
                                 id: reqRow
@@ -199,7 +199,7 @@ Item {
                 }
             }
 
-            // ---- the disc image (or Ferrix image) ----
+            // ---- the disc image (or Zirah image) ----
             Rectangle {
                 width: parent.width
                 visible: page.source !== "ready"
@@ -211,7 +211,7 @@ Item {
                     x: 14; y: 12; width: parent.width - 28
                     spacing: 8
                     Text {
-                        text: page.source === "ferrix" ? qsTr("FERRIX IMAGE") : qsTr("DISC IMAGE")
+                        text: page.source === "zirah" ? qsTr("ZIRAH IMAGE") : qsTr("DISC IMAGE")
                         color: Look.heroOf(page.vmHue).ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
                     }
                     // The chosen one, as Lockers read it
@@ -269,7 +269,7 @@ Item {
                         color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                     Repeater {
-                        model: Machines.discs.filter(d => d.path !== page.disc && (page.source === "ferrix" ? d.kind === "ferrix" : d.kind !== "ferrix")).slice(0, 4)
+                        model: Machines.discs.filter(d => d.path !== page.disc && (page.source === "zirah" ? d.kind === "zirah" : d.kind !== "zirah")).slice(0, 4)
                         delegate: Rectangle {
                             id: found
                             required property var modelData
@@ -298,7 +298,7 @@ Item {
                         Field {
                             id: pathField
                             width: parent.width - useButton.width - 8
-                            placeholder: page.source === "ferrix" ? qsTr("A Ferrix image’s file (…/ferrix_0.9.raw)") : qsTr("A disc image’s file (~/Downloads/….iso)")
+                            placeholder: page.source === "zirah" ? qsTr("A Zirah image’s file (…/zirah_0.9.raw)") : qsTr("A disc image’s file (~/Downloads/….iso)")
                             onAccepted: page.choose(text.replace(/^~/, Machines.homePath()))
                         }
                         PushButton { id: useButton; text: qsTr("Use this file"); enabled: pathField.text.trim() !== ""; onClicked: page.choose(pathField.text.trim().replace(/^~/, Machines.homePath())) }

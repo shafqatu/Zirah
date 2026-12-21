@@ -13,7 +13,7 @@ import (
 	"github.com/pion/webrtc/v3"
 )
 
-const channelName = "ferrix-help"
+const channelName = "zirah-help"
 
 var errBlocked = errors.New("no way through")
 

@@ -1,5 +1,5 @@
 // Passkeys for web pages: answers navigator.credentials.create() and .get()
-// for "publicKey" requests with passkeys kept in Ferrix Passwords.
+// for "publicKey" requests with passkeys kept in Zirah Passwords.
 //
 // This one script runs in the page's own world (manifest "world": "MAIN"),
 // because only there can it stand in for navigator.credentials. It holds
@@ -11,7 +11,7 @@
 // what is signed is built by the keyring. A page that meddles with this
 // script can only spoil its own sign-in.
 //
-// Anything Ferrix doesn't answer goes to Firefox's own WebAuthn, unchanged:
+// Anything Zirah doesn't answer goes to Firefox's own WebAuthn, unchanged:
 // security keys, forms from another site, requests the keyring refuses, and
 // "Other ways… › Use a security key".
 "use strict";
@@ -24,7 +24,7 @@
   const PKC = window.PublicKeyCredential;
   if (!Container || !PKC || !navigator.credentials || window.isSecureContext !== true) return;
 
-  const REQUEST = "ferrix-passkey-request", REPLY = "ferrix-passkey-reply";
+  const REQUEST = "zirah-passkey-request", REPLY = "zirah-passkey-reply";
   const nativeCreate = Container.prototype.create;
   const nativeGet = Container.prototype.get;
   const nativeCapabilities = typeof PKC.getClientCapabilities === "function" ? PKC.getClientCapabilities : null;
@@ -94,12 +94,12 @@
     });
   }
 
-  // What the page gets when Ferrix answers no (the same errors Firefox gives).
+  // What the page gets when Zirah answers no (the same errors Firefox gives).
   function domError(code) {
     if (code === "exists") return new DOMException("The authenticator already has a credential for this account.", "InvalidStateError");
     return new DOMException("The operation either timed out or was not allowed.", "NotAllowedError");
   }
-  // Codes after which Firefox's own WebAuthn takes the request, as if Ferrix weren't there.
+  // Codes after which Firefox's own WebAuthn takes the request, as if Zirah weren't there.
   const HAND_BACK = new Set(["useBrowser", "notSupported", "notFound", "badSite", "notHere", "unavailable", "badRequest", "invalid"]);
 
   async function focused() {
@@ -223,7 +223,7 @@
     if (!pk || typeof pk !== "object") return nativeGet.apply(this, arguments);
     const self = this, args = arguments;
     const handBack = () => nativeGet.apply(self, args);
-    // "silent" never shows anything: there is nothing Ferrix could answer without a question.
+    // "silent" never shows anything: there is nothing Zirah could answer without a question.
     if (options.mediation === "silent") return handBack();
     let request;
     try {

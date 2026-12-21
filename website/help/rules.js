@@ -115,13 +115,13 @@ export function fileName(name, otherwise) {
   return goodFileName(s) ? s : otherwise;
 }
 
-/** What the sealed "version" note says: {"app_versions": {"ferrix-help": 1, "name": "Sam"}} */
-export const version = (name) => JSON.stringify({ app_versions: { "ferrix-help": 1, name } });
+/** What the sealed "version" note says: {"app_versions": {"zirah-help": 1, "name": "Sam"}} */
+export const version = (name) => JSON.stringify({ app_versions: { "zirah-help": 1, name } });
 export function readVersion(text) {
   if (typeof text !== "string" || text.length > 4096) return null;
   let v;
   try { v = JSON.parse(text).app_versions; } catch { return null; }
-  return v && Number.isInteger(v["ferrix-help"]) && v["ferrix-help"] >= 1 && goodName(v.name) ? v.name : null;
+  return v && Number.isInteger(v["zirah-help"]) && v["zirah-help"] >= 1 && goodName(v.name) ? v.name : null;
 }
 
 /** The connection's details out of their note: what the browser is given, or null. Nothing is

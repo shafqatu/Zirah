@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A themed button. primary: the accent-filled action; otherwise the secondary look.
 Item {

@@ -79,7 +79,7 @@ void DriveMounter::mountIfWanted(const QString &path)
     const QString label = block.property("IdLabel").toString();
     connect(watch, &QDBusPendingCallWatcher::finished, this, [this, path, label](QDBusPendingCallWatcher *w) {
         const QDBusPendingReply<QString> r = *w;
-        if (r.isError()) qInfo().noquote() << "ferrix-shell: a drive wasn't mounted:" << path << r.error().message();
+        if (r.isError()) qInfo().noquote() << "zirah-shell: a drive wasn't mounted:" << path << r.error().message();
         else if (!r.value().isEmpty()) emit mounted(r.value(), label.isEmpty() ? r.value().section(u'/', -1) : label);
         w->deleteLater();
     });

@@ -51,6 +51,6 @@ struct BoxAppLook
 QString uninstallScript();
 BoxAppLook readLook(const QString &output);
 
-/** A box's name, or an app's, as Lockers writes them in an entry (X-Ferrix-Box, X-Ferrix-Box-App). */
+/** A box's name, or an app's, as Lockers writes them in an entry (X-Zirah-Box, X-Zirah-Box-App). */
 bool plainName(const QString &name);
 }

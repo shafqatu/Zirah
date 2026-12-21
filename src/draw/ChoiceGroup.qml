@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "DrawIcons.js" as Icons
 
 // A small segmented group of drawn choices, in the design's look (the

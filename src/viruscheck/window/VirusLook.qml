@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The colours of "Check for viruses" in each look, from its boards (VirusCheck,
 // VirusAround): washed cards, tones, and the pictures' own colours. Control

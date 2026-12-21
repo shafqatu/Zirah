@@ -1,0 +1,161 @@
+#!/bin/sh
+# zirah-browser-helpers: Zirah Passwords and Zirah Downloads in a
+# Chrome-type browser from the Zirah Store (Flathub's Chrome, Edge, Brave or
+# Chromium). Runs as the person, never as root; everything that needs root
+# (the extensions, the browsers' policies, the shim, the socket) is in the
+# image already (README.md).
+#
+#   zirah-browser-helpers setup <flatpak id>
+#       After the browser is installed, and at each login (it only writes
+#       what differs): the native-messaging manifests in the browser's own
+#       folder (its web apps' profiles too), the one opening in its sandbox
+#       (Zirah's browser socket's folder, read-only), and both helpers on
+#       unless the person turned one off.
+#   zirah-browser-helpers enable|disable <flatpak id> passwords|downloads
+#       Turn one on or off for that browser (Control Panel). Off: its bridge
+#       stops now, and the extension greys its button within a minute
+#       (Passwords also takes its scripts off pages and gives the browser its
+#       own password saving back).
+#   zirah-browser-helpers status <flatpak id>
+#       {"passwords":true,"downloads":true,"available":true}: available is
+#       whether they can work in it here (a browser they're made for,
+#       installed, and this Zirah has their files).
+#
+# Exit status: 0, or 2 for a browser they aren't made for or a wrong command.
+set -eu
+
+PASSWORDS_ID=@PASSWORDS_ID@
+DOWNLOADS_ID=@DOWNLOADS_ID@
+HOST_ETC_DIR=@HOST_ETC_DIR@
+CHROMIUM_DIR=@CHROMIUM_DIR@
+# Tests only: the image's files and the system's Flatpak folder under another root
+ROOT=${ZIRAH_BROWSER_HELPERS_TEST_ROOT:-}
+
+die() { echo "zirah-browser-helpers: $*" >&2; exit 2; }
+
+# The browsers (src/browser-helpers/browsers.h has the same table): Flatpak
+# id → its folder under ~/.var/app/<id>/config
+config_of() {
+    case "$1" in
+        org.chromium.Chromium) echo chromium ;;
+        com.google.Chrome) echo google-chrome ;;
+        com.microsoft.Edge) echo microsoft-edge ;;
+        com.brave.Browser) echo BraveSoftware/Brave-Browser ;;
+        *) return 1 ;;
+    esac
+}
+
+# Where the shim is inside the browser's sandbox, and the folder that has it on this computer
+shim_in_sandbox() {
+    if [ "$1" = org.chromium.Chromium ]; then echo /app/chromium/extensions/zirah/zirah-browser-shim
+    else echo "/run/host$HOST_ETC_DIR/zirah-browser-shim"; fi
+}
+files_here() {
+    if [ "$1" = org.chromium.Chromium ]; then
+        arch=$(uname -m)
+        [ -x "$ROOT$CHROMIUM_DIR/zirah-browser-shim" ] && [ -f "$ROOT$CHROMIUM_DIR/policies/managed/zirah-helpers.json" ] \
+            && [ -e "$ROOT/var/lib/flatpak/extension/org.chromium.Chromium.Extension.zirah/$arch/1/zirah-browser-shim" ]
+    else
+        [ -x "$ROOT$HOST_ETC_DIR/zirah-browser-shim" ] && [ -f "$ROOT$HOST_ETC_DIR/updates.xml" ]
+    fi
+}
+
+installed() {
+    [ -d "$ROOT/var/lib/flatpak/app/$1/current" ] || [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/app/$1/current" ]
+}
+
+settings_file() { echo "${XDG_CONFIG_HOME:-$HOME/.config}/zirah/browser-helpers/$1"; }
+
+# on or off (on unless the file says off)
+setting() {
+    v=$(sed -n "s/^[[:space:]]*$2=\([a-z]*\)[[:space:]]*\$/\1/p" "$(settings_file "$1")" 2>/dev/null | tail -n 1)
+    [ "$v" = off ] && echo off || echo on
+}
+
+# A file's content, written only when it differs (by a rename, so a browser never reads half of it)
+put() {
+    file=$1 content=$2
+    if [ -f "$file" ] && [ "$(cat "$file")" = "$content" ]; then return 0; fi
+    mkdir -p "$(dirname "$file")"
+    printf '%s\n' "$content" > "$file.new.$$"
+    mv -f "$file.new.$$" "$file"
+}
+
+write_settings() {
+    put "$(settings_file "$1")" "# Zirah's helpers in $1 (zirah-browser-helpers; Control Panel)
+passwords=$2
+downloads=$3"
+}
+
+manifest() {
+    helper=$1 ext=$2 shim=$3
+    printf '{\n  "name": "org.zirah.%s",\n  "description": "Zirah %s bridge, through Zirah'"'"'s browser socket",\n  "path": "%s",\n  "type": "stdio",\n  "allowed_origins": ["chrome-extension://%s/"]\n}' \
+        "$helper" "$helper" "$shim" "$ext"
+}
+
+setup() {
+    id=$1
+    config=$(config_of "$id")
+    shim=$(shim_in_sandbox "$id")
+    app="$HOME/.var/app/$id"
+    # The native-messaging manifests: in the browser's own folder, and in each of
+    # its web apps' profiles (Zirah's web apps, src/sites: a profile each,
+    # and a browser reads these from its profile folder)
+    for dir in "$app/config/$config" "$app"/data/zirah-sites/*; do
+        [ -d "$dir" ] || [ "$dir" = "$app/config/$config" ] || continue
+        put "$dir/NativeMessagingHosts/org.zirah.passwords.json" "$(manifest passwords "$PASSWORDS_ID" "$shim")"
+        put "$dir/NativeMessagingHosts/org.zirah.downloads.json" "$(manifest downloads "$DOWNLOADS_ID" "$shim")"
+    done
+    # The one opening in its sandbox: Zirah's browser socket's folder, read-only
+    # (a socket can still be connected to). Nothing else: never the Flatpak
+    # portal's host commands, never the session bus names of Zirah's services.
+    overrides="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides/$id"
+    if ! grep -qs '^filesystems=.*xdg-run/zirah-bridges:ro' "$overrides"; then
+        flatpak override --user --filesystem=xdg-run/zirah-bridges:ro "$id" > /dev/null 2>&1 \
+            || echo "zirah-browser-helpers: couldn't open Zirah's browser socket to $id" >&2
+    fi
+    # Both on, unless the person turned one off
+    write_settings "$id" "$(setting "$id" passwords)" "$(setting "$id" downloads)"
+    # The socket listens from login on (enabled for everyone in the image); start it if it isn't yet
+    systemctl --user start zirah-browser-helpers.socket > /dev/null 2>&1 || true
+}
+
+# The bridges serving that browser now (started by zirah-browser-host for it)
+stop_bridges() {
+    id=$1 helper=$2
+    pattern="/zirah-$helper-bridge --browser $(printf '%s' "$id" | sed 's/\./\\./g') "
+    pkill -u "$(id -u)" -f "$pattern" > /dev/null 2>&1 || true
+}
+
+json_bool() { [ "$1" = on ] && echo true || echo false; }
+
+[ $# -ge 2 ] || die "usage: zirah-browser-helpers setup|status <flatpak id>, or enable|disable <flatpak id> passwords|downloads"
+command=$1 id=$2
+config_of "$id" > /dev/null || die "$id isn't a browser Zirah's helpers work in"
+
+case "$command" in
+    setup)
+        [ $# -eq 2 ] || die "usage: zirah-browser-helpers setup <flatpak id>"
+        files_here "$id" || { echo "zirah-browser-helpers: this Zirah doesn't have the helpers' files for $id" >&2; exit 0; }
+        setup "$id"
+        ;;
+    enable|disable)
+        [ $# -eq 3 ] || die "usage: zirah-browser-helpers $command <flatpak id> passwords|downloads"
+        helper=$3
+        case "$helper" in passwords|downloads) ;; *) die "$helper isn't one of the helpers (passwords, downloads)" ;; esac
+        value=on
+        [ "$command" = disable ] && value=off
+        passwords=$(setting "$id" passwords) downloads=$(setting "$id" downloads)
+        if [ "$helper" = passwords ]; then passwords=$value; else downloads=$value; fi
+        write_settings "$id" "$passwords" "$downloads"
+        if [ "$value" = off ]; then stop_bridges "$id" "$helper"; fi
+        ;;
+    status)
+        [ $# -eq 2 ] || die "usage: zirah-browser-helpers status <flatpak id>"
+        available=false
+        if installed "$id" && files_here "$id"; then available=true; fi
+        printf '{"passwords":%s,"downloads":%s,"available":%s}\n' \
+            "$(json_bool "$(setting "$id" passwords)")" "$(json_bool "$(setting "$id" downloads)")" "$available"
+        ;;
+    *) die "unknown command $command (setup, enable, disable, status)" ;;
+esac

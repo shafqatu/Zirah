@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.Help
 import "CpItems.js" as CpItems
 
 // A topic's, an app's or a Control Panel page's picture, in the current look:
-// "org.ferrix.Files", "cp:displays", "allapps".
+// "org.zirah.Files", "cp:displays", "allapps".
 Item {
     id: pic
     property string icon: ""

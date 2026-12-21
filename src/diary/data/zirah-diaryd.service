@@ -1,0 +1,49 @@
+[Unit]
+Description=The diary of apps in lockers
+Documentation=file:///usr/share/doc/zirah/design.md
+After=local-fs.target dbus.service
+
+[Service]
+Type=dbus
+BusName=org.zirah.Diary1
+ExecStart=/usr/libexec/zirah/zirah-diaryd
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+StateDirectory=zirah/diary
+StateDirectoryMode=0700
+UMask=0077
+Nice=5
+# It hears of files after they're opened and holds nothing up; it isn't let
+# grow either: what doesn't fit isn't written down
+MemoryHigh=96M
+MemoryMax=192M
+# Hearing of every file opened takes the administrator's power over the system
+# (fanotify); telling which app a program belongs to, that of looking at any
+# process and reading any file's name. Nothing else: no changing of anyone's
+# files, no network, no other programs.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+# Names of people's files never go into a core dump
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

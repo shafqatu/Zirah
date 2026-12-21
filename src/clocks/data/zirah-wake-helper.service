@@ -1,0 +1,26 @@
+# Started by zirah-wake.socket; leaves after 30 seconds of quiet. Root only
+# for the one thing systemd keeps to the system: a timer that wakes the
+# computer (zirah-wake.timer, written as a drop-in in /run), and for "Test
+# waking" (sleep, wake after a minute).
+[Unit]
+Description=Zirah Clocks: wake helper
+Requires=zirah-wake.socket
+
+[Service]
+ExecStart=/usr/libexec/zirah-wake-helper
+StateDirectory=zirah/wake
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/run/systemd/system
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelModules=yes
+ProtectKernelTunables=no
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

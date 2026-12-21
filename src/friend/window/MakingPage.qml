@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A moment: the number is being taken at the meeting point. On a busy day that takes it up to half a minute.
 WaitBody {

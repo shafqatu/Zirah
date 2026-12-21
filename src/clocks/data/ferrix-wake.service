@@ -1,8 +1,0 @@
-[Unit]
-Description=Wake for alarms
-
-[Service]
-Type=oneshot
-ExecStart=/usr/libexec/ferrix-wake-helper --woke
-StateDirectory=ferrix/wake
-StateDirectoryMode=0700

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Hardware: every part of this computer and its driver. At
@@ -360,7 +360,7 @@ Column {
                         anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                         px: 14; d: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3"; ink: board.litColor
                     }
-                    // Its health (Ferrix's disk watcher): a dot in the corner; Hardware › Storage says more
+                    // Its health (Zirah's disk watcher): a dot in the corner; Hardware › Storage says more
                     Rectangle {
                         visible: DiskHealth.worst === "ok" || DiskHealth.worst === "warn" || DiskHealth.worst === "bad"
                         x: parent.width - 6; y: -4

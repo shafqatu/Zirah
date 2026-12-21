@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Keyring
-Exec=@KEYRING_HELPER@ --daemon
-SystemdService=ferrix-keyring.service

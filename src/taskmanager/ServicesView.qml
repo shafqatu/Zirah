@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.TaskManager
+import Zirah.Ui
+import Zirah.TaskManager
 
 // The Services tab: the system's services and yours, what they do, whether
 // they run, and when they start. Failed ones come first.

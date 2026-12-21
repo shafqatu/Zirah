@@ -1,0 +1,14 @@
+# Sealed Zirah's initrd: the install mark and the start-up screen's keyboard,
+# read as data from the partition Zirah started from
+# (/usr/lib/zirah/zirah-start-files), before anything uses them.
+[Unit]
+Description=Zirah: read the install mark and the keyboard
+DefaultDependencies=no
+After=systemd-udevd.service systemd-udev-trigger.service
+Before=zirah-keyboard.service plymouth-start.service systemd-repart.service zirah-pcr-close.service
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-start-files

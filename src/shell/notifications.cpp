@@ -21,13 +21,13 @@ constexpr int kKeep = 200;   // notifications kept in the list at most
 
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/notifications.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/notifications.json");
 }
 // Kept on this computer only, in the state folder
 QString stateDir()
 {
     const QString base = qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state"));
-    return base + QStringLiteral("/ferrix");
+    return base + QStringLiteral("/zirah");
 }
 QString listPath() { return stateDir() + QStringLiteral("/notifications.json"); }
 QString statsPath() { return stateDir() + QStringLiteral("/notification-apps.json"); }
@@ -46,7 +46,7 @@ QJsonDocument readJson(const QString &path)
     return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(4 << 20)) : QJsonDocument();
 }
 
-// Bodies may carry a little markup; Ferrix shows plain text
+// Bodies may carry a little markup; Zirah shows plain text
 QString plain(QString s)
 {
     static const QRegularExpression tags(QStringLiteral("<[^>]*>"));
@@ -430,7 +430,7 @@ uint NotificationServer::notify(const QString &appName, uint replacesId, const Q
     n.banner = mode == QLatin1String("banners") && (!quiet() || n.urgency == 2);
     // A transient one is never listed: one that can't show now is over (expired, 1)
     if (n.transient && !n.banner) return over(1);
-    // An app asking for a sound: Ferrix plays none, but a visual alert stands
+    // An app asking for a sound: Zirah plays none, but a visual alert stands
     // in for it (a11ykeys.cpp, Accessibility › Hearing), unless it's quiet now
     if (n.banner && !hints.value(QStringLiteral("suppress-sound")).toBool()
         && (hints.contains(QStringLiteral("sound-file")) || hints.contains(QStringLiteral("sound-name"))))
@@ -544,8 +544,8 @@ void NotificationsAdaptor::CloseNotification(uint id) { m_server->close(id, 3); 
 
 QString NotificationsAdaptor::GetServerInformation(QString &vendor, QString &version, QString &spec_version)
 {
-    vendor = QStringLiteral("Ferrix");
+    vendor = QStringLiteral("Zirah");
     version = ShellController::instance() ? ShellController::instance()->version() : QString();
     spec_version = QStringLiteral("1.2");
-    return QStringLiteral("Ferrix");
+    return QStringLiteral("Zirah");
 }

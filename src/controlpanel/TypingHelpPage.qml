@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Accessibility › Typing help (canvas board AccessibilityMore,
@@ -10,7 +10,7 @@ import "Paint.js" as Paint
 // (Shift, let go, then a → A), slow and bounce keys each with a chart of
 // key presses that follows its slider (which presses count, which don't),
 // and the keyboard's own way to turn them on (Shift five times, or held
-// eight seconds: the shell asks first). The keys themselves are Ferrix's
+// eight seconds: the shell asks first). The keys themselves are Zirah's
 // compositor plugin (src/a11y-plugin); the shell keeps the settings
 // (shell.json prefs a11y.sticky, a11y.slow, a11y.slowDelay in tenths of a
 // second, a11y.bounce, a11y.bounceDelay in twentieths, a11y.keysShortcut)

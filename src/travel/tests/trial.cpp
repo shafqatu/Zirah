@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One step of a trip, as a program that can be killed (tst_travel.cpp):
-//   ferrix-travel-trial pack|goon|unpack HOME BASE WORLD STORE PASSWORD [ITEM…]
+//   zirah-travel-trial pack|goon|unpack HOME BASE WORLD STORE PASSWORD [ITEM…]
 // The last line is {"ok": …, "kind": …, "words": …, "phase": …}.
 #include "fakehelpers.h"
 
@@ -18,7 +18,7 @@ int main(int argc, char **argv)
     travel::Store store;
     store.repository = QString::fromLocal8Bit(argv[5]);
     store.folder = argv[5];
-    if (const QByteArray second = qgetenv("FERRIX_TRAVEL_SECOND"); !second.isEmpty()) {
+    if (const QByteArray second = qgetenv("ZIRAH_TRAVEL_SECOND"); !second.isEmpty()) {
         trip.second.repository = QString::fromLocal8Bit(second);
         trip.second.folder = second;
     }

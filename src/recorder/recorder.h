@@ -1,5 +1,5 @@
 #pragma once
-// Recording, for QML: what to record and how (kept in ~/.config/ferrix/
+// Recording, for QML: what to record and how (kept in ~/.config/zirah/
 // recorder.json), the state (idle, countdown, recording, paused, saving),
 // the time and bytes so far, a live level meter (peak and RMS in dBFS for
 // each channel, about 30 times a second, and a clip warning), the live
@@ -7,7 +7,7 @@
 //
 // Sound comes from Capture (PipeWire's thread) and goes, through a queue, to
 // a FileWriter on a thread of its own, into NAME.part in
-// ~/.local/share/ferrix/recorder/recording; Done remuxes it into
+// ~/.local/share/zirah/recorder/recording; Done remuxes it into
 // ~/Music/Recordings with tags and the markers as chapters (edits.h).
 //
 // Recording this computer's sound asks first (the card "Record the sound

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
@@ -90,7 +90,7 @@ Grid {
         pill: !NetExtras.present ? "" : sum.vpnOn ? (sum.vpn.state === "on" ? qsTr("Connected") : sum.vpn.state === "blocked" ? qsTr("Blocked") : qsTr("Connecting…")) : qsTr("Off")
         pillTone: sum.vpnOn ? (sum.vpn.state === "on" ? "ok" : sum.vpn.state === "blocked" ? "bad" : "warn") : ""
         sub: {
-            if (!NetExtras.present) return qsTr("Ferrix’s security service isn’t answering, so VPNs can’t be shown.")
+            if (!NetExtras.present) return qsTr("Zirah’s security service isn’t answering, so VPNs can’t be shown.")
             if (sum.vpnOn) return qsTr("Through %1 for %2").arg(sum.activeVpn.name).arg(F.since(sum.vpn.since))
             if (sum.vpnList.length === 0) return qsTr("Add a WireGuard or OpenVPN file from your VPN provider or your work, or scan its QR code.")
             const boots = sum.vpnList.find((v) => v.atStart === "always")
@@ -133,7 +133,7 @@ Grid {
         pill: !NetExtras.present ? "" : sum.hot.on ? qsTr("On") : sum.hot.canStart === false ? qsTr("Can’t start") : qsTr("Off")
         pillTone: sum.hot.on ? "ok" : sum.hot.canStart === false ? "warn" : ""
         sub: {
-            if (!NetExtras.present) return qsTr("Ferrix’s security service isn’t answering.")
+            if (!NetExtras.present) return qsTr("Zirah’s security service isn’t answering.")
             const up = (sum.hot.uplink || {}).name || ""
             if (sum.hot.on) return qsTr("%1 · %2 · %3 shared").arg(sum.hot.ssid || "")
                                   .arg(devs.length === 1 ? qsTr("1 device") : qsTr("%1 devices").arg(devs.length)).arg(F.bytes(sum.hot.shared))
@@ -172,7 +172,7 @@ Grid {
         pill: !NetExtras.present || !sum.net.id || sum.net.id === "none" ? "" : sum.net.metered ? qsTr("Metered") : qsTr("Not metered")
         pillTone: sum.net.metered ? "warn" : ""
         sub: {
-            if (!NetExtras.present) return qsTr("Ferrix’s security service isn’t answering.")
+            if (!NetExtras.present) return qsTr("Zirah’s security service isn’t answering.")
             if (!sum.net.id || sum.net.id === "none") return qsTr("Not on a network now. Phones’ hotspots are noticed by themselves; others you can mark.")
             if (sum.net.metered) return qsTr("%1 is metered: updates, downloads and backups wait while you’re on it.").arg(sum.net.name)
             return qsTr("%1 isn’t metered: nothing waits. %2 networks known.").arg(sum.net.name).arg(sum.known.length)
@@ -198,7 +198,7 @@ Grid {
         hue: "#2563EB"
         pill: sum.planNet ? qsTr("%1%").arg(Math.round(sum.planNet.used / (sum.planNet.plan.gb * 1e9) * 100)) : ""
         pillTone: sum.planNet && sum.planNet.used >= sum.planNet.plan.gb * 1e9 * (sum.planNet.plan.warnPercent || 80) / 100 ? "warn" : ""
-        sub: !NetExtras.present ? qsTr("Ferrix’s security service isn’t answering.")
+        sub: !NetExtras.present ? qsTr("Zirah’s security service isn’t answering.")
              : sum.planNet ? qsTr("%1 of %2 GB on %3 since %4").arg(F.bytes(sum.planNet.used)).arg(sum.planNet.plan.gb).arg(sum.planNet.name).arg(F.day(sum.planNet.periodStart))
              : qsTr("%1 in the last 30 days, counted on this computer").arg(F.bytes(sum.used30))
         // The last 30 days, network by network

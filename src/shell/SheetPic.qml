@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // What a key of the shortcut sheet does, as a small picture: an app's icon, the
 // professor, a screen with the part a window takes ("pic:left"), or a line icon.
-//   SheetPic { what: "app:org.ferrix.Files"; px: 25 }
+//   SheetPic { what: "app:org.zirah.Files"; px: 25 }
 Item {
     id: pic
     property string what: ""
@@ -53,7 +53,7 @@ Item {
         id: face
         Image {
             width: pic.px; height: pic.px
-            source: "file:///usr/share/ferrix/professor/face-" + (pic.still ? "pen" : "ink") + ".webp"
+            source: "file:///usr/share/zirah/professor/face-" + (pic.still ? "pen" : "ink") + ".webp"
             sourceSize: Qt.size(pic.px * 2, pic.px * 2)
             smooth: true; mipmap: true
         }

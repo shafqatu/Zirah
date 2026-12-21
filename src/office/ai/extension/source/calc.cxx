@@ -1,4 +1,4 @@
-// Ferrix AI in Calc: a formula from words into the current cell, and a
+// Zirah AI in Calc: a formula from words into the current cell, and a
 // formula explained (board OfficeAICalc). It hands only the labels and
 // numbers near the cell, never other sheets; a formula that comes out as an
 // error isn't written.
@@ -32,7 +32,7 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {

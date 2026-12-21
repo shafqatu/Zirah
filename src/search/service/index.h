@@ -1,6 +1,6 @@
 #pragma once
 // Search's index: one SQLite file in the person's home on the encrypted disk
-// (~/.local/share/ferrix/search/index.db, readable by them alone), with
+// (~/.local/share/zirah/search/index.db, readable by them alone), with
 // SQLite's full-text search (FTS5):
 //
 //   files    every file found: path, name, folder, kind, size, when changed,

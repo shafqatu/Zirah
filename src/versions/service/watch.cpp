@@ -16,8 +16,8 @@
 #include <sys/sysmacros.h>
 #include <unistd.h>
 
-// QT_LOGGING_RULES="ferrix.versions.debug=true" tells each thing it does
-Q_LOGGING_CATEGORY(lcVer, "ferrix.versions", QtInfoMsg)
+// QT_LOGGING_RULES="zirah.versions.debug=true" tells each thing it does
+Q_LOGGING_CATEGORY(lcVer, "zirah.versions", QtInfoMsg)
 
 namespace versions
 {
@@ -60,17 +60,17 @@ bool saysTheSame(const QByteArray &path, qint64 size, const QByteArray &hash)
     return same;
 }
 
-// Ferrix's own file manager or desktop (what "Empty Trash" is clicked in)
+// Zirah's own file manager or desktop (what "Empty Trash" is clicked in)
 // Asked for by the person, with Files: also where nothing is kept by itself (an older
 // one is put back in a folder left alone, or with the keeping off, and can be undone)
 bool mayBeAsked(Why why) { return why == Why::None || why == Why::Off || why == Why::Left; }
 
-bool ferrixsOwn(int pid)
+bool zirahsOwn(int pid)
 {
     char exe[256];
     const ssize_t n = ::readlink(QByteArray("/proc/" + QByteArray::number(pid) + "/exe").constData(), exe, sizeof exe);
     const QByteArray path(exe, std::max<ssize_t>(n, 0));
-    return path == "/usr/bin/ferrix-files" || path == "/usr/bin/ferrix-shell" || path == "/usr/libexec/ferrix/ferrix-shell";
+    return path == "/usr/bin/zirah-files" || path == "/usr/bin/zirah-shell" || path == "/usr/libexec/zirah/zirah-shell";
 }
 }
 
@@ -787,7 +787,7 @@ void Watch::folderEvent(const Event &e)
         const QByteArray above = pathOfFolder(e.dir, &uid, &trash);
         if (!above.isEmpty() && trash) {
             const QByteArray path = join(above, e.name);
-            if (ferrixsOwn(e.pid)) m_store.forget(uid, path, true);
+            if (zirahsOwn(e.pid)) m_store.forget(uid, path, true);
             else m_store.hide(uid, path, true, nowMs());
             emit changed(uid);
         }
@@ -914,7 +914,7 @@ void Watch::deleted(const Event &e)
     const QByteArray path = join(folder, e.name);
     if (trash) {   // deleted for good
         if (!m_store.known(uid, path)) return;
-        if (ferrixsOwn(e.pid)) m_store.forget(uid, path, false);
+        if (zirahsOwn(e.pid)) m_store.forget(uid, path, false);
         else m_store.hide(uid, path, false, nowMs());
         emit changed(uid);
         return;

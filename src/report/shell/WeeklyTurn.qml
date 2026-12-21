@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // When Monday's card comes: the first time somebody is there after the week
 // ended and was counted. Not over a warning, the clock's or his own card, a

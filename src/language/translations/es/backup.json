@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 no dejó entrar a Ferrix. Las copias de seguridad necesitan una clave SSH que funcione sin escribir contraseña.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 no dejó entrar a Zirah. Las copias de seguridad necesitan una clave SSH que funcione sin escribir contraseña.",
  "A backup is running already.": "Ya hay una copia de seguridad en curso.",
  "Backups aren’t set up yet.": "Las copias de seguridad aún no están configuradas.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Las copias de seguridad no están configuradas: elige dónde hacerlas en Panel de control › Copia de seguridad.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "La copia de seguridad está bloqueada: la está usando otra cosa, o una copia se detuvo a medias y dejó su bloqueo. Si nada más la está usando, desbloquéala.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "La copia de seguridad ya no está en la unidad. ¿Se borró la unidad o se movió su carpeta “%1”?",
  "The backup password doesn’t open this backup.": "La contraseña de la copia de seguridad no abre esta copia.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "La contraseña de la copia de seguridad no está en tu llavero, así que Ferrix no puede abrirla. Vuelve a escribirla para continuar.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "La contraseña de la copia de seguridad no está en tu llavero, así que Zirah no puede abrirla. Vuelve a escribirla para continuar.",
  "The drive %1 isn’t plugged in.": "La unidad %1 no está conectada.",
  "The drive can only be read, not written to.": "La unidad solo se puede leer, no escribir en ella.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "La unidad tuvo un error de lectura o escritura. Puede que esté fallando o que la desconectaran.",

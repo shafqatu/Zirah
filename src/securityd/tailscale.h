@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // Tailscale (Control Panel › Network › VPN › Tailscale; the canvas board
-// "Tailscale", decided 4 Dec 2026): a signed Ferrix add-on made from
+// "Tailscale", decided 4 Dec 2026): a signed Zirah add-on made from
 // Tailscale's own Debian package, fetched the first time someone asks
 // (mkosi/addons/tailscale). This service runs it for the person:
 //
 // - tailscaled starts only when this service says so: its unit's drop-in
-//   (in the add-on) needs /run/ferrix-security/tailscaled.go, made here when
-//   someone connects, and at start-up when "Join when Ferrix starts" is on.
-//   It writes its firewall rules with nftables, beside Ferrix's own; its own
+//   (in the add-on) needs /run/zirah-security/tailscaled.go, made here when
+//   someone connects, and at start-up when "Join when Zirah starts" is on.
+//   It writes its firewall rules with nftables, beside Zirah's own; its own
 //   updater, Tailscale SSH and Taildrop stay off.
 // - Signing in: `tailscale up` (its sign-in link goes to the screen: Firefox
 //   or a phone's camera), an auth key, or another control server (Headscale).
 // - Names: tailscaled doesn't touch them (--accept-dns=false); this gives
 //   tailscale0 MagicDNS (100.100.100.100) for tailnet names only, through
 //   systemd-resolved, or for every name while an exit node carries everything.
-// - An exit node and a Ferrix VPN that carries everything don't go together:
+// - An exit node and a Zirah VPN that carries everything don't go together:
 //   choosing one turns the other off and says so (exitNodeTakesOver, giveWay).
 //   The kill switch holds traffic when the exit node drops, as for a VPN.
 // - "Let my tailnet reach this computer" (off unless turned on): the
@@ -49,7 +49,7 @@ public:
     QString set(const QJsonObject &o);
     // Every couple of seconds; trusted: the network this computer is on is one the person trusts
     void tick(bool trusted);
-    // A Ferrix VPN that carries everything connects: the exit node goes
+    // A Zirah VPN that carries everything connects: the exit node goes
     void giveWay(const QString &vpnName);
     void setConflict(const QString &vpnName);
 
@@ -82,7 +82,7 @@ private:
     QString peerName(const QString &ip) const;
     QString setPrefs(const QStringList &args);
 
-    // The person's choices (/var/lib/ferrix-security/tailscale.json)
+    // The person's choices (/var/lib/zirah-security/tailscale.json)
     bool m_magicDns = true, m_allowLan = true, m_acceptRoutes = false, m_startAtBoot = true;
     bool m_reach = false, m_untrustedOnly = false, m_killSwitch = true, m_signedIn = false;
     QString m_exitChoice;                 // the peer chosen as exit node (its ID); "" none

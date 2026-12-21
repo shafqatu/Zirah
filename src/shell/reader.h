@@ -1,13 +1,13 @@
 #pragma once
 // The screen reader (docs/design.md "Screen reader"; canvas board
 // AccessibilityMore, steps "Screen reader", "Reader settings", "Reader
-// choices"): GNOME's Orca, drawn by Ferrix, from the add-on "orca"
+// choices"): GNOME's Orca, drawn by Zirah, from the add-on "orca"
 // (mkosi/addons/orca) that is fetched the first time someone turns it on.
 //
-// The shell starts and stops Orca itself (/usr/libexec/ferrix-orca, the
+// The shell starts and stops Orca itself (/usr/libexec/zirah-orca, the
 // add-on's launcher: no customizations, no GTK windows, no X11), on Control
 // Panel's switch (the pref "a11y.reader") and on Super+Alt+S. It writes
-// Orca's settings from Ferrix's own (~/.config/ferrix/reader.json), turns
+// Orca's settings from Zirah's own (~/.config/zirah/reader.json), turns
 // the accessibility bus on only while Orca runs (org.a11y.Status), and draws
 // what Orca says in the speech panel (ReaderPanel.qml) from the socket it
 // gave Orca on fd 3.
@@ -16,8 +16,8 @@
 // KeyboardMonitor (libatspi's AtspiDeviceA11yManager). The shell answers
 // that name only while Orca runs, and only Orca's own connection: the
 // process it started, checked by its PID with the bus. Watching and
-// grabbing keys go to the compositor plugin ferrix-a11y
-// ("ferrix-a11y/key-monitor" over Wayfire's IPC, which only the shell may
+// grabbing keys go to the compositor plugin zirah-a11y
+// ("zirah-a11y/key-monitor" over Wayfire's IPC, which only the shell may
 // call), and its key events come back as KeyEvent signals sent to Orca alone.
 #include <QDBusVirtualObject>
 #include <QHash>
@@ -49,11 +49,11 @@ class KeyboardMonitor : public QDBusVirtualObject
     ScreenReader *m_reader;
 };
 
-// Super+Alt+S and Control Panel: org.ferrix.Shell.Reader at /org/ferrix/Shell/Reader
+// Super+Alt+S and Control Panel: org.zirah.Shell.Reader at /org/zirah/Shell/Reader
 class ReaderBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Shell.Reader")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Shell.Reader")
   public:
     explicit ReaderBus(ScreenReader *reader);
   public slots:
@@ -75,7 +75,7 @@ class ScreenReader : public QObject
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     // While getting: how far the add-on's download is, in % (0 before the first figure)
     Q_PROPERTY(int progress READ progress NOTIFY stateChanged)
-    // The add-on is here (/usr/libexec/ferrix-orca)
+    // The add-on is here (/usr/libexec/zirah-orca)
     Q_PROPERTY(bool installed READ installed NOTIFY stateChanged)
     // Why the last start didn't work, or ""
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)

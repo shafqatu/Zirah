@@ -1,29 +1,29 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 
-// Import: a Ferrix export (and its passphrase) from the old install, or a CSV
+// Import: a Zirah export (and its passphrase) from the old install, or a CSV
 // another browser or password manager saved. A CSV holds passwords in plain
 // text, so afterwards Passwords offers to move it to the Trash.
 Sheet {
     id: sheet
     required property var host
     required property var files
-    property string from: "ferrix"          // ferrix, csv
-    property string ferrixPath: ""
+    property string from: "zirah"          // zirah, csv
+    property string zirahPath: ""
     property string csvPath: ""
-    readonly property string path: from === "ferrix" ? ferrixPath : csvPath
+    readonly property string path: from === "zirah" ? zirahPath : csvPath
     signal csvImported(string path)
 
     function open(file) {
-        from = "ferrix"
-        ferrixPath = file || ""; csvPath = ""
+        from = "zirah"
+        zirahPath = file || ""; csvPath = ""
         passphrase.setValue("")
         passphrase.problem = ""
         show()
-        if (ferrixPath !== "") Qt.callLater(() => passphrase.focusField())
+        if (zirahPath !== "") Qt.callLater(() => passphrase.focusField())
         if (Passwords.start.fill) {
-            ferrixPath = Passwords.exportFolder() + "/" + Passwords.exportName()
+            zirahPath = Passwords.exportFolder() + "/" + Passwords.exportName()
             passphrase.setValue("correct-meadow-lantern-orbit")
         }
     }
@@ -31,15 +31,15 @@ Sheet {
         const csv = from === "csv"
         files.openIn("open", Passwords.lastFolder(), "", (p) => {
             if (csv) sheet.csvPath = p
-            else { sheet.ferrixPath = p; Qt.callLater(() => passphrase.focusField()) }
-        }, csv ? ["csv"] : ["ferrixpasswords"])
+            else { sheet.zirahPath = p; Qt.callLater(() => passphrase.focusField()) }
+        }, csv ? ["csv"] : ["zirahpasswords"])
     }
     function go() {
         problem = ""
         passphrase.problem = ""
         busy = true
         if (from === "csv") Passwords.importCsv(csvPath)
-        else Passwords.importFrom(ferrixPath, passphrase.value)
+        else Passwords.importFrom(zirahPath, passphrase.value)
     }
 
     title: qsTr("Import passwords")
@@ -96,14 +96,14 @@ Sheet {
 
     SheetBlock {
         radio: true
-        checked: sheet.from === "ferrix"
-        onPicked: sheet.from = "ferrix"
-        head: qsTr("From a Ferrix export")
-        text: qsTr("The locked .ferrixpasswords file from your old install: passwords, passkeys, codes and notes. Everything comes back; nothing is listed twice.")
-        FileRow { visible: sheet.from === "ferrix"; path: sheet.ferrixPath }
+        checked: sheet.from === "zirah"
+        onPicked: sheet.from = "zirah"
+        head: qsTr("From a Zirah export")
+        text: qsTr("The locked .zirahpasswords file from your old install: passwords, passkeys, codes and notes. Everything comes back; nothing is listed twice.")
+        FileRow { visible: sheet.from === "zirah"; path: sheet.zirahPath }
         SheetField {
             id: passphrase
-            visible: sheet.from === "ferrix"
+            visible: sheet.from === "zirah"
             label: qsTr("Passphrase")
             secret: true
             placeholder: qsTr("The passphrase you chose when exporting")

@@ -82,8 +82,8 @@
  "Take back %1": "Neem %1 terug",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Teks in ’n lêer kan probeer om die assistent bevele te gee. Dit kan hier geen skade doen nie: sy antwoorde is net woorde en voorstelle, en jy besluit waarop jy klik.",
  "That couldn’t be opened.": "Dit kon nie oopgemaak word nie.",
- "That isn’t one of Ferrix’s themes.": "Dit is nie een van Ferrix se temas nie.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Die Ferrix-werkskerm loop nie hier nie, so die instelling kan nou nie verander nie. Beheerpaneel het dit ook.",
+ "That isn’t one of Zirah’s themes.": "Dit is nie een van Zirah se temas nie.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Die Zirah-werkskerm loop nie hier nie, so die instelling kan nou nie verander nie. Beheerpaneel het dit ook.",
  "The answer is on the clipboard.": "Die antwoord is op die knipbord.",
  "The app the selected text comes from": "Die program waaruit die gekose teks kom",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Die assistent antwoord hier op hierdie rekenaar. Niks wat jy vra, verlaat dit nie.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Daar is nie plek vir meer nie. Neem eers iets terug.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Daar is nie plek vir meer nie: die assistent kan ongeveer %1 karakters op ’n slag lees. Neem eers iets terug.",
  "Things people ask": "Dinge wat mense vra",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Hierdie kopie van Ferrix het sonder die KI-diens gekom, so daar is niks om te vra nie. Vorige antwoorde bly leesbaar in die Geskiedenis.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Hierdie kopie van Zirah het sonder die KI-diens gekom, so daar is niks om te vra nie. Vorige antwoorde bly leesbaar in die Geskiedenis.",
  "What to ask": "Wat om te vra",
  "What would you like to know?": "Wat wil jy weet?",
  "What you type, select or drop here. Nothing else.": "Wat jy hier tik, kies of los. Niks anders nie.",
  "Why does my laptop get warm?": "Hoekom word my skootrekenaar warm?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Met FERRIX_AI_SAMPLE: ’n stap van die ontwerp, vir prente",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Met ZIRAH_AI_SAMPLE: ’n stap van die ontwerp, vir prente",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Jy het gekies om nie antwoorde te bewaar nie. Geskiedenisinstellings kan hulle ’n dag, ’n week of 30 dae bewaar.",
  "You stopped it after %1 s · not kept": "Jy het dit na %1 s gestop · nie bewaar nie",
  "You used: %1. Suggestions aren’t offered again from history.": "Jy het gebruik: %1. Voorstelle word nie weer uit die geskiedenis aangebied nie.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "vir %1 dae in jou geskiedenis bewaar",
  "kept in your history for a day": "vir ’n dag in jou geskiedenis bewaar",
  "kept in your history for a week": "vir ’n week in jou geskiedenis bewaar",
- "not kept: your keyring is locked": "nie bewaar nie: jou sleutelring is gesluit"
+ "not kept: your keyring is locked": "nie bewaar nie: jou sleutelring is gesluit",
+ "Made by AI": "Deur KI gemaak"
 }

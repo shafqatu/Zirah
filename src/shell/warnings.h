@@ -21,7 +21,7 @@
 // except the last two about the battery. One nobody answered stays in the
 // clock's panel, with its buttons, until it's answered or dismissed there.
 //
-// Kept in ~/.local/state/ferrix/professor.json: how often an app stopped today,
+// Kept in ~/.local/state/zirah/professor.json: how often an app stopped today,
 // the day of the last disk warning, and the power mode to go back to.
 #include <QHash>
 #include <QJsonObject>
@@ -70,9 +70,9 @@ public:
     void batteryRead();
     // The disk opens without a password (ShellController's facts, each tick): a card once a day
     void diskLockRead(bool open);
-    // The desktop itself stopped (signal 0: it ended by itself) and was started again (ferrix-desktop-keeper)
+    // The desktop itself stopped (signal 0: it ended by itself) and was started again (zirah-desktop-keeper)
     void desktopCameBack(int signal);
-    // A made-up card, for pictures (FERRIX_SHELL_PICTURE_WARNING) only
+    // A made-up card, for pictures (ZIRAH_SHELL_PICTURE_WARNING) only
     void sample(const QString &what);
 
 signals:

@@ -267,7 +267,7 @@ QString clockText(qint64 t, const QTimeZone &tz, bool h24)
 bool timeTwentyFour()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : QDir::homePath() + QStringLiteral("/.config");
-    const QJsonObject prefs = readJson(base + QStringLiteral("/ferrix/shell.json")).value("prefs").toObject();
+    const QJsonObject prefs = readJson(base + QStringLiteral("/zirah/shell.json")).value("prefs").toObject();
     return prefs.value("clock.24h").toBool(true);
 }
 

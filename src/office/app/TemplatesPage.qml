@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
-// Templates (the board "Templates made for Ferrix"): letters, CVs, reports,
+// Templates (the board "Templates made for Zirah"): letters, CVs, reports,
 // budgets, planners and slides, each in Word's format and OpenDocument's;
-// Ferrix's carry no macros and no outside pictures. Using one makes a new
+// Zirah's carry no macros and no outside pictures. Using one makes a new
 // file in Documents and opens it in the editor.
 Item {
     id: page
@@ -28,7 +28,7 @@ Item {
         Column {
             x: 24; y: 16
             Text { text: qsTr("Templates"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold }
-            Text { text: qsTr("Made for Ferrix, in Word and OpenDocument formats"); color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+            Text { text: qsTr("Made for Zirah, in Word and OpenDocument formats"); color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
         }
         Segmented {
             x: 24; y: 70
@@ -77,7 +77,7 @@ Item {
             PathIcon { size: 13; lineWidth: 2; path: Look.icons.info; color: page.t.muted; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 width: left.width - 70; elide: Text.ElideRight
-                text: qsTr("Your own templates: any document you put in Documents › Templates shows here too. Ferrix’s templates never carry macros.")
+                text: qsTr("Your own templates: any document you put in Documents › Templates shows here too. Zirah’s templates never carry macros.")
                 color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
             }
         }
@@ -108,8 +108,8 @@ Item {
             Text { width: parent.width; wrapMode: Text.Wrap; text: page.picked ? page.picked.description || "" : ""; color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
             Row {
                 spacing: 6
-                Chip { visible: !!page.picked && page.picked.ferrix; text: qsTr("Ferrix template"); kind: "none" }
-                Chip { visible: !!page.picked && page.picked.ferrix; text: qsTr("No macros"); kind: "ok" }
+                Chip { visible: !!page.picked && page.picked.zirah; text: qsTr("Zirah template"); kind: "none" }
+                Chip { visible: !!page.picked && page.picked.zirah; text: qsTr("No macros"); kind: "ok" }
             }
             Text { visible: !!page.picked && !!page.picked.fonts; text: page.picked ? qsTr("Fonts: %1").arg(page.picked.fonts || "") : ""; color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
             Text { text: qsTr("Save as"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; topPadding: 4 }

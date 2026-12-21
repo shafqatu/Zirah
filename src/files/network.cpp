@@ -22,7 +22,7 @@ const QString kAvahi = QStringLiteral("org.freedesktop.Avahi");
 
 QString recentFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/network";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/network";
 }
 
 /** A folder name for a share: letters, digits, dots and dashes */
@@ -49,7 +49,7 @@ QString whyNot(const QString &out, const QString &host)
     if (o.contains("host key verification failed") || o.contains("remote host identification has changed"))
         return QCoreApplication::translate("NetPlaces", "%1’s key isn’t the one it had. It may not be the same computer, so Files won’t connect.").arg(host);
     if (o.contains("protocol negotiation") || o.contains("error(95)"))
-        return QCoreApplication::translate("NetPlaces", "%1 only speaks an old, unsafe kind of sharing (SMB 1), which Ferrix doesn’t use.").arg(host);
+        return QCoreApplication::translate("NetPlaces", "%1 only speaks an old, unsafe kind of sharing (SMB 1), which Zirah doesn’t use.").arg(host);
     const QString last = out.trimmed().section('\n', -1);
     return last.isEmpty() ? QCoreApplication::translate("NetPlaces", "Couldn’t connect to %1.").arg(host) : last;
 }
@@ -275,7 +275,7 @@ void NetPlaces::connectSmb(const QVariantMap &where, const QString &user, const 
             emit failed(code == 126 || code == 127 ? tr("Opening the shared folder wasn’t allowed.") : whyNot(QString::fromUtf8(p->readAllStandardError()) + out, host));
         }
     });
-    p->start("pkexec", {"/usr/libexec/ferrix/ferrix-netmount-helper", "mount", host, share, name});
+    p->start("pkexec", {"/usr/libexec/zirah/zirah-netmount-helper", "mount", host, share, name});
     // A line each: user, password, domain ("DOMAIN\\user" splits)
     QString domain, who = user;
     if (who.contains('\\')) { domain = who.section('\\', 0, 0); who = who.section('\\', 1); }
@@ -300,7 +300,7 @@ QString NetPlaces::disconnect(const QString &path)
         if (p.exitCode() != 0) return QString::fromUtf8(p.readAllStandardError()).contains("busy") ? tr("An app is still using it.") : tr("It couldn’t be closed.");
         QDir().rmdir(path);
     } else {
-        p.start("pkexec", {"/usr/libexec/ferrix/ferrix-netmount-helper", "unmount", QFileInfo(path).fileName()});
+        p.start("pkexec", {"/usr/libexec/zirah/zirah-netmount-helper", "unmount", QFileInfo(path).fileName()});
         p.waitForFinished(20000);
         if (p.exitCode() != 0) return QString::fromUtf8(p.readAllStandardError()).trimmed().section('\n', -1);
     }

@@ -344,7 +344,7 @@ style_t style_for_theme(const std::string& name)
 
 namespace
 {
-// The theme in ferrix-decoration/theme, read once when the frame is made: a
+// The theme in zirah-decoration/theme, read once when the frame is made: a
 // new theme makes new frames (decoration.cpp). A frame must not keep an
 // option_wrapper_t on that option. The plugin rebuilds the frames from
 // inside the option's change handler, and wf-config calls the handlers from
@@ -353,7 +353,7 @@ namespace
 // as soon as the new frame didn't land at the old one's address (16 Dec 2026).
 std::string current_theme_name()
 {
-    auto option = wf::get_core().config.get_option("ferrix-decoration/theme");
+    auto option = wf::get_core().config.get_option("zirah-decoration/theme");
     return option ? option->get_value_str() : std::string("Frosted");
 }
 }

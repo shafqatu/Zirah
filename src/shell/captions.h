@@ -2,7 +2,7 @@
 // Live captions in the shell (canvas board AccessibilityMore, steps
 // "Captions" and "Hearing"; docs/design.md, "Live captions"): while
 // Accessibility › Hearing's switch is on (pref a11y.captions), the shell runs
-// ferrix-captions-listen (src/captions), which records the computer's sound
+// zirah-captions-listen (src/captions), which records the computer's sound
 // (or, if the person chose it, the microphone) and streams it into a walled
 // whisper.cpp engine; the words come back here and are drawn in the caption
 // bar (CaptionsBar.qml); the top bar shows them as the recording light's
@@ -12,7 +12,7 @@
 // Also here, from the same page: mono sound (pref a11y.mono), PipeWire's
 // output in use taking one channel, which it plays on both sides.
 //
-// Settings that aren't prefs live in ~/.config/ferrix/captions.json (source,
+// Settings that aren't prefs live in ~/.config/zirah/captions.json (source,
 // model, text size, where the bar is), written by this and by Control Panel.
 #include <QObject>
 #include <QProcess>

@@ -42,7 +42,7 @@ QImage thumbnail(const QImage &img)
     return img.scaled(kThumb, kThumb, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
 
-// ---- The login keyring (Ferrix's Secret Service), for pins ---------------------
+// ---- The login keyring (Zirah's Secret Service), for pins ---------------------
 struct SecretValue
 {
     QDBusObjectPath session;
@@ -73,7 +73,7 @@ static const QDBusArgument &operator>>(const QDBusArgument &a, SecretValue &s)
 
 namespace {
 const char *kSecrets = "org.freedesktop.secrets";
-const StringMap kPinAttributes{{QStringLiteral("xdg:schema"), QStringLiteral("org.ferrix.Clipboard")},
+const StringMap kPinAttributes{{QStringLiteral("xdg:schema"), QStringLiteral("org.zirah.Clipboard")},
                                {QStringLiteral("what"), QStringLiteral("pinned copies")}};
 
 QDBusMessage secretsCall(const QString &path, const QString &iface, const QString &method, const QVariantList &args)
@@ -108,7 +108,7 @@ bool screenLocked()
         QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
         if (!comm.open(QIODevice::ReadOnly)) continue;
         const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "ferrix-lock") return true;
+        if (name == "swaylock" || name == "zirah-lock") return true;
     }
     return false;
 }
@@ -150,11 +150,11 @@ const QStringList kTextMimes = {QStringLiteral("text/plain;charset=utf-8"), QStr
                                 QStringLiteral("TEXT"), QStringLiteral("STRING")};
 }   // namespace
 
-// ---- Control Panel's door: org.ferrix.Shell.Clipboard at /org/ferrix/Shell/Clipboard
+// ---- Control Panel's door: org.zirah.Shell.Clipboard at /org/zirah/Shell/Clipboard
 class ClipboardBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Shell.Clipboard")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Shell.Clipboard")
 public:
     explicit ClipboardBus(ClipboardHistory *h) : QObject(h), m_h(h)
     {
@@ -188,7 +188,7 @@ private:
 ClipboardHistory::ClipboardHistory(QObject *parent) : QObject(parent)
 {
     s_instance = this;
-    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/ferrix/Shell/Clipboard"), new ClipboardBus(this),
+    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/zirah/Shell/Clipboard"), new ClipboardBus(this),
                                                  QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals);
     qDBusRegisterMetaType<SecretValue>();
     qDBusRegisterMetaType<SecretMap>();
@@ -197,9 +197,9 @@ ClipboardHistory::ClipboardHistory(QObject *parent) : QObject(parent)
     m_hourly.setInterval(60 * 1000);
     connect(&m_hourly, &QTimer::timeout, this, &ClipboardHistory::forgetOld);
     m_hourly.start();
-    // Pictures of the shell (FERRIX_SHELL_PICTURE): made-up copies (Alex's trip)
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) {
-        m_pictureState = qEnvironmentVariable("FERRIX_SHELL_PICTURE_OPEN") == QLatin1String("clipboard-ask") ? QStringLiteral("ask") : QStringLiteral("on");
+    // Pictures of the shell (ZIRAH_SHELL_PICTURE): made-up copies (Alex's trip)
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) {
+        m_pictureState = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN") == QLatin1String("clipboard-ask") ? QStringLiteral("ask") : QStringLiteral("on");
         const QDateTime now = QDateTime::currentDateTime();
         auto make = [&](const char *kind, const QString &text, const char *app, int minutes, bool pinned, const QString &why = {}) {
             Item it;
@@ -282,7 +282,7 @@ void ClipboardHistory::onCopied(const QHash<QString, QByteArray> &data, bool sec
     item.time = QDateTime::currentDateTime();
     // Apps the person named, and Passwords: never kept, never said
     const QStringList excluded = pref("clip.exclude", QString()).split(QLatin1Char(','), Qt::SkipEmptyParts);
-    if (excluded.contains(item.appId) || item.appId == QLatin1String("org.ferrix.Passwords")) return;
+    if (excluded.contains(item.appId) || item.appId == QLatin1String("org.zirah.Passwords")) return;
     if (secret) {
         item.kind = QStringLiteral("secret");
         item.why = tr("marked secret");
@@ -571,11 +571,11 @@ void ClipboardHistory::savePins()
         for (const QDBusObjectPath &p : old) secretsCall(p.path(), QStringLiteral("org.freedesktop.Secret.Item"), QStringLiteral("Delete"), {});
     } else {
         SecretValue secret{session, {}, QJsonDocument(list).toJson(QJsonDocument::Compact), QStringLiteral("application/json")};
-        QVariantMap props{{QStringLiteral("org.freedesktop.Secret.Item.Label"), tr("Ferrix clipboard: pinned copies")},
+        QVariantMap props{{QStringLiteral("org.freedesktop.Secret.Item.Label"), tr("Zirah clipboard: pinned copies")},
                           {QStringLiteral("org.freedesktop.Secret.Item.Attributes"), QVariant::fromValue(kPinAttributes)}};
         const QDBusMessage r = secretsCall(QStringLiteral("/org/freedesktop/secrets/aliases/default"), QStringLiteral("org.freedesktop.Secret.Collection"),
                                            QStringLiteral("CreateItem"), {props, QVariant::fromValue(secret), true});
-        if (r.type() != QDBusMessage::ReplyMessage) qWarning() << "ferrix-shell: clipboard: pins not saved:" << r.errorMessage();
+        if (r.type() != QDBusMessage::ReplyMessage) qWarning() << "zirah-shell: clipboard: pins not saved:" << r.errorMessage();
         secret.value.fill('\0');
     }
     secretsCall(session.path(), QStringLiteral("org.freedesktop.Secret.Session"), QStringLiteral("Close"), {});

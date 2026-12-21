@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A weather picture (Ferrix Weather, the top bar, the clock's panel): up to
+// A weather picture (Zirah Weather, the top bar, the clock's panel): up to
 // three painted shapes on a 24-unit grid, as the design's board draws them.
 // kind: sun, partly, cloud, rain, snow, sleet, fog, thunder, night, nightCloud.
 // onDark: drawn on a dark ground (the sky card, a dark top bar).

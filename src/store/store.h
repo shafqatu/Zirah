@@ -1,12 +1,12 @@
 #pragma once
-// Ferrix Store's model for the QML pages (the singleton "Store"): Flathub's
+// Zirah Store's model for the QML pages (the singleton "Store"): Flathub's
 // catalogue (AppStream, per remote), what Flatpak has installed, sizes and
-// walls, the helpers' state files (/var/lib/ferrix-store: history, apps kept
+// walls, the helpers' state files (/var/lib/zirah-store: history, apps kept
 // at a version, the timer's status), ratings from ODRS, and the jobs running
-// through the root helpers (ferrix-store-helper and ferrix-store-admin, via
+// through the root helpers (zirah-store-helper and zirah-store-admin, via
 // pkexec), with their progress.
 //
-// FERRIX_STORE_SAMPLE=src/store/sample.json shows made-up apps and runs
+// ZIRAH_STORE_SAMPLE=src/store/sample.json shows made-up apps and runs
 // nothing (pictures in every theme).
 #include "appstream.h"
 #include "flatpakdata.h"
@@ -114,7 +114,7 @@ class Store : public QObject
     QString runtimeWords(const QString &runtime) const;
     void setStatus(const QString &s, const QString &text);
     // Installs started outside the window (Control Panel › Browser, at login:
-    // ferrix-browser), shown as the store's own jobs: $XDG_RUNTIME_DIR/ferrix/store-jobs
+    // zirah-browser), shown as the store's own jobs: $XDG_RUNTIME_DIR/zirah/store-jobs
     void readOutsideJobs();
 
     bool m_sample = false;

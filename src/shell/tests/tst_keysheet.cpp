@@ -1,5 +1,5 @@
 // What the shortcut sheet puts on its keys (sheetkeys.h): every shortcut of
-// Ferrix has its words, every app's list is sound, and a Mac keyboard, a
+// Zirah has its words, every app's list is sound, and a Mac keyboard, a
 // German one and changed shortcuts show where the keys really are.
 //
 //   make tests APP=keysheet
@@ -19,7 +19,7 @@ class KeySheetTest : public QObject
 
     QHash<QString, App> m_apps;
 
-    // As Ferrix comes: shortcuts.h, and wayfire.ini's for the options
+    // As Zirah comes: shortcuts.h, and wayfire.ini's for the options
     static QHash<QString, QString> bindings()
     {
         QHash<QString, QString> b;
@@ -34,7 +34,7 @@ class KeySheetTest : public QObject
     }
     static QString ini(const QString &option)
     {
-        QFile f(QStringLiteral(FERRIX_WAYFIRE_INI));
+        QFile f(QStringLiteral(ZIRAH_WAYFIRE_INI));
         if (option.isEmpty() || !f.open(QIODevice::ReadOnly)) return {};
         QString section;
         for (const QString &line : QString::fromUtf8(f.readAll()).split(u'\n')) {
@@ -69,7 +69,7 @@ class KeySheetTest : public QObject
 private slots:
     void initTestCase()
     {
-        QFile f(QStringLiteral(FERRIX_APPKEYS));
+        QFile f(QStringLiteral(ZIRAH_APPKEYS));
         QVERIFY(f.open(QIODevice::ReadOnly));
         QString error;
         m_apps = readApps(f.readAll(), &error);
@@ -78,7 +78,7 @@ private slots:
         QVERIFY(m_apps.contains(QStringLiteral("other")));
     }
 
-    // Every shortcut of Ferrix with Super is on the sheet once, with a word
+    // Every shortcut of Zirah with Super is on the sheet once, with a word
     // and a picture: one added to shortcuts.h needs its words in sheetkeys.cpp
     void everyShortcut()
     {
@@ -121,7 +121,7 @@ private slots:
                 for (const Key &k : row) { drawn << k.key; width += k.width; }
                 QCOMPARE(width, 15.0);
             }
-            const Layers l = made(kb, QStringLiteral("org.ferrix.Files"));
+            const Layers l = made(kb, QStringLiteral("org.zirah.Files"));
             for (auto it = l.begin(); it != l.end(); ++it)
                 for (const QString &key : it->keys()) QVERIFY2(drawn.contains(key), qPrintable(key));
         }
@@ -173,7 +173,7 @@ private slots:
     // ⌘ is the app's Ctrl there, and ⌃⌘ is Super (src/input-plugin)
     void mac()
     {
-        const Layers l = made(us(true), QStringLiteral("org.ferrix.Files"));
+        const Layers l = made(us(true), QStringLiteral("org.zirah.Files"));
         QCOMPARE(l[0].value("KEY_C").does, QString("type:ctrl+c"));
         QCOMPARE(l[0].value("KEY_C").word, QString("Copy"));
         QCOMPARE(l[Shift].value("KEY_N").does, QString("type:ctrl+shift+n"));
@@ -189,9 +189,9 @@ private slots:
     // In a terminal ⌘C is Copy (Ctrl+Shift+C there), and Ctrl+C stays Control's
     void macTerminal()
     {
-        QVERIFY(isTerminal("org.ferrix.Terminal"));
-        QVERIFY(!isTerminal("org.ferrix.Files"));
-        const Layers l = made(us(true), QStringLiteral("org.ferrix.Terminal"));
+        QVERIFY(isTerminal("org.zirah.Terminal"));
+        QVERIFY(!isTerminal("org.zirah.Files"));
+        const Layers l = made(us(true), QStringLiteral("org.zirah.Terminal"));
         QCOMPARE(l[0].value("KEY_C").does, QString("type:ctrl+shift+c"));
         QCOMPARE(l[0].value("KEY_T").does, QString("type:ctrl+shift+t"));
     }
@@ -209,9 +209,9 @@ private slots:
                 QVERIFY2(k.word.size() <= 14, qPrintable(it.key() + u' ' + k.word));
             }
         }
-        // Every Ferrix app with a window has its own (one without has none to tell)
+        // Every Zirah app with a window has its own (one without has none to tell)
         for (const char *id : {"Files", "Notes", "Terminal", "Mail", "Calendar", "Pictures", "Reader", "Paint", "ControlPanel"})
-            QVERIFY2(m_apps.contains(QStringLiteral("org.ferrix.") + QLatin1String(id)), id);
+            QVERIFY2(m_apps.contains(QStringLiteral("org.zirah.") + QLatin1String(id)), id);
         QCOMPARE(appFor(m_apps, "com.example.Nobody").title, m_apps.value("other").title);
         // The same apps by the names they have from Flathub or in a box
         QCOMPARE(appFor(m_apps, "org.libreoffice.LibreOffice.writer").title, m_apps.value("libreoffice-writer").title);

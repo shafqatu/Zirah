@@ -1,0 +1,58 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Pictures
+Name[ur]=‏Zirah تصاویر
+Name[ps]=‏Zirah تصويرونه
+Name[sv]=Zirah Bilder
+Name[da]=Zirah Billeder
+Name[nb]=Zirah Bilder
+Name[ca]=Zirah Imatges
+Name[it]=Zirah Immagini
+Name[sk]=Zirah Obrázky
+Name[nl]=Zirah Afbeeldingen
+Name[cs]=Zirah Obrázky
+Name[fi]=Zirah-kuvat
+Name[pt]=Zirah Imagens
+Name[de]=Zirah Bilder
+Name[fr]=Zirah Images
+Name[hr]=Zirah Slike
+Name[es]=Zirah Imágenes
+Name[pt_BR]=Zirah Imagens
+Name[ro]=Zirah Imagini
+Name[hu]=Zirah Képek
+Name[et]=Zirah Pildid
+Name[sl]=Zirah Slike
+Name[pl]=Zirah Obrazy
+Name[lv]=Zirah Attēli
+Name[lt]=Zirah Nuotraukos
+Name[tr]=Zirah Resimler
+Name[id]=Zirah Gambar
+Name[ms]=Zirah Gambar
+Name[vi]=Zirah Ảnh
+Name[fil]=Zirah Larawan
+Name[sw]=Zirah Picha
+Name[af]=Zirah Prente
+Name[zh_CN]=Zirah 图片
+Name[hi]=Zirah चित्र
+Name[ar]=Zirah الصور
+GenericName=Picture Viewer
+Comment=See, edit and convert pictures: photos from phones and cameras, drawings and moving pictures
+Keywords=photo;picture;image;viewer;editor;heic;raw;crop;slideshow;
+Icon=multimedia-photo-viewer
+Exec=zirah-pictures %F
+TryExec=zirah-pictures
+Terminal=false
+Categories=Graphics;Viewer;Photography;RasterGraphics;2DGraphics;
+StartupNotify=true
+StartupWMClass=org.zirah.Pictures
+DBusActivatable=false
+MimeType=image/jpeg;image/png;image/apng;image/gif;image/webp;image/bmp;image/x-bmp;image/x-ms-bmp;image/vnd.microsoft.icon;image/x-icon;image/tiff;image/heic;image/heif;image/heic-sequence;image/heif-sequence;image/avif;image/avif-sequence;image/jxl;image/svg+xml;image/svg+xml-compressed;image/vnd.adobe.photoshop;image/x-psd;image/x-xcf;image/x-krita;image/openraster;image/jp2;image/jpx;image/x-exr;image/x-hdr;image/vnd.radiance;image/x-dds;image/qoi;image/x-qoi;image/x-pcx;image/vnd.zbrush.pcx;image/x-tga;image/x-portable-pixmap;image/x-portable-graymap;image/x-portable-bitmap;image/x-portable-anymap;image/x-xpixmap;image/x-xbitmap;image/vnd.wap.wbmp;image/x-icns;image/x-sgi;image/x-rgb;image/x-sun-raster;image/x-softimage-pic;image/x-dng;image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-canon-crw;image/x-nikon-nef;image/x-nikon-nrw;image/x-sony-arw;image/x-sony-srf;image/x-sony-sr2;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-panasonic-raw;image/x-pentax-pef;image/x-samsung-srw;image/x-sigma-x3f;image/x-epson-erf;image/x-minolta-mrw;image/x-hasselblad-3fr;image/x-kodak-dcr;image/x-kodak-kdc;image/x-phaseone-iiq;image/x-leica-rwl;image/x-raw;
+Actions=edit;slideshow;
+
+[Desktop Action edit]
+Name=Edit
+Exec=zirah-pictures %F
+
+[Desktop Action slideshow]
+Name=Slideshow of the Pictures folder
+Exec=zirah-pictures

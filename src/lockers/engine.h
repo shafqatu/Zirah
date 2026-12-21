@@ -14,7 +14,7 @@
 //                Podman's Docker-compatible socket (DOCKER_HOST)
 //
 // Everything is rootless: containers run as the person, never as root.
-// Linux boxes are containers with the label org.ferrix.box=1 (boxes.h).
+// Linux boxes are containers with the label org.zirah.box=1 (boxes.h).
 #include "registry.h"
 #include "rowsmodel.h"
 
@@ -47,10 +47,10 @@ class Engine : public QObject
     Q_PROPERTY(QString version READ version NOTIFY statusChanged)
     Q_PROPERTY(QString arch READ arch CONSTANT)
     // Containers and boxes, one row each (roles: see engine.cpp's itemRoles)
-    Q_PROPERTY(ferrix::RowsModel *items READ items CONSTANT)
-    Q_PROPERTY(ferrix::RowsModel *images READ images CONSTANT)
-    Q_PROPERTY(ferrix::RowsModel *projects READ projects CONSTANT)
-    Q_PROPERTY(ferrix::RowsModel *results READ results CONSTANT)
+    Q_PROPERTY(zirah::RowsModel *items READ items CONSTANT)
+    Q_PROPERTY(zirah::RowsModel *images READ images CONSTANT)
+    Q_PROPERTY(zirah::RowsModel *projects READ projects CONSTANT)
+    Q_PROPERTY(zirah::RowsModel *results READ results CONSTANT)
     // { running, stopped, boxes, containers, projectCount, cpu, cores, cpuHistory, memUsed, memTotal, memParts }
     Q_PROPERTY(QVariantMap totals READ totals NOTIFY totalsChanged)
     // { total, free, parts: [{ key, label, bytes }] }
@@ -73,10 +73,10 @@ class Engine : public QObject
     QString statusText() const { return m_statusText; }
     QString version() const { return m_version; }
     QString arch() const { return Registry::arch(); }
-    ferrix::RowsModel *items() const { return m_items; }
-    ferrix::RowsModel *images() const { return m_images; }
-    ferrix::RowsModel *projects() const { return m_projects; }
-    ferrix::RowsModel *results() const { return m_results; }
+    zirah::RowsModel *items() const { return m_items; }
+    zirah::RowsModel *images() const { return m_images; }
+    zirah::RowsModel *projects() const { return m_projects; }
+    zirah::RowsModel *results() const { return m_results; }
     QVariantMap totals() const { return m_totals; }
     QVariantMap disk() const { return m_disk; }
     QVariantList pulls() const;
@@ -102,8 +102,8 @@ class Engine : public QObject
     // Compose files under the home folder (two folders deep), for "Open a project"
     Q_INVOKABLE QStringList composeFiles() const;
     // Saved data (Podman volumes): roles key, name, size, sizeText, usedBy, project, created
-    Q_PROPERTY(ferrix::RowsModel *volumes READ volumes CONSTANT)
-    ferrix::RowsModel *volumes() const { return m_volumes; }
+    Q_PROPERTY(zirah::RowsModel *volumes READ volumes CONSTANT)
+    zirah::RowsModel *volumes() const { return m_volumes; }
     Q_INVOKABLE void removeVolume(const QString &name);
     // A container or box, by name
     Q_INVOKABLE void start(const QString &name);
@@ -140,12 +140,12 @@ class Engine : public QObject
     Q_INVOKABLE QString homePath() const;
     Q_INVOKABLE QString niceSize(double bytes) const;
     // The network now, as the security service writes it
-    // (/run/ferrix-net/network.json): {ask, name}. On a metered network where
+    // (/run/zirah-net/network.json): {ask, name}. On a metered network where
     // the person wants to be asked, downloads ask first.
     Q_INVOKABLE QVariantMap metered() const;
     // Whether an image is here already (nothing to download)
     Q_INVOKABLE bool hasImage(const QString &ref) const;
-    // Opens Ferrix Terminal: with nothing, as from the dock; else in a window that
+    // Opens Zirah Terminal: with nothing, as from the dock; else in a window that
     // runs this (a shell in a container or box), under a line saying what's special there
     Q_INVOKABLE void openTerminal(const QStringList &command = {}, const QString &note = {}) const;
     // Colour and letter for an image or box name, the same everywhere
@@ -191,7 +191,7 @@ class Engine : public QObject
     void compose(const QString &what, const QString &name, const QStringList &args);
 
     QString m_status = QStringLiteral("starting"), m_statusText, m_version;
-    ferrix::RowsModel *m_items, *m_images, *m_projects, *m_results, *m_volumes;
+    zirah::RowsModel *m_items, *m_images, *m_projects, *m_results, *m_volumes;
     QList<QJsonObject> m_raw;
     QList<QJsonObject> m_rawImages;
     QHash<QString, QVariantMap> m_stats;            // by container ID

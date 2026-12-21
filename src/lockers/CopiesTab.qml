@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // A locker's Copies tab (boxes, containers, projects, VMs): its copies on a
 // line through time, what each holds, the one picked (Look inside, Put
@@ -379,7 +379,7 @@ Column {
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: tab.info.inJob ? ((tab.job.when ? tab.job.when + " · " : "") + (tab.job.next ? qsTr("next: %1").arg(Copies.whenWords(tab.job.next)) : ""))
-                                     : qsTr("Add it to Ferrix Jobs’ “Back up lockers” job to keep it every night")
+                                     : qsTr("Add it to Zirah Jobs’ “Back up lockers” job to keep it every night")
                 color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
         }

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Trying Ferrix from the install stick (the guest, DesktopIcons.qml): a card
+// Trying Zirah from the install stick (the guest, DesktopIcons.qml): a card
 // on the desktop saying so. No account and no password; nothing on this
 // computer changes, and what's made here is gone when the computer turns
-// off. Hide puts it away; Install Ferrix… opens the installer (it brings the
+// off. Hide puts it away; Install Zirah… opens the installer (it brings the
 // language, keyboard, time zone and Wi-Fi along).
 Rectangle {
     id: card
@@ -50,7 +50,7 @@ Rectangle {
                 spacing: 2
                 Text {
                     id: title
-                    text: qsTr("You’re trying Ferrix from the USB stick")
+                    text: qsTr("You’re trying Zirah from the USB stick")
                     color: card.t.text
                     font.family: card.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
                 }
@@ -73,7 +73,7 @@ Rectangle {
             anchors.right: parent.right
             spacing: 10
             FButton { text: qsTr("Hide"); onClicked: card.hide() }
-            FButton { text: qsTr("Install Ferrix…"); primary: true; onClicked: card.install() }
+            FButton { text: qsTr("Install Zirah…"); primary: true; onClicked: card.install() }
         }
     }
 }

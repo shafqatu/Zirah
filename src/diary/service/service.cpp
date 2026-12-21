@@ -25,7 +25,7 @@ namespace diary
 {
 namespace
 {
-const QString kLess = QStringLiteral("org.ferrix.diary.less");
+const QString kLess = QStringLiteral("org.zirah.diary.less");
 constexpr qint64 kSitesEvery = 5 * 60;   // seconds; and when someone looks
 
 QString compact(const QJsonObject &o) { return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)); }
@@ -71,8 +71,8 @@ bool Service::start()
     if (!m_opens.start(&why)) qWarning("diary: files opened can't be seen: %s", qPrintable(why));   // the rest works without
     QDBusConnection bus = QDBusConnection::systemBus();
     m_reporters.setConnection(bus);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Diary"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.Diary1"))) {
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Diary"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.Diary1"))) {
         qCritical("diary: %s", qPrintable(bus.lastError().message()));
         return false;
     }
@@ -224,7 +224,7 @@ void Service::sites(uint uid, bool now)
     const QDate today = QDate::currentDate();
     for (const QDate &day : {today, today.addDays(-1)}) {
         if (day != today && QTime::currentTime() > QTime(0, 20)) break;
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"),
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"),
                                                         QStringLiteral("DiaryDay"));
         m.setAutoStartService(false);
         m << uid << day.toString(Qt::ISODate);
@@ -284,11 +284,11 @@ void Service::takeSites(uint uid, const QDate &day, const QByteArray &json)
     if (any) tell(uid);
 }
 
-// Ferrix Store's updates are everyone's, and it writes them down itself
+// Zirah Store's updates are everyone's, and it writes them down itself
 void Service::storeUpdates(uint uid)
 {
     Person *p = person(uid);
-    QFile f(QStringLiteral("/var/lib/ferrix-store/history.json"));
+    QFile f(QStringLiteral("/var/lib/zirah-store/history.json"));
     if (!p || !f.open(QIODevice::ReadOnly)) return;
     const QJsonObject all = QJsonDocument::fromJson(f.readAll()).object();
     const QDate oldest = QDate::currentDate().addDays(1 - p->book->settings().days);
@@ -349,9 +349,9 @@ void Service::authorize(const QString &action, const std::function<void()> &then
     details.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QString>());
     details.endMap();
     static uint asked = 0;
-    const QString cancelId = QStringLiteral("ferrix-diary-%1").arg(++asked);
+    const QString cancelId = QStringLiteral("zirah-diary-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(1) << cancelId;
-    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, FerrixPassword::kServiceWaitMs), this);
+    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         bool authorized = false;
@@ -449,7 +449,7 @@ bool Service::travels(uint *uid)
 {
     uint pid = 0;
     if (!caller(uid, &pid)) return false;
-    if (ferrix_trust::runs_plainly(pid_t(pid), "/usr/libexec/ferrix/ferrix-travel-engine")) return true;
+    if (zirah_trust::runs_plainly(pid_t(pid), "/usr/libexec/zirah/zirah-travel-engine")) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This is travel mode’s."));
     return false;
 }
@@ -484,17 +484,17 @@ void Service::PutBack(const QString &json)
 
 bool Service::fromWalls(uint pid, const QString &id)
 {
-    const char *walls = "/usr/libexec/ferrix-windows-wall";
-    const pid_t above = ferrix_trust::parent_of(pid_t(pid));
-    if (above <= 1 || !ferrix_trust::runs_plainly(pid_t(pid), "/usr/bin/ferrix-diary") || !ferrix_trust::runs_plainly(above, walls)) return false;
+    const char *walls = "/usr/libexec/zirah-windows-wall";
+    const pid_t above = zirah_trust::parent_of(pid_t(pid));
+    if (above <= 1 || !zirah_trust::runs_plainly(pid_t(pid), "/usr/bin/zirah-diary") || !zirah_trust::runs_plainly(above, walls)) return false;
     QFile f(QStringLiteral("/proc/%1/cmdline").arg(above));
     if (!f.open(QIODevice::ReadOnly)) return false;
     const QList<QByteArray> argv = f.readAll().split('\0');
     const qsizetype at = argv.indexOf("--id");
-    return at > 0 && argv.value(at + 1) == id.toUtf8() && ferrix_trust::parent_of(pid_t(pid)) == above;
+    return at > 0 && argv.value(at + 1) == id.toUtf8() && zirah_trust::parent_of(pid_t(pid)) == above;
 }
 
-// Ferrix's own programs, each for what it alone sees. The shell is the kernel's
+// Zirah's own programs, each for what it alone sees. The shell is the kernel's
 // word (its group, src/capture/trust.hpp); the others are known by their file.
 void Service::Report(const QString &json)
 {
@@ -513,7 +513,7 @@ void Service::Report(const QString &json)
                 if (who.uid == uid) key = who.key, asker = who.name, askerIcon = who.icon;
                 break;
             }
-            at = ferrix_trust::parent_of(at);
+            at = zirah_trust::parent_of(at);
         }
         if (key.isEmpty()) return;   // nobody's in a locker: not for the diary
     }
@@ -535,7 +535,7 @@ void Service::Report(const QString &json)
 
     static const QSet<QString> desktop{QStringLiteral("open"), QStringLiteral("closed"), QStringLiteral("device"), QStringLiteral("password"), QStringLiteral("crash")};
     if (desktop.contains(type)) {
-        if (!ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell)) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop says this."));
+        if (!zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop says this."));
         if (type == QLatin1String("open")) {
             if (p->open.contains(key)) return;
             p->open.insert(key, {now, now, name, icon, message().service()});
@@ -560,10 +560,10 @@ void Service::Report(const QString &json)
         return tell(uid);
     }
 
-    const auto runs = [pid](const char *program) { return ferrix_trust::runs_plainly(pid_t(pid), program); };
+    const auto runs = [pid](const char *program) { return zirah_trust::runs_plainly(pid_t(pid), program); };
     if (type == QLatin1String("file")) {
-        // (handed on by `ferrix-diary file`, from the file chooser and from what opens files: src/common/diarytell.h)
-        if (!runs("/usr/bin/ferrix-diary")) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the diary’s own program says this."));
+        // (handed on by `zirah-diary file`, from the file chooser and from what opens files: src/common/diarytell.h)
+        if (!runs("/usr/bin/zirah-diary")) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the diary’s own program says this."));
         const QString path = QDir::cleanPath(o.value(QLatin1String("path")).toString());
         if (!Opens::counts(path, QDir::cleanPath(Identities::homeOf(uid)))) return;
         if (p->chosen.size() > 5000) p->chosen.clear();
@@ -572,7 +572,7 @@ void Service::Report(const QString &json)
         return tell(uid);
     }
     if (type == QLatin1String("update") || type == QLatin1String("putBack")) {
-        if (!runs("/usr/bin/ferrix-diary")) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the diary’s own program says this."));
+        if (!runs("/usr/bin/zirah-diary")) return sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the diary’s own program says this."));
         AppDay *a = p->book->write(now, key, name, icon);
         if (!a) return;
         const int at = now.time().msecsSinceStartOfDay() / 1000;

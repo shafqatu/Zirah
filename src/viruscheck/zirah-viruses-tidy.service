@@ -1,0 +1,18 @@
+# Deletes locked-away files after 30 days (src/viruscheck)
+[Unit]
+Description=Zirah: delete locked-away files after 30 days
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-virusd --tidy
+StateDirectory=zirah-viruses
+StateDirectoryMode=0700
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=

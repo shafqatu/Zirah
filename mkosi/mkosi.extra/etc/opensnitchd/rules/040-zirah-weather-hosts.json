@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "name": "040-zirah-weather-hosts",
+  "description": "Zirah Weather: its fetcher (zirah-weather-fetch) may reach MET Norway, MeteoAlarm and the US National Weather Service, and nothing else (060-zirah-weather-others)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "[{\"type\":\"simple\",\"operand\":\"process.path\",\"sensitive\":false,\"data\":\"/usr/libexec/zirah-weather-fetch\",\"list\":null},{\"type\":\"regexp\",\"operand\":\"dest.host\",\"sensitive\":false,\"data\":\"^(api\\\\.met\\\\.no|feeds\\\\.meteoalarm\\\\.org|api\\\\.weather\\\\.gov)$\",\"list\":null}]",
+    "list": [
+      {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "/usr/libexec/zirah-weather-fetch",
+        "list": null
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^(api\\.met\\.no|feeds\\.meteoalarm\\.org|api\\.weather\\.gov)$",
+        "list": null
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // What to do, side by side: { d, hue, title, text, link, act }
 PlainCard {

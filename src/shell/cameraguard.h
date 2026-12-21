@@ -1,14 +1,14 @@
 #pragma once
-// The camera's questions and its Stop (docs/design.md "Ferrix Camera"):
+// The camera's questions and its Stop (docs/design.md "Zirah Camera"):
 //
-//   - Door 2: WirePlumber's Ferrix hook (wireplumber/scripts/ferrix/camera-gate.lua)
+//   - Door 2: WirePlumber's Zirah hook (wireplumber/scripts/zirah/camera-gate.lua)
 //     keeps a program's camera stream unlinked and asks here through the
-//     "ferrix-camera" PipeWire metadata (ask.<node>); the card's answer goes
+//     "zirah-camera" PipeWire metadata (ask.<node>); the card's answer goes
 //     back (answer.<node>), "Always allow" is kept in
-//     ~/.config/ferrix/camera-access.json and published as rule.<program>.
+//     ~/.config/zirah/camera-access.json and published as rule.<program>.
 //     The Security Center's level is published too: at Strict every camera
-//     use asks, Ferrix's own included.
-//   - Wi-Fi codes from Ferrix Camera (`ferrix-open wifi CODE` → the shell's
+//     use asks, Zirah's own included.
+//   - Wi-Fi codes from Zirah Camera (`zirah-open wifi CODE` → the shell's
 //     D-Bus JoinWifiCode): the card "Join “Cafe Example”?", treated as a
 //     public network unless the person picks Home or work; the password goes
 //     straight to iwd's question (WifiAgent) and is never shown.
@@ -58,7 +58,7 @@ class CameraGuard : public QObject
     Q_INVOKABLE QVariantList todayUses() const;
     Q_INVOKABLE void muteMicrophones();
 
-    // D-Bus (main.cpp's ShellBus): a Wi-Fi code from Ferrix Camera
+    // D-Bus (main.cpp's ShellBus): a Wi-Fi code from Zirah Camera
     QString askWifi(const QString &code);
     // The Security Center's level changed
     void setLevel(const QString &level);

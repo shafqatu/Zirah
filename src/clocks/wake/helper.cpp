@@ -1,19 +1,19 @@
-// ferrix-wake-helper: the one root part of Ferrix Clocks (designed 6 Dec
+// zirah-wake-helper: the one root part of Zirah Clocks (designed 6 Dec
 // 2026, board "How an alarm wakes a sleeping computer"). systemd lets only
-// system timers wake the computer (WakeSystem=), so this keeps one Ferrix
-// timer, ferrix-wake.timer, a minute before the earliest alarm or timer of
-// anyone on this computer. Ferrix Jobs lists it as "Wake for alarms" (see
+// system timers wake the computer (WakeSystem=), so this keeps one Zirah
+// timer, zirah-wake.timer, a minute before the earliest alarm or timer of
+// anyone on this computer. Zirah Jobs lists it as "Wake for alarms" (see
 // it and its log, not change it). Alarms aren't jobs: they run nothing.
 //
-//   ferrix-wake-helper            started by ferrix-wake.socket (/run/ferrix-wake.socket,
+//   zirah-wake-helper            started by zirah-wake.socket (/run/zirah-wake.socket,
 //                                 one JSON object per line); leaves after 30 s of quiet
-//   ferrix-wake-helper --apply    write the timer again from what's kept (at boot)
-//   ferrix-wake-helper --woke     ferrix-wake.service, when the timer went off: a line in its log
+//   zirah-wake-helper --apply    write the timer again from what's kept (at boot)
+//   zirah-wake-helper --woke     zirah-wake.service, when the timer went off: a line in its log
 //
 // Requests, each answered with one line:
 //   {"op":"set","alarms":[{"at":s,"wake":b,"ring":s,"sound":id,"timer"?:b}]}
 //        from a person logged in here (an active or online session): their next 48 hours,
-//        times only (no names). Kept in /var/lib/ferrix/wake/<uid>.json.
+//        times only (no names). Kept in /var/lib/zirah/wake/<uid>.json.
 //        → {"ok":true,"wakeAt":s|0,"canWake":b,"sleepKind":"s2idle"|"deep"|""}
 //   {"op":"rang"}  from a person: which of their alarms rang at the login screen (and forgets them)
 //   {"op":"test"}  from a person at the computer: "Test waking": sleep now, wake after 60 s, report
@@ -51,9 +51,9 @@
 
 namespace
 {
-QString keepDir() { return qEnvironmentVariable("FERRIX_WAKE_DIR", QStringLiteral("/var/lib/ferrix/wake")); }
-QString dropIn() { return qEnvironmentVariable("FERRIX_WAKE_DROPIN", QStringLiteral("/run/systemd/system/ferrix-wake.timer.d/50-when.conf")); }
-bool dry() { return !qEnvironmentVariableIsEmpty("FERRIX_WAKE_DRY"); }   // tests: no systemctl, no suspend
+QString keepDir() { return qEnvironmentVariable("ZIRAH_WAKE_DIR", QStringLiteral("/var/lib/zirah/wake")); }
+QString dropIn() { return qEnvironmentVariable("ZIRAH_WAKE_DROPIN", QStringLiteral("/run/systemd/system/zirah-wake.timer.d/50-when.conf")); }
+bool dry() { return !qEnvironmentVariableIsEmpty("ZIRAH_WAKE_DRY"); }   // tests: no systemctl, no suspend
 const QStringList kSounds{"harbour-bell", "steel-chime", "beacon", "soft-rise", "classic-bell"};
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
@@ -140,7 +140,7 @@ qint64 apply()
 
     QString text;
     if (wakeAt > 0)
-        text = QStringLiteral("# Written by ferrix-wake-helper (Ferrix Clocks): a minute before the next alarm\n[Timer]\nOnCalendar=\nOnCalendar=%1 UTC\n")
+        text = QStringLiteral("# Written by zirah-wake-helper (Zirah Clocks): a minute before the next alarm\n[Timer]\nOnCalendar=\nOnCalendar=%1 UTC\n")
                    .arg(QDateTime::fromSecsSinceEpoch(wakeAt, QTimeZone::UTC).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
     QFile old(dropIn());
     const QString was = old.open(QIODevice::ReadOnly) ? QString::fromUtf8(old.readAll()) : QString();
@@ -154,7 +154,7 @@ qint64 apply()
     }
     if (!dry()) {
         QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("daemon-reload")});
-        QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("restart"), QStringLiteral("ferrix-wake.timer")});
+        QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("restart"), QStringLiteral("zirah-wake.timer")});
     }
     return wakeAt;
 }
@@ -258,7 +258,7 @@ QJsonObject handle(const QJsonObject &req, uid_t uid)
     const QString op = req.value("op").toString();
     const bool greeter = uid == greeterUid();
     // People: ordinary accounts (tests may lower the floor, only in dry runs)
-    const uid_t floor = dry() && qEnvironmentVariableIsSet("FERRIX_WAKE_MIN_UID") ? uid_t(qEnvironmentVariableIntValue("FERRIX_WAKE_MIN_UID")) : uid_t(1000);
+    const uid_t floor = dry() && qEnvironmentVariableIsSet("ZIRAH_WAKE_MIN_UID") ? uid_t(qEnvironmentVariableIntValue("ZIRAH_WAKE_MIN_UID")) : uid_t(1000);
     const bool person = uid >= floor && uid != uid_t(65534) && !greeter;
     if (person && op == QLatin1String("set")) {
         if (!loggedIn(uid)) return {{"error", "Only people logged in here can set wake times."}};
@@ -407,11 +407,11 @@ int main(int argc, char *argv[])
         if (w > 0) say(QStringLiteral("Next wake: %1").arg(QDateTime::fromSecsSinceEpoch(w).toString(QStringLiteral("ddd d MMM HH:mm"))));
         return 0;
     }
-    // Started by ferrix-wake.socket: the socket is fd 3 (LISTEN_FDS=1)
+    // Started by zirah-wake.socket: the socket is fd 3 (LISTEN_FDS=1)
     if (qEnvironmentVariableIntValue("LISTEN_FDS") >= 1) { serve(3); return 0; }
-    // For tests: FERRIX_WAKE_SOCKET=path ferrix-wake-helper --listen
+    // For tests: ZIRAH_WAKE_SOCKET=path zirah-wake-helper --listen
     if (args.contains(QStringLiteral("--listen"))) {
-        const QByteArray path = qgetenv("FERRIX_WAKE_SOCKET");
+        const QByteArray path = qgetenv("ZIRAH_WAKE_SOCKET");
         const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
         sockaddr_un addr{};
         addr.sun_family = AF_UNIX;
@@ -423,6 +423,6 @@ int main(int argc, char *argv[])
         serve(fd);
         return 0;
     }
-    std::fprintf(stderr, "ferrix-wake-helper: started by ferrix-wake.socket, or with --apply or --woke\n");
+    std::fprintf(stderr, "zirah-wake-helper: started by zirah-wake.socket, or with --apply or --woke\n");
     return 2;
 }

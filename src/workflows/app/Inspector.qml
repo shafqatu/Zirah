@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // "This box": the picked box's settings, made from the action's list of
@@ -17,7 +17,7 @@ Item {
 
     function save(key, value) { if (ins.has) ins.editor.setSetting(ins.sel.id, key, value) }
 
-    // A box's folder, chosen in Ferrix's own picker
+    // A box's folder, chosen in Zirah's own picker
     QtObject {
         id: folderDialog
         property string key: ""

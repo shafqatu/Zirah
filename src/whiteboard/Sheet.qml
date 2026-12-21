@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A sheet over the board (New board, Export, pictures): the board dims and a
 // card with a title sits on it. Esc or a click on the dimmed board closes it.

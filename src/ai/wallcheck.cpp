@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-ai-wallcheck: run by ferrix-ai-engine*.service just before the
+// zirah-ai-wallcheck: run by zirah-ai-engine*.service just before the
 // engine, inside the very same walls (docs/design.md, "Built-in AI"). It
 // tries to get out every way the engine shouldn't, and refuses the start
 // (exit 1) if any works: a network socket, a network device other than the
 // loopback, the home folders, writing to the system, rights it shouldn't
-// have. Ferrix shows "Checked at every start" only because this passed.
+// have. Zirah shows "Checked at every start" only because this passed.
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -84,14 +84,14 @@ int main(void)
     check(only_loopback(), "no network devices but its own loopback");
     check(unreadable("/home"), "home folders hidden");
     check(unreadable("/root"), "root's folder hidden");
-    check(unwritable("/usr/.ferrix-ai-wallcheck"), "the system can't be written");
-    check(unwritable("/etc/.ferrix-ai-wallcheck"), "settings can't be written");
-    check(unwritable("/var/lib/ferrix-ai/models/.ferrix-ai-wallcheck"), "models can't be changed");
+    check(unwritable("/usr/.zirah-ai-wallcheck"), "the system can't be written");
+    check(unwritable("/etc/.zirah-ai-wallcheck"), "settings can't be written");
+    check(unwritable("/var/lib/zirah-ai/models/.zirah-ai-wallcheck"), "models can't be changed");
     check(geteuid() != 0, "not root");
     check(prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) == 1, "can't gain rights");
     fflush(stdout);
     if (failures) {
-        fprintf(stderr, "ferrix-ai-wallcheck: %d way(s) out are open; the engine is not started\n", failures);
+        fprintf(stderr, "zirah-ai-wallcheck: %d way(s) out are open; the engine is not started\n", failures);
         return 1;
     }
     return 0;

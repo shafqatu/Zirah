@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small rounded label: an icon and a few words, in a status colour.
 Rectangle {

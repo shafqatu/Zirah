@@ -1,9 +1,9 @@
-// ferrix-cast-tests (not installed): checks of the parts that need no TV.
+// zirah-cast-tests (not installed): checks of the parts that need no TV.
 //
-//   ferrix-cast-tests auth DIR     the genuine-device check against fakecast.py's last answer in DIR:
+//   zirah-cast-tests auth DIR     the genuine-device check against fakecast.py's last answer in DIR:
 //                                  "not proven" against Google's roots, genuine against DIR/test-root.pem,
 //                                  and refused when the nonce or the TLS certificate is swapped
-//   ferrix-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans
+//   zirah-cast-tests units        protobuf, WebVTT shifting, ffprobe JSON and the plans
 #include "deviceauth.h"
 #include "media.h"
 #include "pb.h"
@@ -134,6 +134,6 @@ int main(int argc, char **argv)
     const QStringList a = app.arguments();
     if (a.value(1) == QLatin1String("auth") && a.size() > 2) return auth(a.at(2));
     if (a.value(1) == QLatin1String("units")) return units();
-    std::fprintf(stderr, "usage: ferrix-cast-tests auth DIR | units\n");
+    std::fprintf(stderr, "usage: zirah-cast-tests auth DIR | units\n");
     return 2;
 }

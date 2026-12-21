@@ -6,7 +6,7 @@
 // network Miracast (MS-MICE, on the local network).
 //
 // The picture itself (H.264 Constrained Baseline, AAC or LPCM sound, in
-// MPEG-TS) is made by ferrix-cast-mirror once the size is agreed: wants()
+// MPEG-TS) is made by zirah-cast-mirror once the size is agreed: wants()
 // says what to make, feed() takes it, and it is cut into RTP packets here.
 #include <QByteArray>
 #include <QHash>

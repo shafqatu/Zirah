@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Icons.js" as Icons
 
 // The sidebar: page thumbnails (click to go there), or the document's

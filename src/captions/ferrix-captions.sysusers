@@ -1,7 +1,0 @@
-# Live captions' speech models (src/captions): ferrix-captions-fetch@.service
-# runs as this user and writes only /var/lib/ferrix-captions, where the models
-# are readable by everyone (the engine reads them through a read-only view).
-u ferrix-captions - "Ferrix live captions models" /var/lib/ferrix-captions /usr/sbin/nologin
-# The listener runs setgid this group, the only one that may connect to the
-# engine's socket (ferrix-captions-engine.socket); no members, no files
-g ferrix-captions-listen -

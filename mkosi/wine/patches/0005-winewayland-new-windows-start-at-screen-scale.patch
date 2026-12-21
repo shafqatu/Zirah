@@ -1,4 +1,4 @@
-Ferrix: a new window starts at the screen's scale
+Zirah: a new window starts at the screen's scale
 
 Wine's Wayland driver starts every new toplevel at scale 1 and learns the
 real one from wp_fractional_scale_v1, which the compositor sends only once
@@ -20,14 +20,14 @@ can only be too small, which at worst grows the window in place.
      free(surface);
  }
  
-+/* Ferrix: the scale a new window starts at, before the compositor names its
++/* Zirah: the scale a new window starts at, before the compositor names its
 + * own (wp_fractional_scale_v1 says it only once the window is on a screen,
 + * after it was placed). The largest screen's: its pixels over its logical
 + * size. Starting at 1 on a screen shown at 2.5 makes the first frame 2.5
 + * times too large; the compositor places that (centred, its top above the
 + * screen), and the window keeps the corner when it shrinks a moment later.
 + * Starting too small at worst grows it in place. */
-+static double ferrix_start_scale(void)
++static double zirah_start_scale(void)
 +{
 +    struct wayland_output *output;
 +    double scale = 1.0;
@@ -59,7 +59,7 @@ can only be too small, which at worst grows the window in place.
  
 -    wayland_surface_init_fractional_scale(surface, 1.0);
 +    wayland_surface_init_fractional_scale(surface,
-+        process_wayland.wp_fractional_scale_manager_v1 ? ferrix_start_scale() : 1.0);
++        process_wayland.wp_fractional_scale_manager_v1 ? zirah_start_scale() : 1.0);
  
      wl_surface_commit(surface->wl_surface);
      wl_display_flush(process_wayland.wl_display);

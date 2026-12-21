@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// The title bar of a Ferrix app window, as the design draws the Notes window:
+// The title bar of a Zirah app window, as the design draws the Notes window:
 // window buttons on the left, the title in the middle (between pinstripes in
 // the classic themes) and an optional slot on the right, as wide as the
 // buttons so the title stays centred. The app wires the signals to its window.

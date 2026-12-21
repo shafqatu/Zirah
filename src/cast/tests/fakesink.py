@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A pretend network Miracast display (MS-MICE) for testing ferrix-cast.
+"""A pretend network Miracast display (MS-MICE) for testing zirah-cast.
 
 Listens on --mice-port (7250 on a real display) for SOURCE_READY, then calls
 the source's RTSP server back and plays the sink's part of WFD: answers M1,

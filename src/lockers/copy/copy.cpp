@@ -1,4 +1,4 @@
-// ferrix-lockers backup / copies / copy-settings (copytool.h)
+// zirah-lockers backup / copies / copy-settings (copytool.h)
 #include "copytool.h"
 #include "copyplan.h"
 #include "guestagent.h"
@@ -32,7 +32,7 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
-namespace fb = ferrix::backup;
+namespace fb = zirah::backup;
 
 namespace lockers::copytool
 {
@@ -40,7 +40,7 @@ namespace
 {
 QString tr(const char *s) { return QCoreApplication::translate("LockersCopy", s); }
 
-constexpr int kExitSkipped = 75;   // Ferrix Jobs: skipped (the drive is away), not failed
+constexpr int kExitSkipped = 75;   // Zirah Jobs: skipped (the drive is away), not failed
 
 // ---- What a locker is ----------------------------------------------------------
 
@@ -66,7 +66,7 @@ QJsonArray projectContainers(const QString &project)
 bool vmRunning(const QString &name)
 {
     return run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("is-active"), QStringLiteral("--quiet"),
-                                              QStringLiteral("ferrix-vm@%1.service").arg(name)}, 30000).code == 0;
+                                              QStringLiteral("zirah-vm@%1.service").arg(name)}, 30000).code == 0;
 }
 
 Locker resolve(QString name)
@@ -86,7 +86,7 @@ Locker resolve(QString name)
     l.inspect = podmanInspect(name);
     if (!l.inspect.isEmpty()) {
         const QJsonObject labels = l.inspect.value(QLatin1String("Config")).toObject().value(QLatin1String("Labels")).toObject();
-        l.kind = labels.value(QLatin1String("org.ferrix.box")).toString() == QLatin1String("1") ? QStringLiteral("box") : QStringLiteral("container");
+        l.kind = labels.value(QLatin1String("org.zirah.box")).toString() == QLatin1String("1") ? QStringLiteral("box") : QStringLiteral("container");
         return l;
     }
     if (!projectContainers(name).isEmpty()) l.kind = QStringLiteral("project");
@@ -292,7 +292,7 @@ bool CopyRun::box()
             return false;
         }
     }
-    const QString boxHome = labels.value(QLatin1String("org.ferrix.box.home")).toString(home() + QStringLiteral("/Linux files/") + m_l.name);
+    const QString boxHome = labels.value(QLatin1String("org.zirah.box.home")).toString(home() + QStringLiteral("/Linux files/") + m_l.name);
     QJsonObject image = imageInspect(m_l.inspect.value(QLatin1String("Image")).toString());
     m_manifest.insert(QStringLiteral("inspect"), m_l.inspect);
     m_manifest.insert(QStringLiteral("imageConfig"), imageConfig(image));
@@ -300,35 +300,35 @@ bool CopyRun::box()
     m_manifest.insert(QStringLiteral("home"), boxHome);
     // Its apps in search and on the dock, and its commands in the terminal
     QJsonArray apps, commands;
-    for (const QFileInfo &fi : QDir(home() + QStringLiteral("/.local/share/applications")).entryInfoList({QStringLiteral("ferrix-box-") + m_l.name + QStringLiteral("-*.desktop")}, QDir::Files)) {
+    for (const QFileInfo &fi : QDir(home() + QStringLiteral("/.local/share/applications")).entryInfoList({QStringLiteral("zirah-box-") + m_l.name + QStringLiteral("-*.desktop")}, QDir::Files)) {
         const QString text = readText(fi.filePath(), 65536);
-        if (text.contains(QStringLiteral("\nX-Ferrix-Box=") + m_l.name + u'\n')) apps << QJsonObject{{"file", fi.fileName()}, {"text", text}};
+        if (text.contains(QStringLiteral("\nX-Zirah-Box=") + m_l.name + u'\n')) apps << QJsonObject{{"file", fi.fileName()}, {"text", text}};
     }
     for (const QFileInfo &fi : QDir(home() + QStringLiteral("/.local/bin")).entryInfoList(QDir::Files)) {
         if (fi.size() > 4096) continue;
         const QString text = readText(fi.filePath(), 4096);
-        if (text.contains(QStringLiteral("# ferrix-box ") + m_l.name + u'\n')) commands << QJsonObject{{"file", fi.fileName()}, {"text", text}};
+        if (text.contains(QStringLiteral("# zirah-box ") + m_l.name + u'\n')) commands << QJsonObject{{"file", fi.fileName()}, {"text", text}};
     }
     m_manifest.insert(QStringLiteral("apps"), apps);
     m_manifest.insert(QStringLiteral("commands"), commands);
     // Pinned to the dock (the shell's list)
-    const QString shell = readText(home() + QStringLiteral("/.config/ferrix/shell.json"));
+    const QString shell = readText(home() + QStringLiteral("/.config/zirah/shell.json"));
     QJsonArray pinned;
     for (const QJsonValue &v : QJsonDocument::fromJson(shell.toUtf8()).object().value(QLatin1String("pinned")).toArray())
-        if (v.toString().startsWith(QStringLiteral("ferrix-box-") + m_l.name + u'-')) pinned << v;
+        if (v.toString().startsWith(QStringLiteral("zirah-box-") + m_l.name + u'-')) pinned << v;
     m_manifest.insert(QStringLiteral("pinned"), pinned);
     // Its switches in Lockers: X11, when to stop, devices
-    const QString lk = home() + QStringLiteral("/.config/ferrix/lockers/");
+    const QString lk = home() + QStringLiteral("/.config/zirah/lockers/");
     m_manifest.insert(QStringLiteral("x11"), readText(lk + QStringLiteral("x11-boxes")).split(u'\n').contains(m_l.name));
     m_manifest.insert(QStringLiteral("idle"), readJson(lk + QStringLiteral("box-idle.json")).value(QLatin1String("boxes")).toObject().value(m_l.name));
     m_manifest.insert(QStringLiteral("devices"), readJson(lk + QStringLiteral("box-devices.json")).value(m_l.name));
 
     if (!putProducer(QStringLiteral("system"), QStringLiteral("system.tar"), {QStringLiteral("export"), m_l.name}, tr("Software inside")))
         return false;
-    // As their real paths (ferrix-backup takes only those)
+    // As their real paths (zirah-backup takes only those)
     QStringList paths;
     const QString homeReal = QFileInfo(boxHome).canonicalFilePath();
-    const QString iconsReal = QFileInfo(home() + QStringLiteral("/.local/share/ferrix/boxes/") + m_l.name).canonicalFilePath();
+    const QString iconsReal = QFileInfo(home() + QStringLiteral("/.local/share/zirah/boxes/") + m_l.name).canonicalFilePath();
     if (!homeReal.isEmpty()) paths << homeReal;
     if (!iconsReal.isEmpty()) paths << iconsReal;
     m_manifest.insert(QStringLiteral("homeInCopy"), homeReal);
@@ -701,7 +701,7 @@ Result CopyRun::go()
     m_r.seconds = t.elapsed() / 1000;
     if (ok) {
         m_r.result = QStringLiteral("ok");
-        m_r.why = howWords();   // for a kept one: how it was copied, for Ferrix Jobs' page
+        m_r.why = howWords();   // for a kept one: how it was copied, for Zirah Jobs' page
     }
     return m_r;
 }
@@ -733,10 +733,10 @@ QString CopyRun::howWords() const
 
 // ---- The backup's state --------------------------------------------------------------
 
-// ferrix-backup locker snapshots
+// zirah-backup locker snapshots
 bool listParts(QList<copies::Part> *parts, int *code, QString *why)
 {
-    const Ran r = run(QStringLiteral("ferrix-backup"), {QStringLiteral("locker"), QStringLiteral("snapshots")}, 600000);
+    const Ran r = run(QStringLiteral("zirah-backup"), {QStringLiteral("locker"), QStringLiteral("snapshots")}, 600000);
     *code = r.code;
     if (r.code != 0) {
         *why = r.lastError();
@@ -761,14 +761,14 @@ void thinOut(const QStringList &lockers)
     if (!listParts(&parts, &code, &why)) return;
     const copies::Thinning t = copies::thin(copies::group(parts), QDateTime::currentDateTimeUtc(), lockers);
     if (t.forget.isEmpty()) return;
-    // Ferrix Backup prunes once a day (src/backup/runner.cpp), which frees
+    // Zirah Backup prunes once a day (src/backup/runner.cpp), which frees
     // what these used too; if it hasn't for a week (its hourly backups are
     // off), prune here
     const QDateTime lastPrune = fb::parseTime(fb::readStatus().value(QLatin1String("lastPrune")).toString());
     const bool prune = !lastPrune.isValid() || lastPrune.daysTo(QDateTime::currentDateTimeUtc()) >= 7;
     QStringList a{QStringLiteral("locker"), QStringLiteral("forget")};
     if (prune) a << QStringLiteral("--prune");
-    const Ran r = run(QStringLiteral("ferrix-backup"), a + t.forget, 4 * 3600 * 1000);
+    const Ran r = run(QStringLiteral("zirah-backup"), a + t.forget, 4 * 3600 * 1000);
     if (r.code == 0) {
         say({}, QCoreApplication::translate("LockersCopy", "%n older copies let go", nullptr, int(t.dropped.size())));
         if (prune) {
@@ -802,7 +802,7 @@ void remember(const QList<Result> &rows, const QDateTime &start, const QString &
     writeJson(stateFile(), state);
 }
 
-// The drive is away: run the job again when it's back (ferrix-lockers-wait.timer)
+// The drive is away: run the job again when it's back (zirah-lockers-wait.timer)
 void waitForDrive(const QString &job)
 {
     static const QRegularExpression jobId(QStringLiteral("^[a-z0-9-]{1,64}$"));
@@ -814,14 +814,14 @@ void waitForDrive(const QString &job)
     if (!there) waiting << QJsonObject{{"job", job}, {"since", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};
     state.insert(QStringLiteral("waiting"), waiting);
     writeJson(stateFile(), state);
-    run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("ferrix-lockers-wait.timer")}, 30000);
+    run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("zirah-lockers-wait.timer")}, 30000);
 }
 
 int driveBack()
 {
     QJsonObject state = readJson(stateFile());
     const QJsonArray waiting = state.value(QLatin1String("waiting")).toArray();
-    const auto stopTimer = [] { run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("stop"), QStringLiteral("ferrix-lockers-wait.timer")}, 30000); };
+    const auto stopTimer = [] { run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("stop"), QStringLiteral("zirah-lockers-wait.timer")}, 30000); };
     if (waiting.isEmpty()) {
         stopTimer();
         return 0;
@@ -831,8 +831,8 @@ int driveBack()
     for (const QJsonValue &v : waiting) {
         const QString job = v.toObject().value(QLatin1String("job")).toString();
         // Only if it's still a job (and runs as it was made)
-        if (!QFileInfo::exists(home() + QStringLiteral("/.config/systemd/user/ferrix-job-%1.service").arg(job))) continue;
-        run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("--no-block"), QStringLiteral("ferrix-job-%1.service").arg(job)}, 30000);
+        if (!QFileInfo::exists(home() + QStringLiteral("/.config/systemd/user/zirah-job-%1.service").arg(job))) continue;
+        run(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("--no-block"), QStringLiteral("zirah-job-%1.service").arg(job)}, 30000);
     }
     state.remove(QStringLiteral("waiting"));
     writeJson(stateFile(), state);
@@ -849,7 +849,7 @@ int backupMain(const QStringList &argsIn)
     QStringList args = argsIn;
     if (args.contains(QStringLiteral("--drive-back"))) return driveBack();
     QString by = QStringLiteral("now");
-    QString job = qEnvironmentVariable("FERRIX_JOB_ID");
+    QString job = qEnvironmentVariable("ZIRAH_JOB_ID");
     if (!job.isEmpty()) by = QStringLiteral("job");
     // A night's copies shouldn't slow what the person does in the morning
     ::setpriority(PRIO_PROCESS, 0, 10);
@@ -861,7 +861,7 @@ int backupMain(const QStringList &argsIn)
         if (!a.startsWith(QLatin1String("--"))) names << a;
     names.removeDuplicates();
     if (names.isEmpty()) {
-        std::fprintf(stderr, "%s\n", qPrintable(tr("Which lockers? ferrix-lockers backup NAME…")));
+        std::fprintf(stderr, "%s\n", qPrintable(tr("Which lockers? zirah-lockers backup NAME…")));
         return 2;
     }
 
@@ -876,7 +876,7 @@ int backupMain(const QStringList &argsIn)
             if (!job.isEmpty()) waitForDrive(job);
             return kExitSkipped;
         }
-        if (code == NotSetUp) say({}, tr("Ferrix Backup isn’t set up: choose where to back up in Control Panel › Backup"));
+        if (code == NotSetUp) say({}, tr("Zirah Backup isn’t set up: choose where to back up in Control Panel › Backup"));
         else say({}, tr("The backup couldn’t be opened: %1").arg(why));
         return 1;
     }
@@ -901,12 +901,12 @@ int backupMain(const QStringList &argsIn)
     auto once = [&](const Locker &l, bool lastTry) -> std::optional<Result> {
         QLockFile lock(fb::lockPath());
         lock.setStaleLockTime(0);
-        // Ferrix Backup's hourly backup: copies wait for it (and it for them)
+        // Zirah Backup's hourly backup: copies wait for it (and it for them)
         if (!lock.tryLock(2 * 3600 * 1000)) {
             Result r;
             r.name = l.name;
             r.kind = l.kind;
-            r.why = tr("Ferrix Backup was busy for two hours");
+            r.why = tr("Zirah Backup was busy for two hours");
             return r;
         }
         progress().set(QStringLiteral("index"), int(rows.size()));
@@ -1000,7 +1000,7 @@ int copiesMain(const QStringList &args)
 int settingsMain(const QStringList &args)
 {
     if (args.size() != 2 || !validName(args.at(0))) {
-        std::fprintf(stderr, "usage: ferrix-lockers copy-settings NAME COPY\n");
+        std::fprintf(stderr, "usage: zirah-lockers copy-settings NAME COPY\n");
         return 2;
     }
     QList<copies::Part> parts;
@@ -1013,7 +1013,7 @@ int settingsMain(const QStringList &args)
     for (const copies::Copy &c : copies::group(parts)) {
         if (c.locker != args.at(0) || c.id != args.at(1) || !c.complete()) continue;
         const copies::Part *s = c.part(QStringLiteral("settings"));
-        const Ran r = run(QStringLiteral("ferrix-backup"), {QStringLiteral("restic"), QStringLiteral("dump"), s->snapshot, s->paths.value(0)}, 600000);
+        const Ran r = run(QStringLiteral("zirah-backup"), {QStringLiteral("restic"), QStringLiteral("dump"), s->snapshot, s->paths.value(0)}, 600000);
         std::fwrite(r.out.constData(), 1, size_t(r.out.size()), stdout);
         return r.code;
     }

@@ -1,11 +1,11 @@
 #pragma once
-// ferrix-phone-bridge: the half of the phone link that is on the buses
-// (README.md). It owns org.ferrix.Phone on the session bus and lets through
-// only Ferrix's own callers (the desktop's cards only from the shell); it
+// zirah-phone-bridge: the half of the phone link that is on the buses
+// (README.md). It owns org.zirah.Phone on the session bus and lets through
+// only Zirah's own callers (the desktop's cards only from the shell); it
 // starts the sealed engine and hands it the calls, the network's state and
 // the iPhone's bytes and files, unread. It never reads what a phone wrote.
 //
-//   org.ferrix.Phone1 at /org/ferrix/Phone
+//   org.zirah.Phone1 at /org/zirah/Phone
 //     Call(s method, s argsJson) → s     the engine's calls (engine/engine.cpp), JSON out
 //     signal Changed()                   something changed: ask again (no words in it)
 //     signal Cards()                     the desktop's cards changed (the shell asks Cards)
@@ -30,7 +30,7 @@ class Obex;
 class Bridge : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Phone1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Phone1")
   public:
     explicit Bridge(QObject *parent = nullptr);
     ~Bridge() override;

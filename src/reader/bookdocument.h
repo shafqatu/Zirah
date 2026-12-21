@@ -1,14 +1,14 @@
 #pragma once
-// One EPUB book open in Ferrix Reader (a tab). The book itself lives in its
-// own safe reader, ferrix-reader-book (src/reader/book), started with the PDF
+// One EPUB book open in Zirah Reader (a tab). The book itself lives in its
+// own safe reader, zirah-reader-book (src/reader/book), started with the PDF
 // reader's client (src/common/pdfrender/client.h) pointed at that program:
 // MuPDF unzips, parses, lays out and draws there, and every answer is checked
-// here field by field before it is used. Ferrix Reader never reads a byte of
+// here field by field before it is used. Zirah Reader never reads a byte of
 // a book's HTML, CSS, pictures or fonts itself.
 //
 // What the person makes (where they are, bookmarks, highlights, notes, time
 // spent) is kept beside the book, never in it:
-//   ~/.local/share/ferrix/reader/books/<id>.json
+//   ~/.local/share/zirah/reader/books/<id>.json
 // <id> comes from the book's own identifier (or its bytes when it has none),
 // so a renamed or moved book keeps its notes; "sha256" there tells editions
 // apart. Places are "chapter + character" (bookdoc.h), which survive any new
@@ -42,12 +42,12 @@ namespace bookcores
 int add(const std::shared_ptr<BookCore> &core);
 std::shared_ptr<BookCore> get(int id);
 void remove(int id);
-/** The safe book reader: $FERRIX_READER_BOOK, /usr/libexec/ferrix-reader-book, or the build tree's. */
+/** The safe book reader: $ZIRAH_READER_BOOK, /usr/libexec/zirah-reader-book, or the build tree's. */
 QString program();
 /** Where books' marks are kept, and where one book's are. */
 QString marksDir();
 QString marksPath(const QString &bookId);
-/** ~/.local/share/ferrix/reader/reading.json: seconds read each day, on this computer only. */
+/** ~/.local/share/zirah/reader/reading.json: seconds read each day, on this computer only. */
 void addReading(const QString &bookId, int seconds);
 }
 
@@ -123,7 +123,7 @@ class BookDocument : public QObject
     /** Open a book file (its bytes go to a new safe reader). */
     Q_INVOKABLE void open(const QString &path);
     /**
-     * Lay the book out: page w × h (points), type size em, Ferrix's stylesheet
+     * Lay the book out: page w × h (points), type size em, Zirah's stylesheet
      * (the Look), whether the book's own stylesheet counts, pages or one long
      * column per chapter. Asked again while one runs: the latest wins.
      */

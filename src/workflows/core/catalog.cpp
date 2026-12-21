@@ -140,7 +140,7 @@ QString kindOutDepth(const Flow &flow, const QString &nodeId, int depth)
 
 const QList<Group> &groups()
 {
-    static const QList<Group> g{{"files", "Files", "files"}, {"pictures", "Ferrix Pictures", "imageviewer"}, {"pdf", "Ferrix Reader", "reader"},
+    static const QList<Group> g{{"files", "Files", "files"}, {"pictures", "Zirah Pictures", "imageviewer"}, {"pdf", "Zirah Reader", "reader"},
                                 {"decide", "Decide", ""}, {"tell", "Tell me", "notifications"}, {"advanced", "Advanced", "terminal"}};
     return g;
 }
@@ -258,7 +258,7 @@ QString canConnect(const Flow &flow, const Wire &wire, QString *suggest)
     if (wire.from == wire.to) return QStringLiteral("A box can’t take what it gives.");
     if (to->action == QLatin1String("start")) return QStringLiteral("Nothing goes into the start: it’s where files come in.");
     const Action *fa = action(from->action), *ta = action(to->action);
-    if (!fa || !ta) return QStringLiteral("Ferrix doesn’t know that action.");
+    if (!fa || !ta) return QStringLiteral("Zirah doesn’t know that action.");
     if (fa->out.isEmpty()) return QStringLiteral("%1 gives nothing to pass on.").arg(fa->title);
     if (wire.out < 0 || wire.out >= fa->outs) return QStringLiteral("That plug isn’t there.");
     if (flow.wires.contains(wire)) return QStringLiteral("Those two are joined already.");
@@ -302,7 +302,7 @@ QString starterLine(const Starter &s)
         return l.isEmpty() ? QStringLiteral("Any drive") : QStringLiteral("The drive “%1”").arg(l);
     }
     if (s.kind == QLatin1String("shortcut")) return s.set.value("keys").toString();
-    if (s.kind == QLatin1String("times")) return s.set.value("when").toString() + QStringLiteral(" · in Ferrix Jobs");
+    if (s.kind == QLatin1String("times")) return s.set.value("when").toString() + QStringLiteral(" · in Zirah Jobs");
     if (s.kind == QLatin1String("login")) return QStringLiteral("Once a day at most");
     if (s.kind == QLatin1String("wifi")) return s.set.value("network").toString();
     return {};

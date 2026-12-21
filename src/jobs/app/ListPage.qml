@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // Lists of jobs, as on the boards: Your jobs (three tiles, then each job, and
-// Import a crontab), System jobs (what they are, the ones you made, Ferrix's
+// Import a crontab), System jobs (what they are, the ones you made, Zirah's
 // own), Didn't finish and Paused.
 Item {
     id: page
@@ -45,7 +45,7 @@ Item {
                     }
                     Text {
                         text: page.mode === "yours" ? (page.rows.length === 1 ? qsTr("1 job in your account") : qsTr("%1 jobs in your account").arg(page.rows.length)) + ((page.counts.inBoxes ?? 0) > 0 ? qsTr(", %1 of them running in Lockers").arg(page.counts.inBoxes) : "")
-                            : page.mode === "system" ? qsTr("%1 made by you, %2 of Ferrix’s own").arg(page.rows.length).arg(page.own.length)
+                            : page.mode === "system" ? qsTr("%1 made by you, %2 of Zirah’s own").arg(page.rows.length).arg(page.own.length)
                             : page.mode === "failed" ? (page.rows.length ? qsTr("Jobs whose last run didn’t finish") : qsTr("Every job’s last run finished."))
                             : (page.rows.length ? qsTr("Paused jobs keep their schedule but don’t run") : qsTr("Nothing is paused."))
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
@@ -118,7 +118,7 @@ Item {
                     Text { text: qsTr("Jobs that run for the whole computer"); color: parent.parent.deep.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
-                        text: qsTr("System jobs run as the system, for everyone. Making, changing or reading the log of one asks for the administrator’s password. Ferrix’s own keep the computer healthy: you can see them and run them, not change them.")
+                        text: qsTr("System jobs run as the system, for everyone. Making, changing or reading the log of one asks for the administrator’s password. Zirah’s own keep the computer healthy: you can see them and run them, not change them.")
                         color: parent.parent.deep.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                 }
@@ -167,7 +167,7 @@ Item {
                 }
             }
 
-            // Ferrix's own
+            // Zirah's own
             Rectangle {
                 visible: page.mode === "system"
                 width: parent.width
@@ -181,7 +181,7 @@ Item {
                         Row {
                             x: 13; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                             Mark { size: 18; ink: Theme.c.text; accent: Look.accent; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: qsTr("Ferrix’s own"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
+                            Text { text: qsTr("Zirah’s own"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
                             Text { text: qsTr("· %1, part of the sealed system").arg(page.own.length); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                         }
                         Text { x: parent.width - 392; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Every"); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }

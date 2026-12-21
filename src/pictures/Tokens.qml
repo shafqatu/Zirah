@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Pictures' colours and shapes over the theme's (started from Paint's,
+// Zirah Pictures' colours and shapes over the theme's (started from Paint's,
 // the boards' k and w tokens): tiles, chips, sliders, and the picture's stage
 // and floating tool bar from the PicturesView board's `stage`. Light in every
 // theme but Glass and the dark versions, where they follow the dark content.

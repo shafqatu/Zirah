@@ -1,9 +1,9 @@
-// Ferrix AI's toolbar button and right-click submenu (dispatch.cxx)
+// Zirah AI's toolbar button and right-click submenu (dispatch.cxx)
 #pragma once
 
 #include "common.hxx"
 
-namespace ferrixai
+namespace zirahai
 {
 Reference<css::uno::XInterface> SAL_CALL Dispatch_create(const Reference<css::uno::XComponentContext> &ctx);
 OUString SAL_CALL Dispatch_name();

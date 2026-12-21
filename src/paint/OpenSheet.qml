@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // Open a picture, drawn by Paint itself: places along the top, the folder's

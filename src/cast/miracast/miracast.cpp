@@ -40,7 +40,7 @@ QByteArray utf16le(const QString &s)
 QString computerName()
 {
     const QString host = QSysInfo::machineHostName();
-    return host.isEmpty() ? QStringLiteral("Ferrix") : host;
+    return host.isEmpty() ? QStringLiteral("Zirah") : host;
 }
 }
 

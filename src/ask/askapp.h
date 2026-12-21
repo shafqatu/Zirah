@@ -10,7 +10,7 @@
 //   - opening what a suggestion names: a Control Panel page or an app, started
 //     the way the launcher starts apps (common/opener.h);
 //   - the few comfort settings a suggestion may change, after the confirm box,
-//     the way Control Panel changes them (the shell, org.ferrix.Shell on the
+//     the way Control Panel changes them (the shell, org.zirah.Shell on the
 //     session bus; none needs an administrator);
 //   - later starts' requests (one window: common/instancesocket.h).
 #include <QObject>
@@ -30,7 +30,7 @@ class AskApp : public QObject
     // Characters of handed text one question may carry (the models read 8192
     // tokens at once, the instructions and the answer included)
     Q_PROPERTY(int handLimit READ handLimit CONSTANT)
-    // Pictures (--demo STEP with FERRIX_AI_SAMPLE): the step to stage, else ""
+    // Pictures (--demo STEP with ZIRAH_AI_SAMPLE): the step to stage, else ""
     Q_PROPERTY(QString demo READ demo CONSTANT)
     // The app the selected text came from ("Notes"), from --from or the shell
     Q_PROPERTY(QString fromApp READ fromApp NOTIFY fromAppChanged)
@@ -63,20 +63,20 @@ public:
     Q_INVOKABLE bool openPage(const QString &id) const;
     Q_INVOKABLE bool openApp(const QString &id) const;
     // One thing from the professor's list, done by the desktop exactly as from
-    // his card (org.ferrix.Shell.ProfessorDo, src/shell/professoracts.h): the
+    // his card (org.zirah.Shell.ProfessorDo, src/shell/professoracts.h): the
     // result comes in professorDone(ticket, {ok, said, sub, why, undo})
     Q_INVOKABLE QString professorDo(const QVariantMap &action);
     // The conversation shared with his card (professorchat.h)
     Q_INVOKABLE QVariantMap conversation() const;
     Q_INVOKABLE void saveConversation(const QVariantMap &c) const;
-    // Ferrix Help at a page, and Show me (the desktop's)
+    // Zirah Help at a page, and Show me (the desktop's)
     Q_INVOKABLE void openHelp(const QString &page) const;
     Q_INVOKABLE void showMe(const QString &page) const;
 
     // The professor's pictures (kept in the runtime folder until saved):
     // Save puts a copy in Pictures › Professor, named after what was asked,
     // and returns its path ("" if it couldn't); Open in Paint saves first,
-    // then opens that copy in Ferrix Paint; Copy puts the picture on the clipboard
+    // then opens that copy in Zirah Paint; Copy puts the picture on the clipboard
     Q_INVOKABLE QString savePicture(const QString &url, const QString &subject) const;
     Q_INVOKABLE bool openInPaint(const QString &path) const;
     Q_INVOKABLE bool copyPicture(const QString &url) const;

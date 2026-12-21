@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.Terminal
 
 // Terminal's Settings, a card under its button: font, size, cursor shape and
 // blink, lines of scrollback, and what the bell does. Changes apply at once

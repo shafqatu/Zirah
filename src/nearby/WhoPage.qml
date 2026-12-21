@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // Who can send you files: no one, devices you know, or everyone on this

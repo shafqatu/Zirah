@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A line and the smaller one under it; names in them are always plain text.
 Column {

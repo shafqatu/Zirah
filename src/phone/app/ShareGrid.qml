@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // What a phone shares, each part a switch (canvas board PhoneAnswer, step

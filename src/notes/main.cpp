@@ -1,5 +1,5 @@
-// ferrix-notes: the Ferrix text editor, in the spirit of a classic Notepad.
-#include "ferrixapp.h"
+// zirah-notes: the Zirah text editor, in the spirit of a classic Notepad.
+#include "zirahapp.h"
 #include "notesapp.h"
 #include "textdoc.h"
 
@@ -12,19 +12,19 @@
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-notes");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-notes");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Notes"));
-    // The app id Wayfire sees: the frame plugin gives org.ferrix.* windows
+    // The app id Wayfire sees: the frame plugin gives org.zirah.* windows
     // the theme's outline, shadow and resize margin around their own title area.
-    app.setDesktopFileName("org.ferrix.Notes");
+    app.setDesktopFileName("org.zirah.Notes");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     NotesApp::setEngine(&engine);
     NotesApp *notes = NotesApp::instance();
 
@@ -52,6 +52,6 @@ int main(int argc, char *argv[])
         if (!opened) notes->newWindow();
     }
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

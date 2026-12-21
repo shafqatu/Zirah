@@ -1,15 +1,15 @@
 #pragma once
-// Ferrix Reader's link to ferrix-reader-scanhelper, the small program that does
-// everything scanning needs the network for. Ferrix Reader opens documents from
-// strangers, so AppArmor keeps it off the network entirely (ferrix.reader); the
-// helper runs under its own profile (ferrix.reader-scanhelper) and is started
+// Zirah Reader's link to zirah-reader-scanhelper, the small program that does
+// everything scanning needs the network for. Zirah Reader opens documents from
+// strangers, so AppArmor keeps it off the network entirely (zirah.reader); the
+// helper runs under its own profile (zirah.reader-scanhelper) and is started
 // here as a child, on first use. They talk JSON, one object per line:
 // commands to its stdin, events from its stdout (scanhelper/helper.h).
-// Sealed (src/seal), Ferrix Reader starts no such program: the helper is a
-// service of the session then (ferrix-reader-scan.socket, one per connection),
+// Sealed (src/seal), Zirah Reader starts no such program: the helper is a
+// service of the session then (zirah-reader-scan.socket, one per connection),
 // with the connection as its stdin and stdout.
 //
-// One helper serves the whole app (shared()); it ends when Ferrix Reader does.
+// One helper serves the whole app (shared()); it ends when Zirah Reader does.
 #include <QByteArray>
 #include <QJsonObject>
 #include <QObject>
@@ -35,7 +35,7 @@ class HelperLink : public QObject
     ~HelperLink() override;
 
     // SANE's scanimage, run by the helper: argv[0] is "scanimage"; it may only
-    // write under $XDG_RUNTIME_DIR/ferrix-reader/, and env may only set
+    // write under $XDG_RUNTIME_DIR/zirah-reader/, and env may only set
     // SANE_CONFIG_DIR (folders there, or /etc/sane.d), LC_ALL, LANG and
     // LANGUAGE. Returns the run's id; output, errorOutput and finished follow.
     int run(const QStringList &argv, const QVariantMap &env = {});
@@ -60,7 +60,7 @@ class HelperLink : public QObject
     // "error" (message) or "closed" (why: stopped, time, network, quit)
     void phoneState(const QString &state, const QVariantMap &info);
     void phoneJoined(const QString &agent);
-    // A locked page: file is under $XDG_RUNTIME_DIR/ferrix-reader/phone/;
+    // A locked page: file is under $XDG_RUNTIME_DIR/zirah-reader/phone/;
     // again is the page it was taken again for (0 if none)
     void phonePage(int n, const QString &file, int again);
     // The door's new closing time (seconds since 1970): each page adds time

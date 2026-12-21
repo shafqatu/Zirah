@@ -16,7 +16,7 @@ namespace Audio::ArtCache
 {
 QString folder()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/audio/art");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/audio/art");
 }
 
 bool validKey(const QString &key)

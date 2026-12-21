@@ -61,7 +61,7 @@ inline const QHash<QString, Kind> &table()
         {"zip", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}}, {"tar", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}}, {"gz", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}},
         {"xz", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}}, {"7z", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}},   {"rar", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}},
         {"zst", {"", "other", QT_TRANSLATE_NOOP("QObject", "Archive"), "archive"}},
-        {"fxboard", {"", "other", QT_TRANSLATE_NOOP("QObject", "Whiteboard"), "document"}}, {"ferrixpasswords", {"", "other", QT_TRANSLATE_NOOP("QObject", "Passwords export"), ""}},
+        {"fxboard", {"", "other", QT_TRANSLATE_NOOP("QObject", "Whiteboard"), "document"}}, {"zirahpasswords", {"", "other", QT_TRANSLATE_NOOP("QObject", "Passwords export"), ""}},
         {"deb", {"", "other", QT_TRANSLATE_NOOP("QObject", "Package"), "app"}}, {"appimage", {"", "other", QT_TRANSLATE_NOOP("QObject", "App"), "app"}}, {"rpm", {"", "other", QT_TRANSLATE_NOOP("QObject", "Package"), "app"}},
         {"flatpakref", {"", "other", QT_TRANSLATE_NOOP("QObject", "App"), "app"}},
     };

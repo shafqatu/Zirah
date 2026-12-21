@@ -1,4 +1,4 @@
-// styler: gives any picture the look of the three classic Ferrix themes.
+// styler: gives any picture the look of the three classic Zirah themes.
 //
 //   styler INPUT OUTDIR NAME [--preview DIR] [--only unix|gray|mono]
 //

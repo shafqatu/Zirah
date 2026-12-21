@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Language & Region (the canvas board "Control Panel:
@@ -32,7 +32,7 @@ Column {
     property bool tzOpen: false
 
     Connections { target: Appearance; function onChanged() { Region.refresh() } }
-    // "language/fonts" (ferrix-open language: Ferrix Reader's book needs the
+    // "language/fonts" (zirah-open language: Zirah Reader's book needs the
     // CJK fonts): the Typing card, where "Get the fonts" is
     onHostChanged: if (host && host.subPage === "fonts") fontsLater.start()
     Connections { target: ControlPanel; function onPageRequested(p) { if (p === "language/fonts") fontsLater.start() } }
@@ -147,7 +147,7 @@ Column {
         Small { width: parent.width
                 text: Region.busy ? qsTr("Adding it to this computer…")
                     : TypingSettings.fontsState === "getting" ? qsTr("The fonts for Chinese, Japanese and Korean are on their way; Typing below shows how far.")
-                    : page.newFirst ? qsTr("Ferrix speaks it from your next sign-in. An app that isn’t translated yet stays whole in English.")
+                    : page.newFirst ? qsTr("Zirah speaks it from your next sign-in. An app that isn’t translated yet stays whole in English.")
                     : qsTr("An app that isn’t translated yet stays whole in English, never half in one language and half in another.") }
         PushButton { visible: page.newFirst && !Region.busy; text: qsTr("Sign out now"); onClicked: Region.signOut() }
     }
@@ -178,14 +178,14 @@ Column {
         // A sentence in the reader's own language, written in each hand
         readonly property string sample: page.scriptFirst === "ps" ? "ژبه بدله کړئ، هر څۀ به بدل شي." : "زبان بدلیں، سب کچھ بدل جائے گا۔"
         Text { visible: scriptCard.hands; text: qsTr("Letters"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-        Small { visible: scriptCard.hands; width: parent.width; text: qsTr("How Urdu and Pashto are written in Ferrix’s windows, from the next time an app opens. Web pages and documents keep their own.") }
+        Small { visible: scriptCard.hands; width: parent.width; text: qsTr("How Urdu and Pashto are written in Zirah’s windows, from the next time an app opens. Web pages and documents keep their own.") }
         Row {
             visible: scriptCard.hands
             width: parent.width
             spacing: 10
             Repeater {
-                model: [{ v: "nastaliq", name: qsTr("Nastaliq"), sub: qsTr("The flowing hand of Urdu books and newspapers"), font: "Ferrix Nastaliq" },
-                        { v: "naskh", name: qsTr("Naskh"), sub: qsTr("Even and upright, the usual print of Pashto; clear when small"), font: "Ferrix Naskh" }]
+                model: [{ v: "nastaliq", name: qsTr("Nastaliq"), sub: qsTr("The flowing hand of Urdu books and newspapers"), font: "Zirah Nastaliq" },
+                        { v: "naskh", name: qsTr("Naskh"), sub: qsTr("Even and upright, the usual print of Pashto; clear when small"), font: "Zirah Naskh" }]
                 delegate: Tile {
                     id: hand
                     required property var modelData
@@ -217,7 +217,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - numbersSeg.width - 16
                 Text { text: qsTr("Numbers"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
-                Small { width: parent.width; text: qsTr("In dates, times, sizes and everything Ferrix counts") }
+                Small { width: parent.width; text: qsTr("In dates, times, sizes and everything Zirah counts") }
             }
             Segmented {
                 id: numbersSeg

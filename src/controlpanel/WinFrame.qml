@@ -1,14 +1,14 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small picture of a Windows program's window for Software's Windows apps:
-// in Ferrix's frame (the theme's own title bar and buttons, as Ferrix draws
+// in Zirah's frame (the theme's own title bar and buttons, as Zirah draws
 // every app's) or in the frame it brings itself. Inside, a hint of the
 // program: text with line numbers, a list of files, a terminal, a pixel game,
 // a picture being painted. Drawn, not typed: at this size words are only lines.
 Item {
     id: wf
-    property bool ferrix: true
+    property bool zirah: true
     property string title: ""
     property string iconSource: ""
     property string appKey: title
@@ -20,7 +20,7 @@ Item {
     readonly property var c: Theme.c
     readonly property bool mono: c.mono
     readonly property real bar: Math.max(9, Math.round(height * 0.14))
-    readonly property real r: ferrix && !c.square ? Math.min(7, Math.max(3, Math.round(width / 28))) : 0
+    readonly property real r: zirah && !c.square ? Math.min(7, Math.max(3, Math.round(width / 28))) : 0
     // The program's own colours (they don't follow the theme), black and white in Mono
     readonly property color paper: "#FFFFFF"
     readonly property color chrome: mono ? "#FFFFFF" : "#F3F3F3"
@@ -40,22 +40,22 @@ Item {
         clip: true
         color: wf.paper
         border.width: 1
-        border.color: wf.mono ? "#000000" : wf.ferrix ? Qt.rgba(0, 0, 0, 0.18) : (wf.active ? "#0078D4" : "#9CA3AF")
+        border.color: wf.mono ? "#000000" : wf.zirah ? Qt.rgba(0, 0, 0, 0.18) : (wf.active ? "#0078D4" : "#9CA3AF")
 
         // ---- the title bar ----
-        // Ferrix's: the theme's window colour, its title in the middle, its buttons on the right
+        // Zirah's: the theme's window colour, its title in the middle, its buttons on the right
         Rectangle {
-            id: ferrixBar
-            visible: wf.ferrix
+            id: zirahBar
+            visible: wf.zirah
             width: parent.width; height: wf.bar
             radius: wf.r
             color: wf.mono ? "#FFFFFF" : wf.t.winSolid
             gradient: graded && !wf.mono ? barGradient : null
             readonly property bool graded: !!wf.t.winGrad && wf.t.winGrad.length > 1
             Gradient { id: barGradient
-                       GradientStop { position: 0; color: ferrixBar.graded ? wf.t.winGrad[0] : "transparent" }
-                       GradientStop { position: 1; color: ferrixBar.graded ? wf.t.winGrad[wf.t.winGrad.length - 1] : "transparent" } }
-            Rectangle { y: parent.height - wf.r; width: parent.width; height: wf.r; color: parent.color; visible: wf.r > 0 && !(ferrixBar.graded && !wf.mono) }
+                       GradientStop { position: 0; color: zirahBar.graded ? wf.t.winGrad[0] : "transparent" }
+                       GradientStop { position: 1; color: zirahBar.graded ? wf.t.winGrad[wf.t.winGrad.length - 1] : "transparent" } }
+            Rectangle { y: parent.height - wf.r; width: parent.width; height: wf.r; color: parent.color; visible: wf.r > 0 && !(zirahBar.graded && !wf.mono) }
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: wf.mono ? "#000000" : Qt.rgba(0, 0, 0, 0.12) }
             Text {
                 anchors.centerIn: parent
@@ -87,7 +87,7 @@ Item {
         }
         // Its own: white, its icon and title on the left, minimise, maximise and close on the right
         Item {
-            visible: !wf.ferrix
+            visible: !wf.zirah
             width: parent.width; height: wf.bar
             Rectangle { anchors.fill: parent; color: "#FFFFFF" }
             WinIcon {

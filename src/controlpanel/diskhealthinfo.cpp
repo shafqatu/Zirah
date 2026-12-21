@@ -12,9 +12,9 @@
 
 namespace
 {
-// Tests and pictures: FERRIX_DISK_HEALTH_DIR (the histories) and FERRIX_DISK_HEALTH_RUN (the findings)
-const QString kStateDir = qEnvironmentVariableIsSet("FERRIX_DISK_HEALTH_DIR") ? qEnvironmentVariable("FERRIX_DISK_HEALTH_DIR")
-                                                                              : QStringLiteral("/var/lib/ferrix/disk-health");
+// Tests and pictures: ZIRAH_DISK_HEALTH_DIR (the histories) and ZIRAH_DISK_HEALTH_RUN (the findings)
+const QString kStateDir = qEnvironmentVariableIsSet("ZIRAH_DISK_HEALTH_DIR") ? qEnvironmentVariable("ZIRAH_DISK_HEALTH_DIR")
+                                                                              : QStringLiteral("/var/lib/zirah/disk-health");
 }
 
 DiskHealthInfo::DiskHealthInfo(QObject *parent) : QObject(parent)
@@ -150,7 +150,7 @@ QString DiskHealthInfo::reportText(const QString &key) const
 {
     const QVariantMap d = byKey(key);
     QStringList lines;
-    lines << tr("Disk health report (Ferrix), %1").arg(QDateTime::currentDateTime().toString(Qt::ISODate)) << QString();
+    lines << tr("Disk health report (Zirah), %1").arg(QDateTime::currentDateTime().toString(Qt::ISODate)) << QString();
     lines << tr("Disk: %1 (%2 %3)").arg(d.value(QStringLiteral("name")).toString(), d.value(QStringLiteral("vendor")).toString(), d.value(QStringLiteral("model")).toString());
     lines << tr("Verdict: %1. %2").arg(d.value(QStringLiteral("pill")).toString(), d.value(QStringLiteral("text")).toString()) << QString();
     static const char *keys[] = {"warnings", "failing", "spare", "spareFloor", "used", "media", "mediaWeek", "bad", "badWeek", "temp", "warnTemp",
@@ -160,6 +160,6 @@ QString DiskHealthInfo::reportText(const QString &key) const
         if (!v.isValid()) continue;
         lines << QStringLiteral("%1: %2").arg(QLatin1String(k), v.typeId() == QMetaType::QVariantList ? v.toStringList().join(QStringLiteral(", ")) : v.toString());
     }
-    lines << QString() << tr("Readings by udisks2, looked at by Ferrix every 10 minutes.");
+    lines << QString() << tr("Readings by udisks2, looked at by Zirah every 10 minutes.");
     return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
 }

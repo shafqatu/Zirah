@@ -1,8 +1,8 @@
-// ferrix-style-gallery THEME DARK OUT.png: a dialog of Qt Widgets drawn in
-// Ferrix's style for one theme (pictures for the design check; not installed).
+// zirah-style-gallery THEME DARK OUT.png: a dialog of Qt Widgets drawn in
+// Zirah's style for one theme (pictures for the design check; not installed).
 // It looks like the kind of dialog LibreOffice draws through Qt: tabs, a
 // list, fields, boxes, buttons.
-#include "ferrixstyle.h"
+#include "zirahstyle.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     if (argc != 4) return 2;
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
-    auto *style = new FerrixStyle(ferrixLook(QString::fromUtf8(argv[1]), QByteArray(argv[2]) == "1"));
+    auto *style = new ZirahStyle(zirahLook(QString::fromUtf8(argv[1]), QByteArray(argv[2]) == "1"));
     QApplication::setStyle(style);
     QWidget w;
     w.setWindowTitle("Paragraph");

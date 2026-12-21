@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Nearby
-Exec=/usr/bin/ferrix-nearby --service
-SystemdService=ferrix-nearby.service

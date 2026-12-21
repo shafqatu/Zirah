@@ -1,13 +1,13 @@
 #pragma once
 // Signing in to Google and Microsoft for calendars and contacts: the same
-// registration as Mail's (/etc/ferrix/mail-oauth.conf), asking only for the
+// registration as Mail's (/etc/zirah/mail-oauth.conf), asking only for the
 // parts ticked (incremental), so ticking only Mail never asks for calendars.
 //
 //   Google      CalDAV and CardDAV: the "calendar" and "carddav" scopes (Google
-//               calls them sensitive: its review of Ferrix's registration)
+//               calls them sensitive: its review of Zirah's registration)
 //   Microsoft   Microsoft Graph: Calendars.ReadWrite and Contacts.ReadWrite
 //
-// Until Ferrix has its own registrations (a pre-release item), the file has
+// Until Zirah has its own registrations (a pre-release item), the file has
 // no client ids and these accounts say so plainly. Header only.
 #include "../../mail/accounts.h"   // by its path: Control Panel has an accounts.h of its own
 
@@ -42,7 +42,7 @@ inline mail::OAuthClient signInClient(const QString &kind, const QStringList &pa
 inline QString notRegisteredWords(const QString &kind)
 {
     const QString who = kind == "microsoft" ? QStringLiteral("Microsoft") : QStringLiteral("Google");
-    return QObject::tr("Signing in with %1 needs Ferrix’s own registration with %1, which doesn’t exist yet (a pre-release item). "
+    return QObject::tr("Signing in with %1 needs Zirah’s own registration with %1, which doesn’t exist yet (a pre-release item). "
                        "Until then %1 calendars and contacts can’t be added.").arg(who);
 }
 }

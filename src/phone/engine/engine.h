@@ -1,6 +1,6 @@
 #pragma once
 // The phone link's engine: everything that reads what phones send, behind
-// ferrix-seal's walls (README.md). It speaks KDE Connect to Android phones
+// zirah-seal's walls (README.md). It speaks KDE Connect to Android phones
 // itself (lan.h); an iPhone's bytes and files reach it through the bridge
 // (ANCS notifications, MAP's bMessages, PBAP's names). It keeps the linked
 // phones, their messages (store.h, encrypted) and the cards for the
@@ -29,9 +29,9 @@ class Engine : public QObject
   public:
     struct Paths
     {
-        QString settings;   // ~/.config/ferrix/phone.json
-        QString data;       // ~/.local/share/ferrix/phone (identity/, messages/)
-        QString run;        // $XDG_RUNTIME_DIR/ferrix-phone (icons/, obex/)
+        QString settings;   // ~/.config/zirah/phone.json
+        QString data;       // ~/.local/share/zirah/phone (identity/, messages/)
+        QString run;        // $XDG_RUNTIME_DIR/zirah-phone (icons/, obex/)
         QString shares;     // ~/Downloads/Nearby
     };
     Engine(const Paths &paths, QObject *parent = nullptr);
@@ -41,7 +41,7 @@ class Engine : public QObject
     /** The message key from the keyring (or none: messages stay in memory). */
     void setKey(QByteArray &key);
 
-    // The calls (README.md "Calls"); who: shell, own (Ferrix's apps), lock
+    // The calls (README.md "Calls"); who: shell, own (Zirah's apps), lock
     QJsonValue call(const QString &method, const QJsonArray &args, const QString &who, QString *error);
 
   signals:

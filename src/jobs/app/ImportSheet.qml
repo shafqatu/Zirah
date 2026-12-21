@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // Importing a crontab, as on the board: paste one (or open a file), and every
 // line says what it becomes in plain words, or why it can't work here and
@@ -10,7 +10,7 @@ Item {
     visible: false
     property string text: ""
     property var rows: []
-    property string where: "ferrix"
+    property string where: "zirah"
     property string target: ""
     readonly property var t: Theme.t
     readonly property int picked: rows.filter(r => r.checked).length
@@ -163,7 +163,7 @@ Item {
                     Dropdown {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 190
-                        options: [{ label: qsTr("Your account"), value: "ferrix:" }].concat((Jobs.boxes || []).filter(b => b.kind === "box").map(b => ({ label: b.label, value: "box:" + b.name })))
+                        options: [{ label: qsTr("Your account"), value: "zirah:" }].concat((Jobs.boxes || []).filter(b => b.kind === "box").map(b => ({ label: b.label, value: "box:" + b.name })))
                         current: sheet.where + ":" + sheet.target
                         menu: win.menu
                         onPicked: (v) => { sheet.where = v.split(":")[0]; sheet.target = v.split(":")[1] || "" }

@@ -1,4 +1,4 @@
-// ferrix-vm-usb: Lockers' small system helper, for the two things about USB
+// zirah-vm-usb: Lockers' small system helper, for the two things about USB
 // devices the person can't do alone.
 //
 // 1. Opens a USB device for a virtual machine, after the person at this
@@ -7,20 +7,20 @@
 //    open file back (D-Bus, type h); Lockers passes it on to QEMU (add-fd,
 //    usb-host hostdevice=/dev/fdset/N). Only USB device files
 //    (/dev/bus/usb/BBB/DDD, character devices), only for a caller polkit
-//    allows (org.ferrix.lockers.usb: the person at the computer), and only
+//    allows (org.zirah.lockers.usb: the person at the computer), and only
 //    once that person said Give on the shell's card (the Asked signal; the
 //    answer counts only from their kernel-protected shell, src/capture/
 //    capture.h). Until 9 December 2026 any program of theirs could take
 //    any USB device, a security key or the keyboard too, without a question.
 //    A keyboard, mouse, security key or card reader then takes their
-//    password as well (org.ferrix.lockers.usb-input).
+//    password as well (org.zirah.lockers.usb-input).
 // 2. Turns hardware access for Linux boxes on or off for the computer
-//    (SetBoxDevices): the flag /etc/ferrix/devboards, without which
-//    70-ferrix-devboards.rules gives nobody debug probes, JTAG cables or USB
-//    serial ports. polkit org.ferrix.lockers.devboards (the person at the
-//    computer), or org.ferrix.lockers.devboards-admin (an administrator)
+//    (SetBoxDevices): the flag /etc/zirah/devboards, without which
+//    70-zirah-devboards.rules gives nobody debug probes, JTAG cables or USB
+//    serial ports. polkit org.zirah.lockers.devboards (the person at the
+//    computer), or org.zirah.lockers.devboards-admin (an administrator)
 //    to turn it on at the Strict level. The flag's path unit then runs
-//    `ferrix-vm-usb --apply-devboards` (ferrix-devboards-apply.service):
+//    `zirah-vm-usb --apply-devboards` (zirah-devboards-apply.service):
 //    devices plugged in now get their access again or lose it.
 //
 // Nothing else. Started by D-Bus when asked; quits after a minute idle.
@@ -58,7 +58,7 @@
 
 namespace
 {
-const QString kFlag = QStringLiteral("/etc/ferrix/devboards");
+const QString kFlag = QStringLiteral("/etc/zirah/devboards");
 
 // Asks polkit whether the caller of msg may do action (interaction allowed:
 // the shell's own password card), then runs done(allowed)
@@ -96,7 +96,7 @@ void checkAuthorization(QObject *ctx, const QDBusConnection &conn, const QDBusMe
 
 QString securityLevel()
 {
-    QFile f(QStringLiteral("/var/lib/ferrix-security/state.json"));
+    QFile f(QStringLiteral("/var/lib/zirah-security/state.json"));
     if (!f.open(QIODevice::ReadOnly)) return QStringLiteral("standard");
     return QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("level")).toString(QStringLiteral("standard"));
 }
@@ -115,8 +115,8 @@ QHash<QString, QString> udevProperties(const QString &devNumbers)
     return props;
 }
 
-// --apply-devboards (ferrix-devboards-apply.service, after the flag changed):
-// without the flag, the ACLs the person got on Ferrix's devices go at once;
+// --apply-devboards (zirah-devboards-apply.service, after the flag changed):
+// without the flag, the ACLs the person got on Zirah's devices go at once;
 // then udev looks at those devices again, so with the flag they get theirs
 int applyDevboards()
 {
@@ -128,7 +128,7 @@ int applyDevboards()
                 QFile dev(fi.filePath() + QStringLiteral("/dev")), uevent(fi.filePath() + QStringLiteral("/uevent"));
                 if (!dev.open(QIODevice::ReadOnly) || !uevent.open(QIODevice::ReadOnly)) continue;
                 const QString numbers = QString::fromLatin1(dev.readAll()).trimmed();
-                if (udevProperties(numbers).value(QStringLiteral("FERRIX_BOX_DEVICE")).isEmpty()) continue;
+                if (udevProperties(numbers).value(QStringLiteral("ZIRAH_BOX_DEVICE")).isEmpty()) continue;
                 QString name;
                 for (const QByteArray &l : uevent.readAll().split('\n'))
                     if (l.startsWith("DEVNAME=")) name = QString::fromUtf8(l.mid(8));
@@ -142,7 +142,7 @@ int applyDevboards()
         }
     }
     QProcess p;
-    p.start(QStringLiteral("udevadm"), {QStringLiteral("trigger"), QStringLiteral("--action=change"), QStringLiteral("--property-match=FERRIX_BOX_DEVICE=?*")});
+    p.start(QStringLiteral("udevadm"), {QStringLiteral("trigger"), QStringLiteral("--action=change"), QStringLiteral("--property-match=ZIRAH_BOX_DEVICE=?*")});
     p.waitForFinished(30000);
     qInfo("Hardware access for Linux boxes is %s%s", on ? "on" : "off",
           on ? "" : qPrintable(QStringLiteral(" (access taken from %1 device file(s) plugged in now)").arg(stripped)));
@@ -218,7 +218,7 @@ void openAndReply(QDBusConnection conn, const QDBusMessage &msg, const QString &
 class VmUsb : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.VmUsb1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.VmUsb1")
 public:
     QTimer idle;
     VmUsb()
@@ -253,7 +253,7 @@ public slots:
         setDelayedReply(true);
         const QDBusMessage msg = message();
         QDBusConnection conn = connection();
-        checkAuthorization(this, conn, msg, QStringLiteral("org.ferrix.lockers.usb"), [this, msg, conn, path, box, device](bool ok) mutable {
+        checkAuthorization(this, conn, msg, QStringLiteral("org.zirah.lockers.usb"), [this, msg, conn, path, box, device](bool ok) mutable {
             if (!ok) {
                 conn.send(msg.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at this computer can give USB devices to a virtual machine.")));
                 return;
@@ -307,7 +307,7 @@ public slots:
         }
         const QDBusReply<uint> uid = connection().interface()->serviceUid(message().service());
         if (!uid.isValid() || uid.value() != it->uid
-            || !ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell)) {
+            || !zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) {
             sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop's own card can answer."));
             return;
         }
@@ -351,7 +351,7 @@ private:
             return;
         }
         // It could type or sign in as the person: their password too
-        checkAuthorization(this, conn, p.msg, QStringLiteral("org.ferrix.lockers.usb-input"), [conn, p](bool ok) mutable {
+        checkAuthorization(this, conn, p.msg, QStringLiteral("org.zirah.lockers.usb-input"), [conn, p](bool ok) mutable {
             if (!ok) conn.send(p.msg.createErrorReply(QDBusError::AccessDenied, QStringLiteral("It wasn't given: the password wasn't given.")));
             else openAndReply(conn, p.msg, p.path);
         });
@@ -366,8 +366,8 @@ public slots:
         setDelayedReply(true);
         const QDBusMessage msg = message();
         QDBusConnection conn = connection();
-        const QString action = on && securityLevel() == QLatin1String("strict") ? QStringLiteral("org.ferrix.lockers.devboards-admin")
-                                                                               : QStringLiteral("org.ferrix.lockers.devboards");
+        const QString action = on && securityLevel() == QLatin1String("strict") ? QStringLiteral("org.zirah.lockers.devboards-admin")
+                                                                               : QStringLiteral("org.zirah.lockers.devboards");
         checkAuthorization(this, conn, msg, action, [msg, conn, on](bool ok) mutable {
             if (!ok) {
                 conn.send(msg.createErrorReply(QDBusError::AccessDenied, on ? QStringLiteral("Hardware access for Linux boxes wasn't turned on.")
@@ -379,8 +379,8 @@ public slots:
                 QSaveFile f(kFlag);
                 done = f.open(QIODevice::WriteOnly);
                 if (done) {
-                    f.write(QStringLiteral("# Ferrix: the person at the computer may use debug probes, JTAG cables and USB serial ports\n"
-                                           "# (70-ferrix-devboards.rules), and Lockers passes them into Linux boxes that have\n"
+                    f.write(QStringLiteral("# Zirah: the person at the computer may use debug probes, JTAG cables and USB serial ports\n"
+                                           "# (70-zirah-devboards.rules), and Lockers passes them into Linux boxes that have\n"
                                            "# the \"USB and serial devices\" switch on. Delete this file to turn it off for everyone.\n"
                                            "since=%1\n").arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate)).toUtf8());
                     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
@@ -402,8 +402,8 @@ int main(int argc, char *argv[])
     if (app.arguments().contains(QStringLiteral("--apply-devboards"))) return applyDevboards();
     QDBusConnection bus = QDBusConnection::systemBus();
     VmUsb object;
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/VmUsb"), &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.VmUsb")))
+    if (!bus.registerObject(QStringLiteral("/org/zirah/VmUsb"), &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.VmUsb")))
         return 1;
     return app.exec();
 }

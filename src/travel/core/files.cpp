@@ -60,7 +60,7 @@ QByteArray unpercent(const QByteArray &text) { return QByteArray::fromPercentEnc
 
 QByteArray Manifest::toText() const
 {
-    QByteArray out = "ferrix-travel-manifest 1\n";
+    QByteArray out = "zirah-travel-manifest 1\n";
     for (const Entry &e : entries) {
         QByteArray x;
         for (auto it = e.xattrs.cbegin(); it != e.xattrs.cend(); ++it) x += (x.isEmpty() ? "" : ",") + percent(it.key()) + "=" + it.value().toHex();
@@ -76,7 +76,7 @@ bool Manifest::fromText(const QByteArray &text, Manifest *out)
 {
     *out = {};
     const QList<QByteArray> lines = text.split('\n');
-    if (lines.size() < 2 || lines.first() != "ferrix-travel-manifest 1") return false;
+    if (lines.size() < 2 || lines.first() != "zirah-travel-manifest 1") return false;
     for (qsizetype i = 1; i < lines.size(); ++i) {
         const QList<QByteArray> f = lines.at(i).split(' ');
         if (f.first() == "end") return f.value(1).toLongLong() == qint64(out->entries.size());
@@ -246,9 +246,9 @@ Disk::~Disk() { if (m_fd >= 0) ::close(m_fd); }
 
 int Disk::flush()
 {
-#ifdef FERRIX_TRAVEL_TESTHOOKS
+#ifdef ZIRAH_TRAVEL_TESTHOOKS
     static int n = 0;
-    if (++n == qEnvironmentVariableIntValue("FERRIX_TRAVEL_DISK_FAILS")) return EIO;
+    if (++n == qEnvironmentVariableIntValue("ZIRAH_TRAVEL_DISK_FAILS")) return EIO;
 #endif
     return m_fd < 0 ? m_error : ::syncfs(m_fd) == 0 ? 0 : errno;
 }

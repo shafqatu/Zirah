@@ -1,13 +1,13 @@
 #pragma once
 // org.freedesktop.impl.portal.Email: "Send by email" from store apps opens
-// Ferrix Mail's New message (canvas board PrintEmail) with what the app
+// Zirah Mail's New message (canvas board PrintEmail) with what the app
 // passes: addresses, subject, text and files. Nothing is sent until the
 // person presses Send there.
 //
-// The files are copied into Mail's own folder (~/.local/share/ferrix/mail/
+// The files are copied into Mail's own folder (~/.local/share/zirah/mail/
 // from-apps/<id>/), which Mail's walls let it read, with a small note of the
 // rest (request.json: the app, To, Cc, Bcc, subject, text). Mail is started
-// through ferrix-open with mailto:?x-ferrix-compose=<id>, the way Ferrix's
+// through zirah-open with mailto:?x-zirah-compose=<id>, the way Zirah's
 // apps start one another; the id is random and only names a note this
 // backend wrote. Mail shows which app started the message, always shows a
 // hidden copy (Bcc) the app added, with Remove, and with no account keeps
@@ -32,7 +32,7 @@ class EmailPortal : public QObject
      * --demo email (a made-up app and files).
      */
     static QString prepare(const QString &appId, const QString &appName, const QString &appIcon, const QVariantMap &options, QString *why);
-    /** Starts Mail on that message (through ferrix-open); "" or why not. */
+    /** Starts Mail on that message (through zirah-open); "" or why not. */
     static QString startMail(const QString &id, const QString &activationToken);
 
   private:

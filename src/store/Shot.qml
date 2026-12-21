@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // One of an app's pictures: Flathub's screenshot (fetched and kept in the
 // store's cache), or a drawn stand-in for the made-up sample apps.

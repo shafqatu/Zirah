@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.TaskManager
+import Zirah.Ui
+import Zirah.TaskManager
 
 // The Performance tab: processor, memory (the RAM monitor), disk, network
 // and the GPU where it reports, each over the last 90 seconds. The sidebar

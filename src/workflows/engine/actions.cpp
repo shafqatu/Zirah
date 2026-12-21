@@ -1,6 +1,6 @@
-// What each box does. Pictures go through Ferrix Pictures' engine (reading
+// What each box does. Pictures go through Zirah Pictures' engine (reading
 // every kind it reads, saving with the camera details carried over); PDFs are
-// only ever opened by Ferrix's safe PDF reader (ferrix-pdf-render), never here.
+// only ever opened by Zirah's safe PDF reader (zirah-pdf-render), never here.
 #include "actions.h"
 
 #include "catalog.h"
@@ -63,7 +63,7 @@ QString folderProblem(const QString &dir, QString *code)
     }
     if (!QDir().mkpath(dir)) {
         *code = QStringLiteral("denied");
-        return QStringLiteral("Ferrix can’t make the folder %1").arg(shortPath(dir));
+        return QStringLiteral("Zirah can’t make the folder %1").arg(shortPath(dir));
     }
     if (!QFileInfo(dir).isWritable()) {
         *code = QStringLiteral("denied");
@@ -214,7 +214,7 @@ ActionOutcome filesZip(ActionContext &ctx, const QList<Item> &items)
 
 // A PNG a box changed: packed tightly, and without an alpha channel when no
 // pixel is see-through, so a resized PNG doesn't come out bigger than the
-// picture it came from. (Ferrix Pictures' encoder asks Qt for compression 1,
+// picture it came from. (Zirah Pictures' encoder asks Qt for compression 1,
 // which Qt 6 reads as 1 in 100: next to none.) Details carried over.
 bool opaque(const QImage &img)
 {
@@ -247,7 +247,7 @@ QString savePng(const QImage &picture, const Item &it, bool keepLocation, const 
     return {};
 }
 
-// Save a changed picture into the box's folder, as the same kind when Ferrix
+// Save a changed picture into the box's folder, as the same kind when Zirah
 // can write it (else JPEG), with the details carried over
 QString savePic(ActionContext &ctx, const QImage &img, const Item &it, QString kindWanted, int quality, bool keepLocation, Item *out)
 {
@@ -293,7 +293,7 @@ ActionOutcome picturesEach(ActionContext &ctx, const QList<Item> &items)
                 // Kinds whose details can't be changed in place: written again, without them
                 QString rerr;
                 const QImage img = Pictures::readPicture(it.path, &rerr);
-                if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Ferrix can read").arg(fileName(it.path)));
+                if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Zirah can read").arg(fileName(it.path)));
                 QFile::remove(to);
                 const QString serr = savePic(ctx, img, it, {}, 92, false, &out);
                 if (!serr.isEmpty()) return fail(QStringLiteral("%1 couldn’t be saved: %2").arg(fileName(it.path), serr));
@@ -306,7 +306,7 @@ ActionOutcome picturesEach(ActionContext &ctx, const QList<Item> &items)
         }
         QString rerr;
         QImage img = Pictures::readPicture(it.path, &rerr);
-        if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Ferrix can read").arg(fileName(it.path)), QStringLiteral("failed"));
+        if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Zirah can read").arg(fileName(it.path)), QStringLiteral("failed"));
         QString kind;
         int quality = 90;
         if (id == QLatin1String("pictures.resize")) {
@@ -357,7 +357,7 @@ QByteArray jpegOf(const QImage &img, int quality)
 bool readPdfBytes(const Item &it, QByteArray *bytes, QString *error)
 {
     QFile f(it.path);
-    if (f.size() > pdfrender::kMaxPdfBytes) { *error = QStringLiteral("%1 is too big for Ferrix Reader").arg(fileName(it.path)); return false; }
+    if (f.size() > pdfrender::kMaxPdfBytes) { *error = QStringLiteral("%1 is too big for Zirah Reader").arg(fileName(it.path)); return false; }
     if (!f.open(QIODevice::ReadOnly)) { *error = QStringLiteral("%1 couldn’t be read").arg(fileName(it.path)); return false; }
     *bytes = f.readAll();
     return true;
@@ -374,7 +374,7 @@ bool openPdf(ActionContext &ctx, const Item &it, QList<QSizeF> *pages, QString *
     if (!r.ok) { *error = QStringLiteral("%1 couldn’t be opened (%2)").arg(fileName(it.path), r.error); return false; }
     const QCborMap m = r.result.toMap();
     if (m.value(QLatin1String("status")).toString() == QLatin1String("password")) { *error = QStringLiteral("%1 has a password").arg(fileName(it.path)); return false; }
-    if (m.value(QLatin1String("status")).toString() != QLatin1String("ok")) { *error = QStringLiteral("%1 isn’t a PDF Ferrix can read").arg(fileName(it.path)); return false; }
+    if (m.value(QLatin1String("status")).toString() != QLatin1String("ok")) { *error = QStringLiteral("%1 isn’t a PDF Zirah can read").arg(fileName(it.path)); return false; }
     const QCborArray ps = m.value(QLatin1String("pages")).toArray();
     for (const QCborValue &p : ps) {
         const QCborArray a = p.toArray();
@@ -396,7 +396,7 @@ ActionOutcome pdfMake(ActionContext &ctx, const QList<Item> &items)
         if (ctx.cancelled && ctx.cancelled()) return fail(QStringLiteral("Stopped"), QStringLiteral("stopped"));
         QString err;
         const QImage img = Pictures::readPicture(it.path, &err);
-        if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Ferrix can read").arg(fileName(it.path)));
+        if (img.isNull()) return fail(QStringLiteral("%1 isn’t a picture Zirah can read").arg(fileName(it.path)));
         JpegPage p;
         // At 150 dpi a 4000-pixel photo is a 68 cm page: sized as if 150 dpi, A4/Letter fit inside with margins
         const QSizeF natural(img.width() * 72.0 / 150.0, img.height() * 72.0 / 150.0);
@@ -442,7 +442,7 @@ ActionOutcome pdfCombine(ActionContext &ctx, const QList<Item> &items)
         total += b.size();
         pdfs.append(b);
     }
-    if (total > pdfrender::kMaxPdfBytes) return fail(QStringLiteral("Together they’re too big for Ferrix Reader"));
+    if (total > pdfrender::kMaxPdfBytes) return fail(QStringLiteral("Together they’re too big for Zirah Reader"));
     pdfrender::Client *c = ctx.pdf();
     if (!c || !c->ensure(total)) return fail(QStringLiteral("the safe PDF reader didn’t start"));
     const pdfrender::Reply r = c->call(QStringLiteral("combine"), QCborMap{{QLatin1String("pdfs"), pdfs}}, 300000, total * 3 + (64 << 20));
@@ -567,8 +567,8 @@ ActionOutcome tellNotify(ActionContext &ctx, const QList<Item> &items)
     text.replace(QStringLiteral("{name}"), fileName(items.first().path));
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                     QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    m << QStringLiteral("Ferrix Workflows") << uint(0) << QStringLiteral("ferrix-workflows") << ctx.flowName << text << QStringList()
-      << QVariantMap{{"desktop-entry", QStringLiteral("org.ferrix.Workflows")}} << int(-1);
+    m << QStringLiteral("Zirah Workflows") << uint(0) << QStringLiteral("zirah-workflows") << ctx.flowName << text << QStringList()
+      << QVariantMap{{"desktop-entry", QStringLiteral("org.zirah.Workflows")}} << int(-1);
     QDBusConnection::sessionBus().call(m, QDBus::NoBlock);
     return o;
 }
@@ -626,7 +626,7 @@ ActionOutcome runAction(ActionContext &ctx, const QList<Item> &items)
     if (id == QLatin1String("decide.if")) return decideIf(ctx, items);
     if (id == QLatin1String("tell.notify")) return tellNotify(ctx, items);
     if (id == QLatin1String("advanced.command")) return advancedCommand(ctx, items);
-    return fail(QStringLiteral("Ferrix doesn’t know the action “%1”").arg(id), QStringLiteral("refused"));
+    return fail(QStringLiteral("Zirah doesn’t know the action “%1”").arg(id), QStringLiteral("refused"));
 }
 
 // ---- A PDF of JPEG pages ------------------------------------------------------------------------

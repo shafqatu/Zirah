@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // Agenda, as on the board: the coming days as a list with who's going, and
 // beside it what's next (with Join), how full the week is, and invitations

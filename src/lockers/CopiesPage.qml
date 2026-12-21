@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// Copies (under Stored): every locker's copies in Ferrix Backup, in one place.
+// Copies (under Stored): every locker's copies in Zirah Backup, in one place.
 // Last night's run and the last 14 nights on a deep card, where the copies
 // are, then each locker: what its last copy holds, when, how it went, and
 // Put back (or Bring back, for one that's no longer here). copies.h.
@@ -30,8 +30,8 @@ Item {
         id: head
         x: 18; y: 14; width: parent.width - 36
         title: qsTr("Copies")
-        sub: page.job.id ? qsTr("Lockers kept in Ferrix Backup by the job “%1” in Ferrix Jobs").arg(page.job.name)
-                         : qsTr("Lockers kept in Ferrix Backup: make a job to keep them every night")
+        sub: page.job.id ? qsTr("Lockers kept in Zirah Backup by the job “%1” in Zirah Jobs").arg(page.job.name)
+                         : qsTr("Lockers kept in Zirah Backup: make a job to keep them every night")
         PushButton {
             text: qsTr("Back up now")
             enabled: !Copies.busy && page.backUpList().length > 0 && Copies.problem === ""
@@ -191,9 +191,9 @@ Item {
                     elide: Text.ElideRight
                     textFormat: Text.StyledText
                     text: Copies.problem === "away" ? qsTr("<b>%1 isn’t plugged in.</b> These are the copies it held; plug it in to put one back.").arg(Copies.where)
-                        : Copies.problem === "notSetUp" ? qsTr("<b>Ferrix Backup isn’t set up.</b> Copies go where your files are backed up: choose a drive first.")
+                        : Copies.problem === "notSetUp" ? qsTr("<b>Zirah Backup isn’t set up.</b> Copies go where your files are backed up: choose a drive first.")
                         : Copies.problem === "failed" ? qsTr("<b>The backup couldn’t be opened.</b> Control Panel › Backup says why.")
-                        : qsTr("<b>In Ferrix Backup, on %1</b> · encrypted · only what changed is stored each night").arg(Copies.where || qsTr("your backup drive"))
+                        : qsTr("<b>In Zirah Backup, on %1</b> · encrypted · only what changed is stored each night").arg(Copies.where || qsTr("your backup drive"))
                     color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                 }
                 Text {

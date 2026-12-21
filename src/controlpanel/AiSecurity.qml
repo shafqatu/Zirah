@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "AiPaint.js" as AiPaint
 import "AiLog.js" as AiLog
 
@@ -99,7 +99,7 @@ Column {
                                 [qsTr("Can’t even try"), qsTr("The kernel refuses it every network connection.")],
                                 [qsTr("Reads only its model"), qsTr("Nothing in anyone’s home folder.")],
                                 [qsTr("No rights of its own"), qsTr("A throwaway user, made at each start.")],
-                                [qsTr("Checked at every start"), qsTr("Ferrix first tries to get out from inside.")]]
+                                [qsTr("Checked at every start"), qsTr("Zirah first tries to get out from inside.")]]
                         delegate: Row {
                             required property var modelData
                             width: kept.width

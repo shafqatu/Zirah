@@ -1,0 +1,18 @@
+[Unit]
+Description=Zirah places for files (made in Disks)
+# Disks keeps them in /var/lib/zirah/disk/places.json: each one opened (the
+# encrypted ones with their key, kept beside that list) and mounted for its
+# owner under /media, before anyone signs in
+ConditionPathExists=|/var/lib/zirah/disk/places.json
+ConditionPathExists=|/var/lib/zirah/disk/pending.json
+After=local-fs.target systemd-udev-settle.service
+Wants=local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/zirah/zirah-parts-helper open-places
+
+[Install]
+WantedBy=multi-user.target

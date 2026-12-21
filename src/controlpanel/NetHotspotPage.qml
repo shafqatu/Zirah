@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
@@ -11,7 +11,7 @@ import "NetFormat.js" as F
 // country for 5 GHz). On: the code big, who joined and what each used, and
 // what was shared so far. When it can't start: why, what would fix it, and
 // the honest limits (iwd's hotspot is WPA2 only, a card does one job at a
-// time, 5 GHz needs the country). Run by Ferrix's security service on iwd's
+// time, 5 GHz needs the country). Run by Zirah's security service on iwd's
 // own hotspot mode.
 Column {
     id: hp
@@ -114,7 +114,7 @@ Column {
         width: parent.width
         padding: 16
         Heading { text: qsTr("The hotspot can’t be shown right now") }
-        Small { width: parent.width; text: qsTr("Ferrix’s security service runs the hotspot, and it isn’t answering. It starts with the computer; restarting usually brings it back.") }
+        Small { width: parent.width; text: qsTr("Zirah’s security service runs the hotspot, and it isn’t answering. It starts with the computer; restarting usually brings it back.") }
     }
 
     // ================= Off, and can't start: the picture of what would be shared =================
@@ -289,7 +289,7 @@ Column {
                     color: hp.c.text
                     text: hp.fixHint === "cable" ? qsTr("Plug a network cable into this computer. It joins by itself, and the hotspot shares it while Wi-Fi is the hotspot.")
                         : hp.fixHint === "usb" ? qsTr("Connect a phone with a USB cable and turn on USB tethering on the phone. Its connection is shared, and counted as metered.")
-                        : qsTr("Plug in a USB Wi-Fi adapter: one card stays on %1, the other is the hotspot. Ferrix checks it when it’s plugged in.").arg(hp.up.name || qsTr("your network"))
+                        : qsTr("Plug in a USB Wi-Fi adapter: one card stays on %1, the other is the hotspot. Zirah checks it when it’s plugged in.").arg(hp.up.name || qsTr("your network"))
                 }
             }
         }
@@ -566,7 +566,7 @@ Column {
                 line: false
                 tone: hp.h.why === "no-wifi" || hp.h.why === "no-ap" ? "bad" : "ok"
                 title: hp.h.why === "no-wifi" ? qsTr("No Wi-Fi card") : hp.h.why === "no-ap" ? qsTr("This Wi-Fi card can’t be a hotspot") : qsTr("This Wi-Fi card can be a hotspot")
-                sub: (hp.h.card || qsTr("The Wi-Fi card")) + qsTr(" · asked when Ferrix started")
+                sub: (hp.h.card || qsTr("The Wi-Fi card")) + qsTr(" · asked when Zirah started")
             }
             Check {
                 tone: !hp.up.kind || hp.up.kind === "none" ? "warn" : "ok"
@@ -627,11 +627,11 @@ Column {
         readonly property real cardW: (width - 14) / 2
         readonly property real rowH: Math.max(l1.implicitHeight, l2.implicitHeight, l3.implicitHeight, l4.implicitHeight)
         Limit { id: l1; icon: F.icons.wifi; hue: hp.hueColor; title: qsTr("Can this card be a hotspot?"); tag: qsTr("Checked per card"); tagTone: "ok"
-                body: qsTr("Ferrix asks the card when it starts. Most built-in cards can. If one can’t, the hotspot switch says so and names the card, instead of failing.") }
+                body: qsTr("Zirah asks the card when it starts. Most built-in cards can. If one can’t, the hotspot switch says so and names the card, instead of failing.") }
         Limit { id: l2; icon: F.icons.globe; hue: "#2563EB"; title: qsTr("5 GHz"); tag: qsTr("Country and card"); tagTone: "info"
                 body: qsTr("Linux allows 5 GHz hotspots only once the country is known (from Language & Region), and only on the channels the card permits. Otherwise 2.4 GHz, which every device can join.") }
         Limit { id: l3; icon: F.icons.lock; hue: hp.amber; title: qsTr("WPA3"); tag: qsTr("Not in iwd’s hotspot")
-                body: qsTr("iwd’s hotspot speaks WPA2 Personal only. Ferrix makes a long four-word password, so WPA2 stays hard to guess.") }
+                body: qsTr("iwd’s hotspot speaks WPA2 Personal only. Zirah makes a long four-word password, so WPA2 stays hard to guess.") }
         Limit { id: l4; icon: F.icons.adapter; hue: hp.amber; title: qsTr("Wi-Fi and hotspot at once"); tag: qsTr("Not with iwd")
                 body: qsTr("iwd uses a card for one thing at a time. Some cards could do both, but only with a second Wi-Fi program (hostapd) beside iwd. Not in this version.") }
     }

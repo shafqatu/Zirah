@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Now playing in the top bar (canvas board AudioPlayer, step "Mini & top
 // bar"): a quiet capsule with the song and who sings it, from whichever app
-// plays (Ferrix Audio, Ferrix Video, Firefox…, media.cpp). The button at its
+// plays (Zirah Audio, Zirah Video, Firefox…, media.cpp). The button at its
 // end plays and pauses; a click on the words opens the card
 // (NowPlayingPanel.qml). Hidden while nothing plays or is paused; on a narrow
 // screen only the note and the button stay.

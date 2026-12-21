@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Window
 import QtMultimedia
-import Ferrix.Ui
+import Zirah.Ui
 
 // The recording bar (board "ScreenshotRecord", step Recording): the time,
 // pause, stop, drawing on the screen (on/off, pen colour, clear), the camera
 // bubble, the microphone with its level, and the sound from apps. It sits
 // above the recorded area (inside its top edge when there's no room) on a
-// layer surface whose namespace starts with ferrix-capture-hidden, so the
+// layer surface whose namespace starts with zirah-capture-hidden, so the
 // capture plugin leaves it out of the recording.
 //
 // The surface is sized once, before it shows, with room under the bar for
@@ -48,7 +48,7 @@ Window {
         let y = a.y - barH - 10 - pad
         if (y < topBar - pad) y = Math.max(topBar, a.y + 12) - pad
         y = Math.max(0, Math.min(y, s.height - height))
-        RecorderLayer.setup(win, "ferrix-capture-hidden-recbar", ui.screenName, x, y, RecorderLayer.Overlay)
+        RecorderLayer.setup(win, "zirah-capture-hidden-recbar", ui.screenName, x, y, RecorderLayer.Overlay)
         updateInput()
         visible = true
     }

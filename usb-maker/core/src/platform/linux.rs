@@ -1,5 +1,5 @@
 //! Linux: `lsblk` lists disks; udisks unmounts them and opens the disk after
-//! polkit asks for permission (on Ferrix, in Ferrix's own password card).
+//! polkit asks for permission (on Zirah, in Zirah's own password card).
 //! Run as root, it unmounts and opens the disk directly.
 
 use super::Opened;
@@ -44,7 +44,7 @@ fn holds_system(v: &Value) -> bool {
 }
 
 pub fn list_removable() -> Result<Vec<Disk>, String> {
-    let allow_images = std::env::var_os("FERRIX_USB_ALLOW_DISK_IMAGES").is_some();
+    let allow_images = std::env::var_os("ZIRAH_USB_ALLOW_DISK_IMAGES").is_some();
     let out = Command::new("lsblk")
         .args(["-J", "-b", "-o", "NAME,KNAME,PATH,SIZE,RM,HOTPLUG,TRAN,TYPE,MODEL,VENDOR,SERIAL,RO,MOUNTPOINT,LABEL,FSTYPE,FSUSED,UUID"])
         .stdin(Stdio::null())
@@ -152,7 +152,7 @@ pub fn open_disk(disk: &Disk) -> Result<Opened, Failure> {
     }
 
     let conn = zbus::blocking::Connection::system().map_err(|e| {
-        Failure::new(FailCode::Permission, "Ferrix USB Maker needs udisks to write sticks, or to be run as an administrator (sudo).").detail(e.to_string())
+        Failure::new(FailCode::Permission, "Zirah USB Maker needs udisks to write sticks, or to be run as an administrator (sudo).").detail(e.to_string())
     })?;
     let obj = |k: &str| format!("/org/freedesktop/UDisks2/block_devices/{k}");
     for v in disk.volumes.iter().filter(|v| v.mount.is_some() && valid_kname(&v.device)) {

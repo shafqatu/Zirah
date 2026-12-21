@@ -1,6 +1,6 @@
 #pragma once
 // What each box does to the files that reach it (catalog.h lists them).
-// Internal to ferrix-workflow-run and the tests.
+// Internal to zirah-workflow-run and the tests.
 #include "flow.h"
 #include "run.h"
 

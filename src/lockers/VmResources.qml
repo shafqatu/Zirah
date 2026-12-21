@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // What a VM may use, shown as the thing itself: the computer's cores as
 // squares (the ones given filled), its memory as a bar with what's left for
-// Ferrix, and how big its disk may grow.
+// Zirah, and how big its disk may grow.
 Row {
     id: res
     property int cores: 2
@@ -87,7 +87,7 @@ Row {
         }
         Text {
             y: 26; width: parent.width; elide: Text.ElideRight
-            text: qsTr("%1 GB of %2 GB").arg(res.memoryGB).arg(res.hostGB) + " · " + qsTr("leaves %1 GB for Ferrix").arg(res.hostGB - res.memoryGB)
+            text: qsTr("%1 GB of %2 GB").arg(res.memoryGB).arg(res.hostGB) + " · " + qsTr("leaves %1 GB for Zirah").arg(res.hostGB - res.memoryGB)
             color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
         }
     }

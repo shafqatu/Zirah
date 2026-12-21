@@ -4,7 +4,7 @@
 
 package main
 
-import "ferrix.local/friend/visit"
+import "zirah.local/friend/visit"
 
 // A build for tests on one computer, never installed. Its address may be given
 // with -ldflags "-X main.extra=127.0.0.1:53319".

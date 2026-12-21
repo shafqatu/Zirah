@@ -1,5 +1,5 @@
 {
-  "runtime": "11.16-0ferrix6",
+  "runtime": "11.16-0zirah6",
   "base": true,
   "apps": [
     {
@@ -18,8 +18,8 @@
       "signed": {"state": "good", "signer": "Notepad++", "issuer": "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"},
       "programs": [
         {"n": 0, "name": "Notepad++", "exe": "C:\\Program Files\\Notepad++\\notepad++.exe", "args": "",
-         "icon": "icons/0.png", "desktop": "ferrix-windows-notepad-plus-plus-3f9a-0",
-         "wmclass": "ferrix.windows.notepad-plus-plus-3f9a.notepad++.exe",
+         "icon": "icons/0.png", "desktop": "zirah-windows-notepad-plus-plus-3f9a-0",
+         "wmclass": "zirah.windows.notepad-plus-plus-3f9a.notepad++.exe",
          "mime": ["text/plain", "text/x-csrc", "text/x-python", "application/json", "application/xml"],
          "extensions": [".txt", ".log", ".ini", ".c", ".h", ".py", ".json", ".xml"]}
       ],
@@ -44,13 +44,13 @@
       "signed": {"state": "good", "signer": "Igor Pavlov", "issuer": "Sectigo Public Code Signing CA R36"},
       "programs": [
         {"n": 0, "name": "7-Zip File Manager", "exe": "C:\\Program Files\\7-Zip\\7zFM.exe", "args": "",
-         "icon": "icons/0.png", "desktop": "ferrix-windows-7-zip-b21c-0",
-         "wmclass": "ferrix.windows.7-zip-b21c.7zfm.exe",
+         "icon": "icons/0.png", "desktop": "zirah-windows-7-zip-b21c-0",
+         "wmclass": "zirah.windows.7-zip-b21c.7zfm.exe",
          "mime": ["application/x-7z-compressed", "application/zip", "application/x-rar"],
          "extensions": [".7z", ".zip", ".rar"]},
         {"n": 1, "name": "7-Zip Help", "exe": "C:\\windows\\hh.exe", "args": "\"C:\\Program Files\\7-Zip\\7-zip.chm\"",
-         "icon": "icons/1.png", "desktop": "ferrix-windows-7-zip-b21c-1",
-         "wmclass": "ferrix.windows.7-zip-b21c.hh.exe", "mime": [], "extensions": []}
+         "icon": "icons/1.png", "desktop": "zirah-windows-7-zip-b21c-1",
+         "wmclass": "zirah.windows.7-zip-b21c.hh.exe", "mime": [], "extensions": []}
       ],
       "settings": {"frame": true, "scale": "sharp", "graphics": "auto", "windows": "10", "network": false,
                    "folders": ["Desktop", "Documents", "Downloads"], "drives": true},
@@ -73,8 +73,8 @@
       "signed": {"state": "good", "signer": "Simon Tatham", "issuer": "Sectigo Public Code Signing CA R36"},
       "programs": [
         {"n": 0, "name": "PuTTY", "exe": "C:\\Program Files\\PuTTY\\putty.exe", "args": "",
-         "icon": "icons/0.png", "desktop": "ferrix-windows-putty-9e04-0",
-         "wmclass": "ferrix.windows.putty-9e04.putty.exe", "mime": [], "extensions": []}
+         "icon": "icons/0.png", "desktop": "zirah-windows-putty-9e04-0",
+         "wmclass": "zirah.windows.putty-9e04.putty.exe", "mime": [], "extensions": []}
       ],
       "settings": {"frame": true, "scale": "sharp", "graphics": "auto", "windows": "10", "network": true,
                    "folders": ["Documents"], "drives": false},
@@ -97,8 +97,8 @@
       "signed": {"state": "none", "signer": "", "issuer": ""},
       "programs": [
         {"n": 0, "name": "Cave Story", "exe": "C:\\Games\\Cave Story\\Doukutsu.exe", "args": "",
-         "icon": "icons/0.png", "desktop": "ferrix-windows-cave-story-51d7-0",
-         "wmclass": "ferrix.windows.cave-story-51d7.doukutsu.exe", "mime": [], "extensions": []}
+         "icon": "icons/0.png", "desktop": "zirah-windows-cave-story-51d7-0",
+         "wmclass": "zirah.windows.cave-story-51d7.doukutsu.exe", "mime": [], "extensions": []}
       ],
       "settings": {"frame": true, "scale": "scaled", "graphics": "compatible", "windows": "xp", "network": false,
                    "folders": [], "drives": false},
@@ -121,8 +121,8 @@
       "signed": {"state": "good", "signer": "dotPDN LLC", "issuer": "DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1"},
       "programs": [
         {"n": 0, "name": "Paint.NET", "exe": "C:\\Program Files\\paint.net\\paintdotnet.exe", "args": "",
-         "icon": "icons/0.png", "desktop": "ferrix-windows-paint-net-c88e-0",
-         "wmclass": "ferrix.windows.paint-net-c88e.paintdotnet.exe",
+         "icon": "icons/0.png", "desktop": "zirah-windows-paint-net-c88e-0",
+         "wmclass": "zirah.windows.paint-net-c88e.paintdotnet.exe",
          "mime": ["image/png", "image/jpeg", "image/bmp", "image/x-paintnet"],
          "extensions": [".pdn", ".png", ".jpg", ".jpeg", ".bmp"]}
       ],

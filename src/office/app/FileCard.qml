@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
 // A file on the home page: its first page (from the sealed reader), its
 // name, when it changed, and where it came from when that's someone else.

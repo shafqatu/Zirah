@@ -1,19 +1,19 @@
-// ferrix-keyring: Ferrix's login keyring.
+// zirah-keyring: Zirah's login keyring.
 //
-//   ferrix-keyring --daemon            the service (started by systemd; see data/)
-//   ferrix-keyring --pam-helper MODE [--socket-fd=3]
-//                                      run by pam_ferrix_keyring.so as the user: the
+//   zirah-keyring --daemon            the service (started by systemd; see data/)
+//   zirah-keyring --pam-helper MODE [--socket-fd=3]
+//                                      run by pam_zirah_keyring.so as the user: the
 //                                      password(s) come on stdin (unlock: the login
 //                                      password; change: old NUL new), and fd 3 is the
 //                                      connection the module opened as root, if it could
-//   ferrix-keyring --status | --lock | --unlock | --list | …   a small CLI (--help)
+//   zirah-keyring --status | --lock | --unlock | --list | …   a small CLI (--help)
 //
 // The CLI never prints a secret unless asked with --show or --code, and those
 // go through the same re-ask prompt as the Passwords app.
 #include "broker.h"
 #include "callers.h"
 #include "control.h"
-#include "ferrixapi.h"
+#include "zirahapi.h"
 #include "keyring.h"
 #include "keyringclient.h"
 #include "prompter.h"
@@ -59,13 +59,13 @@ SecureBytes readStdin()
 }
 
 // Where a hand-off goes without PAM's connection: the control socket. Test
-// builds (testhooks.h) with FERRIX_KEYRING_TEST_AS_ROOT=1 go to the daemon's
+// builds (testhooks.h) with ZIRAH_KEYRING_TEST_AS_ROOT=1 go to the daemon's
 // stand-in for root's connections instead (control.h), for test scripts that
 // run this helper or --unlock by hand.
 QString handoffSocketPath()
 {
     const QString path = controlSocketPath();
-    if (keyringTestMode() && qEnvironmentVariable("FERRIX_KEYRING_TEST_AS_ROOT") == QLatin1String("1"))
+    if (keyringTestMode() && qEnvironmentVariable("ZIRAH_KEYRING_TEST_AS_ROOT") == QLatin1String("1"))
         return QFileInfo(path).path() + "/" + QLatin1String(kTestRootSocket);
     return path;
 }
@@ -103,7 +103,7 @@ int pamHelper(const char *mode, const char *socketArg)
         return code < 0 ? 1 : 0;
     }
     if (std::strcmp(mode, "unlock-keys") == 0) {
-        // After a finger login (pam_ferrix_finger): the keyring's own keys,
+        // After a finger login (pam_zirah_finger): the keyring's own keys,
         // from the finger broker's sealed copy, never the password. Only
         // PAM's connection takes them: without it they go nowhere.
         if (root < 0) return 1;
@@ -135,7 +135,7 @@ int runDaemon(QCoreApplication &app)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
-        qCritical("ferrix-keyring: no session bus");
+        qCritical("zirah-keyring: no session bus");
         return 1;
     }
     Keyring keyring(Keyring::defaultDir());
@@ -144,7 +144,7 @@ int runDaemon(QCoreApplication &app)
     // /usr as merged now, and as each add-on merges it again, kept so that
     // programs started before a merge are still known by their file
     // (callers.h, trust.hpp)
-    ferrix_trust::remember_system_file(FERRIX_KEYRING_HELPER);
+    zirah_trust::remember_system_file(ZIRAH_KEYRING_HELPER);
     CallerResolver::followSystemMerges(&app);
     CallerResolver callers(bus);
     Broker broker(keyring, prompter, callers);
@@ -157,18 +157,18 @@ int runDaemon(QCoreApplication &app)
                                          {"collections", QJsonValue::fromVariant(keyring.collectionIds())}})
             .toJson(QJsonDocument::Compact);
     });
-    if (!control.listen()) qWarning("ferrix-keyring: no control socket; logging in won't unlock the keyring");
+    if (!control.listen()) qWarning("zirah-keyring: no control socket; logging in won't unlock the keyring");
 
     SecretService secrets(broker, bus);
-    FerrixApi api(broker, bus);
+    ZirahApi api(broker, bus);
     if (!secrets.registerObject() || !api.registerObject()) {
-        qCritical("ferrix-keyring: couldn't register the objects on the session bus");
+        qCritical("zirah-keyring: couldn't register the objects on the session bus");
         return 1;
     }
-    bus.registerService("org.ferrix.Keyring");
+    bus.registerService("org.zirah.Keyring");
     // Last: systemd counts the service as started once it owns this name.
     if (!bus.registerService("org.freedesktop.secrets")) {
-        qCritical("ferrix-keyring: another keyring owns org.freedesktop.secrets: %s", qPrintable(bus.lastError().message()));
+        qCritical("zirah-keyring: another keyring owns org.freedesktop.secrets: %s", qPrintable(bus.lastError().message()));
         return 1;
     }
 
@@ -213,7 +213,7 @@ void print(const QString &s) { std::fprintf(stdout, "%s\n", qPrintable(s)); }
 
 int runCli(QCoreApplication &app, const QCommandLineParser &p)
 {
-    using namespace ferrix::keyring;
+    using namespace zirah::keyring;
     int status = 0;
     auto finish = [&app, &status](int code) {
         status = code;
@@ -221,7 +221,7 @@ int runCli(QCoreApplication &app, const QCommandLineParser &p)
     };
     auto failed = [&finish](const Error &e) {
         if (e.ok()) return false;
-        std::fprintf(stderr, "ferrix-keyring: %s\n", qPrintable(e.message.isEmpty() ? e.name : e.message));
+        std::fprintf(stderr, "zirah-keyring: %s\n", qPrintable(e.message.isEmpty() ? e.name : e.message));
         finish(1);
         return true;
     };
@@ -231,7 +231,7 @@ int runCli(QCoreApplication &app, const QCommandLineParser &p)
         SecureBytes pw = SecureBytes::take(typed);
         const int code = controlRequest(handoffSocketPath(), 'U', {&pw}, 2000, 30000);
         const char *words[] = {"unlocked", "set up a new keyring", "that password doesn't open the keyring", "failed"};
-        std::fprintf(stderr, "ferrix-keyring: %s\n", code < 0 ? "the keyring isn't running" : words[qBound(0, code, 3)]);
+        std::fprintf(stderr, "zirah-keyring: %s\n", code < 0 ? "the keyring isn't running" : words[qBound(0, code, 3)]);
         return code == 0 || code == 1 ? 0 : 1;
     }
     if (p.isSet("status")) {
@@ -341,12 +341,12 @@ int main(int argc, char *argv[])
     // programs that ask by /proc/PID/exe, which it can't read otherwise.
     const bool daemon = argc >= 2 && std::strcmp(argv[1], "--daemon") == 0;
     if (daemon && !hardenProcess())
-        qWarning("ferrix-keyring: keys can't be locked into memory (memlock limit); they may reach swap");
+        qWarning("zirah-keyring: keys can't be locked into memory (memlock limit); they may reach swap");
 
     QCoreApplication app(argc, argv);
-    app.setApplicationName("ferrix-keyring");
+    app.setApplicationName("zirah-keyring");
     QCommandLineParser p;
-    p.setApplicationDescription("Ferrix's login keyring");
+    p.setApplicationDescription("Zirah's login keyring");
     p.addHelpOption();
     p.addOptions({{"daemon", "Run the keyring service (systemd starts it)"},
                   {"status", "Is the keyring set up, unlocked, and how many items"},

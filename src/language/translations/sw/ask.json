@@ -82,8 +82,8 @@
  "Take back %1": "Chukua %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Maandishi yaliyomo kwenye faili yanaweza kujaribu kumpa msaidizi amri. Hilo haliwezi kudhuru hapa: majibu yake ni maneno na mapendekezo tu, na wewe ndiye unayeamua cha kubofya.",
  "That couldn’t be opened.": "Hiyo haikuweza kufunguliwa.",
- "That isn’t one of Ferrix’s themes.": "Hiyo si mojawapo ya mandhari ya Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Eneo-kazi la Ferrix halifanyi kazi hapa, kwa hivyo mpangilio hauwezi kubadilika sasa. Paneli Dhibiti inao pia.",
+ "That isn’t one of Zirah’s themes.": "Hiyo si mojawapo ya mandhari ya Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Eneo-kazi la Zirah halifanyi kazi hapa, kwa hivyo mpangilio hauwezi kubadilika sasa. Paneli Dhibiti inao pia.",
  "The answer is on the clipboard.": "Jibu liko kwenye ubao wa kunakili.",
  "The app the selected text comes from": "Programu ambayo maandishi yaliyochaguliwa yanatoka",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Msaidizi hujibu hapa hapa kwenye kompyuta hii. Hakuna unachouliza kinachotoka nje.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Hakuna nafasi ya zaidi. Chukua kitu kwanza.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Hakuna nafasi ya zaidi: msaidizi anaweza kusoma takriban herufi %1 kwa wakati mmoja. Chukua kitu kwanza.",
  "Things people ask": "Mambo ambayo watu huuliza",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Nakala hii ya Ferrix ilikuja bila huduma ya AI, kwa hivyo hakuna wa kumuuliza. Majibu ya zamani yanabaki yakisomeka katika Historia.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Nakala hii ya Zirah ilikuja bila huduma ya AI, kwa hivyo hakuna wa kumuuliza. Majibu ya zamani yanabaki yakisomeka katika Historia.",
  "What to ask": "Cha kuuliza",
  "What would you like to know?": "Ungependa kujua nini?",
  "What you type, select or drop here. Nothing else.": "Unachoandika, kuchagua au kuburuta hapa. Hakuna kingine.",
  "Why does my laptop get warm?": "Kwa nini kompyuta yangu ndogo inapata joto?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Na FERRIX_AI_SAMPLE: hatua ya muundo, kwa picha",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Na ZIRAH_AI_SAMPLE: hatua ya muundo, kwa picha",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Ulichagua kutohifadhi majibu. Mipangilio ya historia inaweza kuyahifadhi kwa siku moja, wiki moja au siku 30.",
  "You stopped it after %1 s · not kept": "Uliisimamisha baada ya sekunde %1 · haikuhifadhiwa",
  "You used: %1. Suggestions aren’t offered again from history.": "Ulitumia: %1. Mapendekezo hayatolewi tena kutoka kwenye historia.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "inahifadhiwa kwenye historia yako kwa siku %1",
  "kept in your history for a day": "inahifadhiwa kwenye historia yako kwa siku moja",
  "kept in your history for a week": "inahifadhiwa kwenye historia yako kwa wiki moja",
- "not kept: your keyring is locked": "haikuhifadhiwa: mfuko wako wa funguo umefungwa"
+ "not kept: your keyring is locked": "haikuhifadhiwa: mfuko wako wa funguo umefungwa",
+ "Made by AI": "Imetengenezwa na AI"
 }

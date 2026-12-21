@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Calendar
 
 // An event's card, beside it: when (in both zones when it was set in
 // another, with a strip of the hours and a warning when the clocks change on

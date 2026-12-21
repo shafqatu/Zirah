@@ -1,4 +1,4 @@
-# Ferrix's commands in one place: "make" lists them with what each does.
+# Zirah's commands in one place: "make" lists them with what each does.
 # Each one runs a script in scripts/ (its header says more); make prints the
 # command it runs, so the scripts can be used on their own too.
 # Works with the make macOS comes with (GNU Make 3.81).
@@ -30,12 +30,12 @@ SEALED_TARGET = $(if $(findstring sealed,$(TARGET)),$(TARGET),$(TARGET)-sealed)
 # TARGET only when given (scripts/usb.sh has its own default)
 GIVEN_TARGET = $(if $(filter command line,$(origin TARGET)),$(TARGET))
 KEYS_TEST = $(if $(TEST),--test)
-BUILD = FERRIX_BUILD_BY='$(BY)' $(if $(FORCE),FERRIX_BUILD_FORCE=1 )$(if $(ADDONS),FERRIX_ADDONS='$(ADDONS)' )scripts/build.sh
-RELEASE_ENV = $(if $(UPDATE_URL),FERRIX_UPDATE_URL='$(UPDATE_URL)' )$(if $(PROJECT_URL),FERRIX_PROJECT_URL='$(PROJECT_URL)' )
+BUILD = ZIRAH_BUILD_BY='$(BY)' $(if $(FORCE),ZIRAH_BUILD_FORCE=1 )$(if $(ADDONS),ZIRAH_ADDONS='$(ADDONS)' )scripts/build.sh
+RELEASE_ENV = $(if $(UPDATE_URL),ZIRAH_UPDATE_URL='$(UPDATE_URL)' )$(if $(PROJECT_URL),ZIRAH_PROJECT_URL='$(PROJECT_URL)' )
 # $(call need,SETTING,example): stop and show an example when a setting is missing
 need = @$(if $($(1)),:,echo "This needs $(1)=…, for example: $(2)" >&2; exit 2)
 
-##: Ferrix: make COMMAND [SETTING=value …], for example make compile APP=notes
+##: Zirah: make COMMAND [SETTING=value …], for example make compile APP=notes
 ##: Trying a change: make compile APP=…, then make push APP=… into the machine make run started
 ##: (no image needed), or make image and make run for everything.
 
@@ -60,13 +60,13 @@ status: ## What's in out/, whether each image is out of date, and what's running
 apps: ## List the program folders APP= takes
 	@cd src && /bin/ls -d */CMakeLists.txt | sed 's,/CMakeLists.txt,,' | column -c 100
 
-compile: ## Compile Ferrix's programs in the build VM (APP=notes: one; APP="notes files": several)
+compile: ## Compile Zirah's programs in the build VM (APP=notes: one; APP="notes files": several)
 ##| Builds in the VM's /var/tmp/ferrix-dev, 2 at a time (JOBS=), not while an image builds
-	@FERRIX_JOBS=$(JOBS) scripts/dev.sh compile $(APP)
+	@ZIRAH_JOBS=$(JOBS) scripts/dev.sh compile $(APP)
 
 tests: ## Build and run the test programs, offscreen (APP=clocks: one)
 ##| Passwords' tests build apart, in /var/tmp/ferrix-dev-hooks: their test keyring never goes in an image
-	@FERRIX_JOBS=$(JOBS) scripts/dev.sh tests $(APP)
+	@ZIRAH_JOBS=$(JOBS) scripts/dev.sh tests $(APP)
 
 tests-intel: ## The test programs again as Intel programs, before a release (APP="keyring windows": some)
 ##| Under emulation in the build VM, after make image-pc. The first time about an hour, then about 8 minutes
@@ -105,7 +105,7 @@ addon: ## A system add-on for a sealed version (NAME=nvidia VERSION=0.21.0)
 ##| TARGET=x86-64 or arm64 (their sealed builds), a whole sealed target, or arm64-dev
 	$(call need,NAME,make addon NAME=nvidia VERSION=0.21.0)
 	$(call need,VERSION,make addon NAME=nvidia VERSION=0.21.0)
-	FERRIX_BUILD_BY='$(BY)' scripts/build-addon.sh $(TARGET) $(NAME) $(VERSION)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-addon.sh $(TARGET) $(NAME) $(VERSION)
 
 branding: ## Render branding/*.svg into the PNGs the image uses (then commit them)
 	scripts/branding.sh
@@ -116,30 +116,30 @@ dictionary-addons: ## Make Dictionary's language add-ons again from the table in
 code-signing-roots: ## Windows' own lists of the roots it trusts for signed programs, for Windows apps (then review and commit)
 	scripts/code-signing-roots.sh
 
-##@ Packages Ferrix builds itself, kept in out/prebuilt for image builds (ARCH=arm64 or x86-64)
-pkg-mupdf: ## Lean MuPDF for Ferrix Reader's books (again before each release)
-	FERRIX_BUILD_BY='$(BY)' scripts/build-mupdf.sh $(ARCH)
+##@ Packages Zirah builds itself, kept in out/prebuilt for image builds (ARCH=arm64 or x86-64)
+pkg-mupdf: ## Lean MuPDF for Zirah Reader's books (again before each release)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-mupdf.sh $(ARCH)
 
-pkg-obexd: ## obexd for Ferrix Phone, without Evolution's libraries (again before each release)
-	FERRIX_BUILD_BY='$(BY)' scripts/build-obexd.sh $(ARCH)
+pkg-obexd: ## obexd for Zirah Phone, without Evolution's libraries (again before each release)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-obexd.sh $(ARCH)
 
 pkg-places: ## The offline places list for Weather and Clocks, from GeoNames
-	FERRIX_BUILD_BY='$(BY)' scripts/build-places.sh
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-places.sh
 
 pkg-rclone: ## rclone, behind cloud drives in Files
-	FERRIX_BUILD_BY='$(BY)' scripts/build-rclone.sh $(ARCH)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-rclone.sh $(ARCH)
 
 pkg-rosenpass: ## Rosenpass, post-quantum keys for WireGuard VPNs
-	FERRIX_BUILD_BY='$(BY)' scripts/build-rosenpass.sh $(ARCH)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-rosenpass.sh $(ARCH)
 
 pkg-xwayland: ## xwayland-satellite, for X11 apps in Linux boxes (x86-64 is emulated: overnight)
-	FERRIX_BUILD_BY='$(BY)' scripts/build-xwayland-satellite.sh $(ARCH)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-xwayland-satellite.sh $(ARCH)
 
 pkg-windows: ## The Windows apps runtime (STAGE=prepare, build, package, status or log; hours the first time)
 	$(call need,STAGE,make pkg-windows ARCH=arm64 STAGE=build)
-	FERRIX_BUILD_BY='$(BY)' scripts/build-wine.sh $(ARCH) $(STAGE)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-wine.sh $(ARCH) $(STAGE)
 
-check-pipewire: ## After a PipeWire update: is Ferrix's Strict config still Debian's plus its two changes?
+check-pipewire: ## After a PipeWire update: is Zirah's Strict config still Debian's plus its two changes?
 	$(VMSH) scripts/check-pipewire-strict.sh
 
 ##@ Try an image in QEMU on this Mac
@@ -155,7 +155,7 @@ run-usb: ## Boot it as a USB stick, the way a real PC sees it
 push: ## Compile apps and put them into the machine make run is running, no new image (APP=notes)
 ##| Development arm64 images only; an app that's open keeps its old copy until reopened
 	$(call need,APP,make push APP=notes)
-	@FERRIX_JOBS=$(JOBS) scripts/push.py $(TARGET) $(APP)
+	@ZIRAH_JOBS=$(JOBS) scripts/push.py $(TARGET) $(APP)
 
 ##@ USB stick
 usb-list: ## List the external disks
@@ -240,7 +240,7 @@ publish-how: ## How to upload out/publish (HOW=github: the exact gh commands)
 	scripts/publish.sh how $(HOW)
 
 ##@ Staying in step with Debian
-debian-check: ## What Debian has fixed that the released Ferrix doesn't have yet, security first
+debian-check: ## What Debian has fixed that the released Zirah doesn't have yet, security first
 ##| Also newer Wine, rclone and others set by hand; VERSION=0.9.3: a release build before you publish it
 	@python3 scripts/debian-check.py $(VERSION)
 
@@ -250,7 +250,7 @@ debian-check-daily: ## The same every morning on this Mac: a notification only w
 debian-check-off: ## Stop the morning check
 	@python3 scripts/debian-check.py --off
 
-##@ Ferrix USB Maker (usb-maker/)
+##@ Zirah USB Maker (usb-maker/)
 usb-maker: ## Build the Mac app, a .dmg and a zipped .app, into usb-maker/dist
 	cd usb-maker && scripts/build-macos.sh
 

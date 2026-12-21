@@ -1,10 +1,10 @@
-// ferrix-software-helper: the one thing about apps that needs root, kept
+// zirah-software-helper: the one thing about apps that needs root, kept
 // small enough to read in one sitting.
 //
-//   ferrix-software-helper plan PACKAGE            (anyone) what removing it would take away
-//   ferrix-software-helper remove PACKAGE          (root, through pkexec) take it away
+//   zirah-software-helper plan PACKAGE            (anyone) what removing it would take away
+//   zirah-software-helper remove PACKAGE          (root, through pkexec) take it away
 //
-// Packages are never installed into Ferrix's own system any more (it is
+// Packages are never installed into Zirah's own system any more (it is
 // sealed: /usr is read-only on installed computers). Debian packages, RPM
 // packages and single-file apps go into the person's own Linux box
 // (src/lockers/appsbox.cpp), which needs no root. What is left here is
@@ -12,15 +12,15 @@
 // into the system.
 //
 // "remove" runs only through pkexec, which asks for an administrator's
-// password first (polkit action org.ferrix.software.remove, see
-// org.ferrix.software.policy). It works from dpkg's own records: Ferrix is a
+// password first (polkit action org.zirah.software.remove, see
+// org.zirah.software.policy). It works from dpkg's own records: Zirah is a
 // sealed system without apt, so the helper works out itself what goes with a
 // package:
 //   - packages that need it (they would break without it), and
 //   - packages only it needed (its libraries), found by following its
 //     dependencies and keeping anything something else still needs.
-// It refuses anything that came with Ferrix (the list the image build wrote to
-// /usr/share/ferrix/base-packages), and anything essential, protected,
+// It refuses anything that came with Zirah (the list the image build wrote to
+// /usr/share/zirah/base-packages), and anything essential, protected,
 // required or important, so neither the desktop nor its libraries can be
 // taken away by mistake. "plan" and "remove" use the same code, so the dialog
 // shows exactly what will go.
@@ -54,7 +54,7 @@
 
 namespace
 {
-const char *kBaseList = "/usr/share/ferrix/base-packages";
+const char *kBaseList = "/usr/share/zirah/base-packages";
 
 struct Result
 {
@@ -175,7 +175,7 @@ struct System
             versions[f[1]].push_back({f[1], f[2]});
             for (const std::string &v : split(f[7], ','))
                 if (!bareName(v).empty()) providers[bareName(v)].insert(f[1]);
-            for (const auto &clause : ferrix::deb::parseRelations(f[7]))
+            for (const auto &clause : zirah::deb::parseRelations(f[7]))
                 for (const auto &rel : clause) versions[rel.name].push_back({f[1], rel.version});
             for (const std::string &field : {f[8], f[9]})
                 for (const std::string &clause : split(field, ',')) {
@@ -220,7 +220,7 @@ struct System
     std::string whyNot(const std::string &name) const
     {
         const auto it = installed.find(name);
-        if (base.count(name)) return name + " is part of Ferrix";
+        if (base.count(name)) return name + " is part of Zirah";
         if (it == installed.end()) return {};
         const Package &p = it->second;
         if (p.essential || p.protectedPkg || p.priority == "required" || p.priority == "important")
@@ -239,7 +239,7 @@ Plan plan(const System &sys, const std::string &target)
 {
     Plan out;
     if (!sys.installed.count(target)) { out.refusal = target + " isn't installed."; return out; }
-    if (sys.base.empty()) { out.refusal = "Ferrix's list of its own packages is missing, so nothing is removed."; return out; }
+    if (sys.base.empty()) { out.refusal = "Zirah's list of its own packages is missing, so nothing is removed."; return out; }
     if (!sys.whyNot(target).empty()) { out.refusal = sys.whyNot(target) + "."; return out; }
 
     std::set<std::string> gone{target};
@@ -313,12 +313,12 @@ int refuse(const std::string &why)
 int main(int argc, char **argv)
 {
     if (argc != 3 || (std::strcmp(argv[1], "remove") != 0 && std::strcmp(argv[1], "plan") != 0)) {
-        std::fprintf(stderr, "usage: ferrix-software-helper plan|remove PACKAGE\n");
+        std::fprintf(stderr, "usage: zirah-software-helper plan|remove PACKAGE\n");
         return 2;
     }
     const bool remove = std::strcmp(argv[1], "remove") == 0;
     if (remove && geteuid() != 0) {
-        std::fprintf(stderr, "ferrix-software-helper: run it through pkexec\n");
+        std::fprintf(stderr, "zirah-software-helper: run it through pkexec\n");
         return 2;
     }
     const std::string package = argv[2];
@@ -339,7 +339,7 @@ int main(int argc, char **argv)
     }
 
     const char *who = std::getenv("PKEXEC_UID");
-    std::fprintf(stderr, "ferrix-software-helper: removing %s (%zu packages) for uid %s\n", package.c_str(), p.packages.size(),
+    std::fprintf(stderr, "zirah-software-helper: removing %s (%zu packages) for uid %s\n", package.c_str(), p.packages.size(),
                  who ? who : "?");
     std::vector<std::string> args{"/usr/bin/dpkg", "--remove"};
     for (const auto &entry : p.packages) args.push_back(entry.first);

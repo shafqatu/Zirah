@@ -48,13 +48,13 @@ Player::Player(QObject *parent) : QObject(parent)
     opt("load-unsafe-playlists", "no");
     opt("access-references", "no");
     opt("resume-playback", "no");
-    opt("audio-client-name", "Ferrix Recorder");
+    opt("audio-client-name", "Zirah Recorder");
     opt("audio-pitch-correction", "yes");
     opt("hr-seek", "yes");
     // Recordings are local files: FFmpeg gets no network protocols
     opt("demuxer-lavf-o", "protocol_whitelist=[file]");
     opt("stream-lavf-o", "protocol_whitelist=[file]");
-    if (qEnvironmentVariableIsSet("FERRIX_RECORDER_NO_AUDIO")) opt("ao", "null");
+    if (qEnvironmentVariableIsSet("ZIRAH_RECORDER_NO_AUDIO")) opt("ao", "null");
     if (mpv_initialize(m_mpv) < 0) {
         mpv_destroy(m_mpv);
         m_mpv = nullptr;

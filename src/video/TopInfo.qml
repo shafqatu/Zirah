@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // Over the top of the video while the controls show: what's playing (the
 // show, the season and episode, read from the file's name), and small badges

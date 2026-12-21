@@ -27,7 +27,7 @@ const char32_t kTones[] = {0x1F3FB, 0x1F3FC, 0x1F3FD, 0x1F3FE, 0x1F3FF};
 
 QString recentPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/emoji.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/emoji.json");
 }
 }   // namespace
 
@@ -52,9 +52,9 @@ EmojiPicker *EmojiPicker::create(QQmlEngine *, QJSEngine *)
 
 void EmojiPicker::load()
 {
-    QFile f(QStringLiteral(":/ferrix/emoji/emoji.json"));
+    QFile f(QStringLiteral(":/zirah/emoji/emoji.json"));
     if (!f.open(QIODevice::ReadOnly)) {
-        qWarning() << "ferrix-shell: emoji: no list";
+        qWarning() << "zirah-shell: emoji: no list";
         return;
     }
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();

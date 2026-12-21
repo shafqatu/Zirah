@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// An alarm ringing (Ferrix Clocks' board "Ringing"): a big card over
+// An alarm ringing (Zirah Clocks' board "Ringing"): a big card over
 // everything, its own path and not a notification, so Do Not Disturb never
 // holds it. The time, its name, the sound getting louder, a big Snooze and
 // Stop. Space snoozes, Escape stops; if nobody answers it stops by itself and
@@ -25,7 +25,7 @@ Window {
     readonly property double now: (Clocks.alarmRing, Date.now())
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorNone, -1, Layer.KeyboardNone, "ferrix-alarm")
+        Layer.setup(win, Layer.Overlay, Layer.AnchorNone, -1, Layer.KeyboardNone, "zirah-alarm")
         ringState()
         presence.ready = true
     }
@@ -65,7 +65,7 @@ Window {
                     spacing: 8
                     anchors.verticalCenter: parent.verticalCenter
                     FxIcon { iconId: "clocks"; size: 22; anchors.verticalCenter: parent.verticalCenter }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Alarm · Ferrix Clocks"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Alarm · Zirah Clocks"); color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5) }
                 }
                 Rectangle {
                     visible: Notifications.quiet

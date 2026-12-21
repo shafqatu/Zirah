@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // "Screen shared" in the top bar, opened (the canvas board "Remote access"):
 // who sees the screen through remote desktop, since when, and Stop.

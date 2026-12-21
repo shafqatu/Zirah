@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A one-line text field in a dialog, in the theme's pop-up colours (Field is
 // the page's, white even on Glass's dark dialogs). An optional magnifier for

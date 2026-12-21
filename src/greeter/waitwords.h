@@ -1,5 +1,5 @@
 #pragma once
-// What the two halves of ferrix-wait-screen share: the words in the person's
+// What the two halves of zirah-wait-screen share: the words in the person's
 // language (waitscreen.cpp), and the strip of a desktop that keeps stopping
 // (stopped.cpp)
 #include <string>

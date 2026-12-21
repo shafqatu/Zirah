@@ -67,7 +67,7 @@ bool areaLike(const QString &what)
 }
 
 const QString kShutter = QStringLiteral("/usr/share/sounds/freedesktop/stereo/camera-shutter.oga");
-const QString kWhiteboard = QStringLiteral("/usr/bin/ferrix-whiteboard");
+const QString kWhiteboard = QStringLiteral("/usr/bin/zirah-whiteboard");
 }
 
 ScreenshotApp::ScreenshotApp(ShotSettings *settings, QObject *parent)
@@ -285,7 +285,7 @@ QString ScreenshotApp::nameFor(const QString &appId, const QString &title) const
 {
     for (const QString &id : {appId, appId.toLower()}) {
         if (id.isEmpty()) continue;
-        const QString name = ferrix::appName(id);
+        const QString name = zirah::appName(id);
         if (!name.isEmpty() && name != id) return name;
     }
     if (!title.isEmpty()) return title.section(QStringLiteral(" — "), -1).section(QStringLiteral(" - "), -1).trimmed();
@@ -650,11 +650,11 @@ void ScreenshotApp::askFirst(const QString &what, bool copyOnly, const QVariantM
     const int pid = who.value(QStringLiteral("pid")).toInt();
     // One question at a time, and none in the middle of taking a picture
     if (active() || !m_asking.isEmpty()) {
-        qWarning("ferrix-screenshot: refused a picture of the %s for %s (pid %d): already busy",
+        qWarning("zirah-screenshot: refused a picture of the %s for %s (pid %d): already busy",
                  qPrintable(what), qPrintable(program), pid);
         return;
     }
-    qInfo("ferrix-screenshot: %s (pid %d) wants a picture of the %s; asking", qPrintable(program), pid, qPrintable(what));
+    qInfo("zirah-screenshot: %s (pid %d) wants a picture of the %s; asking", qPrintable(program), pid, qPrintable(what));
     m_asking = who;
     m_asking.insert(QStringLiteral("what"), what);
     m_asking.insert(QStringLiteral("copyOnly"), copyOnly);
@@ -673,7 +673,7 @@ void ScreenshotApp::answerAsking(bool allow)
     m_asking.clear();
     emit askingChanged();
     const QString what = a.value(QStringLiteral("what")).toString();
-    qInfo("ferrix-screenshot: the person %s %s (pid %d) a picture of the %s", allow ? "allowed" : "didn't allow",
+    qInfo("zirah-screenshot: the person %s %s (pid %d) a picture of the %s", allow ? "allowed" : "didn't allow",
           qPrintable(a.value(QStringLiteral("program")).toString()), a.value(QStringLiteral("pid")).toInt(), qPrintable(what));
     if (!allow) return;
     // Once the card is gone and the keyboard is back with the window in use
@@ -852,7 +852,7 @@ void ScreenshotApp::onOcrDone(const QVariantList &lines)
         if (!t.isEmpty()) text << t;
     }
     if (text.isEmpty()) {
-        sendNotification(tr("No text found"), tr("Ferrix couldn’t find any words there. Bigger, sharper text reads better."));
+        sendNotification(tr("No text found"), tr("Zirah couldn’t find any words there. Bigger, sharper text reads better."));
         return;
     }
     QGuiApplication::clipboard()->setText(text.join(QLatin1Char('\n')));
@@ -976,10 +976,10 @@ void ScreenshotApp::scrollStep()
     m_autoPushedHeight = m_scroll.value(QStringLiteral("height")).toInt();
     m_autoPushTime.start();
     const QPoint c = m_selection.center();
-    m_ipc->call(QStringLiteral("ferrix-capture/scroll"), {{"x", c.x()}, {"y", c.y()}, {"delta", steps}}, [this](const QJsonObject &r) {
+    m_ipc->call(QStringLiteral("zirah-capture/scroll"), {{"x", c.x()}, {"y", c.y()}, {"delta", steps}}, [this](const QJsonObject &r) {
         if (r.contains("error") && m_autoScroll.isActive()) {
             m_autoScroll.stop();
-            flashMessage(tr("Ferrix can’t scroll this for you; use the wheel."));
+            flashMessage(tr("Zirah can’t scroll this for you; use the wheel."));
             m_scroll["auto"] = false;
             emit scrollChanged();
         }
@@ -1019,10 +1019,10 @@ QObject *ScreenshotApp::recorder()
         m_recorderLooked = true;
         // Only ask for the singleton when the module has one (the recorder's part
         // may not be in this build, and asking for a missing one warns)
-        const int type = qmlTypeId("Ferrix.Screenshot", 1, 0, "Recorder");
+        const int type = qmlTypeId("Zirah.Screenshot", 1, 0, "Recorder");
         if (type >= 0) m_recorder = m_engine->singletonInstance<QObject *>(type);
         if (m_recorder && !connect(m_recorder, SIGNAL(finished(QString)), this, SLOT(onRecordingFinished(QString))))
-            qWarning("ferrix-screenshot: the Recorder has no finished(QString) signal");
+            qWarning("zirah-screenshot: the Recorder has no finished(QString) signal");
     }
     return m_recorder;
 }
@@ -1102,7 +1102,7 @@ void ScreenshotApp::pin(const QString &path)
         fail(tr("Couldn’t open %1 to pin it: %2").arg(QFileInfo(path).fileName(), reader.errorString()));
         return;
     }
-    // Ferrix's own pictures carry their scale as resolution (144 dpi at 2×)
+    // Zirah's own pictures carry their scale as resolution (144 dpi at 2×)
     qreal dpr = image.dotsPerMeterX() > 0 ? image.dotsPerMeterX() / 3779.5 : 1.0;
     dpr = qBound(1.0, qRound(dpr * 4) / 4.0, 4.0);
     image.setDevicePixelRatio(dpr);
@@ -1139,8 +1139,8 @@ void ScreenshotApp::showInFiles(const QString &path)
 {
     const QFileInfo fi(path);
     const QString folder = fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath();
-    if (!ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {folder})) {
-        const QString files = QStandardPaths::findExecutable(QStringLiteral("ferrix-files"));
+    if (!zirah::launchApp(QStringLiteral("org.zirah.Files"), {folder})) {
+        const QString files = QStandardPaths::findExecutable(QStringLiteral("zirah-files"));
         if (files.isEmpty() || !QProcess::startDetached(files, {folder})) notify(tr("Files didn’t start."));
     }
 }
@@ -1149,7 +1149,7 @@ void ScreenshotApp::sendByMail(const QString &path)
 {
     // A new message with the picture attached (attach= is how mail programs take files)
     const QString link = QStringLiteral("mailto:?attach=") + QString::fromUtf8(QUrl::toPercentEncoding(QUrl::fromLocalFile(path).toString()));
-    if (!ferrix::launchApp(QStringLiteral("org.ferrix.Mail"), {link})) notify(tr("Mail didn’t start."));
+    if (!zirah::launchApp(QStringLiteral("org.zirah.Mail"), {link})) notify(tr("Mail didn’t start."));
 }
 
 void ScreenshotApp::sendToWhiteboard(const QString &path)
@@ -1165,10 +1165,10 @@ QObject *ScreenshotApp::makeFromModule(const QString &type, const QVariantMap &p
 {
     if (!m_engine) return nullptr;
     QQmlComponent c(m_engine);
-    c.loadFromModule("Ferrix.Screenshot", type);
+    c.loadFromModule("Zirah.Screenshot", type);
     if (c.isError()) return nullptr;    // that part isn't in this build
     QObject *o = c.createWithInitialProperties(props);
-    if (!o) qWarning("ferrix-screenshot: couldn't make %s: %s", qPrintable(type), qPrintable(c.errorString()));
+    if (!o) qWarning("zirah-screenshot: couldn't make %s: %s", qPrintable(type), qPrintable(c.errorString()));
     return o;
 }
 
@@ -1178,7 +1178,7 @@ bool ScreenshotApp::editorAvailable() const
         m_editorKnown = 0;
         if (m_engine) {
             QQmlComponent c(m_engine);
-            c.loadFromModule("Ferrix.Screenshot", "Editor");
+            c.loadFromModule("Zirah.Screenshot", "Editor");
             m_editorKnown = c.isError() ? 0 : 1;
         }
     }
@@ -1187,7 +1187,7 @@ bool ScreenshotApp::editorAvailable() const
 
 bool ScreenshotApp::recorderAvailable() const
 {
-    return qmlTypeId("Ferrix.Screenshot", 1, 0, "Recorder") >= 0;
+    return qmlTypeId("Zirah.Screenshot", 1, 0, "Recorder") >= 0;
 }
 
 void ScreenshotApp::edit(const QString &path, const QString &mode)
@@ -1210,7 +1210,7 @@ void ScreenshotApp::edit(const QString &path, const QString &mode)
         readText(QImage(path));
         return;
     }
-    const QString problem = ferrix::openDocument(path);
+    const QString problem = zirah::openDocument(path);
     if (!problem.isEmpty()) notify(problem);
 }
 
@@ -1235,9 +1235,9 @@ void ScreenshotApp::notify(const QString &summary, const QString &body)
 void ScreenshotApp::paintWhole(QObject *window)
 {
     auto *w = qobject_cast<QQuickWindow *>(window);
-    if (!w || w->property("_ferrixWhole").toBool()) return;
-    w->setProperty("_ferrixWhole", true);
-    ferrix::paintWholeFrames(w);
+    if (!w || w->property("_zirahWhole").toBool()) return;
+    w->setProperty("_zirahWhole", true);
+    zirah::paintWholeFrames(w);
 }
 
 void ScreenshotApp::setPointerHidden(QObject *item, bool hidden)
@@ -1273,8 +1273,8 @@ uint ScreenshotApp::sendNotification(const QString &summary, const QString &body
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                        QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
     const QVariantMap hints{{QStringLiteral("urgency"), QVariant::fromValue(uchar(urgency))},
-                            {QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Screenshot")}};
-    call << tr("Screenshot") << uint(0) << QStringLiteral("org.ferrix.Screenshot") << summary << body << actions << hints << int(-1);
+                            {QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Screenshot")}};
+    call << tr("Screenshot") << uint(0) << QStringLiteral("org.zirah.Screenshot") << summary << body << actions << hints << int(-1);
     const QDBusMessage reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 3000);
     if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) return 0;
     return reply.arguments().first().toUInt();
@@ -1282,7 +1282,7 @@ uint ScreenshotApp::sendNotification(const QString &summary, const QString &body
 
 void ScreenshotApp::fail(const QString &why)
 {
-    qWarning("ferrix-screenshot: %s", qPrintable(why));
+    qWarning("zirah-screenshot: %s", qPrintable(why));
     sendNotification(tr("Screenshot didn’t work"), why);
 }
 

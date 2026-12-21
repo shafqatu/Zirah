@@ -5,9 +5,9 @@
 # it (the same flags, the same system libraries), with MuPDF's own switches
 # (TOFU_*, include/mupdf/fitz/config.h) leaving out every font it carries for
 # other scripts. Makes two packages in $BUILDDIR/deb/ that take the place of
-# Debian's in Ferrix's images (Debian 13: libmupdf25.1):
-#   libmupdf<so>_<version>+ferrix1_<arch>.deb  libmupdf.so.<so> alone (no C++ library)
-#   libmupdf-dev_<version>+ferrix1_<arch>.deb  its C headers, libmupdf.so and a working mupdf.pc
+# Debian's in Zirah's images (Debian 13: libmupdf25.1):
+#   libmupdf<so>_<version>+zirah1_<arch>.deb  libmupdf.so.<so> alone (no C++ library)
+#   libmupdf-dev_<version>+zirah1_<arch>.deb  its C headers, libmupdf.so and a working mupdf.pc
 # <version> is whatever Debian's source says (its changelog): scripts/build-mupdf.sh
 # fetches the newest trixie or trixie-security has.
 set -euo pipefail
@@ -16,7 +16,7 @@ rm -rf "$W"; mkdir -p "$W"
 cp -a "$SRCDIR/mupdf" "$W/src"
 cd "$W/src"
 VERSION=$(dpkg-parsechangelog -l debian/changelog -S Version)
-FVERSION=$VERSION+ferrix1
+FVERSION=$VERSION+zirah1
 # The library's own number (Makefile: SO_VERSION = .MINOR.PATCH) and Debian's
 # package name for it (debian/control), which must agree
 v() { sed -n "s/^#define FZ_VERSION_$1 \([0-9]*\).*/\1/p" include/mupdf/fitz/version.h; }
@@ -74,15 +74,15 @@ ARCH=$(dpkg --print-architecture)
 MA=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
 README="MuPDF from Debian's source package mupdf $VERSION (fetched with apt-get
 source from Debian's archive and checked against its signed index; the .dsc
-here names its files and their hashes), built by Ferrix (mkosi/mupdf/ and
-scripts/build-mupdf.sh in Ferrix's source) with Debian's own flags and
+here names its files and their hashes), built by Zirah (mkosi/mupdf/ and
+scripts/build-mupdf.sh in Zirah's source) with Debian's own flags and
 MuPDF's switches TOFU, TOFU_NOTO, TOFU_CJK, TOFU_CJK_EXT, TOFU_CJK_LANG,
 TOFU_EMOJI, TOFU_HISTORIC, TOFU_SYMBOL and TOFU_SIL: it carries only the
-Base-14 fonts, none for other scripts. Ferrix changed no line of MuPDF.
+Base-14 fonts, none for other scripts. Zirah changed no line of MuPDF.
 
-Only Ferrix Reader's sealed book reader, /usr/libexec/ferrix-reader-book,
+Only Zirah Reader's sealed book reader, /usr/libexec/zirah-reader-book,
 uses it. MuPDF is AGPL-3.0-or-later (COPYING): its source is Debian's, named
-above, and ferrix-reader-book's is Ferrix's own (src/reader/book)."
+above, and zirah-reader-book's is Zirah's own (src/reader/book)."
 
 # libmupdf25.1 (or whatever $PKG is)
 P="$BUILDDIR/pkg-lib"
@@ -93,8 +93,8 @@ install -m 0644 "$SO" "$P/usr/lib/$MA/libmupdf.so.$SOVER"
 strip --strip-unneeded --remove-section=.comment --remove-section=.note "$P/usr/lib/$MA/libmupdf.so.$SOVER"
 install -m 0644 debian/copyright "$D/copyright"
 install -m 0644 COPYING "$D/COPYING"
-install -m 0644 ferrix-source.dsc "$D/mupdf_$VERSION.dsc"
-printf '%s\n' "$README" > "$D/README.Ferrix"
+install -m 0644 zirah-source.dsc "$D/mupdf_$VERSION.dsc"
+printf '%s\n' "$README" > "$D/README.Zirah"
 printf 'libmupdf %s %s (>= %s)\n' "$SOVER" "$PKG" "$(v MAJOR).$SOVER" > "$P/DEBIAN/shlibs"
 printf 'activate-noawait ldconfig\n' > "$P/DEBIAN/triggers"
 # Its libraries, as dpkg works them out (merged /usr: dpkg-shlibdeps can't
@@ -112,20 +112,20 @@ Source: mupdf ($VERSION)
 Version: $FVERSION
 Architecture: $ARCH
 Multi-Arch: same
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: libs
 Priority: optional
 Installed-Size: $SIZE
 Depends: $DEPS
 Homepage: https://mupdf.com/
-Description: MuPDF library (Ferrix's build, without fonts for other scripts)
+Description: MuPDF library (Zirah's build, without fonts for other scripts)
  MuPDF from Debian's mupdf $VERSION source with Debian's flags, built with
- MuPDF's TOFU switches: only the Base-14 fonts are inside. Used by Ferrix
+ MuPDF's TOFU switches: only the Base-14 fonts are inside. Used by Zirah
  Reader's sealed book reader alone, which takes other scripts' letters from
  the system's fonts. No C++ library.
 CTL
 
-# libmupdf-dev: what ferrix-reader-book is compiled with
+# libmupdf-dev: what zirah-reader-book is compiled with
 P2="$BUILDDIR/pkg-dev"
 rm -rf "$P2"
 mkdir -p "$P2/DEBIAN" "$P2/usr/include/mupdf/fitz" "$P2/usr/include/mupdf/pdf" "$P2/usr/lib/$MA/pkgconfig" "$P2/usr/share/doc/libmupdf-dev"
@@ -146,7 +146,7 @@ Libs: -L\${libdir} -lmupdf
 Cflags: -I\${includedir}
 PC
 install -m 0644 debian/copyright "$P2/usr/share/doc/libmupdf-dev/copyright"
-printf '%s\n' "$README" > "$P2/usr/share/doc/libmupdf-dev/README.Ferrix"
+printf '%s\n' "$README" > "$P2/usr/share/doc/libmupdf-dev/README.Zirah"
 SIZE2=$(du -k -s "$P2/usr" | cut -f1)
 cat > "$P2/DEBIAN/control" <<CTL
 Package: libmupdf-dev
@@ -154,14 +154,14 @@ Source: mupdf ($VERSION)
 Version: $FVERSION
 Architecture: $ARCH
 Multi-Arch: same
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: libdevel
 Priority: optional
 Installed-Size: $SIZE2
 Depends: $PKG (= $FVERSION)
 Homepage: https://mupdf.com/
-Description: MuPDF headers (Ferrix's build, without fonts for other scripts)
- The C headers, libmupdf.so and mupdf.pc for Ferrix's build of $PKG.
+Description: MuPDF headers (Zirah's build, without fonts for other scripts)
+ The C headers, libmupdf.so and mupdf.pc for Zirah's build of $PKG.
  No C++ headers or library.
 CTL
 

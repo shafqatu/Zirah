@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Visual alerts (Control Panel › Accessibility › Hearing, "When a sound
 // alerts you, also"): the window that rang glows amber for a moment, or the

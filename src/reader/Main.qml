@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
+import Zirah.Print
 import "Icons.js" as Icons
 
-// Ferrix Reader: the window from the design, drawn as USB Maker draws its window:
+// Zirah Reader: the window from the design, drawn as USB Maker draws its window:
 // the theme's backdrop with floating panels. The page thumbnails on the left;
 // in the middle the labelled toolbar, the tool rail, the pages, and the open
 // documents as tabs along the bottom with the status line; the inspector on
@@ -18,7 +18,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: libraryShown ? qsTr("Library — Ferrix Reader") : pane ? qsTr("%1 — Ferrix Reader").arg(pane.title) : "Ferrix Reader"
+    title: libraryShown ? qsTr("Library — Zirah Reader") : pane ? qsTr("%1 — Zirah Reader").arg(pane.title) : "Zirah Reader"
 
     // The desktop's look, live
     Binding { target: Theme; property: "name"; value: Appearance.theme }
@@ -57,7 +57,7 @@ Window {
     onCurrentChanged: { if (pane && !pane.isPdf) { mode = "view"; tool = "select" } }
 
     // ---- the library (books, and the documents you open) ---------------------------------
-    // Ferrix Reader opens on its library; documents open as tabs over it, and
+    // Zirah Reader opens on its library; documents open as tabs over it, and
     // the Library button (or the book's "‹ Library") comes back to it
     property bool showLibrary: false
     readonly property bool libraryShown: mode !== "scan" && (showLibrary || paneList.length === 0)
@@ -167,7 +167,7 @@ Window {
         for (let i = 0; i < paths.length; ++i) {
             const path = PdfApp.localPath(paths[i])
             const kind = PdfApp.kindOf(path)
-            if (kind === "") { toast(qsTr("Ferrix Reader opens books (EPUB), PDFs, Markdown files, pictures and folders of them. “%1” isn't one of those.").arg(PdfApp.fileName(path))); continue }
+            if (kind === "") { toast(qsTr("Zirah Reader opens books (EPUB), PDFs, Markdown files, pictures and folders of them. “%1” isn't one of those.").arg(PdfApp.fileName(path))); continue }
             showLibrary = false
             const open = paneList.findIndex((p) => p.path === path && p.kind !== "combine" && p.kind !== "images")
             if (open >= 0 && kind !== "image") { current = open; continue }
@@ -495,7 +495,7 @@ Window {
     }
     function leaveScan() {
         if (ScanSession.count === 0) { phoneLink.stop(); mode = "view"; return }
-        confirm.ask(qsTr("Leave the scan?"), ScanSession.count === 1 ? qsTr("The scanned page stays here until you save it or close Ferrix Reader.") : qsTr("The %1 scanned pages stay here until you save them or close Ferrix Reader.").arg(ScanSession.count),
+        confirm.ask(qsTr("Leave the scan?"), ScanSession.count === 1 ? qsTr("The scanned page stays here until you save it or close Zirah Reader.") : qsTr("The %1 scanned pages stay here until you save them or close Zirah Reader.").arg(ScanSession.count),
                     qsTr("Leave"), () => { phoneLink.stop(); mode = "view" }, { danger: false })
     }
     function lookAtGlass() {
@@ -694,7 +694,7 @@ Window {
 
     Component.onCompleted: {
         openFiles(PdfApp.startFiles)
-        // The first start after Ferrix PDF became Ferrix Reader (ferrix-migrate noted what came over)
+        // The first start after Zirah PDF became Zirah Reader (zirah-migrate noted what came over)
         if (BookLibrary.welcomePending && PdfApp.startFiles.length === 0 && Object.keys(PdfApp.testOptions).length === 0) Qt.callLater(() => welcomeCard.open())
     }
     // --screenshot FILE (tests): a picture of the window once it has settled
@@ -759,7 +759,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            title: root.libraryShown ? qsTr("Library — Ferrix Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : "Ferrix Reader"
+            title: root.libraryShown ? qsTr("Library — Zirah Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : "Zirah Reader"
             clear: true
             active: root.active
             maximized: root.maximized
@@ -1026,7 +1026,7 @@ Window {
         LockedSheet { id: lockedSheet; onClosed: root.focusPages() }
         WelcomeCard { id: welcomeCard; win: root; onClosed: root.focusPages() }
         ConfirmDialog { id: confirm; onClosed: root.focusPages() }
-        // Print (Ctrl+P): Ferrix's one print sheet, with the document as it is now
+        // Print (Ctrl+P): Zirah's one print sheet, with the document as it is now
         PrintOverlay {
             id: printOverlay
             anchors.fill: parent

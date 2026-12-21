@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // The bar over a selected picture (board Whiteboard › Pictures): Crop, Draw

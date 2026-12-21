@@ -1,4 +1,4 @@
-/* Ferrix's firmware pass, the security chip's side: the policy, sealing,
+/* Zirah's firmware pass, the security chip's side: the policy, sealing,
  * unsealing and the counter. See firmware-pass-tpm.h for what a pass is.
  *
  * References are to the TPM 2.0 Library specification (TCG, Family "2.0",
@@ -86,13 +86,13 @@ typedef struct {
 #define TPM_PT_PERMANENT 0x00000200u
 #define TPMA_PERMANENT_INLOCKOUT 0x00000200u
 
-/* The counter: Ferrix's NV index, a counter that only its (empty) auth value
+/* The counter: Zirah's NV index, a counter that only its (empty) auth value
  * reads and increments, outside the chip's dictionary-attack counting. Its
  * authPolicy is never used for authorisation (no POLICYREAD/POLICYWRITE): it
- * marks the index as Ferrix's (SHA-256 of kCounterMark), so an index someone
+ * marks the index as Zirah's (SHA-256 of kCounterMark), so an index someone
  * else defined at this handle is never moved on or deleted. */
 #define COUNTER_ATTRS (TPMA_NV_COUNTER | TPMA_NV_AUTHWRITE | TPMA_NV_AUTHREAD | TPMA_NV_NO_DA)
-static const char kCounterMark[] = "Ferrix firmware pass counter";
+static const char kCounterMark[] = "Zirah firmware pass counter";
 
 /* libtss2-mu's types used here, by name (Tss2_MU_<name>_Marshal/_Unmarshal) */
 enum {
@@ -281,17 +281,17 @@ static void pause_ms(int ms)
     while (nanosleep(&ts, &ts) != 0) {}
 }
 
-#ifdef FERRIX_PASS_TEST_RACE
+#ifdef ZIRAH_PASS_TEST_RACE
 /* Tests only (tests/firmware-pass-test.sh builds a copy with this): imitates
- * IMA extending PCR 10 in the middle of a session. FERRIX_PASS_TEST_RACE=N,STAGE
+ * IMA extending PCR 10 in the middle of a session. ZIRAH_PASS_TEST_RACE=N,STAGE
  * extends it at STAGE ("policy": after PolicyPCR 11; "unseal": before the
- * unseal) the first N times. Never in Ferrix's own builds. */
+ * unseal) the first N times. Never in Zirah's own builds. */
 static void test_race(fp_tpm *t, const char *stage)
 {
     static int left = -1;
     static char where[16];
     if (left < 0) {
-        const char *e = getenv("FERRIX_PASS_TEST_RACE");
+        const char *e = getenv("ZIRAH_PASS_TEST_RACE");
         left = 0;
         if (e && sscanf(e, "%d,%15s", &left, where) != 2) left = 0;
     }
@@ -405,7 +405,7 @@ int fp_open(fp_tpm **out, const char *tcti)
     *out = t;
     if (!t) return FP_ERROR;
     /* libtss2 logs every failed command to stderr; the callers say what failed */
-    if (!getenv("FERRIX_PASS_DEBUG")) setenv("TSS2_LOG", "all+NONE", 1);
+    if (!getenv("ZIRAH_PASS_DEBUG")) setenv("TSS2_LOG", "all+NONE", 1);
     char name[64] = "device", conf[256] = "/dev/tpmrm0";
     if (tcti) {
         const char *colon = strchr(tcti, ':');
@@ -530,7 +530,7 @@ int fp_srk_name(fp_tpm *t, uint8_t *name, size_t cap, size_t *len)
 
 /* ---- the counter ------------------------------------------------------------------ */
 
-/* TPMS_NV_PUBLIC (Part 2, 13.5) of Ferrix's counter */
+/* TPMS_NV_PUBLIC (Part 2, 13.5) of Zirah's counter */
 static void put_counter_public(wbuf *w, uint32_t attrs)
 {
     uint8_t mark[32];
@@ -539,13 +539,13 @@ static void put_counter_public(wbuf *w, uint32_t attrs)
     put32(&inner, FP_COUNTER_INDEX);
     put16(&inner, TPM_ALG_SHA256);   /* nameAlg */
     put32(&inner, attrs);
-    put2b(&inner, mark, 32);         /* authPolicy: Ferrix's mark, see COUNTER_ATTRS */
+    put2b(&inner, mark, 32);         /* authPolicy: Zirah's mark, see COUNTER_ATTRS */
     put16(&inner, 8);                /* dataSize: a counter is 8 bytes */
     if (inner.bad) { w->bad = 1; return; }
     put2b(w, inner.b, inner.n);      /* TPM2B_NV_PUBLIC */
 }
 
-/* Opens the counter's handle when it's there, and checks it's Ferrix's: its
+/* Opens the counter's handle when it's there, and checks it's Zirah's: its
  * public area must be ours exactly (WRITTEN aside) */
 static int counter_open(fp_tpm *t, int *present, ESYS_TR *nv, int *written, uint8_t *name, size_t cap, size_t *len)
 {
@@ -699,7 +699,7 @@ int fp_policy_digest(const uint8_t key_name[34], const uint8_t *nv_name, size_t 
     wbuf w;
 
     /* 1. TPM2_PolicyAuthorize (Part 3, 23.16). The session's digest has
-     *    reached a PCR 11 policy that Ferrix's key signed; the chip then resets
+     *    reached a PCR 11 policy that Zirah's key signed; the chip then resets
      *    it and continues from the key's name, so every signed PCR 11 value
      *    leads to the same digest from here on:
      *      d = H(0...0 || TPM_CC_PolicyAuthorize || keySign.name)
@@ -724,7 +724,7 @@ int fp_policy_digest(const uint8_t key_name[34], const uint8_t *nv_name, size_t 
     put(&w, h, 32);
     if (H(&w, d) != 0) return FP_ERROR;
 
-    /* 3. TPM2_PolicyNV (Part 3, 23.9): Ferrix's counter equal to `count`:
+    /* 3. TPM2_PolicyNV (Part 3, 23.9): Zirah's counter equal to `count`:
      *      args = H(operandB || offset || operation)
      *      d = H(d || TPM_CC_PolicyNV || args || nvIndex.name) */
     memset(&w, 0, sizeof w);
@@ -902,14 +902,14 @@ static int run_policy(fp_tpm *t, const fp_unseal_args *a, ESYS_TR srk, ESYS_TR *
     if (rc != 0) { r = tpm_fail(t, rc, "StartAuthSession"); goto out; }
 
     /* 1a. TPM2_PolicyPCR for PCR 11 as it is now: the digest this reaches is
-     *     what Ferrix's key signed for the UKI's "enter-initrd" phase, if this
-     *     is a Ferrix start file in its initrd */
+     *     what Zirah's key signed for the UKI's "enter-initrd" phase, if this
+     *     is a Zirah start file in its initrd */
     if ((r = policy_pcr(t, session, 11)) != FP_OK) goto out;
     test_race(t, "policy");
     if ((r = policy_digest_now(t, session, pcr11)) != FP_OK) goto out;
     for (size_t i = 0; i < a->n_sigs; i++)
         if (memcmp(a->sigs[i].pol, pcr11, 32) == 0) { found = &a->sigs[i]; break; }
-    if (!found) { r = fail(t, FP_REFUSED, "PCR 11 isn't a value Ferrix's key signed (not a Ferrix start, or after the disk was opened)"); goto out; }
+    if (!found) { r = fail(t, FP_REFUSED, "PCR 11 isn't a value Zirah's key signed (not a Zirah start, or after the disk was opened)"); goto out; }
 
     /* 1b. TPM2_LoadExternal (Part 3, 12.3) of the key's public half, in the
      *     owner hierarchy (a key in the null hierarchy gets no usable ticket),
@@ -955,7 +955,7 @@ static int run_policy(fp_tpm *t, const fp_unseal_args *a, ESYS_TR srk, ESYS_TR *
     /* 2. TPM2_PolicyPCR for PCR 12 as it is now: the sealed policy has it at zero */
     if ((r = policy_pcr(t, session, 12)) != FP_OK) goto out;
 
-    /* 3. TPM2_PolicyNV (Part 3, 23.9): Ferrix's counter equal to the pass's
+    /* 3. TPM2_PolicyNV (Part 3, 23.9): Zirah's counter equal to the pass's
      *    value, read with the counter's own (empty) auth value. A counter
      *    moved on (or deleted and defined again) fails here. */
     {
@@ -1128,7 +1128,7 @@ race:
             r = fail(t, FP_REFUSED, "PCRs kept changing during the policy session (%d tries)", races);
             goto out;
         }
-        fprintf(stderr, "ferrix-pass-tpm: a PCR changed during the policy session; trying again (%d of %d)\n", races, kRaceTries - 1);
+        fprintf(stderr, "zirah-pass-tpm: a PCR changed during the policy session; trying again (%d of %d)\n", races, kRaceTries - 1);
         pause_ms(kRacePauseMs);
     }
 out:

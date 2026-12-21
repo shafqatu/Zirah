@@ -129,7 +129,7 @@ bool BackgroundPortal::enableAutostart(const QDBusMessage &call, const QString &
     QSaveFile out(file);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
     QString text = QStringLiteral("[Desktop Entry]\n"
-                                  "# Written by Ferrix's portal: %1 asked to start at login, and was allowed.\n"
+                                  "# Written by Zirah's portal: %1 asked to start at login, and was allowed.\n"
                                   "Type=Application\nName=%1\nExec=%2\nX-Flatpak=%1\n").arg(appId, exec.join(QLatin1Char(' ')));
     if (flags & 1) text += QStringLiteral("DBusActivatable=true\n");
     out.write(text.toUtf8());

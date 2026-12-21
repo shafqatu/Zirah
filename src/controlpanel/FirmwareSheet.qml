@@ -1,16 +1,16 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Before a restart for a firmware update (the canvas board "Firmware
 // updates", step "Before restart"): one sheet says what will happen and
 // checks what matters: the charger, the update's signature, the encrypted
 // disk (for this one restart the security chip opens it without its Secure
-// Boot check, and Ferrix seals it again straight after; at Strict the PIN is
-// asked as always, so it's typed here too), and Windows beside Ferrix
-// (BitLocker may ask for its recovery key). A Ferrix update waiting in copy B
+// Boot check, and Zirah seals it again straight after; at Strict the PIN is
+// asked as always, so it's typed here too), and Windows beside Zirah
+// (BitLocker may ask for its recovery key). A Zirah update waiting in copy B
 // switches at the same restart. Restart and update asks for the
 // administrator's password, then the computer restarts.
 Item {
@@ -69,18 +69,18 @@ Item {
         if (power.hasBattery)
             out.push(charger ? { kind: "ok", d: tone.checkD, title: qsTr("Charger plugged in"), sub: power.battery >= 0 ? qsTr("Battery at %1%. The update needs the charger the whole time.").arg(power.battery) : qsTr("The update needs the charger the whole time.") }
                              : { kind: "warn", d: tone.plugD, title: qsTr("Plug in the charger"), sub: qsTr("The update needs the charger the whole time, so it waits until the charger is in.") })
-        else out.push({ kind: "ok", d: tone.checkD, title: qsTr("On mains power"), sub: qsTr("Keep it plugged in until Ferrix is back.") })
+        else out.push({ kind: "ok", d: tone.checkD, title: qsTr("On mains power"), sub: qsTr("Keep it plugged in until Zirah is back.") })
         out.push({ kind: "ok", d: tone.checkD, title: qsTr("The update is checked"), sub: qsTr("Signed by its maker, and matched to the LVFS’s list by fwupd.") })
         if (diskCase === "chip")
-            out.push({ kind: "info", d: tone.keyD, title: qsTr("Your disk still opens by itself"), sub: qsTr("This update changes what Secure Boot measures, so for this one restart the chip opens the disk without that check; Ferrix seals it again straight after.") })
+            out.push({ kind: "info", d: tone.keyD, title: qsTr("Your disk still opens by itself"), sub: qsTr("This update changes what Secure Boot measures, so for this one restart the chip opens the disk without that check; Zirah seals it again straight after.") })
         else if (diskCase === "chip+pin")
-            out.push({ kind: "info", d: tone.keyD, title: qsTr("Your disk asks for your PIN, as always"), sub: qsTr("For this one restart the chip opens the disk without its Secure Boot check, still with your PIN; Ferrix seals it again straight after. Type the PIN here so it can.") })
+            out.push({ kind: "info", d: tone.keyD, title: qsTr("Your disk asks for your PIN, as always"), sub: qsTr("For this one restart the chip opens the disk without its Secure Boot check, still with your PIN; Zirah seals it again straight after. Type the PIN here so it can.") })
         else if (diskCase === "sb-off")
             out.push({ kind: "warn", d: tone.keyD, title: qsTr("Have your recovery key ready"), sub: qsTr("Secure Boot is off, so the disk may ask for its recovery key once after the update.") })
         else if (diskCase === "password")
             out.push({ kind: "ok", d: tone.keyD, title: qsTr("Your start-up password, as always"), sub: qsTr("Nothing about the disk changes.") })
         if (affectsDisk && Firmware.windows)
-            out.push({ kind: "warn", d: tone.windowsD, title: qsTr("Windows is beside Ferrix"), sub: qsTr("Windows may ask for its BitLocker recovery key once. Have it ready.") })
+            out.push({ kind: "warn", d: tone.windowsD, title: qsTr("Windows is beside Zirah"), sub: qsTr("Windows may ask for its BitLocker recovery key once. Have it ready.") })
         return out
     }
 
@@ -195,7 +195,7 @@ Item {
                     id: infoText
                     x: 34; y: 8
                     width: parent.width - 44; wrapMode: Text.Wrap
-                    text: qsTr("The screen may go black and the computer may restart two or three times. Don’t close the lid or turn it off; Ferrix starts by itself when it’s done.")
+                    text: qsTr("The screen may go black and the computer may restart two or three times. Don’t close the lid or turn it off; Zirah starts by itself when it’s done.")
                     color: dlg.t.text; font.family: dlg.t.font; font.pixelSize: Theme.fs(12)
                 }
             }
@@ -218,7 +218,7 @@ Item {
                     anchors.left: parent.left; anchors.right: buttons.left; anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     wrapMode: Text.Wrap
-                    text: dlg.readyVersion ? qsTr("Ferrix %1 is ready too, and switches on at the same restart.").arg(dlg.readyVersion) : ""
+                    text: dlg.readyVersion ? qsTr("Zirah %1 is ready too, and switches on at the same restart.").arg(dlg.readyVersion) : ""
                     color: dlg.t.muted; font.family: dlg.t.font; font.pixelSize: Theme.fs(11.5)
                 }
                 Row {

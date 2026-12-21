@@ -15,13 +15,13 @@ OUT=${2:?folder for the pictures}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 
 if [ -z "${PORTAL_WL_INNER:-}" ]; then
-    TMP=$(mktemp -d /tmp/ferrix-portal-wl.XXXXXX)
-    mkdir -p "$TMP/home/.config/ferrix" "$TMP/run" "$TMP/portals" "$OUT"
+    TMP=$(mktemp -d /tmp/zirah-portal-wl.XXXXXX)
+    mkdir -p "$TMP/home/.config/zirah" "$TMP/run" "$TMP/portals" "$OUT"
     chmod 700 "$TMP" "$TMP/run"
-    printf '{"theme":"%s","dark":%s}' "${THEME:-Frosted}" "${DARK:-false}" > "$TMP/home/.config/ferrix/shell.json"
-    cp "$HERE/data/ferrix.portal" "$HERE/data/ferrix-portals.conf" "$TMP/portals/"
+    printf '{"theme":"%s","dark":%s}' "${THEME:-Frosted}" "${DARK:-false}" > "$TMP/home/.config/zirah/shell.json"
+    cp "$HERE/data/zirah.portal" "$HERE/data/zirah-portals.conf" "$TMP/portals/"
     export PORTAL_WL_INNER=1 TMP OUT
-    export HOME="$TMP/home" XDG_CONFIG_HOME="$TMP/home/.config" XDG_RUNTIME_DIR="$TMP/run" XDG_CURRENT_DESKTOP=Ferrix
+    export HOME="$TMP/home" XDG_CONFIG_HOME="$TMP/home/.config" XDG_RUNTIME_DIR="$TMP/run" XDG_CURRENT_DESKTOP=Zirah
     unset WAYLAND_DISPLAY DISPLAY WAYFIRE_SOCKET
     dbus-run-session -- "$0" "$@"
     status=$?
@@ -58,9 +58,9 @@ sleep 0.5
 wtype -s 600000 &
 KEEP=$!
 # The backend first: xdg-desktop-portal reads its properties (cursor modes) when it starts
-QT_QPA_PLATFORM=wayland "$BUILD/portal/xdg-desktop-portal-ferrix" >"$TMP/backend.log" 2>&1 &
+QT_QPA_PLATFORM=wayland "$BUILD/portal/xdg-desktop-portal-zirah" >"$TMP/backend.log" 2>&1 &
 BACKEND=$!
-wait_name org.freedesktop.impl.portal.desktop.ferrix
+wait_name org.freedesktop.impl.portal.desktop.zirah
 XDG_DESKTOP_PORTAL_DIR="$TMP/portals" /usr/libexec/xdg-desktop-portal --replace >"$TMP/xdp.log" 2>&1 &
 wait_name org.freedesktop.portal.Desktop
 # It owns its name a moment before every portal is on it
@@ -69,7 +69,7 @@ for _ in $(seq 100); do
     sleep 0.1
 done
 
-client() { "$BUILD/portal/ferrix-portal-testclient" "$@" 2>>"$TMP/client.err"; }
+client() { "$BUILD/portal/zirah-portal-testclient" "$@" 2>>"$TMP/client.err"; }
 # ask NAME KEY CLIENT-ARGS…: starts the app's request, photographs the card, presses KEY
 ask() {
     local name=$1 key=$2

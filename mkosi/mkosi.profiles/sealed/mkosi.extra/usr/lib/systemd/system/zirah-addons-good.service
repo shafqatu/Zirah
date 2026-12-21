@@ -1,0 +1,15 @@
+# Sealed Zirah: a start that Zirah's start check found good gives the
+# add-ons linked at this start their tries back (see
+# /usr/lib/zirah/zirah-addons-good).
+[Unit]
+Description=Zirah add-ons: this start was good
+Documentation=file:///usr/share/doc/zirah/design.md
+After=zirah-boot-check.service
+ConditionDirectoryNotEmpty=/run/extensions
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/zirah/zirah-addons-good
+
+[Install]
+WantedBy=graphical.target

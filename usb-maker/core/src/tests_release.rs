@@ -36,7 +36,7 @@ fn pack(dir: &Path, version: &str, part: usize) -> (Vec<u8>, ImageList) {
     // 2 MiB + 3 sectors of noise: doesn't compress, so it makes several parts.
     let raw = tiny_gpt_image(4096 + 3);
     let z = zst(&raw);
-    let base = format!("ferrix_{version}_x86-64.raw");
+    let base = format!("zirah_{version}_x86-64.raw");
     let mut parts = vec![];
     for (i, c) in z.chunks(part).enumerate() {
         let name = format!("{base}.zst.{:03}", i + 1);
@@ -50,7 +50,7 @@ fn pack(dir: &Path, version: &str, part: usize) -> (Vec<u8>, ImageList) {
         raw: Entry { name: base.clone(), size: raw.len() as u64, sha256: hex(&Sha256::digest(&raw)) },
         zst: Entry { name: format!("{base}.zst"), size: z.len() as u64, sha256: hex(&Sha256::digest(&z)) },
         parts,
-        name: Some("Ferrix 0.22 Beta".into()),
+        name: Some("Zirah 0.22 Beta".into()),
         stage: Some("beta".into()),
     };
     (raw, list)
@@ -58,7 +58,7 @@ fn pack(dir: &Path, version: &str, part: usize) -> (Vec<u8>, ImageList) {
 
 fn write_json(dir: &Path, list: &ImageList) -> Vec<u8> {
     let j = serde_json::to_vec_pretty(list).unwrap();
-    std::fs::write(dir.join(format!("ferrix_{}_{}.json", list.version, list.arch)), &j).unwrap();
+    std::fs::write(dir.join(format!("zirah_{}_{}.json", list.version, list.arch)), &j).unwrap();
     j
 }
 
@@ -69,10 +69,10 @@ fn sign(dir: &Path, list: &ImageList, json: &[u8], s: &TestSigner, context: &[u8
     for e in list.files() {
         text += &format!("{}  {}\n", e.sha256, e.name);
     }
-    text += &format!("{}  ferrix_{}_{}.json\n", hex(&Sha256::digest(json)), list.version, list.arch);
+    text += &format!("{}  zirah_{}_{}.json\n", hex(&Sha256::digest(json)), list.version, list.arch);
     // A release also carries USB Maker itself, in the same signed list: names
     // USB Maker doesn't use, and isn't given, are passed over.
-    text += &format!("{}  Ferrix-USB-Maker-0.1.0-macos-universal.dmg\n{} *Ferrix-USB-Maker-0.1.0-windows-x64.exe\n", "1".repeat(64), "2".repeat(64));
+    text += &format!("{}  Zirah-USB-Maker-0.1.0-macos-universal.dmg\n{} *Zirah-USB-Maker-0.1.0-windows-x64.exe\n", "1".repeat(64), "2".repeat(64));
     std::fs::write(dir.join("SHA256SUMS"), &text).unwrap();
     std::fs::write(dir.join("SHA256SUMS.gpg"), s.gpg(text.as_bytes())).unwrap();
     std::fs::write(dir.join("SHA256SUMS.mldsa"), s.mldsa(text.as_bytes(), context)).unwrap();
@@ -100,10 +100,10 @@ fn a_split_image_is_found_joined_and_checked() {
     let info = image::inspect_with(&dir.join(&list.parts[1].name), &keys).unwrap();
     assert_eq!(info.parts.len(), list.parts.len());
     assert_eq!(info.path, dir.join(&list.parts[0].name).display().to_string());
-    assert_eq!(info.file_name, "ferrix_0.22.0_x86-64.raw.zst");
+    assert_eq!(info.file_name, "zirah_0.22.0_x86-64.raw.zst");
     assert_eq!(info.size, raw.len() as u64);
     assert_eq!(info.file_size, list.zst.size);
-    assert!(info.ferrix && info.listed.is_none());
+    assert!(info.zirah && info.listed.is_none());
     assert_eq!(info.precheck, Precheck::Unpack);
     assert_eq!(read_all(&info), raw);
     check(&info).expect("complete");
@@ -145,7 +145,7 @@ fn a_description_beside_it_is_checked() {
     let info = image::inspect_with(&first, &keys).unwrap();
     let l = info.listed.clone().expect("described");
     assert!(!l.signed);
-    assert_eq!((l.name.as_str(), l.stage.as_deref()), ("Ferrix 0.22 Beta", Some("beta")));
+    assert_eq!((l.name.as_str(), l.stage.as_deref()), ("Zirah 0.22 Beta", Some("beta")));
     assert_eq!(l.raw_sha256, list.raw.sha256);
     assert_eq!(info.built, 1_797_300_000);
     assert_eq!(info.precheck, Precheck::Hashes);
@@ -184,7 +184,7 @@ fn a_description_beside_it_is_checked() {
 }
 
 #[test]
-fn a_signed_list_beside_it_must_be_ferrix_s() {
+fn a_signed_list_beside_it_must_be_zirah_s() {
     let dir = tmp("signed");
     let (_, list) = pack(&dir, "0.22.0", 700_000);
     let json = write_json(&dir, &list);
@@ -196,12 +196,12 @@ fn a_signed_list_beside_it_must_be_ferrix_s() {
     assert!(info.listed.as_ref().unwrap().signed);
     check(&info).unwrap();
 
-    // Ferrix's release keys don't accept the test keys' signatures.
+    // Zirah's release keys don't accept the test keys' signatures.
     let f = image::inspect(&first).unwrap_err();
     assert_eq!(f.code, FailCode::NotSigned);
 
     // An update list's signature (another context string).
-    sign(&dir, &list, &json, &s, b"ferrix-updates");
+    sign(&dir, &list, &json, &s, b"zirah-updates");
     assert_eq!(image::inspect_with(&first, &s.keys).unwrap_err().code, FailCode::NotSigned);
 
     // A changed description.
@@ -219,7 +219,7 @@ fn a_signed_list_beside_it_must_be_ferrix_s() {
 }
 
 #[test]
-fn a_window_bigger_than_ferrix_packs_with_is_refused() {
+fn a_window_bigger_than_zirah_packs_with_is_refused() {
     let dir = tmp("window");
     // A frame header: content size (8 bytes), not single-segment, checksum,
     // window descriptor 2^28.
@@ -297,7 +297,7 @@ mod downloads {
 
         let rel = download::latest(&src, &s.keys).unwrap().expect("a release");
         assert_eq!((rel.version.as_str(), rel.tag.as_str()), ("0.22.0", "v0.22.0"));
-        assert_eq!((rel.name.as_str(), rel.stage.as_deref()), ("Ferrix 0.22 Beta", Some("beta")));
+        assert_eq!((rel.name.as_str(), rel.stage.as_deref()), ("Zirah 0.22 Beta", Some("beta")));
         assert_eq!(rel.image("x86-64").unwrap().parts.len(), list.parts.len());
         assert!(rel.image("arm64").is_none());
 
@@ -308,7 +308,7 @@ mod downloads {
         assert!(server.cut.load(std::sync::atomic::Ordering::SeqCst), "the connection was cut once, and it carried on");
         assert!(download::pending(&root).is_empty(), "finished, so nothing to carry on");
 
-        // What's in Downloads/Ferrix/0.22.0 is a signed local image.
+        // What's in Downloads/Zirah/0.22.0 is a signed local image.
         let info = image::inspect_with(&first, &s.keys).unwrap();
         assert!(info.listed.as_ref().unwrap().signed);
         check(&info).unwrap();
@@ -353,10 +353,10 @@ mod downloads {
     }
 
     #[test]
-    fn refuses_a_release_not_signed_by_ferrix() {
+    fn refuses_a_release_not_signed_by_zirah() {
         let src_dir = tmp("dl-bad");
         let s = TestSigner::new();
-        let (files, _, _) = release(&src_dir, &s, b"ferrix-updates");
+        let (files, _, _) = release(&src_dir, &s, b"zirah-updates");
         let server = test_server::start("v0.22.0", files, None, true);
         let src = Source { base: server.base.clone() };
         assert_eq!(download::latest(&src, &s.keys).unwrap_err().code, FailCode::NotSigned);

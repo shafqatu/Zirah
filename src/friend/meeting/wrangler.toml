@@ -1,5 +1,5 @@
 # The meeting point on Cloudflare's Workers (README.md says how to put it up).
-name = "ferrix-meeting"
+name = "zirah-meeting"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true

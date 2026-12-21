@@ -1,12 +1,12 @@
 #pragma once
-// ferrix-clocks-agent: Ferrix Clocks' part that keeps running (one per
-// person, with the session; src/clocks/data/ferrix-clocks-agent.service).
+// zirah-clocks-agent: Zirah Clocks' part that keeps running (one per
+// person, with the session; src/clocks/data/zirah-clocks-agent.service).
 // It keeps the alarms, timers, the stopwatch and the world clocks in
-// ~/.local/share/ferrix/clocks, rings them through PipeWire (media role
+// ~/.local/share/zirah/clocks, rings them through PipeWire (media role
 // Alarm, turning the speakers up for the ring when they're off or very low
 // and back afterwards), and tells the root wake helper when the computer
 // must be awake. It has no network, no screen and no session bus: it runs
-// behind ferrix-seal's walls (spec "clocks"), and the shell draws its cards.
+// behind zirah-seal's walls (spec "clocks"), and the shell draws its cards.
 #include <QDateTime>
 #include <QHash>
 #include <QJsonArray>

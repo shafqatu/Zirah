@@ -19,13 +19,13 @@
 #include <QRegularExpression>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.AI");
-const QString kPath = QStringLiteral("/org/ferrix/AI");
-const QString kIface = QStringLiteral("org.ferrix.AI1");
+const QString kService = QStringLiteral("org.zirah.AI");
+const QString kPath = QStringLiteral("/org/zirah/AI");
+const QString kIface = QStringLiteral("org.zirah.AI1");
 
 // The person's language, for the answer to be in ("sv", "pt_BR", "zh_CN"): as
-// Ferrix's own words choose it (src/language: LANGUAGE's first, unless LANG is
-// C), even where Ferrix has no words of its own in it; "" for none.
+// Zirah's own words choose it (src/language: LANGUAGE's first, unless LANG is
+// C), even where Zirah has no words of its own in it; "" for none.
 QString personLanguage()
 {
     QString wanted = qEnvironmentVariable("LC_ALL", qEnvironmentVariable("LANG"));
@@ -35,7 +35,7 @@ QString personLanguage()
 }
 
 // Control Panel's pages (src/controlpanel/Items.js), their FxIcon, and the
-// words people use for what each holds: ferrix-aid offers a page as a button
+// words people use for what each holds: zirah-aid offers a page as a button
 // only when the question or the answer is about it
 struct Page { const char *id, *label, *icon, *words; };
 const Page kPages[] = {
@@ -107,7 +107,7 @@ const QList<Action> &actions()
         {"alarm", "", "Set an alarm for a time of day", "alarm wake morning ring clock", {"time", "name"}},
         {"folder", "", "Make a new folder", "folder folders directory new create make", {"name", "place"}},
         {"openFolder", "", "Open one of the home folders in Files", "folder files documents downloads pictures music videos desktop home", {"place"}},
-        // A picture of the screen is the person's to allow: Ferrix's own capture card asks
+        // A picture of the screen is the person's to allow: Zirah's own capture card asks
         {"screenshot", "", "Take a screenshot of the whole screen", "screenshot capture grab snap", {}, true},
         {"showDesktop", "", "Show the desktop, every window out of the way", "desktop minimise minimize windows clear", {}},
         {"lock", "", "Lock the screen", "lock away", {}},
@@ -118,7 +118,7 @@ const QList<Action> &actions()
 }
 
 // What an app is for, in its own launcher file's words (GenericName, Keywords),
-// in English: what ferrix-aid matches a question against
+// in English: what zirah-aid matches a question against
 QString desktopWords(const QString &path)
 {
     QFile f(path);
@@ -138,7 +138,7 @@ QString desktopWords(const QString &path)
 // button never offers what is already so
 QString currentSetting(const QString &key)
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/");
     auto read = [](const QString &path) {
         QFile f(path);
         return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
@@ -170,7 +170,7 @@ QVariantMap parse(const QString &json) { return QJsonDocument::fromJson(json.toU
 AiClient::AiClient(QObject *parent)
     : QObject(parent)
 {
-    m_sample = qEnvironmentVariable("FERRIX_AI_SAMPLE");
+    m_sample = qEnvironmentVariable("ZIRAH_AI_SAMPLE");
     m_refreshSoon.setSingleShot(true);
     m_refreshSoon.setInterval(150);
     connect(&m_refreshSoon, &QTimer::timeout, this, &AiClient::refresh);
@@ -286,7 +286,7 @@ QString AiClient::ask(const QVariantMap &request)
         if (const QString l = personLanguage(); !l.isEmpty()) req.insert(QStringLiteral("language"), l);
     // The professor knows how this computer is set now (the shell says; professoracts.h)
     if (req.contains(QStringLiteral("suggest"))) {
-        QDBusMessage now = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"),
+        QDBusMessage now = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"),
                                                           QStringLiteral("ProfessorSettingsNow"));
         const QDBusMessage r = QDBusConnection::sessionBus().call(now, QDBus::Block, 1500);
         if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() && !r.arguments().first().toString().isEmpty()) {
@@ -359,7 +359,7 @@ void AiClient::stop(const QString &id)
     call(QStringLiteral("Stop"), {service}, QString());
 }
 
-// ferrix-aid restarted (or stopped): every answer still awaited ends with a
+// zirah-aid restarted (or stopped): every answer still awaited ends with a
 // plain line, so no window keeps "thinking" for ever
 void AiClient::serviceRestarted()
 {
@@ -382,12 +382,12 @@ void AiClient::serviceRestarted()
 
 void AiClient::getPictures() { call(QStringLiteral("GetPictures"), {}, tr("Starting the download")); }
 
-// The add-on as ferrix-updated sees it (sealed Ferrix)
+// The add-on as zirah-updated sees it (sealed Zirah)
 void AiClient::refreshPicturesAddon()
 {
     if (!m_sample.isEmpty() || !m_picturesAddon.value(QStringLiteral("system")).toBool()) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                    QStringLiteral("org.ferrix.Updates1"), QStringLiteral("Addons"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                    QStringLiteral("org.zirah.Updates1"), QStringLiteral("Addons"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 5000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -418,14 +418,14 @@ void AiClient::refreshPicturesAddon()
 void AiClient::installPicturesAddon()
 {
     if (!m_sample.isEmpty()) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                    QStringLiteral("org.ferrix.Updates1"), QStringLiteral("InstallAddon"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                    QStringLiteral("org.zirah.Updates1"), QStringLiteral("InstallAddon"));
     m << QStringLiteral("ai-pictures");
     m.setInteractiveAuthorizationAllowed(true);
     m_picturesAddon.insert(QStringLiteral("state"), QStringLiteral("installing"));
     m_picturesAddon.insert(QStringLiteral("error"), QString());
     emit picturesAddonChanged();
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         if (w->isError()) {
@@ -433,7 +433,7 @@ void AiClient::installPicturesAddon()
             const bool password = e.type() == QDBusError::AccessDenied || e.name().startsWith(QLatin1String("org.freedesktop.PolicyKit1.Error"));
             m_picturesAddon.insert(QStringLiteral("state"), QString());
             m_picturesAddon.insert(QStringLiteral("error"), password ? tr("Not fetched: an administrator’s password is needed for add-ons.")
-                                                                     : tr("Not fetched: Ferrix’s updates didn’t answer."));
+                                                                     : tr("Not fetched: Zirah’s updates didn’t answer."));
             emit picturesAddonChanged();
             return;
         }
@@ -447,11 +447,11 @@ QString AiClient::paint(const QVariantMap &request)
 {
     const QString local = QStringLiteral("p%1").arg(m_next++);
     if (!m_sample.isEmpty()) {
-        // Pictures of the app (FERRIX_AI_SAMPLE): the steps, then FERRIX_AI_SAMPLE_PICTURE
+        // Pictures of the app (ZIRAH_AI_SAMPLE): the steps, then ZIRAH_AI_SAMPLE_PICTURE
         for (int i = 0; i <= 8; ++i)
             QTimer::singleShot(200 + i * 250, this, [this, local, i] { emit paintProgress(local, i == 0 ? QStringLiteral("words") : QStringLiteral("painting"), i, 8); });
         QTimer::singleShot(2600, this, [this, local] {
-            const QString pic = qEnvironmentVariable("FERRIX_AI_SAMPLE_PICTURE");
+            const QString pic = qEnvironmentVariable("ZIRAH_AI_SAMPLE_PICTURE");
             if (pic.isEmpty()) emit paintFailed(local, tr("No sample picture."));
             else emit painted(local, QUrl::fromLocalFile(pic).toString(), {{"ms", 58000}, {"width", 512}, {"height", 512}});
         });
@@ -503,7 +503,7 @@ void AiClient::onPainted(const QString &id, const QByteArray &png, const QString
     // Kept in the person's runtime folder (theirs alone, gone at log-out)
     // until they save it; named by the service's id, unique on this computer
     static const QRegularExpression safe(QStringLiteral("^[a-z0-9]{1,20}$"));
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-pictures");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-pictures");
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     const QString path = dir + QLatin1Char('/') + (safe.match(id).hasMatch() ? id : QStringLiteral("p%1").arg(m_next++)) + QStringLiteral(".png");
@@ -657,8 +657,8 @@ void AiClient::sampleAnswer(const QString &id, const QVariantMap &request)
         ? tr("It’s a good list. For two nights by the sea I’d add:\n\n1. Tent pegs, a mallet and a groundsheet.\n2. Matches or a lighter "
              "for the stove.\n3. Warm layers and hats: nights on the coast get cold.\n\nA spare gas canister is worth it too, in case "
              "the first one runs out.")
-        : tr("In the call, press Huddle Meet’s Share button. Ferrix then asks what to share:\n\n1. Pick the whole screen or one window "
-             "in Ferrix’s picker.\n2. A red “Screen shared” light stays in the top bar while you share.\n3. Click that light, or Stop in "
+        : tr("In the call, press Huddle Meet’s Share button. Zirah then asks what to share:\n\n1. Pick the whole screen or one window "
+             "in Zirah’s picker.\n2. A red “Screen shared” light stays in the top bar while you share.\n3. Click that light, or Stop in "
              "the call, to end it.\n\nIf Share does nothing, Huddle Meet may not be allowed to ask: Control Panel › Privacy has the switch.");
     const QStringList words = text.split(QLatin1Char(' '));
     auto *t = new QTimer(this);

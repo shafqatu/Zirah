@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Worth a look: one app, the places it goes to now and what can be done.
 PageBody {
@@ -78,6 +78,6 @@ PageBody {
         PushButton { height: 30; visible: Weekly.diaryPage(page.it.key || "") !== ""; text: qsTr("See its diary"); onClicked: Weekly.open(Weekly.diaryPage(page.it.key)) },
         PushButton { height: 30; visible: Report.wayBack !== ""; text: qsTr("Put it back to %1…", "an app; how it was on a day").arg(Report.wayBackDay); onClicked: Weekly.open(Weekly.diaryPage(page.it.key) + "/back/" + Report.wayBack) },
         PushButton { height: 30; visible: (page.it.target || "") !== ""; enabled: !Report.busy; primary: !page.blocked; text: page.blocked ? qsTr("Let it through again", "a site that's blocked") : qsTr("Block that one place"); onClicked: Report.block(page.it.key, page.it.target, !page.blocked) },
-        PushButton { height: 30; visible: (page.it.target || "") === ""; primary: true; text: qsTr("Open Network Monitor…"); onClicked: Weekly.open("app:org.ferrix.NetworkMonitor") }
+        PushButton { height: 30; visible: (page.it.target || "") === ""; primary: true; text: qsTr("Open Network Monitor…"); onClicked: Weekly.open("app:org.zirah.NetworkMonitor") }
     ]
 }

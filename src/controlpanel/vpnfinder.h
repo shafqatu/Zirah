@@ -2,14 +2,14 @@
 // Finding out about a VPN before it's added (Control Panel › Network › VPN,
 // the canvas board "Any VPN"):
 //
-//  - the kind behind an address your work gave you: ferrix-vpn-run --probe
+//  - the kind behind an address your work gave you: zirah-vpn-run --probe
 //    asks the server each kind's first words, as you, sending nothing of yours
 //  - files of every kind: .conf and .ovpn (NetExtras), .mobileconfig (iPhone
 //    and Mac, signed ones too), .sswan (strongSwan), .p12, and a provider's
 //    .zip with a file for each place, which becomes one VPN with many places
 //  - where those places are: country and city from the file's name, their
 //    spot on the map from the time zones' own list
-//  - which is quickest from here (ferrix-vpn-run --ping), and a file that
+//  - which is quickest from here (zirah-vpn-run --ping), and a file that
 //    just arrived in Downloads
 #pragma once
 #include <QElapsedTimer>

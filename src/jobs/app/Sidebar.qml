@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // The sidebar, as on the board: the app, New job, what to see (the next 24
 // hours, the week), the jobs (yours, the system's), what needs a look (didn't
@@ -38,7 +38,7 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: qsTr("Ferrix Jobs"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Jobs"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
                 Text {
                     text: (side.counts.failed ?? 0) > 0 ? Look.plural(side.counts.all ?? 0, qsTr("1 job"), qsTr("%1 jobs")) + " · " + qsTr("%1 didn’t finish").arg(side.counts.failed)
                                                        : Look.plural(side.counts.all ?? 0, qsTr("1 job"), qsTr("%1 jobs"))

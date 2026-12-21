@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
 // Many at once (board step Many at once): the pictures picked in the folder,

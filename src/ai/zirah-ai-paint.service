@@ -1,0 +1,69 @@
+# The professor's painter: stable-diffusion.cpp's server from the "ai-pictures"
+# add-on (mkosi/addons/ai-pictures), walled off like the AI engine
+# (zirah-ai-engine.service; docs/design.md, "The professor's pictures").
+# Started and stopped by zirah-aid, the only one who can open its socket;
+# this one paints on the processor only. zirah-ai-paint-gpu.service is the
+# same with the graphics chip's device added.
+#
+# The walls are the engine's: a network space of its own with no devices in
+# it, no network sockets, a throwaway user made at each start, nothing of the
+# system to write, no home folders, /var empty but for the models (read only),
+# no rights to gain; zirah-ai-wallcheck tries every way out first. It gets
+# words (the picture's description) and gives back a picture, nothing else:
+# its web page, scripts, downloads and file viewing are off, and the folders
+# for them don't exist. Its memory goes back as soon as a picture is done
+# (--weight-residency-ttl 0); zirah-aid sets a ceiling (MemoryMax) at each
+# start and stops it after a few idle minutes.
+[Unit]
+Description=Zirah AI painter
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionFileIsExecutable=/usr/libexec/zirah/zirah-ai-paint
+
+[Service]
+Type=exec
+EnvironmentFile=/run/zirah-ai/paint.env
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+ExecStart=/usr/libexec/zirah/zirah-ai-paint --listen-ip /run/zirah-ai-paint/paint.sock \
+    --diffusion-model ${ZIRAH_PAINT_MODEL} --vae ${ZIRAH_PAINT_VAE} --llm ${ZIRAH_PAINT_TEXT} \
+    --backend cpu --threads ${ZIRAH_PAINT_THREADS} --mmap \
+    --no-media-view --autodl off --output-dir /run/zirah-ai-paint/out --dgl-dir /run/zirah-ai-paint/none \
+    --model-dir /run/zirah-ai-paint/none --max-pending-jobs 2 --completed-ttl-seconds 120 --weight-residency-ttl 0 --log-level warn
+TimeoutStartSec=30
+TimeoutStopSec=10
+# It has no handler for SIGTERM: being stopped (idle, or by zirah-aid) isn't a failure
+SuccessExitStatus=143 SIGTERM
+Nice=10
+DynamicUser=yes
+RuntimeDirectory=zirah-ai-paint
+RuntimeDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro
+BindReadOnlyPaths=/var/lib/zirah-ai/models
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

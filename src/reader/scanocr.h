@@ -2,7 +2,7 @@
 // Searchable text for scanned pages: Tesseract reads each page on this
 // computer, and its words go into the PDF as invisible text exactly over the
 // picture, so the page looks as scanned while words can be found, selected
-// and copied. English comes with Ferrix; other languages are packages the
+// and copied. English comes with Zirah; other languages are packages the
 // user adds (tesseract-ocr-<lang>).
 #include <QByteArray>
 #include <QList>

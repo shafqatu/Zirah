@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // Choosing files and folders to send, drawn by Nearby Share in the theme:

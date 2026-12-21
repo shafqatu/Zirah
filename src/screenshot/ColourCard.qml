@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // After a click in Colour: the colour, already copied as hex, with RGB and
 // HSL a click away, and the recent colours (kept in the settings).

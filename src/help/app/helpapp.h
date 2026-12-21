@@ -1,8 +1,8 @@
 #pragma once
-// Ferrix Help's own work for QML, as the singleton Help: what a start asks for
+// Zirah Help's own work for QML, as the singleton Help: what a start asks for
 // (F1 in an app, a question mark in Control Panel, "Back to Help" on the guide's
 // card), and handing "Show me on my screen", the tour and a question for the
-// professor to the shell (org.ferrix.Shell on the session bus). Help itself
+// professor to the shell (org.zirah.Shell on the session bus). Help itself
 // changes nothing, and keeps no list of what was looked up.
 #include <QObject>
 #include <QStringList>
@@ -34,7 +34,7 @@ public:
     Q_INVOKABLE QString about() const { return m_about; }
 
 signals:
-    // "" Help's first page · "app:org.ferrix.Files" · "page:displays" · "find:printer"
+    // "" Help's first page · "app:org.zirah.Files" · "page:displays" · "find:printer"
     // (a page's id, else words)
     void request(const QString &about);
 

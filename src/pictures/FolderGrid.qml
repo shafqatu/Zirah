@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
 // The whole folder as tiles (board step Folder, G): sorted by date taken,
@@ -25,7 +25,7 @@ FocusScope {
         Text { anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.folder.folderName; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; color: Tokens.stageInk }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("%n pictures", "", PicturesApp.folder.count) + (PicturesApp.folder.videos > 0 ? qsTr(" · %n short clips open in Ferrix Video", "", PicturesApp.folder.videos) : "")
+            text: qsTr("%n pictures", "", PicturesApp.folder.count) + (PicturesApp.folder.videos > 0 ? qsTr(" · %n short clips open in Zirah Video", "", PicturesApp.folder.videos) : "")
             font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted
         }
     }

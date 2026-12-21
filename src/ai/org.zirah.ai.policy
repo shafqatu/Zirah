@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- What may be done through Zirah's AI service (zirah-aid). -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.ai.use">
+    <description>Use the AI assistant</description>
+    <message>Only the person at this computer can use the assistant.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.ai.admin">
+    <description>Remove an AI model, or turn the assistant on at Strict</description>
+    <message>An administrator’s password is needed to remove a model for everyone, or to turn the assistant on at the Strict level.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.ai.log">
+    <description>Read everyone’s AI log</description>
+    <message>An administrator’s password is needed to see what everyone handed the assistant.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

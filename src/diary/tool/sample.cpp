@@ -16,12 +16,12 @@ struct App
     int files, sites;
 };
 const App kApps[] = {
-    {"windows:tinytasks-1a2b", "Tiny Tasks", "windows", "", "2.4", "org.ferrix.Notes", 11, {"f", "fn", "", "f", "f", "fn", "fnmk"}, 9, 1},
-    {"box:debian-apps:ferrix-box-debian-apps-orbit", "Orbit Browser", "box", "debian", "126.1", "web-browser", 40, {"fn", "n", "n", "n", "fn", "n", "n"}, 4, 61},
-    {"flatpak:org.example.Lumen", "Lumen Photo", "flatpak", "", "5.2", "org.ferrix.Pictures", 90, {"f", "", "f", "", "", "f", ""}, 238, 0},
-    {"flatpak:org.example.Huddle", "Huddle Meet", "flatpak", "", "3.1", "org.ferrix.Camera", 60, {"ncm", "ncm", "", "", "", "ncm", "ncm"}, 0, 3},
-    {"box:fedora-apps:ferrix-box-fedora-apps-forge", "Forge Code", "box", "fedora", "1.9", "org.ferrix.Terminal", 33, {"fn", "fn", "", "", "f", "fn", "fnk"}, 120, 5},
-    {"flatpak:org.example.Stellar", "Stellar Chat", "flatpak", "", "8.0", "org.ferrix.Mail", 120, {"n", "nm", "n", "n", "n", "nf", "n"}, 1, 2},
+    {"windows:tinytasks-1a2b", "Tiny Tasks", "windows", "", "2.4", "org.zirah.Notes", 11, {"f", "fn", "", "f", "f", "fn", "fnmk"}, 9, 1},
+    {"box:debian-apps:zirah-box-debian-apps-orbit", "Orbit Browser", "box", "debian", "126.1", "web-browser", 40, {"fn", "n", "n", "n", "fn", "n", "n"}, 4, 61},
+    {"flatpak:org.example.Lumen", "Lumen Photo", "flatpak", "", "5.2", "org.zirah.Pictures", 90, {"f", "", "f", "", "", "f", ""}, 238, 0},
+    {"flatpak:org.example.Huddle", "Huddle Meet", "flatpak", "", "3.1", "org.zirah.Camera", 60, {"ncm", "ncm", "", "", "", "ncm", "ncm"}, 0, 3},
+    {"box:fedora-apps:zirah-box-fedora-apps-forge", "Forge Code", "box", "fedora", "1.9", "org.zirah.Terminal", 33, {"fn", "fn", "", "", "f", "fn", "fnk"}, 120, 5},
+    {"flatpak:org.example.Stellar", "Stellar Chat", "flatpak", "", "8.0", "org.zirah.Mail", 120, {"n", "nm", "n", "n", "n", "nf", "n"}, 1, 2},
 };
 const int kMinutes[7] = {22, 12, 0, 35, 18, 64, 128};
 
@@ -70,7 +70,7 @@ QJsonObject day(const App &a, int ago)
                                            QJsonObject{{"host", "stats.example"}, {"bytes", 0}, {"up", 0}, {"n", 1}, {"stopped", 1}, {"why", "you"}, {"at", QJsonArray{at(14, 8)}}}};
     if (ago == 0) {
         o[QLatin1String("mic")] = QJsonArray{pair(at(14, 2), at(14, 2) + 40)};
-        o[QLatin1String("passwords")] = QJsonArray{QJsonObject{{"at", at(14, 31)}, {"what", "org.ferrix.startup.add"}, {"words", "Tiny Tasks wants to start by itself at sign-in"}, {"said", false}}};
+        o[QLatin1String("passwords")] = QJsonArray{QJsonObject{{"at", at(14, 31)}, {"what", "org.zirah.startup.add"}, {"words", "Tiny Tasks wants to start by itself at sign-in"}, {"said", false}}};
     }
     return o;
 }
@@ -101,7 +101,7 @@ int sampleAnswer(const QString &what, const QStringList &args, const QString &da
              {"sites", QJsonArray{QJsonObject{{"host", "tinytasks.example"}, {"up", 98304}}}}, {"up", 98304}});
     else if (what == QLatin1String("settings"))
         say({{"files", true}, {"sites", true}, {"devices", true}, {"passwords", true}, {"days", 30}, {"wayDays", 7}, {"leftOut", QJsonArray{"flatpak:org.example.Fable"}},
-             {"leftOutNames", QJsonArray{QJsonObject{{"key", "flatpak:org.example.Fable"}, {"name", "Fable Reader"}, {"icon", "org.ferrix.Reader"}}}},
+             {"leftOutNames", QJsonArray{QJsonObject{{"key", "flatpak:org.example.Fable"}, {"name", "Fable Reader"}, {"icon", "org.zirah.Reader"}}}},
              {"room", QJsonArray{QJsonObject{{"key", kApps[1].key}, {"name", "Orbit Browser"}, {"bytes", 610000000}}, QJsonObject{{"key", kApps[4].key}, {"name", "Forge Code"}, {"bytes", 420000000}},
                                  QJsonObject{{"key", kApps[0].key}, {"name", "Tiny Tasks"}, {"bytes", 96000000}}, QJsonObject{{"key", kApps[2].key}, {"name", "Lumen Photo"}, {"bytes", 74000000}},
                                  QJsonObject{{"key", kApps[3].key}, {"name", "Huddle Meet"}, {"bytes", 60000000}}, QJsonObject{{"key", kApps[5].key}, {"name", "Stellar Chat"}, {"bytes", 40000000}}}},
@@ -111,11 +111,11 @@ int sampleAnswer(const QString &what, const QStringList &args, const QString &da
         for (const App &x : kApps) all.append(QJsonObject{{"key", x.key}, {"name", x.name}, {"icon", x.icon}, {"kind", x.kind}, {"system", x.system}, {"shared", QJsonArray()}});
         say({{"apps", all}});
     } else if (what == QLatin1String("put-back") || what == QLatin1String("undo")) {
-        const bool stay = qEnvironmentVariable("FERRIX_DIARY_SAMPLE_OPEN") == QLatin1String("going");
+        const bool stay = qEnvironmentVariable("ZIRAH_DIARY_SAMPLE_OPEN") == QLatin1String("going");
         for (const char *step : {"closing", "aside", "opening", "program", "checking"}) {
             say({{"step", step}, {"part", 0.5}});
             if (stay && QLatin1String(step) == QLatin1String("opening")) QThread::sleep(3600);
-            QThread::msleep(qEnvironmentVariable("FERRIX_DIARY_SAMPLE_OPEN") == QLatin1String("done") ? 50 : 900);
+            QThread::msleep(qEnvironmentVariable("ZIRAH_DIARY_SAMPLE_OPEN") == QLatin1String("done") ? 50 : 900);
         }
         say({{"done", true}, {"undo", "u1"}, {"day", date(1)}, {"at", moment(1, 9, 4)}, {"version", "2.3"}});
     } else if (what == QLatin1String("set") || what == QLatin1String("clear") || what == QLatin1String("skip")) say({{"done", true}});

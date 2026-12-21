@@ -1,7 +1,7 @@
-// ferrix-pdf-render-bench FILE.pdf [scale] [rounds]: how long drawing every
-// page takes in this process with Poppler (as Ferrix Reader did before the safe
+// zirah-pdf-render-bench FILE.pdf [scale] [rounds]: how long drawing every
+// page takes in this process with Poppler (as Zirah Reader did before the safe
 // reader) and through the safe reader. A developer's tool, built with
-// -DFERRIX_PDF_RENDER_BENCH=ON and never installed: it parses the PDF
+// -DZIRAH_PDF_RENDER_BENCH=ON and never installed: it parses the PDF
 // in-process to have something to compare with.
 #include "client.h"
 
@@ -18,11 +18,11 @@ int main(int argc, char **argv)
     QTextStream out(stdout);
     const QStringList args = app.arguments();
     if (args.size() < 2) {
-        out << "usage: ferrix-pdf-render-bench FILE.pdf [scale] [rounds]\n";
+        out << "usage: zirah-pdf-render-bench FILE.pdf [scale] [rounds]\n";
         return 2;
     }
     if (args[1] == QLatin1String("--memory") && args.size() > 2) {
-        // The reader's memory after each of the biggest things Ferrix Reader asks of it
+        // The reader's memory after each of the biggest things Zirah Reader asks of it
         QFile f(args[2]);
         if (!f.open(QIODevice::ReadOnly)) return 1;
         const QByteArray pdf = f.readAll();

@@ -1,0 +1,8 @@
+# m17n's database stays cut down when m17n-db is updated: only its index,
+# global.mim and its *.tbl tables, which Fcitx's m17n engine needs for
+# Zirah's Pashto phonetic keyboard (mkosi.postinst.chroot removes the rest
+# the first install left; ps-phonetic-pk.mim is Zirah's own, not dpkg's).
+path-exclude=/usr/share/m17n/*
+path-include=/usr/share/m17n/mdb.dir
+path-include=/usr/share/m17n/global.mim
+path-include=/usr/share/m17n/*.tbl

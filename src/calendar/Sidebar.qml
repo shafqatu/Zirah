@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Calendar
 
 // The sidebar, as on the board: the app and how its accounts are doing, New
 // event, the little month, every calendar grouped by account (its colour

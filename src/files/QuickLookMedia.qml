@@ -1,6 +1,6 @@
 import QtQuick
 import QtMultimedia
-import Ferrix.Ui
+import Zirah.Ui
 
 // Quick Look's player for a video or a piece of music: the picture (or a
 // big note for music), play and pause, and how far it's got (click to jump).

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // The week (or one day), as on the board: the days along the top, the
 // all-day row, then the hours. Events sit in their calendar's colour, side

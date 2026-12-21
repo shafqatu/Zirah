@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // What a container (or box) can reach, in plain words: four walls around
-// it (your files, Ferrix itself, going online, coming in), read from what
+// it (your files, Zirah itself, going online, coming in), read from what
 // Podman says about it, and the kinds side by side.
 Item {
     id: view
@@ -25,7 +25,7 @@ Item {
             { title: qsTr("Your files"), icon: "folder", tone: "ok", pill: qsTr("Walled"),
               text: files.length === 0 ? (data.length ? qsTr("None of your folders; it keeps its own saved data.") : qsTr("None of your folders. It sees only what’s inside it."))
                                        : qsTr("Only %1. The rest of your home is out of sight.").arg(files.map(f => f.source + (f.write ? "" : qsTr(" (read only)"))).join(", ")) },
-            { title: qsTr("Ferrix itself"), icon: "shield", tone: w.privileged ? "bad" : "ok", pill: w.privileged ? qsTr("Privileged") : qsTr("Walled"),
+            { title: qsTr("Zirah itself"), icon: "shield", tone: w.privileged ? "bad" : "ok", pill: w.privileged ? qsTr("Privileged") : qsTr("Walled"),
               text: w.privileged ? qsTr("It was made with extra privileges: it can reach devices and more. Make it again without them if you can.")
                                  : qsTr("Root inside is you outside: it can’t change the system, other apps or other containers.") },
             { title: qsTr("Going online"), icon: "globe", tone: w.online ? "info" : "ok", pill: w.online ? qsTr("Asks on Strict") : qsTr("Offline"),

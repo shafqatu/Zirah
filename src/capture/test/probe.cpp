@@ -1,4 +1,4 @@
-// ferrix-capture-probe: lists the Wayland globals this program is offered and
+// zirah-capture-probe: lists the Wayland globals this program is offered and
 // fails if it sees one that only certain programs may have (reading the
 // screen, typing or clicking for others, the clipboard in the background,
 // locking, other windows' list, screens and colours). Run as an ordinary
@@ -15,7 +15,7 @@ int forbidden = 0;
 void global(void *, wl_registry *, uint32_t, const char *interface, uint32_t version)
 {
     static const char *const restricted[] = {
-        "ferrix_capture_manager_v1",
+        "zirah_capture_manager_v1",
         "zwlr_screencopy_manager_v1",
         "zwlr_export_dmabuf_manager_v1",
         "zwp_virtual_keyboard_manager_v1",

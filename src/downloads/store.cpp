@@ -45,9 +45,9 @@ namespace store
 QString folder()
 {
     // Tests keep their list apart from the person's
-    const QByteArray test = qgetenv("FERRIX_DOWNLOADS_HOME");
+    const QByteArray test = qgetenv("ZIRAH_DOWNLOADS_HOME");
     if (!test.isEmpty()) return QString::fromLocal8Bit(test);
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/downloads");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/downloads");
 }
 
 QString path() { return folder() + QStringLiteral("/state.json"); }

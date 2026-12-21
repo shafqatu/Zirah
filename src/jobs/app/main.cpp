@@ -1,17 +1,17 @@
-// ferrix-jobs: Ferrix Jobs. Your scheduled jobs in plain words: what runs
+// zirah-jobs: Zirah Jobs. Your scheduled jobs in plain words: what runs
 // when, how it went, its log; making and changing jobs; system jobs with the
 // administrator's password. There is no cron: every job is a systemd timer.
 //
-//   ferrix-jobs                     the window (one per session)
-//   ferrix-jobs --job KEY           … on a job's page (KEY: an id, or system:ID)
-//   ferrix-jobs --page PAGE         next, week, yours, system, failed, paused, new, import,
+//   zirah-jobs                     the window (one per session)
+//   zirah-jobs --job KEY           … on a job's page (KEY: an id, or system:ID)
+//   zirah-jobs --page PAGE         next, week, yours, system, failed, paused, new, import,
 //                                   new-lockers (a "Back up lockers" job; --lockers A,B ticks those)
-//   ferrix-jobs --demo WHAT         with the sample, for pictures (see Main.qml's demo())
+//   zirah-jobs --demo WHAT         with the sample, for pictures (see Main.qml's demo())
 //
-// Session bus: org.ferrix.Jobs /org/ferrix/Jobs, interface org.ferrix.Jobs:
+// Session bus: org.zirah.Jobs /org/zirah/Jobs, interface org.zirah.Jobs:
 //   Show(s page), ShowJob(s key)
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "jobsapp.h"
 
@@ -42,7 +42,7 @@ QString keyFrom(QString s)
 class JobsBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Jobs")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Jobs")
   public:
     QObject *window = nullptr;
   public slots:
@@ -57,12 +57,12 @@ int main(int argc, char *argv[])
 {
     const bool noDisplay = qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
     if (noDisplay) qputenv("QT_QPA_PLATFORM", "offscreen");
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-jobs");
-    app.setOrganizationName("Ferrix");
-    app.setApplicationDisplayName(QObject::tr("Ferrix Jobs"));
-    app.setDesktopFileName("org.ferrix.Jobs");
+    app.setApplicationName("zirah-jobs");
+    app.setOrganizationName("Zirah");
+    app.setApplicationDisplayName(QObject::tr("Zirah Jobs"));
+    app.setDesktopFileName("org.zirah.Jobs");
     QIcon::setFallbackThemeName("Adwaita");
 
     QCommandLineParser parser;
@@ -80,22 +80,22 @@ int main(int argc, char *argv[])
         page += u'=' + parser.value("lockers");
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Jobs")) {
-        ferrix::activateRunning("org.ferrix.Jobs", "/org/ferrix/Jobs");
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Jobs", "/org/ferrix/Jobs", "org.ferrix.Jobs", jobKey.isEmpty() ? "Show" : "ShowJob");
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Jobs")) {
+        zirah::activateRunning("org.zirah.Jobs", "/org/zirah/Jobs");
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Jobs", "/org/zirah/Jobs", "org.zirah.Jobs", jobKey.isEmpty() ? "Show" : "ShowJob");
         m.setArguments({jobKey.isEmpty() ? page : jobKey});
         bus.call(m, QDBus::Block, 3000);
         return 0;
     }
     if (noDisplay) {
-        std::fprintf(stderr, "ferrix-jobs: no display; start it in a Ferrix session\n");
+        std::fprintf(stderr, "zirah-jobs: no display; start it in a Zirah session\n");
         return 1;
     }
 
     JobsApp::instance();
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.loadFromModule("Ferrix.Jobs", "Main");
+    zirah::registerAppTypes(engine);
+    engine.loadFromModule("Zirah.Jobs", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     // Its times move while it's on screen
@@ -104,15 +104,15 @@ int main(int argc, char *argv[])
     if (!jobKey.isEmpty()) QMetaObject::invokeMethod(win, "openJob", Q_ARG(QVariant, jobKey));
     if (const QString demo = parser.value("demo"); !demo.isEmpty() && JobsApp::instance()->sample())
         QTimer::singleShot(300, win, [win, demo] { QMetaObject::invokeMethod(win, "demo", Q_ARG(QVariant, demo)); });
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     JobsBus object;
     object.window = win;
     if (bus.isConnected()) {
-        new ferrix::AppActivation(&object);
-        bus.registerObject("/org/ferrix/Jobs", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.Jobs");
+        new zirah::AppActivation(&object);
+        bus.registerObject("/org/zirah/Jobs", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.Jobs");
     }
     return app.exec();
 }

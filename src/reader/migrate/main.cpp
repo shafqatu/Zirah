@@ -1,18 +1,18 @@
-// ferrix-migrate: a small step at log-in, before the shell starts
-// (/etc/ferrix/wayfire.ini runs it), that moves a person's things to new
+// zirah-migrate: a small step at log-in, before the shell starts
+// (/etc/zirah/wayfire.ini runs it), that moves a person's things to new
 // names after an update renamed them. It runs once per change and leaves a
-// stamp in ~/.local/state/ferrix/migrated.json.
+// stamp in ~/.local/state/zirah/migrated.json.
 //
-// 0.21: Ferrix PDF became Ferrix Reader (docs/design.md, "Ferrix Reader").
-//   ~/.config/ferrix/pdf.conf               → reader.conf (zoom, panels, last folder)
-//   ~/.local/share/ferrix/pdf/              → reader/ (saved signatures)
-//   mimeapps.list: org.ferrix.PDF.desktop   → org.ferrix.Reader.desktop ("Open with" choices)
-//   shell.json "pinned": org.ferrix.PDF     → org.ferrix.Reader (the dock pin)
+// 0.21: Zirah PDF became Zirah Reader (docs/design.md, "Zirah Reader").
+//   ~/.config/zirah/pdf.conf               → reader.conf (zoom, panels, last folder)
+//   ~/.local/share/zirah/pdf/              → reader/ (saved signatures)
+//   mimeapps.list: org.zirah.PDF.desktop   → org.zirah.Reader.desktop ("Open with" choices)
+//   shell.json "pinned": org.zirah.PDF     → org.zirah.Reader (the dock pin)
 // Moves, never copy-then-delete. When both the old and the new exist, the
 // newer wins and the older is kept beside it as "….before-reader". What came
-// over is noted in reader.conf for Ferrix Reader's welcome card.
+// over is noted in reader.conf for Zirah Reader's welcome card.
 //
-// Why not Ferrix Reader itself: it runs sealed, and its walls don't show it
+// Why not Zirah Reader itself: it runs sealed, and its walls don't show it
 // mimeapps.list or the shell's settings. This step runs unsealed, as the
 // person, for a moment, and touches nothing but the files named above.
 #include <QCoreApplication>
@@ -57,19 +57,19 @@ bool moveNewerWins(const QString &from, const QString &to)
     return QFile::rename(from, from + QStringLiteral(".before-reader"));
 }
 
-// ~/.config/ferrix/pdf.conf → reader.conf
+// ~/.config/zirah/pdf.conf → reader.conf
 bool moveSettings()
 {
-    const QString from = config() + QStringLiteral("/ferrix/pdf.conf"), to = config() + QStringLiteral("/ferrix/reader.conf");
+    const QString from = config() + QStringLiteral("/zirah/pdf.conf"), to = config() + QStringLiteral("/zirah/reader.conf");
     const bool moved = moveNewerWins(from, to);
     if (moved) out() << "settings: pdf.conf → reader.conf\n";
     return moved;
 }
 
-// ~/.local/share/ferrix/pdf/ → reader/ (signatures), entry by entry when both are there
+// ~/.local/share/zirah/pdf/ → reader/ (signatures), entry by entry when both are there
 int moveSignatures()
 {
-    const QString from = data() + QStringLiteral("/ferrix/pdf"), to = data() + QStringLiteral("/ferrix/reader");
+    const QString from = data() + QStringLiteral("/zirah/pdf"), to = data() + QStringLiteral("/zirah/reader");
     if (!QFileInfo(from).isDir()) return 0;
     int n = int(QDir(from + QStringLiteral("/signatures")).entryList(QDir::Files).size());
     if (!QFileInfo::exists(to)) {
@@ -90,19 +90,19 @@ int moveSignatures()
     return n;
 }
 
-// "Open with" choices: every org.ferrix.PDF.desktop in the person's lists
+// "Open with" choices: every org.zirah.PDF.desktop in the person's lists
 int moveChoices()
 {
     int n = 0;
-    for (const QString &name : {QStringLiteral("mimeapps.list"), QStringLiteral("ferrix-mimeapps.list")}) {
+    for (const QString &name : {QStringLiteral("mimeapps.list"), QStringLiteral("zirah-mimeapps.list")}) {
         const QString file = config() + u'/' + name;
         QFile f(file);
         if (!f.open(QIODevice::ReadOnly) || f.size() > (4 << 20)) continue;
         QByteArray text = f.readAll();
         f.close();
-        const int count = int(text.count("org.ferrix.PDF.desktop"));
+        const int count = int(text.count("org.zirah.PDF.desktop"));
         if (count == 0) continue;
-        text.replace("org.ferrix.PDF.desktop", "org.ferrix.Reader.desktop");
+        text.replace("org.zirah.PDF.desktop", "org.zirah.Reader.desktop");
         QSaveFile s(file);
         if (!s.open(QIODevice::WriteOnly) || s.write(text) != text.size() || !s.commit()) continue;
         n += count;
@@ -114,7 +114,7 @@ int moveChoices()
 // The dock pin in the shell's settings
 bool moveDockPin()
 {
-    const QString file = config() + QStringLiteral("/ferrix/shell.json");
+    const QString file = config() + QStringLiteral("/zirah/shell.json");
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly) || f.size() > (8 << 20)) return false;
     QJsonParseError err;
@@ -125,8 +125,8 @@ bool moveDockPin()
     QJsonArray pinned = o.value(QLatin1String("pinned")).toArray();
     bool changed = false;
     for (int i = 0; i < pinned.size(); ++i)
-        if (pinned[i].toString() == QLatin1String("org.ferrix.PDF")) {
-            pinned[i] = QStringLiteral("org.ferrix.Reader");
+        if (pinned[i].toString() == QLatin1String("org.zirah.PDF")) {
+            pinned[i] = QStringLiteral("org.zirah.Reader");
             changed = true;
         }
     if (!changed) return false;
@@ -143,13 +143,13 @@ bool moveDockPin()
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-migrate"));
+    app.setApplicationName(QStringLiteral("zirah-migrate"));
     const bool force = app.arguments().contains(QStringLiteral("--again"));
     if (app.arguments().contains(QStringLiteral("--help"))) {
-        out() << "usage: ferrix-migrate [--again]\nMoves a person's settings to names an update changed (run at log-in).\n";
+        out() << "usage: zirah-migrate [--again]\nMoves a person's settings to names an update changed (run at log-in).\n";
         return 0;
     }
-    const QString stampFile = state() + QStringLiteral("/ferrix/migrated.json");
+    const QString stampFile = state() + QStringLiteral("/zirah/migrated.json");
     QJsonObject stamp;
     {
         QFile f(stampFile);
@@ -157,14 +157,14 @@ int main(int argc, char **argv)
     }
     if (stamp.contains(QLatin1String("reader")) && !force) return 0;
 
-    // 0.21: Ferrix PDF → Ferrix Reader
+    // 0.21: Zirah PDF → Zirah Reader
     const bool settings = moveSettings();
     const int signatures = moveSignatures();
     const int choices = moveChoices();
     const bool dock = moveDockPin();
     if (settings || signatures > 0 || choices > 0 || dock) {
-        // For the welcome card on Ferrix Reader's first start (it reads reader.conf)
-        QSettings conf(config() + QStringLiteral("/ferrix/reader.conf"), QSettings::IniFormat);
+        // For the welcome card on Zirah Reader's first start (it reads reader.conf)
+        QSettings conf(config() + QStringLiteral("/zirah/reader.conf"), QSettings::IniFormat);
         conf.setValue(QStringLiteral("welcome/pending"), true);
         conf.setValue(QStringLiteral("welcome/settings"), settings);
         conf.setValue(QStringLiteral("welcome/signatures"), signatures);

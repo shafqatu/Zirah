@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button on an app's page: primary (the theme's main action), secondary,
 // or danger. Sized like the design's page buttons.

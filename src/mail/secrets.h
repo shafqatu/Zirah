@@ -1,8 +1,8 @@
 #pragma once
 // Where Mail keeps passwords and sign-in tokens: never in mail.json.
-// Ferrix's keyring, over its control socket (secrets_keyring.cpp; Mail isn't
+// Zirah's keyring, over its control socket (secrets_keyring.cpp; Mail isn't
 // on the session bus), when the session has one; otherwise a private file
-// (~/.local/share/ferrix/mail/secrets.json, 0600 in a 0700 folder). One
+// (~/.local/share/zirah/mail/secrets.json, 0600 in a 0700 folder). One
 // small interface, so either can be swapped.
 #include <QByteArray>
 #include <QString>
@@ -26,9 +26,9 @@ class SecretStore
     static SecretStore &instance();
 };
 
-/** The keyring's control socket ($XDG_RUNTIME_DIR/ferrix-keyring/control). */
+/** The keyring's control socket ($XDG_RUNTIME_DIR/zirah-keyring/control). */
 QString keyringSocketPath();
-/** The session has Ferrix's keyring (its socket is there). */
+/** The session has Zirah's keyring (its socket is there). */
 bool keyringAvailable();
 std::unique_ptr<SecretStore> makeFileSecretStore(const QString &path);
 std::unique_ptr<SecretStore> makeKeyringSecretStore();

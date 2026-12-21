@@ -45,8 +45,8 @@ Greeter::Greeter(QObject *parent) : QObject(parent)
 
     // Fingerprint login: the finger broker says how a finger goes (by the
     // token PAM's step gave this try); only its word counts, and only in PAM
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security/Fingers"),
-                                         QStringLiteral("org.ferrix.Security.Fingers1"), QStringLiteral("State"), this,
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security/Fingers"),
+                                         QStringLiteral("org.zirah.Security.Fingers1"), QStringLiteral("State"), this,
                                          SLOT(fingerState(QString,QString,QString)));
     // After a wrong try greetd's session is gone: open a new one for the same
     // person, so the finger keeps working while the message shows
@@ -80,7 +80,7 @@ void Greeter::loadUsers()
         QString full = QString::fromLocal8Bit(pw->pw_gecos).section(',', 0, 0).trimmed();
         if (full.isEmpty()) full = name;
         // Their picture (Control Panel › Users), round already
-        const QString picture = QStringLiteral("/var/lib/ferrix/users/%1.png").arg(name);
+        const QString picture = QStringLiteral("/var/lib/zirah/users/%1.png").arg(name);
         m_users << QVariantMap{{"name", name}, {"fullName", full},
                                {"picture", QFileInfo::exists(picture) ? QUrl::fromLocalFile(picture).toString() : QString()}};
     }
@@ -170,7 +170,7 @@ void Greeter::prepare(const QString &user)
     // Only when a finger could work: otherwise the sign-in opens on Sign in, as
     // always. At boot the security service may start after this screen: look
     // again for half a minute
-    if (!QFileInfo::exists(QStringLiteral("/run/ferrix-finger/pam.sock"))) {
+    if (!QFileInfo::exists(QStringLiteral("/run/zirah-finger/pam.sock"))) {
         static int looks = 0;
         if (looks++ < 15) QTimer::singleShot(2000, this, [this, user] { if (m_state != "busy" && m_state != "starting" && !m_sessionCreated) prepare(user); });
         return;
@@ -199,8 +199,8 @@ void Greeter::login(const QString &user, const QString &secret)
         m_authedWaiting = false;
         m_sessionCreated = false;
         setState("starting", "Welcome, " + m_user);
-        send({{"type", "start_session"}, {"cmd", QJsonArray{"ferrix-session"}},
-              {"env", QJsonArray{"XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Ferrix", "XDG_SESSION_DESKTOP=ferrix"}}},
+        send({{"type", "start_session"}, {"cmd", QJsonArray{"zirah-session"}},
+              {"env", QJsonArray{"XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Zirah", "XDG_SESSION_DESKTOP=zirah"}}},
              Req::Start);
         return;
     }
@@ -290,12 +290,12 @@ void Greeter::handle(const QJsonObject &r)
             else setState("prompt", {}, text);
         } else if (kind == "visible") {
             setState("prompt", {}, text);
-        } else if (kind == "info" && text.startsWith("ferrix-finger:")) {
-            // Fingerprint login: a finger works on this try (pam_ferrix_finger)
+        } else if (kind == "info" && text.startsWith("zirah-finger:")) {
+            // Fingerprint login: a finger works on this try (pam_zirah_finger)
             m_fingerToken = text.mid(14).trimmed();
             setFinger("waiting");
             send({{"type", "post_auth_message_response"}}, Req::Answer);
-        } else if (kind == "info" && text.startsWith("ferrix-finger-off:")) {
+        } else if (kind == "info" && text.startsWith("zirah-finger-off:")) {
             // Why not now: after a restart, 48 hours, 5 misses…
             m_fingerToken.clear();
             setFinger({}, 0, text.mid(18).trimmed());
@@ -316,12 +316,12 @@ void Greeter::handle(const QJsonObject &r)
         // Opened early (prepare) for an account without a password: start only
         // when the person presses Sign in
         if (!m_acted) { m_authedWaiting = true; setState("ready"); return; }
-        // Authenticated: start the Ferrix session. start_session hands greetd's
+        // Authenticated: start the Zirah session. start_session hands greetd's
         // session over whatever its answer, so there's nothing left to cancel.
         m_sessionCreated = false;
         setState("starting", "Welcome, " + m_user);
-        send({{"type", "start_session"}, {"cmd", QJsonArray{"ferrix-session"}},
-              {"env", QJsonArray{"XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Ferrix", "XDG_SESSION_DESKTOP=ferrix"}}},
+        send({{"type", "start_session"}, {"cmd", QJsonArray{"zirah-session"}},
+              {"env", QJsonArray{"XDG_SESSION_TYPE=wayland", "XDG_CURRENT_DESKTOP=Zirah", "XDG_SESSION_DESKTOP=zirah"}}},
              Req::Start);
     } else if (type == "error") {
         const QString kind = r.value("error_type").toString();
@@ -370,11 +370,11 @@ void Greeter::refreshFacts()
 
 QString Greeter::keyboardLayout() const
 {
-    // The keyboard this screen types with: ferrix-greeter-session hands the
+    // The keyboard this screen types with: zirah-greeter-session hands the
     // computer's (/etc/default/keyboard, set in Welcome) to cage
     const QString chosen = qEnvironmentVariable("XKB_DEFAULT_LAYOUT").section(',', 0, 0).trimmed();
     if (!chosen.isEmpty()) return chosen.toUpper();
-    for (const QString &line : readFile("/etc/ferrix/wayfire.ini").split('\n'))
+    for (const QString &line : readFile("/etc/zirah/wayfire.ini").split('\n'))
         if (line.trimmed().startsWith("xkb_layout")) return line.section('=', 1).trimmed().section(',', 0, 0).toUpper();
     return "US";
 }
@@ -382,6 +382,6 @@ QString Greeter::version() const
 {
     for (const QString &line : readFile("/usr/lib/os-release").split('\n'))
         if (line.startsWith("PRETTY_NAME=")) return line.mid(12).remove('"');
-    return "Ferrix";
+    return "Zirah";
 }
 bool Greeter::developmentBuild() const { return QFileInfo::exists("/home/dev"); }

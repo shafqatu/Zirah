@@ -145,7 +145,7 @@ void Graph::call(const QByteArray &verb, const QString &path, const QJsonObject 
 {
     const QUrl url(path.startsWith("https://") ? path : kBase + path);
     if (url.host() != "graph.microsoft.com") {
-        done(0, {}, tr("Microsoft sent Ferrix somewhere else, so it stopped."));
+        done(0, {}, tr("Microsoft sent Zirah somewhere else, so it stopped."));
         return;
     }
     QNetworkRequest req(url);

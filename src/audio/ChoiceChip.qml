@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // A small rounded choice (a sort, a preset, a speed, a sleep time): lit when on.
 Rectangle {

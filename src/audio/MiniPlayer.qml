@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // The mini player: the song, previous, play and next, in a small window that
-// stays above the others (a top-layer surface, as Ferrix Video's picture in
+// stays above the others (a top-layer surface, as Zirah Video's picture in
 // picture). Drag it anywhere; the square button brings the big window back.
 Window {
     id: mini
@@ -21,13 +21,13 @@ Window {
     height: cardH + 2 * pad
     color: "transparent"
     flags: demoMode ? (Qt.Window | Qt.FramelessWindowHint) : Qt.FramelessWindowHint
-    title: qsTr("Ferrix Audio, mini player")
+    title: qsTr("Zirah Audio, mini player")
     visible: false
     readonly property var t: Theme.t
     readonly property var now: AudioApp.nowPlaying
 
     Component.onCompleted: {
-        if (!demoMode) Layer.setup(mini, Layer.Top, Layer.AnchorBottom | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "ferrix-audio-mini", 0, 0, marginBottom, marginLeft)
+        if (!demoMode) Layer.setup(mini, Layer.Top, Layer.AnchorBottom | Layer.AnchorLeft, -1, Layer.KeyboardOnDemand, "zirah-audio-mini", 0, 0, marginBottom, marginLeft)
     }
     function moveBy(dx, dy) {
         marginLeft = Math.max(0, marginLeft + dx)

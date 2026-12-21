@@ -14,16 +14,16 @@ virus found"**. No green tick.
 
 | Program | Runs as | What it does |
 | --- | --- | --- |
-| `/usr/bin/ferrix-viruscheck` | you | the windows (app id `org.ferrix.VirusCheck`); it walks your folders and opens your files |
-| `/usr/libexec/ferrix/ferrix-virus-engine` | a throwaway user | compares with the list. From the **add-on** (it is linked with ClamAV's library) |
-| `/usr/libexec/ferrix/freshclam` | `ferrix-viruslist` | fetches the list. From the **add-on** (Debian's own program) |
-| `/usr/libexec/ferrix/ferrix-virusd` | root, no rights | starts the fetch, keeps what's locked away (`org.ferrix.Viruses`, system bus) |
+| `/usr/bin/zirah-viruscheck` | you | the windows (app id `org.zirah.VirusCheck`); it walks your folders and opens your files |
+| `/usr/libexec/zirah/zirah-virus-engine` | a throwaway user | compares with the list. From the **add-on** (it is linked with ClamAV's library) |
+| `/usr/libexec/zirah/freshclam` | `zirah-viruslist` | fetches the list. From the **add-on** (Debian's own program) |
+| `/usr/libexec/zirah/zirah-virusd` | root, no rights | starts the fetch, keeps what's locked away (`org.zirah.Viruses`, system bus) |
 
-    ferrix-viruscheck PATH…          check these (one check, one window)
-    ferrix-viruscheck                what should I check?
-    ferrix-viruscheck --how          "How the virus check works"
+    zirah-viruscheck PATH…          check these (one check, one window)
+    zirah-viruscheck                what should I check?
+    zirah-viruscheck --how          "How the virus check works"
 
-The window is `org.ferrix.VirusCheck` on your own bus too: `Show(PATH, TOKEN)`
+The window is `org.zirah.VirusCheck` on your own bus too: `Show(PATH, TOKEN)`
 brings the window with that check to the front, so the same thing isn't checked twice.
 
 `src/common/viruscheck.{h,cpp}` is the part of it that other programs build in
@@ -32,18 +32,18 @@ which walks, opens and hands over files on a thread of its own.
 
 ## The engine, and its walls
 
-systemd starts one per connection: `ferrix-virus-engine.socket`
-(`/run/ferrix-virus-engine.sock`, SOCK_SEQPACKET, two at a time for each person)
-→ `ferrix-virus-engine@.service`. A virus checker opens hostile files and has had
+systemd starts one per connection: `zirah-virus-engine.socket`
+(`/run/zirah-virus-engine.sock`, SOCK_SEQPACKET, two at a time for each person)
+→ `zirah-virus-engine@.service`. A virus checker opens hostile files and has had
 holes of its own, so it's treated as already taken over: no network, no home
 folders, `/var` empty but for the list (read only), no rights, a user that exists
-only while it runs, 2 GB at most, AppArmor profile `ferrix.virus-engine`. It
+only while it runs, 2 GB at most, AppArmor profile `zirah.virus-engine`. It
 can't open anything of yours: **it's handed files that are already open, to read
 only**, and answers with a word for each. Its memory goes back when it ends.
 
 One packet is one message, 4 KB at most: a verb, then words divided by spaces; a
 name or a password comes after a line break. It carries a version because the
-add-on can be older or newer than the rest of Ferrix.
+add-on can be older or newer than the rest of Zirah.
 
     to it    file ID              with the file, open to read only
              unlock ID\nPASSWORD  the same, for an archive with a password
@@ -69,12 +69,12 @@ characters. File names never go to the engine.
 
 ## The list
 
-`ferrix-virus-list.service` runs Debian's `freshclam` as `ferrix-viruslist`,
-with the network and without anything of yours, into `/var/lib/ferrix-viruslist`
+`zirah-virus-list.service` runs Debian's `freshclam` as `zirah-viruslist`,
+with the network and without anything of yours, into `/var/lib/zirah-viruslist`
 (readable by all). It comes **straight from ClamAV's servers** (database.clamav.net:
 their terms allow only their own programs to fetch it), signed by ClamAV, which
 freshclam and the engine both check. The app firewall knows it as "Check for
-viruses" and lets it reach that server only (040/060-ferrix-viruses-*.json).
+viruses" and lets it reach that server only (040/060-zirah-viruses-*.json).
 
 It's fetched just before a check when the one here is more than a day old, and
 with "Fetch now"; never on a timer. If that doesn't work, the check goes on with
@@ -85,7 +85,7 @@ freshclam can't lock one, and then fetches nothing. ClamAV's server sees the int
 address and which list this computer has; freshclam's random number for this
 computer is thrown away after each fetch.
 
-## The service: org.ferrix.Viruses, /org/ferrix/Viruses, org.ferrix.Viruses1
+## The service: org.zirah.Viruses, /org/zirah/Viruses, org.zirah.Viruses1
 
 Started by D-Bus, gone after a minute with nothing to do. No network, no home
 folders; what it's handed comes as open files. Every call answers for the person
@@ -98,7 +98,7 @@ who asks only.
     LockAway(h, s) → s         the file open to read, {"name","place","virus","marks"} → its id. Sealed with a key of
                                its own; 2 GB at most, 8 GB for each person
     Away() → s                 [{"id","name","place","virus","when":SECS,"days":LEFT,"bytes":N,"mode","marks"}]
-    PutBack(s) → h             asks for your password (org.ferrix.viruses.put-back); the file again, open to
+    PutBack(s) → h             asks for your password (org.zirah.viruses.put-back); the file again, open to
                                read; from now on this one file (its SHA-256) is let through for you
     DeleteNow(s)
     LetThrough(s) → b          whether this SHA-256 was put back by this person
@@ -107,18 +107,18 @@ who asks only.
 
 `LockAway` copies; the caller then removes its own file, after checking that the
 name still means the file it had open. `PutBack` is followed by `DeleteNow` once
-the file is written where it was. `/var/lib/ferrix-viruses` is root's alone.
-`ferrix-viruses-tidy.timer` deletes what is older than 30 days, and stops by
+the file is written where it was. `/var/lib/zirah-viruses` is root's alone.
+`zirah-viruses-tidy.timer` deletes what is older than 30 days, and stops by
 itself when nothing is locked away.
 
 ## Your settings and the last checks
 
-`~/.config/ferrix/viruscheck.json`
+`~/.config/zirah/viruscheck.json`
 
     programs    true     check a program from the internet when you open it
     sticks      false    offer it when a stick is plugged in (the shell's notification)
 
-`~/.local/share/ferrix/viruscheck/checks.json`: newest first, 40 at most, for 90 days:
+`~/.local/share/zirah/viruscheck/checks.json`: newest first, 40 at most, for 90 days:
 `{what:"file|folder|drive|program", name, path, when, files, bytes, seconds, known:N, away:N, skipped:N, through:N, stopped:bool}`
 (`through`: on the list, but put back by you before, so let through)
 
@@ -126,12 +126,12 @@ itself when nothing is locked away.
 
 Files (right-click, a drive in the sidebar too), the Installer's question,
 Control Panel › Security Center › Viruses (`security/viruses`,
-`security/viruses/away`; its pictures are the window's own files), the shell's notification for a stick, Ferrix Help, search.
+`security/viruses/away`; its pictures are the window's own files), the shell's notification for a stick, Zirah Help, search.
 
 ## The add-on: mkosi/addons/viruscheck
 
 Debian's `libclamav12`, the engine built from `engine/` against it, and
-Debian's `freshclam`, and `/usr/share/ferrix/viruscheck/version` (ClamAV's
+Debian's `freshclam`, and `/usr/share/zirah/viruscheck/version` (ClamAV's
 version, which `Info()` gives). Everything that gives walls (the units, the
 AppArmor profiles, the users, the firewall's rules) is in the image, not in the
 add-on. 5 MB to download, 12 MB on the disk (arm64); the list is another 113 MB.
@@ -140,7 +140,7 @@ and Driver (its catalog entry) say so too.
 
 ## Trying it without the add-on (tests)
 
-`FERRIX_VIRUS_SOCKET=PATH` and `FERRIX_VIRUS_SAMPLE=first|get|checking|none|found|several|how|pick|memory`
+`ZIRAH_VIRUS_SOCKET=PATH` and `ZIRAH_VIRUS_SAMPLE=first|get|checking|none|found|several|how|pick|memory`
 (pictures of the windows with made-up names; Control Panel takes it too, "no" for
-without the checker; the Installer has `FERRIX_INSTALLER_SAMPLE` with `--show virus|away`) work only in programs run by hand.
+without the checker; the Installer has `ZIRAH_INSTALLER_SAMPLE` with `--show virus|away`) work only in programs run by hand.
 `tests/pretend-engine.py` speaks the protocol.

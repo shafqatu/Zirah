@@ -23,13 +23,13 @@
 
 #include <functional>
 
-// Ferrix's security service, on the system bus as org.ferrix.Security.
+// Zirah's security service, on the system bus as org.zirah.Security.
 //
-// - Answers OpenSnitch's engine: apps that came with Ferrix go online without
+// - Answers OpenSnitch's engine: apps that came with Zirah go online without
 //   a question at the Standard level; anything else is asked about in the
 //   session of the person running it (the shell draws the question, see
 //   src/shell/security.cpp) and the answer becomes a rule file in
-//   /etc/opensnitchd/rules (500-ferrix-*), which the engine reloads.
+//   /etc/opensnitchd/rules (500-zirah-*), which the engine reloads.
 // - Notices when an allowed app's file changes and asks again.
 // - Keeps the switches: the level (Standard or Strict), Block all network,
 //   Quiet mode, the blocklists.
@@ -40,12 +40,12 @@
 // - The network's extras: VPNs and their kill switch (vpn.h), the hotspot
 //   (hotspot.h), metered networks and data used (netuse.h).
 //
-// Every method checks the caller with polkit (org.ferrix.security.policy).
+// Every method checks the caller with polkit (org.zirah.security.policy).
 // People see only their own apps and the system's.
 class Service : public QObject, protected QDBusContext, public snitch::Handler
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Security1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Security1")
 
 public:
     explicit Service(QObject *parent = nullptr);
@@ -89,7 +89,7 @@ public slots:
     // One past day's sums ("2026-12-22"), for the professor's weekly report
     // (src/report/CONTRACT.md): the caller's own apps and the system's only
     QString Day(const QString &date);
-    // For ferrix-diaryd (src/diary), root only: one person's apps in lockers on that day
+    // For zirah-diaryd (src/diary), root only: one person's apps in lockers on that day
     QString DiaryDay(uint uid, const QString &date);
     QString Later();
     void DecideLater(const QString &id, const QString &verdict);
@@ -120,22 +120,22 @@ public slots:
     // Nearby Share: open its door on this network (not trusted) for a while, for the caller
     void NearbyHere(int seconds);
     // Cast: let this screen (an IPv4 address) reach this port of Cast's, while
-    // Cast listens on it; open=false closes it. Only /usr/bin/ferrix-cast,
+    // Cast listens on it; open=false closes it. Only /usr/bin/zirah-cast,
     // unsteered, and only for a port it listens on itself. No password: the
     // person chose the TV in Cast's panel or a TV button.
     void CastDoor(uint port, const QString &peer, bool open);
-    // Ferrix Phone (src/phone): its engine's door (KDE Connect, TCP 1716–1764
+    // Zirah Phone (src/phone): its engine's door (KDE Connect, TCP 1716–1764
     // and UDP 1716) opens on networks the person trusts, on a linked phone's own
     // hotspot they said yes to (PhoneHotspot, the network it is on now, kept),
-    // and on another network for a while (PhoneHere). Only Ferrix Phone's
-    // bridge (/usr/libexec/ferrix-phone-bridge, unsteered) may ask.
+    // and on another network for a while (PhoneHere). Only Zirah Phone's
+    // bridge (/usr/libexec/zirah-phone-bridge, unsteered) may ask.
     void PhoneHotspot(const QString &network, bool on);
     void PhoneHere(int seconds);
-    // Cloud drives (src/clouds): the hosts the cloud engine (ferrix-clouds and
+    // Cloud drives (src/clouds): the hosts the cloud engine (zirah-clouds and
     // its rclone) may reach for the caller, {kinds: [google|microsoft|dropbox|
     // icloud], hosts: [the WebDAV and Nextcloud servers' names or addresses]};
-    // everything else is refused for them. Only ferrix-clouds, unsteered, asks.
-    // The services' own hosts are /usr/share/ferrix/cloud-hosts.json.
+    // everything else is refused for them. Only zirah-clouds, unsteered, asks.
+    // The services' own hosts are /usr/share/zirah/cloud-hosts.json.
     void CloudHosts(const QString &json);
     // VPN, hotspot, metered networks (Control Panel › Network, Quick settings,
     // the top bar): everything in one JSON object {vpn, hotspot, network}
@@ -166,7 +166,7 @@ public slots:
     // The question that's waiting, asked again
     void VpnAskAgain();
     // Signing in to a VPN on its own web page, in the person's browser. For
-    // Ferrix's add-on there, by the sign-in's token (32 random digits, in the
+    // Zirah's add-on there, by the sign-in's token (32 random digits, in the
     // address the shell opened): what to look for, and what it found
     QString VpnWebWatch(const QString &token);
     void VpnWebResult(const QString &token, const QString &json);
@@ -178,7 +178,7 @@ public slots:
     QByteArray VpnPqPublic(const QString &id);
     void VpnPqPeer(const QString &id, const QByteArray &key);
     void VpnPqRetry();
-    // Tailscale (a Ferrix add-on): {authKey, server} to start and sign in;
+    // Tailscale (a Zirah add-on): {authKey, server} to start and sign in;
     // Disconnect; Sign out; {exitNode, allowLan, acceptRoutes, startAtBoot,
     // reach, magicDns, untrustedOnly, killSwitch}
     void TsUp(const QString &json);
@@ -191,7 +191,7 @@ public slots:
     void HotspotSet(const QString &json);
     QString HotspotPassword();
     void HotspotBlock(const QString &mac, bool on);
-    // auto | yes | no, for a network Ferrix knows (an id from Net().network.known)
+    // auto | yes | no, for a network Zirah knows (an id from Net().network.known)
     void SetMetered(const QString &network, const QString &choice);
     // {gb, startDay, warnPercent}; gb 0 removes the plan
     void SetPlan(const QString &network, const QString &json);
@@ -238,7 +238,7 @@ private:
         uint pid = 0;
         Identity who;
     };
-    // Phone scanning in Ferrix Reader: its helper's door, open while its code shows
+    // Phone scanning in Zirah Reader: its helper's door, open while its code shows
     struct PhoneDoor {
         quint16 port = 0;
         uint uid = 0, pid = 0;
@@ -254,7 +254,7 @@ private:
     QJsonArray matcher(const Identity &who) const;
     void writeRule(const QString &name, const QString &action, bool enabled, const QJsonArray &ops, const QJsonObject &meta,
                    bool precedence = false);
-    QList<QJsonObject> ferrixRules() const;
+    QList<QJsonObject> zirahRules() const;
     void decide(const Identity &who, const snitch::Connection &c, const QString &verdict, const QString &scope, const QString &duration);
     void checkChangedApps();
     void dropEndedRules();
@@ -326,7 +326,7 @@ private:
     QHash<QString, bool> m_nearbyOpen;       // Nearby Share's door open now: "uid|proto" → only for a while
     bool m_friendOpen = false;               // a friend may come in on this network (src/friend)
     QHash<uint, QPair<QString, qint64>> m_nearbyHere;   // uid → the network opened for a while, until
-    QHash<QString, QString> m_phoneLinkOpen;              // Ferrix Phone's door open now: "uid|proto" → why
+    QHash<QString, QString> m_phoneLinkOpen;              // Zirah Phone's door open now: "uid|proto" → why
     QHash<uint, QPair<QString, qint64>> m_phoneHere;      // uid → the network opened for a while, until
     QString m_level = QStringLiteral("standard");
     travel::Locks m_travel;

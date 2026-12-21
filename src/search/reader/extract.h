@@ -1,5 +1,5 @@
 #pragma once
-// What ferrix-search-read finds in one file: its words (in parts: a PDF's
+// What zirah-search-read finds in one file: its words (in parts: a PDF's
 // pages, a deck's slides, a book's chapters), a title, a few details (a
 // photo's camera and date, a song's artist and album) and, for pictures, a
 // small preview. The search service writes all of it into the index; nothing

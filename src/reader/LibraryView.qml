@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // The library (the board ReaderLibrary): every book in Documents › Books as a
@@ -38,7 +38,7 @@ Item {
         return ({ all: qsTr("All books"), reading: qsTr("Reading now"), new: qsTr("Not started"), finished: qsTr("Finished"),
                   marks: qsTr("Highlights & notes"), recent: qsTr("Recent"), pdfs: qsTr("PDFs"), markdown: qsTr("Markdown") })[filter] || ""
     }
-    // English plurals (Ferrix has no translations yet, so %n would read "book(s)")
+    // English plurals (Zirah has no translations yet, so %n would read "book(s)")
     function n(count, one, many) { return (count === 1 ? one : many).arg(count) }
     function subtitle() {
         if (filter === "all") return n(all.length, qsTr("%1 book in Documents › Books"), qsTr("%1 books in Documents › Books"))
@@ -479,7 +479,7 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("They’re copied into Documents › Books. Covers, titles and chapters are read by Ferrix’s safe book reader, one book at a time, with no internet.")
+                text: qsTr("They’re copied into Documents › Books. Covers, titles and chapters are read by Zirah’s safe book reader, one book at a time, with no internet.")
                 color: lib.c.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(12)
             }
         }
@@ -529,7 +529,7 @@ Item {
                             readonly property var m: parent.parent.modelData
                             text: m.status === "added" ? (m.kind === "pdf" ? lib.n(m.pages || 0, qsTr("Added · %1 page"), qsTr("Added · %1 pages")) : lib.n(m.chapters || 0, qsTr("Added · cover and %1 chapter read"), qsTr("Added · cover and %1 chapters read")))
                                 : m.status === "locked" ? qsTr("Locked by its shop (DRM), not opened here.")
-                                : m.status === "failed" ? (m.detail || qsTr("It isn’t a book Ferrix Reader can read."))
+                                : m.status === "failed" ? (m.detail || qsTr("It isn’t a book Zirah Reader can read."))
                                 : (m.kind === "pdf" ? qsTr("Reading its first page for the cover…") : qsTr("Reading its cover and chapters…"))
                             color: m.status === "locked" ? "#B45309" : lib.t.muted; font.family: lib.t.font; font.pixelSize: Theme.fs(10)
                         }

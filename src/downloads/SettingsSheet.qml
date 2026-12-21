@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Downloads
+import Zirah.Ui
+import Zirah.Downloads
 
 // Downloads' settings, as on the design's sheet. Changes apply at once.
 Sheet {

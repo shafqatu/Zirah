@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The places an app went to, day by day, one box each: where it always went,
 // the new ones let through, the new ones stopped.

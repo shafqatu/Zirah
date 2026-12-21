@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // The week's seven days as small round letters, Monday first; the alarm's
 // days filled in the accent. Clickable in the alarm sheet.

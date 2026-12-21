@@ -25,15 +25,15 @@ const QList<Words> &words()
 {
     static const QList<Words> list{
         {"search", QT_TRANSLATE_NOOP("KeySheet", "Search"), QT_TRANSLATE_NOOP("KeySheet", "Search everything"), "pic:find", "open", "find start look for apps"},
-        {"files", QT_TRANSLATE_NOOP("KeySheet", "Files"), QT_TRANSLATE_NOOP("KeySheet", "Files"), "app:org.ferrix.Files", "open", "folder folders documents"},
-        {"terminal", QT_TRANSLATE_NOOP("KeySheet", "Terminal"), QT_TRANSLATE_NOOP("KeySheet", "Terminal"), "app:org.ferrix.Terminal", "open", "shell command console"},
+        {"files", QT_TRANSLATE_NOOP("KeySheet", "Files"), QT_TRANSLATE_NOOP("KeySheet", "Files"), "app:org.zirah.Files", "open", "folder folders documents"},
+        {"terminal", QT_TRANSLATE_NOOP("KeySheet", "Terminal"), QT_TRANSLATE_NOOP("KeySheet", "Terminal"), "app:org.zirah.Terminal", "open", "shell command console"},
         {"clipboard", QT_TRANSLATE_NOOP("KeySheet", "Clipboard"), QT_TRANSLATE_NOOP("KeySheet", "Clipboard history"), "pic:clip", "open", "copied copies paste"},
         {"emoji", QT_TRANSLATE_NOOP("KeySheet", "Emoji"), QT_TRANSLATE_NOOP("KeySheet", "Emoji and symbols"), "pic:smile", "open", "smiley signs"},
         {"lock", QT_TRANSLATE_NOOP("KeySheet", "Lock"), QT_TRANSLATE_NOOP("KeySheet", "Lock the screen"), "pic:lock", "open", "away secure"},
         {"professor", QT_TRANSLATE_NOOP("KeySheet", "Professor"), QT_TRANSLATE_NOOP("KeySheet", "Ask Professor"), "face", "open", "help question ai assistant"},
-        {"lookup", QT_TRANSLATE_NOOP("KeySheet", "Look up"), QT_TRANSLATE_NOOP("KeySheet", "Look up a word"), "app:org.ferrix.Dictionary", "open", "dictionary meaning"},
+        {"lookup", QT_TRANSLATE_NOOP("KeySheet", "Look up"), QT_TRANSLATE_NOOP("KeySheet", "Look up a word"), "app:org.zirah.Dictionary", "open", "dictionary meaning"},
         {"ask", QT_TRANSLATE_NOOP("KeySheet", "Ask about this text"), QT_TRANSLATE_NOOP("KeySheet", "Ask about this text"), "face", "open", "professor selected ai"},
-        {"taskmanager", QT_TRANSLATE_NOOP("KeySheet", "Tasks"), QT_TRANSLATE_NOOP("KeySheet", "Task Manager"), "app:org.ferrix.TaskManager", "open", "force quit end app stuck"},
+        {"taskmanager", QT_TRANSLATE_NOOP("KeySheet", "Tasks"), QT_TRANSLATE_NOOP("KeySheet", "Task Manager"), "app:org.zirah.TaskManager", "open", "force quit end app stuck"},
 
         {"half-left", QT_TRANSLATE_NOOP("KeySheet", "Left half"), QT_TRANSLATE_NOOP("KeySheet", "Left half"), "pic:left", "win", "side snap tile"},
         {"half-right", QT_TRANSLATE_NOOP("KeySheet", "Right half"), QT_TRANSLATE_NOOP("KeySheet", "Right half"), "pic:right", "win", "side snap tile"},
@@ -58,13 +58,13 @@ const QList<Words> &words()
         {"take-right", QT_TRANSLATE_NOOP("KeySheet", "Take it along"), QT_TRANSLATE_NOOP("KeySheet", "Take the window along"), "pic:take", "all", "move to the next desktop workspace"},
         {"take-left", QT_TRANSLATE_NOOP("KeySheet", "Take it along"), QT_TRANSLATE_NOOP("KeySheet", "Take the window along"), "pic:takeback", "", "move to the desktop before workspace", "vswitch/with_win_left"},
 
-        {"screenshot", QT_TRANSLATE_NOOP("KeySheet", "Screenshot"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot"), "app:org.ferrix.Screenshot", "screen", "picture print capture snip"},
-        {"shot-screen", QT_TRANSLATE_NOOP("KeySheet", "Screen"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot of the screen"), "app:org.ferrix.Screenshot", "screen", "picture print capture"},
-        {"shot-area", QT_TRANSLATE_NOOP("KeySheet", "Area"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot of an area"), "app:org.ferrix.Screenshot", "screen", "picture print capture snip"},
-        {"shot-choose", QT_TRANSLATE_NOOP("KeySheet", "Choose"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot, you choose"), "app:org.ferrix.Screenshot", "screen", "picture print capture window"},
-        {"screenshot-copy", QT_TRANSLATE_NOOP("KeySheet", "Shot, copied"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot, copied"), "app:org.ferrix.Screenshot", "screen", "picture capture snip clipboard"},
-        {"shot-screen-copy", QT_TRANSLATE_NOOP("KeySheet", "Screen, copied"), QT_TRANSLATE_NOOP("KeySheet", "The screen, copied"), "app:org.ferrix.Screenshot", "screen", "screenshot picture clipboard"},
-        {"shot-area-copy", QT_TRANSLATE_NOOP("KeySheet", "Area, copied"), QT_TRANSLATE_NOOP("KeySheet", "An area, copied"), "app:org.ferrix.Screenshot", "screen", "screenshot picture clipboard"},
+        {"screenshot", QT_TRANSLATE_NOOP("KeySheet", "Screenshot"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot"), "app:org.zirah.Screenshot", "screen", "picture print capture snip"},
+        {"shot-screen", QT_TRANSLATE_NOOP("KeySheet", "Screen"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot of the screen"), "app:org.zirah.Screenshot", "screen", "picture print capture"},
+        {"shot-area", QT_TRANSLATE_NOOP("KeySheet", "Area"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot of an area"), "app:org.zirah.Screenshot", "screen", "picture print capture snip"},
+        {"shot-choose", QT_TRANSLATE_NOOP("KeySheet", "Choose"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot, you choose"), "app:org.zirah.Screenshot", "screen", "picture print capture window"},
+        {"screenshot-copy", QT_TRANSLATE_NOOP("KeySheet", "Shot, copied"), QT_TRANSLATE_NOOP("KeySheet", "Screenshot, copied"), "app:org.zirah.Screenshot", "screen", "picture capture snip clipboard"},
+        {"shot-screen-copy", QT_TRANSLATE_NOOP("KeySheet", "Screen, copied"), QT_TRANSLATE_NOOP("KeySheet", "The screen, copied"), "app:org.zirah.Screenshot", "screen", "screenshot picture clipboard"},
+        {"shot-area-copy", QT_TRANSLATE_NOOP("KeySheet", "Area, copied"), QT_TRANSLATE_NOOP("KeySheet", "An area, copied"), "app:org.zirah.Screenshot", "screen", "screenshot picture clipboard"},
         {"record", QT_TRANSLATE_NOOP("KeySheet", "Record"), QT_TRANSLATE_NOOP("KeySheet", "Record the screen"), "pic:record", "screen", "video film"},
         {"colour", QT_TRANSLATE_NOOP("KeySheet", "Pick a colour"), QT_TRANSLATE_NOOP("KeySheet", "Pick a colour"), "pic:pick", "screen", "color picker pipette"},
         {"invert", QT_TRANSLATE_NOOP("KeySheet", "Invert colours"), QT_TRANSLATE_NOOP("KeySheet", "Invert colours"), "pic:invert", "screen", "colors dark light"},
@@ -276,7 +276,7 @@ Layers macLayers(const Keyboard &kb, const QHash<QString, QString> &bindings, co
     set(Shift, "KEY_5", "shot-choose", QStringLiteral("action:screenshot-bar"));
     set(Alt, "KEY_ESC", "taskmanager", QStringLiteral("action:taskmanager"));
 
-    // Ferrix's own, with ⌃ as well. (Super+Ctrl can't be had there: ⌃ is what
+    // Zirah's own, with ⌃ as well. (Super+Ctrl can't be had there: ⌃ is what
     // makes ⌘ Super.)
     out.insert(Ctrl, super.value(0));
     set(Ctrl, "KEY_F", "fullscreen", first("fullscreen"));
@@ -467,8 +467,8 @@ App appFor(const QHash<QString, App> &apps, const QString &appId)
 
 bool isTerminal(const QString &appId)
 {
-    // As ferrix-input's "terminals"
-    static const QStringList names{"org.ferrix.terminal", "foot", "kitty", "alacritty", "wezterm", "ghostty", "konsole", "xterm", "terminal", "console"};
+    // As zirah-input's "terminals"
+    static const QStringList names{"org.zirah.terminal", "foot", "kitty", "alacritty", "wezterm", "ghostty", "konsole", "xterm", "terminal", "console"};
     const QString id = appId.toLower();
     return std::any_of(names.begin(), names.end(), [&](const QString &n) { return id.contains(n); });
 }

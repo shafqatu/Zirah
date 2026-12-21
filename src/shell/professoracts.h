@@ -1,6 +1,6 @@
 #pragma once
 // What the professor does for the person (16 Dec 2026: "if the user ask it to
-// do something it should just do it for users"). ferrix-aid picks from the
+// do something it should just do it for users"). zirah-aid picks from the
 // list AiClient sends (aiclient.cpp, suggestCatalog's settings and actions);
 // this carries a pick out here in the person's own desktop, never as root,
 // and gives back an Undo for anything that can be put back. Only this list:
@@ -10,7 +10,7 @@
 //                            doNotDisturb, dockPosition, topBarSize, textSize, mute
 //   page {id} · app {id}     open a Control Panel page or an app
 //   volume {percent} · brightness {percent}
-//   timer {minutes, name} · alarm {time "HH:MM", name}      Ferrix Clocks
+//   timer {minutes, name} · alarm {time "HH:MM", name}      Zirah Clocks
 //   folder {name, place}     a new folder in a home folder (Undo: removed while empty)
 //   openFolder {place} · screenshot · showDesktop · lock
 //   power {id: restart | shutdown | logout}                  the shell's own question, once
@@ -19,7 +19,7 @@
 //
 // Undo actions are the same kinds, plus timerDelete {id}, alarmDelete {id}
 // and folderRemove {path}. The Ask Professor window asks through the shell's
-// bus (org.ferrix.Shell.ProfessorDo), so both do exactly the same.
+// bus (org.zirah.Shell.ProfessorDo), so both do exactly the same.
 
 #include <QObject>
 #include <QVariantMap>

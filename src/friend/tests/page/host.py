@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Plays the desktop of the one who is helped, with the real ferrix-friend-line,
+"""Plays the desktop of the one who is helped, with the real zirah-friend-line,
 so that the help page can be tried against it on one computer. Runs where the
 line runs (the build VM):
 
     host.py LINE MEETING [--extra IP:PORT] [--picture FILE.ivf] [--say FIFO] [--seconds N]
 
-LINE: ferrix-friend-line, built with -tags friendtest. MEETING: a mailbox server
+LINE: zirah-friend-line, built with -tags friendtest. MEETING: a mailbox server
 of our own (go/localmailbox/serve), ws://127.0.0.1:…/v1. What the line says goes
 to standard output, one JSON object a line. Lines written into FIFO are messages
 for the friend ({"t": "may", "may": "use", "len": 600}) or {"do": …} for the line.

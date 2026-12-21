@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small icon button (the tool bar's New, Open, Save, Undo, Redo; the layer tools)
 Item {

@@ -3,8 +3,8 @@
 // Units go to the libqalculate thread (worker.h); the newest answers come
 // back as properties. Typing faster than answers arrive only sends the latest
 // text once the current one is done, and a stale long calculation is stopped.
-// Also keeps the history (~/.local/state/ferrix/calculator-history.json) and
-// the settings (~/.config/ferrix/calculator.conf).
+// Also keeps the history (~/.local/state/zirah/calculator-history.json) and
+// the settings (~/.config/zirah/calculator.conf).
 #include "program.h"
 
 #include <QElapsedTimer>

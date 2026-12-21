@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Audio's own colours on top of the theme, as Ferrix Video has them:
+// Zirah Audio's own colours on top of the theme, as Zirah Video has them:
 // the Now playing stage is black in every theme, and what floats (the playing
 // bar, the cards) is dark glass in Frosted, Glass and Gel, the theme's own
 // solid bar in the two classic themes, and black on white in Mono. The

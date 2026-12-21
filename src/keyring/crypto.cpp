@@ -120,7 +120,7 @@ SecureBytes x25519Shared(EVP_PKEY *ours, const QByteArray &theirPublic)
 
 SecureBytes sealKey(const SecureBytes &shared, const QByteArray &ephemeral, const QByteArray &recipient)
 {
-    return hkdfSha256(shared, ephemeral + recipient, QByteArray("ferrix-keyring/1 seal"), kKey);
+    return hkdfSha256(shared, ephemeral + recipient, QByteArray("zirah-keyring/1 seal"), kKey);
 }
 
 BIGNUM *prime1024()
@@ -135,14 +135,14 @@ BIGNUM *prime1024()
 QByteArray randomBytes(int count)
 {
     QByteArray out(count, Qt::Uninitialized);
-    if (RAND_bytes(reinterpret_cast<unsigned char *>(out.data()), count) != 1) qFatal("ferrix-keyring: no randomness");
+    if (RAND_bytes(reinterpret_cast<unsigned char *>(out.data()), count) != 1) qFatal("zirah-keyring: no randomness");
     return out;
 }
 
 SecureBytes randomKey(int count)
 {
     SecureBytes out(static_cast<size_t>(count));
-    if (out.size() != size_t(count) || RAND_priv_bytes(out.data(), count) != 1) qFatal("ferrix-keyring: no randomness");
+    if (out.size() != size_t(count) || RAND_priv_bytes(out.data(), count) != 1) qFatal("zirah-keyring: no randomness");
     return out;
 }
 
@@ -188,7 +188,7 @@ KdfParams defaultKdf()
 {
     KdfParams k;
     if (s_kdfOverride) k = *s_kdfOverride;
-    else if (keyringTestMode() && qEnvironmentVariable("FERRIX_KEYRING_KDF") == "fast")
+    else if (keyringTestMode() && qEnvironmentVariable("ZIRAH_KEYRING_KDF") == "fast")
         k.t = 1, k.m = 1024, k.p = 1;
     k.salt = randomBytes(16);
     return k;
@@ -200,7 +200,7 @@ KdfParams exportKdf()
     k.t = 4;
     k.m = 262144;
     k.p = 4;
-    if (keyringTestMode() && qEnvironmentVariable("FERRIX_KEYRING_KDF") == "fast")
+    if (keyringTestMode() && qEnvironmentVariable("ZIRAH_KEYRING_KDF") == "fast")
         k.t = 1, k.m = 1024, k.p = 1;
     k.salt = randomBytes(16);
     return k;

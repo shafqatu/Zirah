@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Monday's card: last week in four lines from the professor, top right below the
 // bar (SecurityPrompts.qml). Later, or no answer, and it goes; the dot on his
@@ -101,7 +101,7 @@ Rectangle {
             anchors { right: parent.right; rightMargin: 13 } y: 12
             spacing: 8
             PushButton { height: 34; fontSize: 13.5; padding: 14; text: qsTr("Later"); onClicked: card.gone() }
-            PushButton { height: 34; fontSize: 13.5; padding: 14; primary: true; text: qsTr("Read it", "the professor's weekly report"); onClicked: { const w = card.week; card.gone(); Weekly.open("app:org.ferrix.WeeklyReport " + w) } }
+            PushButton { height: 34; fontSize: 13.5; padding: 14; primary: true; text: qsTr("Read it", "the professor's weekly report"); onClicked: { const w = card.week; card.gone(); Weekly.open("app:org.zirah.WeeklyReport " + w) } }
         }
     }
 }

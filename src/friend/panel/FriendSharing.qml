@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Control Panel › Sharing › Help from a friend: get and give help, the switch
 // for help between two homes, where the two computers meet, the name the
@@ -151,7 +151,7 @@ Card {
                 PushButton { text: qsTr("Cancel"); fontSize: 12; onClicked: card.changing = "" }
                 PushButton {
                     visible: card.changing === "meeting" ? FriendVisits.ownMeeting : card.changing === "finder" && FriendVisits.ownFinder
-                    text: qsTr("Ferrix’s own again"); fontSize: 12
+                    text: qsTr("Zirah’s own again"); fontSize: 12
                     onClicked: { field.text = ""; card.keep() }
                 }
             }

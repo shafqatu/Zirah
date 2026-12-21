@@ -119,9 +119,9 @@ struct Gateway {
     // ---- Signing in on the gateway's own page, in the person's browser ----
     //
     // The browser is given an address on this computer, http://127.0.0.1:PORT/
-    // ferrix-vpn/TOKEN, which sends it on to the gateway's page. The token tells
-    // Ferrix's add-on in the browser which sign-in this is; what to watch for, and
-    // on which site (the gateway's only), it's told by Ferrix's security service,
+    // zirah-vpn/TOKEN, which sends it on to the gateway's page. The token tells
+    // Zirah's add-on in the browser which sign-in this is; what to watch for, and
+    // on which site (the gateway's only), it's told by Zirah's security service,
     // never by this address. A browser that was just started may open this address
     // before its add-ons are there: the page waits, and loads itself again, until the
     // add-on has asked (`seen`), or for ten seconds. `done` looks at what came back.
@@ -140,7 +140,7 @@ struct Gateway {
         unsigned char raw[16];
         if (::getrandom(raw, sizeof raw, 0) != sizeof raw) { ::close(l); return false; }
         const QByteArray token = QByteArray(reinterpret_cast<char *>(raw), sizeof raw).toHex();
-        const QByteArray path = "/ferrix-vpn/" + token;
+        const QByteArray path = "/zirah-vpn/" + token;
         say({{"t", "web"}, {"url", QStringLiteral("http://127.0.0.1:%1%2").arg(ntohs(a.sin_port)).arg(QString::fromLatin1(path))},
              // (GlobalProtect's portal and its gateway may each have their own sign-in: a second page isn't a refusal there)
              {"again", pages++ >= (proto == QLatin1String("gp") ? 2 : 1)},

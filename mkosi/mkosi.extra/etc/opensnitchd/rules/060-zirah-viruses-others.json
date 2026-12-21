@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-18T00:00:00Z",
+  "updated": "2026-12-18T00:00:00Z",
+  "name": "060-zirah-viruses-others",
+  "description": "Zirah's virus check: the program that fetches the list of known viruses is refused everywhere but ClamAV's server (040-zirah-viruses-hosts); a refusal beats the allow Zirah's own programs get at Standard",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/usr/libexec/zirah/freshclam",
+    "list": null
+  }
+}

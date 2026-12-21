@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Downloads' line icons by name, drawn like the design's (24-unit paths).
 PathIcon {

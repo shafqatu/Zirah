@@ -11,7 +11,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using ferrix::language::Turner;
+using zirah::language::Turner;
 
 class TurnerTests : public QObject
 {

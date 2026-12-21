@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.Calculator
 
 // Units and constants: convert anything with "to", examples to start from,
 // physical constants, and currency rates, which are only downloaded when you

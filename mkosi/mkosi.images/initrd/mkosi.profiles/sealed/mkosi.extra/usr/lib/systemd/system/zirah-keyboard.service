@@ -1,0 +1,14 @@
+# Sealed Zirah's initrd: the keyboard the start-up screen types with
+# (/usr/lib/zirah/zirah-keyboard), before Plymouth starts and reads it.
+[Unit]
+Description=Zirah start-up screen: the keyboard
+DefaultDependencies=no
+Wants=zirah-start-files.service
+After=zirah-start-files.service
+Before=plymouth-start.service systemd-vconsole-setup.service sysinit.target
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-keyboard

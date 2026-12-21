@@ -48,9 +48,9 @@ const Lang kLangs[] = {
     {"tur", "Turkish", true, true},    {"cym", "Welsh", true, true},
 };
 
-const char *kUpdates = "org.ferrix.Updates";
-const char *kUpdatesPath = "/org/ferrix/Updates";
-const char *kUpdatesIface = "org.ferrix.Updates1";
+const char *kUpdates = "org.zirah.Updates";
+const char *kUpdatesPath = "/org/zirah/Updates";
+const char *kUpdatesIface = "org.zirah.Updates1";
 
 QDBusMessage updatesCall(const char *method)
 {
@@ -67,17 +67,17 @@ bool askedPassword(const QDBusError &e)
 QString configPath()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/dictionary/settings.json");
+    return base + QStringLiteral("/zirah/dictionary/settings.json");
 }
 
 QString fetchProgram()
 {
-    const QString env = qEnvironmentVariable("FERRIX_DICTIONARY_FETCH");
+    const QString env = qEnvironmentVariable("ZIRAH_DICTIONARY_FETCH");
     if (!env.isEmpty()) return env;
     const QString dir = QCoreApplication::applicationDirPath();
-    const QString beside = dir + QStringLiteral("/ferrix-dictionary-fetch");
+    const QString beside = dir + QStringLiteral("/zirah-dictionary-fetch");
     if (!dir.startsWith(QLatin1String("/usr/")) && QFileInfo::exists(beside)) return beside;
-    return QStringLiteral("/usr/libexec/ferrix-dictionary-fetch");
+    return QStringLiteral("/usr/libexec/zirah-dictionary-fetch");
 }
 
 QString clean(const QString &word)
@@ -99,12 +99,12 @@ DictApp::DictApp(QObject *parent) : QObject(parent)
         m_language = o.value(QLatin1String("language")).toString();
     }
     m_languages = namedLanguages();
-    // Someone who reads Urdu or Pashto starts with Ferrix's Urdu, Pashto and
+    // Someone who reads Urdu or Pashto starts with Zirah's Urdu, Pashto and
     // English (until they pick another)
     if (m_language.isEmpty() && !QFile::exists(configPath())) {
         const QStringList langs = qEnvironmentVariable("LANGUAGE").split(u':') + QStringList{qEnvironmentVariable("LANG")};
         for (const QString &l : langs)
-            if (l.startsWith(QLatin1String("ur")) || l.startsWith(QLatin1String("ps"))) { m_language = QStringLiteral("ferrix-three"); break; }
+            if (l.startsWith(QLatin1String("ur")) || l.startsWith(QLatin1String("ps"))) { m_language = QStringLiteral("zirah-three"); break; }
             else if (!l.isEmpty()) break;
     }
     bool known = m_language.isEmpty();
@@ -211,8 +211,8 @@ void DictApp::open(const QString &word)
     QString lang = m_language;
     if (w.startsWith(QLatin1String("en:"))) { lang.clear(); w = w.mid(3); }
     else {
-        // "freedict-eng-spa:word", "ferrix-urd-eng:word", "ferrix-three:word"
-        static const QRegularExpression prefix(QStringLiteral("^(freedict-[a-z]{3}-[a-z]{3}|ferrix-[a-z]{3}-[a-z]{3}|ferrix-three):"));
+        // "freedict-eng-spa:word", "zirah-urd-eng:word", "zirah-three:word"
+        static const QRegularExpression prefix(QStringLiteral("^(freedict-[a-z]{3}-[a-z]{3}|zirah-[a-z]{3}-[a-z]{3}|zirah-three):"));
         const auto m = prefix.match(w);
         if (m.hasMatch()) { lang = m.captured(1); w = w.mid(m.capturedLength()); }
     }
@@ -294,7 +294,7 @@ void DictApp::clearRecent()
     save();
 }
 
-// The language dictionaries, Ferrix's Urdu, Pashto and English named in the
+// The language dictionaries, Zirah's Urdu, Pashto and English named in the
 // person's language (the engine names it in all three: اردو · پښتو · English)
 QVariantList DictApp::namedLanguages()
 {
@@ -417,8 +417,8 @@ void DictApp::say(const QString &word)
             {"gle", "ga"}, {"lat", "la"}, {"lit", "lt"}, {"nor", "nb"}, {"swh", "sw"}, {"afr", "af"}, {"ind", "id"}, {"epo", "eo"},
             {"isl", "is"}, {"kur", "ku"}, {"slk", "sk"}, {"slv", "sl"}, {"urd", "ur"}};
         QString from = m_language.section(u'-', 1, 1);
-        // Ferrix's three: Urdu in eSpeak's Urdu voice; it has no Pashto one
-        if (m_language.startsWith(QLatin1String("ferrix-")))
+        // Zirah's three: Urdu in eSpeak's Urdu voice; it has no Pashto one
+        if (m_language.startsWith(QLatin1String("zirah-")))
             from = dict::Engine::isArabicScript(w) ? (m_entry.value("code").toString() == QLatin1String("pus") ? QStringLiteral("pus") : QStringLiteral("urd"))
                                                    : QStringLiteral("eng");
         if (from == QLatin1String("pus")) return;
@@ -439,7 +439,7 @@ void DictApp::getSpeech()
     if (!addonsHere()) {
         m_speechState = QStringLiteral("dev");
         emit speechChanged();
-        emit message(tr("Speech comes as an add-on on an installed Ferrix; this one can’t fetch add-ons."));
+        emit message(tr("Speech comes as an add-on on an installed Zirah; this one can’t fetch add-ons."));
         return;
     }
     m_speechState = QStringLiteral("getting");
@@ -452,7 +452,7 @@ void DictApp::getSpeech()
 
 bool DictApp::addonsHere() const
 {
-    return QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir() || !qEnvironmentVariableIsEmpty("FERRIX_DICTIONARY_ADDONS");
+    return QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir() || !qEnvironmentVariableIsEmpty("ZIRAH_DICTIONARY_ADDONS");
 }
 
 QVariantList DictApp::languageAddons() const
@@ -548,7 +548,7 @@ void DictApp::installAddon(const QString &name)
 {
     QDBusMessage m = updatesCall("InstallAddon");
     m.setArguments({name});
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     m_getting.insert(name, QDateTime::currentMSecsSinceEpoch());
     emit addonsChanged();
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, name] {
@@ -576,7 +576,7 @@ void DictApp::getLanguage(const QString &addon)
 {
     if (!addon.startsWith(QLatin1String("dict-")) || m_getting.contains(addon)) return;
     if (!addonsHere()) {
-        emit message(tr("Languages come as add-ons on an installed Ferrix; this one can’t fetch add-ons."));
+        emit message(tr("Languages come as add-ons on an installed Zirah; this one can’t fetch add-ons."));
         return;
     }
     installAddon(addon);
@@ -587,7 +587,7 @@ void DictApp::removeLanguage(const QString &addon)
     if (!addon.startsWith(QLatin1String("dict-")) || !addonsHere()) return;
     QDBusMessage m = updatesCall("RemoveAddon");
     m.setArguments({addon});
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         QDBusPendingReply<> r = *w;

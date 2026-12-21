@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 import "DiaryLook.js" as Look
@@ -262,7 +262,7 @@ Column {
             Words { width: parent.width - 60; x: 30; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                     text: !Diary.answered ? qsTr("Looking…") : Diary.silent ? qsTr("The diary doesn’t answer right now.") : qsTr("Nothing is written down yet") }
             Words { visible: Diary.answered && !Diary.silent; width: parent.width - 60; x: 30; horizontalAlignment: Text.AlignHCenter; color: view.c.muted
-                    text: qsTr("Windows apps, apps from a Linux box and apps from Ferrix Store are written down here once they’re used. Ferrix’s own apps aren’t.") }
+                    text: qsTr("Windows apps, apps from a Linux box and apps from Zirah Store are written down here once they’re used. Zirah’s own apps aren’t.") }
         }
     }
     Words { width: parent.width; color: view.c.muted; font.pixelSize: Theme.fs(12); text: qsTr("Kept on this computer, for your account only.") }

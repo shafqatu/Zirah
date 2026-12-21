@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Dictionary
+import Zirah.Ui
+import Zirah.App
+import Zirah.Dictionary
 
-// Ferrix Dictionary, design A "Reader" (10 Dec 2026): the search, the word
+// Zirah Dictionary, design A "Reader" (10 Dec 2026): the search, the word
 // list and recent words on the left; the word on the right with how it's
 // said, its meanings, similar words, its family and Webster's 1913, floating
 // as panels on the theme's backdrop like USB Maker. Settings are a sheet.
@@ -15,7 +15,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Dictionary")
+    title: qsTr("Zirah Dictionary")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -156,7 +156,7 @@ Window {
         sidebar.focusSearch()
     }
 
-    // Pictures of each state (ferrix-dictionary --demo WHAT): word:W, similar:W,
+    // Pictures of each state (zirah-dictionary --demo WHAT): word:W, similar:W,
     // family:W, missing:W, settings, start
     function demo(what) {
         const i = String(what).indexOf(":")

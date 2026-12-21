@@ -15,28 +15,28 @@
 //
 // The path /proc/PID/exe shows is only a name: in a mount namespace of its
 // own (unshare -Urm, bwrap, a container) any program can put another file at
-// /usr/bin/ferrix-shell and run it, and a box's /usr/bin/python3 isn't this
+// /usr/bin/zirah-shell and run it, and a box's /usr/bin/python3 isn't this
 // computer's. So a path names a caller only when the caller runs the very
 // file at that path here (the same inode: runsProgramAt; across add-on
 // merges of /usr too: programAt). A program in a
 // Podman container (a Lockers box) is named by its box instead; anything
 // else is nobody ("an unknown program": asked each time, never "Always").
 // Being in another mount namespace isn't held against a program that runs
-// the very file: Ferrix's sealed apps (ferrix-seal: Mail, Calendar's service,
+// the very file: Zirah's sealed apps (zirah-seal: Mail, Calendar's service,
 // the phone engine) run in namespaces of their own, and what another
 // namespace can add (other libraries at the same paths) is what LD_PRELOAD
-// does here. Ferrix's shared items ask more (Caller::ferrix).
+// does here. Zirah's shared items ask more (Caller::zirah).
 //
-// Ferrix Store (Flatpak) apps are walled, and each is told by its app id
+// Zirah Store (Flatpak) apps are walled, and each is told by its app id
 // ("flatpak:<id>"), never by a path: the program inside chooses its own
 // paths, and on the bus every Store app asks through its own copy of the same
 // D-Bus proxy. The shell and the lock screen can't be read in /proc (they're
 // setgid, so not dumpable) and are recognised by the group the kernel gave
 // them (src/capture/trust.hpp).
 //
-// Ferrix's own programs are told apart more strictly (Caller::ferrix): by
+// Zirah's own programs are told apart more strictly (Caller::zirah): by
 // the very file the system installed, not by its path, because they share
-// Ferrix's own items with each other without being asked (broker.h).
+// Zirah's own items with each other without being asked (broker.h).
 #include <QDBusConnection>
 #include <QHash>
 #include <QString>
@@ -59,17 +59,17 @@ struct Caller
     QString exe;
     QString app;     // the name to show: the app's .desktop name, else the program's file name
     QString via;     // the program that asked, when the name is its parent's (Firefox's bridge) or the app it speaks for
-    QString speaksFor;   // a Ferrix bridge speaking for a browser in its sandbox: that browser's "flatpak:<app id>" (see speakFor)
+    QString speaksFor;   // a Zirah bridge speaking for a browser in its sandbox: that browser's "flatpak:<app id>" (see speakFor)
     QString claims;      // exe "": the path it showed, whose file it doesn't run (another file there in a namespace of its own, or replaced since)
     /**
-     * One of Ferrix's own programs, checked (CallerResolver::isFerrixProgram):
+     * One of Zirah's own programs, checked (CallerResolver::isZirahProgram):
      * the shell or the lock screen by its group, or the very file the system
-     * installed under /usr/bin/ferrix-* or /usr/libexec/ferrix/, run as it was
-     * built. Such programs share Ferrix's own items (broker.h). A path alone
+     * installed under /usr/bin/zirah-* or /usr/libexec/zirah/, run as it was
+     * built. Such programs share Zirah's own items (broker.h). A path alone
      * never makes it: a copy elsewhere, or another file at that path in a
      * namespace of its own (a box, bwrap), is checked and found out.
      */
-    bool ferrix = false;
+    bool zirah = false;
     /** What per-program rules are keyed by (a bridge for each browser on its own: its five minutes are that browser's). */
     QString key() const
     {
@@ -77,7 +77,7 @@ struct Caller
         return exe.isEmpty() ? QStringLiteral("bus:") + busName : exe;
     }
     bool known() const { return !exe.isEmpty(); }
-    /** A Ferrix Store app's id, "" for anything else. */
+    /** A Zirah Store app's id, "" for anything else. */
     QString storeApp() const { return exe.startsWith(QLatin1String("flatpak:")) ? exe.mid(8) : QString(); }
 };
 
@@ -95,10 +95,10 @@ class CallerResolver
      */
     Caller resolvePeer(int socketFd, const QString &owner);
     /**
-     * A Ferrix browser bridge (only the programs in kSpeakers, by
+     * A Zirah browser bridge (only the programs in kSpeakers, by
      * /proc/PID/exe) says it speaks for the program at the other end of
      * `socketFd`: a Chrome-type browser in its Flatpak sandbox, whose
-     * extension it serves through ferrix-browser-host. The keyring reads that
+     * extension it serves through zirah-browser-host. The keyring reads that
      * end itself (resolvePeer: SO_PEERCRED, the sandbox's own /.flatpak-info),
      * so the bridge can't name anyone it isn't connected to. From then on the
      * bridge's calls on `busName` are named after that app ("Google Chrome
@@ -119,7 +119,7 @@ class CallerResolver
     /**
      * Process `pid`, whose /proc/PID/exe shows `path`, runs the program file
      * at that path here: the same file (device and inode, as
-     * ferrix_trust::runs() checks, which also knows /usr's files across
+     * zirah_trust::runs() checks, which also knows /usr's files across
      * add-on merges), not another file put at that path in a namespace of
      * its own or a box's own program. `replaced`: /proc/PID/exe said
      * " (deleted)", the file was replaced since it started (an update); its
@@ -133,7 +133,7 @@ class CallerResolver
      * /proc/PID/exe's, when it runs the file there (runsProgramAt). A program
      * started before the add-on merge of /usr that's there now shows its
      * path from its own merge, a detached mount, whose paths start at /usr's
-     * own root ("/libexec/ferrix-phone-engine"): the /usr path, when it runs
+     * own root ("/libexec/zirah-phone-engine"): the /usr path, when it runs
      * the file there (runs()'s rules for /usr: a layer this process pinned,
      * the same inode, size and time). `shown` gets what /proc showed.
      */
@@ -151,7 +151,7 @@ class CallerResolver
      * like any program) is the parent of every process of a container, its
      * init's and each `podman exec`'s, and names it on its command line.
      * "" when no conmon is among its parents. `box`: a Lockers box (the
-     * org.ferrix.box annotation in its OCI file).
+     * org.zirah.box annotation in its OCI file).
      */
     static QString containerOf(uint pid, bool *box);
     /** conmon's command line: the container's name (-n, --name), "" if none or not a Podman name; its bundle folder (-b, --bundle) into `bundle`. */
@@ -165,26 +165,26 @@ class CallerResolver
      */
     static QString askedByOther(const Caller &c);
 
-    // Ferrix's own programs
+    // Zirah's own programs
     /**
-     * A path where only Ferrix's own programs are: /usr/bin/ferrix-* (in
-     * /usr/bin itself) or anything under /usr/libexec/ferrix/. Test builds
-     * may name one more folder (FERRIX_KEYRING_TEST_FERRIX_DIR, testhooks.h).
+     * A path where only Zirah's own programs are: /usr/bin/zirah-* (in
+     * /usr/bin itself) or anything under /usr/libexec/zirah/. Test builds
+     * may name one more folder (ZIRAH_KEYRING_TEST_ZIRAH_DIR, testhooks.h).
      */
-    static bool isFerrixPath(const QString &exe);
+    static bool isZirahPath(const QString &exe);
     /**
-     * Process `pid`, whose /proc/PID/exe said `exe`, is that Ferrix program:
-     * a Ferrix path whose file and folder are root's and only root may
+     * Process `pid`, whose /proc/PID/exe said `exe`, is that Zirah program:
+     * a Zirah path whose file and folder are root's and only root may
      * change, and the process runs that very file (the same inode, seen from
      * here: not a copy, not another file over the path in a namespace of its
      * own) in this session's mount namespace, untraced, without variables
      * that load other code and with no code mapped from outside /usr
      * (src/capture/trust.hpp, as the compositor's gate checks).
      */
-    static bool isFerrixProgram(uint pid, const QString &exe);
+    static bool isZirahProgram(uint pid, const QString &exe);
     static uint parentOf(uint pid);
 
-    // Ferrix Store (Flatpak) apps
+    // Zirah Store (Flatpak) apps
     enum class Sandbox { None, App, Unknown };
     /**
      * Whether `pid` runs in a Flatpak sandbox and, if so, which app's (into

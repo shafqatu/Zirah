@@ -1,17 +1,17 @@
-// ferrix-dictionary: Ferrix Dictionary. English meanings, examples, similar
+// zirah-dictionary: Zirah Dictionary. English meanings, examples, similar
 // words, opposites, word families and Webster's 1913, from dictionaries on
 // this computer; other languages from FreeDict add-ons; Wiktionary (through
-// ferrix-dictionary-fetch, sealed) for words not found here, unless off.
+// zirah-dictionary-fetch, sealed) for words not found here, unless off.
 //
-//   ferrix-dictionary [WORD]            the window (one per session), at WORD
-//   ferrix-dictionary --page PAGE       settings, search
-//   ferrix-dictionary --demo WHAT       a page or state, for pictures (Main.qml's demo())
+//   zirah-dictionary [WORD]            the window (one per session), at WORD
+//   zirah-dictionary --page PAGE       settings, search
+//   zirah-dictionary --demo WHAT       a page or state, for pictures (Main.qml's demo())
 //
-// Session bus: org.ferrix.Dictionary /org/ferrix/Dictionary, interface
-// org.ferrix.Dictionary: Show(s page), LookUp(s word) (the shell's Look up card)
+// Session bus: org.zirah.Dictionary /org/zirah/Dictionary, interface
+// org.zirah.Dictionary: Show(s page), LookUp(s word) (the shell's Look up card)
 #include "appactivation.h"
 #include "dictapp.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 
 #include <QCommandLineParser>
@@ -28,7 +28,7 @@
 class DictionaryBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Dictionary")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Dictionary")
   public:
     QObject *window = nullptr;
   public slots:
@@ -49,12 +49,12 @@ int main(int argc, char *argv[])
 {
     const bool noDisplay = qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
     if (noDisplay) qputenv("QT_QPA_PLATFORM", "offscreen");
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-dictionary");
-    app.setOrganizationName("Ferrix");
-    app.setApplicationDisplayName(QObject::tr("Ferrix Dictionary"));
-    app.setDesktopFileName("org.ferrix.Dictionary");
+    app.setApplicationName("zirah-dictionary");
+    app.setOrganizationName("Zirah");
+    app.setApplicationDisplayName(QObject::tr("Zirah Dictionary"));
+    app.setDesktopFileName("org.zirah.Dictionary");
     QIcon::setFallbackThemeName("Adwaita");
 
     QCommandLineParser parser;
@@ -68,39 +68,39 @@ int main(int argc, char *argv[])
     const QString word = parser.positionalArguments().join(u' ').left(80);
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Dictionary")) {
-        ferrix::activateRunning("org.ferrix.Dictionary", "/org/ferrix/Dictionary");
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Dictionary")) {
+        zirah::activateRunning("org.zirah.Dictionary", "/org/zirah/Dictionary");
         QDBusMessage m = word.isEmpty()
-            ? QDBusMessage::createMethodCall("org.ferrix.Dictionary", "/org/ferrix/Dictionary", "org.ferrix.Dictionary", "Show")
-            : QDBusMessage::createMethodCall("org.ferrix.Dictionary", "/org/ferrix/Dictionary", "org.ferrix.Dictionary", "LookUp");
+            ? QDBusMessage::createMethodCall("org.zirah.Dictionary", "/org/zirah/Dictionary", "org.zirah.Dictionary", "Show")
+            : QDBusMessage::createMethodCall("org.zirah.Dictionary", "/org/zirah/Dictionary", "org.zirah.Dictionary", "LookUp");
         m.setArguments({word.isEmpty() ? page : word});
         bus.call(m, QDBus::Block, 3000);
         return 0;
     }
     if (noDisplay) {
-        std::fprintf(stderr, "ferrix-dictionary: no display; start it in a Ferrix session\n");
+        std::fprintf(stderr, "zirah-dictionary: no display; start it in a Zirah session\n");
         return 1;
     }
 
     DictApp::instance();
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.loadFromModule("Ferrix.Dictionary", "Main");
+    zirah::registerAppTypes(engine);
+    engine.loadFromModule("Zirah.Dictionary", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     if (!word.isEmpty()) QMetaObject::invokeMethod(win, "lookUp", Q_ARG(QVariant, word));
     if (!page.isEmpty()) QMetaObject::invokeMethod(win, "showPage", Q_ARG(QVariant, page));
     if (const QString demo = parser.value("demo"); !demo.isEmpty())
         QTimer::singleShot(300, win, [win, demo] { QMetaObject::invokeMethod(win, "demo", Q_ARG(QVariant, demo)); });
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     DictionaryBus object;
     object.window = win;
     if (bus.isConnected()) {
-        new ferrix::AppActivation(&object);
-        bus.registerObject("/org/ferrix/Dictionary", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.Dictionary");
+        new zirah::AppActivation(&object);
+        bus.registerObject("/org/zirah/Dictionary", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.Dictionary");
     }
     return app.exec();
 }

@@ -16,7 +16,7 @@ namespace travel
 /** Where the sealed store is, as restic is told. */
 struct Store
 {
-    QString repository;              // "/media/ana/Blue/Ferrix Travel/<id>", "sftp:ana@desk:/…", "rclone:drive:…"
+    QString repository;              // "/media/ana/Blue/Zirah Travel/<id>", "sftp:ana@desk:/…", "rclone:drive:…"
     QStringList options;             // SSH without questions
     QMap<QString, QString> env;      // rclone's settings
     QByteArray folder;               // on a drive: the store's folder (its cached pages are let go before comparing)
@@ -43,7 +43,7 @@ class Restic
 
     const Store &store() const { return m_store; }
     const QByteArray &password() const { return m_password; }
-    static QString program();        // FERRIX_RESTIC, for tests
+    static QString program();        // ZIRAH_RESTIC, for tests
 
     /** Why, for people; `kind`: password, missing, full, unreachable, damaged, stopped, other. */
     static QString explain(const Run &r, QString *kind = nullptr);

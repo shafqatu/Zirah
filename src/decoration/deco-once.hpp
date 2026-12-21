@@ -132,12 +132,12 @@ class once_popup_t : public wf::custom_data_t
     wf::wl_timer<true> sizes;       // (a popup says nothing when it's made larger)
 };
 
-/** The words on the chip: ferrix-decoration/once_label, which the shell sets. */
+/** The words on the chip: zirah-decoration/once_label, which the shell sets. */
 std::string once_label();
 
 /**
  * The chip: a node of its own in front of the window's contents, because
- * Ferrix's own apps draw their title bars themselves. It takes clicks and
+ * Zirah's own apps draw their title bars themselves. It takes clicks and
  * taps on itself only.
  */
 class once_chip_node_t : public wf::scene::node_t, public wf::pointer_interaction_t,

@@ -4,7 +4,7 @@
 // shell prefs (clip.history, clip.forget, clip.secretCheck, clip.exclude,
 // emoji.tone, through ControlPanel.setPref); how many copies there are, when
 // they came today and the recent emoji come from the shell
-// (org.ferrix.Shell.Clipboard), never what was copied.
+// (org.zirah.Shell.Clipboard), never what was copied.
 #include <QObject>
 #include <QQmlEngine>
 #include <QVariantList>

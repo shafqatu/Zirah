@@ -1,14 +1,14 @@
-// ferrix-workflow-run: runs one workflow (or tries it with a file).
+// zirah-workflow-run: runs one workflow (or tries it with a file).
 //
-//   ferrix-workflow-run [--by STARTER] ID [FILE…]        run it on these files
-//   ferrix-workflow-run --again RUN ID                   carry on a run that stopped
-//   ferrix-workflow-run --try --work DIR ID FILE         try it: nothing outside DIR
+//   zirah-workflow-run [--by STARTER] ID [FILE…]        run it on these files
+//   zirah-workflow-run --again RUN ID                   carry on a run that stopped
+//   zirah-workflow-run --try --work DIR ID FILE         try it: nothing outside DIR
 //                                                       changes; the result as JSON
-//   ferrix-workflow-run --json …                         print the result as JSON
-//   ferrix-workflow-run --quiet …                        no notifications
+//   zirah-workflow-run --json …                         print the result as JSON
+//   zirah-workflow-run --quiet …                        no notifications
 //
 // A starter that brings no files (set times, logging in, Wi-Fi, a shortcut)
-// runs it with none: the start box's "Files to use" says which. Ferrix Jobs
+// runs it with none: the start box's "Files to use" says which. Zirah Jobs
 // runs it for "At set times"; the desktop, Files and the agent for the rest.
 // It refuses a workflow that isn't allowed (trust.h).
 #include "catalog.h"
@@ -42,9 +42,9 @@ void notify(const QString &title, const QString &body, const QString &flowId, bo
 {
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                     QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    QVariantMap hints{{"desktop-entry", QStringLiteral("org.ferrix.Workflows")}, {"urgency", QVariant::fromValue(uchar(urgent ? 2 : 1))},
-                      {"x-ferrix-open", QStringLiteral("ferrix-workflows --open ") + flowId}};
-    m << QStringLiteral("Ferrix Workflows") << uint(0) << QStringLiteral("ferrix-workflows") << title << body << QStringList() << hints << int(urgent ? 0 : 8000);
+    QVariantMap hints{{"desktop-entry", QStringLiteral("org.zirah.Workflows")}, {"urgency", QVariant::fromValue(uchar(urgent ? 2 : 1))},
+                      {"x-zirah-open", QStringLiteral("zirah-workflows --open ") + flowId}};
+    m << QStringLiteral("Zirah Workflows") << uint(0) << QStringLiteral("zirah-workflows") << title << body << QStringList() << hints << int(urgent ? 0 : 8000);
     QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
 }
 
@@ -59,7 +59,7 @@ bool hasNotifyBox(const wf::Flow &f)
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-workflow-run"));
+    app.setApplicationName(QStringLiteral("zirah-workflow-run"));
     std::signal(SIGTERM, onSignal);
     std::signal(SIGINT, onSignal);
 
@@ -94,18 +94,18 @@ int main(int argc, char *argv[])
         else if (a == QLatin1String("--again") && !args.isEmpty()) again = args.takeFirst();
         else if (a == QLatin1String("--work") && !args.isEmpty()) work = args.takeFirst();
         else if (a == QLatin1String("--")) break;
-        else { say(QStringLiteral("ferrix-workflow-run: unknown option ") + a); return 64; }
+        else { say(QStringLiteral("zirah-workflow-run: unknown option ") + a); return 64; }
     }
-    if (args.isEmpty()) { say(QStringLiteral("usage: ferrix-workflow-run [--by STARTER] ID [FILE…]")); return 64; }
+    if (args.isEmpty()) { say(QStringLiteral("usage: zirah-workflow-run [--by STARTER] ID [FILE…]")); return 64; }
     const QString id = args.takeFirst();
     wf::Flow flow;
     QString error;
-    if (!wf::loadFlow(id, &flow, &error)) { say(QStringLiteral("ferrix-workflow-run: ") + error); return 66; }
-    if (tryOnly && work.isEmpty()) { say(QStringLiteral("ferrix-workflow-run: --try needs --work DIR")); return 64; }
+    if (!wf::loadFlow(id, &flow, &error)) { say(QStringLiteral("zirah-workflow-run: ") + error); return 66; }
+    if (tryOnly && work.isEmpty()) { say(QStringLiteral("zirah-workflow-run: --try needs --work DIR")); return 64; }
     if (tryOnly) {
         // The try's folder must be one of ours, made for it
         const QString root = QFileInfo(wf::workRoot()).absoluteFilePath() + u'/';
-        if (!QFileInfo(work).absoluteFilePath().startsWith(root)) { say(QStringLiteral("ferrix-workflow-run: --work must be under ") + root); return 64; }
+        if (!QFileInfo(work).absoluteFilePath().startsWith(root)) { say(QStringLiteral("zirah-workflow-run: --work must be under ") + root); return 64; }
     }
 
     QStringList files;
@@ -118,7 +118,7 @@ int main(int argc, char *argv[])
     if (!tryOnly) {
         QDir().mkpath(wf::workRoot());
         lock.setStaleLockTime(0);
-        if (!lock.tryLock(10 * 60 * 1000)) { say(QStringLiteral("ferrix-workflow-run: another run of it is still going")); return 75; }
+        if (!lock.tryLock(10 * 60 * 1000)) { say(QStringLiteral("zirah-workflow-run: another run of it is still going")); return 75; }
     }
 
     wf::RunOptions o;
@@ -129,7 +129,7 @@ int main(int argc, char *argv[])
     o.cancelled = [] { return g_stop.load(); };
     o.progress = [&](const QString &node, int done, int total) {
         if (json || node.isEmpty()) return;
-        // The box as the diagram names it ("2/3 Resize"), for the journal and Ferrix Jobs' log
+        // The box as the diagram names it ("2/3 Resize"), for the journal and Zirah Jobs' log
         const wf::Node *n = flow.node(node);
         say(QStringLiteral("%1/%2 %3").arg(done + 1).arg(total).arg(n ? wf::boxTitle(flow, *n) : node));
     };

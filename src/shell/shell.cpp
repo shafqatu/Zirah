@@ -141,7 +141,7 @@ const QList<PrefSpec> &prefSpecs()
         {"emoji.tone", 0, {}},
         {"clock.24h", true, {}},
         {"clock.week", true, {}},                                // the ISO week number ("W49") beside the date
-        {"bar.weather", true, {}},                               // Ferrix Weather's picture and temperature beside the clock, once a place is picked
+        {"bar.weather", true, {}},                               // Zirah Weather's picture and temperature beside the clock, once a place is picked
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
@@ -270,14 +270,14 @@ ShellController::ShellController(QObject *parent)
             applyThemeToCompositor();
             m_session->applyAll();
             // Mac keyboards' keys and touchpad gestures (src/input-plugin)
-            m_ipc->call("ferrix-input/watch", {}, [](const QJsonObject &r) {
+            m_ipc->call("zirah-input/watch", {}, [](const QJsonObject &r) {
                 if (r.contains(QLatin1String("error")))
-                    qWarning("ferrix-shell: the input plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
+                    qWarning("zirah-shell: the input plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
             });
             // Apps that stop answering (src/desktop-plugin/frozen.hpp)
-            m_ipc->call("ferrix-desktop/watch", {}, [](const QJsonObject &r) {
+            m_ipc->call("zirah-desktop/watch", {}, [](const QJsonObject &r) {
                 if (r.contains(QLatin1String("error")))
-                    qWarning("ferrix-shell: the desktop plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
+                    qWarning("zirah-shell: the desktop plugin isn't loaded (%s)", qPrintable(r.value(QLatin1String("error")).toString()));
                 else if (Warnings *w = Warnings::instance()) w->frozenNow(r);
             });
             applyPrefsToCompositor();
@@ -367,8 +367,8 @@ void ShellController::dump() const
             .arg(w->metaObject()->className()).arg(w->width()).arg(w->height())
             .arg(w->isVisible()).arg(w->isExposed()).arg(drawn));
     }
-    qWarning().noquote() << "ferrix-shell surfaces:" << QJsonDocument(surfaces).toJson(QJsonDocument::Compact);
-    qWarning().noquote() << "ferrix-shell state:" << QJsonDocument(QJsonObject{
+    qWarning().noquote() << "zirah-shell surfaces:" << QJsonDocument(surfaces).toJson(QJsonDocument::Compact);
+    qWarning().noquote() << "zirah-shell state:" << QJsonDocument(QJsonObject{
         {"theme", m_theme}, {"level", level()}, {"dock", m_dockPosition}, {"gpu", m_gpuName}, {"compositor", m_ipc->connected()},
         {"openPanel", m_openPanel}, {"workspace", m_workspace}, {"dockCovered", m_dockCovered},
         {"dockRect", QString("%1,%2 %3x%4").arg(m_dockRect.x()).arg(m_dockRect.y()).arg(m_dockRect.width()).arg(m_dockRect.height())},
@@ -397,7 +397,7 @@ void ShellController::watchAppDirs()
 
 static QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/shell.json";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/shell.json";
 }
 
 void ShellController::loadSettings()
@@ -426,7 +426,7 @@ void ShellController::loadSettings()
     normalizeTopBar();
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
-    if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
+    if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
     normalizePrefs();
     applyRegion();
     if (!m_prefs.value("privacy.mic").toBool()) QTimer::singleShot(3000, this, [this] { muteMicrophones(true, true); });
@@ -438,14 +438,14 @@ void ShellController::loadSettings()
     if (o.contains("pinned")) {
         m_pinned.clear();
         for (const auto &v : o.value("pinned").toArray()) {
-            // Stand-ins from before the Ferrix apps: Thunar became Files,
+            // Stand-ins from before the Zirah apps: Thunar became Files,
             // GNOME Text Editor Notes, GNOME Web Firefox, foot Terminal; and
-            // Ferrix PDF became Ferrix Reader (0.21; ferrix-migrate moves the pin too).
-            static const QHash<QString, QString> replaced{{"thunar", "org.ferrix.Files"},
-                                                          {"org.gnome.TextEditor", "org.ferrix.Notes"},
+            // Zirah PDF became Zirah Reader (0.21; zirah-migrate moves the pin too).
+            static const QHash<QString, QString> replaced{{"thunar", "org.zirah.Files"},
+                                                          {"org.gnome.TextEditor", "org.zirah.Notes"},
                                                           {"org.gnome.Epiphany", "firefox-esr"},
-                                                          {"foot", "org.ferrix.Terminal"},
-                                                          {"org.ferrix.PDF", "org.ferrix.Reader"}};
+                                                          {"foot", "org.zirah.Terminal"},
+                                                          {"org.zirah.PDF", "org.zirah.Reader"}};
             const QString id = replaced.value(v.toString(), v.toString());
             if (!m_pinned.contains(id)) m_pinned << id;
         }
@@ -454,8 +454,8 @@ void ShellController::loadSettings()
         // four ways to keep every app close); the dock's All apps tile opens
         // the rest. Those not on this computer are skipped.
         static const char *const firstDock[] = {
-            "org.ferrix.Files", "firefox-esr", "org.ferrix.Mail", "org.ferrix.Calendar", "org.ferrix.Notes",
-            "org.ferrix.Office", "org.ferrix.Pictures", "org.ferrix.Store", "org.ferrix.ControlPanel"};
+            "org.zirah.Files", "firefox-esr", "org.zirah.Mail", "org.zirah.Calendar", "org.zirah.Notes",
+            "org.zirah.Office", "org.zirah.Pictures", "org.zirah.Store", "org.zirah.ControlPanel"};
         for (const char *id : firstDock)
             if (m_apps->byId(QString::fromLatin1(id))) m_pinned << QString::fromLatin1(id);
     }
@@ -471,10 +471,10 @@ void ShellController::saveSettings()
                   {"wallpapers", QJsonObject::fromVariantMap(m_wallpapers)},
                   {"slideshow", QJsonObject{{"interval", m_slideInterval}, {"source", m_slideSource}, {"last", double(m_slideLast)}}},
                   {"topBar", QJsonObject::fromVariantMap(m_topBar)}, {"prefs", QJsonObject::fromVariantMap(m_prefs)}};
-    // No blur now, on battery: the Ferrix apps' Auto look follows (common/ferrixapp.cpp)
+    // No blur now, on battery: the Zirah apps' Auto look follows (common/zirahapp.cpp)
     if (m_onBattery && m_onBattery->plain()) o.insert("plain", true);
     QDir().mkpath(QFileInfo(settingsPath()).path());
-    // Saved whole or not at all: the Ferrix apps read this file as it changes.
+    // Saved whole or not at all: the Zirah apps read this file as it changes.
     QSaveFile f(settingsPath());
     if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
         f.write(QJsonDocument(o).toJson());
@@ -580,7 +580,7 @@ void ShellController::applyNightLight()
         }
         m_nightUnsupported = false;
         QStringList args{"-t", QString::number(m_nightTemp), "-T", "6500"};
-        const ferrix::sunclock::Place place = ferrix::sunclock::place();
+        const zirah::sunclock::Place place = zirah::sunclock::place();
         if (m_nightMode == "sun" && place.known)
             args << "-l" << QString::number(place.latitude, 'f', 4) << "-L" << QString::number(place.longitude, 'f', 4);
         else   // the hours chosen; also when the time zone's place isn't known (UTC)
@@ -592,12 +592,12 @@ void ShellController::applyNightLight()
     }
 }
 
-// Ferrix's wallpapers for each theme, and what a theme shows until the person
-// chooses: index.json beside the pictures (the same file Ferrix.Ui reads)
+// Zirah's wallpapers for each theme, and what a theme shows until the person
+// chooses: index.json beside the pictures (the same file Zirah.Ui reads)
 static const QJsonObject &wallpaperIndex()
 {
     static const QJsonObject index = [] {
-        QFile f("/usr/share/ferrix/wallpapers/index.json");
+        QFile f("/usr/share/zirah/wallpapers/index.json");
         return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(256 * 1024)).object() : QJsonObject();
     }();
     return index;
@@ -608,7 +608,7 @@ static QString defaultWallpaperFor(const QString &theme)
 }
 static bool wallpaperInstalled(const QString &id)
 {
-    return QFileInfo::exists("/usr/share/ferrix/wallpapers/" + id + ".webp");
+    return QFileInfo::exists("/usr/share/zirah/wallpapers/" + id + ".webp");
 }
 
 QString ShellController::wallpaper() const
@@ -626,7 +626,7 @@ void ShellController::setWallpaper(const QString &theme, const QString &value)
     static const QRegularExpression id("^[a-z][a-z0-9-]{1,40}$");
     static const QStringList themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
     if (!themes.contains(theme)) return;
-    // A Ferrix wallpaper id, the theme's pattern, the default (""), or a picture file
+    // A Zirah wallpaper id, the theme's pattern, the default (""), or a picture file
     const bool ok = value.isEmpty() || value == "pattern" || id.match(value).hasMatch()
                     || (value.startsWith('/') && QFileInfo(value).isFile() && !value.contains("/../"));
     if (!ok || m_wallpapers.value(theme).toString() == value) return;
@@ -638,14 +638,14 @@ void ShellController::setWallpaper(const QString &theme, const QString &value)
 QString ShellController::setWallpaperFromFile(const QString &path)
 {
     QString why;
-    const QString copy = ferrix::wallpapers::add(path, &why);
+    const QString copy = zirah::wallpapers::add(path, &why);
     if (copy.isEmpty()) return why;
     setWallpaper(m_theme, copy);
     return {};
 }
 
-// Ferrix's own pictures for a theme, in order (the slideshow's "all")
-static QStringList ferrixPictures(const QString &theme)
+// Zirah's own pictures for a theme, in order (the slideshow's "all")
+static QStringList zirahPictures(const QString &theme)
 {
     QStringList out;
     for (const QJsonValue &v : wallpaperIndex().value("themes").toObject().value(theme).toArray()) {
@@ -675,8 +675,8 @@ void ShellController::advanceSlideshow(bool force)
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     const qint64 every = m_slideInterval == "hour" ? 3600 : 86400;
     if (!force && now - m_slideLast < every) return;
-    QStringList list = ferrix::wallpapers::collection();
-    if (m_slideSource == "all") list = ferrixPictures(m_theme) + list;
+    QStringList list = zirah::wallpapers::collection();
+    if (m_slideSource == "all") list = zirahPictures(m_theme) + list;
     m_slideLast = now;
     if (list.size() < 2) { saveSettings(); return; }
     // Nothing chosen yet means the theme's default is showing: move on from it,
@@ -746,15 +746,15 @@ void ShellController::applyThemeToCompositor()
     // frames matter more than the effects.
     auto set = [this](const QJsonObject &opts) {
         m_ipc->call("wayfire/set-config-options", opts, [opts](const QJsonObject &r) {
-            if (r.contains("error")) qWarning() << "ferrix-shell: compositor options" << opts.keys() << ":" << r;
+            if (r.contains("error")) qWarning() << "zirah-shell: compositor options" << opts.keys() << ":" << r;
         });
     };
     // Window frames follow the theme (src/decoration draws them).
     // "Frosted Night" and the like for the dark versions
-    set({{"ferrix-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
+    set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Ferrix apps get it too: their sidebars are frosted.
-    set({{"blur/blur_by_default", blur ? "app_id equals \"ferrix-bar\" | app_id equals \"ferrix-dock\" | app_id equals \"ferrix-launcher\" | app_id equals \"ferrix-panel\" | app_id contains \"org.ferrix.\"" : "none"}});
+    // Zirah apps get it too: their sidebars are frosted.
+    set({{"blur/blur_by_default", blur ? "app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\" | app_id contains \"org.zirah.\"" : "none"}});
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 
@@ -814,11 +814,11 @@ void ShellController::launchOrFocus(const QString &appId)
 
 void ShellController::siteCommand(const QString &appId, const QString &what)
 {
-    static const QRegularExpression site(QStringLiteral("^org\\.ferrix\\.Site\\.([a-z0-9][a-z0-9-]{0,62})$"));
+    static const QRegularExpression site(QStringLiteral("^org\\.zirah\\.Site\\.([a-z0-9][a-z0-9-]{0,62})$"));
     static const QStringList known{QStringLiteral("back"), QStringLiteral("forward"), QStringLiteral("reload"), QStringLiteral("open"), QStringLiteral("home")};
     const QRegularExpressionMatch m = site.match(appId);
     if (!m.hasMatch() || !known.contains(what)) return;
-    QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-site"), {QStringLiteral("cmd"), m.captured(1), what});
+    QProcess::startDetached(QStringLiteral("/usr/bin/zirah-site"), {QStringLiteral("cmd"), m.captured(1), what});
 }
 
 void ShellController::focusWindow(int viewId)
@@ -834,7 +834,7 @@ void ShellController::closeWindow(int viewId)
 {
     m_ipc->call("window-rules/close-view", {{"id", viewId}});
     // …and if its app doesn't answer, the warning says so (src/desktop-plugin/frozen.hpp)
-    m_ipc->call("ferrix-desktop/asked", {{"id", viewId}});
+    m_ipc->call("zirah-desktop/asked", {{"id", viewId}});
 }
 void ShellController::toggleMaximize(int viewId) { m_ipc->call("wm-actions/toggle_maximize", {{"view_id", viewId}}); }
 // Only the shell pins windows (the window menu and the shortcut both come
@@ -844,7 +844,7 @@ void ShellController::toggleOnTop(int viewId)
     if (viewId <= 0) return;
     const bool on = !m_onTop.contains(viewId);
     m_ipc->call("wm-actions/set-always-on-top", {{"view_id", viewId}, {"state", on}}, [this, viewId, on](const QJsonObject &r) {
-        if (r.contains("error")) { qWarning() << "ferrix-shell: pin on top:" << r; return; }
+        if (r.contains("error")) { qWarning() << "zirah-shell: pin on top:" << r; return; }
         if (on) m_onTop.insert(viewId); else m_onTop.remove(viewId);
         refreshViews();
     });
@@ -894,7 +894,7 @@ void ShellController::refreshViews()
             const QString title = o.value("title").toString();
             // A Windows program without an entry (opened once, or a helper of an app that's
             // gone): its own title and the generic Windows program icon, never its raw app id
-            const bool windowsProgram = !e && wlAppId.startsWith(QLatin1String("ferrix.windows."), Qt::CaseInsensitive);
+            const bool windowsProgram = !e && wlAppId.startsWith(QLatin1String("zirah.windows."), Qt::CaseInsensitive);
             QVariantMap w{{"id", o.value("id").toInt()}, {"pid", o.value("pid").toInt()}, {"title", title},
                           {"appId", wlAppId}, {"app", e ? e->id : wlAppId},
                           {"name", e ? e->name
@@ -940,7 +940,7 @@ void ShellController::refreshWorkspace()
 
 void ShellController::onEvent(const QString &name, const QJsonObject &data)
 {
-    if (name == QLatin1String("ferrix-input")) {
+    if (name == QLatin1String("zirah-input")) {
         const QString kind = data.value("kind").toString(), what = data.value("what").toString();
         // Up or down while an overview is open closes it, whatever was set
         const QString open = data.value("open").toString();
@@ -949,11 +949,11 @@ void ShellController::onEvent(const QString &name, const QJsonObject &data)
         else if (kind == QLatin1String("hold") && KeySheet::instance()) KeySheet::instance()->holdEvent(data);
         return;
     }
-    if (name == QLatin1String("ferrix-desktop")) {
+    if (name == QLatin1String("zirah-desktop")) {
         if (Warnings *w = Warnings::instance()) w->frozenEvent(data);
         return;
     }
-    if (name == QLatin1String("ferrix-once")) {   // the chip on a once-window (once.h)
+    if (name == QLatin1String("zirah-once")) {   // the chip on a once-window (once.h)
         if (OnceLockers *o = OnceLockers::instance()) o->chipClicked(data);
         return;
     }
@@ -965,18 +965,18 @@ void ShellController::onEvent(const QString &name, const QJsonObject &data)
 void ShellController::openFolder(const QString &path)
 {
     if (!QFileInfo(path).isDir()) return;
-    if (const AppEntry *files = m_apps->byId("org.ferrix.Files")) m_apps->launch(*files, {path});
+    if (const AppEntry *files = m_apps->byId("org.zirah.Files")) m_apps->launch(*files, {path});
 }
 
 QString ShellController::openFile(const QString &path)
 {
-    // Ferrix's own default-app lookup (see src/common/opener.h); never runs programs.
-    return ferrix::openDocument(path);
+    // Zirah's own default-app lookup (see src/common/opener.h); never runs programs.
+    return zirah::openDocument(path);
 }
 
 void ShellController::openTrash()
 {
-    const AppEntry *files = m_apps->byId("org.ferrix.Files");
+    const AppEntry *files = m_apps->byId("org.zirah.Files");
     const QString trash = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files";
     QDir().mkpath(trash);
     if (files) m_apps->launch(*files, {trash});
@@ -985,26 +985,26 @@ void ShellController::openTrash()
 void ShellController::openSettingsPage(const QString &page)
 {
     closePanels();
-    if (const AppEntry *cp = m_apps->byId("org.ferrix.ControlPanel"))
+    if (const AppEntry *cp = m_apps->byId("org.zirah.ControlPanel"))
         m_apps->launch(*cp, page.isEmpty() ? QStringList{} : QStringList{"--page", page});
 }
 
 void ShellController::openTaskManager()
 {
     closePanels();
-    launchOrFocus("org.ferrix.TaskManager");
+    launchOrFocus("org.zirah.TaskManager");
 }
 
 void ShellController::installPackage(const QString &path)
 {
     // The installer reads the package and asks; the shell only hands it over
     const QFileInfo fi(path);
-    if (!fi.isFile() || QStandardPaths::findExecutable("ferrix-installer").isEmpty()) return;
+    if (!fi.isFile() || QStandardPaths::findExecutable("zirah-installer").isEmpty()) return;
     // Only software packages; anything else dropped on the launcher button is ignored
     static const QStringList kinds{"deb", "rpm", "flatpak", "appimage", "windows"};
-    if (!kinds.contains(ferrix::packageKind(fi.absoluteFilePath()))) return;
+    if (!kinds.contains(zirah::packageKind(fi.absoluteFilePath()))) return;
     closePanels();
-    runDetached({"ferrix-installer", "--install", fi.absoluteFilePath()});
+    runDetached({"zirah-installer", "--install", fi.absoluteFilePath()});
 }
 
 // ---- the top bar's settings ------------------------------------------------------------
@@ -1127,7 +1127,7 @@ void ShellController::updatePrivacy()
     logUse(now);
 }
 
-// Screens as Control Panel › Displays left them (~/.config/ferrix/displays.json,
+// Screens as Control Panel › Displays left them (~/.config/zirah/displays.json,
 // see screens.h): each screen's resolution, size, rotation and place, the
 // main screen (the top bar and the dock) and mirroring. A screen nobody chose
 // a size for gets its Default. Wayfire keeps what wlr-randr sets
@@ -1141,7 +1141,7 @@ void ShellController::applyDisplays()
     auto *p = new QProcess(this);
     m_displaysProc = p;
     connect(p, &QProcess::finished, this, [this, p, exe](int code, QProcess::ExitStatus) {
-        using namespace ferrix::screens;
+        using namespace zirah::screens;
         const QList<Output> outputs = parse(p->readAllStandardOutput());
         p->deleteLater();
         m_displaysProc = nullptr;
@@ -1223,7 +1223,7 @@ void ShellController::applyDisplays()
             for (const QString &name : order)
                 if (!args.value(name).isEmpty()) argv << "--output" << name << args.value(name);
             if (!argv.isEmpty()) {
-                qInfo().noquote() << "ferrix-shell: screens:" << argv.join(' ');
+                qInfo().noquote() << "zirah-shell: screens:" << argv.join(' ');
                 QProcess::startDetached(exe, argv);
             }
             if (main != m_mainScreen) {
@@ -1250,7 +1250,7 @@ void ShellController::applyMirror(bool on, const QString &main, const QStringLis
         m_mirrorChecked = true;
         for (const QString &o : others)
             m_ipc->call("wayfire/get-config-option", QJsonObject{{"option", "output:" + o + "/mode"}}, [this, o](const QJsonObject &r) {
-                if (r.contains("error")) { qWarning() << "ferrix-shell: screens: can't read" << o << "mode:" << r; return; }
+                if (r.contains("error")) { qWarning() << "zirah-shell: screens: can't read" << o << "mode:" << r; return; }
                 if (!r.value("result").toObject().value("value").toString().startsWith("mirror")) return;
                 m_ipc->call("wayfire/set-config-options", QJsonObject{{"output:" + o + "/mode", "auto"}});
                 m_unmirror << o;
@@ -1270,7 +1270,7 @@ void ShellController::applyMirror(bool on, const QString &main, const QStringLis
     }
     if (opts.isEmpty()) return;
     m_ipc->call("wayfire/set-config-options", opts, [this, on](const QJsonObject &r) {
-        if (r.contains("error")) qWarning() << "ferrix-shell: mirroring:" << r;
+        if (r.contains("error")) qWarning() << "zirah-shell: mirroring:" << r;
         // Back from mirroring: the screens take their own resolution and place again
         if (!on) QTimer::singleShot(300, this, &ShellController::applyDisplays);
     });
@@ -1278,7 +1278,7 @@ void ShellController::applyMirror(bool on, const QString &main, const QStringLis
 
 void ShellController::prepareWindow(QObject *window)
 {
-    if (auto *w = qobject_cast<QQuickWindow *>(window)) ferrix::paintWholeFrames(w);
+    if (auto *w = qobject_cast<QQuickWindow *>(window)) zirah::paintWholeFrames(w);
 }
 
 void ShellController::polishNow(QObject *window)
@@ -1364,11 +1364,11 @@ void ShellController::tickClock()
     const QLocale loc = formats.isEmpty() ? QLocale::system() : QLocale(formats.section('.', 0, 0));
     // Control Panel › Language & Region › 24-hour clock
     // (with the names and digits the person reads: src/language)
-    const QString t = ferrix::language::date(now, m_prefs.value("clock.24h", true).toBool() ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), formats);
-    const QString d = ferrix::language::date(now, QStringLiteral("ddd d MMM"), formats);
-    QString ld = ferrix::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
+    const QString t = zirah::language::date(now, m_prefs.value("clock.24h", true).toBool() ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), formats);
+    const QString d = zirah::language::date(now, QStringLiteral("ddd d MMM"), formats);
+    QString ld = zirah::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
     // Control Panel › Language & Region › Show the Islamic date too
-    if (m_prefs.value("clock.islamic", false).toBool()) ld += QStringLiteral(" · ") + ferrix::language::islamicDate(now.date());
+    if (m_prefs.value("clock.islamic", false).toBool()) ld += QStringLiteral(" · ") + zirah::language::islamicDate(now.date());
     // Control Panel › Language & Region › Week number: ISO 8601 weeks (Monday
     // first, week 1 holds the year's first Thursday), as the calendar draws them
     const int week = now.date().weekNumber();
@@ -1383,11 +1383,11 @@ void ShellController::tickClock()
 // The computer's batteries, taken as one (some laptops have two, and one at 0%
 // with the other full isn't empty), whether something powers it, and the time
 // left. A mouse's or headphones' battery isn't the computer's (its scope is
-// "Device"). FERRIX_POWER_TEST_ROOT: a folder with a made-up /sys, as in
+// "Device"). ZIRAH_POWER_TEST_ROOT: a folder with a made-up /sys, as in
 // Control Panel's powersettings.cpp.
 QVariantMap ShellController::readBattery() const
 {
-    static const QString root = qEnvironmentVariable("FERRIX_POWER_TEST_ROOT");
+    static const QString root = qEnvironmentVariable("ZIRAH_POWER_TEST_ROOT");
     QVariantMap bat{{"present", false}, {"onBattery", false}};
     const QDir ps(root + "/sys/class/power_supply");
     int count = 0, percents = 0, charging = 0, full = 0, discharging = 0;
@@ -1476,13 +1476,13 @@ void ShellController::refreshFacts()
     m_session->setBattery(bat.value("present").toBool(), bat.value("onBattery").toBool());
     // Backlight, if there is one (set through logind, which allows the session owner).
     QVariantMap bl{{"present", false}};
-    if (const ferrix::backlight::Lamp lamp = ferrix::backlight::read(); lamp.present())
+    if (const zirah::backlight::Lamp lamp = zirah::backlight::read(); lamp.present())
         bl = {{"present", true}, {"device", lamp.device}, {"percent", lamp.percent()}, {"max", lamp.max}};
     // Security facts the Security Center (M5) will grow from. Only what is true today.
     QVariantMap sec;
     // These three are settled when the computer starts and can't change while
     // it runs: looked at once, not on every 5-s tick.
-    // Verified system (sealed Ferrix): /usr is dm-verity, checked against the
+    // Verified system (sealed Zirah): /usr is dm-verity, checked against the
     // signed start file's usrhash=, as Security Center's tile decides it. The
     // lowest /usr mount (with add-ons merged, /usr is systemd-sysext's overlay
     // on top of it); the development image's /usr is an ordinary folder.
@@ -1501,18 +1501,18 @@ void ShellController::refreshFacts()
     sec["verifiedBoot"] = verifiedBoot;
     sec["diskEncrypted"] = diskEncrypted;
     // Encrypted, but it opens without a password: no security chip and no start-up password yet
-    // (Ferrix 0.9.1 and 0.9.2 left some disks so on computers with little memory). As
-    // ferrix-disk-helper keeps it in /run/ferrix/disk.json (a small file, read on each tick:
+    // (Zirah 0.9.1 and 0.9.2 left some disks so on computers with little memory). As
+    // zirah-disk-helper keeps it in /run/zirah/disk.json (a small file, read on each tick:
     // Security Center's "Set a start-up password" changes it)
-    const QJsonObject diskSt = diskEncrypted ? QJsonDocument::fromJson(readFile("/run/ferrix/disk.json").toUtf8()).object() : QJsonObject();
+    const QJsonObject diskSt = diskEncrypted ? QJsonDocument::fromJson(readFile("/run/zirah/disk.json").toUtf8()).object() : QJsonObject();
     const bool diskOpen = diskSt.value(QLatin1String("encrypted")).toBool() && !diskSt.value(QLatin1String("chip")).toBool()
                           && diskSt.value(QLatin1String("emptyKey")).toBool();
     sec["diskOpen"] = diskOpen;
-    // Ferrix for Mac: the disk is a file on the Mac, which FileVault locks (src/mac/macd.h)
-    const QJsonObject mac = QJsonDocument::fromJson(readFile("/run/ferrix-mac/host.json").toUtf8()).object();
+    // Zirah for Mac: the disk is a file on the Mac, which FileVault locks (src/mac/macd.h)
+    const QJsonObject mac = QJsonDocument::fromJson(readFile("/run/zirah-mac/host.json").toUtf8()).object();
     sec["onMac"] = !mac.isEmpty();
     sec["fileVault"] = mac.value(QLatin1String("fileVault")).toBool();
-    // The firewall, the app firewall and USB control, as Ferrix's security service sees them
+    // The firewall, the app firewall and USB control, as Zirah's security service sees them
     const QVariantMap guard = SecurityAgent::instance() ? SecurityAgent::instance()->status() : QVariantMap();
     if (SecurityAgent::instance() && !m_securityHooked) {
         m_securityHooked = true;
@@ -1667,7 +1667,7 @@ void ShellController::toggleMute()
 void ShellController::setBrightness(int percent)
 {
     if (!m_brightness.value("present").toBool()) return;
-    ferrix::backlight::set({m_brightness.value("device").toString(), m_brightness.value("max").toInt(), 0}, percent);
+    zirah::backlight::set({m_brightness.value("device").toString(), m_brightness.value("max").toInt(), 0}, percent);
     m_brightness["percent"] = percent; emit factsChanged();
     m_brightnessAt.start();
 }
@@ -1683,9 +1683,9 @@ void ShellController::runDetached(const QStringList &argv)
 // system entry off (Hidden=true). Entries for other desktops are skipped.
 void ShellController::runAutostart()
 {
-    // Once for each sign-in: a desktop that stopped and was started again (ferrix-desktop-keeper)
+    // Once for each sign-in: a desktop that stopped and was started again (zirah-desktop-keeper)
     // finds those apps open already, or closed by the person
-    QFile done(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-autostarted"));
+    QFile done(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-autostarted"));
     const QByteArray session = qgetenv("XDG_SESSION_ID");
     if (!session.isEmpty()) {
         if (done.open(QIODevice::ReadOnly) && done.read(64) == session) return;
@@ -1716,8 +1716,8 @@ void ShellController::runAutostart()
             }
             if (kv.value("Type", "Application") != "Application") continue;
             if (kv.value("Hidden") == "true" || kv.value("X-GNOME-Autostart-enabled") == "false") continue;
-            if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Ferrix")) continue;
-            if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Ferrix")) continue;
+            if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
+            if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
             if (kv.contains("TryExec")) {
                 const QString t = kv.value("TryExec");
                 if (QStandardPaths::findExecutable(t).isEmpty() && !QFileInfo(t).isExecutable()) continue;
@@ -1726,7 +1726,7 @@ void ShellController::runAutostart()
             exec.replace(QRegularExpression("%[fFuUdDnNickvm]"), "");
             const QStringList argv = QProcess::splitCommand(exec.simplified());
             if (argv.isEmpty()) continue;
-            qInfo().noquote() << "ferrix-shell: starting" << fi.fileName();
+            qInfo().noquote() << "zirah-shell: starting" << fi.fileName();
             m_apps->launchCommand(argv, "autostart-" + fi.completeBaseName());
         }
     }
@@ -1748,7 +1748,7 @@ void ShellController::suspend() { closePanels(); runDetached({"systemctl", "susp
 // The power menu: Log out, Restart and Shut down ask once, then happen by
 // themselves after a minute unless cancelled (the canvas board "Power menu").
 // Before they happen every open app is asked to close, as its close button
-// would, so apps with unsaved work can ask about it; Ferrix waits for them.
+// would, so apps with unsaved work can ask about it; Zirah waits for them.
 void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
@@ -1759,7 +1759,7 @@ void ShellController::askPower(const QString &what)
     m_powerSeconds = 60;
     // Shutting down with an alarm or timer due within a day: no countdown; the
     // question says it can't ring while the computer is off and offers Sleep
-    // instead (Ferrix Clocks, clocks.h). A powerSeconds of 0 means "no countdown".
+    // instead (Zirah Clocks, clocks.h). A powerSeconds of 0 means "no countdown".
     if (what == QLatin1String("shutdown") && ShellClocks::instance() && !ShellClocks::instance()->shutdownAlarm().isEmpty()) {
         m_powerTimer.stop();
         m_powerSeconds = 0;
@@ -1853,9 +1853,9 @@ void ShellController::checkAppsClosed()
                           : tr("Shutting down is waiting for %1").arg(who);
     const QString anyway = m_powerAsk == QLatin1String("logout") ? tr("Log out anyway")
                          : m_powerAsk == QLatin1String("restart") ? tr("Restart anyway") : tr("Shut down anyway");
-    m_powerNote = notes->notify(tr("Ferrix"), 0, QString(), summary,
-                                names.size() == 1 ? tr("It didn’t close, and may be asking whether to save your work. Answer it and Ferrix carries on by itself.")
-                                                  : tr("They didn’t close, and may be asking whether to save your work. Answer them and Ferrix carries on by itself."),
+    m_powerNote = notes->notify(tr("Zirah"), 0, QString(), summary,
+                                names.size() == 1 ? tr("It didn’t close, and may be asking whether to save your work. Answer it and Zirah carries on by itself.")
+                                                  : tr("They didn’t close, and may be asking whether to save your work. Answer them and Zirah carries on by itself."),
                                 {QStringLiteral("anyway"), anyway, QStringLiteral("cancel"), tr("Cancel")},
                                 {{QStringLiteral("urgency"), 2}}, 0);
 }
@@ -1919,13 +1919,13 @@ QString ShellController::version() const
     static const QString pretty = [] {
         for (const QString &line : readFile("/usr/lib/os-release").split('\n'))
             if (line.startsWith("PRETTY_NAME=")) return line.mid(12).remove('"');
-        return QStringLiteral("Ferrix");
+        return QStringLiteral("Zirah");
     }();
     return pretty;
 }
 QString ShellController::keyboardLayout() const
 {
-    const QString ini = readFile("/etc/ferrix/wayfire.ini");
+    const QString ini = readFile("/etc/zirah/wayfire.ini");
     for (const QString &line : ini.split('\n'))
         if (line.trimmed().startsWith("xkb_layout")) return line.section('=', 1).trimmed().section(',', 0, 0).toUpper();
     return "US";
@@ -1965,20 +1965,20 @@ void ShellController::offerInstalledPackages()
             if (path.isEmpty()) return;
             if (key == QLatin1String("trash")) {
                 QFile::moveToTrash(path);
-                ferrix::forgetInstalled(path);
+                zirah::forgetInstalled(path);
             } else {
-                ferrix::markKept(path);
+                zirah::markKept(path);
             }
         });
     }
-    for (const ferrix::InstalledPackage &p : ferrix::packagesToOffer(QDateTime::currentSecsSinceEpoch())) {
+    for (const zirah::InstalledPackage &p : zirah::packagesToOffer(QDateTime::currentSecsSinceEpoch())) {
         const QString name = p.name.isEmpty() ? QFileInfo(p.path).completeBaseName() : p.name;
         const uint id = notes->notify(tr("Installer"), 0, QString(), tr("%1 is installed").arg(name),
                                       tr("Its software package in %1 isn’t needed any more. Move it to the Trash?").arg(QFileInfo(p.path).dir().dirName()),
                                       {QStringLiteral("trash"), tr("Move to Trash"), QStringLiteral("keep"), tr("Keep")},
-                                      {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Installer")}}, -1);   // a banner for a moment, then it waits in the list
+                                      {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Installer")}}, -1);   // a banner for a moment, then it waits in the list
         m_offers.insert(id, p.path);
-        ferrix::markOffered(p.path);
+        zirah::markOffered(p.path);
     }
 }
 
@@ -1986,19 +1986,19 @@ void ShellController::offerInstalledPackages()
 // it's switched on (it's off at first) and the checker is here already.
 void ShellController::offerStickCheck(const QString &place, const QString &name)
 {
-    namespace viruses = ferrix::viruses;
+    namespace viruses = zirah::viruses;
     NotificationServer *notes = NotificationServer::instance();
     if (!notes || place.isEmpty() || !viruses::Settings::load().sticks || !viruses::engineHere()) return;
     if (!m_sticksHooked) {
         m_sticksHooked = true;
         connect(notes, &NotificationServer::actionInvoked, this, [this](uint id, const QString &key) {
             const QString at = m_sticks.take(id);
-            if (!at.isEmpty() && key == QLatin1String("check")) ferrix::launchDetached({QString::fromLatin1(viruses::kProgram), at}, QStringLiteral("ferrix-viruscheck"));
+            if (!at.isEmpty() && key == QLatin1String("check")) zirah::launchDetached({QString::fromLatin1(viruses::kProgram), at}, QStringLiteral("zirah-viruscheck"));
         });
     }
     const uint id = notes->notify(tr("Check for viruses"), 0, QString(), tr("%1 is plugged in").arg(name), tr("Check it for known viruses before you open anything on it?"),
                                   {QStringLiteral("check"), tr("Check"), QStringLiteral("no"), tr("Not now")},
-                                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.VirusCheck")}}, -1);
+                                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.VirusCheck")}}, -1);
     m_sticks.insert(id, place);
 }
 
@@ -2081,15 +2081,15 @@ void ShellController::applyPrefsToCompositor()
 {
     if (!m_ipc->connected()) return;
     // Zoom, inverted colours and the hot corners that do something
-    // (src/desktop-plugin runs "ferrix-shell --corner" for those), at once
+    // (src/desktop-plugin runs "zirah-shell --corner" for those), at once
     auto cornerOn = [this](const char *which) { const QString w = m_prefs.value(QString("corner.") + which).toString(); return !w.isEmpty() && w != "none"; };
     m_ipc->call("wayfire/set-config-options",
-                {{"ferrix-desktop/zoom", m_prefs.value("a11y.zoom").toBool()},
-                 {"ferrix-desktop/invert", m_prefs.value("a11y.invert").toBool()},
-                 {"ferrix-desktop/corner_tl", cornerOn("tl")}, {"ferrix-desktop/corner_bl", cornerOn("bl")},
-                 {"ferrix-desktop/corner_br", cornerOn("br")},
+                {{"zirah-desktop/zoom", m_prefs.value("a11y.zoom").toBool()},
+                 {"zirah-desktop/invert", m_prefs.value("a11y.invert").toBool()},
+                 {"zirah-desktop/corner_tl", cornerOn("tl")}, {"zirah-desktop/corner_bl", cornerOn("bl")},
+                 {"zirah-desktop/corner_br", cornerOn("br")},
                  // Super held that long brings up the shortcut sheet (src/input-plugin; 0 never)
-                 {"ferrix-input/hold_delay", qRound(m_prefs.value("sheet.hold").toString().toDouble() * 1000)}});
+                 {"zirah-input/hold_delay", qRound(m_prefs.value("sheet.hold").toString().toDouble() * 1000)}});
 }
 
 void ShellController::corner(const QString &which)
@@ -2123,7 +2123,7 @@ void ShellController::inputAction(const QString &what)
     }
     auto step = [](const QVariantMap &m, int by) { return qBound(0, m.value("percent").toInt() + by, 100); };
     auto shot = [this](const char *how, bool copy) {
-        QStringList argv{"systemd-cat", "-t", "ferrix-screenshot", "ferrix-screenshot", QString::fromLatin1(how)};
+        QStringList argv{"systemd-cat", "-t", "zirah-screenshot", "zirah-screenshot", QString::fromLatin1(how)};
         if (copy) argv << "--copy";
         closePanels();
         runDetached(argv);
@@ -2194,17 +2194,17 @@ void ShellController::applyRegion()
             qputenv(lc, formats.toUtf8());
     if (const QString n = numbersLocale(m_prefs.value("region.digits").toString(), formats, langs); !n.isEmpty()) qputenv("LC_NUMERIC", n.toUtf8());
     const QString letters = m_prefs.value("region.letters").toString();
-    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) qputenv("FERRIX_LETTERS", letters.toUtf8());
-    else qunsetenv("FERRIX_LETTERS");
+    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) qputenv("ZIRAH_LETTERS", letters.toUtf8());
+    else qunsetenv("ZIRAH_LETTERS");
     // The pointer's size (Keyboard & Mouse, Accessibility: Wayfire's input/cursor_size)
     qputenv("XCURSOR_SIZE", QByteArray::number(pointerSize()));
 }
 
-// The same for the next login: ferrix-session reads this file
+// The same for the next login: zirah-session reads this file
 void ShellController::writeSessionEnv()
 {
-    QString text = QStringLiteral("# Written by the Ferrix shell (Control Panel › Language & Region, › Accessibility).\n"
-                                  "# ferrix-session reads it at login.\n");
+    QString text = QStringLiteral("# Written by the Zirah shell (Control Panel › Language & Region, › Accessibility).\n"
+                                  "# zirah-session reads it at login.\n");
     text += QStringLiteral("XCURSOR_SIZE=%1\n").arg(pointerSize());
     const QString langs = m_prefs.value("region.languages").toString();
     const QString formats = m_prefs.value("region.formats").toString();
@@ -2215,8 +2215,8 @@ void ShellController::writeSessionEnv()
             if (qstrcmp(lc, "LC_NUMERIC") != 0 || numbers.isEmpty()) text += QString::fromLatin1(lc) + "=" + formats + "\n";
     if (!numbers.isEmpty()) text += "LC_NUMERIC=" + numbers + "\n";
     const QString letters = m_prefs.value("region.letters").toString();
-    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) text += "FERRIX_LETTERS=" + letters + "\n";
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/session.env";
+    if (letters == QLatin1String("nastaliq") || letters == QLatin1String("naskh")) text += "ZIRAH_LETTERS=" + letters + "\n";
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/session.env";
     QDir().mkpath(QFileInfo(path).path());
     QSaveFile f(path);
     if (f.open(QIODevice::WriteOnly | QIODevice::Text)) { f.write(text.toUtf8()); f.commit(); }
@@ -2224,11 +2224,11 @@ void ShellController::writeSessionEnv()
 
 
 // ---- Control Panel › Privacy › Used today ----------------------------------
-// ~/.local/state/ferrix/privacy-log.json: [{what: camera|mic|screen, app, from, to}],
+// ~/.local/state/zirah/privacy-log.json: [{what: camera|mic|screen, app, from, to}],
 // the last 8 days, kept on this computer only
 static QString privacyLogPath()
 {
-    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + "/.local/state") + "/ferrix/privacy-log.json";
+    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + "/.local/state") + "/zirah/privacy-log.json";
 }
 
 void ShellController::logUse(const QSet<QString> &now)

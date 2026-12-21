@@ -1,15 +1,15 @@
-// ferrix-vm: starts one of Lockers' virtual machines, as the person, inside
-// the user unit ferrix-vm@NAME.service (so stopping the unit stops all of
+// zirah-vm: starts one of Lockers' virtual machines, as the person, inside
+// the user unit zirah-vm@NAME.service (so stopping the unit stops all of
 // it, and the firewall knows its traffic by the unit's name).
 //
-//   ferrix-vm run NAME       start the helpers, then become QEMU
-//   ferrix-vm cleanup NAME   after it stopped (ExecStopPost): keep its last
+//   zirah-vm run NAME       start the helpers, then become QEMU
+//   zirah-vm cleanup NAME   after it stopped (ExecStopPost): keep its last
 //                            screen and why it stopped, empty its run folder
 //
 // The helpers run beside QEMU in the same unit: swtpm (its virtual security
 // chip), one virtiofsd per shared folder, and passt (its network, through
 // the app firewall). Each quits once QEMU lets go of it; systemd stops what's
-// left when QEMU ends. QEMU itself is confined by AppArmor (ferrix-qemu) and
+// left when QEMU ends. QEMU itself is confined by AppArmor (zirah-qemu) and
 // its own seccomp sandbox; the disc image is opened here and handed over as
 // an open file, so QEMU needs nothing outside the VM's folder.
 #include "vmconfig.h"
@@ -46,7 +46,7 @@ QTextStream &err()
 // Remembered in vm.json, for Lockers to show ("Couldn't start: …")
 void fail(const QString &name, const QString &why)
 {
-    err() << "ferrix-vm: " << name << ": " << why << Qt::endl;
+    err() << "zirah-vm: " << name << ": " << why << Qt::endl;
     QJsonObject cfg = vm::load(name);
     if (!cfg.isEmpty()) {
         cfg[QStringLiteral("lastError")] = why;
@@ -143,7 +143,7 @@ int run(const QString &name)
         const QJsonObject s = v.toObject();
         const QString path = s.value(QLatin1String("path")).toString(), tag = s.value(QLatin1String("tag")).toString();
         if (!QFileInfo(path).isDir() || tag.isEmpty()) {
-            err() << "ferrix-vm: " << name << ": the shared folder " << path << " isn't there; left out" << Qt::endl;
+            err() << "zirah-vm: " << name << ": the shared folder " << path << " isn't there; left out" << Qt::endl;
             continue;
         }
         const QString sock = rt + QStringLiteral("/fs-%1.sock").arg(tag);
@@ -171,7 +171,7 @@ int run(const QString &name)
     const QString disc = cfg.value(QLatin1String("disc")).toString();
     if (!disc.isEmpty()) {
         isoFd = ::open(disc.toLocal8Bit().constData(), O_RDONLY);   // inherited by QEMU
-        if (isoFd < 0) err() << "ferrix-vm: " << name << ": the disc " << disc << " isn't there; starting without it" << Qt::endl;
+        if (isoFd < 0) err() << "zirah-vm: " << name << ": the disc " << disc << " isn't there; starting without it" << Qt::endl;
     }
 
     QString why;
@@ -233,7 +233,7 @@ int cleanup(const QString &name)
     }
     QDir(rt).removeRecursively();
     QFile::remove(vm::passtSocket(name));
-    // A copy made while it ran that didn't finish (ferrix-lockers backup)
+    // A copy made while it ran that didn't finish (zirah-lockers backup)
     QFile::remove(dir + QStringLiteral("/.copy-fleece.qcow2"));
     return 0;
 }
@@ -244,7 +244,7 @@ int main(int argc, char *argv[])
     QCoreApplication app(argc, argv);
     const QStringList a = app.arguments();
     if (a.size() != 3 || !vm::validName(a.at(2)) || (a.at(1) != QLatin1String("run") && a.at(1) != QLatin1String("cleanup"))) {
-        err() << "usage: ferrix-vm run|cleanup NAME" << Qt::endl;
+        err() << "usage: zirah-vm run|cleanup NAME" << Qt::endl;
         return 2;
     }
     return a.at(1) == QLatin1String("run") ? run(a.at(2)) : cleanup(a.at(2));

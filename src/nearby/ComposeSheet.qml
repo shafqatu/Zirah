@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 
 // The text sheet in Nearby Share's window ("Text or link…", and a link from
 // Firefox when the window was just opened for it). The form is ComposeForm.

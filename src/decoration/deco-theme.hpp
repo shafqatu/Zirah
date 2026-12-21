@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix window frames: the look of each Ferrix theme, from the design.
+// Zirah window frames: the look of each Zirah theme, from the design.
 // Based on Wayfire's decoration plugin (MIT, see LICENSE.wayfire).
 #include <string>
 #include <utility>
@@ -53,7 +53,7 @@ struct style_t
     wf::color_t glyph{0, 0, 0, 1}, glyph_inactive{0, 0, 0, 0.6};
 };
 
-/** The style for a Ferrix theme name; unknown names get Frosted. */
+/** The style for a Zirah theme name; unknown names get Frosted. */
 style_t style_for_theme(const std::string& name);
 
 /** Invisible margin around floating windows that takes resize drags (px). */
@@ -63,7 +63,7 @@ class decoration_theme_t
 {
   public:
     /**
-     * @frame_only: for Ferrix apps that draw their own title area: no title
+     * @frame_only: for Zirah apps that draw their own title area: no title
      * bar or buttons, just the theme's outline (square themes), shadow and
      * resize margin.
      */

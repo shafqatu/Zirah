@@ -1,7 +1,7 @@
-// ferrix-disk-usage (Disks): what fills the disk, ways to free space, and its parts.
+// zirah-disk-usage (Disks): what fills the disk, ways to free space, and its parts.
 // --parts [/dev/DISK] opens on the Parts tab.
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 
 #include <QDBusConnection>
@@ -11,21 +11,21 @@
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-disk-usage");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-disk-usage");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Disks"));
-    app.setDesktopFileName("org.ferrix.DiskUsage");
+    app.setDesktopFileName("org.zirah.DiskUsage");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     // Already open: that window comes forward with this start's token (src/common/appactivation.h)
-    if (bus.isConnected() && !ferrix::claimOrActivate("org.ferrix.DiskUsage", "/org/ferrix/DiskUsage")) return 0;
+    if (bus.isConnected() && !zirah::claimOrActivate("org.zirah.DiskUsage", "/org/zirah/DiskUsage")) return 0;
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     // --parts [/dev/DISK]: open on the Parts tab, at that disk
     const QStringList args = app.arguments();
     const int partsAt = args.indexOf(QStringLiteral("--parts"));
@@ -33,9 +33,9 @@ int main(int argc, char *argv[])
     if (partsAt > 0 && partsAt + 1 < args.size() && args.at(partsAt + 1).startsWith(QLatin1String("/dev/")))
         initial.insert(QStringLiteral("partsPath"), args.at(partsAt + 1));
     engine.setInitialProperties(initial);
-    engine.loadFromModule("Ferrix.DiskUsage", "Main");
+    engine.loadFromModule("Zirah.DiskUsage", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

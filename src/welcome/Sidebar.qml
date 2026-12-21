@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 import "AiPaint.js" as AiPaint
 
-// The steps down the side, as Install Ferrix draws them: the mark, the ten
+// The steps down the side, as Install Zirah draws them: the mark, the ten
 // steps numbered (a tick once done, what was chosen under each; the web
 // browser's and the AI assistant's tagged NEW), and this computer's disk at
 // the foot. Installed from the USB stick, Language & region is ticked: it
-// came with Ferrix (Welcome.carried).
+// came with Zirah (Welcome.carried).
 Item {
     id: side
     property var host
@@ -44,7 +44,7 @@ Item {
               sub: done(8) ? (h.camera === false || h.mic === false ? qsTr("Nothing sent · camera or mic off") : qsTr("Nothing sent")) : qsTr("What leaves this computer") },
             { n: 9, step: "ai", label: qsTr("Professor"), isNew: true,
               sub: done(9) ? (h.aiOn && h.aiModelName ? qsTr("On · %1").arg(h.aiModelName) : qsTr("Off")) : qsTr("Off unless you turn it on") },
-            { n: 10, step: "done", label: qsTr("Done"), sub: qsTr("Start using Ferrix") }
+            { n: 10, step: "done", label: qsTr("Done"), sub: qsTr("Start using Zirah") }
         ]
     }
 
@@ -57,7 +57,7 @@ Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
-            Text { text: qsTr("Ferrix"); color: side.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
+            Text { text: qsTr("Zirah"); color: side.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
             Text { text: qsTr("First start"); color: side.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(12) }
         }
     }
@@ -175,7 +175,7 @@ Item {
     }
 
     // This computer's disk: what the PIN and the recovery key are for. In
-    // Ferrix for Mac it's a file on the Mac, which FileVault locks (as the
+    // Zirah for Mac it's a file on the Mac, which FileVault locks (as the
     // shell's security panel says), never the USB stick
     Rectangle {
         id: diskCard
@@ -218,7 +218,7 @@ Item {
                 width: parent.width
                 elide: Text.ElideRight
                 readonly property var d: diskCard.disk
-                readonly property string version: Welcome.facts.version ? qsTr("Ferrix %1").arg(Welcome.facts.version) : ""
+                readonly property string version: Welcome.facts.version ? qsTr("Zirah %1").arg(Welcome.facts.version) : ""
                 text: !d.known ? (d.error || qsTr("Couldn’t ask"))
                     : [d.encrypted ? (d.tpm ? qsTr("Security chip") : qsTr("No security chip"))
                                    : diskCard.onMac ? (Welcome.mac.fileVault === false ? qsTr("Turn on FileVault on your Mac") : qsTr("On your Mac"))

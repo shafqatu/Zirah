@@ -22,13 +22,13 @@ const QList<Rule> &rules()
          QT_TRANSLATE_NOOP("Explain", "AppArmor stopped an app from doing something its profile doesn't allow. Usually harmless; if an app stops working because of it, its profile needs a change.")},
         // (before the general "Failed to start": run0 says that too when it wasn't allowed)
         {QRegularExpression("^run0$"), QRegularExpression("Access denied|authentication required", QRegularExpression::CaseInsensitiveOption),
-         QT_TRANSLATE_NOOP("Explain", "A sudo command (run0 on Ferrix) didn't run: its question was cancelled, or not answered with the right password or finger.")},
+         QT_TRANSLATE_NOOP("Explain", "A sudo command (run0 on Zirah) didn't run: its question was cancelled, or not answered with the right password or finger.")},
         {QRegularExpression(), QRegularExpression("Failed to start|failed with result|Main process exited, code=exited, status=[1-9]", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A service didn't start or stopped with an error. Task Manager › Services shows which ones are failing now.")},
         {QRegularExpression("^kernel$"), QRegularExpression("I/O error|critical medium error|Buffer I/O error", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "The disk couldn't read or write somewhere. Once is chance; if it repeats, back up your files soon, as the disk may be failing.")},
         {QRegularExpression("^kernel$"), QRegularExpression("EXT4-fs error|BTRFS error|XFS .*corrupt", QRegularExpression::CaseInsensitiveOption),
-         QT_TRANSLATE_NOOP("Explain", "The file system found damage. Ferrix will check it at the next start; back up anything important.")},
+         QT_TRANSLATE_NOOP("Explain", "The file system found damage. Zirah will check it at the next start; back up anything important.")},
         {QRegularExpression("^kernel$"), QRegularExpression("ACPI.*(BIOS|firmware) bug|ACPI Error|ACPI BIOS Error", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A small mistake in this computer's firmware that Linux works around. Usually harmless.")},
         {QRegularExpression("^kernel$"), QRegularExpression("Direct firmware load .* failed|firmware: failed to load", QRegularExpression::CaseInsensitiveOption),
@@ -43,11 +43,11 @@ const QList<Rule> &rules()
          QT_TRANSLATE_NOOP("Explain", "Someone typed a wrong password. If it wasn't you, check who has access to this computer.")},
         {QRegularExpression("^sudo$"), QRegularExpression("COMMAND=", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A command was run as administrator, after a password was given.")},
-        // sudo is run0 on Ferrix: polkitd's line names the command ([run0 -- …]), systemd's the file that ran
+        // sudo is run0 on Zirah: polkitd's line names the command ([run0 -- …]), systemd's the file that ran
         {QRegularExpression("^polkitd$"), QRegularExpression("authorization for action org\\.freedesktop\\.systemd1\\.manage-units .*\\[run0[ \\]]"),
-         QT_TRANSLATE_NOOP("Explain", "Someone allowed a command to run as administrator with sudo (run0 on Ferrix), with the password or a finger. The command is in brackets.")},
+         QT_TRANSLATE_NOOP("Explain", "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.")},
         {QRegularExpression("^systemd$"), QRegularExpression("^(Started|Starting) run-[^ ]+\\.service - \\[run0\\]"),
-         QT_TRANSLATE_NOOP("Explain", "A command ran as administrator through sudo (run0 on Ferrix), after it was allowed.")},
+         QT_TRANSLATE_NOOP("Explain", "A command ran as administrator through sudo (run0 on Zirah), after it was allowed.")},
         {QRegularExpression("^sshd$"), QRegularExpression("Failed password|Invalid user", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "Someone tried to log in to this computer over the network with a wrong name or password.")},
         {QRegularExpression("^systemd-logind$"), QRegularExpression("Lid (opened|closed)|suspend|sleep", QRegularExpression::CaseInsensitiveOption),
@@ -59,11 +59,11 @@ const QList<Rule> &rules()
         {QRegularExpression("^(systemd-networkd|NetworkManager)$"), QRegularExpression("Gained carrier|Lost carrier|link (up|down)|state change", QRegularExpression::CaseInsensitiveOption),
          QT_TRANSLATE_NOOP("Explain", "A network connection came up or went down.")},
         {QRegularExpression("^systemd$"), QRegularExpression("^Started |^Finished |^Reached target", QRegularExpression::CaseInsensitiveOption),
-         QT_TRANSLATE_NOOP("Explain", "Part of Ferrix started normally.")},
+         QT_TRANSLATE_NOOP("Explain", "Part of Zirah started normally.")},
         {QRegularExpression("^systemd$"), QRegularExpression("^Stopped |^Stopping |^Removed slice", QRegularExpression::CaseInsensitiveOption),
-         QT_TRANSLATE_NOOP("Explain", "Part of Ferrix stopped, as it was asked to.")},
+         QT_TRANSLATE_NOOP("Explain", "Part of Zirah stopped, as it was asked to.")},
         {QRegularExpression("^systemd-coredump$"), QRegularExpression("dumped core|Process .* terminated", QRegularExpression::CaseInsensitiveOption),
-         QT_TRANSLATE_NOOP("Explain", "A program crashed and Ferrix kept a report of it. See Crash reports.")},
+         QT_TRANSLATE_NOOP("Explain", "A program crashed and Zirah kept a report of it. See Crash reports.")},
         {QRegularExpression("^(apt|apt-get|unattended-upgrade|dpkg)"), QRegularExpression(""),
          QT_TRANSLATE_NOOP("Explain", "Software was installed, updated or removed.")}};
     return list;
@@ -94,7 +94,7 @@ QString signalName(int signal)
 QString signalMeaning(int signal)
 {
     switch (signal) {
-    case 11: return tr("It tried to use memory it didn't own, so Ferrix stopped it to keep the rest of the system safe. That's a bug in the program.");
+    case 11: return tr("It tried to use memory it didn't own, so Zirah stopped it to keep the rest of the system safe. That's a bug in the program.");
     case 6: return tr("It found a problem it couldn't recover from and stopped itself.");
     case 7: return tr("It tried to read memory that wasn't there any more, often a file that changed while it used it.");
     case 8: return tr("It tried a calculation that can't be done, such as dividing by zero.");

@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
+import Zirah.Clouds
 
 // The details pane: a big preview of what's chosen, its name and kind,
 // quick actions, and what's known about it (size, dates, where it is,

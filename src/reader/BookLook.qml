@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // Look (the board's "Look" step): the paper (Paper, Sepia, Grey, Night, or
 // the desktop's own), the type, its size, the lines, the margins and the
-// layout, shown as a picture and changed on the page at once. Ferrix's own
+// layout, shown as a picture and changed on the page at once. Zirah's own
 // fonts unless "Use the book's own fonts and colours" is on. For every book.
 Glass {
     id: pop

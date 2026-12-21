@@ -1,0 +1,2 @@
+# Who fetches the list of known viruses (zirah-virus-list.service, src/viruscheck)
+u zirah-viruslist - "Zirah list of known viruses" /var/lib/zirah-viruslist /usr/sbin/nologin

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The paper clip's list: recent text files from Documents, Downloads and the
 // Desktop to hand over, drawn in the theme (no GTK dialog). Any other text

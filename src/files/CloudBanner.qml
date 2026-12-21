@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Clouds
 import "CloudParts.js" as P
 
 // The strip at the top of a folder in a cloud drive (the board's banner):

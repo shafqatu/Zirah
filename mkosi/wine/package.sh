@@ -1,18 +1,18 @@
 #!/bin/bash
-# Makes ferrix-windows-runtime_<version>_<arch>.deb from the compiled tree
+# Makes zirah-windows-runtime_<version>_<arch>.deb from the compiled tree
 # (inside the compile root; vm-build.sh copies it to out/prebuilt/).
 #   package.sh arm64|x86-64
 #
-# What goes in, under /usr/lib/ferrix/windows: Wine's programs and libraries
-# (no command-line tools, no menu entries, no `wine` in PATH: Ferrix starts
+# What goes in, under /usr/lib/zirah/windows: Wine's programs and libraries
+# (no command-line tools, no menu entries, no `wine` in PATH: Zirah starts
 # Windows apps itself, src/windows), on arm64 FEX's and Box64's translators,
 # Wine Mono and Wine Gecko as shared installs (every app's C: drive uses
 # them, none copies them). Direct3D goes through Wine's own wined3d (no DXVK
-# yet; see the note further down). Licences in /usr/share/licenses/ferrix-windows-runtime, with
-# Ferrix's own changes to Wine (LGPL: the changed source is offered there).
+# yet; see the note further down). Licences in /usr/share/licenses/zirah-windows-runtime, with
+# Zirah's own changes to Wine (LGPL: the changed source is offered there).
 set -Eeuo pipefail
 ARCH="$1"
-. /work/ferrix/sources.sh
+. /work/zirah/sources.sh
 export PATH=/opt/llvm-mingw/bin:$PATH
 case "$ARCH" in
     arm64) DEBARCH=arm64; TRIPLET=aarch64-linux-gnu; STRIP=strip ;;
@@ -54,7 +54,7 @@ mkdir -p "$L/patches"
 install -m 0644 /work/src/wine/COPYING.LIB "$L/Wine-COPYING.LIB"
 install -m 0644 /work/src/wine/LICENSE "$L/Wine-LICENSE"
 install -m 0644 /work/src/wine/AUTHORS "$L/Wine-AUTHORS"
-cp /work/ferrix/patches/*.patch "$L/patches/" 2>/dev/null || true
+cp /work/zirah/patches/*.patch "$L/patches/" 2>/dev/null || true
 for f in "$P"/share/wine/mono/*/LICENSE* "$P"/share/wine/mono/*/COPYING*; do
     [ -f "$f" ] && install -m 0644 "$f" "$L/WineMono-$(basename "$f")"
 done
@@ -71,21 +71,21 @@ else
     # No DXVK yet: Debian's (dxvk-wine64/-wine32) is built for Debian's own Wine as
     # Linux libraries (.dll.so), and its 32-bit half needs i386 Linux libraries, which
     # this runtime (new WoW64) has none of. Direct3D goes through Wine's own wined3d
-    # (Vulkan for "Fast"); ferrix-windows uses DXVK only if share/dxvk/x64 has it.
+    # (Vulkan for "Fast"); zirah-windows uses DXVK only if share/dxvk/x64 has it.
     ORIGIN="Wine $WINE_VERSION from $WINE_URL."
 fi
 
-# ferrix-windows reads which runtime it has (each account's empty drive is made per
+# zirah-windows reads which runtime it has (each account's empty drive is made per
 # version, and apps' drives are brought up to it out of sight): the package's version,
-# so a rebuilt runtime (a new Ferrix patch, same Wine) counts as a new one. Raise
-# PKG_VERSION's Ferrix number in sources.sh with every rebuild that ships.
+# so a rebuilt runtime (a new Zirah patch, same Wine) counts as a new one. Raise
+# PKG_VERSION's Zirah number in sources.sh with every rebuild that ships.
 echo "$PKG_VERSION" > "$P/VERSION"
 
-cat > "$L/README.Ferrix" <<TXT
-Ferrix's Windows apps runtime, built by Ferrix from source.
+cat > "$L/README.Zirah" <<TXT
+Zirah's Windows apps runtime, built by Zirah from source.
 $ORIGIN
 Wine Mono $MONO_VERSION and Wine Gecko $GECKO_VERSION from dl.winehq.org.
-Wine is under the GNU LGPL 2.1 or later (Wine-COPYING.LIB); Ferrix's changes
+Wine is under the GNU LGPL 2.1 or later (Wine-COPYING.LIB); Zirah's changes
 to it are in patches/ (apply them to the source named above). FEX and Box64
 are MIT (FEX-LICENSE, Box64-LICENSE); Wine Mono's and Wine Gecko's licences
 are beside this file.
@@ -125,15 +125,15 @@ cat > "$D/DEBIAN/control" <<CTL
 Package: $PKG
 Version: $PKG_VERSION
 Architecture: $DEBARCH
-Maintainer: Ferrix <ferrix@localhost>
+Maintainer: Zirah <zirah@localhost>
 Installed-Size: $SIZE
 Depends: libc6, $DEPENDS
 Section: otherosfs
 Priority: optional
-Description: Windows apps on Ferrix (runtime)
- Runs Windows programs as Ferrix apps: built from Wine $WINE_VERSION
+Description: Windows apps on Zirah (runtime)
+ Runs Windows programs as Zirah apps: built from Wine $WINE_VERSION
  (and on arm64 Hangover's FEX and Box64), with Wine Mono and Wine Gecko.
- Ferrix starts them itself (ferrix-windows); nothing here is on PATH.
+ Zirah starts them itself (zirah-windows); nothing here is on PATH.
 CTL
 mkdir -p /work/out
 dpkg-deb --root-owner-group -Zxz -b "$D" "/work/out/${PKG}_${PKG_VERSION}_${DEBARCH}.deb"

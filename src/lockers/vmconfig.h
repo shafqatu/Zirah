@@ -1,8 +1,8 @@
 #pragma once
 // Virtual machines in Lockers: what a VM is on disk, and how QEMU is started
 // for it. Shared by Lockers (the window, which makes and changes VMs) and
-// ferrix-vm (which starts one, as the person, in the user unit
-// ferrix-vm@NAME.service).
+// zirah-vm (which starts one, as the person, in the user unit
+// zirah-vm@NAME.service).
 //
 // A VM is a folder, ~/Virtual machines/NAME/:
 //   vm.json        what it is (below)
@@ -14,7 +14,7 @@
 //                  state for snapshots taken while it was stopped
 //   screen.png     its screen when it last ran (Lockers' card)
 //   qemu.log       what QEMU said the last time it started
-// While it runs, $XDG_RUNTIME_DIR/ferrix-vm/NAME/ holds QEMU's control
+// While it runs, $XDG_RUNTIME_DIR/zirah-vm/NAME/ holds QEMU's control
 // sockets (qmp-app.sock for Lockers, qmp-win.sock for its window,
 // qmp-copy.sock for its copies), the guest agent's (qga.sock), the helpers'
 // sockets (swtpm, virtiofsd per shared folder) and its pid. While a copy is
@@ -22,11 +22,11 @@
 // before it changed (src/lockers/copy).
 //
 // No libvirt: QEMU runs as the person, under the AppArmor profile
-// ferrix-qemu (/etc/apparmor.d/ferrix.qemu), with its own seccomp sandbox
+// zirah-qemu (/etc/apparmor.d/zirah.qemu), with its own seccomp sandbox
 // (-sandbox), and opens only its own folder; the disc image is handed to it
 // as an open file (-add-fd), so it never needs the rest of the home folder.
 //
-// vm.json: { name, os, kind (linux|windows|ferrix|other), arch (aarch64|x86_64),
+// vm.json: { name, os, kind (linux|windows|zirah|other), arch (aarch64|x86_64),
 //   cores, memoryMB, diskGB, secureBoot, tpm, network (online|none),
 //   disc (an .iso's path, or ""), shares: [{ path, tag, readOnly }],
 //   sound, clipboard, created, snapshots: [{ tag, label, when, memory }],
@@ -42,7 +42,7 @@ namespace vm
 // ~/Virtual machines (the folder people see in Files)
 QString homeDir();
 QString dirOf(const QString &name);
-// $XDG_RUNTIME_DIR/ferrix-vm/NAME
+// $XDG_RUNTIME_DIR/zirah-vm/NAME
 QString runDir(const QString &name);
 // Where passt's socket goes: the VM's folder (passt's own AppArmor profile
 // lets it write sockets in the home folder, not in /run/user)

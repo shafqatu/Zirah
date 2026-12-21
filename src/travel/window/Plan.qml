@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // What's being packed, while the window asks: which folders, accounts and
 // passwords stay, the day back, where it waits. Nothing happens before "Seal

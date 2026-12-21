@@ -23,7 +23,7 @@ namespace
 // darker screen, which mustn't be taken for your own choice and dimmed again.
 QString dimFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/battery-screen.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/battery-screen.json");
 }
 }
 
@@ -96,7 +96,7 @@ void OnBattery::dim(bool on)
 
 void OnBattery::checkMode(int percent)
 {
-    QFile f(QStringLiteral("/run/ferrix/power"));
+    QFile f(QStringLiteral("/run/zirah/power"));
     bool battery = false, low = false;
     int at = 20;
     const bool there = f.open(QIODevice::ReadOnly);
@@ -127,9 +127,9 @@ void powerHelper(const QStringList &args)
 {
     auto *p = new QProcess(qApp);
     QObject::connect(p, &QProcess::finished, p, [p, args](int code, QProcess::ExitStatus) {
-        if (code != 0) qWarning().noquote() << "ferrix-shell: power:" << args.join(u' ') << QString::fromUtf8(p->readAllStandardError()).trimmed();
+        if (code != 0) qWarning().noquote() << "zirah-shell: power:" << args.join(u' ') << QString::fromUtf8(p->readAllStandardError()).trimmed();
         p->deleteLater();
     });
     QObject::connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
-    p->start(QStringLiteral("pkexec"), QStringList{QStringLiteral("/usr/libexec/ferrix/ferrix-power-helper")} + args);
+    p->start(QStringLiteral("pkexec"), QStringList{QStringLiteral("/usr/libexec/zirah/zirah-power-helper")} + args);
 }

@@ -36,7 +36,7 @@ QJsonObject Flow::toJson() const
     for (const Node &n : nodes) nd.append(QJsonObject{{"id", n.id}, {"action", n.action}, {"pos", pointJson(n.pos)}, {"set", mapToJson(n.set)}});
     for (const Wire &w : wires) wr.append(QJsonObject{{"from", w.from}, {"out", w.out}, {"to", w.to}});
     for (const Note &n : notes) nt.append(QJsonObject{{"id", n.id}, {"pos", pointJson(n.pos)}, {"width", qRound(n.width)}, {"text", n.text}});
-    QJsonObject o{{"ferrixWorkflow", 1}, {"id", id}, {"name", name}, {"hue", hue}, {"made", made}, {"changed", changed},
+    QJsonObject o{{"zirahWorkflow", 1}, {"id", id}, {"name", name}, {"hue", hue}, {"made", made}, {"changed", changed},
                   {"starters", st}, {"nodes", nd}, {"wires", wr}, {"notes", nt}};
     if (!origin.isEmpty()) o.insert("origin", QJsonObject{{"from", origin.from}, {"via", origin.via}, {"at", origin.at}});
     return o;
@@ -46,7 +46,7 @@ Flow Flow::fromJson(const QJsonObject &o, QString *error)
 {
     Flow f;
     auto fail = [&](const QString &why) { if (error) *error = why; return Flow(); };
-    if (o.value("ferrixWorkflow").toInt() != 1) return fail(QStringLiteral("This isn’t a Ferrix workflow, or it’s from a newer Ferrix."));
+    if (o.value("zirahWorkflow").toInt() != 1) return fail(QStringLiteral("This isn’t a Zirah workflow, or it’s from a newer Zirah."));
     f.id = o.value("id").toString();
     f.name = o.value("name").toString().left(120).trimmed();
     if (f.name.isEmpty()) f.name = QStringLiteral("Workflow");
@@ -138,14 +138,14 @@ Starter Flow::starter(const QString &kind) const
 
 // ---- where things live -------------------------------------------------------------------------
 
-QString flowsDir() { return home() + QStringLiteral("/.config/ferrix/workflows"); }
+QString flowsDir() { return home() + QStringLiteral("/.config/zirah/workflows"); }
 QString flowFile(const QString &id) { return flowsDir() + u'/' + id + QStringLiteral(".fxflow"); }
-QString stateDir() { return home() + QStringLiteral("/.local/state/ferrix/workflows"); }
-QString workRoot() { return home() + QStringLiteral("/.cache/ferrix/workflows"); }
+QString stateDir() { return home() + QStringLiteral("/.local/state/zirah/workflows"); }
+QString workRoot() { return home() + QStringLiteral("/.cache/zirah/workflows"); }
 
 bool validId(const QString &id)
 {
-    // At most 39, so its job in Ferrix Jobs ("workflow-" + id) fits Jobs' 48;
+    // At most 39, so its job in Zirah Jobs ("workflow-" + id) fits Jobs' 48;
     // starts and ends with a letter or digit, as Jobs' ids do
     static const QRegularExpression re(QStringLiteral("^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$"));
     return re.match(id).hasMatch();

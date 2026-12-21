@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A segmented row whose choices share the width (the design's Style card
 // rows: Sketchy | Normal, Thin | Medium | Bold…). options: [{ label, value, font? }]

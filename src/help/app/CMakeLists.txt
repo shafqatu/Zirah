@@ -1,14 +1,14 @@
-# Ferrix Help (docs/design.md "The tour and Ferrix Help"): what people want to
+# Zirah Help (docs/design.md "The tour and Zirah Help"): what people want to
 # do, in their own words, one question a page, with a picture of the place in
 # their own look. "Show me on my screen" is the shell's (src/shell/GuideHost.qml).
 #
-#   ferrix-help                 /usr/bin; one window (a socket in $XDG_RUNTIME_DIR)
-#   org.ferrix.Help.desktop     the app
+#   zirah-help                 /usr/bin; one window (a socket in $XDG_RUNTIME_DIR)
+#   org.zirah.Help.desktop     the app
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 
-qt_add_executable(ferrix-help
+qt_add_executable(zirah-help
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/activation.cpp ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     ${CMAKE_SOURCE_DIR}/common/instancesocket.h
     ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
@@ -19,8 +19,8 @@ include(${CMAKE_SOURCE_DIR}/help/pages.cmake)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/shell/LauncherMark.qml PROPERTIES QT_RESOURCE_ALIAS LauncherMark.qml)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Tile.qml PROPERTIES QT_RESOURCE_ALIAS Tile.qml)
-qt_add_qml_module(ferrix-help
-    URI Ferrix.Help
+qt_add_qml_module(zirah-help
+    URI Zirah.Help
     VERSION 1.0
     DEPENDENCIES QtQuick
     QML_FILES
@@ -40,11 +40,11 @@ qt_add_qml_module(ferrix-help
     SOURCES
         helpapp.cpp helpapp.h
 )
-target_include_directories(ferrix-help PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrix-help PRIVATE
+target_include_directories(zirah-help PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-help PRIVATE
     Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus
-    ferrixuiplugin
+    zirahuiplugin
 )
-target_compile_options(ferrix-help PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
-install(TARGETS ferrix-help RUNTIME DESTINATION bin)
-install(FILES org.ferrix.Help.desktop DESTINATION share/applications)
+target_compile_options(zirah-help PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
+install(TARGETS zirah-help RUNTIME DESTINATION bin)
+install(FILES org.zirah.Help.desktop DESTINATION share/applications)

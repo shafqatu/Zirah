@@ -30,16 +30,16 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace ferrix::once
+namespace zirah::once
 {
 namespace
 {
-constexpr const char *kWall = "/usr/libexec/ferrix/ferrix-once-wall";
-constexpr const char *kNet = "/usr/libexec/ferrix/ferrix-once-net";
-constexpr const char *kAppsBox = "/usr/libexec/ferrix/ferrix-apps-box";
-constexpr const char *kSatellite = "/usr/libexec/ferrix/xwayland-satellite";
+constexpr const char *kWall = "/usr/libexec/zirah/zirah-once-wall";
+constexpr const char *kNet = "/usr/libexec/zirah/zirah-once-net";
+constexpr const char *kAppsBox = "/usr/libexec/zirah/zirah-apps-box";
+constexpr const char *kSatellite = "/usr/libexec/zirah/xwayland-satellite";
 
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Once", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Once", s); }
 
 QString lastWords(const QByteArray &text)
 {
@@ -87,28 +87,28 @@ Counted countTree(const QString &root)
 bool part(const QString &name)
 {
     static const QSet<QString> known{
-        "ferrix-once", "ferrix-once-wall", "ferrix-once-wal", "ferrix-once-net", "ferrix-windows", "ferrix-windows-wall", "ferrix-windows-", "ferrix-seal",
+        "zirah-once", "zirah-once-wall", "zirah-once-wal", "zirah-once-net", "zirah-windows", "zirah-windows-wall", "zirah-windows-", "zirah-seal",
         "wine", "wine64", "wineserver", "wine-preloader", "wine64-preloader", "wine64-preloade", "services.exe", "winedevice.exe", "plugplay.exe", "explorer.exe", "rpcss.exe",
         "svchost.exe", "conhost.exe", "start.exe", "wineboot.exe", "tabtip.exe", "winemenubuilder.exe", "rundll32.exe",
         "podman", "conmon", "crun", "catatonit", "podman-init", "sleep", "xwayland-satellite", "xwayland-satell", "Xwayland", "pasta", "pasta.avx2", "passt", "systemd-run",
-        "ferrix-terminal", "ferrix-apps-box"};
+        "zirah-terminal", "zirah-apps-box"};
     return known.contains(name);
 }
 
-// Ferrix's own helpers beside its apps and Firefox (what draws a PDF's pages, the add-ons' ends)
+// Zirah's own helpers beside its apps and Firefox (what draws a PDF's pages, the add-ons' ends)
 bool helper(qint64 pid)
 {
     const QString exe = QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid));
-    return exe.startsWith(QLatin1String("/usr/libexec/")) || (exe.contains(QLatin1String("/ferrix-")) && exe.endsWith(QLatin1String("-bridge"))) 
+    return exe.startsWith(QLatin1String("/usr/libexec/")) || (exe.contains(QLatin1String("/zirah-")) && exe.endsWith(QLatin1String("-bridge"))) 
         || (exe.startsWith(QLatin1String("/usr/lib/firefox-esr/")) && !exe.endsWith(QLatin1String("/firefox-esr")));
 }
 
-// "ferrix-reader" as people know it: "Ferrix Reader"
+// "zirah-reader" as people know it: "Zirah Reader"
 QString shownName(const QString &program)
 {
     static const QHash<QString, QString> names = [] {
         QHash<QString, QString> all;
-        for (const QFileInfo &i : QDir(QStringLiteral("/usr/share/applications")).entryInfoList({QStringLiteral("org.ferrix.*.desktop")}, QDir::Files)) {
+        for (const QFileInfo &i : QDir(QStringLiteral("/usr/share/applications")).entryInfoList({QStringLiteral("org.zirah.*.desktop")}, QDir::Files)) {
             QFile f(i.filePath());
             if (!f.open(QIODevice::ReadOnly)) continue;
             for (const QByteArray &line : f.read(65536).split('\n')) {
@@ -120,7 +120,7 @@ QString shownName(const QString &program)
         }
         return all;
     }();
-    return program.startsWith(QLatin1String("ferrix-")) ? names.value(program, program) : program;
+    return program.startsWith(QLatin1String("zirah-")) ? names.value(program, program) : program;
 }
 }
 
@@ -156,13 +156,13 @@ void Keeper::step(const QString &text, double progress)
 void Keeper::write()
 {
     m_writeSoon.stop();
-    if (!writeState(m_state)) qWarning("ferrix-once: can't write its state");
+    if (!writeState(m_state)) qWarning("zirah-once: can't write its state");
 }
 
 void Keeper::fail(const QString &why)
 {
     if (!going()) return;
-    qWarning("ferrix-once: %s", qPrintable(why));
+    qWarning("zirah-once: %s", qPrintable(why));
     set(QStringLiteral("state"), QStringLiteral("failed"));
     set(QStringLiteral("error"), why);
     m_end = End::Closed;
@@ -170,7 +170,7 @@ void Keeper::fail(const QString &why)
     cleanUp(false);
     // Its "Opening" window shows why, and takes the state file away when it's read (it went
     // when the program started, so one that ended at once needs it again)
-    if (m_started) launchDetached({QStringLiteral("/usr/bin/ferrix-once-window"), QStringLiteral("opening"), m_id}, QStringLiteral("org.ferrix.Once"));
+    if (m_started) launchDetached({QStringLiteral("/usr/bin/zirah-once-window"), QStringLiteral("opening"), m_id}, QStringLiteral("org.zirah.Once"));
     QCoreApplication::exit(0);
 }
 
@@ -238,7 +238,7 @@ void Keeper::begin()
     m_hold = std::make_unique<Hold>(m_id, 10);
     m_state = readState(m_id);
     if (!m_hold->held() || m_state.value(QLatin1String("state")).toString() != QLatin1String("starting")) {
-        qWarning("ferrix-once: nothing to open as %s", qPrintable(m_id));
+        qWarning("zirah-once: nothing to open as %s", qPrintable(m_id));
         QCoreApplication::exit(1);
         return;
     }
@@ -264,11 +264,11 @@ void Keeper::begin()
         finish(End::SignedOut);
     });
 
-    // "Let it go online", "Close it and throw it away": from ferrix-once, as the same person
+    // "Let it go online", "Close it and throw it away": from zirah-once, as the same person
     m_door = new QLocalServer(this);
     m_door->setSocketOptions(QLocalServer::UserAccessOption);
     QLocalServer::removeServer(socketPath(m_id));
-    if (!m_door->listen(socketPath(m_id))) qWarning("ferrix-once: can't listen: %s", qPrintable(m_door->errorString()));
+    if (!m_door->listen(socketPath(m_id))) qWarning("zirah-once: can't listen: %s", qPrintable(m_door->errorString()));
     connect(m_door, &QLocalServer::newConnection, this, [this] {
         while (QLocalSocket *s = m_door->nextPendingConnection()) {
             connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
@@ -288,7 +288,7 @@ void Keeper::begin()
     QTimer::singleShot(0, this, &Keeper::start);
 }
 
-// A home with nothing in it but the folders people know, how Ferrix looks, and the file
+// A home with nothing in it but the folders people know, how Zirah looks, and the file
 bool Keeper::makeHome()
 {
     removeTree(scratch(m_id));
@@ -311,20 +311,20 @@ bool Keeper::makeHome()
     }
     const QString config = m_home + QStringLiteral("/.config");
     // The hidden folders every home has: some apps may write in theirs but not make them (AppArmor)
-    for (const char *d : {"/.config/ferrix", "/.local/share/ferrix", "/.local/state", "/.cache/ferrix"}) QDir().mkpath(m_home + QLatin1String(d));
+    for (const char *d : {"/.config/zirah", "/.local/share/zirah", "/.local/state", "/.cache/zirah"}) QDir().mkpath(m_home + QLatin1String(d));
     for (const char *f : {"user-dirs.dirs", "user-dirs.locale"}) QFile::copy(real + QStringLiteral("/.config/") + QLatin1String(f), config + u'/' + QLatin1String(f));
     copyLook();
     return true;
 }
 
-// How Ferrix looks, reads and moves: nothing else of the person's settings
+// How Zirah looks, reads and moves: nothing else of the person's settings
 void Keeper::copyLook()
 {
-    const QJsonObject all = readJson(QDir::homePath() + QStringLiteral("/.config/ferrix/shell.json"), 1024 * 1024).object();
+    const QJsonObject all = readJson(QDir::homePath() + QStringLiteral("/.config/zirah/shell.json"), 1024 * 1024).object();
     QJsonObject look;
     for (const char *k : {"theme", "dark", "accent", "effects", "plain", "reduceMotion", "uiFont", "monoFont", "textSize"})
         if (all.contains(QLatin1String(k))) look.insert(QLatin1String(k), all.value(QLatin1String(k)));
-    // The windows' backdrop: Ferrix's own pictures only, never a photo of the person's
+    // The windows' backdrop: Zirah's own pictures only, never a photo of the person's
     QJsonObject papers;
     const QJsonObject every = all.value(QLatin1String("wallpapers")).toObject();
     for (auto it = every.begin(); it != every.end(); ++it)
@@ -335,7 +335,7 @@ void Keeper::copyLook()
     for (auto it = prefs.begin(); it != prefs.end(); ++it)
         if (it.key().startsWith(QLatin1String("a11y.")) || it.key().startsWith(QLatin1String("region."))) some.insert(it.key(), it.value());
     if (!some.isEmpty()) look.insert(QStringLiteral("prefs"), some);
-    const QString to = m_home + QStringLiteral("/.config/ferrix/shell.json");
+    const QString to = m_home + QStringLiteral("/.config/zirah/shell.json");
     const QJsonDocument doc(look);
     if (readJson(to) != doc) writeJson(to, doc);
 }
@@ -363,7 +363,7 @@ void Keeper::start()
 
     // What people call it, and its own picture
     if (m_kind == Kind::Windows || (m_kind == Kind::Linux && !packageKind(m_original).isEmpty())) {
-        const Ran r = run(QStringLiteral("/usr/bin/ferrix-installer"), {QStringLiteral("--probe"), m_original}, 30);
+        const Ran r = run(QStringLiteral("/usr/bin/zirah-installer"), {QStringLiteral("--probe"), m_original}, 30);
         const QJsonObject info = QJsonDocument::fromJson(r.out).object();
         if (const QString name = info.value(QLatin1String("name")).toString().simplified().left(120); !name.isEmpty()) set(QStringLiteral("title"), name);
         if (const QString icon = info.value(QLatin1String("icon")).toString(); QFileInfo::exists(icon)) set(QStringLiteral("icon"), icon);
@@ -374,7 +374,7 @@ void Keeper::start()
     case Kind::Document: return startDocument();
     case Kind::Link: return startLink();
     case Kind::Linux: return startLinux();
-    default: return fail(tr("Ferrix can’t open this kind of file just this once."));
+    default: return fail(tr("Zirah can’t open this kind of file just this once."));
     }
 }
 
@@ -384,7 +384,7 @@ void Keeper::startWindows()
     step(tr("Making its own Windows…"), 0.2);
     bool ready = false;
     QString why;
-    const Ran r = run(QStringLiteral("/usr/bin/ferrix-windows"), {QStringLiteral("prepare")}, 600, [&](const QByteArray &line) {
+    const Ran r = run(QStringLiteral("/usr/bin/zirah-windows"), {QStringLiteral("prepare")}, 600, [&](const QByteArray &line) {
         const QJsonObject o = QJsonDocument::fromJson(line).object();
         if (o.value(QLatin1String("done")).toBool()) ready = true;
         if (o.contains(QLatin1String("error"))) why = o.value(QLatin1String("error")).toString();
@@ -393,8 +393,8 @@ void Keeper::startWindows()
     if (!going()) return;
     if (r.code != 0 || !ready) return fail(why.isEmpty() ? tr("Windows apps couldn’t be made ready on this computer.") : why);
     step(tr("Starting it…"), 0.8);
-    startWall({QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("open"), QStringLiteral("--here"), QDir::homePath() + m_file.mid(m_home.size())},
-              {QDir::homePath() + QStringLiteral("/.local/share/ferrix/windows/bases")});
+    startWall({QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("open"), QStringLiteral("--here"), QDir::homePath() + m_file.mid(m_home.size())},
+              {QDir::homePath() + QStringLiteral("/.local/share/zirah/windows/bases")});
 }
 
 void Keeper::startDocument()
@@ -413,9 +413,9 @@ void Keeper::startDocument()
         m_url = QUrl::fromLocalFile(QDir::homePath() + m_file.mid(m_home.size())).toString();
         return startLink();
     }
-    // Only Ferrix's own apps: any other may need things of its own the locker doesn't have
-    static const QStringList own{QStringLiteral("org.ferrix.Reader"), QStringLiteral("org.ferrix.Office"), QStringLiteral("org.ferrix.Office.Viewer"), QStringLiteral("org.ferrix.Pictures"),
-                                 QStringLiteral("org.ferrix.Video"), QStringLiteral("org.ferrix.Audio"), QStringLiteral("org.ferrix.Notes")};
+    // Only Zirah's own apps: any other may need things of its own the locker doesn't have
+    static const QStringList own{QStringLiteral("org.zirah.Reader"), QStringLiteral("org.zirah.Office"), QStringLiteral("org.zirah.Office.Viewer"), QStringLiteral("org.zirah.Pictures"),
+                                 QStringLiteral("org.zirah.Video"), QStringLiteral("org.zirah.Audio"), QStringLiteral("org.zirah.Notes")};
     QString id = defaultAppFor(m_file);
     if (!own.contains(id)) {
         id.clear();
@@ -429,7 +429,7 @@ void Keeper::startDocument()
     }
     const QStringList argv = id.isEmpty() ? QStringList() : appCommand(id, QDir::homePath() + m_file.mid(m_home.size()));
     const QString program = argv.isEmpty() ? QString() : QStandardPaths::findExecutable(argv.first(), {QStringLiteral("/usr/bin")});
-    if (program.isEmpty()) return fail(tr("Ferrix has no app of its own for this kind of file, so it can’t be opened just this once."));
+    if (program.isEmpty()) return fail(tr("Zirah has no app of its own for this kind of file, so it can’t be opened just this once."));
     set(QStringLiteral("app"), appName(id));
     if (m_state.value(QLatin1String("icon")).toString().isEmpty()) set(QStringLiteral("icon"), appIcon(id));
     m_appProgram = QFileInfo(program).fileName();
@@ -440,16 +440,16 @@ void Keeper::startDocument()
 // from there opens in the same locker.
 void Keeper::startArchive()
 {
-    set(QStringLiteral("app"), appName(QStringLiteral("org.ferrix.Files")));
-    m_appProgram = QStringLiteral("ferrix-files");
+    set(QStringLiteral("app"), appName(QStringLiteral("org.zirah.Files")));
+    m_appProgram = QStringLiteral("zirah-files");
     m_archive = true;
     // A Windows program in it starts from the account's empty drive when that's ready; otherwise
     // Windows makes one in there (some seconds longer, and only if one is opened)
     QStringList show;
-    const QString bases = QDir::homePath() + QStringLiteral("/.local/share/ferrix/windows/bases");
-    if (const QString name = windowsDriveName(); !name.isEmpty() && QFileInfo::exists(bases + u'/' + name + QStringLiteral("/.ferrix-base.json")))
+    const QString bases = QDir::homePath() + QStringLiteral("/.local/share/zirah/windows/bases");
+    if (const QString name = windowsDriveName(); !name.isEmpty() && QFileInfo::exists(bases + u'/' + name + QStringLiteral("/.zirah-base.json")))
         show << bases;
-    startWall({QStringLiteral("/usr/bin/ferrix-files"), QStringLiteral("--unpack"), QDir::homePath() + m_file.mid(m_home.size())}, show, true, true);
+    startWall({QStringLiteral("/usr/bin/zirah-files"), QStringLiteral("--unpack"), QDir::homePath() + m_file.mid(m_home.size())}, show, true, true);
 }
 
 void Keeper::startLink()
@@ -527,7 +527,7 @@ void Keeper::startWall(const QStringList &program, const QStringList &show, bool
         for (const char *start : {"LC_", "QT_", "QSG_", "XCURSOR_", "MOZ_", "LIBVA_", "MESA_", "__GLX_", "__NV_", "SDL_"}) ok = ok || k.startsWith(QLatin1String(start));
         if (ok) env.insert(k, all.value(k));
     }
-    env.insert(QStringLiteral("FERRIX_ONCE"), m_id);
+    env.insert(QStringLiteral("ZIRAH_ONCE"), m_id);
 
     m_app = new QProcess(this);
     m_app->setProcessEnvironment(env);
@@ -578,7 +578,7 @@ void Keeper::startWall(const QStringList &program, const QStringList &show, bool
     opened();
 }
 
-// The name lookup inside (ferrix-once-net), from which "It tried 2 sites" comes
+// The name lookup inside (zirah-once-net), from which "It tried 2 sites" comes
 bool Keeper::startNet(qint64 pid)
 {
     m_net = new QProcess(this);
@@ -613,7 +613,7 @@ bool Keeper::goOnline(bool say)
     QFile f(pidFile);
     if (f.open(QIODevice::ReadOnly)) m_pasta = f.readAll().trimmed().toLongLong();
     if (r.code != 0 || m_pasta <= 0) {
-        qWarning("ferrix-once: pasta: %s", qPrintable(lastWords(r.err)));
+        qWarning("zirah-once: pasta: %s", qPrintable(lastWords(r.err)));
         m_pasta = 0;
         return false;
     }
@@ -627,7 +627,7 @@ bool Keeper::goOnline(bool say)
 }
 
 // True once it's certain: what carried the network is gone (and the locker's own end of it is
-// taken down by ferrix-once-net besides)
+// taken down by zirah-once-net besides)
 bool Keeper::goOffline()
 {
     if (m_net) {
@@ -636,7 +636,7 @@ bool Keeper::goOffline()
     }
     const bool gone = stopPasta();
     if (gone) set(QStringLiteral("online"), false);
-    else qWarning("ferrix-once: pasta didn't end");
+    else qWarning("zirah-once: pasta didn't end");
     return gone;
 }
 
@@ -705,37 +705,37 @@ void Keeper::startLinux()
     const QString resolv = scratch(m_id) + QStringLiteral("/resolv.conf");
     QFile r(resolv);
     if (r.open(QIODevice::WriteOnly)) {
-        r.write("# Just this once: this locker's own (ferrix-once-net)\nnameserver 127.0.0.53\noptions edns0 trust-ad\n");
+        r.write("# Just this once: this locker's own (zirah-once-net)\nnameserver 127.0.0.53\noptions edns0 trust-ad\n");
         r.close();
         r.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
     }
     // Everything of it stays in this service's own cgroup (--cgroups=disabled), by which the desktop knows
     // its windows and the firewall its connections. No network at all; none of your folders.
     QStringList args{QStringLiteral("run"), QStringLiteral("--detach"), QStringLiteral("--rm"), QStringLiteral("--pull"), QStringLiteral("never"), QStringLiteral("--name"), container(),
-                     QStringLiteral("--hostname"), QStringLiteral("ferrix"), QStringLiteral("--label"), QStringLiteral("org.ferrix.once=") + m_id,
+                     QStringLiteral("--hostname"), QStringLiteral("zirah"), QStringLiteral("--label"), QStringLiteral("org.zirah.once=") + m_id,
                      QStringLiteral("--cgroups"), QStringLiteral("disabled"), QStringLiteral("--network"), QStringLiteral("none"), QStringLiteral("--userns"), QStringLiteral("keep-id"),
                      QStringLiteral("--init"), QStringLiteral("--security-opt"), QStringLiteral("no-new-privileges"),
                      QStringLiteral("--volume"), m_home + u':' + home, QStringLiteral("--volume"), resolv + QStringLiteral(":/etc/resolv.conf:ro"),
                      QStringLiteral("--volume"), runtime + u'/' + wl + u':' + in + QStringLiteral("/wayland-0"),
-                     QStringLiteral("--volume"), QStringLiteral("/usr/share/fonts:/usr/local/share/fonts/ferrix:ro"), QStringLiteral("--workdir"), home};
+                     QStringLiteral("--volume"), QStringLiteral("/usr/share/fonts:/usr/local/share/fonts/zirah:ro"), QStringLiteral("--workdir"), home};
     for (const QString &e : {QStringLiteral("HOME=") + home, QStringLiteral("XDG_RUNTIME_DIR=") + in, QStringLiteral("WAYLAND_DISPLAY=wayland-0"), QStringLiteral("DISPLAY=:0"),
                              QStringLiteral("XDG_SESSION_TYPE=wayland"), QStringLiteral("QT_QPA_PLATFORM=wayland;xcb"), QStringLiteral("GDK_BACKEND=wayland,x11"),
-                             QStringLiteral("_JAVA_AWT_WM_NONREPARENTING=1"),   // (Java's windows stay empty without it, as in ferrix-box)
+                             QStringLiteral("_JAVA_AWT_WM_NONREPARENTING=1"),   // (Java's windows stay empty without it, as in zirah-box)
                              QStringLiteral("SDL_VIDEODRIVER=wayland,x11"), QStringLiteral("MOZ_ENABLE_WAYLAND=1"), QStringLiteral("ELECTRON_OZONE_PLATFORM_HINT=wayland"),
-                             QStringLiteral("LANG=C.UTF-8"), QStringLiteral("FERRIX_ONCE=") + m_id})
+                             QStringLiteral("LANG=C.UTF-8"), QStringLiteral("ZIRAH_ONCE=") + m_id})
         args << QStringLiteral("--env") << e;
-    if (QFileInfo::exists(runtime + QStringLiteral("/pulse/ferrix-box")))
-        args << QStringLiteral("--volume") << runtime + QStringLiteral("/pulse/ferrix-box:") + in + QStringLiteral("/pulse/native")
+    if (QFileInfo::exists(runtime + QStringLiteral("/pulse/zirah-box")))
+        args << QStringLiteral("--volume") << runtime + QStringLiteral("/pulse/zirah-box:") + in + QStringLiteral("/pulse/native")
              << QStringLiteral("--env") << QStringLiteral("PULSE_SERVER=unix:") + in + QStringLiteral("/pulse/native");
     if (QFileInfo::exists(QStringLiteral("/dev/dri"))) args << QStringLiteral("--device") << QStringLiteral("/dev/dri");
     const bool x11 = QFileInfo(QString::fromLatin1(kSatellite)).isExecutable();
-    if (x11) args << QStringLiteral("--volume") << QString::fromLatin1(kSatellite) + QStringLiteral(":/usr/local/libexec/ferrix/xwayland-satellite:ro");
+    if (x11) args << QStringLiteral("--volume") << QString::fromLatin1(kSatellite) + QStringLiteral(":/usr/local/libexec/zirah/xwayland-satellite:ro");
     args << image << QStringLiteral("sleep") << QStringLiteral("infinity");
     m_container = true;
     const Ran made = run(QStringLiteral("podman"), args, 120);
     if (!going()) return;
     if (made.code != 0) {
-        qWarning("ferrix-once: podman: %s", made.err.constData());
+        qWarning("zirah-once: podman: %s", made.err.constData());
         return fail(tr("The box for it couldn’t be made."));
     }
     const Ran facts = run(QStringLiteral("podman"), {QStringLiteral("container"), QStringLiteral("inspect"), container()}, 30);
@@ -748,7 +748,7 @@ void Keeper::startLinux()
     if (x11) {
         QString size = qEnvironmentVariable("XCURSOR_SIZE", QStringLiteral("24")), theme = qEnvironmentVariable("XCURSOR_THEME", QStringLiteral("Adwaita"));
         run(QStringLiteral("podman"), {QStringLiteral("exec"), QStringLiteral("--detach"), QStringLiteral("--user"), uid, QStringLiteral("--env"), QStringLiteral("XCURSOR_SIZE=") + size,
-                                       QStringLiteral("--env"), QStringLiteral("XCURSOR_THEME=") + theme, container(), QStringLiteral("/usr/local/libexec/ferrix/xwayland-satellite"), QStringLiteral(":0")}, 30);
+                                       QStringLiteral("--env"), QStringLiteral("XCURSOR_THEME=") + theme, container(), QStringLiteral("/usr/local/libexec/zirah/xwayland-satellite"), QStringLiteral(":0")}, 30);
     }
 
     QStringList program;
@@ -792,7 +792,7 @@ bool Keeper::installPackage(const QString &kind, QStringList *program, bool *ter
     const QString package = QString::fromUtf8(inside(deb ? QStringLiteral("dpkg-deb -f %1 Package").arg(pkg) : QStringLiteral("rpm -qp --qf '%{NAME}' ") + pkg, true, 60).out).trimmed();
     static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9+._-]*$"));
     if (!plain.match(package).hasMatch()) {
-        fail(tr("That isn’t a software package Ferrix can open."));
+        fail(tr("That isn’t a software package Zirah can open."));
         return false;
     }
     // Is it enough as it is? (An empty answer: it needs more, or these lists are too old to say)
@@ -802,7 +802,7 @@ bool Keeper::installPackage(const QString &kind, QStringList *program, bool *ter
     const bool enough = deb && inside(QStringLiteral("apt-get -s install %1 | grep -c '^Inst '").arg(pkg), true, 60).out.trimmed() == "1";
     if (!enough) {
         step(tr("Getting the parts %1 needs…").arg(title), 0.45);
-        m_quietNet = true;   // this is Ferrix getting parts, not the program
+        m_quietNet = true;   // this is Zirah getting parts, not the program
         const bool on = goOnline(false);
         const Ran r = on ? inside(deb ? QStringLiteral("export DEBIAN_FRONTEND=noninteractive; apt-get -q update >/dev/null 2>&1; apt-get -y -q -o APT::Sandbox::User=root --download-only install ") + pkg
                                       : QStringLiteral("dnf -y -q --setopt=keepcache=1 install --downloadonly ") + pkg, true, 1800)
@@ -815,7 +815,7 @@ bool Keeper::installPackage(const QString &kind, QStringList *program, bool *ter
             return false;
         }
         if (r.code != 0) {
-            qWarning("ferrix-once: %s", r.err.constData());
+            qWarning("zirah-once: %s", r.err.constData());
             fail(on && !r.err.contains("resolv") ? tr("The parts %1 needs couldn’t be found.").arg(title) : tr("The parts %1 needs couldn’t be fetched. Is this computer online?").arg(title));
             return false;
         }
@@ -824,7 +824,7 @@ bool Keeper::installPackage(const QString &kind, QStringList *program, bool *ter
     const Ran put = inside(offline + QStringLiteral(" </dev/null 2>&1"), true, 1800);
     if (!going()) return false;
     if (put.code != 0) {
-        qWarning("ferrix-once: %s", put.out.constData());
+        qWarning("zirah-once: %s", put.out.constData());
         fail(tr("%1 couldn’t be put in its box.").arg(title));
         return false;
     }
@@ -839,7 +839,7 @@ bool Keeper::installPackage(const QString &kind, QStringList *program, bool *ter
     }
     if (!exec.isEmpty()) {
         if (inside(QStringLiteral("%1 | grep -qE '/(chrome-sandbox|chrome_100_percent\\.pak|resources/app\\.asar)$'").arg(list), true, 60).code == 0)
-            exec = ferrix::chromium::withSwitches(exec, QProcess::splitCommand(exec).value(0));
+            exec = zirah::chromium::withSwitches(exec, QProcess::splitCommand(exec).value(0));
         for (QString a : QProcess::splitCommand(exec)) {
             if (a.size() == 2 && a.startsWith(u'%') && a != QLatin1String("%%")) continue;
             *program << a.replace(QLatin1String("%%"), QLatin1String("%"));
@@ -867,7 +867,7 @@ bool Keeper::unpackAppImage(QStringList *program)
         return true;
     }
     QString exec = u'"' + QDir::homePath() + QStringLiteral("/.once-app/squashfs-root/AppRun\"");
-    if (ferrix::chromium::folderLooksChromium(folder, 4)) exec = ferrix::chromium::withSwitches(exec, QStringLiteral("AppRun"));
+    if (zirah::chromium::folderLooksChromium(folder, 4)) exec = zirah::chromium::withSwitches(exec, QStringLiteral("AppRun"));
     *program = QProcess::splitCommand(exec);
     return true;
 }
@@ -887,12 +887,12 @@ void Keeper::runInside(const QStringList &program, bool terminal)
         ::sigprocmask(SIG_SETMASK, &none, nullptr);
     });
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("FERRIX_ONCE"), m_id);
+    env.insert(QStringLiteral("ZIRAH_ONCE"), m_id);
     m_app->setProcessEnvironment(env);
     connect(m_app, &QProcess::finished, this, [this] { appEnded(); });
     if (terminal) {
-        m_appProgram = QStringLiteral("ferrix-terminal");
-        m_app->start(QStringLiteral("/usr/bin/ferrix-terminal"), QStringList{QStringLiteral("-e"), QStringLiteral("podman")} + args);
+        m_appProgram = QStringLiteral("zirah-terminal");
+        m_app->start(QStringLiteral("/usr/bin/zirah-terminal"), QStringList{QStringLiteral("-e"), QStringLiteral("podman")} + args);
     } else {
         m_app->start(QStringLiteral("podman"), args);
     }
@@ -959,7 +959,7 @@ QString Keeper::programName(qint64 pid) const
 void Keeper::look()
 {
     if (!m_started || !going()) return;
-    copyLook();   // a new look while it's open reaches its Ferrix apps too
+    copyLook();   // a new look while it's open reaches its Zirah apps too
 
     // Everything in this service's cgroup
     static const QString group = [] {
@@ -998,9 +998,9 @@ void Keeper::look()
         if (others == 0) { if (++m_emptyLooks >= 2) over(); }
         else m_emptyLooks = 0;
     }
-    // A fresh Firefox: the page in front asks for a password (Ferrix Passwords' add-on says so, ferrix-passwords-bridge)
+    // A fresh Firefox: the page in front asks for a password (Zirah Passwords' add-on says so, zirah-passwords-bridge)
     if (m_appProgram == QLatin1String("firefox-esr")) {
-        const QJsonObject page = readJson(m_home + QStringLiteral("/.ferrix-once-page.json"), 4096).object();
+        const QJsonObject page = readJson(m_home + QStringLiteral("/.zirah-once-page.json"), 4096).object();
         const QString host = page.value(QLatin1String("host")).toString();
         static const QRegularExpression plain(QStringLiteral("^[a-z0-9.-]{1,253}$"));
         if (page.value(QLatin1String("password")).toBool() && plain.match(host).hasMatch())
@@ -1119,7 +1119,7 @@ void Keeper::end()
         m_state.insert(QStringLiteral("asks"), false);
         write();
         m_hold.reset();   // the card's from now on
-        if (!launchDetached({QStringLiteral("/usr/bin/ferrix-once-window"), QStringLiteral("gone"), m_id}, QStringLiteral("org.ferrix.Once"))) removeTree(scratch(m_id));
+        if (!launchDetached({QStringLiteral("/usr/bin/zirah-once-window"), QStringLiteral("gone"), m_id}, QStringLiteral("org.zirah.Once"))) removeTree(scratch(m_id));
     } else {
         QFile::remove(statePath(m_id));
         if (ran && how != End::SignedOut)
@@ -1163,9 +1163,9 @@ void Keeper::tell(const QString &title, const QString &text, bool good)
 {
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                        QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Once")}};
+    QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Once")}};
     if (good) hints.insert(QStringLiteral("transient"), true);
-    call << tr("Just this once") << uint(0) << QStringLiteral("org.ferrix.Once") << title.left(200) << text << QStringList() << hints << 6000;
+    call << tr("Just this once") << uint(0) << QStringLiteral("org.zirah.Once") << title.left(200) << text << QStringList() << hints << 6000;
     QDBusConnection::sessionBus().call(call, QDBus::Block, 2000);
 }
 }

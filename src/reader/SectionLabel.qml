@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small heading in the inspector: PAGE, STYLE, COMMENTS · 3.
 Text {

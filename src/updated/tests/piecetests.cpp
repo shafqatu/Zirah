@@ -1,8 +1,8 @@
-// ferrix-updated-tests (not installed): smaller updates' piece fetcher
+// zirah-updated-tests (not installed): smaller updates' piece fetcher
 // (pieces.cpp) against scripts/range-server.py on 127.0.0.1, with piece
 // lists made by scripts/pieces.py, so both ends of the format are checked.
 //
-//   ferrix-updated-tests [ROOT]     ROOT: the source tree (default: the one it was built from)
+//   zirah-updated-tests [ROOT]     ROOT: the source tree (default: the one it was built from)
 //
 // A new file made from an old one (pieces changed, moved, added) is put
 // together from the old one and byte ranges; then: a download cut off
@@ -129,9 +129,9 @@ QString run(PieceJob &job, int ms = 60000, int stopAfterFetched = -1)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    root = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral(FERRIX_SOURCE_ROOT);
+    root = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral(ZIRAH_SOURCE_ROOT);
 
-    // Which set of add-ons a service sees (usrsets.h), as a running Ferrix
+    // Which set of add-ons a service sees (usrsets.h), as a running Zirah
     // has it: the verified /usr, an overlay over it
     const QByteArray usr = "726 1 0:26 / / rw,relatime shared:561 master:1 - ext4 /dev/mapper/root rw\n"
                            "727 726 254:0 / /usr ro,relatime shared:562 master:2 - erofs /dev/mapper/usr ro,user_xattr\n";
@@ -206,7 +206,7 @@ int main(int argc, char **argv)
         check(job2.fetched() >= qint64(tail.size()) && job2.fetched() <= need + 40 * 16 * 4096,
               QStringLiteral("downloaded %1 KiB for at most %2 KiB missing").arg(job2.fetched() >> 10).arg(need >> 10));
         check(job2.fromThis() + job2.fromSecond() + job2.fetched() >= neu.size() - 40 * 4096, QStringLiteral("the rest came from this computer"));
-        {   // what the channel's ferrix-sizes.json says is what comes down
+        {   // what the channel's zirah-sizes.json says is what comes down
             pieces(mine + QStringLiteral("/this.raw"), tmp.filePath(QStringLiteral("this.pieces")));
             pieces(mine + QStringLiteral("/second.raw"), tmp.filePath(QStringLiteral("second.pieces")));
             QProcess py;
@@ -269,7 +269,7 @@ int main(int argc, char **argv)
         server.set(QJsonObject{});
     }
 
-    // 4b. The same, with the whole file allowed (Ferrix's own files: there's
+    // 4b. The same, with the whole file allowed (Zirah's own files: there's
     // no .xz to fall back on after the stepping stone): taken whole, checked
     {
         const QString d = stage(QStringLiteral("fourb"));
@@ -284,7 +284,7 @@ int main(int argc, char **argv)
         server.set(QJsonObject{});
     }
 
-    // 4c. Everything from the server (no sources: what Ferrix does after its
+    // 4c. Everything from the server (no sources: what Zirah does after its
     // own pieces didn't check out), byte ranges as usual
     {
         const QString d = stage(QStringLiteral("fourc"));

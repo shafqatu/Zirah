@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The next event as a small pill in the top bar (the design's board
-// "Top bar"): "Ferrix review in 15 min" from 15 minutes before (Control Panel
+// "Top bar"): "Zirah review in 15 min" from 15 minutes before (Control Panel
 // › Desktop & Dock › Top bar › Next event: off, 15 minutes or an hour), then
 // "35 min left" while it lasts, in the calendar's colour; gone the rest of
 // the day. A click opens the clock's panel with today; the camera end joins

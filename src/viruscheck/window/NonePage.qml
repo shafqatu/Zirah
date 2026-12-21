@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // How it went when there's nothing to decide: no known virus (never "safe"),
 // what it couldn't look into, and the way on for someone who isn't sure.

@@ -31,7 +31,7 @@ public:
 
     // From the card
     Q_INVOKABLE void answer(const QString &secret, const QString &user, bool autoJoin);
-    // A Wi-Fi code the person chose to join (Ferrix Camera, cameraguard.h): the next
+    // A Wi-Fi code the person chose to join (Zirah Camera, cameraguard.h): the next
     // passphrase question for that network, within a minute, is answered with it
     void presetPassphrase(const QString &name, const QString &passphrase);
     Q_INVOKABLE void cancel();

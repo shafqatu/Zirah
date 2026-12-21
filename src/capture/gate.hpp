@@ -2,18 +2,18 @@
 
 // Who may read the screen, or act on the desktop as if they were the person.
 // Wayland has no permissions of its own: every client sees every global.
-// Ferrix installs a global filter that offers each sensitive global only to the
-// programs that need it. The capture global goes to Ferrix's capture
-// programs, recognised by the group ferrix-capture the kernel recorded when
+// Zirah installs a global filter that offers each sensitive global only to the
+// programs that need it. The capture global goes to Zirah's capture
+// programs, recognised by the group zirah-capture the kernel recorded when
 // they connected (they are installed setgid to it, which also keeps every app
 // from attaching to them; src/capture/capture.h). The rest go to programs
 // recognised by the executable they run: wlr-screencopy, export-dmabuf, the
 // virtual keyboard and pointer and clipboard reading (data-control) to wayvnc
-// when the shell started it (remote desktop); the session lock to ferrix-lock;
+// when the shell started it (remote desktop); the session lock to zirah-lock;
 // gamma to wlsunset; output power to wlopm; output management to wlr-randr.
 // Listing and closing every
 // window (foreign-toplevel) and being an input method go to no one until
-// Ferrix ships something that needs them. The lists are compiled in, so
+// Zirah ships something that needs them. The lists are compiled in, so
 // nothing at run time can widen them.
 //
 // The gate also watches for ext-session-lock objects, so captures can be
@@ -28,11 +28,11 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 /**
- * The group Ferrix's capture programs are installed setgid to
- * (ferrix-capture), or (gid_t)-1 if the system has none. A connection made
+ * The group Zirah's capture programs are installed setgid to
+ * (zirah-capture), or (gid_t)-1 if the system has none. A connection made
  * with it as the effective group comes from one of them: the kernel records
  * the group at connect, and no app can get it into a connection of its own.
  */
@@ -61,7 +61,7 @@ struct client_info
 {
     pid_t pid = 0;
     std::string exe;
-    bool capture = false;   // may see ferrix_capture_manager_v1
+    bool capture = false;   // may see zirah_capture_manager_v1
     bool once = false;      // opened just this once (src/once): gets nothing it could draw without its dashed edge
     std::unordered_set<std::string> allowed;   // the sensitive globals it may see
 };

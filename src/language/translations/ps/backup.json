@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 Ferrix ته د سائن اِن اجازه ورنۀ کړه. بېک اپ ته داسې SSH کۍ پکار ده چې بغېر د پاس ورډ ليکلو کار کوي.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 زرہ ته د سائن اِن اجازه ورنۀ کړه. بېک اپ ته داسې SSH کۍ پکار ده چې بغېر د پاس ورډ ليکلو کار کوي.",
  "A backup is running already.": "يو بېک اپ مخکښې نه روان دے.",
  "Backups aren’t set up yet.": "بېک اپ لا تر اوسه نۀ دے جوړ شوے.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "بېک اپ سېټ اپ نۀ دے: په کنټرول پېنل › بېک اپ کښې خوښ کړئ چې بېک اپ چرته ځي.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "بېک اپ لاک دے: يا بل څۀ ئې استعمالوي، يا يو بېک اپ په نيمه لاره کښې بند شوے او خپل لاک ئې پرېښے دے. که بل څۀ ئې نۀ استعمالوي، نو ئې کولاؤ کړئ.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "بېک اپ نور په ډرائيو کښې نشته. آيا ډرائيو صفا کړے شوے دے، يا ئې “%1” فولډر بل ځاے ته وړلے شوے دے؟",
  "The backup password doesn’t open this backup.": "په دې پاس ورډ دا بېک اپ نۀ کولاؤ کېږي.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "د بېک اپ پاس ورډ ستاسو په محفوظ پاس ورډونو کښې نشته، نو Ferrix بېک اپ نۀ شي کولاؤ کولے. د مخکښې تلو دپاره ئې بيا ټائپ کړئ.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "د بېک اپ پاس ورډ ستاسو په محفوظ پاس ورډونو کښې نشته، نو زرہ بېک اپ نۀ شي کولاؤ کولے. د مخکښې تلو دپاره ئې بيا ټائپ کړئ.",
  "The drive %1 isn’t plugged in.": "%1 ډرائيو نۀ دے لګېدلے.",
  "The drive can only be read, not written to.": "دا ډرائيو صرف لوستے کېدے شي، پکښې ليکل نۀ شي کېدے.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "ډرائيو کښې د لوستلو يا ليکلو خرابي راغله. کېدے شي خرابېږي، يا ويستلے شوے وو.",

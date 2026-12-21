@@ -7,7 +7,7 @@ namespace keyring
 {
 namespace
 {
-const QString kSocket = QStringLiteral("/run/ferrix-finger/pam.sock");
+const QString kSocket = QStringLiteral("/run/zirah-finger/pam.sock");
 }
 
 FingerLink::FingerLink(QObject *parent) : QObject(parent) {}

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // A status's colours for the firmware and disk health pictures (as Updates

@@ -1,8 +1,0 @@
-#!/bin/sh
-# Restarting for a firmware update (ferrix-firmware-helper restart-update left
-# /run/ferrix/firmware-restart): Ferrix's restart screen says "Getting the
-# firmware update ready" and not to turn the computer off (ferrix.script,
-# status ferrix-firmware). Then the firmware's own screen takes over.
-[ -s /run/ferrix/firmware-restart ] || exit 0
-plymouth --ping 2>/dev/null || exit 0
-plymouth update --status=ferrix-firmware

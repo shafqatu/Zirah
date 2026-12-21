@@ -1,8 +1,8 @@
 #pragma once
-// Control Panel › Hardware › Storage: every disk's health as Ferrix's disk
-// watcher found it (ferrix-disk-health every 10 minutes, through udisks2:
-// /run/ferrix/disk-health.json, in words by src/diskhealth/healthwords.h),
-// each disk's history for the charts (/var/lib/ferrix/disk-health), and the
+// Control Panel › Hardware › Storage: every disk's health as Zirah's disk
+// watcher found it (zirah-disk-health every 10 minutes, through udisks2:
+// /run/zirah/disk-health.json, in words by src/diskhealth/healthwords.h),
+// each disk's history for the charts (/var/lib/zirah/disk-health), and the
 // disk's own self-tests (udisks2; a quick one of about two minutes, a full
 // one that reads every block).
 #include <QObject>

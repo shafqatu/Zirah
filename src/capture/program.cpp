@@ -19,7 +19,7 @@
 #include <systemd/sd-login.h>
 #include <unistd.h>
 
-namespace FerrixCapture {
+namespace ZirahCapture {
 
 namespace {
 
@@ -123,7 +123,7 @@ std::string waylandPath(const std::string &runtime)
     return display[0] == '/' ? display : runtime + "/" + display;
 }
 
-// Wayfire's IPC socket: WAYFIRE_SOCKET, or where Ferrix's compositor puts it
+// Wayfire's IPC socket: WAYFIRE_SOCKET, or where Zirah's compositor puts it
 // (src/capture/ipc-server.hpp), or the newest one
 std::string ipcPath(const std::string &runtime)
 {
@@ -170,7 +170,7 @@ void dropToolkitOptions(int &argc, char **argv)
                 if (name == o.name) { drop = true; value = o.value && !inlineValue; break; }
         }
         if (drop) {
-            std::fprintf(stderr, "ferrix-capture: left out %s\n", a);
+            std::fprintf(stderr, "zirah-capture: left out %s\n", a);
             if (value && i + 1 < argc) ++i;
             continue;
         }
@@ -183,7 +183,7 @@ void dropToolkitOptions(int &argc, char **argv)
 // Is the compositor at the other end of @fd the session's own: Wayfire, run
 // by this person in their active login session, started by the session
 // itself (the login manager's session process, or the one command it ran:
-// ferrix-session execs Wayfire), with nothing loaded into it? Anyone can
+// zirah-session execs Wayfire), with nothing loaded into it? Anyone can
 // start a compositor of their own and point a program at it, and that
 // compositor could click the program's buttons. This process must also be
 // in that login session (not an SSH login's, not a background service's).
@@ -195,8 +195,8 @@ std::string sessionCompositor(int fd)
     if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.pid <= 0) return "the compositor can't be identified";
     if (cred.uid != getuid()) return "the compositor runs as someone else";
     const char *wayfire = "/usr/bin/wayfire";
-    if (!ferrix_trust::runs(cred.pid, wayfire)) return "the compositor isn't Wayfire";
-    const std::string why = ferrix_trust::distrust(cred.pid, wayfire);
+    if (!zirah_trust::runs(cred.pid, wayfire)) return "the compositor isn't Wayfire";
+    const std::string why = zirah_trust::distrust(cred.pid, wayfire);
     if (!why.empty()) return "the compositor " + why;
     char *session = nullptr, *mine = nullptr;
     if (sd_pid_get_session(cred.pid, &session) < 0 || !session) return "the compositor isn't in a login session";
@@ -212,15 +212,15 @@ std::string sessionCompositor(int fd)
     free(session);
     free(mine);
     if (!active) return "the compositor's login session isn't this person's, or isn't the one in use";
-    const pid_t up = ferrix_trust::parent_of(cred.pid);
-    if (up != leader && (up <= 1 || ferrix_trust::parent_of(up) != leader)) return "the compositor wasn't started by the login session";
+    const pid_t up = zirah_trust::parent_of(cred.pid);
+    if (up != leader && (up <= 1 || zirah_trust::parent_of(up) != leader)) return "the compositor wasn't started by the login session";
     if (!same) return "this program isn't in the compositor's login session";
     return {};
 }
 
 const char *programName(Protected which)
 {
-    return which == Protected::Shell ? "ferrix-shell" : "ferrix-lock";
+    return which == Protected::Shell ? "zirah-shell" : "zirah-lock";
 }
 
 } // namespace
@@ -260,7 +260,7 @@ void giveUpGroup()
     gid_t r, e, s;
     if (kernelResgid(&r, &e, &s) == 0 && e == real && s == real) return;
     if (setresgid(real, real, real) != 0 || kernelResgid(&r, &e, &s) != 0 || e != real || s != real) {
-        std::fprintf(stderr, "ferrix: couldn't give up the program's group\n");
+        std::fprintf(stderr, "zirah: couldn't give up the program's group\n");
         _exit(1);
     }
     prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
@@ -328,7 +328,7 @@ void startProgram(int &argc, char **argv)
 
     // Then never again. A program that can't let go must not go on.
     if (setresgid(real, real, real) != 0 || getegid() != real) {
-        std::fprintf(stderr, "ferrix-capture: couldn't give up the capture group\n");
+        std::fprintf(stderr, "zirah-capture: couldn't give up the capture group\n");
         _exit(1);
     }
     // Not dumpable already (changed credentials at exec and here); this also
@@ -347,8 +347,8 @@ bool isCaptureProgram(int pid, const QString &path)
 {
     if (pid <= 0 || path.isEmpty()) return false;
     const std::string want = path.toStdString();
-    const std::string exe = ferrix_trust::exe_of(pid);
-    if (!exe.empty()) return ferrix_trust::runs(pid, want.c_str()) && ferrix_trust::distrust(pid, exe).empty();
+    const std::string exe = zirah_trust::exe_of(pid);
+    if (!exe.empty()) return zirah_trust::runs(pid, want.c_str()) && zirah_trust::distrust(pid, exe).empty();
     // Not dumpable: its files in /proc belong to root while the folder is still the person's
     struct stat dir, file;
     const std::string proc = "/proc/" + std::to_string(pid);
@@ -356,7 +356,7 @@ bool isCaptureProgram(int pid, const QString &path)
         || file.st_uid != 0)
         return false;
     // The kernel keeps 15 characters of the program's name
-    return ferrix_trust::comm_of(pid) == QFileInfo(path).fileName().left(15).toStdString();
+    return zirah_trust::comm_of(pid) == QFileInfo(path).fileName().left(15).toStdString();
 }
 
 QString foreignCode()
@@ -364,11 +364,11 @@ QString foreignCode()
     // /usr's layers as merged now, pinned: libraries this program mapped from
     // /usr show with a path outside it once a system add-on joins and the
     // merge is replaced, and are recognised by the pinned device (trust.hpp)
-    ferrix_trust::pin_system_layers();
+    zirah_trust::pin_system_layers();
     char self[4096];
     const ssize_t n = readlink("/proc/self/exe", self, sizeof(self) - 1);
     const std::string exe = n > 0 ? std::string(self, size_t(n)) : std::string();
-    std::istringstream maps(ferrix_trust::read_file("/proc/self/maps", 8 << 20));
+    std::istringstream maps(zirah_trust::read_file("/proc/self/maps", 8 << 20));
     for (std::string line; std::getline(maps, line);) {
         std::istringstream fields(line);
         std::string range, perms, offset, dev, inode, file;
@@ -377,9 +377,9 @@ QString foreignCode()
         if (perms.size() < 3 || perms[2] != 'x' || file.empty() || file[0] != '/') continue;
         // The QML engine's compiled JavaScript (see trust.cpp)
         if (file == "/memfd:JITCode:QtQml (deleted)" || file == "/memfd:JITCode:QtQml") continue;
-        if (!ferrix_trust::system_code(file, dev, exe)) return QString::fromStdString(file);
+        if (!zirah_trust::system_code(file, dev, exe)) return QString::fromStdString(file);
     }
     return {};
 }
 
-} // namespace FerrixCapture
+} // namespace ZirahCapture

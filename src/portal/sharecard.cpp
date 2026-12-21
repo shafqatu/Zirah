@@ -136,10 +136,10 @@ void ShareCard::showNext()
     emit thumbsChanged();
     startThumbnails();
 
-    if (!m_component) m_component = new QQmlComponent(m_engine, QStringLiteral("Ferrix.Portal"), QStringLiteral("ShareCard"), this);
+    if (!m_component) m_component = new QQmlComponent(m_engine, QStringLiteral("Zirah.Portal"), QStringLiteral("ShareCard"), this);
     auto *window = qobject_cast<QQuickWindow *>(m_component->create());
     if (!window) {
-        qWarning("xdg-desktop-portal-ferrix: the card didn't load: %s", qPrintable(m_component->errorString()));
+        qWarning("xdg-desktop-portal-zirah: the card didn't load: %s", qPrintable(m_component->errorString()));
         answer(false, {}, QStringLiteral("ask"), false);
         return;
     }
@@ -147,7 +147,7 @@ void ShareCard::showNext()
     if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) {
         using LW = LayerShellQt::Window;
         LW *lw = LW::get(window);
-        lw->setScope(QStringLiteral("ferrix-capture-hidden-portal"));
+        lw->setScope(QStringLiteral("zirah-capture-hidden-portal"));
         lw->setLayer(LW::LayerOverlay);
         lw->setAnchors(LW::Anchors(LW::AnchorTop | LW::AnchorBottom | LW::AnchorLeft | LW::AnchorRight));
         // 0: below the top bar, which stays lit (its Stop works the same as ever)
@@ -156,7 +156,7 @@ void ShareCard::showNext()
         // On the screen the person is using
         lw->setScreenConfiguration(LW::ScreenFromCompositor);
     }
-    ferrix::paintWholeFrames(window);
+    zirah::paintWholeFrames(window);
     window->show();
 }
 
@@ -240,9 +240,9 @@ void ShareCard::showDemo(const QString &kind)
         return s;
     };
     if (q.offerWindows)
-        q.windows = {window(1, QStringLiteral("org.ferrix.Files"), QStringLiteral("Files"), QStringLiteral("Files")),
-                     window(2, QStringLiteral("org.ferrix.Notes"), QStringLiteral("release-checklist.txt"), QStringLiteral("Notes")),
-                     window(3, QStringLiteral("org.ferrix.Mail"), QStringLiteral("Mail"), QStringLiteral("Mail"))};
+        q.windows = {window(1, QStringLiteral("org.zirah.Files"), QStringLiteral("Files"), QStringLiteral("Files")),
+                     window(2, QStringLiteral("org.zirah.Notes"), QStringLiteral("release-checklist.txt"), QStringLiteral("Notes")),
+                     window(3, QStringLiteral("org.zirah.Mail"), QStringLiteral("Mail"), QStringLiteral("Mail"))};
     Source screen;
     screen.key = QStringLiteral("screen:DEMO-1");
     screen.title = QStringLiteral("Screen");

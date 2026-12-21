@@ -1,20 +1,20 @@
-// ferrix-box-commands: a command typed in Ferrix Terminal that Ferrix doesn't
+// zirah-box-commands: a command typed in Zirah Terminal that Zirah doesn't
 // have, answered by one of the person's Linux boxes (boxanswers.h says which,
 // boxfolder.h how the box gets to see the project folder while it runs).
 //
 // It runs under three names:
 //   box …                  the command people type (see usage() below)
-//   gcc, cmake, …          the links in ~/.local/share/ferrix/box-commands
-//   ferrix-box-commands    for Ferrix itself:
-//       cmd [--box BOX] NAME [ARG…]   answer NAME (ferrix-box cmd, and Terminal's shell for a name it doesn't know)
-//       missed [--tell] FILE [ARG…]   a program that didn't start: does it need a box's newer parts? (ferrix.zsh)
+//   gcc, cmake, …          the links in ~/.local/share/zirah/box-commands
+//   zirah-box-commands    for Zirah itself:
+//       cmd [--box BOX] NAME [ARG…]   answer NAME (zirah-box cmd, and Terminal's shell for a name it doesn't know)
+//       missed [--tell] FILE [ARG…]   a program that didn't start: does it need a box's newer parts? (zirah.zsh)
 //       index [BOX]             read what the boxes have (Lockers, after an install)
 //       names ROOT              the commands in a box's files, one per line (inside podman unshare)
 //       words [BOX]             the boxes, or a box's commands (Tab, after "box")
 //
 // Questions are asked on the terminal itself, never through what the command
 // reads or writes, so pipes and scripts work. Without a terminal in front
-// (Ferrix Jobs, a service) nothing is asked: it stops and says why.
+// (Zirah Jobs, a service) nothing is asked: it stops and says why.
 //
 // The command's own program runs in the box through `podman exec`. This stays
 // until it ends: it passes on Ctrl+C where Podman doesn't, gives back the
@@ -230,7 +230,7 @@ struct Job
 QString mark(const QByteArray &environ)
 {
     for (const QByteArray &e : environ.split('\0'))
-        if (e.startsWith("FERRIX_BOX_CALL=")) return QString::fromLatin1(e.mid(16));
+        if (e.startsWith("ZIRAH_BOX_CALL=")) return QString::fromLatin1(e.mid(16));
     return {};
 }
 
@@ -322,7 +322,7 @@ void keep(BoxFolders &folders, int gone, const Job &job, const Live &live, const
     now.stamp = stampBefore;
     now.commands.insert(QStringLiteral("x"), {});
     if (readNames(live, &now)) {
-        ::execl(kProgram.toLocal8Bit().constData(), "ferrix-box-commands", "index", live.name.toLocal8Bit().constData(), nullptr);
+        ::execl(kProgram.toLocal8Bit().constData(), "zirah-box-commands", "index", live.name.toLocal8Bit().constData(), nullptr);
     }
     _exit(0);
 }
@@ -333,14 +333,14 @@ int runJob(const Job &job)
 {
     // A putting back to an earlier day that was left in the middle is finished first, before
     // the box's lock below, which that needs for itself. When it can't be, the box stays
-    // closed, and ferrix-diary says why (src/diary)
-    if (ferrix::putBackLeft(QStringLiteral("box_") + job.box)) {
+    // closed, and zirah-diary says why (src/diary)
+    if (zirah::putBackLeft(QStringLiteral("box_") + job.box)) {
         QProcess p;
         p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
         p.setStandardInputFile(QProcess::nullDevice());
-        p.start(QStringLiteral("/usr/bin/ferrix-diary"), {QStringLiteral("ready"), QStringLiteral("box:") + job.box});
+        p.start(QStringLiteral("/usr/bin/zirah-diary"), {QStringLiteral("ready"), QStringLiteral("box:") + job.box});
         p.waitForFinished(-1);
-        if (ferrix::putBackLeft(QStringLiteral("box_") + job.box)) return 126;
+        if (zirah::putBackLeft(QStringLiteral("box_") + job.box)) return 126;
     }
     // Held while it runs: a box that stops by itself (boxidle.cpp) doesn't now.
     // Touched: it's in use.
@@ -371,7 +371,7 @@ int runJob(const Job &job)
     if (!sock.startsWith('/')) sock = QFileInfo(runtimeDir()).path() + '/' + sock;
     if (!live.running || (stat(QFile::encodeName(sock).constData(), &st) == 0 && live.startedAt < st.st_mtim.tv_sec)) {
         int status = 0;
-        output({QStringLiteral("/usr/bin/ferrix-box"), QStringLiteral("start"), job.box}, &status, 120);
+        output({QStringLiteral("/usr/bin/zirah-box"), QStringLiteral("start"), job.box}, &status, 120);
         live = look(nullptr);
         if (status != 0 || !live.running) { term().say(Words::tr("%1 didn’t start. Its page in Lockers says why.").arg(job.box)); return 126; }
     }
@@ -405,7 +405,7 @@ int runJob(const Job &job)
     // settings compilers and build tools read. Nothing else of the person's
     // session: a variable may hold a password or a key.
     QStringList args{QStringLiteral("in"), job.box, open ? job.cwd : QDir::homePath(), QStringLiteral("--env"), QStringLiteral("PATH=") + pathInBox(QDir::homePath()),
-                     QStringLiteral("--env"), QStringLiteral("FERRIX_BOX_CALL=") + call};
+                     QStringLiteral("--env"), QStringLiteral("ZIRAH_BOX_CALL=") + call};
     static const QSet<QString> pass{"TERM", "COLORTERM", "NO_COLOR", "FORCE_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "CC", "CXX", "CPP", "LD", "AR", "AS", "NM", "FC",
         "CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS", "LDLIBS", "FFLAGS", "MAKEFLAGS", "DESTDIR", "PREFIX", "ARCH", "CROSS_COMPILE", "V", "VERBOSE", "DEBUG",
         "PKG_CONFIG_PATH", "LD_LIBRARY_PATH", "NINJA_STATUS", "GCC_COLORS", "RUST_BACKTRACE", "RUST_LOG", "RUSTFLAGS", "CARGO_TARGET_DIR", "GOOS", "GOARCH", "GOFLAGS",
@@ -426,10 +426,10 @@ int runJob(const Job &job)
         args << job.box << job.command;
     }
 
-    // Its X server runs already (ferrix-box would ask the box, three times over)
+    // Its X server runs already (zirah-box would ask the box, three times over)
     for (const int pid : boxPids(live.id)) {
         QFile comm(QStringLiteral("/proc/%1/comm").arg(pid));
-        if (comm.open(QIODevice::ReadOnly) && comm.readAll().startsWith("xwayland-satell")) { qputenv("FERRIX_BOX_X11", "up"); break; }
+        if (comm.open(QIODevice::ReadOnly) && comm.readAll().startsWith("xwayland-satell")) { qputenv("ZIRAH_BOX_X11", "up"); break; }
     }
 
     sigset_t watch, before;
@@ -440,7 +440,7 @@ int runJob(const Job &job)
     if (child < 0) return 126;
     if (child == 0) {
         sigprocmask(SIG_SETMASK, &before, nullptr);
-        becomes(QStringLiteral("/usr/bin/ferrix-box"), args, false);
+        becomes(QStringLiteral("/usr/bin/zirah-box"), args, false);
     }
     int status = 0;
     for (;;) {
@@ -558,7 +558,7 @@ int runIn(const QString &box, const QStringList &command, bool gitToo, const QSt
 // This box answers git in this folder too (asked for, or chosen): it may write .git
 bool answersGit(const QString &box, const QString &cwd, const Settings &s, const QList<Box> &boxes)
 {
-    const Answer a = decide(QStringLiteral("git"), s.boxOf(cwd), s, boxes, !ferrixProgram(QStringLiteral("git"), s_path).isEmpty());
+    const Answer a = decide(QStringLiteral("git"), s.boxOf(cwd), s, boxes, !zirahProgram(QStringLiteral("git"), s_path).isEmpty());
     return a.who == Answer::Box && a.box == box;
 }
 
@@ -578,8 +578,8 @@ QString ask(const QString &name, const QStringList &having, const QList<Box> &bo
         if (turn >= 0) close(turn);
         return again.box;
     }
-    t.say(having.size() == 2 ? Words::tr("%1 isn’t part of Ferrix. Two of your boxes have it:").arg(t.bold(name))
-                             : Words::tr("%1 isn’t part of Ferrix. %2 of your boxes have it:").arg(t.bold(name)).arg(having.size()));
+    t.say(having.size() == 2 ? Words::tr("%1 isn’t part of Zirah. Two of your boxes have it:").arg(t.bold(name))
+                             : Words::tr("%1 isn’t part of Zirah. %2 of your boxes have it:").arg(t.bold(name)).arg(having.size()));
     int wide = 0, wider = 0;
     const QStringList shownBoxes = having.mid(0, 9);
     for (const QString &b : shownBoxes) {
@@ -623,7 +623,7 @@ bool get(const QString &name, const QString &box, const QString &question, QList
     if (!b || !term().here()) return false;
     const QString package = packageFor(name, b->pm);
     if (package.isEmpty() || !term().yes(question)) return false;
-    output({QStringLiteral("/usr/bin/ferrix-box"), QStringLiteral("start"), box}, nullptr, 120);
+    output({QStringLiteral("/usr/bin/zirah-box"), QStringLiteral("start"), box}, nullptr, 120);
     // Its own words while it works: this can take minutes
     QProcess p;
     p.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -644,14 +644,14 @@ QString packageManagerName(const QString &pm) { return pm == QLatin1String("apt-
 int answer(const QString &name, const QStringList &arguments)
 {
     if (name.contains('/')) return notFound(name);
-    const QString own = ferrixProgram(name, s_path);
+    const QString own = zirahProgram(name, s_path);
     QList<Box> boxes = readBoxes();
     const QString cwd = hereNow();
     bool looked = false;
     for (;;) {
         const Settings settings = Settings::read();
         const Answer a = decide(name, settings.boxOf(cwd), settings, boxes, !own.isEmpty());
-        if (a.who == Answer::Ferrix) becomes(own, arguments, true);
+        if (a.who == Answer::Zirah) becomes(own, arguments, true);
         if (a.who == Answer::Box)
             return runIn(a.box, QStringList{name} + arguments, name == QLatin1String("git") || answersGit(a.box, cwd, settings, boxes));
         if (a.who == Answer::Ask) {
@@ -671,7 +671,7 @@ int answer(const QString &name, const QStringList &arguments)
             return runIn(box, QStringList{name} + arguments, answersGit(box, cwd, Settings::read(), boxes), box);
         }
         // Nobody, as far as the lists know: something may be new
-        if (!looked && !ferrixOnly(name)) {
+        if (!looked && !zirahOnly(name)) {
             looked = true;
             bool ok = false;
             // (Lockers never used: Podman isn't even asked)
@@ -686,7 +686,7 @@ int answer(const QString &name, const QStringList &arguments)
         }
         break;
     }
-    if (boxes.isEmpty() || ferrixOnly(name)) return notFound(name);
+    if (boxes.isEmpty() || zirahOnly(name)) return notFound(name);
     // Where to get it: this folder's box, the box chosen for something it belongs with, the last used
     const Settings settings = Settings::read();
     QString where = settings.boxOf(cwd);
@@ -738,12 +738,12 @@ int listHere()
     struct Line { QString key, who, why; QStringList names; };
     QList<Line> lines;
     for (const QString &n : std::as_const(names)) {
-        const bool own = !ferrixProgram(n, s_path).isEmpty();
+        const bool own = !zirahProgram(n, s_path).isEmpty();
         const Answer a = decide(n, folderBox, settings, boxes, own);
         Line l;
         if (a.who == Answer::Nobody) continue;
-        if (a.who == Answer::Ferrix) {
-            l = {QStringLiteral("ferrix"), t.tile(QStringLiteral("◆"), QStringLiteral("#475569")) + ' ' + t.bold(QStringLiteral("Ferrix")), Words::tr("its own"), {}};
+        if (a.who == Answer::Zirah) {
+            l = {QStringLiteral("zirah"), t.tile(QStringLiteral("◆"), QStringLiteral("#475569")) + ' ' + t.bold(QStringLiteral("Zirah")), Words::tr("its own"), {}};
             if (n != QLatin1String("git") && !std::any_of(boxes.begin(), boxes.end(), [&n](const Box &b) { return b.has(n); })) continue;
         } else if (a.who == Answer::Ask) {
             l = {QStringLiteral("ask"), t.tile(QStringLiteral("?"), QStringLiteral("#B45309")), Words::tr("asks you: %1 boxes have it").arg(a.boxes.size()), {}};
@@ -881,7 +881,7 @@ int box(const QStringList &args)
 
 // "robot was built in ubuntu-26 and needs its newer parts. Run it there?"
 // The shell calls this when a program the person named by its path ended at
-// once (ferrix.zsh). It only speaks when Ferrix's loader can't start it.
+// once (zirah.zsh). It only speaks when Zirah's loader can't start it.
 int missed(QStringList words)
 {
     // --tell: the line it was started with can't be repeated word for word
@@ -915,12 +915,12 @@ int missed(QStringList words)
     if (there != folder && !there.startsWith(folder + '/')) return 0;
     const QString again = QStringLiteral("box %1 %2").arg(b->name.section('-', 0, 0), file);
     if (tell) {
-        term().say((b->name == built ? Words::tr("%1 was built in %2 and needs its newer parts. To run it there: %3") : Words::tr("%1 needs newer parts than Ferrix has. In %2: %3"))
+        term().say((b->name == built ? Words::tr("%1 was built in %2 and needs its newer parts. To run it there: %3") : Words::tr("%1 needs newer parts than Zirah has. In %2: %3"))
                        .arg(name, term().name(*b), again));
         return 0;
     }
     const QString question = b->name == built ? Words::tr("%1 was built in %2 and needs its newer parts. Run it there?").arg(name, term().name(*b))
-                                              : Words::tr("%1 needs newer parts than Ferrix has. Run it in %2?").arg(name, term().name(*b));
+                                              : Words::tr("%1 needs newer parts than Zirah has. Run it in %2?").arg(name, term().name(*b));
     if (!term().yes(question)) return 0;
     term().say(term().dim(Words::tr("Next time: %1").arg(again)));
     return runIn(b->name, words, false);
@@ -932,7 +932,7 @@ int index(const QString &only)
     const QList<Live> live = liveBoxes(&ok);
     if (!ok) return 1;
     const QList<Box> boxes = refresh(answering(live), true, only);
-    if (!boxes.isEmpty()) refreshFerrix();
+    if (!boxes.isEmpty()) refreshZirah();
     if (!Settings::read().adopted && !boxes.isEmpty()) adoptOldScripts(boxes);
     writeChanged(Settings::read());
     return 0;
@@ -942,7 +942,7 @@ int index(const QString &only)
 int main(int argc, char *argv[])
 {
     s_path = qEnvironmentVariable("PATH");
-    // Ferrix's own helpers from here on: a changed command would come back here
+    // Zirah's own helpers from here on: a changed command would come back here
     qputenv("PATH", kSystemPath);
     qunsetenv("INVOCATION_ID");
     const QString me = QString::fromLocal8Bit(argc > 0 ? argv[0] : "").section('/', -1);
@@ -952,7 +952,7 @@ int main(int argc, char *argv[])
     int one = 1;
     QCoreApplication app(one, argv);
     if (me == QLatin1String("box")) return box(args);
-    if (me != QLatin1String("ferrix-box-commands")) return answer(me, args);
+    if (me != QLatin1String("zirah-box-commands")) return answer(me, args);
     const QString what = args.value(0);
     // (the Installer's commands name their box: appsbox.cpp)
     if (what == QLatin1String("cmd") && args.size() > 3 && args.at(1) == QLatin1String("--box")) return runIn(args.at(2), args.mid(3), args.at(3) == QLatin1String("git"));
@@ -974,6 +974,6 @@ int main(int argc, char *argv[])
         for (const QString &n : std::as_const(names)) printf("%s\n", qPrintable(n));
         return 0;
     }
-    fprintf(stderr, "usage: ferrix-box-commands cmd NAME [ARGUMENTS…] | missed FILE | index [BOX] | words [BOX]   (people type: box)\n");
+    fprintf(stderr, "usage: zirah-box-commands cmd NAME [ARGUMENTS…] | missed FILE | index [BOX] | words [BOX]   (people type: box)\n");
     return 2;
 }

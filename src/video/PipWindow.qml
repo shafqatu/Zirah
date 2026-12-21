@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // Picture-in-picture: the video in a small window that stays above every
@@ -21,12 +21,12 @@ Window {
     height: videoH + 2 * pad
     color: "transparent"
     flags: demoMode ? (Qt.Window | Qt.FramelessWindowHint) : Qt.FramelessWindowHint
-    title: qsTr("Ferrix Video, picture in picture")
+    title: qsTr("Zirah Video, picture in picture")
     visible: false
     readonly property var t: Theme.t
 
     Component.onCompleted: {
-        if (!demoMode) Layer.setup(pip, Layer.Top, Layer.AnchorBottom | Layer.AnchorRight, -1, Layer.KeyboardOnDemand, "ferrix-video-pip", 0, marginRight, marginBottom, 0)
+        if (!demoMode) Layer.setup(pip, Layer.Top, Layer.AnchorBottom | Layer.AnchorRight, -1, Layer.KeyboardOnDemand, "zirah-video-pip", 0, marginRight, marginBottom, 0)
     }
     function moveBy(dx, dy) {
         marginRight = Math.max(0, marginRight - dx)

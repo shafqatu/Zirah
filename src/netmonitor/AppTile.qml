@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An app's tile: its icon when the icon theme has one, else its first letter
 // on the app's colour (white with a black edge in Mono).
 Item {
     id: tile
     property string letter: ""
-    property string appId: ""   // Ferrix's apps show their illustrated icon (Ferrix.Ui AppIcon)
+    property string appId: ""   // Zirah's apps show their illustrated icon (Zirah.Ui AppIcon)
     property string icon: ""
     property bool hasIcon: false
     property color light: "#94A3B8"
@@ -50,9 +50,9 @@ Item {
         anchors.fill: parent
         size: tile.size
         appId: tile.appId
-        // Ferrix's own helpers (key "ferrix:weather", "ferrix:dictionary", …) name
+        // Zirah's own helpers (key "zirah:weather", "zirah:dictionary", …) name
         // their app's icon: its drawing, rather than a letter
-        icon: /^org\.ferrix\./.test(tile.icon) ? tile.icon : ""
+        icon: /^org\.zirah\./.test(tile.icon) ? tile.icon : ""
         visible: illustrated
     }
 }

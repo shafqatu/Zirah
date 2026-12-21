@@ -6,23 +6,23 @@
 // it still reads what it's sent (xdg-shell's ping; asked right away it would
 // often answer before the click itself hung it). An app that hasn't answered
 // eight seconds after the click is frozen: all its windows turn grey, and the
-// shell is told (IPC event "ferrix-desktop"), which brings the card. As soon as
+// shell is told (IPC event "zirah-desktop"), which brings the card. As soon as
 // it answers, the colours come back and the shell hears that too.
 //
 // Nothing is asked of an app nobody is using, so this costs nothing at rest: a
 // question and two or three timer ticks for a click, at most one every few
 // seconds while typing.
 //
-//   ferrix-desktop/watch         events from now on; answers with the frozen ones
-//   ferrix-desktop/asked {id}    the shell asked this window to close
+//   zirah-desktop/watch         events from now on; answers with the frozen ones
+//   zirah-desktop/asked {id}    the shell asked this window to close
 //
-//   {event: "ferrix-desktop", kind: "frozen", id, pid, app-id, why: click|key|close, seconds}
-//   {event: "ferrix-desktop", kind: "again",  id}      clicked again while frozen
-//   {event: "ferrix-desktop", kind: "answers", id}     it answers again
+//   {event: "zirah-desktop", kind: "frozen", id, pid, app-id, why: click|key|close, seconds}
+//   {event: "zirah-desktop", kind: "again",  id}      clicked again while frozen
+//   {event: "zirah-desktop", kind: "answers", id}     it answers again
 //
 // Whoever watches also hears of the chip of a window opened just this once
 // (desktop.cpp, src/once/CONTRACT.md):
-//   {event: "ferrix-once", kind: "chip", once, output, x, y, width, height}
+//   {event: "zirah-once", kind: "chip", once, output, x, y, width, height}
 
 #include <wayfire/core.hpp>
 #include <wayfire/plugins/common/shared-core-data.hpp>
@@ -38,12 +38,12 @@
 #include <string>
 #include <vector>
 
-class ferrix_frozen
+class zirah_frozen
 {
   public:
     void init();
     void fini();
-    /** An event for everyone who called ferrix-desktop/watch. */
+    /** An event for everyone who called zirah-desktop/watch. */
     void tell_watchers(const nlohmann::json& ev);
 
   private:

@@ -1,15 +1,15 @@
-// ferrix-nearby-bridge: the Nearby Share add-on's native-messaging host.
+// zirah-nearby-bridge: the Nearby Share add-on's native-messaging host.
 // Firefox starts it (/usr/lib/mozilla/native-messaging-hosts/
-// org.ferrix.nearby.json) when the add-on connects, at Firefox's start, and
+// org.zirah.nearby.json) when the add-on connects, at Firefox's start, and
 // closes its stdin when the add-on goes away. It tells the add-on the
 // desktop's look (for the toolbar button, as the Passwords and Downloads
 // add-ons have it), and hands a page's or a link's address and title to
-// Nearby Share's window (org.ferrix.NearbyWindow on the session bus,
+// Nearby Share's window (org.zirah.NearbyWindow on the session bus,
 // Compose), starting the window first if it isn't open. The window shows the
 // link in its text sheet (or, when it was open already, in a small window of
 // its own, which comes to the front); nothing is sent until the person picks a
 // device there. The bridge never talks to the Nearby Share service
-// (org.ferrix.Nearby), whose caller check takes only Ferrix's own programs. It
+// (org.zirah.Nearby), whose caller check takes only Zirah's own programs. It
 // has no network code and logs nothing.
 //
 // Messages (Firefox's framing, src/downloads-firefox/bridge/framing.h), each
@@ -18,8 +18,8 @@
 //   {"type": "send", "url": "https://…", "title": "…"}  →  {"ok": true} or {"ok": false, "error": "…"}
 //   (from the bridge)                                       {"event": "theme", "look": {...}}
 //
-// The test build (ferrix-nearby-bridge-test, never installed) also reads
-// FERRIX_NEARBY_TEST_PARENT, the program to accept as its parent.
+// The test build (zirah-nearby-bridge-test, never installed) also reads
+// ZIRAH_NEARBY_TEST_PARENT, the program to accept as its parent.
 #include "framing.h"
 #include "look.h"
 #include "opener.h"
@@ -44,14 +44,14 @@
 #include <unistd.h>
 #include <utility>
 
-#ifndef FERRIX_FIREFOX_EXE
-#define FERRIX_FIREFOX_EXE "/usr/lib/firefox-esr/firefox-esr"
+#ifndef ZIRAH_FIREFOX_EXE
+#define ZIRAH_FIREFOX_EXE "/usr/lib/firefox-esr/firefox-esr"
 #endif
 
 namespace
 {
-constexpr const char *kAddonId = "nearby@ferrix";
-const QString kWindow = QStringLiteral("org.ferrix.NearbyWindow");
+constexpr const char *kAddonId = "nearby@zirah";
+const QString kWindow = QStringLiteral("org.zirah.NearbyWindow");
 constexpr int kMaxUrl = 8192;
 constexpr int kMaxTitle = 300;
 constexpr int kStartMs = 20000;   // the window's first start (QML, the service) on a slow machine
@@ -75,9 +75,9 @@ QByteArray exeOf(pid_t pid)
 /** Our parent is Firefox's own program (or, after Firefox was updated while running, its replaced file). */
 bool parentIsFirefox()
 {
-    QByteArray firefox = FERRIX_FIREFOX_EXE;
-#ifdef FERRIX_NEARBY_BRIDGE_TEST
-    if (const char *test = std::getenv("FERRIX_NEARBY_TEST_PARENT"); test && *test) firefox = test;
+    QByteArray firefox = ZIRAH_FIREFOX_EXE;
+#ifdef ZIRAH_NEARBY_BRIDGE_TEST
+    if (const char *test = std::getenv("ZIRAH_NEARBY_TEST_PARENT"); test && *test) firefox = test;
 #endif
     const QByteArray parent = exeOf(::getppid());
     return !parent.isEmpty() && (parent == firefox || parent == firefox + " (deleted)");
@@ -107,7 +107,7 @@ QString checkedTitle(const QString &text)
 class Bridge : public QObject
 {
   public:
-    Bridge(ferrix::downloads::Framing &io, ferrix::passwords::LookWatcher &look) : m_io(io), m_look(look) {}
+    Bridge(zirah::downloads::Framing &io, zirah::passwords::LookWatcher &look) : m_io(io), m_look(look) {}
 
     void handle(const QByteArray &json)
     {
@@ -132,8 +132,8 @@ class Bridge : public QObject
             if (m_starting) failAll(tr("Nearby Share didn't open."));
         });
         const QStringList args{QStringLiteral("--page"), QStringLiteral("send"), QStringLiteral("--compose-next")};
-        if (!ferrix::launchApp(QStringLiteral("org.ferrix.Nearby"), args)
-            && !ferrix::launchDetached(QStringList{QStringLiteral("/usr/bin/ferrix-nearby")} + args, QStringLiteral("org.ferrix.Nearby")))
+        if (!zirah::launchApp(QStringLiteral("org.zirah.Nearby"), args)
+            && !zirah::launchDetached(QStringList{QStringLiteral("/usr/bin/zirah-nearby")} + args, QStringLiteral("org.zirah.Nearby")))
             failAll(tr("Nearby Share didn't start."));
     }
 
@@ -195,8 +195,8 @@ class Bridge : public QObject
 
     void write(const QJsonObject &o) { m_io.send(QJsonDocument(o).toJson(QJsonDocument::Compact)); }
 
-    ferrix::downloads::Framing &m_io;
-    ferrix::passwords::LookWatcher &m_look;
+    zirah::downloads::Framing &m_io;
+    zirah::passwords::LookWatcher &m_look;
     QDBusServiceWatcher *m_watcher = nullptr;
     QList<Send> m_waiting;
     bool m_starting = false, m_closed = false;
@@ -207,14 +207,14 @@ int main(int argc, char *argv[])
 {
     qInstallMessageHandler(quiet);
     if (::isatty(0) || ::isatty(1)) {
-        std::fputs("ferrix-nearby-bridge: Firefox starts this for the Nearby Share add-on; it isn't run by hand.\n", stderr);
+        std::fputs("zirah-nearby-bridge: Firefox starts this for the Nearby Share add-on; it isn't run by hand.\n", stderr);
         return 2;
     }
     // Firefox passes the host manifest's path and the id of the add-on that
     // connected. The manifest already allows only ours; check anyway.
     if (argc < 3 || std::strcmp(argv[2], kAddonId) != 0) return 2;
     if (!parentIsFirefox()) {
-        std::fputs("ferrix-nearby-bridge: only Firefox (" FERRIX_FIREFOX_EXE ") may start this.\n", stderr);
+        std::fputs("zirah-nearby-bridge: only Firefox (" ZIRAH_FIREFOX_EXE ") may start this.\n", stderr);
         return 2;
     }
     std::signal(SIGPIPE, SIG_IGN);
@@ -222,9 +222,9 @@ int main(int argc, char *argv[])
     if (flags < 0 || ::fcntl(0, F_SETFL, flags | O_NONBLOCK) < 0) return 1;
 
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-nearby-bridge"));
-    ferrix::downloads::Framing io(0, 1);
-    ferrix::passwords::LookWatcher look;
+    app.setApplicationName(QStringLiteral("zirah-nearby-bridge"));
+    zirah::downloads::Framing io(0, 1);
+    zirah::passwords::LookWatcher look;
     Bridge bridge(io, look);
     io.onMessage = [&bridge](QByteArray &json) { bridge.handle(json); };
     io.onOversized = [&bridge](quint32) { bridge.oversized(); };

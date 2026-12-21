@@ -1,6 +1,6 @@
-// ferrix-versiond: keeps older versions of people's files (service.h). Runs
-// as root, started by systemd (ferrix-versiond.service); everything it keeps
-// is in /var/lib/ferrix/versions, root's alone.
+// zirah-versiond: keeps older versions of people's files (service.h). Runs
+// as root, started by systemd (zirah-versiond.service); everything it keeps
+// is in /var/lib/zirah/versions, root's alone.
 #include "service.h"
 
 #include <QCoreApplication>
@@ -37,7 +37,7 @@ void alive()
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-versiond"));
+    app.setApplicationName(QStringLiteral("zirah-versiond"));
     // Thousands of files are held open, as places only
     rlimit files{};
     if (::getrlimit(RLIMIT_NOFILE, &files) == 0) {
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     std::signal(SIGTERM, onSignal);
     std::signal(SIGINT, onSignal);
 
-    versions::Service service(qEnvironmentVariable("STATE_DIRECTORY", QStringLiteral("/var/lib/ferrix/versions")));
+    versions::Service service(qEnvironmentVariable("STATE_DIRECTORY", QStringLiteral("/var/lib/zirah/versions")));
     if (!service.start(alive)) return 1;
     return app.exec();
 }

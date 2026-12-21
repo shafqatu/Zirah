@@ -1,5 +1,5 @@
 #pragma once
-// The search service's side of the sealed reader (ferrix-search-read): one
+// The search service's side of the sealed reader (zirah-search-read): one
 // reader process, one file at a time, a time limit for each, started again
 // after a crash or a few hundred files (whatever a file did to it stays in
 // that process).

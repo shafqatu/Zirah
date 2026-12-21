@@ -1,14 +1,14 @@
 #pragma once
 // Known debug probes, JTAG cables, programmers and development boards, as
 // USB control (USBGuard) sees them plugged in. At the Standard level, while
-// hardware access for Linux boxes is on (/etc/ferrix/devboards), such a
+// hardware access for Linux boxes is on (/etc/zirah/devboards), such a
 // device is allowed without the question: a board that re-plugs itself in
 // its loader mode halfway through flashing isn't stopped (user decision,
 // 8 Dec 2026). The shell decides (security.cpp, as for other harmless kinds);
 // the security service names it in its activity log (service.cpp).
 //
-// Which devices: the ones 70-ferrix-devboards.rules lists by their USB IDs
-// (udev marks them FERRIX_BOX_LISTED=1), so the list has one home and the two
+// Which devices: the ones 70-zirah-devboards.rules lists by their USB IDs
+// (udev marks them ZIRAH_BOX_LISTED=1), so the list has one home and the two
 // can't drift; and only if every interface is a serial port (CDC-ACM and its
 // data interface), the maker's own (vendor-specific) or a firmware loader
 // (DFU). Anything that types or points (HID, also CMSIS-DAP v1 probes), a
@@ -19,11 +19,11 @@
 #include <QRegularExpression>
 #include <QString>
 
-namespace ferrix::devboard
+namespace zirah::devboard
 {
 inline const QString &flagFile()
 {
-    static const QString f = QStringLiteral("/etc/ferrix/devboards");
+    static const QString f = QStringLiteral("/etc/zirah/devboards");
     return f;
 }
 inline bool hardwareOn() { return QFile::exists(flagFile()); }
@@ -59,7 +59,7 @@ inline QString attribute(const QString &rule, const QMap<QString, QString> &attr
 enum class Listed { No, Yes, NotYet };
 
 // Whether the device at USB port viaPort (USBGuard's "via-port", like "1-4")
-// is on Ferrix's list, by its udev record; its kind (probe, cable,
+// is on Zirah's list, by its udev record; its kind (probe, cable,
 // programmer, analyser, instrument, board) in *kind. NotYet while udev hasn't
 // finished with it (USBGuard and udev see a new device at the same moment).
 inline Listed listed(const QString &viaPort, const QString &usbId, QString *kind)
@@ -77,8 +77,8 @@ inline Listed listed(const QString &viaPort, const QString &usbId, QString *kind
     bool initialized = false, isListed = false;
     for (const QByteArray &l : db.read(65536).split('\n')) {
         if (l.startsWith("I:")) initialized = true;
-        else if (l == "E:FERRIX_BOX_LISTED=1") isListed = true;
-        else if (l.startsWith("E:FERRIX_BOX_DEVICE=") && kind) *kind = QString::fromUtf8(l.mid(20));
+        else if (l == "E:ZIRAH_BOX_LISTED=1") isListed = true;
+        else if (l.startsWith("E:ZIRAH_BOX_DEVICE=") && kind) *kind = QString::fromUtf8(l.mid(20));
     }
     if (!initialized) return Listed::NotYet;
     return isListed ? Listed::Yes : Listed::No;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A made-up home for Ferrix Reader's screenshots and tests (people and books invented).
+"""A made-up home for Zirah Reader's screenshots and tests (people and books invented).
 
     python3 -I make-home.py HOME BOOKS
 
@@ -17,8 +17,8 @@ sys.path.insert(0, here)
 docs = os.path.join(HOME, 'Documents')
 lib = os.path.join(docs, 'Books')
 os.makedirs(lib, exist_ok=True)
-os.makedirs(os.path.join(HOME, '.config/ferrix'), exist_ok=True)
-marks_dir = os.path.join(HOME, '.local/share/ferrix/reader/books')
+os.makedirs(os.path.join(HOME, '.config/zirah'), exist_ok=True)
+marks_dir = os.path.join(HOME, '.local/share/zirah/reader/books')
 os.makedirs(marks_dir, exist_ok=True)
 
 for name in sorted(os.listdir(BOOKS)):
@@ -57,7 +57,7 @@ open(os.path.join(docs, 'Projects', 'garden-room.md'), 'w').write(
 
 # ---- the books' own identifiers and texts (as make-books.py made them) ----------------------------
 def ident(name):
-    return 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'ferrix-test/' + name))
+    return 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'zirah-test/' + name))
 
 
 def book_id(name):
@@ -127,7 +127,7 @@ write_marks('quiet-engine.epub', 'The Quiet Engine', 'Lee Park', 10, 1.0, now - 
 
 # This week's reading (Monday 30 Nov to Friday 4 Dec), on this computer only
 reading = {'days': {'2026-11-30': 1500, '2026-12-01': 1100, '2026-12-02': 2400, '2026-12-03': 3300, '2026-12-04': 2700 + 4500}}
-json.dump(reading, open(os.path.join(HOME, '.local/share/ferrix/reader/reading.json'), 'w'))
+json.dump(reading, open(os.path.join(HOME, '.local/share/zirah/reader/reading.json'), 'w'))
 # Dates on the files: newest added last
 for i, name in enumerate(sorted(os.listdir(lib))):
     t = (now - datetime.timedelta(days=30 - i)).timestamp()

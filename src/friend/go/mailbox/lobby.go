@@ -138,7 +138,7 @@ func (b *Lobby) say(conn *websocket.Conn, m reply) {
 }
 
 func (b *Lobby) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Ferrix's own program on the friend's computer sends no Origin; a web page
+	// Zirah's own program on the friend's computer sends no Origin; a web page
 	// in somebody's browser does, and has no business here
 	if r.URL.Path != "/v1" || r.Header.Get("Origin") != "" {
 		http.NotFound(w, r)

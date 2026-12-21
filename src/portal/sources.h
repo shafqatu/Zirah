@@ -39,7 +39,7 @@ class Sources
 
 /**
  * Windows from Wayfire ($WAYFIRE_SOCKET), screens from Qt. @ipcSocket: the
- * connection to Wayfire's IPC socket made at start (FerrixCapture::
+ * connection to Wayfire's IPC socket made at start (ZirahCapture::
  * takeIpcSocket()), kept and used for every list, or -1 to connect each time.
  */
 class DesktopSources : public Sources

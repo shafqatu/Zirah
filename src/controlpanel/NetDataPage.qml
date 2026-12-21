@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
 // Network › Data used (the board "Metered networks", step "Data used"):
 // a metered network's plan with this period's days drawn as bars and where
 // the pace leads, then the last 30 days network by network and this month's
-// apps on metered networks. Counted on this computer by Ferrix's security
+// apps on metered networks. Counted on this computer by Zirah's security
 // service, kept 13 months, never sent anywhere. A plan (its size, the day it
 // starts again, when the note comes) is set here.
 Column {
@@ -181,7 +181,7 @@ Column {
         width: parent.width
         padding: 16
         Heading { text: qsTr("Data used can’t be shown right now") }
-        Small { width: parent.width; text: qsTr("Ferrix’s security service counts it, and it isn’t answering.") }
+        Small { width: parent.width; text: qsTr("Zirah’s security service counts it, and it isn’t answering.") }
     }
 
     // ================= The plan, or the last 30 days =================
@@ -228,7 +228,7 @@ Column {
                     color: dp.c.text
                     text: dp.plan ? qsTr("At this pace about %1 by %2. A note comes at %3 GB.").arg(F.bytes(dp.pace)).arg(F.day(dp.planNet.periodEnd))
                                                                                                  .arg(Math.round(dp.plan.gb * (dp.plan.warnPercent || 80) / 10) / 10)
-                        : dp.planNet ? qsTr("%1 is metered. Give it the plan’s size and the day it starts again, and Ferrix notes when it’s nearly used.").arg(dp.planNet.name)
+                        : dp.planNet ? qsTr("%1 is metered. Give it the plan’s size and the day it starts again, and Zirah notes when it’s nearly used.").arg(dp.planNet.name)
                         : qsTr("No network is metered, so there’s no plan to watch. Metered days would show in amber.")
                 }
                 PushButton {
@@ -365,6 +365,6 @@ Column {
     }
     Small {
         width: parent.width
-        text: qsTr("Counted on this computer by Ferrix’s security service, kept 13 months, never sent anywhere. The phone company’s number wins: it also counts the phone itself and anything else on the plan.")
+        text: qsTr("Counted on this computer by Zirah’s security service, kept 13 months, never sent anywhere. The phone company’s number wins: it also counts the phone itself and anything else on the plan.")
     }
 }

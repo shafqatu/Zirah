@@ -28,14 +28,14 @@ extern "C" {
 
 #include <xkbcommon/xkbcommon.h>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 namespace
 {
 constexpr int max_seconds = 600;
 
-const wlr_pointer_impl pointer_impl = {"ferrix-friend"};
-const wlr_keyboard_impl keyboard_impl = {"ferrix-friend", nullptr};
+const wlr_pointer_impl pointer_impl = {"zirah-friend"};
+const wlr_keyboard_impl keyboard_impl = {"zirah-friend", nullptr};
 
 bool is_mod(int code, int left, int right)
 {
@@ -105,7 +105,7 @@ struct friend_hand_t::impl
         std::set<uint32_t> buttons, keys;
         std::map<int, uint32_t> sent;   // the friend's key → the key here
         std::set<int> held;             // the friend's own modifier keys
-        ferrix_friend::shake_t shake;
+        zirah_friend::shake_t shake;
     };
     std::unique_ptr<devices_t> hand;
     wf::wl_timer<false> deadline;
@@ -173,7 +173,7 @@ struct friend_hand_t::impl
         }
 
         const std::string id = at->get_app_id();
-        if (!ferrix_friend::reachable(id, eyes.covered(id)))
+        if (!zirah_friend::reachable(id, eyes.covered(id)))
         {
             return false;
         }
@@ -216,15 +216,15 @@ struct friend_hand_t::impl
             }
 
             wlr_multi_backend_add(core.backend, hand->backend);
-            wlr_pointer_init(&hand->pointer, &pointer_impl, "ferrix-friend-pointer");
-            wlr_keyboard_init(&hand->keyboard, &keyboard_impl, "ferrix-friend-keyboard");
+            wlr_pointer_init(&hand->pointer, &pointer_impl, "zirah-friend-pointer");
+            wlr_keyboard_init(&hand->keyboard, &keyboard_impl, "zirah-friend-keyboard");
             wl_signal_emit_mutable(&hand->backend->events.new_input, &hand->pointer.base);
             wl_signal_emit_mutable(&hand->backend->events.new_input, &hand->keyboard.base);
             wlr_backend_start(hand->backend);
             core.connect(&on_motion);
             core.connect(&on_motion_absolute);
             core.connect(&on_button);
-            LOGI("ferrix-friend: a friend may use the mouse and keys for ", seconds, " s");
+            LOGI("zirah-friend: a friend may use the mouse and keys for ", seconds, " s");
         }
 
         deadline.set_timeout(std::clamp(seconds, 1, max_seconds) * 1000, [this] { over("time"); });
@@ -257,7 +257,7 @@ struct friend_hand_t::impl
         wlr_multi_backend_remove(wf::get_core().backend, hand->backend);
         wlr_backend_destroy(hand->backend);
         hand.reset();
-        LOGI("ferrix-friend: the mouse and keys are the person's alone again");
+        LOGI("zirah-friend: the mouse and keys are the person's alone again");
     }
 
     wf::wl_idle_call idle_over;
@@ -274,7 +274,7 @@ struct friend_hand_t::impl
             stop();
             for (auto client : watchers)
             {
-                client->send_json({{"event", "ferrix-friend/over"}, {"why", why}});
+                client->send_json({{"event", "zirah-friend/over"}, {"why", why}});
             }
         });
     }
@@ -338,7 +338,7 @@ struct friend_hand_t::impl
         {
             for (xkb_keycode_t k = xkb_keymap_min_keycode(keymap); k <= xkb_keymap_max_keycode(keymap); k++)
             {
-                if ((k < 9) || (k > 8 + 248) || !ferrix_friend::key_allowed(k - 8, false, false))
+                if ((k < 9) || (k > 8 + 248) || !zirah_friend::key_allowed(k - 8, false, false))
                 {
                     continue;
                 }
@@ -377,7 +377,7 @@ struct friend_hand_t::impl
         }
 
         const bool ctrl = held(KEY_LEFTCTRL, KEY_RIGHTCTRL), alt = held(KEY_LEFTALT, KEY_LEFTALT);
-        if (!ferrix_friend::key_allowed(code, ctrl, alt) || !may_reach_keys())
+        if (!zirah_friend::key_allowed(code, ctrl, alt) || !may_reach_keys())
         {
             return;
         }
@@ -614,19 +614,19 @@ struct friend_hand_t::impl
 friend_hand_t::friend_hand_t(eyes_t eyes) : d(std::make_unique<impl>())
 {
     d->eyes = std::move(eyes);
-    d->ipc->register_method("ferrix-friend/watch", d->ipc_watch);
-    d->ipc->register_method("ferrix-friend/area", d->ipc_area);
-    d->ipc->register_method("ferrix-friend/use", d->ipc_use);
-    d->ipc->register_method("ferrix-friend/input", d->ipc_input);
+    d->ipc->register_method("zirah-friend/watch", d->ipc_watch);
+    d->ipc->register_method("zirah-friend/area", d->ipc_area);
+    d->ipc->register_method("zirah-friend/use", d->ipc_use);
+    d->ipc->register_method("zirah-friend/input", d->ipc_input);
     d->ipc->connect(&d->on_client_disconnected);
 }
 
 friend_hand_t::~friend_hand_t()
 {
-    d->ipc->unregister_method("ferrix-friend/watch");
-    d->ipc->unregister_method("ferrix-friend/area");
-    d->ipc->unregister_method("ferrix-friend/use");
-    d->ipc->unregister_method("ferrix-friend/input");
+    d->ipc->unregister_method("zirah-friend/watch");
+    d->ipc->unregister_method("zirah-friend/area");
+    d->ipc->unregister_method("zirah-friend/use");
+    d->ipc->unregister_method("zirah-friend/input");
     d->stop();
 }
 }

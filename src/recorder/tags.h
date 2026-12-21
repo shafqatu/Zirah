@@ -1,6 +1,6 @@
 #pragma once
 // A recording's tags through TagLib: title, artist, album ("Recordings"
-// unless changed), date, comment and the encoder ("Ferrix Recorder").
+// unless changed), date, comment and the encoder ("Zirah Recorder").
 // Markers are chapters: Vorbis comments (CHAPTER001=00:01:02.500,
 // CHAPTER001NAME=…) in Ogg Opus and FLAC; MP4 chapters are written by the
 // muxer (media.h); WAV keeps them only in the recorder's index.

@@ -561,11 +561,11 @@ bool Recordings::remove(const QString &path)
 bool Recordings::share(const QStringList &paths)
 {
     // Nearby Share takes the file and asks who to send it to. Through
-    // ferrix-open (its "share"): the recorder's AppArmor profile lets it start
+    // zirah-open (its "share"): the recorder's AppArmor profile lets it start
     // nothing else. One file at a time, as the app shares one recording.
     if (paths.isEmpty()) return false;
     for (const QString &p : paths) {
-        const QString why = ferrix::askOpener({QStringLiteral("share"), p});
+        const QString why = zirah::askOpener({QStringLiteral("share"), p});
         if (!why.isEmpty()) {
             emit errorOccurred(why);
             return false;
@@ -577,7 +577,7 @@ bool Recordings::share(const QStringList &paths)
 void Recordings::showInFiles(const QString &path)
 {
     const QFileInfo info(path);
-    const QString why = ferrix::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
+    const QString why = zirah::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
     if (!why.isEmpty()) emit errorOccurred(why);
 }
 

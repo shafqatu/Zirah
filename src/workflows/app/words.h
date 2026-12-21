@@ -1,5 +1,5 @@
 #pragma once
-// Times, counts and starters in plain words for Ferrix Workflows' window.
+// Times, counts and starters in plain words for Zirah Workflows' window.
 #include <QDateTime>
 #include <QLocale>
 #include <QString>
@@ -25,7 +25,7 @@ inline QString byText(const QString &by)
     if (by == QLatin1String("files")) return QStringLiteral("right-click in Files");
     if (by == QLatin1String("folder")) return QStringLiteral("new files in its folder");
     if (by == QLatin1String("usb")) return QStringLiteral("a USB drive");
-    if (by == QLatin1String("times")) return QStringLiteral("Ferrix Jobs, on time");
+    if (by == QLatin1String("times")) return QStringLiteral("Zirah Jobs, on time");
     if (by == QLatin1String("login")) return QStringLiteral("logging in");
     if (by == QLatin1String("wifi")) return QStringLiteral("joining Wi-Fi");
     if (by == QLatin1String("again")) return QStringLiteral("run again from where it stopped");

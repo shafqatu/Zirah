@@ -12,7 +12,7 @@
  "100% busy": "100% مصروف",
  "90 seconds": "90 سېکنډه",
  "Accessibility bus": "د اسانتياوو بس",
- "Apps, background tasks and Ferrix itself": "ايپونه، د شا کارونه او پخپله Ferrix",
+ "Apps, background tasks and Zirah itself": "ايپونه، د شا کارونه او پخپله زرہ",
  "Asked %1 to close.": "%1 ته د بندېدو ووئيلے شو.",
  "At start": "په شروع کښې",
  "Available": "موجوده",
@@ -58,11 +58,11 @@
  "Sound devices": "د آواز ډيوائسونه",
  "Sound for older apps": "د زړو ايپونو دپاره آواز",
  "Sound server": "د آواز سرور",
- "Started by Ferrix": "Ferrix شروع کړے",
+ "Started by Zirah": "زرہ شروع کړے",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "د سسټم سروسونه شروع کول او ودرول اېډمن غواړي او وروستو به راشي؛ تر هغې پورې په ټرمينل کښې “systemctl” استعمال کړئ. هغه ايپونه چې تاسو کولاؤ کړي دي، په “پروسېسونه” ټېب کښې دي.",
  "Starts": "شروع",
  "Swap used": "استعمال شوے سواپ",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "دا د Ferrix يا د سسټم برخه ده، نو دلته نه نۀ شي ختمېدے.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "دا د زرہ يا د سسټم برخه ده، نو دلته نه نۀ شي ختمېدے.",
  "Threads": "تهرېډونه",
  "Up for": "د چلېدو وخت",
  "Used": "استعمال شوے",
@@ -74,5 +74,5 @@
  "When needed": "چې پکار شي",
  "Window manager": "د ونډو مېنېجر",
  "Yours: started for your login": "ستاسو: ستاسو د لاګ اِن دپاره شروع شوي",
- "part of Ferrix or the system": "د Ferrix يا سسټم برخه"
+ "part of Zirah or the system": "د زرہ يا سسټم برخه"
 }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Clouds
 import "CloudParts.js" as P
 
 // The uploads card (the board's "Uploading" step): Files' copies of what

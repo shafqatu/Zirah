@@ -24,7 +24,7 @@ namespace lockers
 {
 namespace
 {
-const char kTool[] = "/usr/libexec/ferrix/ferrix-lockers-copy";
+const char kTool[] = "/usr/libexec/zirah/zirah-lockers-copy";
 
 QJsonObject readJson(const QString &path)
 {
@@ -47,11 +47,11 @@ QString runtimeDir()
     return r.isEmpty() ? QStringLiteral("/run/user/%1").arg(getuid()) : r;
 }
 
-QString stateFile() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/lockers-copies.json"); }
-QString settingsFile() { return QDir::homePath() + QStringLiteral("/.config/ferrix/lockers/copies.json"); }
-QString progressFile() { return runtimeDir() + QStringLiteral("/ferrix-lockers/copy-progress.json"); }
-QString cacheFile() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/lockers-copies.json"); }
-QString jobsDir() { return QDir::homePath() + QStringLiteral("/.config/ferrix/jobs"); }
+QString stateFile() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/lockers-copies.json"); }
+QString settingsFile() { return QDir::homePath() + QStringLiteral("/.config/zirah/lockers/copies.json"); }
+QString progressFile() { return runtimeDir() + QStringLiteral("/zirah-lockers/copy-progress.json"); }
+QString cacheFile() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/lockers-copies.json"); }
+QString jobsDir() { return QDir::homePath() + QStringLiteral("/.config/zirah/jobs"); }
 
 qint64 msOf(const QString &iso)
 {
@@ -71,10 +71,10 @@ QString partLabel(const QString &part, const QString &kind)
     return QObject::tr("Settings");
 }
 
-// The job's command: ferrix-lockers backup NAME… (as Ferrix Jobs writes it)
+// The job's command: zirah-lockers backup NAME… (as Zirah Jobs writes it)
 QStringList namesIn(const QString &command)
 {
-    static const QRegularExpression re(QStringLiteral("^\\s*(?:/usr/bin/)?ferrix-lockers\\s+backup((?:\\s+[A-Za-z0-9:][A-Za-z0-9_.:-]*)*)\\s*$"));
+    static const QRegularExpression re(QStringLiteral("^\\s*(?:/usr/bin/)?zirah-lockers\\s+backup((?:\\s+[A-Za-z0-9:][A-Za-z0-9_.:-]*)*)\\s*$"));
     const auto m = re.match(command);
     if (!m.hasMatch()) return {};
     return m.captured(1).split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
@@ -91,13 +91,13 @@ Copies *Copies::instance()
 
 Copies::Copies(QObject *parent) : QObject(parent)
 {
-    m_sample = !qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE").isEmpty();
+    m_sample = !qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE").isEmpty();
     m_poll.setInterval(1000);
     connect(&m_poll, &QTimer::timeout, this, &Copies::readProgress);
     // A copy made at night (the job) shows here too while it runs
     // Lockers that come and go change the list
-    connect(Engine::instance()->items(), &ferrix::RowsModel::countChanged, this, &Copies::build);
-    connect(Engine::instance()->projects(), &ferrix::RowsModel::countChanged, this, &Copies::build);
+    connect(Engine::instance()->items(), &zirah::RowsModel::countChanged, this, &Copies::build);
+    connect(Engine::instance()->projects(), &zirah::RowsModel::countChanged, this, &Copies::build);
     connect(Machines::instance(), &Machines::namesChanged, this, &Copies::build);
     if (!m_sample) {
         const QJsonObject cached = readJson(cacheFile());
@@ -140,7 +140,7 @@ static QJsonValue shifted(const QJsonValue &v, qint64 by)
 void Copies::refresh()
 {
     if (m_sample) {
-        QFile f(qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"));
+        QFile f(qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"));
         QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("copies")).toObject() : QJsonObject();
         if (const QDateTime then = QDateTime::fromString(o.value(QLatin1String("now")).toString(), Qt::ISODate); then.isValid()) {
             // Whole days, so the copies stay at night
@@ -217,7 +217,7 @@ void Copies::readJob()
     for (const QFileInfo &fi : QDir(jobsDir()).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
         const QJsonObject j = readJson(fi.filePath());
         const QStringList names = namesIn(j.value(QLatin1String("command")).toString());
-        if (names.isEmpty() || j.value(QLatin1String("where")).toString(QStringLiteral("ferrix")) != QLatin1String("ferrix")) continue;
+        if (names.isEmpty() || j.value(QLatin1String("where")).toString(QStringLiteral("zirah")) != QLatin1String("zirah")) continue;
         found = {{"id", fi.completeBaseName()}, {"name", j.value(QLatin1String("name")).toString()}, {"names", names},
                  {"when", j.value(QLatin1String("typed")).toString()}, {"paused", j.value(QLatin1String("paused")).toBool()},
                  {"command", j.value(QLatin1String("command")).toString()}};
@@ -232,7 +232,7 @@ void Copies::readJob()
         env.insert(QStringLiteral("SYSTEMD_PAGER"), QString());
         p.setProcessEnvironment(env);
         p.start(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("list-timers"), QStringLiteral("--all"), QStringLiteral("--output=json"),
-                                              QStringLiteral("--no-pager"), QStringLiteral("ferrix-job-%1.timer").arg(found.value(QStringLiteral("id")).toString())});
+                                              QStringLiteral("--no-pager"), QStringLiteral("zirah-job-%1.timer").arg(found.value(QStringLiteral("id")).toString())});
         if (p.waitForFinished(3000)) {
             const QJsonObject t = QJsonDocument::fromJson(p.readAllStandardOutput()).array().at(0).toObject();
             const double next = t.value(QLatin1String("next")).toDouble();
@@ -262,13 +262,13 @@ void Copies::build()
 {
     // Here: boxes, containers (not those of a project), projects, VMs
     QHash<QString, QString> here;
-    ferrix::RowsModel *items = Engine::instance()->items();
+    zirah::RowsModel *items = Engine::instance()->items();
     for (int i = 0; i < items->count(); ++i) {
         const QVariantMap it = items->get(i);
         if (!it.value(QStringLiteral("project")).toString().isEmpty()) continue;
         here.insert(it.value(QStringLiteral("name")).toString(), it.value(QStringLiteral("kind")).toString());
     }
-    ferrix::RowsModel *projects = Engine::instance()->projects();
+    zirah::RowsModel *projects = Engine::instance()->projects();
     for (int i = 0; i < projects->count(); ++i) here.insert(projects->get(i).value(QStringLiteral("name")).toString(), QStringLiteral("project"));
     for (const QString &n : Machines::instance()->names()) here.insert(n, QStringLiteral("vm"));
 
@@ -418,7 +418,7 @@ void Copies::startUnit(const QString &what, const QStringList &args)
         }
         refresh();
     });
-    const QString unit = QStringLiteral("ferrix-lockers-copy-%1").arg(QDateTime::currentMSecsSinceEpoch());
+    const QString unit = QStringLiteral("zirah-lockers-copy-%1").arg(QDateTime::currentMSecsSinceEpoch());
     m_unit->start(QStringLiteral("systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--wait"), QStringLiteral("--collect"), QStringLiteral("--quiet"),
                                                              QStringLiteral("--unit=") + unit, QStringLiteral("--property=Nice=10"),
                                                              QStringLiteral("--description=Lockers: copies")}
@@ -447,7 +447,7 @@ void Copies::putBack(const QString &name, const QString &copy, const QString &mo
 void Copies::lookInside(const QString &name, const QString &copy)
 {
     if (m_sample) {
-        QFile f(qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"));
+        QFile f(qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"));
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
         QVariantMap m = o.value(QLatin1String("copies")).toObject().value(QLatin1String("manifests")).toObject().value(name).toObject().toVariantMap();
         m.insert(QStringLiteral("copy"), copy);
@@ -465,7 +465,7 @@ void Copies::lookInside(const QString &name, const QString &copy)
 
 QString Copies::besideName(const QString &name, double time) const
 {
-    // As ferrix-lockers restore names it (copy/putback.cpp): NAME-13dec, or
+    // As zirah-lockers restore names it (copy/putback.cpp): NAME-13dec, or
     // NAME-13dec-2… when that's taken by one of the same sort
     const QDateTime t = QDateTime::fromMSecsSinceEpoch(qint64(time));
     const bool thisYear = t.date().year() == QDate::currentDate().year();
@@ -477,10 +477,10 @@ QString Copies::besideName(const QString &name, double time) const
     if (kind == QLatin1String("vm")) {
         for (const QString &n : Machines::instance()->names()) taken.insert(n);
     } else if (kind == QLatin1String("project")) {
-        ferrix::RowsModel *projects = Engine::instance()->projects();
+        zirah::RowsModel *projects = Engine::instance()->projects();
         for (int i = 0; i < projects->count(); ++i) taken.insert(projects->get(i).value(QStringLiteral("name")).toString());
     } else {
-        ferrix::RowsModel *items = Engine::instance()->items();
+        zirah::RowsModel *items = Engine::instance()->items();
         for (int i = 0; i < items->count(); ++i) taken.insert(items->get(i).value(QStringLiteral("name")).toString());
     }
     QString as = base;
@@ -509,13 +509,13 @@ QString Copies::whenWords(double time) const
 
 void Copies::openJob()
 {
-    if (m_job.isEmpty()) QProcess::startDetached(QStringLiteral("ferrix-jobs"), {QStringLiteral("--page"), QStringLiteral("new-lockers")});
-    else QProcess::startDetached(QStringLiteral("ferrix-jobs"), {QStringLiteral("--job"), m_job.value(QStringLiteral("id")).toString()});
+    if (m_job.isEmpty()) QProcess::startDetached(QStringLiteral("zirah-jobs"), {QStringLiteral("--page"), QStringLiteral("new-lockers")});
+    else QProcess::startDetached(QStringLiteral("zirah-jobs"), {QStringLiteral("--job"), m_job.value(QStringLiteral("id")).toString()});
 }
 
 void Copies::openBackupSettings()
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("backup")});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("backup")});
 }
 
 void Copies::addToJob(const QString &name)
@@ -523,16 +523,16 @@ void Copies::addToJob(const QString &name)
     if (m_sample) return;
     const QString entry = locker(name).value(QStringLiteral("kind")).toString() == QLatin1String("project") ? QStringLiteral("project:") + name : name;
     if (m_job.isEmpty()) {
-        QProcess::startDetached(QStringLiteral("ferrix-jobs"), {QStringLiteral("--page"), QStringLiteral("new-lockers"), QStringLiteral("--lockers"), entry});
+        QProcess::startDetached(QStringLiteral("zirah-jobs"), {QStringLiteral("--page"), QStringLiteral("new-lockers"), QStringLiteral("--lockers"), entry});
         return;
     }
-    // The job reads its command from its file each run (ferrix-job-run)
+    // The job reads its command from its file each run (zirah-job-run)
     const QString file = jobsDir() + u'/' + m_job.value(QStringLiteral("id")).toString() + QStringLiteral(".json");
     QJsonObject j = readJson(file);
     QStringList names = namesIn(j.value(QLatin1String("command")).toString());
     if (names.contains(entry)) return;
     names << entry;
-    j.insert(QStringLiteral("command"), QStringLiteral("ferrix-lockers backup ") + names.join(u' '));
+    j.insert(QStringLiteral("command"), QStringLiteral("zirah-lockers backup ") + names.join(u' '));
     if (writeJson(file, j)) emit done(QStringLiteral("job"), true, tr("%1 is in the job “%2” from tonight.").arg(name, m_job.value(QStringLiteral("name")).toString()));
     readJob();
     build();

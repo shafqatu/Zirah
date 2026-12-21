@@ -1,8 +1,8 @@
 #pragma once
-// Ferrix Whiteboard as a whole: the open board, the settings
-// (~/.config/ferrix/whiteboard.json), recent boards, exports, the picture
-// picker's folders, and the D-Bus service org.ferrix.Whiteboard that
-// Screenshot's "Send to Whiteboard" (and `ferrix-whiteboard --add-picture`) use.
+// Zirah Whiteboard as a whole: the open board, the settings
+// (~/.config/zirah/whiteboard.json), recent boards, exports, the picture
+// picker's folders, and the D-Bus service org.zirah.Whiteboard that
+// Screenshot's "Send to Whiteboard" (and `zirah-whiteboard --add-picture`) use.
 #include "aibridge.h"
 #include "aiconnect.h"
 #include "board.h"
@@ -103,11 +103,11 @@ class WhiteboardApp : public QObject
 };
 
 #ifdef QT_DBUS_LIB   // not in the Mac app, which has no session bus
-// org.ferrix.Whiteboard on the session bus
+// org.zirah.Whiteboard on the session bus
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Whiteboard")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Whiteboard")
 
   public:
     explicit Service(WhiteboardApp *app);

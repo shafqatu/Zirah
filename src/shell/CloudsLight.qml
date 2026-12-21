@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Clouds
 
 // Cloud drives in the top bar (src/clouds): a small capsule only while
 // something goes up, or something needs the person (a file changed in two

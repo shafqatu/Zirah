@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
-// Home (the board "Ferrix Office: your documents first"): start something
+// Home (the board "Zirah Office: your documents first"): start something
 // (blank or from a template), then the recent files as their first pages,
 // newest first; a place or a kind from the sidebar narrows the list.
 Item {
@@ -96,7 +96,7 @@ Item {
                 }
                 Rectangle { width: 1; height: 100; color: Look.line }
                 Repeater {
-                    model: (Office.templates || []).filter(t => t.ferrix).slice(0, 5)
+                    model: (Office.templates || []).filter(t => t.zirah).slice(0, 5)
                     delegate: Item {
                         width: 104; height: 140
                         readonly property string preview: { const f = modelData.files || {}; return f.odt || f.ods || f.odp || f.docx || f.xlsx || f.pptx || "" }
@@ -124,7 +124,7 @@ Item {
                 }
             }
 
-            // ---- Ferrix AI, inside the editor (while the assistant is on, until used, hidden or turned off) ----
+            // ---- Zirah AI, inside the editor (while the assistant is on, until used, hidden or turned off) ----
             Rectangle {
                 id: aiCard
                 readonly property bool mono: Look.mono
@@ -156,7 +156,7 @@ Item {
                     }
                     Row {
                         spacing: 8
-                        FButton { text: qsTr("Turn off for Ferrix Office"); onClicked: Office.aiCard("off") }
+                        FButton { text: qsTr("Turn off for Zirah Office"); onClicked: Office.aiCard("off") }
                         FButton { text: qsTr("How it works"); onClicked: Office.aiCard("how") }
                         FButton { text: qsTr("Hide"); onClicked: Office.aiCard("hide") }
                     }
@@ -170,7 +170,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
                     Text { text: home.filter === "" ? qsTr("Recent") : qsTr("Files"); color: home.t.text; font.family: home.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                    Text { anchors.baseline: parent.children[0].baseline; text: qsTr("first pages drawn by Ferrix’s safe reader"); color: home.t.muted; font.family: home.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { anchors.baseline: parent.children[0].baseline; text: qsTr("first pages drawn by Zirah’s safe reader"); color: home.t.muted; font.family: home.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Segmented {
                     visible: home.filter === "" || home.filter === "Documents" || home.filter === "Desktop" || home.filter === "Downloads" || home.filter === "Mail"
@@ -218,7 +218,7 @@ Item {
         spacing: 10
         Repeater {
             model: [{ icon: "eye", tone: "warn", head: qsTr("Strangers’ files open read-only."), body: qsTr("From Mail or the web: look first, Edit when you trust it.") },
-                    { icon: "code", tone: "bad", head: qsTr("No code runs."), body: qsTr("Macros in files are never run, in any app Ferrix ships.") },
+                    { icon: "code", tone: "bad", head: qsTr("No code runs."), body: qsTr("Macros in files are never run, in any app Zirah ships.") },
                     { icon: "cloudoff", tone: "info", head: qsTr("Nothing fetched."), body: qsTr("The editor has no internet; outside pictures stay empty.") }]
             delegate: Rectangle {
                 width: (notes.width - 20) / 3; height: 50

@@ -43,7 +43,7 @@ ContactsApp *ContactsApp::create(QQmlEngine *, QJSEngine *)
 
 ContactsApp::ContactsApp(QObject *parent) : QObject(parent)
 {
-    QSettings s(QStringLiteral("Ferrix"), QStringLiteral("ferrix-contacts"));
+    QSettings s(QStringLiteral("Zirah"), QStringLiteral("zirah-contacts"));
     m_lastFolder = s.value(QStringLiteral("lastFolder")).toString();
     if (m_lastFolder.isEmpty() || !QFileInfo(m_lastFolder).isDir()) {
         const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
@@ -58,7 +58,7 @@ void ContactsApp::setLastFolder(const QString &path)
 {
     if (path.isEmpty() || path == m_lastFolder) return;
     m_lastFolder = path;
-    QSettings(QStringLiteral("Ferrix"), QStringLiteral("ferrix-contacts")).setValue(QStringLiteral("lastFolder"), path);
+    QSettings(QStringLiteral("Zirah"), QStringLiteral("zirah-contacts")).setValue(QStringLiteral("lastFolder"), path);
     emit lastFolderChanged();
 }
 
@@ -155,7 +155,7 @@ void ContactsApp::takePicture(const QString &forName)
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
         const QString path = QString::fromLocal8Bit(p->readAllStandardOutput()).trimmed().section(u'\n', -1);
         p->deleteLater();
-        // Only a picture in Ferrix Camera's own runtime folder is taken
+        // Only a picture in Zirah Camera's own runtime folder is taken
         const QString from = QStringLiteral("/run/user/%1/").arg(::getuid());
         if (status == QProcess::NormalExit && code == 0 && path.startsWith(from) && path.endsWith(QLatin1String(".jpg")) && !path.contains(QLatin1String("/../")))
             emit pictureTaken(path);
@@ -163,20 +163,20 @@ void ContactsApp::takePicture(const QString &forName)
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart) return;
         p->deleteLater();
-        emit takeFailed(tr("Ferrix Camera isn't installed."));
+        emit takeFailed(tr("Zirah Camera isn't installed."));
     });
-    p->start(QStringLiteral("ferrix-camera"), {QStringLiteral("--take"), QStringLiteral("--for"), forName.left(80)});
+    p->start(QStringLiteral("zirah-camera"), {QStringLiteral("--take"), QStringLiteral("--for"), forName.left(80)});
 }
 
 void ContactsApp::forgetTaken(const QString &path)
 {
-    if (path.startsWith(QStringLiteral("/run/user/%1/ferrix-apps/camera/take-").arg(::getuid())) || path.contains(QLatin1String("/take-")))
+    if (path.startsWith(QStringLiteral("/run/user/%1/zirah-apps/camera/take-").arg(::getuid())) || path.contains(QLatin1String("/take-")))
         QFile::remove(path);
 }
 
 bool ContactsApp::launch(const QString &program, const QStringList &args) const
 {
-    static const QStringList allowed{QStringLiteral("ferrix-mail"), QStringLiteral("ferrix-calendar"), QStringLiteral("ferrix-nearby")};
+    static const QStringList allowed{QStringLiteral("zirah-mail"), QStringLiteral("zirah-calendar"), QStringLiteral("zirah-nearby")};
     if (!allowed.contains(program)) return false;
     return QProcess::startDetached(program, args);
 }

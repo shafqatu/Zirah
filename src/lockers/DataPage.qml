@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Saved data: Podman's volumes, where containers keep what must outlive them
 // (a database's files). Kept when a container or project is removed.

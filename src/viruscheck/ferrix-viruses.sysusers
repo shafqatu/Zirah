@@ -1,2 +1,0 @@
-# Who fetches the list of known viruses (ferrix-virus-list.service, src/viruscheck)
-u ferrix-viruslist - "Ferrix list of known viruses" /var/lib/ferrix-viruslist /usr/sbin/nologin

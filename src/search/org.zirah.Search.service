@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Search
+Exec=/usr/bin/zirah-search
+SystemdService=zirah-search.service

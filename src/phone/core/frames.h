@@ -1,7 +1,7 @@
 #pragma once
 // The one socket between the phone link's two halves (README.md): the
 // bridge (D-Bus, BlueZ, obexd; unsealed) and the engine (everything that
-// reads what phones send; behind ferrix-seal). Frames are a 4-byte
+// reads what phones send; behind zirah-seal). Frames are a 4-byte
 // big-endian length and a JSON object; binary goes base64 inside it.
 //
 // bridge → engine

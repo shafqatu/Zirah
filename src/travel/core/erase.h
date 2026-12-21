@@ -4,7 +4,7 @@
 // over (random bytes, down to the disk), read back past the memory's copy to
 // see that they hold them, and only then does the name go. The kernel wipes a
 // name from its folder as it's removed; the journal's copies of names and the
-// empty space are the sweep's (ferrix-travel-sweep, as root).
+// empty space are the sweep's (zirah-travel-sweep, as root).
 //
 // What it can't promise is written in ../CONTRACT.md: an SSD keeps spare
 // blocks of its own that no program can write to.

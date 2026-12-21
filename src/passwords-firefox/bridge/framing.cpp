@@ -9,7 +9,7 @@
 #include <poll.h>
 #include <unistd.h>
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 namespace
 {

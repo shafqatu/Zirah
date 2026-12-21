@@ -10,7 +10,7 @@
 // queue absorbs their timing differences) and the two are added.
 //
 // The streams are named for the shell's microphone light: application.name
-// "Ferrix Recorder", node.name ferrix-recorder (ferrix-recorder-sound for
+// "Zirah Recorder", node.name zirah-recorder (zirah-recorder-sound for
 // the computer's sound), media.role Production. Pausing makes them inactive
 // (pw_stream_set_active), so the microphone isn't listened to and the light
 // goes out; the file simply goes on where it stopped.
@@ -20,7 +20,7 @@
 // lost() says so and the recorder keeps what it has.
 //
 // "Listen in headphones" plays the mix back through a playback stream
-// (ferrix-recorder-monitor) with a fifth of a second of slack.
+// (zirah-recorder-monitor) with a fifth of a second of slack.
 #include <QObject>
 #include <QString>
 

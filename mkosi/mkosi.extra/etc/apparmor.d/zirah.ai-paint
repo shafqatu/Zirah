@@ -1,0 +1,87 @@
+# Zirah: the professor's painter (stable-diffusion.cpp's server, from the
+# "ai-pictures" add-on; src/ai/zirah-ai-paint*.service). docs/design.md,
+# "The professor's pictures". The add-on only brings /usr, so its profile
+# lives here in the image and holds as soon as the add-on is merged.
+# Like the chat AI's engine (zirah.ai-engine), it reads model files made by
+# others, so this profile assumes it has been taken over: it may read its
+# libraries, the picture and words models, what the processor and the
+# graphics chip tell about themselves, and talk on its one socket; nothing
+# else. No network, no home folders, no programs to start, nothing to write
+# but its own run folder. systemd's walls hold it as well. The wall check
+# that runs before it keeps the engine's profile (zirah.ai-engine).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah.ai-paint /usr/libexec/zirah/zirah-ai-paint {
+  # The program (one file: stable-diffusion.cpp and ggml built in), the
+  # loader, its libraries, Vulkan's loader and Mesa's drivers
+  /usr/libexec/zirah/zirah-ai-paint mr,
+  /etc/ld.so.cache r,
+  /usr/lib{,32,64}/ld-*.so* mr,
+  /usr/lib/@{multiarch}/ r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/vulkan/** r,
+  /etc/vulkan/** r,
+  /usr/share/drirc.d/ r,
+  /usr/share/drirc.d/** r,
+  /etc/drirc r,
+  /usr/share/libdrm/** r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  # Who it runs as (the throwaway user, through nss-systemd)
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  deny / r,
+  deny /usr/libexec/zirah/ r,
+
+  # The models, read only: the picture model and its image decoder, and the
+  # words model that reads the description
+  /var/lib/zirah-ai/models/ r,
+  /var/lib/zirah-ai/models/*.gguf r,
+  /var/lib/zirah-ai/models/*.safetensors r,
+  # Its run folder: the socket, and the folders it insists on (kept empty)
+  /run/zirah-ai-paint/ r,
+  /run/zirah-ai-paint/** rw,
+  network unix stream,
+  network unix dgram,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  # What the processor and the graphics chip say about themselves
+  @{PROC}/cpuinfo r,
+  @{PROC}/meminfo r,
+  @{PROC}/stat r,
+  @{PROC}/@{pid}/{stat,status,maps,mounts,cgroup,mountinfo} r,
+  @{PROC}/@{pid}/task/ r,
+  @{PROC}/@{pid}/task/*/{stat,comm} rw,
+  @{PROC}/sys/kernel/** r,
+  /sys/devices/system/cpu/ r,
+  /sys/devices/system/cpu/** r,
+  /sys/devices/system/node/ r,
+  /sys/devices/system/node/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  /sys/class/drm/ r,
+  /sys/bus/pci/devices/ r,
+  /sys/devices/** r,
+  /dev/null rw,
+  /dev/zero r,
+  /dev/urandom r,
+  owner /tmp/** rw,
+
+  deny /home/** rwklx,
+  deny /root/** rwklx,
+  deny @{HOME}/** rwklx,
+  deny /usr/** wl,
+  deny /etc/** wl,
+  deny /var/lib/zirah-ai/models/** wl,
+
+  signal (receive) peer=unconfined,
+  # Being stopped: it passes the signal on to itself
+  signal (send, receive) set=(term, int, kill) peer=zirah.ai-paint,
+}

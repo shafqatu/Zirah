@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 import "NetFormat.js" as F
@@ -69,7 +69,7 @@ Rectangle {
         Fact {
             visible: box.entry.password === true
             icon: AiPaint.icons.key; label: qsTr("Password"); mood: "warn"
-            text: qsTr("A page in it asked for one. Ferrix Passwords doesn’t fill in here.")
+            text: qsTr("A page in it asked for one. Zirah Passwords doesn’t fill in here.")
         }
         Fact {
             icon: AiPaint.icons.globe; label: qsTr("The internet")

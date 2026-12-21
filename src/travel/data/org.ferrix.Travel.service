@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Travel
-Exec=/usr/libexec/ferrix/ferrix-travel-engine
-SystemdService=ferrix-travel-engine.service

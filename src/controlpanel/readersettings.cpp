@@ -19,7 +19,7 @@
 #include <array>
 
 namespace {
-QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/reader.json"); }
+QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/reader.json"); }
 
 // The defaults the shell uses too (src/shell/reader.cpp)
 QVariantMap defaults()
@@ -51,8 +51,8 @@ void ReaderSettings::setWatching(bool on)
 
 bool ReaderSettings::installed() const
 {
-    // Pictures: FERRIX_READER_SAMPLE=1 shows the page as with the add-on here
-    return QFileInfo(QStringLiteral("/usr/libexec/ferrix-orca")).isExecutable() || qEnvironmentVariableIsSet("FERRIX_READER_SAMPLE");
+    // Pictures: ZIRAH_READER_SAMPLE=1 shows the page as with the add-on here
+    return QFileInfo(QStringLiteral("/usr/libexec/zirah-orca")).isExecutable() || qEnvironmentVariableIsSet("ZIRAH_READER_SAMPLE");
 }
 
 void ReaderSettings::read()
@@ -101,10 +101,10 @@ void ReaderSettings::set(const QString &key, const QVariant &value)
     emit changed();
 }
 
-// The shell's reader (org.ferrix.Shell.Reader on the session bus)
+// The shell's reader (org.zirah.Shell.Reader on the session bus)
 void ReaderSettings::askShell()
 {
-    if (qEnvironmentVariableIsSet("FERRIX_READER_SAMPLE")) {
+    if (qEnvironmentVariableIsSet("ZIRAH_READER_SAMPLE")) {
         if (m_state == QLatin1String("on")) return;
         m_state = QStringLiteral("on");
         m_voices.clear();
@@ -118,8 +118,8 @@ void ReaderSettings::askShell()
         emit changed();
         return;
     }
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell/Reader"),
-                                                    QStringLiteral("org.ferrix.Shell.Reader"), QStringLiteral("State"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Reader"),
+                                                    QStringLiteral("org.zirah.Shell.Reader"), QStringLiteral("State"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 3000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
@@ -179,10 +179,10 @@ void ReaderSettings::loadVoices()
         m_voices = first + rest;
         emit voicesChanged();
     });
-    QProcess::execute(QStringLiteral("/usr/libexec/ferrix-speechd"), {});
+    QProcess::execute(QStringLiteral("/usr/libexec/zirah-speechd"), {});
     m_voiceProc->start(QStringLiteral("python3"), {QStringLiteral("-I"), QStringLiteral("-c"),
         QStringLiteral("import json, speechd\n"
-                       "c = speechd.SSIPClient('ferrix-control-panel')\n"
+                       "c = speechd.SSIPClient('zirah-control-panel')\n"
                        "c.set_output_module('espeak-ng')\n"
                        "print(json.dumps([list(v) for v in c.list_synthesis_voices()]))\n"
                        "c.close()\n")});
@@ -204,7 +204,7 @@ void ReaderSettings::playSample(const QString &text, const QString &english)
         const QString d = voice.value(QStringLiteral("dialect")).toString();
         args << QStringLiteral("-l") << voice.value(QStringLiteral("lang")).toString() + (d.isEmpty() ? QString() : QLatin1Char('-') + d);
     } else {
-        // No voice picked: the sample is in Ferrix's language, so say it in that
+        // No voice picked: the sample is in Zirah's language, so say it in that
         // language's voice; eSpeak NG has Urdu, but nothing for Pashto (then English)
         const QString ui = qEnvironmentVariable("LANGUAGE").section(u':', 0, 0).section(u'_', 0, 0);
         if (ui == QLatin1String("ur")) args << QStringLiteral("-l") << QStringLiteral("ur");
@@ -220,8 +220,8 @@ void ReaderSettings::playSample(const QString &text, const QString &english)
     });
     m_playing = true;
     emit playingChanged();
-    // speech-dispatcher with the add-on's settings first (the add-on's ferrix-speechd)
-    QProcess::execute(QStringLiteral("/usr/libexec/ferrix-speechd"), {});
+    // speech-dispatcher with the add-on's settings first (the add-on's zirah-speechd)
+    QProcess::execute(QStringLiteral("/usr/libexec/zirah-speechd"), {});
     m_sample->start(QStringLiteral("spd-say"), args);
 }
 

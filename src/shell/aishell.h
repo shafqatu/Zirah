@@ -1,7 +1,7 @@
 #pragma once
 // The shell's side of the built-in assistant, for QML as the singleton
 // AiShell (the assistant itself is Ai, src/common/aiclient.h): starting Ask
-// Ferrix from the launcher's "Ask Professor" row and the AI panel, the way the
+// Zirah from the launcher's "Ask Professor" row and the AI panel, the way the
 // launcher starts apps (common/opener.h), and telling questions from searches.
 #include <QObject>
 #include <QtQml/qqmlregistration.h>

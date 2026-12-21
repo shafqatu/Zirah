@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The phone in the top bar (canvas board PhoneDesktop, step "Top bar"): a
 // teal capsule while a linked phone is here, with its battery and a count of

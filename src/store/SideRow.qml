@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // One sidebar row: a coloured icon box, the label and a count (the updates'
 // count is filled with the accent), or a small heading.

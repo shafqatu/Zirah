@@ -1,6 +1,6 @@
 #pragma once
-// The disk watcher's findings (/run/ferrix/disk-health.json, written by
-// ferrix-disk-health every 10 minutes) in words, the same wherever a disk is
+// The disk watcher's findings (/run/zirah/disk-health.json, written by
+// zirah-disk-health every 10 minutes) in words, the same wherever a disk is
 // shown: the shell's notice, Control Panel › Hardware › Storage, Disk Usage
 // and Files. Header only (Qt Core).
 //
@@ -14,7 +14,7 @@
 //
 // And what the apps do with it: weekly() (how a reading grew, week by week,
 // from the disk's history), openDetails() (Control Panel › Hardware ›
-// Storage) and backUpNow() (Ferrix Backup at once, the most important
+// Storage) and backUpNow() (Zirah Backup at once, the most important
 // folders first).
 #include <QCoreApplication>
 #include <QDate>
@@ -33,8 +33,8 @@ namespace diskhealth
 {
 inline QString runFile()
 {
-    const QString f = qEnvironmentVariable("FERRIX_DISK_HEALTH_RUN");
-    return f.isEmpty() ? QStringLiteral("/run/ferrix/disk-health.json") : f;
+    const QString f = qEnvironmentVariable("ZIRAH_DISK_HEALTH_RUN");
+    return f.isEmpty() ? QStringLiteral("/run/zirah/disk-health.json") : f;
 }
 
 inline QJsonObject read()
@@ -143,7 +143,7 @@ inline QVariantMap describe(const QJsonObject &d)
         pill = tr("Health not reported");
         title = tr("This disk doesn’t report its health");
         text = kind == QLatin1String("usb") ? tr("Its USB case doesn’t pass the disk’s readings through.")
-                                            : tr("It gives no health readings Ferrix can read.");
+                                            : tr("It gives no health readings Zirah can read.");
     }
     if (d.value(QLatin1String("sleeping")).toBool() && level != QLatin1String("bad")) text += QLatin1Char(' ') + tr("Asleep now, so not woken to check.");
     Q_UNUSED(media)
@@ -155,13 +155,13 @@ inline QVariantMap describe(const QJsonObject &d)
 }
 
 // How a reading grew each week (bad blocks, read errors), the last `weeks` weeks, oldest first,
-// from the disk's history (/var/lib/ferrix/disk-health/<key>.json, one sample a day)
+// from the disk's history (/var/lib/zirah/disk-health/<key>.json, one sample a day)
 inline QVariantList weekly(const QString &key, const QString &field, int weeks = 8)
 {
     QVariantList out;
     if (key.isEmpty() || key.contains(QLatin1Char('/'))) return out;
-    const QString dir = qEnvironmentVariable("FERRIX_DISK_HEALTH_DIR").isEmpty() ? QStringLiteral("/var/lib/ferrix/disk-health")
-                                                                                  : qEnvironmentVariable("FERRIX_DISK_HEALTH_DIR");
+    const QString dir = qEnvironmentVariable("ZIRAH_DISK_HEALTH_DIR").isEmpty() ? QStringLiteral("/var/lib/zirah/disk-health")
+                                                                                  : qEnvironmentVariable("ZIRAH_DISK_HEALTH_DIR");
     QFile f(dir + QLatin1Char('/') + key + QStringLiteral(".json"));
     if (!f.open(QIODevice::ReadOnly)) return out;
     const QJsonArray days = QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("days")).toArray();
@@ -187,34 +187,34 @@ inline QVariantList weekly(const QString &key, const QString &field, int weeks =
 // Control Panel › Hardware › Storage, at one disk's readings or all of them
 inline void openDetails(const QString &key = {})
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"),
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"),
                             {QStringLiteral("--page"), key.isEmpty() ? QStringLiteral("hardware/storage") : QStringLiteral("hardware/storage/") + key});
 }
 
 // A backup is set up (Control Panel › Backup has a drive or a server)
 inline bool backupSetUp()
 {
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/backup.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/backup.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return !QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("where")).toObject().value(QLatin1String("kind")).toString().isEmpty();
 }
 
-// Back up now: Ferrix Backup at once, the most important folders first, in a unit of its own (as
+// Back up now: Zirah Backup at once, the most important folders first, in a unit of its own (as
 // Control Panel › Backup starts it); then Backup's page shows how far it is. With nothing set up
 // yet, the page asks where to back up to.
 inline void backUpNow()
 {
     if (backupSetUp()) {
-        const QString found = QStandardPaths::findExecutable(QStringLiteral("ferrix-backup"));
+        const QString found = QStandardPaths::findExecutable(QStringLiteral("zirah-backup"));
         QProcess::startDetached(QStringLiteral("systemd-run"),
-                                {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--unit=ferrix-backup-now"),
+                                {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--unit=zirah-backup-now"),
                                  QStringLiteral("--slice=background.slice"), QStringLiteral("--property=KillMode=mixed"),
                                  QStringLiteral("--property=KillSignal=SIGINT"), QStringLiteral("--property=TimeoutStopSec=90"),
                                  QStringLiteral("--property=UMask=0077"), QStringLiteral("--"),
-                                 found.isEmpty() ? QStringLiteral("/usr/bin/ferrix-backup") : found, QStringLiteral("run"), QStringLiteral("--now"),
+                                 found.isEmpty() ? QStringLiteral("/usr/bin/zirah-backup") : found, QStringLiteral("run"), QStringLiteral("--now"),
                                  QStringLiteral("--first")});
     }
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("backup")});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("backup")});
 }
 
 // Every disk, described

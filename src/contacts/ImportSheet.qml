@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Contacts
 
 // Adding people from a file (board "Import"): what's in it first, who's new,
 // who you already have (and only gets what's missing), who has no name and is

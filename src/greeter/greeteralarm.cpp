@@ -14,7 +14,7 @@
 
 namespace
 {
-QString wakeSocket() { return qEnvironmentVariable("FERRIX_WAKE_SOCKET", QStringLiteral("/run/ferrix-wake.socket")); }
+QString wakeSocket() { return qEnvironmentVariable("ZIRAH_WAKE_SOCKET", QStringLiteral("/run/zirah-wake.socket")); }
 }
 
 GreeterAlarm::GreeterAlarm(QObject *parent) : QObject(parent)
@@ -26,8 +26,8 @@ GreeterAlarm::GreeterAlarm(QObject *parent) : QObject(parent)
     connect(&m_player, &QProcess::finished, this, [this] {
         if (!m_due.isEmpty()) QTimer::singleShot(300, this, &GreeterAlarm::play);
     });
-    // Pictures: FERRIX_GREETER_ALARM=1 shows a made-up alarm
-    if (!qEnvironmentVariableIsEmpty("FERRIX_GREETER_ALARM")) {
+    // Pictures: ZIRAH_GREETER_ALARM=1 shows a made-up alarm
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_GREETER_ALARM")) {
         m_due = {{"key", "1000:0"}, {"at", double(QDateTime(QDate::currentDate(), QTime(7, 0)).toSecsSinceEpoch())}, {"ring", 600}, {"sound", "harbour-bell"}};
         m_poll.stop();
         return;
@@ -76,8 +76,8 @@ void GreeterAlarm::play()
 {
     if (m_due.isEmpty() || m_player.state() != QProcess::NotRunning) return;
     const QString player = QStandardPaths::findExecutable(QStringLiteral("pw-play"));
-    QString file = QStringLiteral("/usr/share/sounds/ferrix/alarms/%1.oga").arg(m_due.value("sound").toString());
-    if (!QFileInfo::exists(file)) file = QStringLiteral("/usr/share/sounds/ferrix/alarms/harbour-bell.oga");
+    QString file = QStringLiteral("/usr/share/sounds/zirah/alarms/%1.oga").arg(m_due.value("sound").toString());
+    if (!QFileInfo::exists(file)) file = QStringLiteral("/usr/share/sounds/zirah/alarms/harbour-bell.oga");
     if (player.isEmpty() || !QFileInfo::exists(file)) return;
     const double t = (QDateTime::currentMSecsSinceEpoch() - m_since) / 1000.0;
     const double level = 0.8 * (0.25 + 0.75 * std::min(1.0, t / 30.0));

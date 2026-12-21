@@ -27,7 +27,7 @@ const { default: worker, MeetingPoint } = await import("../meeting/worker.js");
 
 /** Cloudflare's side: the objects by their names, each with its storage, sockets and alarm. */
 function cloud(vars = {}) {
-  const objects = new Map(), env = { PAGES: "https://shafqatu.github.io https://ferrix.example", CLOSED: "", ...vars };
+  const objects = new Map(), env = { PAGES: "https://shafqatu.github.io https://zirah.example", CLOSED: "", ...vars };
   const make = (o) => { o.it = new MeetingPoint(o.ctx, env); };
   env.MEETING = {
     idFromName: (name) => name,
@@ -59,7 +59,7 @@ function cloud(vars = {}) {
     assert.equal(a.status, 101);
     const mine = a.webSocket, there = mine.far;
     const say = async (m) => { mine.got.length = 0; await there.home.it.webSocketMessage(there, JSON.stringify({ id: "1", ...m })); return mine.got.at(-1); };
-    return { mine, there, say, bind: (side) => say({ type: "bind", appid: APP, side, client_version: ["ferrix-help", "1"] }), leave: () => { mine.close(1000); there.home.it.webSocketClose(there); } };
+    return { mine, there, say, bind: (side) => say({ type: "bind", appid: APP, side, client_version: ["zirah-help", "1"] }), leave: () => { mine.close(1000); there.home.it.webSocketClose(there); } };
   };
   return { objects, knock, come };
 }
@@ -108,10 +108,10 @@ await test("everybody goes to the place near them", async () => {
   }
 });
 
-await test("only Ferrix's pages, only its one address, only numbers", async () => {
+await test("only Zirah's pages, only its one address, only numbers", async () => {
   const c = cloud(), up = { upgrade: "websocket" };
   const status = async (...a) => (await c.knock(...a)).status;
-  assert.deepEqual(await Promise.all([status("/v1", up), status("/v1", { ...up, origin: "https://shafqatu.github.io" }), status("/v1", { ...up, origin: "https://ferrix.example" })]), [101, 101, 101]);
+  assert.deepEqual(await Promise.all([status("/v1", up), status("/v1", { ...up, origin: "https://shafqatu.github.io" }), status("/v1", { ...up, origin: "https://zirah.example" })]), [101, 101, 101]);
   assert.deepEqual(await Promise.all(["https://evil.example", "null", "https://shafqatu.github.io.evil.example", "http://shafqatu.github.io"].map((origin) => status("/v1", { ...up, origin }))), [403, 403, 403, 403]);
   assert.deepEqual(await Promise.all([status("/"), status("/v2", up), status("/v1"), status("/v1?n=x", up), status("/v1?n=0", up), status("/v1?n=", up), status("/v1?n=99999999999", up)]), [404, 404, 426, 400, 400, 400, 400]);
   assert.equal((await cloud({ PAGES: undefined }).knock("/v1", { ...up, origin: "https://shafqatu.github.io" })).status, 403);

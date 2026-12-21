@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // A drawn fingerprint (canvas board "Fingerprints"): ridges from the middle
 // out; the first `done` of `count` in the accent, the rest faint. It fills in
 // ridge by ridge as the reader takes touches. Only a picture: no print is
-// ever shown, Ferrix never has one.
+// ever shown, Zirah never has one.
 Item {
     id: fp
     property int count: 13

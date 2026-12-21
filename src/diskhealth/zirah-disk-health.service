@@ -1,0 +1,30 @@
+# Zirah's disk watcher: reads every disk's health through udisks2 (never
+# waking a sleeping disk), keeps one sample a day, and writes what it found to
+# /run/zirah/disk-health.json for the shell's notice and the apps
+# (/usr/libexec/zirah/zirah-disk-health). Run every 10 minutes by its timer.
+[Unit]
+Description=Zirah: look at the disks' health
+Documentation=file:///usr/share/doc/zirah/design.md
+After=udisks2.service
+Wants=udisks2.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-disk-health check
+StateDirectory=zirah/disk-health
+StateDirectoryMode=0755
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+# /run/zirah is shared with Zirah's other services: made at start-up by
+# tmpfiles (zirah-disk-health.conf), so the sandbox can open it to writing
+ReadWritePaths=-/run/zirah
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native

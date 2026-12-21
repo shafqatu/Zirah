@@ -1,12 +1,12 @@
-// ferrix-office-render: exact pages of an office file, drawn by the editor
+// zirah-office-render: exact pages of an office file, drawn by the editor
 // (LibreOffice, the "office" add-on) without a window, in walls of its own
-// (ferrix-seal spec "office-render": no screen, no network, nothing of the
-// person's shown; AppArmor's ferrix.office-render: no home folder at all).
+// (zirah-seal spec "office-render": no screen, no network, nothing of the
+// person's shown; AppArmor's zirah.office-render: no home folder at all).
 // A copy comes in on stdin and goes into this start's own /tmp; the PDF goes
-// out on stdout. Ferrix Office's viewer, Quick Look and printing take it to
-// Ferrix's safe PDF reader (ferrix-pdf-render) for the pages.
+// out on stdout. Zirah Office's viewer, Quick Look and printing take it to
+// Zirah's safe PDF reader (zirah-pdf-render) for the pages.
 //
-//   ferrix-office-render --name NAME [--to pdf|docx|xlsx|pptx|odt|ods|odp] < FILE > OUT
+//   zirah-office-render --name NAME [--to pdf|docx|xlsx|pptx|odt|ods|odp] < FILE > OUT
 //
 // Caps: 300 MB in, 20 seconds (40 for the very first start, which makes its
 // settings), 1.5 GB of memory. Exit 3: no editor; 4: it took too long; 5: it
@@ -31,7 +31,7 @@
 namespace
 {
 const char *kSoffice = "/usr/lib/libreoffice/program/soffice";
-const char *kWork = "/tmp/ferrix-render";
+const char *kWork = "/tmp/zirah-render";
 constexpr long long kInputCap = 300LL << 20;
 
 bool writeAll(int fd, const char *p, size_t n)
@@ -70,13 +70,13 @@ double now()
 
 int main(int argc, char **argv)
 {
-    ferrix::seal("office-render", argc, argv);
+    zirah::seal("office-render", argc, argv);
     std::string name, to = "pdf";
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--name") && i + 1 < argc) name = argv[++i];
         else if (!std::strcmp(argv[i], "--to") && i + 1 < argc) to = argv[++i];
         else {
-            std::fprintf(stderr, "usage: ferrix-office-render --name NAME [--to pdf|docx|xlsx|pptx|odt|ods|odp] < FILE > OUT\n");
+            std::fprintf(stderr, "usage: zirah-office-render --name NAME [--to pdf|docx|xlsx|pptx|odt|ods|odp] < FILE > OUT\n");
             return 2;
         }
     }
@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     for (const char *t : targets) okTarget = okTarget || to == t;
     const std::string ext = extensionOf(name);
     if (!okTarget || ext.empty()) {
-        std::fprintf(stderr, "ferrix-office-render: not an office file it converts\n");
+        std::fprintf(stderr, "zirah-office-render: not an office file it converts\n");
         return 2;
     }
     struct stat st{};
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
         if (now() - start > limit) {
             ::kill(-pid, SIGKILL);
             ::waitpid(pid, &status, 0);
-            std::fprintf(stderr, "ferrix-office-render: it took longer than %.0f seconds\n", limit);
+            std::fprintf(stderr, "zirah-office-render: it took longer than %.0f seconds\n", limit);
             return 4;
         }
         ::usleep(50 * 1000);
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
     const std::string result = out + "/document." + to;
     const int fd = ::open(result.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
-        std::fprintf(stderr, "ferrix-office-render: LibreOffice couldn't convert it\n");
+        std::fprintf(stderr, "zirah-office-render: LibreOffice couldn't convert it\n");
         return 5;
     }
     char buf[256 * 1024];

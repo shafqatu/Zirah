@@ -156,10 +156,10 @@ Engine::~Engine()
 QString Engine::start()
 {
     m_store.load();
-    const QString why = m_id.load(QDir::homePath() + QStringLiteral("/.local/share/ferrix/nearby"));
+    const QString why = m_id.load(QDir::homePath() + QStringLiteral("/.local/share/zirah/nearby"));
     if (!why.isEmpty()) return why;
     if (m_store.mode() == QLatin1String("everyone")) newCode();
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"),
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"),
                                          QStringLiteral("Changed"), this, SLOT(followNetwork()));
     followNetwork();
     m_netPoll.start();
@@ -173,30 +173,30 @@ void Engine::followNetwork()
 {
     QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
-        // No security service (a test outside Ferrix): every network counts as trusted
+        // No security service (a test outside Zirah): every network counts as trusted
         applyNetwork(QStringLiteral("test"), QStringLiteral("this network"), true, anyAddress());
         return;
     }
-    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                             QStringLiteral("org.ferrix.Security1"), QStringLiteral("Network"));
+    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                             QStringLiteral("org.zirah.Security1"), QStringLiteral("Network"));
     auto *w = new QDBusPendingCallWatcher(bus.asyncCall(call, 8000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusPendingReply<QString> reply = *w;
         if (reply.isError()) {
             // Tests: any network is trusted, or (=untrusted) none is
-            if (const QByteArray any = qgetenv("FERRIX_NEARBY_ANY_NETWORK"); !any.isEmpty()) {
+            if (const QByteArray any = qgetenv("ZIRAH_NEARBY_ANY_NETWORK"); !any.isEmpty()) {
                 applyNetwork(QStringLiteral("test"), QStringLiteral("this network"), any != "untrusted", anyAddress());
                 return;
             }
             // One slow answer (the security service is busy just after login) isn't
             // leaving the network: keep the network, a door opened for a while and
             // what's coming in. Shut only when it stays silent (about 15 s).
-            if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG"))
-                qWarning("ferrix-nearby: no answer about the network (%d): %s", m_netFailures + 1, qPrintable(reply.error().message()));
+            if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG"))
+                qWarning("zirah-nearby: no answer about the network (%d): %s", m_netFailures + 1, qPrintable(reply.error().message()));
             m_netPoll.setInterval(5000);
             if (++m_netFailures < 3) return;
-            m_why = QStringLiteral("Ferrix’s security service isn’t answering, so Nearby Share stays shut.");
+            m_why = QStringLiteral("Zirah’s security service isn’t answering, so Nearby Share stays shut.");
             if (m_listening) closeDoor();
             emit changed();
             return;
@@ -247,7 +247,7 @@ void Engine::openDoor()
     if (!m_udp) {
         m_udp = new QUdpSocket(this);
         if (!m_udp->bind(QHostAddress::AnyIPv4, localsend::kPort, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
-            qWarning("ferrix-nearby: can't listen for devices on UDP %d: %s", localsend::kPort, qPrintable(m_udp->errorString()));
+            qWarning("zirah-nearby: can't listen for devices on UDP %d: %s", localsend::kPort, qPrintable(m_udp->errorString()));
         } else {
             m_udp->joinMulticastGroup(QHostAddress(QString::fromLatin1(localsend::kGroup)));
             m_udp->setSocketOption(QAbstractSocket::MulticastTtlOption, 1);
@@ -261,7 +261,7 @@ void Engine::openDoor()
         const QString why = m_server.listen(m_id.serverConfig(), localsend::kPort);
         if (!why.isEmpty()) {
             m_why = QStringLiteral("Port %1 is taken: %2").arg(localsend::kPort).arg(why);
-            qWarning("ferrix-nearby: %s", qPrintable(m_why));
+            qWarning("zirah-nearby: %s", qPrintable(m_why));
         } else {
             m_listening = true;
         }
@@ -275,7 +275,7 @@ void Engine::openDoor()
 
 void Engine::closeDoor()
 {
-    if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG")) qWarning("ferrix-nearby: door closes (network %s, trusted %d)", qPrintable(m_netId), m_trusted);
+    if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG")) qWarning("zirah-nearby: door closes (network %s, trusted %d)", qPrintable(m_netId), m_trusted);
     m_server.close();
     m_listening = false;
     m_announceTimer.stop();
@@ -389,8 +389,8 @@ void Engine::openHere(int seconds)
     // The security service opens the door on this network for the same time
     QDBusConnection bus = QDBusConnection::systemBus();
     if (bus.isConnected()) {
-        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                           QStringLiteral("org.ferrix.Security1"), QStringLiteral("NearbyHere"));
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                           QStringLiteral("org.zirah.Security1"), QStringLiteral("NearbyHere"));
         call << seconds;
         bus.asyncCall(call, 8000);
     }
@@ -436,7 +436,7 @@ localsend::DeviceInfo Engine::me() const
     localsend::DeviceInfo d;
     d.alias = m_store.name();
     d.version = QString::fromLatin1(localsend::kVersion);
-    d.deviceModel = QStringLiteral("Ferrix");
+    d.deviceModel = QStringLiteral("Zirah");
     d.deviceType = QStringLiteral("desktop");
     d.fingerprint = m_id.fingerprint();
     d.port = localsend::kPort;
@@ -473,8 +473,8 @@ void Engine::onDatagrams()
         // Answer by HTTPS (/register), as LocalSend 1.18+ does: only while
         // this computer may be seen, or to a device whose key we know (the
         // answer checks that it really has that key)
-        if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG"))
-            qWarning("ferrix-nearby: heard %s at %s:%d (visible %d)", qPrintable(info.alias), qPrintable(from.toString()), info.port, visible());
+        if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG"))
+            qWarning("zirah-nearby: heard %s at %s:%d (visible %d)", qPrintable(info.alias), qPrintable(from.toString()), info.port, visible());
         if (visible() || m_store.isKnown(info.fingerprint)) registerWith(from, info.port, info.fingerprint, false);
     }
 }
@@ -668,8 +668,8 @@ void Engine::onPrepare(HttpRequest *req)
         for (const InFile &f : std::as_const(s->files)) program = program || f.program;
         const bool room = QStorageInfo(QFileInfo(m_store.saveDir()).absolutePath()).bytesAvailable() > s->total + (64 << 20)
                           || QStorageInfo(QDir::homePath()).bytesAvailable() > s->total + (64 << 20);
-        if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG"))
-            qWarning("ferrix-nearby: prepare from %s: known %d program %d room %d auto %d", qPrintable(info.alias), known, program, room,
+        if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG"))
+            qWarning("zirah-nearby: prepare from %s: known %d program %d room %d auto %d", qPrintable(info.alias), known, program, room,
                      m_store.knownDevice(fp).value(QLatin1String("autoAccept")).toBool());
         if (known && !program && room && m_store.knownDevice(fp).value(QLatin1String("autoAccept")).toBool()) {
             answer(s->askId, true, false, false);
@@ -714,7 +714,7 @@ void Engine::answer(const QString &askId, bool accept, bool always, bool keepIt)
 {
     InSession *s = sessionById(askId);
     if (!s || s->state != QLatin1String("asking")) return;
-    if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG")) qWarning("ferrix-nearby: answer %s: accept %d", qPrintable(askId), accept);
+    if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG")) qWarning("zirah-nearby: answer %s: accept %d", qPrintable(askId), accept);
     if (s->timeout) { s->timeout->stop(); s->timeout->deleteLater(); s->timeout = nullptr; }
     emit askDone(s->askId);
     if (!accept || !s->pending || !s->pending->alive()) {
@@ -822,12 +822,12 @@ void Engine::onUpload(HttpRequest *req)
         f->partPath.clear();
         f->done = true;
         const QString platform = localsend::platformOf(s->from.deviceType, s->from.deviceModel);
-        setAttr(target, "user.ferrix.via", QStringLiteral("nearby"));
-        setAttr(target, "user.ferrix.from", platform.isEmpty() ? s->from.alias : QStringLiteral("%1 (%2)").arg(s->from.alias, platform));
-        setAttr(target, "user.ferrix.saved-by", QStringLiteral("Nearby Share"));   // what came from outside (src/once/CONTRACT.md)
-        setAttr(target, "user.ferrix.downloaded", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-        setAttr(target, "user.ferrix.key", s->fingerprint.isEmpty() ? QStringLiteral("not shown") : Identity::shortForm(s->fingerprint));
-        if (!f->offer.sha256.isEmpty()) setAttr(target, "user.ferrix.checksum", QStringLiteral("sha256 match"));
+        setAttr(target, "user.zirah.via", QStringLiteral("nearby"));
+        setAttr(target, "user.zirah.from", platform.isEmpty() ? s->from.alias : QStringLiteral("%1 (%2)").arg(s->from.alias, platform));
+        setAttr(target, "user.zirah.saved-by", QStringLiteral("Nearby Share"));   // what came from outside (src/once/CONTRACT.md)
+        setAttr(target, "user.zirah.downloaded", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        setAttr(target, "user.zirah.key", s->fingerprint.isEmpty() ? QStringLiteral("not shown") : Identity::shortForm(s->fingerprint));
+        if (!f->offer.sha256.isEmpty()) setAttr(target, "user.zirah.checksum", QStringLiteral("sha256 match"));
         if (QDateTime m = QDateTime::fromString(f->offer.modified, Qt::ISODate); m.isValid()) {
             QFile t(target);
             if (t.open(QIODevice::ReadWrite)) t.setFileTime(m, QFileDevice::FileModificationTime);
@@ -855,7 +855,7 @@ void Engine::stopReceiving(const QString &sessionId)
 
 void Engine::finishSession(InSession *s, const QString &state)
 {
-    if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG")) qWarning("ferrix-nearby: session %s (%s) ends as %s", qPrintable(s->id), qPrintable(s->state), qPrintable(state));
+    if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG")) qWarning("zirah-nearby: session %s (%s) ends as %s", qPrintable(s->id), qPrintable(s->state), qPrintable(state));
     if (s->timeout) { s->timeout->stop(); s->timeout->deleteLater(); s->timeout = nullptr; }
     if (s->state == QLatin1String("asking")) emit askDone(s->askId);
     if (s->pending) { s->pending->respond(403, errorBody(QStringLiteral("Rejected"))); s->pending = nullptr; }
@@ -908,7 +908,7 @@ QJsonArray Engine::incoming() const
 
 QString Engine::shareLink(const QStringList &paths)
 {
-    // Like phone scanning in Ferrix Reader: only on a network you trust, where the
+    // Like phone scanning in Zirah Reader: only on a network you trust, where the
     // security service opens the port
     if (m_netId.isEmpty()) return QStringLiteral("This computer isn’t on a network.");
     if (!m_trusted) return QStringLiteral("Sharing by link works only on a network you trust (Control Panel › Network).");

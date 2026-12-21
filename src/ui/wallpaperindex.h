@@ -1,6 +1,6 @@
 #pragma once
-// Ferrix's own wallpapers for each theme, and what each theme shows until the
-// person chooses: /usr/share/ferrix/wallpapers/index.json, installed with the
+// Zirah's own wallpapers for each theme, and what each theme shows until the
+// person chooses: /usr/share/zirah/wallpapers/index.json, installed with the
 // pictures (branding/wallpapers/index.json). Read once.
 //   { "defaults": { "Frosted": "lake", ... },
 //     "themes": { "Frosted": [ { "id": "lake", "name": "Lake" }, ... ], ... } }

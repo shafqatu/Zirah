@@ -2,7 +2,7 @@
 
 #include "board.h"
 #include "roughpen.h"
-#include "sketch.h"   // Ferrix.Draw: smooth freehand paths
+#include "sketch.h"   // Zirah.Draw: smooth freehand paths
 
 #include <QFontMetricsF>
 #include <QPainter>
@@ -411,11 +411,11 @@ const Renderer::Paths &Renderer::paths(const Element &e)
             c.stroke = Rough::ink(e.points, widths);
             c.fillIsStroke = true;
         } else {
-            c.stroke = FerrixDraw::Sketch::smoothPath(e.points);
+            c.stroke = ZirahDraw::Sketch::smoothPath(e.points);
         }
         break;
     case Type::Highlighter:
-        c.stroke = FerrixDraw::Sketch::smoothPath(e.points);
+        c.stroke = ZirahDraw::Sketch::smoothPath(e.points);
         break;
     default: break;
     }

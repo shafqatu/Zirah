@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Workflows for QML (singleton "Workflows"): the library with each
+// Zirah Workflows for QML (singleton "Workflows"): the library with each
 // workflow's small diagram and its runs this week, the actions' list, the
 // open workflow (Editor), new workflows (blank, from a template, from a file,
 // or drawn by the built-in AI from a sentence), and the design's steps for
@@ -76,7 +76,7 @@ class WorkflowsApp : public QObject
     Q_INVOKABLE QString urlToPath(const QUrl &url) const;
     Q_INVOKABLE void openFolderOf(const QString &path) const;            // "Show in Files"
     Q_INVOKABLE void clearPendingFiles();
-    // Files or a folder, chosen in Ferrix's own picker (the desktop portal's
+    // Files or a folder, chosen in Zirah's own picker (the desktop portal's
     // Open, drawn as Files); `chosen` brings the paths back for `purpose`
     Q_INVOKABLE void choose(const QString &purpose, const QString &title, bool folder, bool multiple, const QString &startIn = QString());
 

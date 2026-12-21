@@ -1,4 +1,4 @@
-// ferrix-pim: invitations Mail hands over (iMIP, RFC 6047). Mail reads the
+// zirah-pim: invitations Mail hands over (iMIP, RFC 6047). Mail reads the
 // message's calendar part and asks here what to show; the answer goes the way
 // the account expects (Google's or a CalDAV server's own scheduling, Microsoft
 // Graph, or a reply e-mail that Mail sends), so nobody gets two.

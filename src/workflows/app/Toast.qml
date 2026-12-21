@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A line that comes and goes at the bottom of the window
 Rectangle {

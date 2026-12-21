@@ -1,6 +1,6 @@
-// ferrix-terminal: the Ferrix terminal.
-//   ferrix-terminal [--working-directory DIR] [-e COMMAND [ARGS...]]
-#include "ferrixapp.h"
+// zirah-terminal: the Zirah terminal.
+//   zirah-terminal [--working-directory DIR] [-e COMMAND [ARGS...]]
+#include "zirahapp.h"
 #include "terminalapp.h"
 
 #include <QDir>
@@ -13,12 +13,12 @@
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-terminal");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-terminal");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Terminal"));
-    app.setDesktopFileName("org.ferrix.Terminal");
+    app.setDesktopFileName("org.zirah.Terminal");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
     // Writing to a terminal whose program has gone must not end the app.
@@ -38,10 +38,10 @@ int main(int argc, char *argv[])
     if (directory.isEmpty()) directory = QDir::currentPath();
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     TerminalApp::setEngine(&engine);
     TerminalApp::instance()->newWindow(directory, command);
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// Open, Save As and “choose files”, drawn by Ferrix Reader itself in the theme:
+// Open, Save As and “choose files”, drawn by Zirah Reader itself in the theme:
 // places on the left, the folder's contents, and a name field for saving.
 // Several files can be chosen with Ctrl and Shift.
 Item {
@@ -267,7 +267,7 @@ Item {
                 width: parent.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: dir.error || qsTr("Nothing here Ferrix Reader can open.")
+                text: dir.error || qsTr("Nothing here Zirah Reader can open.")
                 color: dialog.t.cMuted; font.family: dialog.t.font; font.pixelSize: Theme.fs(13)
             }
         }

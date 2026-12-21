@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
 // Signing in with Google or Microsoft (the board "Accounts", step "Google"):
 // 1 what to use, ticked; 2 the provider's own page, in Firefox, asking for
-// just that; 3 back in Ferrix, where the tokens go. Until Ferrix has its own
-// registration with them (/etc/ferrix/mail-oauth.conf), it says so plainly
+// just that; 3 back in Zirah, where the tokens go. Until Zirah has its own
+// registration with them (/etc/zirah/mail-oauth.conf), it says so plainly
 // and opens nothing (AccountSignIn).
 NetSheet {
     id: sheet
@@ -67,7 +67,7 @@ NetSheet {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: qsTr("%1’s own page opens in Firefox. Ferrix never sees your password.").arg(sheet.who)
+                text: qsTr("%1’s own page opens in Firefox. Zirah never sees your password.").arg(sheet.who)
                 color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5)
             }
         }
@@ -174,7 +174,7 @@ NetSheet {
                     x: 14; y: 34
                     width: parent.width - 28
                     spacing: 8
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Ferrix wants access to your %1 Account").arg(sheet.who); color: "#1F2937"; font.family: sheet.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah wants access to your %1 Account").arg(sheet.who); color: "#1F2937"; font.family: sheet.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                     Text { text: addressField.text || (sheet.google ? "alex@gmail.com" : "alex@outlook.com"); color: "#6B7280"; font.family: sheet.t.font; font.pixelSize: 11 }
                     Repeater {
                         model: [["mail", sheet.google ? qsTr("Read, compose, send and delete your Gmail mail") : qsTr("Read and send your Outlook mail")],
@@ -202,11 +202,11 @@ NetSheet {
             }
         }
 
-        // 3 · Back to Ferrix
+        // 3 · Back to Zirah
         Column {
             width: steps.colW
             spacing: 8
-            Text { text: qsTr("3 · BACK TO FERRIX"); color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.6 }
+            Text { text: qsTr("3 · BACK TO ZIRAH"); color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.6 }
             Repeater {
                 model: [
                     { title: qsTr("Kept in your keyring"), text: qsTr("%1’s tokens, sealed with your login password. Never your %1 password.").arg(sheet.who), hue: "#6366F1", d: P.icon.lock },
@@ -253,7 +253,7 @@ NetSheet {
             color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12)
             text: sheet.error !== "" ? sheet.error
                   : !sheet.configured ? "<b>" + qsTr("Before release:") + "</b> " + (sheet.ready.why || "")
-                    + (sheet.google ? " " + qsTr("Calendar and contacts add Google’s “sensitive” permissions (a review of Ferrix’s app). Unlike mail, there is no app-password way round: Google’s calendar and contacts servers take only this sign-in.") : "")
+                    + (sheet.google ? " " + qsTr("Calendar and contacts add Google’s “sensitive” permissions (a review of Zirah’s app). Unlike mail, there is no app-password way round: Google’s calendar and contacts servers take only this sign-in.") : "")
                   : qsTr("Microsoft keeps Outlook mail and calendars behind different doors, so this is two short sign-ins, one after the other.")
         }
     }

@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The Whiteboard's own colours over the theme's, from the design's renderVals:
 // the cards that float over the board, the accent for selections, chips.

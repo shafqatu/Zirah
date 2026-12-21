@@ -142,14 +142,14 @@ const QString kBoxPrefix = QStringLiteral("box:"), kContainerPrefix = QStringLit
 // their path gave them before, so what they saved stays theirs.
 QString protectedProgram(uint pid, int pidfd)
 {
-    using ferrix_trust::protected_program;
-    if (ferrix_trust::is_protected(pid_t(pid), pidfd, protected_program::shell, ::getuid())) return QStringLiteral("/usr/bin/ferrix-shell");
-    if (ferrix_trust::is_protected(pid_t(pid), pidfd, protected_program::lock, ::getuid())) return QStringLiteral("/usr/bin/ferrix-lock");
+    using zirah_trust::protected_program;
+    if (zirah_trust::is_protected(pid_t(pid), pidfd, protected_program::shell, ::getuid())) return QStringLiteral("/usr/bin/zirah-shell");
+    if (zirah_trust::is_protected(pid_t(pid), pidfd, protected_program::lock, ::getuid())) return QStringLiteral("/usr/bin/zirah-lock");
     return {};
 }
 }
 
-// ---- Ferrix Store (Flatpak) apps ----------------------------------------------------------------------------
+// ---- Zirah Store (Flatpak) apps ----------------------------------------------------------------------------
 // bubblewrap gives each app its own /.flatpak-info, whose [Application] name=
 // is the app's id; flatpak binds the same file into the sandbox of the app's
 // D-Bus proxy (xdg-dbus-proxy), which is who the bus names for an app that
@@ -221,16 +221,16 @@ CallerResolver::Sandbox CallerResolver::flatpakAppOf(uint pid, QString *app)
     return Sandbox::App;
 }
 
-// ---- Ferrix's own programs ------------------------------------------------------------------------------------
-bool CallerResolver::isFerrixPath(const QString &exe)
+// ---- Zirah's own programs ------------------------------------------------------------------------------------
+bool CallerResolver::isZirahPath(const QString &exe)
 {
     // The kernel's paths are clean already; an item's stored creator is held to the same
     if (exe.isEmpty() || !exe.startsWith(u'/') || QDir::cleanPath(exe) != exe) return false;
-    static const QString bin = QStringLiteral("/usr/bin/ferrix-"), libexec = QStringLiteral("/usr/libexec/ferrix/");
+    static const QString bin = QStringLiteral("/usr/bin/zirah-"), libexec = QStringLiteral("/usr/libexec/zirah/");
     if (exe.startsWith(bin)) return exe.size() > bin.size() && exe.indexOf(u'/', bin.size()) < 0;
     if (exe.startsWith(libexec)) return exe.size() > libexec.size();
     if (keyringTestMode()) {
-        const QString dir = qEnvironmentVariable("FERRIX_KEYRING_TEST_FERRIX_DIR");
+        const QString dir = qEnvironmentVariable("ZIRAH_KEYRING_TEST_ZIRAH_DIR");
         if (dir.startsWith(u'/')) {
             const QString prefix = QDir::cleanPath(dir) + u'/';
             return exe.startsWith(prefix) && exe.size() > prefix.size();
@@ -239,9 +239,9 @@ bool CallerResolver::isFerrixPath(const QString &exe)
     return false;
 }
 
-bool CallerResolver::isFerrixProgram(uint pid, const QString &exe)
+bool CallerResolver::isZirahProgram(uint pid, const QString &exe)
 {
-    if (pid == 0 || !isFerrixPath(exe)) return false;
+    if (pid == 0 || !isZirahPath(exe)) return false;
     // Installed by the system: a file of root's, in a folder of root's, that only
     // root may change (a test build's stand-in folder is the tester's own)
     auto rootOnly = [](const QByteArray &path, bool file) {
@@ -254,7 +254,7 @@ bool CallerResolver::isFerrixProgram(uint pid, const QString &exe)
     const QByteArray path = QFile::encodeName(exe);
     if (!rootOnly(path, true) || !rootOnly(QFile::encodeName(QFileInfo(exe).path()), false)) return false;
     // That very file, run as it was built (as the compositor's gate checks its programs)
-    return ferrix_trust::runs(pid_t(pid), path.constData()) && ferrix_trust::distrust(pid_t(pid), path.toStdString()).empty();
+    return zirah_trust::runs(pid_t(pid), path.constData()) && zirah_trust::distrust(pid_t(pid), path.toStdString()).empty();
 }
 
 QString CallerResolver::exeOf(uint pid)
@@ -268,7 +268,7 @@ bool CallerResolver::runsProgramAt(uint pid, const QString &path, bool replaced)
 {
     // The kernel's paths are clean; anything else (a name of the kernel's own: "/memfd:…") is nobody's
     if (pid == 0 || !path.startsWith(u'/') || QDir::cleanPath(path) != path) return false;
-    if (!replaced) return ferrix_trust::runs(pid_t(pid), QFile::encodeName(path).constData());
+    if (!replaced) return zirah_trust::runs(pid_t(pid), QFile::encodeName(path).constData());
     const QByteArray dir = QFile::encodeName(QFileInfo(path).path());
     struct stat st;
     return sameMountNamespace(pid) && ::stat(dir.constData(), &st) == 0 && S_ISDIR(st.st_mode) && ::access(dir.constData(), W_OK) == 0;
@@ -296,7 +296,7 @@ void CallerResolver::followSystemMerges(QObject *parent)
     const int fd = ::open("/proc/self/mountinfo", O_RDONLY | O_CLOEXEC);
     if (fd < 0) return;
     auto *changes = new QSocketNotifier(qintptr(fd), QSocketNotifier::Exception, parent);
-    QObject::connect(changes, &QSocketNotifier::activated, changes, [] { ferrix_trust::pin_system_layers(); });
+    QObject::connect(changes, &QSocketNotifier::activated, changes, [] { zirah_trust::pin_system_layers(); });
     QObject::connect(changes, &QObject::destroyed, [fd] { ::close(fd); });
 }
 
@@ -364,7 +364,7 @@ QString CallerResolver::containerOf(uint pid, bool *box)
             for (const QString &d : {dir, QFileInfo(dir).path()}) {
                 const QJsonObject spec = QJsonDocument::fromJson(readOwnFile(d + QStringLiteral("/config.json"), 8 << 20)).object();
                 if (spec.isEmpty()) continue;
-                *box = spec.value(QLatin1String("annotations")).toObject().value(QLatin1String("org.ferrix.box")).toString() == QLatin1String("1");
+                *box = spec.value(QLatin1String("annotations")).toObject().value(QLatin1String("org.zirah.box")).toString() == QLatin1String("1");
                 break;
             }
         }
@@ -393,7 +393,7 @@ QString CallerResolver::askedByOther(const Caller &c)
         return box ? QObject::tr("Asked by %1 in the Linux box “%2”").arg(path, name)
                    : QObject::tr("Asked by %1 in the container “%2”").arg(path, name);
     if (c.exe.isEmpty() && !c.claims.isEmpty())
-        return QObject::tr("Asked by a program Ferrix couldn’t identify: it runs as %1, but not the file that is there").arg(c.claims);
+        return QObject::tr("Asked by a program Zirah couldn’t identify: it runs as %1, but not the file that is there").arg(c.claims);
     return {};
 }
 
@@ -452,8 +452,8 @@ void CallerResolver::scan()
         }
     }
     // Travel's window asks through its engine
-    const QString travel = m_names.value(QStringLiteral("/usr/bin/ferrix-travel"));
-    if (!travel.isEmpty()) m_names.insert(QStringLiteral("/usr/libexec/ferrix/ferrix-travel-engine"), travel);
+    const QString travel = m_names.value(QStringLiteral("/usr/bin/zirah-travel"));
+    if (!travel.isEmpty()) m_names.insert(QStringLiteral("/usr/libexec/zirah/zirah-travel-engine"), travel);
 }
 
 QString CallerResolver::appName(const QString &exe)
@@ -477,7 +477,7 @@ QString CallerResolver::nameOf(const QString &identity)
     }
     const QString file = QFileInfo(identity).fileName();
     // What Store apps saved before each was told apart was saved under their D-Bus proxy (see describe)
-    if (file == QLatin1String("xdg-dbus-proxy")) return QObject::tr("a Ferrix Store app");
+    if (file == QLatin1String("xdg-dbus-proxy")) return QObject::tr("a Zirah Store app");
     return file;
 }
 
@@ -499,33 +499,33 @@ Caller CallerResolver::resolve(const QString &busName)
     return c;
 }
 
-// The bridges that may speak for a browser: only Ferrix's own, by program
+// The bridges that may speak for a browser: only Zirah's own, by program
 // (on the sealed, read-only /usr). Test builds can add one with
-// FERRIX_KEYRING_TEST_SPEAKER (testhooks.h).
+// ZIRAH_KEYRING_TEST_SPEAKER (testhooks.h).
 bool CallerResolver::isSpeaker(const QString &exe)
 {
-#ifndef FERRIX_KEYRING_SPEAKERS
-#define FERRIX_KEYRING_SPEAKERS "/usr/libexec/ferrix/ferrix-passwords-bridge"
+#ifndef ZIRAH_KEYRING_SPEAKERS
+#define ZIRAH_KEYRING_SPEAKERS "/usr/libexec/zirah/zirah-passwords-bridge"
 #endif
     if (exe.isEmpty()) return false;
-    if (QString::fromUtf8(FERRIX_KEYRING_SPEAKERS).split(u';', Qt::SkipEmptyParts).contains(exe)) return true;
-    return keyringTestMode() && qEnvironmentVariable("FERRIX_KEYRING_TEST_SPEAKER") == exe;
+    if (QString::fromUtf8(ZIRAH_KEYRING_SPEAKERS).split(u';', Qt::SkipEmptyParts).contains(exe)) return true;
+    return keyringTestMode() && qEnvironmentVariable("ZIRAH_KEYRING_TEST_SPEAKER") == exe;
 }
 
 bool CallerResolver::speakFor(const QString &busName, int socketFd, QString *why)
 {
     const Caller self = resolveBus(busName);
     if (!isSpeaker(self.exe)) {
-        *why = QObject::tr("Only Ferrix’s browser bridges may speak for another program");
+        *why = QObject::tr("Only Zirah’s browser bridges may speak for another program");
         return false;
     }
     Speaker s{self.exe, resolvePeer(socketFd, busName)};
-    // Only for the Chrome-type browsers Ferrix's helpers work in (ferrix-browser-host lets no other through)
+    // Only for the Chrome-type browsers Zirah's helpers work in (zirah-browser-host lets no other through)
     const QByteArray store = s.peer.storeApp().toUtf8();
-    const bool known = !store.isEmpty() && ferrix_browser_find(store.constData()) != nullptr;
+    const bool known = !store.isEmpty() && zirah_browser_find(store.constData()) != nullptr;
     if (!known) s.peer = Caller{};
     m_speakers.insert(busName, s);
-    if (!known) *why = QObject::tr("The other end of that connection isn’t a browser Ferrix Passwords works in");
+    if (!known) *why = QObject::tr("The other end of that connection isn’t a browser Zirah Passwords works in");
     return known;
 }
 
@@ -612,18 +612,18 @@ void CallerResolver::describe(Caller &c, int pidfd)
     // items from before they were told apart were saved under its path: no
     // program reads those quietly now, each read is asked about.
     if (sandbox == Sandbox::None && QFileInfo(c.exe).fileName() == QLatin1String("xdg-dbus-proxy")) c.exe.clear();
-    // One of Ferrix's own: the shell and the lock screen by their group (the
+    // One of Zirah's own: the shell and the lock screen by their group (the
     // kernel's word), the others by the file they run and how. Never a
     // browser bridge: it speaks for a browser (speakFor).
     if (!c.exe.isEmpty() && !isSpeaker(c.exe))
-        c.ferrix = byGroup || (sandbox == Sandbox::None && isFerrixProgram(c.pid, c.exe));
+        c.zirah = byGroup || (sandbox == Sandbox::None && isZirahProgram(c.pid, c.exe));
     // Checked before this: a process that ended meanwhile (its PID reused) is nobody
     if (pidfd >= 0 && !processAlive(pidfd)) {
         c.exe.clear();
         unchecked = false;
     }
     if (c.exe.isEmpty()) {
-        c.ferrix = false;
+        c.zirah = false;
         c.app = QObject::tr("An unknown program");
         // What it showed, for the prompt's small print (never who it is)
         if (unchecked) c.claims = shown;

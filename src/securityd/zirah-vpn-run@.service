@@ -1,0 +1,37 @@
+# One VPN of the kinds that need more than systemd-networkd or OpenVPN: a
+# company's gateway (Cisco AnyConnect, GlobalProtect, FortiGate, Ivanti, F5,
+# Juniper), IKEv2, L2TP with IPsec, SSTP. Started and stopped by Zirah's
+# security service (zirah-securityd, src/securityd/vpn.cpp), which writes its
+# settings to /run/zirah-security/vpn-ID.json. Not for starting by hand.
+[Unit]
+Description=Zirah VPN %I
+Documentation=file:///usr/share/doc/zirah/design.md
+After=network.target zirah-securityd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/zirah/zirah-vpn-run %i
+ExecStopPost=/usr/libexec/zirah/zirah-vpn-run --cleanup
+Restart=no
+TimeoutStopSec=12
+# (The firewall knows its connections by this group: runner.cpp, markTunnel)
+Slice=system.slice
+# What making a tunnel needs, and giving it up for the half that talks to the gateway
+CapabilityBoundingSet=CAP_IPC_LOCK CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_SETGID CAP_SETUID CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_KILL
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+DeviceAllow=/dev/ppp rw
+DeviceAllow=char-pts rw
+DeviceAllow=/dev/ptmx rw
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077

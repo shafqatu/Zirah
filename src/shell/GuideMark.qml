@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The professor's ring around one of the shell's own things: a button in the
 // top bar, a tile in the dock, a row in the launcher, a window's title (guide.h;
@@ -26,7 +26,7 @@ Window {
     property string shownKind: ""
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardNone, "ferrix-mark")
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorLeft, -1, Layer.KeyboardNone, "zirah-mark")
         Layer.setInputRect(win, -8, -8, 1, 1)   // (an empty region would mean all of it)
         ready = true
         place()

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.App
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // Paint: the window from the design, drawn as USB Maker draws its window: the

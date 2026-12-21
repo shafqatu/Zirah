@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-aid: Ferrix's AI service (see aid.h).
+// zirah-aid: Zirah's AI service (see aid.h).
 #include "aid.h"
+#include "aimark.h"
 #include "engine.h"
 #include "painter.h"
 
@@ -57,32 +58,32 @@ const QDBusArgument &operator>>(const QDBusArgument &a, UnitProperty &p)
 }
 
 namespace {
-const QString kList = QStringLiteral("/usr/share/ferrix/ai/models.json");
-const QString kState = QStringLiteral("/var/lib/ferrix-ai");
-const QString kModels = QStringLiteral("/var/lib/ferrix-ai/models");
-const QString kLog = QStringLiteral("/var/lib/ferrix-ai/log");
-const QString kRun = QStringLiteral("/run/ferrix-ai");
-const QString kSock = QStringLiteral("/run/ferrix-ai-engine/engine.sock");
-const QString kUnitCpu = QStringLiteral("ferrix-ai-engine.service");
-const QString kUnitGpu = QStringLiteral("ferrix-ai-engine-gpu.service");
+const QString kList = QStringLiteral("/usr/share/zirah/ai/models.json");
+const QString kState = QStringLiteral("/var/lib/zirah-ai");
+const QString kModels = QStringLiteral("/var/lib/zirah-ai/models");
+const QString kLog = QStringLiteral("/var/lib/zirah-ai/log");
+const QString kRun = QStringLiteral("/run/zirah-ai");
+const QString kSock = QStringLiteral("/run/zirah-ai-engine/engine.sock");
+const QString kUnitCpu = QStringLiteral("zirah-ai-engine.service");
+const QString kUnitGpu = QStringLiteral("zirah-ai-engine-gpu.service");
 // The professor's pictures: the painter from the "ai-pictures" add-on
-const QString kPainterExe = QStringLiteral("/usr/libexec/ferrix/ferrix-ai-paint");
-const QString kPaintSock = QStringLiteral("/run/ferrix-ai-paint/paint.sock");
-const QString kUnitPaintCpu = QStringLiteral("ferrix-ai-paint.service");
-const QString kUnitPaintGpu = QStringLiteral("ferrix-ai-paint-gpu.service");
+const QString kPainterExe = QStringLiteral("/usr/libexec/zirah/zirah-ai-paint");
+const QString kPaintSock = QStringLiteral("/run/zirah-ai-paint/paint.sock");
+const QString kUnitPaintCpu = QStringLiteral("zirah-ai-paint.service");
+const QString kUnitPaintGpu = QStringLiteral("zirah-ai-paint-gpu.service");
 const QString kPaintCouldnt = QStringLiteral("The professor couldn’t paint that. Try again in a moment.");
 const QString kPaintNoMemory = QStringLiteral("Painting ran out of memory on this computer and was stopped. Close some apps and try again.");
 const QString kPaintWentAway = QStringLiteral("The professor’s painter stopped partway through. Try again.");
-const QString kPaintStuck = QStringLiteral("The professor’s painter stopped responding, so Ferrix stopped it. Try again.");
+const QString kPaintStuck = QStringLiteral("The professor’s painter stopped responding, so Zirah stopped it. Try again.");
 constexpr qint64 kMaxRequest = 160 * 1024;     // characters in one question, all messages together
 const QString kOutOfMemory = QStringLiteral("The AI ran out of memory on this computer and was stopped; try a smaller model or a shorter piece.");
 const QString kTooLong = QStringLiteral("That’s more text than the model can read at once. Start a new conversation, or hand it a shorter piece.");
-const QString kNotAnswering = QStringLiteral("The professor’s AI stopped responding, so Ferrix restarted it. Ask again.");
-// Its answer came out in a form Ferrix couldn't read, twice (17 Dec 2026: gpt-oss
+const QString kNotAnswering = QStringLiteral("The professor’s AI stopped responding, so Zirah restarted it. Ask again.");
+// Its answer came out in a form Zirah couldn't read, twice (17 Dec 2026: gpt-oss
 // asked to "draw its picture" reached for a drawing tool it hasn't got)
 const QString kMuddled = QStringLiteral("The professor got muddled writing that answer. Ask again, perhaps in other words.");
 // The engine went away partway (not for memory), and again after a fresh start
-const QString kWentAway = QStringLiteral("The professor’s AI stopped partway through, so Ferrix restarted it. Ask again.");
+const QString kWentAway = QStringLiteral("The professor’s AI stopped partway through, so Zirah restarted it. Ask again.");
 // Anything else the engine said: its own English goes to the journal only
 const QString kCouldnt = QStringLiteral("The professor’s AI couldn’t answer that. Ask again in a moment.");
 constexpr int kLoadLimitSecs = 240;     // a big model from a slow disk
@@ -162,7 +163,7 @@ QSet<QString> topicWords(const QString &text)
     static const QSet<QString> common{
         "the", "and", "for", "you", "your", "with", "this", "that", "what", "how", "can", "are", "about", "from", "have", "into", "use",
         "using", "make", "want", "need", "help", "please", "then", "there", "here", "will", "also", "more", "some", "any", "all",
-        "ferrix", "computer", "open", "click", "choose", "pick", "find", "show", "get", "see", "would", "could", "should", "doe", "does",
+        "zirah", "computer", "open", "click", "choose", "pick", "find", "show", "get", "see", "would", "could", "should", "doe", "does",
         "not", "don", "dont", "it", "its", "way", "like", "just", "out", "when", "where", "which", "who", "why", "has", "had", "was",
         "were", "been", "one", "new", "let", "may", "might", "must", "our", "they", "them", "their", "than", "too", "very", "each",
         "other", "only", "own", "same", "such", "now", "but", "yes", "thank", "thanks", "hello", "control", "panel", "setting",
@@ -260,9 +261,9 @@ bool AiService::start()
     daily->start();
 
     QDBusConnection bus = QDBusConnection::systemBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/AI"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.AI"))) {
-        qCritical("ferrix-aid: can't take org.ferrix.AI on the system bus: %s", qPrintable(bus.lastError().message()));
+    if (!bus.registerObject(QStringLiteral("/org/zirah/AI"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.AI"))) {
+        qCritical("zirah-aid: can't take org.zirah.AI on the system bus: %s", qPrintable(bus.lastError().message()));
         return false;
     }
     // An engine left running by an earlier run of this service: stop it, so
@@ -387,7 +388,7 @@ QJsonObject AiService::hardware() const
 }
 
 // A model fits when it takes at most half the memory and 1 GB (the rest is
-// for Ferrix and the apps), or fits in a graphics card's own memory
+// for Zirah and the apps), or fits in a graphics card's own memory
 bool AiService::fits(const QJsonObject &m, const QJsonObject &hw) const
 {
     const double need = m.value(QLatin1String("needGB")).toDouble();
@@ -414,12 +415,12 @@ QString AiService::recommended(const QJsonObject &hw) const
 
 QString AiService::level() const
 {
-    return readJson(QStringLiteral("/var/lib/ferrix-security/state.json")).value(QLatin1String("level")).toString(QStringLiteral("standard"));
+    return readJson(QStringLiteral("/var/lib/zirah-security/state.json")).value(QLatin1String("level")).toString(QStringLiteral("standard"));
 }
 
 bool AiService::metered() const
 {
-    return readJson(QStringLiteral("/run/ferrix-net/network.json")).value(QLatin1String("metered")).toBool();
+    return readJson(QStringLiteral("/run/zirah-net/network.json")).value(QLatin1String("metered")).toBool();
 }
 
 void AiService::load()
@@ -428,7 +429,7 @@ void AiService::load()
     if (!m_state.contains(QLatin1String("idleMinutes"))) m_state.insert(QStringLiteral("idleMinutes"), 5);
     if (!m_state.contains(QLatin1String("sees")))
         m_state.insert(QStringLiteral("sees"), QJsonObject{{"selection", true}, {"files", true}, {"explain", true}});
-    // Ferrix AI inside Ferrix Office (src/office/ai): on whenever the
+    // Zirah AI inside Zirah Office (src/office/ai): on whenever the
     // assistant is on, with its own switch; at Strict off until an
     // administrator turns it on there (strictOn)
     QJsonObject sees = m_state.value(QLatin1String("sees")).toObject();
@@ -448,7 +449,7 @@ void AiService::save()
 {
     m_state.insert(QStringLiteral("today"), m_today);
     writeFile(kState + QStringLiteral("/state.json"), QJsonDocument(m_state).toJson(QJsonDocument::Indented), 0644);
-    // The start-up unit (ferrix-aid-resume.service) wakes the service when a download waits
+    // The start-up unit (zirah-aid-resume.service) wakes the service when a download waits
     if (m_state.value(QLatin1String("downloading")).toString().isEmpty()) QFile::remove(kState + QStringLiteral("/resume"));
     else writeFile(kState + QStringLiteral("/resume"), QByteArray(), 0644);
 }
@@ -510,7 +511,7 @@ QString AiService::Status()
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
 }
 
-// Ferrix AI in Ferrix Office: its switch and choices, and whether it may
+// Zirah AI in Zirah Office: its switch and choices, and whether it may
 // work now (on, and at Strict only after an administrator turned it on there)
 QJsonObject AiService::officeStatus() const
 {
@@ -525,7 +526,7 @@ QJsonObject AiService::officeStatus() const
 
 void AiService::SetOffice(const QString &key, bool on)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, key, on] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, key, on] {
         if (key != QLatin1String("draftFirst") && key != QLatin1String("calc") && key != QLatin1String("impress")) return QStringLiteral("Unknown switch.");
         QJsonObject o = m_state.value(QLatin1String("office")).toObject();
         o.insert(key, on);
@@ -538,7 +539,7 @@ void AiService::SetOffice(const QString &key, bool on)
 
 void AiService::SetOn(bool on)
 {
-    const QString action = on && level() == QLatin1String("strict") ? QStringLiteral("org.ferrix.ai.admin") : QStringLiteral("org.ferrix.ai.use");
+    const QString action = on && level() == QLatin1String("strict") ? QStringLiteral("org.zirah.ai.admin") : QStringLiteral("org.zirah.ai.use");
     authorize(action, [this, on] {
         m_state.insert(QStringLiteral("on"), on);
         if (!on) {
@@ -557,7 +558,7 @@ void AiService::SetOn(bool on)
 
 void AiService::Use(const QString &id)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, id] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, id] {
         if (!installed(id)) return QStringLiteral("That model isn't on this computer.");
         if (m_state.value(QLatin1String("model")).toString() == id) return QString();
         m_state.insert(QStringLiteral("model"), id);
@@ -572,7 +573,7 @@ void AiService::Use(const QString &id)
 
 void AiService::Remove(const QString &id)
 {
-    authorize(QStringLiteral("org.ferrix.ai.admin"), [this, id] {
+    authorize(QStringLiteral("org.zirah.ai.admin"), [this, id] {
         const QJsonObject m = model(id);
         if (m.isEmpty() || !installed(id)) return QStringLiteral("That model isn't on this computer.");
         if (m_state.value(QLatin1String("model")).toString() == id && m_state.value(QLatin1String("installed")).toObject().size() > 1)
@@ -594,7 +595,7 @@ void AiService::Remove(const QString &id)
 
 void AiService::SetIdle(int minutes)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, minutes] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, minutes] {
         m_state.insert(QStringLiteral("idleMinutes"), qBound(0, minutes, 24 * 60));
         // The new time counts from now
         if (m_phase == QLatin1String("ready")) engineIdle();
@@ -606,9 +607,9 @@ void AiService::SetIdle(int minutes)
 
 void AiService::SetSee(const QString &key, bool on)
 {
-    // Ferrix Office at Strict: turning it on there asks an administrator
+    // Zirah Office at Strict: turning it on there asks an administrator
     const bool officeAtStrict = key == QLatin1String("office") && on && level() == QLatin1String("strict");
-    authorize(officeAtStrict ? QStringLiteral("org.ferrix.ai.admin") : QStringLiteral("org.ferrix.ai.use"), [this, key, on, officeAtStrict] {
+    authorize(officeAtStrict ? QStringLiteral("org.zirah.ai.admin") : QStringLiteral("org.zirah.ai.use"), [this, key, on, officeAtStrict] {
         if (key != QLatin1String("selection") && key != QLatin1String("files") && key != QLatin1String("explain") && key != QLatin1String("office"))
             return QStringLiteral("Unknown switch.");
         QJsonObject s = m_state.value(QLatin1String("sees")).toObject();
@@ -629,7 +630,7 @@ void AiService::SetSee(const QString &key, bool on)
 
 void AiService::SetGpu(const QString &mode)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, mode] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, mode] {
         if (mode != QLatin1String("auto") && mode != QLatin1String("off")) return QStringLiteral("auto or off");
         m_state.insert(QStringLiteral("gpu"), mode);
         m_gpuFailed = false;     // chosen again: try it again
@@ -643,7 +644,7 @@ void AiService::SetGpu(const QString &mode)
 
 void AiService::Pause(int minutes)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, minutes] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, minutes] {
         const qint64 until = minutes > 0 ? now() + qint64(minutes) * 60 : -1;
         m_state.insert(QStringLiteral("pausedUntil"), until);
         if (minutes > 0) m_pauseTimer.start(minutes * 60 * 1000);
@@ -668,13 +669,13 @@ void AiService::Resume()
         emit Changed();
         return QString();
     };
-    if (calledFromDBus()) authorize(QStringLiteral("org.ferrix.ai.use"), go);
+    if (calledFromDBus()) authorize(QStringLiteral("org.zirah.ai.use"), go);
     else go();
 }
 
 void AiService::Sleep()
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this] {
         if (!m_queue.isEmpty()) return QStringLiteral("It’s answering now.");
         stopEngine();
         unbreak();
@@ -687,9 +688,9 @@ void AiService::Sleep()
 
 void AiService::Download(const QString &id)
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this, id] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this, id] {
         const QJsonObject m = anyFile(id);
-        if (m.isEmpty()) return QStringLiteral("Ferrix doesn’t list that model.");
+        if (m.isEmpty()) return QStringLiteral("Zirah doesn’t list that model.");
         if (have(id)) return QString();
         if (!m_dlId.isEmpty() && m_dlId != id && (m_dlState == QLatin1String("downloading") || m_dlState == QLatin1String("checking")))
             return QStringLiteral("Another model is downloading. One at a time.");
@@ -700,7 +701,7 @@ void AiService::Download(const QString &id)
 
 void AiService::CancelDownload()
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this] {
         if (m_reply) {
             QNetworkReply *r = m_reply;
             m_reply = nullptr;
@@ -779,7 +780,7 @@ void AiService::startDownload(const QString &id)
                                  .arg(mm.value(QLatin1String("repo")).toString(), mm.value(QLatin1String("revision")).toString(),
                                       // where it is on the publisher's page, when that isn't its name here
                                       mm.value(QLatin1String("path")).toString(mm.value(QLatin1String("file")).toString()))));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setTransferTimeout(60 * 1000);
     if (m_dlDone > 0) req.setRawHeader("Range", "bytes=" + QByteArray::number(m_dlDone) + '-');
@@ -808,7 +809,7 @@ void AiService::readDownload()
     m_reply->setProperty("restarted", true);
     const QByteArray data = m_reply->readAll();
     if (m_dlDone + data.size() > m_dlTotal) {
-        failDownload(QStringLiteral("The file is bigger than Ferrix’s list says. Not used."));
+        failDownload(QStringLiteral("The file is bigger than Zirah’s list says. Not used."));
         return;
     }
     m_dlFile.seek(m_dlDone);
@@ -848,7 +849,7 @@ void AiService::finishDownload()
     if (sha != m.value(QLatin1String("sha256")).toString()) {
         m_dlFile.close();
         m_dlFile.remove();
-        failDownload(QStringLiteral("The file’s fingerprint doesn’t match Ferrix’s list, so it was deleted."));
+        failDownload(QStringLiteral("The file’s fingerprint doesn’t match Zirah’s list, so it was deleted."));
         logEntry({{"event", QStringLiteral("mismatch")}, {"model", m_dlId}});
         return;
     }
@@ -948,12 +949,12 @@ void AiService::startEngine()
     const QJsonObject hw = hardware();
     const bool gpu = !m_gpuFailed && m_state.value(QLatin1String("gpu")).toString() != QLatin1String("off")
                      && hw.value(QLatin1String("gpu")).toObject().value(QLatin1String("usable")).toBool();
-    // What the engine starts with (ferrix-ai-engine*.service reads it); with the
+    // What the engine starts with (zirah-ai-engine*.service reads it); with the
     // graphics chip, only its own Vulkan driver, never the processor's stand-in
     const int threads = qBound(1, QThread::idealThreadCount() - 1, 8);
-    QByteArray env = "FERRIX_AI_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + m.value(QLatin1String("file")).toString()) + '\n'
-                     + "FERRIX_AI_THREADS=" + QByteArray::number(threads) + '\n'
-                     + "FERRIX_AI_CTX=" + QByteArray::number(m.value(QLatin1String("ctx")).toInt(8192)) + '\n';
+    QByteArray env = "ZIRAH_AI_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + m.value(QLatin1String("file")).toString()) + '\n'
+                     + "ZIRAH_AI_THREADS=" + QByteArray::number(threads) + '\n'
+                     + "ZIRAH_AI_CTX=" + QByteArray::number(m.value(QLatin1String("ctx")).toInt(8192)) + '\n';
     if (gpu) {
         QStringList icds;
         for (const QFileInfo &fi : QDir(QStringLiteral("/usr/share/vulkan/icd.d")).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
@@ -980,15 +981,15 @@ void AiService::startEngine()
     const QList<UnitProperty> limits{{QStringLiteral("MemoryMax"), QDBusVariant(QVariant::fromValue(qulonglong(ceiling)))},
                                      {QStringLiteral("MemorySwapMax"), QDBusVariant(QVariant::fromValue(qulonglong(0)))}};
     const QDBusMessage limited = mgr.call(QStringLiteral("SetUnitProperties"), m_engineUnit, true, QVariant::fromValue(limits));
-    if (limited.type() == QDBusMessage::ErrorMessage) qWarning("ferrix-aid: no memory ceiling for the engine: %s", qPrintable(limited.errorMessage()));
+    if (limited.type() == QDBusMessage::ErrorMessage) qWarning("zirah-aid: no memory ceiling for the engine: %s", qPrintable(limited.errorMessage()));
     const QDBusMessage reply = mgr.call(QStringLiteral("StartUnit"), m_engineUnit, QStringLiteral("replace"));
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-aid: %s didn't start: %s", qPrintable(m_engineUnit), qPrintable(reply.errorMessage()));
+        qWarning("zirah-aid: %s didn't start: %s", qPrintable(m_engineUnit), qPrintable(reply.errorMessage()));
         startEnded(false, QStringLiteral("The professor’s AI couldn’t start."));
         return;
     }
     // Wait for the model to be loaded (/health), or for the unit to fail: its
-    // wall check (ferrix-ai-wallcheck) refuses to start it if anything gets out
+    // wall check (zirah-ai-wallcheck) refuses to start it if anything gets out
     ++m_startGen;
     m_startClock.start();
     m_startPoll.start();
@@ -1003,7 +1004,7 @@ void AiService::pollStart()
         const QString result = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
         startEnded(false, result == QLatin1String("oom-kill")
                               ? kOutOfMemory
-                              : QStringLiteral("The professor’s AI didn’t start. Ferrix checks its walls at every start; the system log says more."));
+                              : QStringLiteral("The professor’s AI didn’t start. Zirah checks its walls at every start; the system log says more."));
         return;
     }
     if (m_startClock.elapsed() > kLoadLimitSecs * 1000) {
@@ -1036,7 +1037,7 @@ void AiService::startEnded(bool ok, const QString &why)
         m_engine->cancel();
         m_engineUnit.clear();
         if (onGpu && why != kOutOfMemory) {
-            qWarning("ferrix-aid: the engine failed on the graphics chip (%s); the processor from now on", qPrintable(why));
+            qWarning("zirah-aid: the engine failed on the graphics chip (%s); the processor from now on", qPrintable(why));
             m_gpuFailed = true;
             logEntry({{"event", QStringLiteral("gpu-failed")}});
             m_phase = QStringLiteral("asleep");
@@ -1114,7 +1115,7 @@ QString AiService::Ask(const QString &request)
     QDBusArgument details;
     details.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QString>());
     details.endMap();
-    call << QVariant::fromValue(subject) << QStringLiteral("org.ferrix.ai.use") << QVariant::fromValue(details) << uint(0) << QString();
+    call << QVariant::fromValue(subject) << QStringLiteral("org.zirah.ai.use") << QVariant::fromValue(details) << uint(0) << QString();
     auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, 30 * 1000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, id, req, uid, msg, reply](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
@@ -1139,19 +1140,19 @@ QString AiService::Ask(const QString &request)
             reply(QStringLiteral("Handing it that is switched off in Control Panel › Professor."), {});
             return;
         }
-        // Ferrix Office (src/office/ai): its own switch and choices, and its own purposes only
+        // Zirah Office (src/office/ai): its own switch and choices, and its own purposes only
         const QString purpose = req.value(QLatin1String("purpose")).toString(QStringLiteral("chat"));
         if (kind == QLatin1String("office") || purpose.startsWith(QLatin1String("office-"))) {
             const QJsonObject o = officeStatus();
             if (kind != QLatin1String("office") || !purpose.startsWith(QLatin1String("office-"))
-                || req.value(QLatin1String("source")).toString() != QLatin1String("Ferrix Office")) {
-                reply(QStringLiteral("That isn't a question Ferrix Office asks."), {});
+                || req.value(QLatin1String("source")).toString() != QLatin1String("Zirah Office")) {
+                reply(QStringLiteral("That isn't a question Zirah Office asks."), {});
                 return;
             }
             if (!o.value(QLatin1String("on")).toBool()) {
                 reply(o.value(QLatin1String("needsAdmin")).toBool()
-                          ? QStringLiteral("At the Strict level, the professor in Ferrix Office waits until an administrator turns it on in Control Panel › Professor.")
-                          : QStringLiteral("The professor is switched off for Ferrix Office in Control Panel › Professor."), {});
+                          ? QStringLiteral("At the Strict level, the professor in Zirah Office waits until an administrator turns it on in Control Panel › Professor.")
+                          : QStringLiteral("The professor is switched off for Zirah Office in Control Panel › Professor."), {});
                 return;
             }
             if ((purpose.startsWith(QLatin1String("office-formula")) || purpose == QLatin1String("office-explain") || purpose == QLatin1String("office-sheet"))
@@ -1188,11 +1189,11 @@ QString AiService::Ask(const QString &request)
     return id;
 }
 
-// Ferrix Office's tasks (src/office/ai): what the model is told for each.
+// Zirah Office's tasks (src/office/ai): what the model is told for each.
 // The callers can't send system prompts of their own.
 QString AiService::officePrompt(const QString &purpose)
 {
-    // Ferrix Office's requests: the person's words come between markers like
+    // Zirah Office's requests: the person's words come between markers like
     // <text> … </text>, instructions outside them; each kind has one short
     // worked example (made-up text). Short enough for an 8,192-piece context.
     static const QString facts = QStringLiteral(
@@ -1200,7 +1201,7 @@ QString AiService::officePrompt(const QString &purpose)
         "[square brackets] for the person to fill in. You run only on this computer, with no internet.");
     if (purpose == QLatin1String("office-write"))
         return QStringLiteral(
-                   "You write text for the person's document in Ferrix Office (LibreOffice). Their request comes between <request> "
+                   "You write text for the person's document in Zirah Office (LibreOffice). Their request comes between <request> "
                    "and </request>. Reply with only the text to put in the document: no greeting to me, no explanation, no title "
                    "unless asked, no quotes around it, no markers, no Markdown (no #, no asterisks). Use the language of the "
                    "request, and the length and tone asked. Plain paragraphs, separated by one empty line.") + facts +
@@ -1286,7 +1287,7 @@ QString AiService::officePrompt(const QString &purpose)
     return {};
 }
 
-// The language the person reads Ferrix in, by its English name for the model
+// The language the person reads Zirah in, by its English name for the model
 // ("Swedish", "Brazilian Portuguese", "Urdu"): the caller's "language" (a code
 // like "sv" or "pt_BR", src/common/aiclient.cpp); English when there's none.
 static QString answerLanguage(const QJsonObject &req)
@@ -1308,21 +1309,21 @@ QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpo
     // In the person's language (14 Dec 2026: "Ask Professor shall show its
     // messages in the native languages"), or in another one they write in
     const QString lang = answerLanguage(req);
-    // The professor (16 Dec 2026: one helper, who knows Ferrix and does what's
-    // asked): Ferrix looks things up and does them; the model only words it
+    // The professor (16 Dec 2026: one helper, who knows Zirah and does what's
+    // asked): Zirah looks things up and does them; the model only words it
     const QString chat = QStringLiteral(
-        "You are the professor, the helper built into Ferrix, a Linux desktop. You run only on this computer, with no "
-        "internet, so you can't look anything up. You only see what the person typed or handed you, and what Ferrix tells "
+        "You are the professor, the helper built into Zirah, a Linux desktop. You run only on this computer, with no "
+        "internet, so you can't look anything up. You only see what the person typed or handed you, and what Zirah tells "
         "you below. Answer in plain, short %1; if they write to you in another language, answer in theirs. Use numbered "
-        "steps when there are steps. You do things on the computer only through Ferrix: what it lists below as done was "
+        "steps when there are steps. You do things on the computer only through Zirah: what it lists below as done was "
         "done, and nothing else, so never say anything else was done. You never type or ask for passwords, never use "
         "administrator rights, never turn a protection off (the firewall, USB devices, app walls) and never run commands: "
         "if asked, say you won't, and where the person can do it themselves. If you don't know, say so. You have no tools "
         "to call. %2").arg(lang, picturesCantWhy().isEmpty()
-        // Ferrix puts a Paint it button under the answer (the professor's pictures)
+        // Zirah puts a Paint it button under the answer (the professor's pictures)
         ? QStringLiteral("When asked for a picture, describe in two or three plain sentences what it would show, the way you'd "
                          "describe a painting (\"A red fox sits in deep snow between birch trees, its fur bright against the white.\"). "
-                         "Never say you have drawn or painted it, never say you can't, and don't mention buttons: Ferrix puts a "
+                         "Never say you have drawn or painted it, never say you can't, and don't mention buttons: Zirah puts a "
                          "button under your answer that paints it on this computer.")
         : QStringLiteral("You can't make pictures: if asked for one, say so in a few words, then describe it plainly."));
     const QString picture = QStringLiteral(
@@ -1332,7 +1333,7 @@ QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpo
         "one). Describe only what can be seen. Never put words, letters, numbers, labels or signs in the picture. Nothing violent, "
         "gory or sexual: if asked for that, describe a calm picture on the same subject instead. Reply with the description only.");
     const QString explain = QStringLiteral(
-        "You help a person decide on a firewall question from Ferrix, a Linux desktop. You get the app's name, where it came "
+        "You help a person decide on a firewall question from Zirah, a Linux desktop. You get the app's name, where it came "
         "from, the address it wants to reach and the port. You can't look anything up. In two or three short sentences of "
         "plain %1, say what the request probably is, then what happens if they allow it and what happens if they block it. "
         "Say when you are unsure. Don't tell them what to choose.").arg(lang);
@@ -1350,7 +1351,7 @@ QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpo
         turns.append(QJsonObject{{"role", role}, {"content", m.value(QLatin1String("content")).toString()}});
     }
     // A long conversation: its oldest turns give way, so the newest always fits
-    // the model's context (Ferrix Office sizes its own parts)
+    // the model's context (Zirah Office sizes its own parts)
     if (office.isEmpty()) {
         const int room = questionRoom(model(m_state.value(QLatin1String("model")).toString()));
         int used = 0;
@@ -1410,7 +1411,7 @@ Kind kindOf(const QString &words)
 QString actionLine(const QJsonObject &a)
 {
     QString line = a.value(QLatin1String("label")).toString().left(80);
-    if (a.value(QLatin1String("ask")).toBool()) line += QStringLiteral(" (Ferrix asks the person first)");
+    if (a.value(QLatin1String("ask")).toBool()) line += QStringLiteral(" (Zirah asks the person first)");
     return line;
 }
 }   // namespace
@@ -1442,7 +1443,7 @@ void AiService::answer(Request &r)
 {
     const QJsonObject m = model(m_state.value(QLatin1String("model")).toString());
     const QString purpose = r.req.value(QLatin1String("purpose")).toString(QStringLiteral("chat"));
-    // Ferrix Office's tasks: steadier for formulas and readings, room for rewrites and slides
+    // Zirah Office's tasks: steadier for formulas and readings, room for rewrites and slides
     double temperature = purpose == QLatin1String("explain") ? 0.2 : 0.6;
     int maxTokens = purpose == QLatin1String("explain") ? 220 : 900;
     if (purpose == QLatin1String("office-write")) { temperature = 0.7; maxTokens = 1200; }
@@ -1454,14 +1455,14 @@ void AiService::answer(Request &r)
     // A model that reasons first (gpt-oss) spends pieces on that before the answer
     if (m.contains(QLatin1String("reasoning"))) maxTokens += 768;
     QJsonArray messages = buildMessages(r.req, purpose);
-    // What Ferrix looked up and did, after the professor's own rules
+    // What Zirah looked up and did, after the professor's own rules
     if (chatLike(r.req)) {
         QJsonObject sys = messages.at(0).toObject();
         sys.insert(QStringLiteral("content"), sys.value(QLatin1String("content")).toString() + known(r));
         messages[0] = sys;
         if (!r.did.isEmpty()) temperature = 0.3;
     }
-    // Another go after an answer Ferrix couldn't read: plainer, steadier, more room
+    // Another go after an answer Zirah couldn't read: plainer, steadier, more room
     if (r.tries > 0) {
         QJsonObject sys = messages.at(0).toObject();
         sys.insert(QStringLiteral("content"), sys.value(QLatin1String("content")).toString()
@@ -1496,7 +1497,7 @@ void AiService::answer(Request &r)
         // engine is fine. What was shown stays the answer; with nothing shown
         // it goes once more, told plainly; twice is the end of it.
         if (!m_engine->timedOut() && Engine::troubleOf(why) == Engine::Trouble::Garbled) {
-            qWarning("ferrix-aid: the model's answer didn't fit its chat format (try %d, %d pieces of thinking, %lld characters shown): %s",
+            qWarning("zirah-aid: the model's answer didn't fit its chat format (try %d, %d pieces of thinking, %lld characters shown): %s",
                      cur.tries + 1, cur.thought, qint64(cur.text.size()), qPrintable(why.left(200)));
             if (!cur.text.trimmed().isEmpty()) {
                 if (!cur.stopped && chatLike(cur.req)) afterAnswer(cur);
@@ -1524,8 +1525,8 @@ void AiService::answer(Request &r)
 }
 
 // What the model is told besides the conversation: what the asker looked up
-// (Ferrix Help's pages, the settings as they are now), the places and apps
-// the question is about, and what Ferrix has just done for the person
+// (Zirah Help's pages, the settings as they are now), the places and apps
+// the question is about, and what Zirah has just done for the person
 QString AiService::known(const Request &r) const
 {
     const QJsonObject s = r.req.value(QLatin1String("suggest")).toObject();
@@ -1556,7 +1557,7 @@ QString AiService::known(const Request &r) const
     if (!apps.isEmpty()) lines << QStringLiteral("- Apps on this computer about this: %1").arg(apps.mid(0, 4).join(QStringLiteral(", ")));
     QString out;
     if (!lines.isEmpty())
-        out += QStringLiteral("\n\nWhat Ferrix knows about this. It's true for this computer, so use it first and name the places it names:\n") + lines.join(QLatin1Char('\n'));
+        out += QStringLiteral("\n\nWhat Zirah knows about this. It's true for this computer, so use it first and name the places it names:\n") + lines.join(QLatin1Char('\n'));
     QStringList done, asking;
     for (const QJsonValue &v : r.did) {
         const QJsonObject a = v.toObject();
@@ -1567,7 +1568,7 @@ QString AiService::known(const Request &r) const
                               "Say in one or two short sentences, as yourself (\"I've turned on…\"), that it's done, and anything worth knowing. "
                               "Don't give steps for it.").arg(done.join(QLatin1Char('\n')));
     if (!asking.isEmpty())
-        out += QStringLiteral("\n\nFerrix has put a question on the screen, and only if the person says yes there will it:\n%1\n"
+        out += QStringLiteral("\n\nZirah has put a question on the screen, and only if the person says yes there will it:\n%1\n"
                               "Say in one short sentence that it's waiting for their answer on the screen. Don't say it's done or that you will.")
                    .arg(asking.join(QLatin1Char('\n')));
     // Nothing done: a small model otherwise says "I've set an alarm" anyway
@@ -1578,7 +1579,7 @@ QString AiService::known(const Request &r) const
     return out;
 }
 
-// Before the answer: what the person wants done, and which buttons fit. Ferrix
+// Before the answer: what the person wants done, and which buttons fit. Zirah
 // first keeps only the things the question is about, then the model picks
 // from that short numbered list (an answer forced into a schema of those
 // numbers, so it can't make one up); the asker carries the picks out at once
@@ -1616,7 +1617,7 @@ void AiService::choose(Request &r)
         consider({{"do", "app"}, {"id", o.value(QLatin1String("id"))}}, name, o.value(QLatin1String("words")).toString(), QStringLiteral("open the app %1").arg(name));
     }
     // A change in the direction asked: "turn off night light" offers off, never
-    // on; a question in words Ferrix can't tell (another language) offers both
+    // on; a question in words Zirah can't tell (another language) offers both
     // and the model picks. A theme or a dock side only when the question names it.
     static const QRegularExpression offWords(QStringLiteral("\\b(off|disable|stop|remove|hide|no longer|less|without|get rid)\\b"), QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression onWords(QStringLiteral("\\b(on|enable|start|show|use|want|more|switch to)\\b"), QRegularExpression::CaseInsensitiveOption);
@@ -1637,7 +1638,7 @@ void AiService::choose(Request &r)
                      onOff ? QStringLiteral("turn %1 %2").arg(value, label) : QStringLiteral("set %1 to %2").arg(label, value));
         }
     }
-    // Things Ferrix does (a timer, a folder, the volume…), some with a value the model fills in
+    // Things Zirah does (a timer, a folder, the volume…), some with a value the model fills in
     for (const QJsonValue &v : handed ? QJsonArray() : s.value(QLatin1String("actions")).toArray()) {
         const QJsonObject o = v.toObject();
         QJsonObject a{{"do", o.value(QLatin1String("do"))}};
@@ -1646,7 +1647,7 @@ void AiService::choose(Request &r)
         if (o.contains(QLatin1String("needs"))) a.insert(QStringLiteral("needs"), o.value(QLatin1String("needs")));
         consider(a, o.value(QLatin1String("label")).toString(), o.value(QLatin1String("words")).toString(), actionLine(o));
     }
-    // An order lists what Ferrix can do before the pages and apps about it, a
+    // An order lists what Zirah can do before the pages and apps about it, a
     // question the other way round (a small model leans to the first lines);
     // within each, the best match first
     const Kind kind = kindOf(lastWords(r.req, false));
@@ -1705,12 +1706,12 @@ void AiService::choose(Request &r)
         fill += QStringLiteral("\"place\": the folder it's in: Home, Desktop, Documents, Downloads, Pictures, Music or Videos (Documents if they didn't say).\n");
     }
     const QJsonObject schema{{"type", "object"}, {"properties", props}, {"required", required}};
-    // English orders and questions Ferrix can tell by their first words (the
+    // English orders and questions Zirah can tell by their first words (the
     // model judges other languages itself): an order is done, a question only
     // gets buttons. Small models sometimes put an order's number in "buttons"
     // or a how-question's in "do"; the reply is corrected below.
-    const QString hint = kind == Kind::Order ? QStringLiteral("Ferrix reads this as an order: the person wants it done now, so its number goes in \"do\".\n")
-                       : kind == Kind::Question ? QStringLiteral("Ferrix reads this as a question: the person wants to know how or where, so nothing goes in \"do\"; a number in \"buttons\" lets them do it themselves. Only looking for a file of theirs goes in \"do\".\n")
+    const QString hint = kind == Kind::Order ? QStringLiteral("Zirah reads this as an order: the person wants it done now, so its number goes in \"do\".\n")
+                       : kind == Kind::Question ? QStringLiteral("Zirah reads this as a question: the person wants to know how or where, so nothing goes in \"do\"; a number in \"buttons\" lets them do it themselves. Only looking for a file of theirs goes in \"do\".\n")
                                                 : QString();
     // A short follow-up ("and louder", "no, the left") comes with what they
     // wrote before, as background only: that was dealt with already
@@ -1720,9 +1721,9 @@ void AiService::choose(Request &r)
                                           : QStringLiteral("%1\n\n(Before that they wrote \"%2\". That was dealt with already: use it only to "
                                                            "understand what they mean now, and pick nothing for it.)").arg(now.left(600), before.left(600));
     const QString prompt = QStringLiteral(
-        "The person wrote:\n%1\n\nFerrix can do these things now:\n%2\n"
-        "Put a number in \"do\" when the person told Ferrix to do exactly that, now: \"turn on night light\", \"open "
-        "Files\", \"make the text bigger\", \"set a timer for 5 minutes\", \"can you mute the sound\". Ferrix does it at "
+        "The person wrote:\n%1\n\nZirah can do these things now:\n%2\n"
+        "Put a number in \"do\" when the person told Zirah to do exactly that, now: \"turn on night light\", \"open "
+        "Files\", \"make the text bigger\", \"set a timer for 5 minutes\", \"can you mute the sound\". Zirah does it at "
         "once, with an Undo. Put a number in \"buttons\" when they asked how, where or about it, and it would help them. "
         "If nothing clearly fits, leave both empty: a wrong choice is worse than none.\n%4%3Reply with JSON.")
                                .arg(said, lines, fill, hint);
@@ -1743,7 +1744,7 @@ void AiService::choose(Request &r)
     for (const Choice &c : std::as_const(choices)) list << c.s;
     // With a follow-up, what only the earlier message was about is never done:
     // a thing to do must share a word with what they wrote now (when those
-    // words are ones Ferrix knows; another language is left to the model)
+    // words are ones Zirah knows; another language is left to the model)
     QList<bool> aboutNow;
     {
         const QSet<QString> nowWords = topicWords(now);
@@ -1787,7 +1788,7 @@ void AiService::choose(Request &r)
         }
         // Opening a page or an app is done only when the person asked for it
         // ("open Files", "show me the Sound page"); beside a change, or for an
-        // order Ferrix can't carry out itself, it's a button (it would close
+        // order Zirah can't carry out itself, it's a button (it would close
         // the professor's card and take the answer away)
         if (kind != Kind::Question) {
             static const QRegularExpression openWords(QStringLiteral("\\b(open|show|launch|start|run|go to|bring up|take me)\\b"), QRegularExpression::CaseInsensitiveOption);
@@ -1831,7 +1832,7 @@ void AiService::choose(Request &r)
         {
             QStringList kinds;
             for (const QJsonObject &c : list) kinds << c.value(QLatin1String("line")).toString();
-            qInfo("ferrix-aid: choosing from [%s]: do %s, buttons %s", qPrintable(kinds.join(QStringLiteral(" | "))),
+            qInfo("zirah-aid: choosing from [%s]: do %s, buttons %s", qPrintable(kinds.join(QStringLiteral(" | "))),
                   qPrintable(QString::fromUtf8(QJsonDocument(got.value(QLatin1String("do")).toArray()).toJson(QJsonDocument::Compact))),
                   qPrintable(QString::fromUtf8(QJsonDocument(got.value(QLatin1String("buttons")).toArray()).toJson(QJsonDocument::Compact))));
         }
@@ -1893,7 +1894,7 @@ void AiService::choose(Request &r)
         // Silent: the answer would wait as long, so it ends here with a fresh start next time
         if (m_engine->timedOut()) { engineFailed(rid, why); return; }
         // Anything else (its JSON unreadable, say): an answer without doing anything
-        qWarning("ferrix-aid: choosing what to do failed: %s", qPrintable(why.left(200)));
+        qWarning("zirah-aid: choosing what to do failed: %s", qPrintable(why.left(200)));
         cur.chose = true;
         answer(cur);
     });
@@ -1903,7 +1904,7 @@ void AiService::choose(Request &r)
     const quint64 gen = ++m_chooseGen;
     QTimer::singleShot(2 * 60 * 1000, this, [this, rid, gen] {
         if (gen != m_chooseGen || m_queue.isEmpty() || m_queue.first().id != rid || !m_queue.first().choosing) return;
-        qWarning("ferrix-aid: choosing what to do took over two minutes; answering without");
+        qWarning("zirah-aid: choosing what to do took over two minutes; answering without");
         Request &cur = m_queue.first();
         cur.choosing = false;
         cur.chose = true;
@@ -1948,7 +1949,7 @@ void AiService::afterAnswer(Request &r)
     QJsonArray did;
     for (const QJsonValue &v : std::as_const(r.did)) { QJsonObject a = v.toObject(); a.remove(QStringLiteral("line")); did.append(a); }
     const QString rid = r.id;
-    // Asked for a picture: Ferrix offers to paint it (the professor's pictures)
+    // Asked for a picture: Zirah offers to paint it (the professor's pictures)
     const bool paint = picturesCantWhy().isEmpty() && asksForPicture(r.req);
     finish(rid, {{"suggestions", out}, {"did", did}, {"paint", paint}});
 }
@@ -2033,7 +2034,7 @@ void AiService::engineFailed(const QString &id, const QString &why)
     const bool hung = m_engine->timedOut();
     QTimer::singleShot(1500, this, [this, id, why, hung] {
         m_checking = false;
-        qWarning("ferrix-aid: the answer failed: %s", qPrintable(why.left(300)));
+        qWarning("zirah-aid: the answer failed: %s", qPrintable(why.left(300)));
         const Engine::Trouble trouble = Engine::troubleOf(why);
         QString said = trouble == Engine::Trouble::TooLong ? kTooLong : trouble == Engine::Trouble::Garbled ? kMuddled : kCouldnt;
         bool again = false;
@@ -2041,7 +2042,7 @@ void AiService::engineFailed(const QString &id, const QString &why)
         if (hung) {
             // Still running but silent (a graphics driver stuck, say): a fresh
             // start next time, on the processor if it was the graphics chip
-            qWarning("ferrix-aid: the engine stopped responding; stopping it");
+            qWarning("zirah-aid: the engine stopped responding; stopping it");
             if (unit == kUnitGpu && !m_gpuFailed) {
                 m_gpuFailed = true;
                 logEntry({{"event", QStringLiteral("gpu-failed")}});
@@ -2054,7 +2055,7 @@ void AiService::engineFailed(const QString &id, const QString &why)
             const bool oom = result == QLatin1String("oom-kill");
             if (oom) said = kOutOfMemory;
             if (st != QLatin1String("active")) {
-                qWarning("ferrix-aid: the engine went away (%s)", qPrintable(result));
+                qWarning("zirah-aid: the engine went away (%s)", qPrintable(result));
                 stopEngine();
                 systemd().call(QStringLiteral("ResetFailedUnit"), unit);
                 m_brokenWhy.clear();
@@ -2074,7 +2075,7 @@ void AiService::engineFailed(const QString &id, const QString &why)
                 if (r.id != id) continue;
                 if (r.tries < 1 && !r.stopped && r.text.trimmed().isEmpty()) {
                     ++r.tries;
-                    qWarning("ferrix-aid: asking again on a fresh start");
+                    qWarning("zirah-aid: asking again on a fresh start");
                     m_answering = false;
                     if (m_phase == QLatin1String("working")) m_phase = m_engineUnit.isEmpty() ? QStringLiteral("asleep") : QStringLiteral("ready");
                     emit Changed();
@@ -2159,8 +2160,8 @@ void AiService::callerGone(const QString &caller)
 // Only the asker hears its answer: signals addressed to its bus name
 void AiService::signalTo(const QString &caller, const QString &name, const QVariantList &args)
 {
-    if (caller.isEmpty()) return;     // Ferrix's own question (a picture's words)
-    QDBusMessage sig = QDBusMessage::createTargetedSignal(caller, QStringLiteral("/org/ferrix/AI"), QStringLiteral("org.ferrix.AI1"), name);
+    if (caller.isEmpty()) return;     // Zirah's own question (a picture's words)
+    QDBusMessage sig = QDBusMessage::createTargetedSignal(caller, QStringLiteral("/org/zirah/AI"), QStringLiteral("org.zirah.AI1"), name);
     sig.setArguments(args);
     QDBusConnection::systemBus().send(sig);
 }
@@ -2168,10 +2169,10 @@ void AiService::signalTo(const QString &caller, const QString &name, const QVari
 // ---- pictures -------------------------------------------------------------------------------
 // The professor's pictures (docs/design.md, "The professor's pictures"; the
 // user's "Build it", 17 Dec 2026). The professor answers in words at once;
-// "Paint it" under the answer comes here. Ferrix's own question to the chat AI
+// "Paint it" under the answer comes here. Zirah's own question to the chat AI
 // turns what was asked into an English description (never shown, never
 // counted), then the painter (stable-diffusion.cpp from the "ai-pictures"
-// add-on, in ferrix-ai-paint*.service behind the engine's walls) paints it,
+// add-on, in zirah-ai-paint*.service behind the engine's walls) paints it,
 // one picture at a time. Only the PNG comes back, to the asker only.
 
 QJsonObject AiService::pictureList() const
@@ -2325,7 +2326,7 @@ QJsonObject AiService::picturesStatus() const
 
 void AiService::GetPictures()
 {
-    authorize(QStringLiteral("org.ferrix.ai.use"), [this] {
+    authorize(QStringLiteral("org.zirah.ai.use"), [this] {
         const QString cant = picturesCantWhy();
         if (!cant.isEmpty()) return cant;
         // The picture model, its image decoder, then the words' model
@@ -2374,7 +2375,7 @@ void AiService::nextPictureFile()
 
 void AiService::RemovePictures()
 {
-    authorize(QStringLiteral("org.ferrix.ai.admin"), [this] {
+    authorize(QStringLiteral("org.zirah.ai.admin"), [this] {
         while (!m_paints.isEmpty()) paintEnded(m_paints.first().id, QStringLiteral("The picture model was removed."));
         stopPainter();
         if (!m_dlId.isEmpty() && !pictureFile(m_dlId).isEmpty() && m_reply) {
@@ -2421,7 +2422,7 @@ void AiService::allowedToUse(const QDBusMessage &msg, uint uid, const std::funct
     QDBusArgument details;
     details.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QString>());
     details.endMap();
-    call << QVariant::fromValue(subject) << QStringLiteral("org.ferrix.ai.use") << QVariant::fromValue(details) << uint(0) << QString();
+    call << QVariant::fromValue(subject) << QStringLiteral("org.zirah.ai.use") << QVariant::fromValue(details) << uint(0) << QString();
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call, 30 * 1000), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [uid, then](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -2492,7 +2493,7 @@ void AiService::StopPaint(const QString &id)
     }
 }
 
-// The first picture in line: its words first (Ferrix's own question to the
+// The first picture in line: its words first (Zirah's own question to the
 // chat AI, behind the questions already waiting)
 void AiService::runPaint()
 {
@@ -2509,7 +2510,7 @@ void AiService::runPaint()
     rq.id = QStringLiteral("w") + p.id;
     rq.uid = p.uid;
     rq.paintFor = p.id;
-    rq.req = {{"source", QStringLiteral("Ferrix")}, {"kind", QStringLiteral("typed")}, {"purpose", QStringLiteral("picture")},
+    rq.req = {{"source", QStringLiteral("Zirah")}, {"kind", QStringLiteral("typed")}, {"purpose", QStringLiteral("picture")},
               {"messages", QJsonArray{QJsonObject{{"role", "user"}, {"content", ask}}}}};
     m_queue.append(rq);
     runNext();
@@ -2568,10 +2569,10 @@ void AiService::startPainter()
     QByteArray env;
     for (const QJsonValue &v : list.value(QLatin1String("files")).toArray()) {
         const QJsonObject f = v.toObject();
-        env += (f.value(QLatin1String("role")).toString() == QLatin1String("vae") ? "FERRIX_PAINT_VAE=" : "FERRIX_PAINT_MODEL=") + path(f) + '\n';
+        env += (f.value(QLatin1String("role")).toString() == QLatin1String("vae") ? "ZIRAH_PAINT_VAE=" : "ZIRAH_PAINT_MODEL=") + path(f) + '\n';
     }
-    env += "FERRIX_PAINT_TEXT=" + path(model(list.value(QLatin1String("text")).toString())) + '\n';
-    env += "FERRIX_PAINT_THREADS=" + QByteArray::number(paintThreads()) + '\n';
+    env += "ZIRAH_PAINT_TEXT=" + path(model(list.value(QLatin1String("text")).toString())) + '\n';
+    env += "ZIRAH_PAINT_THREADS=" + QByteArray::number(paintThreads()) + '\n';
     const bool gpu = paintOnGpu();
     if (gpu) {
         QStringList icds;
@@ -2593,10 +2594,10 @@ void AiService::startPainter()
     const QList<UnitProperty> limits{{QStringLiteral("MemoryMax"), QDBusVariant(QVariant::fromValue(qulonglong(ceiling)))},
                                      {QStringLiteral("MemorySwapMax"), QDBusVariant(QVariant::fromValue(qulonglong(0)))}};
     const QDBusMessage limited = mgr.call(QStringLiteral("SetUnitProperties"), m_paintUnit, true, QVariant::fromValue(limits));
-    if (limited.type() == QDBusMessage::ErrorMessage) qWarning("ferrix-aid: no memory ceiling for the painter: %s", qPrintable(limited.errorMessage()));
+    if (limited.type() == QDBusMessage::ErrorMessage) qWarning("zirah-aid: no memory ceiling for the painter: %s", qPrintable(limited.errorMessage()));
     const QDBusMessage reply = mgr.call(QStringLiteral("StartUnit"), m_paintUnit, QStringLiteral("replace"));
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-aid: %s didn't start: %s", qPrintable(m_paintUnit), qPrintable(reply.errorMessage()));
+        qWarning("zirah-aid: %s didn't start: %s", qPrintable(m_paintUnit), qPrintable(reply.errorMessage()));
         painterStarted(false, QStringLiteral("The professor’s painter couldn’t start."));
         return;
     }
@@ -2613,7 +2614,7 @@ void AiService::pollPainterStart()
         const QString result = unitProperty(m_paintUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
         painterStarted(false, result == QLatin1String("oom-kill")
                                   ? kPaintNoMemory
-                                  : QStringLiteral("The professor’s painter didn’t start. Ferrix checks its walls at every start; the system log says more."));
+                                  : QStringLiteral("The professor’s painter didn’t start. Zirah checks its walls at every start; the system log says more."));
         return;
     }
     if (m_painterStartClock.elapsed() > 120 * 1000) {
@@ -2643,7 +2644,7 @@ void AiService::painterStarted(bool ok, const QString &why)
         stopPainter();
         m_painterWaiting = keep;
         if (onGpu && why != kPaintNoMemory) {
-            qWarning("ferrix-aid: the painter failed on the graphics chip (%s); the processor from now on", qPrintable(why));
+            qWarning("zirah-aid: the painter failed on the graphics chip (%s); the processor from now on", qPrintable(why));
             m_paintGpuFailed = true;
             logEntry({{"event", QStringLiteral("paint-gpu-failed")}});
             startPainter();
@@ -2679,7 +2680,7 @@ void AiService::submitPaint()
             return;
         }
         if ((status != 202 && status != 200) || job.isEmpty()) {
-            qWarning("ferrix-aid: the painter refused the picture (%d): %s", status, qPrintable(QString::fromUtf8(QJsonDocument(j).toJson(QJsonDocument::Compact)).left(300)));
+            qWarning("zirah-aid: the painter refused the picture (%d): %s", status, qPrintable(QString::fromUtf8(QJsonDocument(j).toJson(QJsonDocument::Compact)).left(300)));
             paintEnded(id, kPaintCouldnt);
             return;
         }
@@ -2707,7 +2708,7 @@ void AiService::pollPaint()
     PaintJob &cur = m_paints.first();
     // No step in ten minutes (a processor takes about one a minute): stuck
     if (QDateTime::currentMSecsSinceEpoch() - cur.movedAt > 10 * 60 * 1000) {
-        qWarning("ferrix-aid: the painter got no further in ten minutes; stopping it");
+        qWarning("zirah-aid: the painter got no further in ten minutes; stopping it");
         const QString id = cur.id;
         if (m_paintUnit == kUnitPaintGpu) m_paintGpuFailed = true;
         stopPainter();
@@ -2725,7 +2726,7 @@ void AiService::pollPaint()
             const QString st = unitProperty(m_paintUnit, QStringLiteral("org.freedesktop.systemd1.Unit"), QStringLiteral("ActiveState")).toString();
             if (st == QLatin1String("active") || m_paintUnit.isEmpty()) return;
             const QString result = unitProperty(m_paintUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
-            qWarning("ferrix-aid: the painter went away (%s)", qPrintable(result));
+            qWarning("zirah-aid: the painter went away (%s)", qPrintable(result));
             const bool onGpu = m_paintUnit == kUnitPaintGpu;
             stopPainter();
             if (result == QLatin1String("oom-kill")) { paintEnded(id, kPaintNoMemory); return; }
@@ -2745,7 +2746,7 @@ void AiService::pollPaint()
             return;
         }
         if (status == 404 || status == 410 || status != 200) {
-            qWarning("ferrix-aid: the painter lost the picture (%d)", status);
+            qWarning("zirah-aid: the painter lost the picture (%d)", status);
             paintEnded(id, kPaintCouldnt);
             return;
         }
@@ -2770,7 +2771,7 @@ void AiService::pollPaint()
             const QJsonArray images = j.value(QLatin1String("result")).toObject().value(QLatin1String("images")).toArray();
             const QByteArray png = QByteArray::fromBase64(images.first().toObject().value(QLatin1String("b64_json")).toString().toLatin1());
             if (!png.startsWith("\x89PNG\r\n\x1a\n") || png.size() > 12 * 1024 * 1024) {
-                qWarning("ferrix-aid: the painter's picture isn't a PNG (%lld bytes)", qint64(png.size()));
+                qWarning("zirah-aid: the painter's picture isn't a PNG (%lld bytes)", qint64(png.size()));
                 paintEnded(id, kPaintCouldnt);
                 return;
             }
@@ -2783,9 +2784,11 @@ void AiService::pollPaint()
             m_state.insert(QStringLiteral("paintSecs"), secs);
             save();
             const int size = pictureList().value(QLatin1String("size")).toInt(512);
-            paintEnded(id, {}, png, {{"ms", ms}, {"width", size}, {"height", size}, {"gpu", p.onGpu}, {"words", p.words}});
+            // Marked as made by AI, for every program it goes to and every
+            // copy saved from it (aimark.h)
+            paintEnded(id, {}, aimark::markPng(png), {{"ms", ms}, {"width", size}, {"height", size}, {"gpu", p.onGpu}, {"words", p.words}});
         } else if (s == QLatin1String("failed")) {
-            qWarning("ferrix-aid: the painter failed: %s", qPrintable(j.value(QLatin1String("error")).toObject().value(QLatin1String("message")).toString().left(300)));
+            qWarning("zirah-aid: the painter failed: %s", qPrintable(j.value(QLatin1String("error")).toObject().value(QLatin1String("message")).toString().left(300)));
             if (p.onGpu && p.tries < 1) {
                 ++p.tries;
                 m_paintGpuFailed = true;
@@ -2880,7 +2883,7 @@ void AiService::logEntry(QJsonObject e)
     e.insert(QStringLiteral("t"), now());
     if (!e.contains(QLatin1String("uid")) && calledFromDBus()) e.insert(QStringLiteral("uid"), qint64(callerUid()));
     const uint uid = uint(e.value(QLatin1String("uid")).toInteger());
-    e.insert(QStringLiteral("who"), uid == 0 ? QStringLiteral("Ferrix") : userName(uid));
+    e.insert(QStringLiteral("who"), uid == 0 ? QStringLiteral("Zirah") : userName(uid));
     QFile f(kLog + QLatin1Char('/') + ::today() + QStringLiteral(".jsonl"));
     if (f.open(QIODevice::Append)) {
         f.write(QJsonDocument(e).toJson(QJsonDocument::Compact) + '\n');
@@ -2921,7 +2924,7 @@ QString AiService::Log(bool everyone)
     };
     if (!everyone || uid == 0) return QString::fromUtf8(QJsonDocument(read(everyone)).toJson(QJsonDocument::Compact));
     // Everyone's: an administrator's password
-    authorizeValue(QStringLiteral("org.ferrix.ai.log"), [read] { return QString::fromUtf8(QJsonDocument(read(true)).toJson(QJsonDocument::Compact)); });
+    authorizeValue(QStringLiteral("org.zirah.ai.log"), [read] { return QString::fromUtf8(QJsonDocument(read(true)).toJson(QJsonDocument::Compact)); });
     return {};
 }
 

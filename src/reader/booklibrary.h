@@ -1,11 +1,11 @@
 #pragma once
-// Ferrix Reader's library: every EPUB and PDF in Documents › Books and the
+// Zirah Reader's library: every EPUB and PDF in Documents › Books and the
 // folders the person adds, watched for changes. What each book is called, who
-// wrote it and its cover are read by the safe readers (ferrix-reader-book for
-// books, one reader for a whole scan; ferrix-pdf-render for PDFs) and kept in
-// ~/.cache/ferrix/reader (library.json and covers/). How far each one is read
+// wrote it and its cover are read by the safe readers (zirah-reader-book for
+// books, one reader for a whole scan; zirah-pdf-render for PDFs) and kept in
+// ~/.cache/zirah/reader (library.json and covers/). How far each one is read
 // comes from its marks file (bookdocument.h). The week's reading chart counts
-// time read on this computer only (~/.local/share/ferrix/reader/reading.json).
+// time read on this computer only (~/.local/share/zirah/reader/reading.json).
 //
 // Locked books (DRM) are listed, shown locked and never opened.
 #include <QFileSystemWatcher>
@@ -32,7 +32,7 @@ class BookLibrary : public QObject
     Q_PROPERTY(QVariantList documents READ documents NOTIFY documentsChanged) // PDFs and Markdown in Documents
     Q_PROPERTY(QVariantMap look READ look NOTIFY lookChanged)              // the reading view's Look
     Q_PROPERTY(bool welcomePending READ welcomePending NOTIFY welcomeChanged)
-    Q_PROPERTY(QVariantMap welcome READ welcome NOTIFY welcomeChanged)     // what ferrix-migrate moved over
+    Q_PROPERTY(QVariantMap welcome READ welcome NOTIFY welcomeChanged)     // what zirah-migrate moved over
 
   public:
     static BookLibrary *instance();
@@ -61,7 +61,7 @@ class BookLibrary : public QObject
     Q_INVOKABLE void removeFolder(const QString &path);
     /** A book's details for the info panel: sessions by day, marks, time left. */
     Q_INVOKABLE QVariantMap details(const QString &path) const;
-    /** Remember a document opened in Ferrix Reader (Recent). */
+    /** Remember a document opened in Zirah Reader (Recent). */
     Q_INVOKABLE void noteOpened(const QString &path);
     /** Where a PDF was left (its page), so a PDF in the library has a place too. */
     Q_INVOKABLE void notePdfPage(const QString &path, int page, int pages);

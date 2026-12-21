@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Screenshot
-Exec=/usr/bin/ferrix-screenshot --background
-SystemdService=ferrix-screenshot.service

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The floating tool bar over the picture (the boards' pill): a row of
 // PillButtons and thin separators on a rounded, see-through bar.

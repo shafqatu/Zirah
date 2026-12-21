@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // Where one once-locker's state, scratch folder and diary are (CONTRACT.md),
-// for ferrix-once and its windows. Header only, Qt Core only.
+// for zirah-once and its windows. Header only, Qt Core only.
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -18,7 +18,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace ferrix::once
+namespace zirah::once
 {
 inline bool validId(const QString &id)
 {
@@ -28,14 +28,14 @@ inline bool validId(const QString &id)
 
 inline QString runFolder()
 {
-    if (const QString dev = qEnvironmentVariable("FERRIX_ONCE_DIR"); !dev.isEmpty()) return dev;   // samples, for pictures
-    return QStringLiteral("/run/user/%1/ferrix-once").arg(::getuid());
+    if (const QString dev = qEnvironmentVariable("ZIRAH_ONCE_DIR"); !dev.isEmpty()) return dev;   // samples, for pictures
+    return QStringLiteral("/run/user/%1/zirah-once").arg(::getuid());
 }
 inline QString statePath(const QString &id) { return runFolder() + u'/' + id + QStringLiteral(".json"); }
 inline QString socketPath(const QString &id) { return runFolder() + u'/' + id + QStringLiteral(".sock"); }
 inline QString lockPath(const QString &id) { return runFolder() + u'/' + id + QStringLiteral(".lock"); }
-inline QString unitName(const QString &id) { return QStringLiteral("app-ferrix-once-") + id + QStringLiteral(".service"); }
-inline QString dataFolder() { return QDir::homePath() + QStringLiteral("/.local/share/ferrix/once"); }
+inline QString unitName(const QString &id) { return QStringLiteral("app-zirah-once-") + id + QStringLiteral(".service"); }
+inline QString dataFolder() { return QDir::homePath() + QStringLiteral("/.local/share/zirah/once"); }
 inline QString scratch(const QString &id) { return dataFolder() + u'/' + id; }
 inline QString madeFolder(const QString &id) { return scratch(id) + QStringLiteral("/made"); }
 inline QString diaryPath() { return dataFolder() + QStringLiteral("/diary.json"); }
@@ -129,4 +129,4 @@ inline bool noteKept(const QString &id, const QString &name)
         }
     });
 }
-}   // namespace ferrix::once
+}   // namespace zirah::once

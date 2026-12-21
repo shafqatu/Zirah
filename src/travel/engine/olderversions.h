@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // What other services keep about the packed folders, and above all their older versions
-// (org.ferrix.Versions, src/versions): packed with them, forgotten here, put back at home.
+// (org.zirah.Versions, src/versions): packed with them, forgotten here, put back at home.
 //
 // Two rules. Nothing is forgotten that wasn't packed first: a service that can't answer now
 // isn't one with nothing to give. And what couldn't be forgotten is said, never passed over.
@@ -15,7 +15,7 @@
 namespace travel
 {
 /**
- * This Ferrix doesn't have that part (its `program` isn't installed): there's nothing of it to pack or to forget.
+ * This Zirah doesn't have that part (its `program` isn't installed): there's nothing of it to pack or to forget.
  * Nobody answering isn't enough: a service that's stopped, or just starting again, has its files all the same.
  */
 bool notHere(const QDBusMessage &reply, const QString &program);
@@ -25,7 +25,7 @@ bool insist(const char *what, const std::function<QDBusMessage()> &ask, int paus
 class OlderVersions
 {
   public:
-    explicit OlderVersions(const QDBusConnection &bus, int pause = 3000, const QString &program = QStringLiteral("/usr/libexec/ferrix/ferrix-versiond"))
+    explicit OlderVersions(const QDBusConnection &bus, int pause = 3000, const QString &program = QStringLiteral("/usr/libexec/zirah/zirah-versiond"))
         : m_bus(bus), m_pause(pause), m_program(program) {}
     /** Every version of every file in these folders, into the parcel. Not all of them: not good, and packing stops. */
     Outcome pack(const QStringList &folders, const QByteArray &parcel);

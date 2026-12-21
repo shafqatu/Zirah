@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A picture over a few words: one of the answers (choice: true), the way to
 // somewhere (door: true), or one of the things to know.

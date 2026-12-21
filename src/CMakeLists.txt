@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(ferrix VERSION 0.0.1 LANGUAGES CXX)
+project(zirah VERSION 0.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
-set(FERRIX_VERSION "${PROJECT_VERSION}" CACHE STRING "Version shown in the UI")
+set(ZIRAH_VERSION "${PROJECT_VERSION}" CACHE STRING "Version shown in the UI")
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick DBus Svg Concurrent)
 # Qt6::QuickPrivate (used for whole-frame painting) comes with Qt6Quick in Qt 6.8;
@@ -16,56 +16,56 @@ qt_policy(SET QTP0004 NEW)
 # All QML modules land under build/qml/<URI path>, where tooling expects them.
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
-# FERRIX_ONLY=<folder>[;<folder>…] builds the shared QML and those programs
+# ZIRAH_ONLY=<folder>[;<folder>…] builds the shared QML and those programs
 # (for working on some apps while others are half-written); empty builds them
 # all. A folder not on the list yet (still being written) builds only this way.
-set(FERRIX_ONLY "" CACHE STRING "Build only these program folders (and src/ui)")
+set(ZIRAH_ONLY "" CACHE STRING "Build only these program folders (and src/ui)")
 # An image's build (mkosi.build.chroot): what a computer without some development package would
 # leave out with a line is an error there, so nothing goes missing from an image by itself
-option(FERRIX_WHOLE "Stop when a part can't be built" OFF)
-set(FERRIX_PROGRAMS
-                    # Older versions of people's files: the service (ferrix-versiond) and its
+option(ZIRAH_WHOLE "Stop when a part can't be built" OFF)
+set(ZIRAH_PROGRAMS
+                    # Older versions of people's files: the service (zirah-versiond) and its
                     # client, before Files and Control Panel, which show them
                     versions
                     shell greeter lock decoration desktop-plugin a11y-plugin input-plugin files notes terminal controlpanel taskmanager console diskusage
                     calculator reader mail open admin keyring passwords passwords-firefox installer securityd netmonitor
-                    # ferrix-seal: the walls Ferrix Reader, Mail and Pictures start behind (src/common/seal.h)
+                    # zirah-seal: the walls Zirah Reader, Mail and Pictures start behind (src/common/seal.h)
                     seal
-                    # Typing: Ferrix's add-on inside Fcitx 5, the shell's private link to it
+                    # Typing: Zirah's add-on inside Fcitx 5, the shell's private link to it
                     typing-fcitx
                     downloads downloads-firefox
-                    # Ferrix Passwords and Downloads in Chrome-type browsers from the Ferrix Store:
+                    # Zirah Passwords and Downloads in Chrome-type browsers from the Zirah Store:
                     # the extensions (from passwords-firefox and downloads-firefox), the shim, the socket
                     browser-helpers
-                    # Backup: the hourly backups (ferrix-backup, restic) behind Control Panel › Backup
+                    # Backup: the hourly backups (zirah-backup, restic) behind Control Panel › Backup
                     backup
                     # Screenshot: the capture plugin and its client library first, then the
-                    # marks engine (Ferrix.Draw), the app and the portal backend that use them
+                    # marks engine (Zirah.Draw), the app and the portal backend that use them
                     capture draw screenshot portal
-                    # Whiteboard: reuses Ferrix.Draw (shape detection), so after draw
+                    # Whiteboard: reuses Zirah.Draw (shape detection), so after draw
                     whiteboard
-                    # Paint: reuses Ferrix.Draw too (rough shapes that tidy themselves)
+                    # Paint: reuses Zirah.Draw too (rough shapes that tidy themselves)
                     paint
-                    # Install Ferrix: from the install stick onto a disk, and Repair
-                    # (its root helper is admin's ferrix-install-helper)
-                    install-ferrix
+                    # Install Zirah: from the install stick onto a disk, and Repair
+                    # (its root helper is admin's zirah-install-helper)
+                    install-zirah
                     # Welcome: the first start, run by greetd until someone has an account
-                    # (its root helpers are admin's ferrix-welcome-helper and ferrix-disk-helper)
+                    # (its root helpers are admin's zirah-welcome-helper and zirah-disk-helper)
                     welcome
-                    # Updates: the system-bus service (ferrix-updated) behind Control Panel ›
-                    # Updates & Recovery and the power button's "Restart to update" (sealed Ferrix)
+                    # Updates: the system-bus service (zirah-updated) behind Control Panel ›
+                    # Updates & Recovery and the power button's "Restart to update" (sealed Zirah)
                     updated
-                    # Firmware updates (fwupd and the LVFS: ferrix-firmware-helper, its polkit
-                    # rule and the daily look) and the disk watcher (ferrix-disk-health, with
-                    # ferrix-health-notices in every session); Control Panel builds their headers in
+                    # Firmware updates (fwupd and the LVFS: zirah-firmware-helper, its polkit
+                    # rule and the daily look) and the disk watcher (zirah-disk-health, with
+                    # zirah-health-notices in every session); Control Panel builds their headers in
                     firmware diskhealth
-                    # Lockers: containers and Linux boxes (Podman, rootless); builds Ferrix
+                    # Lockers: containers and Linux boxes (Podman, rootless); builds Zirah
                     # Terminal's view in, so after terminal
                     lockers
-                    # Ferrix Pictures: the picture viewer and editor; its mark-up
-                    # reuses Ferrix.Draw, so after draw
+                    # Zirah Pictures: the picture viewer and editor; its mark-up
+                    # reuses Zirah.Draw, so after draw
                     pictures
-                    # Ferrix Video: the video player (mpv's library)
+                    # Zirah Video: the video player (mpv's library)
                     video
                     # Cast: the screen, a window, videos and photos on a TV; its mirror is
                     # a capture program (capture's client library), so after capture
@@ -77,88 +77,88 @@ set(FERRIX_PROGRAMS
                     # (LocalSend's protocol); its trust checks are capture's trust.cpp. Its
                     # Firefox add-on ("Send to a Nearby Device…") reuses the Downloads bridge's framing
                     nearby nearby-firefox
-                    # Ferrix Phone: the phone link (Android over KDE Connect protocol 8, iPhones
+                    # Zirah Phone: the phone link (Android over KDE Connect protocol 8, iPhones
                     # over Bluetooth): the window, its service (bridge) and its sealed engine
                     phone
-                    # Ferrix Audio: the music player (mpv's library, as Ferrix Video),
-                    # with its sealed tag and picture reader (ferrix-audio-scan); Ferrix
+                    # Zirah Audio: the music player (mpv's library, as Zirah Video),
+                    # with its sealed tag and picture reader (zirah-audio-scan); Zirah
                     # Recorder: recordings from microphones and the computer's sound
                     audio recorder
-                    # Ferrix Camera: photos, films, QR codes and a mirror, from the
+                    # Zirah Camera: photos, films, QR codes and a mirror, from the
                     # cameras PipeWire offers (sealed: spec "camera" in src/seal)
                     camera
                     # Web apps: Netflix, Teams, WhatsApp or any site as an app of its own
-                    # (ferrix-site, the Make App add-on); reuses the Downloads bridge's framing
+                    # (zirah-site, the Make App add-on); reuses the Downloads bridge's framing
                     sites
-                    # Ferrix Store: apps from Flathub on Flatpak (libflatpak), with its root
-                    # helpers (ferrix-store-helper, ferrix-store-admin)
+                    # Zirah Store: apps from Flathub on Flatpak (libflatpak), with its root
+                    # helpers (zirah-store-helper, zirah-store-admin)
                     store
-                    # Built-in AI: the AI service (ferrix-aid), the engine's wall check and
+                    # Built-in AI: the AI service (zirah-aid), the engine's wall check and
                     # the engine itself (Debian's llama-server, built from Debian's source);
-                    # Ask Professor, the window people ask it in (ferrix-ask)
+                    # Ask Professor, the window people ask it in (zirah-ask)
                     ai ask
-                    # Ferrix Help (ferrix-help): the pages, "Show me on my screen" and the tour
+                    # Zirah Help (zirah-help): the pages, "Show me on my screen" and the tour
                     help
                     # Live captions: whisper.cpp built from Debian's source on the same ggml as
                     # the AI's llama.cpp, its walled engine, the model download and the listener
                     captions
                     jobs
-                    # Ferrix Workflows: diagrams of the apps' actions (Pictures' engine and
+                    # Zirah Workflows: diagrams of the apps' actions (Pictures' engine and
                     # PDF's safe reader, so after pictures and reader); "At set times" makes
-                    # Ferrix Jobs' jobs with its own copy of Jobs' schedule code
+                    # Zirah Jobs' jobs with its own copy of Jobs' schedule code
                     workflows
-                    # Calendar and Contacts: the per-person service (ferrix-pim, on libical) and
-                    # its client library first, then Ferrix Calendar and Ferrix Contacts
+                    # Calendar and Contacts: the per-person service (zirah-pim, on libical) and
+                    # its client library first, then Zirah Calendar and Zirah Contacts
                     pim calendar contacts
-                    # Search everything: Ferrix's own index of each person's files
-                    # (SQLite FTS5, ferrix-search) and its sealed reader (ferrix-search-read)
+                    # Search everything: Zirah's own index of each person's files
+                    # (SQLite FTS5, zirah-search) and its sealed reader (zirah-search-read)
                     search
-                    # Search by meaning: its tests (the code runs inside ferrix-search and ferrix-aid)
+                    # Search by meaning: its tests (the code runs inside zirah-search and zirah-aid)
                     meaning
-                    # Ferrix Weather: the app and its sealed fetcher (ferrix-weather-fetch, the only
+                    # Zirah Weather: the app and its sealed fetcher (zirah-weather-fetch, the only
                     # part that goes online); the shell builds its core in for the top bar
                     weather
-                    # Ferrix Dictionary: the window, the shell's Look up card's reader
-                    # (ferrix-dictionary-lookup) and its sealed Wiktionary fetcher
+                    # Zirah Dictionary: the window, the shell's Look up card's reader
+                    # (zirah-dictionary-lookup) and its sealed Wiktionary fetcher
                     dictionary
-                    # Ferrix Clocks: alarms, timers, the stopwatch, world clocks; the alarm keeper
-                    # (ferrix-clocks-agent, sealed: spec "clocks") and the root wake helper
-                    # (ferrix-wake-helper); the shell, lock screen and greeter build its client in
+                    # Zirah Clocks: alarms, timers, the stopwatch, world clocks; the alarm keeper
+                    # (zirah-clocks-agent, sealed: spec "clocks") and the root wake helper
+                    # (zirah-wake-helper); the shell, lock screen and greeter build its client in
                     clocks
-                    # Ferrix Office: the window, its sealed office reader (ferrix-office-peek, also
+                    # Zirah Office: the window, its sealed office reader (zirah-office-peek, also
                     # used by Files and the file picker), the editor's door and exact pages
-                    # (LibreOffice from the office add-on, behind ferrix-seal) and the Qt Widgets style
+                    # (LibreOffice from the office add-on, behind zirah-seal) and the Qt Widgets style
                     office
-                    # Windows apps: ferrix-windows (install, keep, open, run, remove) and each
-                    # app's walls (ferrix-windows-wall); the runtime is its own package (mkosi/wine)
+                    # Windows apps: zirah-windows (install, keep, open, run, remove) and each
+                    # app's walls (zirah-windows-wall); the runtime is its own package (mkosi/wine)
                     windows
                     # Open it just this once: any file or link in a locker that's thrown away when
-                    # it closes (ferrix-once, its walls, its windows)
+                    # it closes (zirah-once, its walls, its windows)
                     once
-                    # Check for viruses, when asked (ferrix-viruscheck, its service ferrix-virusd);
+                    # Check for viruses, when asked (zirah-viruscheck, its service zirah-virusd);
                     # the checker itself is ClamAV's, from the "viruscheck" add-on
                     viruscheck
-                    # The professor's weekly report (ferrix-report, its counter ferrix-weekly)
+                    # The professor's weekly report (zirah-report, its counter zirah-weekly)
                     report
                     # The locker diary: what every app in a locker did, and its locker put back to
-                    # an earlier day (ferrix-diary, its service ferrix-diaryd)
+                    # an earlier day (zirah-diary, its service zirah-diaryd)
                     diary
-                    # Travel mode: what stays at home, sealed on a drive (ferrix-travel, its engine
-                    # ferrix-travel-engine and the sweep of the empty space, root own part)
+                    # Travel mode: what stays at home, sealed on a drive (zirah-travel, its engine
+                    # zirah-travel-engine and the sweep of the empty space, root own part)
                     travel
-                    # Ferrix for Mac: ferrix-mac, the link to the Mac app (mac/) in Apple's
+                    # Zirah for Mac: zirah-mac, the link to the Mac app (mac/) in Apple's
                     # virtual machines; the shell's side is src/shell/maclink.cpp
                     mac)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)
-foreach(extra IN LISTS FERRIX_ONLY)
-    if(NOT extra IN_LIST FERRIX_PROGRAMS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${extra}/CMakeLists.txt")
-        list(APPEND FERRIX_EXTRA ${extra})
+foreach(extra IN LISTS ZIRAH_ONLY)
+    if(NOT extra IN_LIST ZIRAH_PROGRAMS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${extra}/CMakeLists.txt")
+        list(APPEND ZIRAH_EXTRA ${extra})
     endif()
 endforeach()
-foreach(program IN LISTS FERRIX_PROGRAMS FERRIX_EXTRA)
-    if(FERRIX_ONLY AND NOT program IN_LIST FERRIX_ONLY)
+foreach(program IN LISTS ZIRAH_PROGRAMS ZIRAH_EXTRA)
+    if(ZIRAH_ONLY AND NOT program IN_LIST ZIRAH_ONLY)
         continue()
     endif()
     # Apps still being written appear once they have a build file.
@@ -168,23 +168,23 @@ foreach(program IN LISTS FERRIX_PROGRAMS FERRIX_EXTRA)
 endforeach()
 # Programs without windows (services, agents, helpers) speak the person's
 # language too, through src/language's loader without its window parts.
-# (Programs with windows have it through ferrixuiplugin; one in both lists
+# (Programs with windows have it through zirahuiplugin; one in both lists
 # would fail to link, which is how a mix-up shows.)
-set(FERRIX_WINDOWLESS ferrix-apps-box ferrix-backup ferrix-box-commands ferrix-clocks-agent ferrix-clouds ferrix-crontab ferrix-diary
-                      ferrix-health-notices ferrix-job-run ferrix-jobs-agent ferrix-jobs-helper ferrix-keyring
-                      ferrix-lockers-copy ferrix-nearby-bridge ferrix-office-ai ferrix-once ferrix-open ferrix-passwords-bridge
-                      ferrix-phone-engine ferrix-pim ferrix-search ferrix-securityd ferrix-travel-engine ferrix-updated ferrix-virusd ferrix-vpn-run ferrix-weather-fetch
-                      ferrix-windows ferrix-workflow-run ferrix-workflows-agent)
-foreach(program IN LISTS FERRIX_WINDOWLESS)
+set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
+                      zirah-health-notices zirah-job-run zirah-jobs-agent zirah-jobs-helper zirah-keyring
+                      zirah-lockers-copy zirah-nearby-bridge zirah-office-ai zirah-once zirah-open zirah-passwords-bridge
+                      zirah-phone-engine zirah-pim zirah-search zirah-securityd zirah-travel-engine zirah-updated zirah-virusd zirah-vpn-run zirah-weather-fetch
+                      zirah-windows zirah-workflow-run zirah-workflows-agent)
+foreach(program IN LISTS ZIRAH_WINDOWLESS)
     if(TARGET ${program})
         # (an object library: its objects go into the program, with language.h)
-        target_link_libraries(${program} PRIVATE ferrixlanguagecore)
+        target_link_libraries(${program} PRIVATE zirahlanguagecore)
     endif()
 endforeach()
 
 # Branding shared by the shell and the greeter.
-set(FERRIX_BRANDING_DIR "${CMAKE_SOURCE_DIR}/../branding" CACHE PATH "Folder with the logo SVGs")
-install(FILES ${FERRIX_BRANDING_DIR}/ferrix-mark-metal.svg
-              ${FERRIX_BRANDING_DIR}/ferrix-mark-steelgold.svg
-              ${FERRIX_BRANDING_DIR}/ferrix-mark-flat.svg
-        DESTINATION share/ferrix)
+set(ZIRAH_BRANDING_DIR "${CMAKE_SOURCE_DIR}/../branding" CACHE PATH "Folder with the logo SVGs")
+install(FILES ${ZIRAH_BRANDING_DIR}/zirah-mark-metal.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-mark-rust.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-mark-flat.svg
+        DESTINATION share/zirah)

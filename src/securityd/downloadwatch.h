@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// Other apps' downloads, for Ferrix Downloads (src/downloads/otherapps.*).
+// Other apps' downloads, for Zirah Downloads (src/downloads/otherapps.*).
 //
 // Apps in a Linux box (the Debian apps box, the Fedora box, a box made in
 // Lockers) and store apps (Flatpak) write as the person's own account, so a
@@ -15,11 +15,11 @@
 //
 // A walled app's file that grows past the person's "big" size (Downloads'
 // settings: the size Firefox hands over at, 20 MB) is told to Downloads as a
-// small note in /run/ferrix-downloads/<uid>/, a folder only that person can
+// small note in /run/zirah-downloads/<uid>/, a folder only that person can
 // read: "start" (it passed the size while being written), "done" (written
 // and closed), "moved" (renamed in Downloads, as browsers do when they
 // finish) and "gone" (deleted or moved away). The systemd user unit
-// ferrix-downloads-others.path starts Downloads when a note is there. Nothing
+// zirah-downloads-others.path starts Downloads when a note is there. Nothing
 // is opened into the box or the app: the notes are outside their walls, and
 // the app still does its own transfer.
 #include "identity.h"

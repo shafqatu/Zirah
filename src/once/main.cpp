@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-once: "Open it just this once" (CONTRACT.md). Any program, document,
+// zirah-once: "Open it just this once" (CONTRACT.md). Any program, document,
 // archive or link in a locker of its own that sees only it, without the
 // internet, and is thrown away when it closes. People never meet this command:
-// Files, the Installer, the shell, Mail (through ferrix-open) and Security
+// Files, the Installer, the shell, Mail (through zirah-open) and Security
 // Center call it.
 #include "keeper.h"
 #include "made.h"
@@ -22,11 +22,11 @@
 
 #include <cstdio>
 
-using namespace ferrix::once;
+using namespace zirah::once;
 
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Once", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Once", s); }
 
 bool g_say = false;   // started apart from the app that asked (the Installer goes away): say it on screen
 
@@ -36,8 +36,8 @@ int refuse(const QString &why)
     if (g_say) {
         QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-        call << tr("Just this once") << uint(0) << QStringLiteral("org.ferrix.Once") << tr("It couldn’t be opened just this once") << why << QStringList()
-             << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Once")}} << 8000;
+        call << tr("Just this once") << uint(0) << QStringLiteral("org.zirah.Once") << tr("It couldn’t be opened just this once") << why << QStringList()
+             << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Once")}} << 8000;
         QDBusConnection::sessionBus().call(call, QDBus::Block, 2000);
     }
     return 1;
@@ -56,12 +56,12 @@ QString goodLink(const QString &text)
 
 int open(const QString &what, const QString &from)
 {
-    if (qEnvironmentVariableIsSet("FERRIX_ONCE")) return refuse(tr("This is in a once-locker already."));
+    if (qEnvironmentVariableIsSet("ZIRAH_ONCE")) return refuse(tr("This is in a once-locker already."));
     const Kind kind = kindOf(what);
     const QFileInfo info(what);
     QString url;
-    if (kind == Kind::Link && (url = goodLink(what)).isEmpty()) return refuse(tr("That isn’t a link Ferrix can open."));
-    if (kind == Kind::None) return refuse(info.exists() ? tr("Ferrix can’t open this kind of file just this once.") : tr("“%1” isn’t there any more.").arg(info.fileName()));
+    if (kind == Kind::Link && (url = goodLink(what)).isEmpty()) return refuse(tr("That isn’t a link Zirah can open."));
+    if (kind == Kind::None) return refuse(info.exists() ? tr("Zirah can’t open this kind of file just this once.") : tr("“%1” isn’t there any more.").arg(info.fileName()));
     if (!makeFolders()) return refuse(tr("Its locker couldn’t be made. Is there enough free space?"));
 
     QString id;
@@ -82,13 +82,13 @@ int open(const QString &what, const QString &from)
     p.start(QStringLiteral("systemd-run"), {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--slice=app.slice"),
                                             QStringLiteral("--unit=") + unitName(id), QStringLiteral("--description=Just this once: ") + name.left(100).replace(u'%', u'_'),
                                             QStringLiteral("--property=KillMode=mixed"), QStringLiteral("--property=TimeoutStopSec=25"), QStringLiteral("--property=Delegate=yes"),
-                                            QStringLiteral("--"), QStringLiteral("/usr/bin/ferrix-once"), QStringLiteral("run"), id});
+                                            QStringLiteral("--"), QStringLiteral("/usr/bin/zirah-once"), QStringLiteral("run"), id});
     if (!p.waitForFinished(15000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
         QFile::remove(statePath(id));
         return refuse(tr("It couldn’t be opened."));
     }
     // "Opening…", until its own window is there
-    ferrix::launchDetached({QStringLiteral("/usr/bin/ferrix-once-window"), QStringLiteral("opening"), id}, QStringLiteral("org.ferrix.Once"));
+    zirah::launchDetached({QStringLiteral("/usr/bin/zirah-once-window"), QStringLiteral("opening"), id}, QStringLiteral("org.zirah.Once"));
     std::printf("%s\n", qPrintable(id));
     return 0;
 }
@@ -115,7 +115,7 @@ QStringList ids()
 void forget(const QString &id)
 {
     // (The wall and the container are gone with their service; only a container needs telling)
-    QProcess::execute(QStringLiteral("podman"), {QStringLiteral("rm"), QStringLiteral("--force"), QStringLiteral("--time"), QStringLiteral("1"), QStringLiteral("--ignore"), QStringLiteral("ferrix-once-") + id});
+    QProcess::execute(QStringLiteral("podman"), {QStringLiteral("rm"), QStringLiteral("--force"), QStringLiteral("--time"), QStringLiteral("1"), QStringLiteral("--ignore"), QStringLiteral("zirah-once-") + id});
     const QString all = scratch(id);
     if (QFileInfo::exists(all)) {
         QProcess::execute(QStringLiteral("chmod"), {QStringLiteral("-R"), QStringLiteral("u+rwX"), QStringLiteral("--"), all});
@@ -146,7 +146,7 @@ int tidy()
 
 int usage()
 {
-    std::fputs("usage: ferrix-once open FILE|URL | ask FILE|URL | check FILE|URL | list | online ID | throw ID|all\n"
+    std::fputs("usage: zirah-once open FILE|URL | ask FILE|URL | check FILE|URL | list | online ID | throw ID|all\n"
                "                   | keep ID NAME | done ID | tidy      (src/once/CONTRACT.md)\n", stderr);
     return 2;
 }
@@ -155,7 +155,7 @@ int usage()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("ferrix-once"));
+    QCoreApplication::setApplicationName(QStringLiteral("zirah-once"));
     ::umask(077);
     QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) return usage();
@@ -171,8 +171,8 @@ int main(int argc, char *argv[])
     if (cmd == QLatin1String("open") && args.size() == 1) return open(what, from);
     if (cmd == QLatin1String("ask") && args.size() == 1) {
         if (kindOf(what) == Kind::None) return refuse(tr("“%1” isn’t there any more.").arg(QFileInfo(what).fileName()));
-        return ferrix::launchDetached({QStringLiteral("/usr/bin/ferrix-once-window"), QStringLiteral("ask"), kindOf(what) == Kind::Link ? what : QFileInfo(what).absoluteFilePath()},
-                                      QStringLiteral("org.ferrix.Once")) ? 0 : 1;
+        return zirah::launchDetached({QStringLiteral("/usr/bin/zirah-once-window"), QStringLiteral("ask"), kindOf(what) == Kind::Link ? what : QFileInfo(what).absoluteFilePath()},
+                                      QStringLiteral("org.zirah.Once")) ? 0 : 1;
     }
     if (cmd == QLatin1String("check") && args.size() == 1) {
         const Kind k = kindOf(what);

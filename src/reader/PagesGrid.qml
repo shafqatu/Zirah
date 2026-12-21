@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // Pages as a grid: choose pages (Ctrl and Shift for several), drag them to

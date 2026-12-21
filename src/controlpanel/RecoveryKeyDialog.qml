@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // A new recovery key for the encrypted disk (Security Center's disk tile,
@@ -99,7 +99,7 @@ Item {
                 visible: !dlg.made
                 width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.1
                 text: dlg.hadKey
-                      ? qsTr("The new key replaces the one you have: once it’s made, the old one stops working. Ferrix can’t show the old one again, so a new one is the way to see a key.")
+                      ? qsTr("The new key replaces the one you have: once it’s made, the old one stops working. Zirah can’t show the old one again, so a new one is the way to see a key.")
                       : qsTr("This disk has no recovery key yet. Make one and keep it away from this computer: on paper, on a USB stick, or as a photo on your phone.")
                 color: dlg.t.text
                 font.family: dlg.t.font; font.pixelSize: Theme.fs(12.5)
@@ -185,7 +185,7 @@ Item {
             Text {
                 visible: dlg.made
                 width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.1
-                text: qsTr("Write it down or take a photo of it, and keep it away from this computer. Ferrix asks for it at start-up when the disk can’t be unlocked otherwise: type it with the dashes.")
+                text: qsTr("Write it down or take a photo of it, and keep it away from this computer. Zirah asks for it at start-up when the disk can’t be unlocked otherwise: type it with the dashes.")
                 color: dlg.t.text
                 font.family: dlg.t.font; font.pixelSize: Theme.fs(12.5)
             }

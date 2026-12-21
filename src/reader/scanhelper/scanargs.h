@@ -6,10 +6,10 @@
 #include <QString>
 #include <QStringList>
 
-// What Ferrix Reader may ask the helper to run: SANE's scanimage, and only with
-// arguments that write nowhere but the folder given (Ferrix Reader's own folder
-// under $XDG_RUNTIME_DIR). The helper can reach the network and Ferrix Reader
-// can't, so a Ferrix Reader taken over by a booby-trapped document must not be
+// What Zirah Reader may ask the helper to run: SANE's scanimage, and only with
+// arguments that write nowhere but the folder given (Zirah Reader's own folder
+// under $XDG_RUNTIME_DIR). The helper can reach the network and Zirah Reader
+// can't, so a Zirah Reader taken over by a booby-trapped document must not be
 // able to use the helper to run other programs or write other files.
 namespace scanargs {
 
@@ -18,7 +18,7 @@ namespace scanargs {
 // scanimage runs in).
 QString check(const QStringList &argv, const QString &dir);
 
-// The few variables Ferrix Reader may set for scanimage (SANE_CONFIG_DIR, its
+// The few variables Zirah Reader may set for scanimage (SANE_CONFIG_DIR, its
 // language); "" and env updated, or why not
 QString checkEnv(const QJsonObject &vars, const QString &dir, QProcessEnvironment *env);
 

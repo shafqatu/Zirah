@@ -1,0 +1,22 @@
+#!/bin/sh
+# Exits 0 when the pointer must be drawn in software (WLR_NO_HARDWARE_CURSORS)
+# because the graphics' own pointer is known to go missing or lag: VirtualBox's
+# and VMware's adapters and NVIDIA's driver; and in Apple's Virtualization
+# framework and Parallels, where it hasn't been tried (it may not show at all).
+# Everywhere else (real GPUs, QEMU and UTM's QEMU virtio-gpu, whose windows
+# draw the guest's pointer) the hardware draws it, and a moving pointer costs
+# no redraw of what is under it, which matters most where there's no GPU
+# (zirah-desktop lets the cursor plane take llvmpipe's buffers).
+# The session, the login screen and Welcome all use this one answer.
+case "$(systemd-detect-virt --vm 2>/dev/null)" in
+    apple|parallels) exit 0 ;;
+esac
+for card in /sys/class/drm/card[0-9]*; do
+    [ -e "$card" ] || continue
+    case "$card" in *-*) continue ;; esac
+    driver=$(basename "$(readlink -f "$card/device/driver" 2>/dev/null)" 2>/dev/null)
+    case "$driver" in
+        vboxvideo|vmwgfx|nvidia|nvidia-drm) exit 0 ;;
+    esac
+done
+exit 1

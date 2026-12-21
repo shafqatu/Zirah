@@ -1,0 +1,89 @@
+# Zirah: the AI engine (Debian's llama-server, src/ai) and the wall check that
+# runs just before it (zirah-ai-wallcheck). docs/design.md, "Built-in AI".
+# The engine reads a model file (made by others: a booby-trapped one would aim
+# at its file reader), so this profile assumes it has been taken over: it may
+# read its libraries, the model files, what the processor and the graphics chip
+# tell about themselves, and talk on its one socket; nothing else. No network,
+# no home folders, no programs to start, nothing to write but its socket.
+# systemd's walls (zirah-ai-engine*.service) hold it as well: a network space
+# with no devices, no network sockets at all, a throwaway user, an empty /var.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah.ai-engine /usr/libexec/zirah/{llama-server,zirah-ai-wallcheck} {
+  # The program, the loader and its libraries (llama.cpp's own, ggml's
+  # processor and Vulkan parts, Vulkan's loader and Mesa's drivers)
+  /usr/libexec/zirah/llama-server mr,
+  /usr/libexec/zirah/zirah-ai-wallcheck mr,
+  /etc/ld.so.cache r,
+  /usr/lib{,32,64}/ld-*.so* mr,
+  /usr/lib/@{multiarch}/ r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/vulkan/** r,
+  /etc/vulkan/** r,
+  /usr/share/drirc.d/ r,
+  /usr/share/drirc.d/** r,
+  /etc/drirc r,
+  /usr/share/libdrm/** r,
+  /etc/localtime r,
+  # Who it runs as (the throwaway user, through nss-systemd)
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  # ggml also looks for its parts beside the program and in the working
+  # folder; they're only in /usr/lib (quietly refused, nothing to find)
+  deny / r,
+  deny /usr/libexec/zirah/ r,
+  /usr/share/zoneinfo/** r,
+
+  # The models, read only, and its socket
+  /var/lib/zirah-ai/models/ r,
+  /var/lib/zirah-ai/models/*.gguf r,
+  /run/zirah-ai-engine/ r,
+  /run/zirah-ai-engine/engine.sock rw,
+  # The same program reading for search by meaning (zirah-ai-meaning.service)
+  /run/zirah-ai-meaning/ r,
+  /run/zirah-ai-meaning/engine.sock rw,
+  network unix stream,
+  network unix dgram,
+  deny network inet,
+  deny network inet6,
+  deny network netlink,
+  deny network packet,
+
+  # What the processor and the graphics chip say about themselves
+  @{PROC}/cpuinfo r,
+  @{PROC}/meminfo r,
+  @{PROC}/stat r,
+  @{PROC}/@{pid}/{stat,status,maps,mounts,cgroup,mountinfo} r,
+  # The wall check counts the network devices it can see
+  @{PROC}/@{pid}/net/dev r,
+  @{PROC}/@{pid}/task/ r,
+  @{PROC}/@{pid}/task/*/{stat,comm} rw,
+  @{PROC}/sys/kernel/** r,
+  /sys/devices/system/cpu/ r,
+  /sys/devices/system/cpu/** r,
+  /sys/devices/system/node/ r,
+  /sys/devices/system/node/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  /sys/class/drm/ r,
+  /sys/bus/pci/devices/ r,
+  /sys/devices/** r,
+  /dev/null rw,
+  /dev/zero r,
+  /dev/urandom r,
+  owner /tmp/** rw,
+
+  # The wall check tries these on purpose; they must stay shut
+  deny /home/** rwklx,
+  deny /root/** rwklx,
+  deny @{HOME}/** rwklx,
+  deny /usr/** wl,
+  deny /etc/** wl,
+  deny /var/lib/zirah-ai/models/** wl,
+
+  signal (receive) peer=unconfined,
+}

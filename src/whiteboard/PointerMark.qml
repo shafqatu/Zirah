@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // Someone else's pointer on a shared board (share.h): an arrow in their
 // colour, its tip at (0, 0), and their name beside it.

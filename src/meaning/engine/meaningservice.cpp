@@ -16,16 +16,16 @@
 
 #include <sys/stat.h>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {
-const QString kModelList = QStringLiteral("/usr/share/ferrix/ai/meaning-model.json");
-const QString kModels = QStringLiteral("/var/lib/ferrix-ai/models");
-const QString kMark = QStringLiteral("/var/lib/ferrix-ai/meaning-waiting");   // what was still to fetch: "words" or "pictures"
-const QString kEnv = QStringLiteral("/run/ferrix-ai/meaning.env");
-const QString kSocket = QStringLiteral("/run/ferrix-ai-meaning/engine.sock");
-const QString kUnit = QStringLiteral("ferrix-ai-meaning.service");
+const QString kModelList = QStringLiteral("/usr/share/zirah/ai/meaning-model.json");
+const QString kModels = QStringLiteral("/var/lib/zirah-ai/models");
+const QString kMark = QStringLiteral("/var/lib/zirah-ai/meaning-waiting");   // what was still to fetch: "words" or "pictures"
+const QString kEnv = QStringLiteral("/run/zirah-ai/meaning.env");
+const QString kSocket = QStringLiteral("/run/zirah-ai-meaning/engine.sock");
+const QString kUnit = QStringLiteral("zirah-ai-meaning.service");
 constexpr qint64 kMB = 1024 * 1024;
 // Measured 18 Dec 2026 (docs/design.md): 640 MB with words only, 1.3 GB with the pictures part
 constexpr qint64 kWordsMB = 700, kEyesMB = 1400;
@@ -76,7 +76,7 @@ bool wantsPictures()
 
 bool metered()
 {
-    QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+    QFile f(QStringLiteral("/run/zirah-net/network.json"));
     return f.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("metered")).toBool();
 }
 }
@@ -120,7 +120,7 @@ bool MeaningService::waiting() { return QFileInfo::exists(kMark); }
 
 bool MeaningService::start()
 {
-    if (!QDBusConnection::systemBus().registerObject(QStringLiteral("/org/ferrix/AI/Meaning"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals))
+    if (!QDBusConnection::systemBus().registerObject(QStringLiteral("/org/zirah/AI/Meaning"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals))
         return false;
     // Left running by an earlier run of this service
     stopEngine();
@@ -217,7 +217,7 @@ void MeaningService::allowed(const QString &action, bool ask, const std::functio
 
 void MeaningService::Get(bool pictures)
 {
-    allowed(QStringLiteral("org.ferrix.ai.use"), false, [this, pictures](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.use"), false, [this, pictures](QDBusConnection conn, const QDBusMessage &msg) {
         writeFile(kMark, pictures ? "pictures\n" : "words\n");
         m_fetcher.want(pictures ? QList<PinnedFile>{file("words"), file("pictures")} : QList<PinnedFile>{file("words")});
         if (!m_fetcher.busy()) QFile::remove(kMark);   // all here already
@@ -228,7 +228,7 @@ void MeaningService::Get(bool pictures)
 
 void MeaningService::Cancel()
 {
-    allowed(QStringLiteral("org.ferrix.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
         m_fetcher.cancel();
         QFile::remove(kMark);
         conn.send(msg.createReply());
@@ -242,7 +242,7 @@ void MeaningService::Remove(const QString &what)
         if (calledFromDBus()) sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("all or pictures"));
         return;
     }
-    allowed(QStringLiteral("org.ferrix.ai.admin"), true, [this, what](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.admin"), true, [this, what](QDBusConnection conn, const QDBusMessage &msg) {
         m_fetcher.cancel();
         QFile::remove(kMark);
         failAll(QStringLiteral("gone"));
@@ -258,7 +258,7 @@ void MeaningService::Remove(const QString &what)
 
 void MeaningService::Warm()
 {
-    allowed(QStringLiteral("org.ferrix.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
         conn.send(msg.createReply());
         if (!m_fetcher.have(file("words"))) return;
         m_idle.start();
@@ -268,7 +268,7 @@ void MeaningService::Warm()
 
 void MeaningService::Rest()
 {
-    allowed(QStringLiteral("org.ferrix.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.use"), false, [this](QDBusConnection conn, const QDBusMessage &msg) {
         conn.send(msg.createReply());
         if (m_jobs.isEmpty()) return;
         if (m_running && !m_jobs.first().hurry) {
@@ -290,7 +290,7 @@ QString MeaningService::Embed(const QString &request)
         if (calledFromDBus()) sendErrorReply(QDBusError::LimitsExceeded, QStringLiteral("too much"));
         return {};
     }
-    allowed(QStringLiteral("org.ferrix.ai.use"), false, [this, request](QDBusConnection conn, const QDBusMessage &msg) {
+    allowed(QStringLiteral("org.zirah.ai.use"), false, [this, request](QDBusConnection conn, const QDBusMessage &msg) {
         const QJsonObject o = QJsonDocument::fromJson(request.toUtf8()).object();
         Job job;
         job.hurry = o.value(QLatin1String("hurry")).toBool();
@@ -421,17 +421,17 @@ void MeaningService::startEngine(bool eyes)
     m_phase = Starting;
     m_broken.clear();
     const int threads = qBound(1, QThread::idealThreadCount() - 1, 6);
-    QByteArray env = "FERRIX_MEANING_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + file("words").name) + '\n'
-                     + "FERRIX_MEANING_THREADS=" + QByteArray::number(threads) + '\n';
+    QByteArray env = "ZIRAH_MEANING_MODEL=" + QFile::encodeName(kModels + QLatin1Char('/') + file("words").name) + '\n'
+                     + "ZIRAH_MEANING_THREADS=" + QByteArray::number(threads) + '\n';
     // (the unit takes it apart into words: none without the pictures part)
-    env += "FERRIX_MEANING_EYES=" + (eyes ? "--mmproj " + QFile::encodeName(kModels + QLatin1Char('/') + file("pictures").name) : QByteArray("--no-mmproj")) + '\n';
+    env += "ZIRAH_MEANING_EYES=" + (eyes ? "--mmproj " + QFile::encodeName(kModels + QLatin1Char('/') + file("pictures").name) : QByteArray("--no-mmproj")) + '\n';
     QDir().mkpath(QFileInfo(kEnv).absolutePath());
     writeFile(kEnv, env);
     QDBusInterface mgr = systemd();
     mgr.call(QStringLiteral("ResetFailedUnit"), kUnit);
     const QDBusMessage reply = mgr.call(QStringLiteral("StartUnit"), kUnit, QStringLiteral("replace"));
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-aid: %s didn't start: %s", qPrintable(kUnit), qPrintable(reply.errorMessage()));
+        qWarning("zirah-aid: %s didn't start: %s", qPrintable(kUnit), qPrintable(reply.errorMessage()));
         m_phase = Asleep;
         m_broken = QStringLiteral("start");
         failAll(QStringLiteral("engine"));
@@ -447,7 +447,7 @@ void MeaningService::pollStart()
     if (m_phase != Starting) { m_startPoll.stop(); return; }
     if (m_engine.busy()) return;
     const QString st = unitState();
-    // Its wall check (ferrix-ai-wallcheck) refuses the start when anything gets out
+    // Its wall check (zirah-ai-wallcheck) refuses the start when anything gets out
     if (st == QLatin1String("failed") || (st == QLatin1String("inactive") && m_startClock.elapsed() > 3000) || m_startClock.elapsed() > kStartLimit * 1000) {
         stopEngine();
         m_broken = QStringLiteral("start");

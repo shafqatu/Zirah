@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Open a Mermaid file: .mmd and .mermaid files, and Markdown with mermaid
 // blocks (one diagram each), from Documents, Downloads, the Desktop and the

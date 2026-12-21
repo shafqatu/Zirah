@@ -112,7 +112,7 @@ function build(d) {
     var online = d.net.up === true && !blockedAll;
     var wired = d.net.type === "wired";
     var signal = online ? (d.net.signal === undefined ? 3 : d.net.signal) : 0;
-    // Ferrix's VPN, hotspot and metered networks (the security service): all
+    // Zirah's VPN, hotspot and metered networks (the security service): all
     // optional, older callers (Control Panel's previews) pass only net.vpn.
     //   net.vpnState: off|connecting|signin|on|trying|failed|blocked, net.vpnName,
     //   net.vpnBlocked: the kill switch holds traffic back,
@@ -145,7 +145,7 @@ function build(d) {
             out = ARCS.map(function (a, i) { return signal > i ? lit(a, P.wifi) : faint(a); });
             out.push(lit("M12 18.6h.01", P.wifi, { w: 3 }));
         }
-        // (a tunnel Ferrix doesn't run; Ferrix's own VPN has its sign beside it)
+        // (a tunnel Zirah doesn't run; Zirah's own VPN has its sign beside it)
         if (d.net.vpn && !vpnSign) {
             out.push(part("M15.8 17.2h6.4v5h-6.4z", P.wifi, { f: P.wifi, w: 1.2 }));
             out.push(lit("M17.3 17.2v-1.4a1.7 1.7 0 0 1 3.4 0v1.4", P.wifi, { w: 1.4 }));
@@ -175,7 +175,7 @@ function build(d) {
         if (charging && !d.bat.full) out.push(lit("M11.6 8.3l-2.6 4h3.4l-1.8 3.5", d.white, { w: 1.6 }));
         return out;
     }
-    // An alarm set within the next 24 hours (Ferrix Clocks): a small alarm clock;
+    // An alarm set within the next 24 hours (Zirah Clocks): a small alarm clock;
     // in the "reading" style its time too. A click opens the clock panel.
     var ALARM = "M12 5.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15z M12 9.5v3.5l2.5 1.5 M4.5 4.5L2.5 6.5 M19.5 4.5l2 2";
     var al = d.alarm || {};
@@ -206,7 +206,7 @@ function build(d) {
         upd: qsTr("%n update(s) ready to install", "", upd)
     };
     // The camera, a microphone, or what the computer plays (d.privacy.sound:
-    // something records the speakers' sound, e.g. Ferrix Recorder's "computer sound")
+    // something records the speakers' sound, e.g. Zirah Recorder's "computer sound")
     var priv = d.privacy.camera === true || d.privacy.mic === true || d.privacy.sound === true;
     var privC = d.privacy.mic || d.privacy.sound ? P.mic : P.cam;
     var privWho = d.privacy.by || qsTr("an app");
@@ -347,7 +347,7 @@ function build(d) {
     function badge(n, color) { return n > 0 ? { badge: n > 99 ? "99+" : String(n), badgeColor: color, pad: 7 } : {}; }
     function merge(a, b) { var o = {}; for (var k in a) o[k] = a[k]; for (var j in b) o[j] = b[j]; return o; }
     function cal() { return cell({ cal: level < 3, day: String(d.day), lead: beside, text: d.time || "", bold: true, pad: 5, action: "clock", tip: d.longDate + (d.longWeek ? " · " + d.longWeek : "") }); }
-    // Ferrix Weather (d.weather: { on, show, kind, temp, warn, tip, dark }): its picture and the
+    // Zirah Weather (d.weather: { on, show, kind, temp, warn, tip, dark }): its picture and the
     // temperature just before the clock, a dot for a warning; gone on the narrowest bar
     var wx = d.weather || {};
     function wxParts(kind) {

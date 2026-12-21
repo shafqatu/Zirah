@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The red recording or sharing light in the top bar, opened: what records
 // or sees the screen, since when, and Stop. (Remote desktop has its own

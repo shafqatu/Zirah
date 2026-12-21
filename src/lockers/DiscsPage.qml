@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// Disc images: the .iso files (and Ferrix images) found in Downloads,
+// Disc images: the .iso files (and Zirah images) found in Downloads,
 // Documents, the home folder and ~/Virtual machines/Disc images, as Lockers
 // reads them (which system, which chip), and which VMs use them.
 Item {
@@ -44,7 +44,7 @@ Item {
                     id: icon
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     width: 34; height: 34; radius: Look.square ? 0 : 17
-                    color: Look.mono ? Look.paper : Look.heroOf(row.modelData.kind === "windows" ? "#2563EB" : row.modelData.kind === "ferrix" ? "#1D4ED8" : "#0E7490").soft
+                    color: Look.mono ? Look.paper : Look.heroOf(row.modelData.kind === "windows" ? "#2563EB" : row.modelData.kind === "zirah" ? "#1D4ED8" : "#0E7490").soft
                     border.width: Look.mono ? 1 : 0; border.color: Look.ink
                     PathIcon { anchors.centerIn: parent; path: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"; size: 18; lineWidth: 1.8; color: Look.ink }
                 }
@@ -72,7 +72,7 @@ Item {
                     fontSize: 12
                     text: qsTr("Make a VM")
                     enabled: row.modelData.fits !== false
-                    onClicked: win.newVmFrom(row.modelData.kind === "windows" ? "windows" : row.modelData.kind === "ferrix" ? "ferrix" : "disc", row.modelData.path)
+                    onClicked: win.newVmFrom(row.modelData.kind === "windows" ? "windows" : row.modelData.kind === "zirah" ? "zirah" : "disc", row.modelData.path)
                 }
             }
         }

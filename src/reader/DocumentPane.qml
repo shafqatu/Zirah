@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // One open document (a tab): a PDF with its pages, or a Markdown file as a

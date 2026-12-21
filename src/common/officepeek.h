@@ -1,8 +1,8 @@
 #pragma once
-// Office files (Word, Excel, PowerPoint, OpenDocument) seen through Ferrix's
-// sealed reader, ferrix-office-peek (src/office/peek): its facts (macros,
+// Office files (Word, Excel, PowerPoint, OpenDocument) seen through Zirah's
+// sealed reader, zirah-office-peek (src/office/peek): its facts (macros,
 // outside pictures, links, a password lock), pages drawn from the words, a
-// thumbnail, and a copy without macros. Files, the file picker and Ferrix
+// thumbnail, and a copy without macros. Files, the file picker and Zirah
 // Office use this; none of them parses an office file itself. The file's
 // bytes go to the reader on its stdin (it opens nothing), the answer comes
 // back on its stdout. Blocking: call it off the window's thread.
@@ -23,7 +23,7 @@ constexpr qint64 kMaxBytes = qint64(300) << 20;
 /** "document", "sheet" or "slides" for an office file (by its name), else "". */
 QString kindOf(const QString &path);
 
-/** The reader: $FERRIX_OFFICE_PEEK (tests), else /usr/libexec/ferrix-office-peek; "" if it isn't there. */
+/** The reader: $ZIRAH_OFFICE_PEEK (tests), else /usr/libexec/zirah-office-peek; "" if it isn't there. */
 QString program();
 
 struct Result

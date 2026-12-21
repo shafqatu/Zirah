@@ -56,8 +56,8 @@ ShellClocks::ShellClocks(QObject *parent) : QObject(parent)
     QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1"),
                                          QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("PrepareForSleep"),
                                          this, SLOT(checkHold()));
-    // Pictures (FERRIX_SHELL_PICTURE): a made-up state from a file, in the agent's shape
-    if (const QString f = qEnvironmentVariable("FERRIX_SHELL_CLOCKS_SAMPLE"); !f.isEmpty()) {
+    // Pictures (ZIRAH_SHELL_PICTURE): a made-up state from a file, in the agent's shape
+    if (const QString f = qEnvironmentVariable("ZIRAH_SHELL_CLOCKS_SAMPLE"); !f.isEmpty()) {
         QFile in(f);
         if (in.open(QIODevice::ReadOnly)) m_client->useSample(QJsonDocument::fromJson(in.readAll()).object().toVariantMap());
     }
@@ -197,7 +197,7 @@ void ShellClocks::openClocks(const QString &page)
 {
     QStringList args;
     if (!page.isEmpty()) args << QStringLiteral("--page") << page;
-    QProcess::startDetached(QStringLiteral("ferrix-clocks"), args);
+    QProcess::startDetached(QStringLiteral("zirah-clocks"), args);
 }
 
 // ---- notes ---------------------------------------------------------------------------
@@ -222,8 +222,8 @@ void ShellClocks::noteMissed()
                                       : (name.isEmpty() || hide ? tr("Missed alarm at %1").arg(hm(at)) : tr("Missed alarm: %1").arg(name));
         const QString body = timer ? tr("It ended at %1 and rang for a minute while nobody answered.").arg(hm(at))
                                    : tr("Rang at %1 while nobody answered.").arg(hm(at));
-        n->notify(tr("Ferrix Clocks"), 0, QStringLiteral("org.ferrix.Clocks"), summary, body, {QStringLiteral("default"), tr("Open Clocks")},
-                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Clocks")}, {QStringLiteral("category"), QStringLiteral("x-ferrix.missed")}}, 0);
+        n->notify(tr("Zirah Clocks"), 0, QStringLiteral("org.zirah.Clocks"), summary, body, {QStringLiteral("default"), tr("Open Clocks")},
+                  {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Clocks")}, {QStringLiteral("category"), QStringLiteral("x-zirah.missed")}}, 0);
     }
     if (!keys.isEmpty()) m_client->send("noted", {{"keys", keys}});
 }
@@ -232,7 +232,7 @@ void ShellClocks::noteMissed()
 
 void ShellClocks::checkHold()
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_CLOCKS_SAMPLE")) return;   // pictures hold nothing
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_CLOCKS_SAMPLE")) return;   // pictures hold nothing
     const qint64 now = nowMs();
     qint64 soon = 0;
     auto take = [&soon](qint64 t) { if (t > 0 && (soon == 0 || t < soon)) soon = t; };
@@ -250,7 +250,7 @@ void ShellClocks::checkHold()
     if (want && !m_hold.isValid()) {
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1"),
                                                         QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("Inhibit"));
-        m << QStringLiteral("handle-lid-switch:sleep") << tr("Ferrix Clocks") << tr("An alarm is about to ring or ringing") << QStringLiteral("block");
+        m << QStringLiteral("handle-lid-switch:sleep") << tr("Zirah Clocks") << tr("An alarm is about to ring or ringing") << QStringLiteral("block");
         const QDBusReply<QDBusUnixFileDescriptor> r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
         if (r.isValid() && r.value().isValid()) { m_hold = r.value(); emit changed(); }
     } else if (!want && m_hold.isValid()) {
@@ -277,10 +277,10 @@ void ShellClocks::batteryNote(qint64 alarmAt, const QString &name)
         NotificationServer *n = NotificationServer::instance();
         if (!n) return;
         m_batteryNoted = alarmAt;
-        n->notify(tr("Ferrix Clocks"), 0, QStringLiteral("org.ferrix.Clocks"), tr("Plug in for your %1 alarm").arg(hm(alarmAt)),
+        n->notify(tr("Zirah Clocks"), 0, QStringLiteral("org.zirah.Clocks"), tr("Plug in for your %1 alarm").arg(hm(alarmAt)),
                   tr("The battery is at %1%. Asleep until %2%3, it may run flat before the alarm, and a flat computer can’t ring.")
                       .arg(pct).arg(hm(alarmAt)).arg(name.isEmpty() ? QString() : QStringLiteral(" (") + name + QLatin1Char(')')),
-                  {}, {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Clocks")}, {QStringLiteral("urgency"), 2}}, 0);
+                  {}, {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Clocks")}, {QStringLiteral("urgency"), 2}}, 0);
         return;
     }
 }

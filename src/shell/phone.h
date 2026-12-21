@@ -1,15 +1,15 @@
 #pragma once
-// The desktop's side of Ferrix Phone (src/phone): the teal phone item in the
+// The desktop's side of Zirah Phone (src/phone): the teal phone item in the
 // top bar and its panel, the phone's cards top right (texts with a reply,
 // notifications, calls, pairing, a phone's hotspot, files and the shared
 // clipboard), the lock screen's counts, and the shared clipboard itself:
 // copies here go to linked phones (never a secret: ClipboardWatch marks
 // them), copies on the phone come onto the clipboard here.
 //
-// Only for the real phone link: the owner of org.ferrix.Phone must run
-// /usr/libexec/ferrix-phone-bridge, unsteered (src/capture/trust.hpp). The
+// Only for the real phone link: the owner of org.zirah.Phone must run
+// /usr/libexec/zirah-phone-bridge, unsteered (src/capture/trust.hpp). The
 // bridge in turn answers the cards' calls only from this shell. Nothing runs
-// while no phone is linked (~/.config/ferrix/phone.json has none) and the
+// while no phone is linked (~/.config/zirah/phone.json has none) and the
 // service isn't up.
 #include <QObject>
 #include <QSet>

@@ -4,7 +4,7 @@
 // with the pitch kept (mpv's scaletempo2), "skip silences" (FFmpeg's
 // silenceremove filter), and jumping between markers.
 //
-// Files are opened with FFmpeg's "file" protocol only, as in Ferrix Video.
+// Files are opened with FFmpeg's "file" protocol only, as in Zirah Video.
 #include <QObject>
 #include <QQmlEngine>
 #include <QVariantList>

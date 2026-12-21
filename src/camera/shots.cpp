@@ -56,12 +56,12 @@ double filmLength(const QFileInfo &f)
 }
 }
 
-QString photosFolder() { return folderOf("FERRIX_CAMERA_PICTURES", QStandardPaths::PicturesLocation); }
-QString filmsFolder() { return folderOf("FERRIX_CAMERA_VIDEOS", QStandardPaths::MoviesLocation); }
+QString photosFolder() { return folderOf("ZIRAH_CAMERA_PICTURES", QStandardPaths::PicturesLocation); }
+QString filmsFolder() { return folderOf("ZIRAH_CAMERA_VIDEOS", QStandardPaths::MoviesLocation); }
 QString postersFolder()
 {
-    if (const QString dev = qEnvironmentVariable("FERRIX_CAMERA_CACHE"); !dev.isEmpty()) return dev + QStringLiteral("/posters");
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix-camera/posters");
+    if (const QString dev = qEnvironmentVariable("ZIRAH_CAMERA_CACHE"); !dev.isEmpty()) return dev + QStringLiteral("/posters");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah-camera/posters");
 }
 
 QString newShotPath(bool film)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Hands files to ferrix-virus-engine as Ferrix does, and prints what it says.
+"""Hands files to zirah-virus-engine as Zirah does, and prints what it says.
 
     engine-trial.py ENGINE LIST FILE...        starts ENGINE with the list in the folder LIST
     engine-trial.py --socket PATH FILE...      asks the one behind systemd's socket

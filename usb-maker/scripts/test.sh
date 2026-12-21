@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests Ferrix USB Maker without touching any real disk:
+# Tests Zirah USB Maker without touching any real disk:
 #   1. the engine's unit tests;
 #   2. the command line writes an image to a test file and reads it back;
 #   3. (macOS) the same through a disk image attached as a device (hdiutil),
@@ -10,14 +10,14 @@
 #      written); and written by the window.
 #
 #   scripts/test.sh [IMAGE]
-# IMAGE defaults to the newest out/x86-64-hardware/*.raw in the Ferrix repo,
+# IMAGE defaults to the newest out/x86-64-hardware/*.raw in the Zirah repo,
 # else a small made-up image. Scratch files go in $TMPDIR (removed afterwards).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(cd .. && pwd)"
 
 IMG="${1:-$(ls -t "$ROOT"/out/x86-64-hardware/*.raw 2>/dev/null | head -1 || true)}"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/ferrix-usb-test.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/zirah-usb-test.XXXXXX")"
 DEV=""
 cleanup() {
   [ -n "$DEV" ] && hdiutil detach "/dev/$DEV" -force >/dev/null 2>&1 || true
@@ -29,14 +29,14 @@ sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; 
 same() { [ "$(head -c "$SIZE" "$2" | sha)" = "$IMG_SHA" ]; }
 
 echo "== 1. Unit tests"
-cargo test -p ferrix-usb-core --quiet
+cargo test -p zirah-usb-core --quiet
 
 echo "== Building"
-cargo build -p ferrix-usb-maker --quiet
-BIN=target/debug/ferrix-usb-maker
+cargo build -p zirah-usb-maker --quiet
+BIN=target/debug/zirah-usb-maker
 
 if [ -z "$IMG" ]; then
-  echo "No Ferrix image found; making a small test image."
+  echo "No Zirah image found; making a small test image."
   IMG="$WORK/test.raw"
   # 64 MiB of varied bytes is enough to exercise several 4 MiB chunks.
   head -c $((64 << 20)) /dev/urandom > "$IMG"
@@ -50,7 +50,7 @@ echo "== 2. Command line, to a test file"
 TARGET="$WORK/stick.img"
 # A sparse 'stick' 1 GiB bigger than the image, so the old-backup-GPT clearing runs too.
 dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((SIZE + (1 << 30))) 2>/dev/null
-FERRIX_USB_TEST_TARGET="$TARGET" "$BIN" write "$IMG" test
+ZIRAH_USB_TEST_TARGET="$TARGET" "$BIN" write "$IMG" test
 same "$IMG" "$TARGET" && echo "Checked separately: the test file holds the image."
 
 if [ "$(uname -s)" = Darwin ]; then
@@ -60,9 +60,9 @@ if [ "$(uname -s)" = Darwin ]; then
   DEV=$(hdiutil attach -nomount -imagekey diskimage-class=CRawDiskImage "$DISKIMG" 2>/dev/null | awk 'NR==1{sub("/dev/","",$1); print $1}')
   OWNER=$(stat -f %Su "/dev/r$DEV")
   echo "Attached as /dev/$DEV (owner: $OWNER)"
-  FERRIX_USB_ALLOW_DISK_IMAGES=1 "$BIN" list
+  ZIRAH_USB_ALLOW_DISK_IMAGES=1 "$BIN" list
   if [ "$OWNER" = "$(id -un)" ]; then
-    FERRIX_USB_ALLOW_DISK_IMAGES=1 "$BIN" write "$IMG" "$DEV" --confirm "$DEV"
+    ZIRAH_USB_ALLOW_DISK_IMAGES=1 "$BIN" write "$IMG" "$DEV" --confirm "$DEV"
     hdiutil detach "/dev/$DEV" -force >/dev/null 2>&1 || true
     DEV=""
     same "$IMG" "$DISKIMG" && echo "Checked separately: the disk image holds the image."
@@ -74,7 +74,7 @@ fi
 
 echo "== 4. The window, by itself"
 rm -f "$TARGET"; dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((SIZE + (1 << 30))) 2>/dev/null
-FERRIX_USB_TEST_TARGET="$TARGET" FERRIX_USB_AUTOTEST_IMAGE="$IMG" "${APP_BIN:-$BIN}"
+ZIRAH_USB_TEST_TARGET="$TARGET" ZIRAH_USB_AUTOTEST_IMAGE="$IMG" "${APP_BIN:-$BIN}"
 same "$IMG" "$TARGET" && echo "Checked separately: the window wrote the image to the test file."
 echo "== 5. A .zst split into parts, as a release carries it"
 REL="$WORK/release"; mkdir -p "$REL"
@@ -82,20 +82,20 @@ SPLIT="$WORK/split.raw"; SPLIT_SIZE=$((96 << 20))
 head -c "$SPLIT_SIZE" /dev/urandom > "$SPLIT"
 SPLIT_SHA=$(sha < "$SPLIT")
 # Small limits so 96 MiB makes several parts (real releases: 1 GiB parts over 2 GB).
-export FERRIX_IMAGE_PACK_TEST_LIMIT=50000000 FERRIX_IMAGE_PACK_TEST_PART=$((32 << 20))
+export ZIRAH_IMAGE_PACK_TEST_LIMIT=50000000 ZIRAH_IMAGE_PACK_TEST_PART=$((32 << 20))
 python3 -I "$ROOT/scripts/image-pack.py" pack "$SPLIT" "$REL" 0.0.1 x86-64 "$(date +%s)" >/dev/null
 python3 -I "$ROOT/scripts/image-pack.py" check "$REL" >/dev/null
-unset FERRIX_IMAGE_PACK_TEST_LIMIT FERRIX_IMAGE_PACK_TEST_PART
-PARTS=( "$REL"/ferrix_0.0.1_x86-64.raw.zst.[0-9][0-9][0-9] )
+unset ZIRAH_IMAGE_PACK_TEST_LIMIT ZIRAH_IMAGE_PACK_TEST_PART
+PARTS=( "$REL"/zirah_0.0.1_x86-64.raw.zst.[0-9][0-9][0-9] )
 [ "${#PARTS[@]}" -ge 3 ] || { echo "Expected 3 or more parts, got ${#PARTS[@]}" >&2; exit 1; }
 LAST="${PARTS[${#PARTS[@]}-1]}"
-JSON="$REL/ferrix_0.0.1_x86-64.json"
+JSON="$REL/zirah_0.0.1_x86-64.json"
 fresh() { rm -f "$TARGET"; dd if=/dev/zero of="$TARGET" bs=1 count=0 seek=$((SPLIT_SIZE + (64 << 20))) 2>/dev/null; }
 split_same() { [ "$(head -c "$SPLIT_SIZE" "$TARGET" | sha)" = "$SPLIT_SHA" ]; }
 untouched() { [ "$(head -c $((1 << 20)) "$TARGET" | tr -d '\0' | wc -c | tr -d ' ')" = 0 ]; }
 # With its description beside it: each part's SHA-256 is checked first. Any part may be chosen.
 "$BIN" check "${PARTS[1]}"
-fresh; FERRIX_USB_TEST_TARGET="$TARGET" "$BIN" write "${PARTS[1]}" test
+fresh; ZIRAH_USB_TEST_TARGET="$TARGET" "$BIN" write "${PARTS[1]}" test
 split_same && echo "Checked separately: ${#PARTS[@]} parts joined, unpacked and written."
 # Without it: read through to the end before anything is erased.
 mv "$JSON" "$WORK/"
@@ -103,7 +103,7 @@ mv "$JSON" "$WORK/"
 # The last part missing: only reading it through can tell. Refused, nothing written.
 mv "$LAST" "$WORK/"
 fresh
-if FERRIX_USB_TEST_TARGET="$TARGET" "$BIN" write "${PARTS[0]}" test 2>/dev/null; then echo "A missing last part wasn't noticed" >&2; exit 1; fi
+if ZIRAH_USB_TEST_TARGET="$TARGET" "$BIN" write "${PARTS[0]}" test 2>/dev/null; then echo "A missing last part wasn't noticed" >&2; exit 1; fi
 untouched && echo "Refused with the last part missing; nothing was written."
 mv "$WORK/$(basename "$LAST")" "$REL/"
 # With the description back, a missing last part is told at once.
@@ -123,6 +123,6 @@ mv "$WORK/keep" "${PARTS[1]}"
 echo "Refused: a damaged part."
 # The window, with the split image (it waits for the check before erasing).
 fresh
-FERRIX_USB_TEST_TARGET="$TARGET" FERRIX_USB_AUTOTEST_IMAGE="${PARTS[0]}" "${APP_BIN:-$BIN}"
+ZIRAH_USB_TEST_TARGET="$TARGET" ZIRAH_USB_AUTOTEST_IMAGE="${PARTS[0]}" "${APP_BIN:-$BIN}"
 split_same && echo "Checked separately: the window wrote the split image."
 echo "All tests passed."

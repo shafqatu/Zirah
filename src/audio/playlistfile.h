@@ -1,6 +1,6 @@
 #pragma once
 // Playlist files: .m3u8 (UTF-8), .m3u (UTF-8, else Latin-1) and .pls.
-// Ferrix Audio keeps its playlists as ~/Music/Playlists/<name>.m3u8, with the
+// Zirah Audio keeps its playlists as ~/Music/Playlists/<name>.m3u8, with the
 // songs' paths relative to the playlist's folder when they're inside the
 // music folder (so the folder can move) and absolute otherwise.
 #include <QString>

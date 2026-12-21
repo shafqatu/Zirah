@@ -1,33 +1,36 @@
 //! The same engine from a terminal, for tests and scripts:
 //!
-//!   ferrix-usb-maker list                 the sticks the window would show
-//!   ferrix-usb-maker inspect IMAGE        what an image is
-//!   ferrix-usb-maker check IMAGE          read it through, as before erasing
-//!   ferrix-usb-maker write IMAGE DISK     write and check (DISK as `list` names it)
-//!   ferrix-usb-maker latest               the newest Ferrix release
-//!   ferrix-usb-maker download [ARCH]      download it into Downloads/Ferrix
+//!   zirah-usb-maker list                 the sticks the window would show
+//!   zirah-usb-maker inspect IMAGE        what an image is
+//!   zirah-usb-maker check IMAGE          read it through, as before erasing
+//!   zirah-usb-maker write IMAGE DISK     write and check (DISK as `list` names it)
+//!   zirah-usb-maker latest               the newest Zirah release
+//!   zirah-usb-maker download [ARCH]      download it into Downloads/Zirah
+//!   zirah-usb-maker licences             its licence and every third-party notice
 //!
 //! `write` asks you to type the stick's short name, like the window does,
-//! unless the target is a test target (FERRIX_USB_TEST_TARGET).
+//! unless the target is a test target (ZIRAH_USB_TEST_TARGET).
 
-use ferrix_usb_core::write::{self, Event, Job, Stage};
-use ferrix_usb_core::{disks, human_size, image, precheck};
+use zirah_usb_core::write::{self, Event, Job, Stage};
+use zirah_usb_core::{disks, human_size, image, precheck};
 use std::io::{BufRead, IsTerminal, Write};
 use std::sync::atomic::AtomicBool;
 
 const USAGE: &str = "Usage:
-  ferrix-usb-maker                        open the window
-  ferrix-usb-maker list                   list the USB sticks it may write
-  ferrix-usb-maker inspect IMAGE          say what an image is (a Ferrix image, an ISO…)
+  zirah-usb-maker                        open the window
+  zirah-usb-maker list                   list the USB sticks it may write
+  zirah-usb-maker inspect IMAGE          say what an image is (a Zirah image, an ISO…)
                                           (for a split image, any of its parts)
-  ferrix-usb-maker check IMAGE            read it through, as before anything is erased
-  ferrix-usb-maker write IMAGE DISK [--allow-large] [--no-verify]
+  zirah-usb-maker check IMAGE            read it through, as before anything is erased
+  zirah-usb-maker write IMAGE DISK [--allow-large] [--no-verify]
                                           write IMAGE to DISK and check it
-  ferrix-usb-maker latest                 the newest Ferrix release (its list checked)
-  ferrix-usb-maker download [x86-64|arm64] [--to DIR]
+  zirah-usb-maker latest                 the newest Zirah release (its list checked)
+  zirah-usb-maker download [x86-64|arm64] [--to DIR]
                                           download it, carrying on from what's there
-Testing: FERRIX_USB_TEST_TARGET=/path/file.img lists that file as a stick named \"test\".
-         FERRIX_USB_ALLOW_DISK_IMAGES=1 also lists attached disk images (macOS) and loop
+  zirah-usb-maker licences               its licence (GPL 3 or later) and the notices
+                                          of the fonts and Rust crates in it
+Testing: ZIRAH_USB_TEST_TARGET=/path/file.img lists that file as a stick named \"test\".
+         ZIRAH_USB_ALLOW_DISK_IMAGES=1 also lists attached disk images (macOS) and loop
          devices (Linux), which `write` accepts with --confirm NAME instead of typing.";
 
 /// Returns Some(exit code) when the arguments asked for a command.
@@ -53,6 +56,11 @@ pub fn run(args: &[String]) -> Option<i32> {
         },
         "latest" => latest_cmd(),
         "download" => download_cmd(&args[2..]),
+        "licences" | "licenses" | "--licences" | "--licenses" => {
+            // (quietly stops when the reader goes away: `| head`)
+            let _ = writeln!(std::io::stdout().lock(), "{LICENCE}\n\n{NOTICES}");
+            0
+        }
         "-h" | "--help" | "help" => {
             println!("{USAGE}");
             0
@@ -60,6 +68,12 @@ pub fn run(args: &[String]) -> Option<i32> {
         _ => usage(),
     })
 }
+
+/// Carried in the program itself, so the .exe on its own has them too
+/// (the bundles also have them as files: LICENSE.txt, THIRD-PARTY-NOTICES.txt).
+const LICENCE: &str = include_str!("../../../LICENSE");
+/// Written by scripts/notices.py (build.rs puts a stand-in until then).
+const NOTICES: &str = include_str!("../THIRD-PARTY-NOTICES.txt");
 
 fn usage() -> i32 {
     eprintln!("{USAGE}");
@@ -126,13 +140,13 @@ fn precheck_image(path: &str) -> i32 {
     };
     let signed = info.listed.as_ref().map(|l| l.signed).unwrap_or(false);
     let mut emit = |done: u64, total: u64| {
-        print!("\r{what}{} {:>3}%   ", if signed { " (signed by Ferrix)" } else { "" }, done * 100 / total.max(1));
+        print!("\r{what}{} {:>3}%   ", if signed { " (signed by Zirah)" } else { "" }, done * 100 / total.max(1));
         let _ = std::io::stdout().flush();
     };
     emit(0, precheck::total(&info));
     match precheck::run(&info, &AtomicBool::new(false), &mut emit) {
         Ok(()) => {
-            println!("\r{what}{}: all {} there and intact.", if signed { " (signed by Ferrix)" } else { "" }, human_size(info.size));
+            println!("\r{what}{}: all {} there and intact.", if signed { " (signed by Zirah)" } else { "" }, human_size(info.size));
             0
         }
         Err(f) => {
@@ -149,18 +163,18 @@ fn check_cmd(path: &str) -> i32 {
 
 #[cfg(feature = "download")]
 fn latest_cmd() -> i32 {
-    use ferrix_usb_core::download::{self, Source};
+    use zirah_usb_core::download::{self, Source};
     let Some(src) = Source::configured() else {
-        eprintln!("This build doesn’t know where Ferrix releases are (build it with FERRIX_RELEASES_REPO=owner/repo).");
+        eprintln!("This build doesn’t know where Zirah releases are (build it with ZIRAH_RELEASES_REPO=owner/repo).");
         return 1;
     };
-    match download::latest(&src, &ferrix_usb_core::signed::Keys::release()) {
+    match download::latest(&src, &zirah_usb_core::signed::Keys::release()) {
         Ok(None) => {
-            println!("No Ferrix release is published yet.");
+            println!("No Zirah release is published yet.");
             0
         }
         Ok(Some(r)) => {
-            println!("{} ({}), its list signed by Ferrix:", r.name, r.tag);
+            println!("{} ({}), its list signed by Zirah:", r.name, r.tag);
             match r.stage.as_deref() {
                 Some("beta") => println!("  A beta: things may still change or break, so keep a copy of anything important."),
                 Some("rc") => println!("  A release candidate: nearly finished, but things may still change."),
@@ -181,17 +195,17 @@ fn latest_cmd() -> i32 {
 
 #[cfg(feature = "download")]
 fn download_cmd(args: &[String]) -> i32 {
-    use ferrix_usb_core::download::{self, Event as D, Source};
+    use zirah_usb_core::download::{self, Event as D, Source};
     let Some(src) = Source::configured() else {
-        eprintln!("This build doesn’t know where Ferrix releases are (build it with FERRIX_RELEASES_REPO=owner/repo).");
+        eprintln!("This build doesn’t know where Zirah releases are (build it with ZIRAH_RELEASES_REPO=owner/repo).");
         return 1;
     };
     let arch = args.iter().find(|a| !a.starts_with("--") && args.windows(2).all(|w| !(w[0] == "--to" && &w[1] == *a))).cloned().unwrap_or_else(|| "x86-64".into());
     let root = args.windows(2).find(|w| w[0] == "--to").map(|w| std::path::PathBuf::from(&w[1])).unwrap_or_else(download::folder);
-    let rel = match download::latest(&src, &ferrix_usb_core::signed::Keys::release()) {
+    let rel = match download::latest(&src, &zirah_usb_core::signed::Keys::release()) {
         Ok(Some(r)) => r,
         Ok(None) => {
-            eprintln!("No Ferrix release is published yet.");
+            eprintln!("No Zirah release is published yet.");
             return 1;
         }
         Err(f) => {
@@ -205,7 +219,7 @@ fn download_cmd(args: &[String]) -> i32 {
             let _ = std::io::stdout().flush();
         }
         D::Stage { stage: download::Stage::Checking } => {
-            print!("\rChecking every part against Ferrix’s signed list…                                  ");
+            print!("\rChecking every part against Zirah’s signed list…                                  ");
             let _ = std::io::stdout().flush();
         }
         _ => {}
@@ -243,10 +257,10 @@ fn write_cmd(img: &str, wanted: &str, flags: &[String]) -> i32 {
         }
     };
     let Some(disk) = list.into_iter().find(|d| disks::confirm_matches(wanted, &d.short_name) || d.id == wanted) else {
-        eprintln!("{wanted} isn’t a USB stick this computer can see. `ferrix-usb-maker list` shows them.");
+        eprintln!("{wanted} isn’t a USB stick this computer can see. `zirah-usb-maker list` shows them.");
         return 1;
     };
-    // Disk images and loop devices (listed only with FERRIX_USB_ALLOW_DISK_IMAGES=1)
+    // Disk images and loop devices (listed only with ZIRAH_USB_ALLOW_DISK_IMAGES=1)
     // stand in for sticks in tests, so they may be confirmed with --confirm.
     let test_device = disk.bus.starts_with("Disk image") || disk.bus.starts_with("Loop device");
     let scripted = flags.windows(2).find(|w| w[0] == "--confirm").map(|w| w[1].clone());

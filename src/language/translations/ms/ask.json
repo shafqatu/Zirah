@@ -82,8 +82,8 @@
  "Take back %1": "Ambil semula %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Teks dalam fail boleh cuba memberi arahan kepada pembantu. Itu tidak boleh membawa mudarat di sini: jawapannya hanyalah kata-kata dan cadangan, dan anda yang menentukan apa yang hendak diklik.",
  "That couldn’t be opened.": "Itu tidak dapat dibuka.",
- "That isn’t one of Ferrix’s themes.": "Itu bukan salah satu tema Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktop Ferrix tidak berjalan di sini, jadi tetapan tidak dapat ditukar sekarang. Panel Kawalan juga ada tetapan itu.",
+ "That isn’t one of Zirah’s themes.": "Itu bukan salah satu tema Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktop Zirah tidak berjalan di sini, jadi tetapan tidak dapat ditukar sekarang. Panel Kawalan juga ada tetapan itu.",
  "The answer is on the clipboard.": "Jawapan ada pada papan keratan.",
  "The app the selected text comes from": "Apl tempat teks terpilih itu datang",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Pembantu menjawab di sini pada komputer ini. Tiada apa yang anda tanya keluar daripadanya.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Tiada ruang untuk lagi. Ambil semula sesuatu dahulu.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Tiada ruang untuk lagi: pembantu boleh membaca kira-kira %1 aksara sekali gus. Ambil semula sesuatu dahulu.",
  "Things people ask": "Perkara yang orang tanya",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Salinan Ferrix ini datang tanpa perkhidmatan AI, jadi tiada apa yang boleh ditanya. Jawapan lalu kekal boleh dibaca dalam Sejarah.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Salinan Zirah ini datang tanpa perkhidmatan AI, jadi tiada apa yang boleh ditanya. Jawapan lalu kekal boleh dibaca dalam Sejarah.",
  "What to ask": "Apa yang hendak ditanya",
  "What would you like to know?": "Apa yang anda ingin tahu?",
  "What you type, select or drop here. Nothing else.": "Apa yang anda taip, pilih atau jatuhkan di sini. Tiada yang lain.",
  "Why does my laptop get warm?": "Mengapakah komputer riba saya menjadi panas?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Dengan FERRIX_AI_SAMPLE: satu langkah reka bentuk, untuk gambar",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Dengan ZIRAH_AI_SAMPLE: satu langkah reka bentuk, untuk gambar",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Anda memilih untuk tidak menyimpan jawapan. Tetapan sejarah boleh menyimpannya selama sehari, seminggu atau 30 hari.",
  "You stopped it after %1 s · not kept": "Anda menghentikannya selepas %1 s · tidak disimpan",
  "You used: %1. Suggestions aren’t offered again from history.": "Anda menggunakan: %1. Cadangan tidak ditawarkan lagi daripada sejarah.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "disimpan dalam sejarah anda selama %1 hari",
  "kept in your history for a day": "disimpan dalam sejarah anda selama sehari",
  "kept in your history for a week": "disimpan dalam sejarah anda selama seminggu",
- "not kept: your keyring is locked": "tidak disimpan: rantai kunci anda dikunci"
+ "not kept: your keyring is locked": "tidak disimpan: rantai kunci anda dikunci",
+ "Made by AI": "Dibuat oleh AI"
 }

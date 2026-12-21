@@ -1,18 +1,18 @@
-//! ferrix-mac-fetch: Ferrix for Mac's downloads and disk, on USB Maker's
+//! zirah-mac-fetch: Zirah for Mac's downloads and disk, on USB Maker's
 //! engine (usb-maker/core).
 //!
-//!   ferrix-mac-fetch latest                       the newest release (one line)
-//!   ferrix-mac-fetch download <folder>            its Apple-silicon image, carrying on
+//!   zirah-mac-fetch latest                       the newest release (one line)
+//!   zirah-mac-fetch download <folder>            its Apple-silicon image, carrying on
 //!                                                 from what's there (lines as it goes)
-//!   ferrix-mac-fetch inspect <file>               what a file is (one line)
-//!   ferrix-mac-fetch unpack <file> <disk> <GiB>   checks the image, then unpacks it
+//!   zirah-mac-fetch inspect <file>               what a file is (one line)
+//!   zirah-mac-fetch unpack <file> <disk> <GiB>   checks the image, then unpacks it
 //!                                                 into a new disk file that size
 //!
 //! Every line on stdout is JSON with its kind in "type": stage, progress,
 //! release, image, done, failed ({code, message, detail}). The app stops a
 //! job by closing stdin (or ending the program): a download carries on later
 //! from where it was; an unpacked disk that isn't finished is deleted.
-use ferrix_usb_core::{download, image, precheck, signed::Keys, FailCode, Failure};
+use zirah_usb_core::{download, image, precheck, signed::Keys, FailCode, Failure};
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// Apple's chips run Ferrix for arm64
+/// Apple's chips run Zirah for arm64
 const ARCH: &str = "arm64";
 const CHUNK: usize = 4 << 20;
 
@@ -59,7 +59,7 @@ fn main() {
             _ => failed(&Failure::new(FailCode::Io, "The disk size must be 8 to 2048 GiB.")),
         },
         _ => {
-            eprintln!("usage: ferrix-mac-fetch latest | download <folder> | inspect <file> | unpack <file> <disk> <GiB>");
+            eprintln!("usage: zirah-mac-fetch latest | download <folder> | inspect <file> | unpack <file> <disk> <GiB>");
             2
         }
     };
@@ -67,7 +67,7 @@ fn main() {
 }
 
 fn source() -> Result<download::Source, Failure> {
-    download::Source::configured().ok_or_else(|| Failure::new(FailCode::Download, "This copy of Ferrix for Mac doesn’t know where Ferrix is published."))
+    download::Source::configured().ok_or_else(|| Failure::new(FailCode::Download, "This copy of Zirah for Mac doesn’t know where Zirah is published."))
 }
 
 /// The newest release, its list checked against both signatures
@@ -97,7 +97,7 @@ fn fetch(folder: &Path) -> i32 {
         let src = source()?;
         say(json!({"type": "stage", "stage": "list"}));
         let rel = download::latest(&src, &Keys::release())?
-            .ok_or_else(|| Failure::new(FailCode::Download, "No Ferrix release has been published yet."))?;
+            .ok_or_else(|| Failure::new(FailCode::Download, "No Zirah release has been published yet."))?;
         if rel.image(ARCH).is_none() {
             return Err(Failure::new(FailCode::Download, format!("{} has no image for Apple silicon yet.", rel.name)));
         }
@@ -126,7 +126,7 @@ fn describe(info: &image::ImageInfo) -> Value {
     if let Some(o) = v.as_object_mut() {
         o.insert("type".into(), json!("image"));
         o.insert("signed".into(), json!(info.listed.is_some()));
-        o.insert("usable".into(), json!(info.ferrix && info.arch.as_deref() == Some(ARCH) && !info.incomplete));
+        o.insert("usable".into(), json!(info.zirah && info.arch.as_deref() == Some(ARCH) && !info.incomplete));
     }
     v
 }
@@ -161,11 +161,11 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
     let run = || -> Result<(), Failure> {
         let info = image::inspect_with(file, &Keys::release())?;
         say(describe(&info));
-        if !info.ferrix {
-            return Err(Failure::new(FailCode::ImageUnreadable, "This file isn’t a Ferrix image."));
+        if !info.zirah {
+            return Err(Failure::new(FailCode::ImageUnreadable, "This file isn’t a Zirah image."));
         }
         if info.arch.as_deref() != Some(ARCH) {
-            return Err(Failure::new(FailCode::ImageUnreadable, "This Ferrix is for Intel and AMD computers, not Apple silicon.")
+            return Err(Failure::new(FailCode::ImageUnreadable, "This Zirah is for Intel and AMD computers, not Apple silicon.")
                 .detail(format!("It's for {}.", info.arch.as_deref().unwrap_or("another kind of computer"))));
         }
         if info.incomplete {
@@ -185,7 +185,7 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
             })?;
         }
         say(json!({"type": "stage", "stage": "unpacking"}));
-        let io_err = |what: &str, e: io::Error| Failure::new(FailCode::Io, format!("Ferrix’s disk couldn’t be {what}")).detail(e.to_string());
+        let io_err = |what: &str, e: io::Error| Failure::new(FailCode::Io, format!("Zirah’s disk couldn’t be {what}")).detail(e.to_string());
         let mut src = image::open_reader(&info).map_err(|e| io_err("read", e))?;
         let mut out = File::create(&part).map_err(|e| io_err("made", e))?;
         let mut buf = vec![0u8; CHUNK];
@@ -199,7 +199,7 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
             if n == 0 {
                 break;
             }
-            // Blocks of zeros are left as holes: the disk file takes only what Ferrix uses
+            // Blocks of zeros are left as holes: the disk file takes only what Zirah uses
             if buf[..n].iter().all(|&b| b == 0) {
                 out.seek(SeekFrom::Current(n as i64)).map_err(|e| io_err("written", e))?;
             } else {
@@ -215,7 +215,7 @@ fn unpack(file: &Path, disk: &Path, gib: u64) -> i32 {
             return Err(Failure::new(FailCode::ImageUnreadable, "The image ended early.")
                 .detail(format!("{done} of {} bytes", info.size)));
         }
-        // Room to grow: Ferrix widens its own partition to the end at its first start
+        // Room to grow: Zirah widens its own partition to the end at its first start
         out.set_len(done.max(gib << 30)).map_err(|e| io_err("made", e))?;
         out.sync_all().map_err(|e| io_err("saved", e))?;
         drop(out);

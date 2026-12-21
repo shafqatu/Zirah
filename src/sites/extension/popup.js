@@ -1,7 +1,7 @@
-// Ferrix Make App: the site in the active tab becomes a web app of its own
-// (ferrix-site make, through the native host org.ferrix.webapps).
+// Zirah Make App: the site in the active tab becomes a web app of its own
+// (zirah-site make, through the native host org.zirah.webapps).
 "use strict";
-const HOST = "org.ferrix.webapps";
+const HOST = "org.zirah.webapps";
 const $ = (id) => document.getElementById(id);
 
 // A page title often ends with the site's name after a separator: keep the short part

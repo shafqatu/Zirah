@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The factory that makes Ferrix AI's sidebar panels
-     (private:resource/toolpanel/FerrixAIPanelFactory/…) -->
+<!-- The factory that makes Zirah AI's sidebar panels
+     (private:resource/toolpanel/ZirahAIPanelFactory/…) -->
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema"
                     oor:name="Factories" oor:package="org.openoffice.Office.UI">
   <node oor:name="Registered">
     <node oor:name="UIElementFactories">
-      <node oor:name="org.ferrix.ai.PanelFactory" oor:op="replace">
+      <node oor:name="org.zirah.ai.PanelFactory" oor:op="replace">
         <prop oor:name="Type"><value>toolpanel</value></prop>
-        <prop oor:name="Name"><value>FerrixAIPanelFactory</value></prop>
+        <prop oor:name="Name"><value>ZirahAIPanelFactory</value></prop>
         <prop oor:name="Module"><value/></prop>
-        <prop oor:name="FactoryImplementation"><value>org.ferrix.ai.PanelFactory</value></prop>
+        <prop oor:name="FactoryImplementation"><value>org.zirah.ai.PanelFactory</value></prop>
       </node>
     </node>
   </node>

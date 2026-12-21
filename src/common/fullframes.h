@@ -48,7 +48,7 @@
 #include <QtQuick/private/qsgsoftwarerenderablenode_p.h>
 #include <QtQuick/private/qsgsoftwarerenderloop_p.h>
 
-namespace ferrix {
+namespace zirah {
 
 /** The buffer the window's next frame will be drawn into, as a number that is
     new for each buffer Qt makes; 0 if it can't be told (then paint it whole). */
@@ -105,8 +105,8 @@ inline void paintWholeFrames(QQuickWindow *window)
     if (!window || QQuickWindow::sceneGraphBackend() != QLatin1String("software"))
         return;
     // Once per window (the shell also asks for windows it makes later)
-    if (window->property("ferrixWholeFrames").toBool()) return;
-    window->setProperty("ferrixWholeFrames", true);
+    if (window->property("zirahWholeFrames").toBool()) return;
+    window->setProperty("zirahWholeFrames", true);
     // The buffers already drawn into (Qt keeps at most five a window)
     auto known = std::make_shared<QList<quint64>>();
     // Shapes painted outside their clip in the last frame: this one is whole
@@ -142,4 +142,4 @@ inline void paintWholeFramesForAllWindows()
             paintWholeFrames(qw);
 }
 
-} // namespace ferrix
+} // namespace zirah

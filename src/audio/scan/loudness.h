@@ -1,5 +1,5 @@
 #pragma once
-// ferrix-audio-scan --loudness: how loud each song is, measured the EBU R128
+// zirah-audio-scan --loudness: how loud each song is, measured the EBU R128
 // way (libebur128) over the whole song, decoded with FFmpeg's libraries; and
 // each album's loudness over all its songs together. The gains are
 // ReplayGain 2.0's: what brings the song (or album) to -18 LUFS.

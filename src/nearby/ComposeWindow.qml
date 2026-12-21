@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.App
+import Zirah.Nearby
 
 // A link (or text) to send, in a small window of its own: Firefox's "Send to a
 // Nearby Device…" while Nearby Share's window is already open. Firefox can't
@@ -90,7 +90,7 @@ Window {
                     spacing: 12
                     Row {
                         spacing: 10
-                        AppIcon { appId: "org.ferrix.Nearby"; size: 28; anchors.verticalCenter: parent.verticalCenter }
+                        AppIcon { appId: "org.zirah.Nearby"; size: 28; anchors.verticalCenter: parent.verticalCenter }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: qsTr("Send text or a link")

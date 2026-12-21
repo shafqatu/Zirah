@@ -28,8 +28,8 @@ constexpr int kMaxFiles = 5000;
 constexpr qint64 kMaxBookBytes = qint64(512) << 20;
 constexpr int kCoverW = 240, kCoverH = 360;
 
-QString cacheDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/reader"); }
-QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/reader"); }
+QString cacheDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/reader"); }
+QString dataDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/reader"); }
 QString documentsDir() { return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation); }
 
 QString kindOf(const QString &path)
@@ -114,7 +114,7 @@ BookLibrary *BookLibrary::create(QQmlEngine *, QJSEngine *)
 
 QString BookLibrary::settingsPath() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/reader.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/reader.conf");
 }
 
 QString BookLibrary::booksFolder() const { return documentsDir() + QStringLiteral("/Books"); }
@@ -591,7 +591,7 @@ int BookLibrary::pdfPage(const QString &path) const
 
 QVariantMap BookLibrary::look() const
 {
-    // The design's defaults: paper, Ferrix's serif, 18 px, comfortable lines and margins
+    // The design's defaults: paper, Zirah's serif, 18 px, comfortable lines and margins
     static const QVariantMap defaults{{QStringLiteral("paper"), QStringLiteral("paper")}, {QStringLiteral("font"), QStringLiteral("P052")},
                                       {QStringLiteral("size"), 18}, {QStringLiteral("lines"), 1.5}, {QStringLiteral("margins"), QStringLiteral("medium")},
                                       {QStringLiteral("layout"), QStringLiteral("auto")}, {QStringLiteral("justify"), true},

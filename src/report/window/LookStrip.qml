@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One thing worth a look, at the top of a report: what it is, "It's fine",
 // and the way to it.

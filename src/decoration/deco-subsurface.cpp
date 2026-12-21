@@ -87,7 +87,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
     // Where the frame is drawn: cached_region, and for the ring the corners
     // behind a window that rounds its own
     wf::region_t drawn_region;
-    // From the chip to the title bar's end, and the title bar of Ferrix's own
+    // From the chip to the title bar's end, and the title bar of Zirah's own
     // apps (src/ui/TitleBar.qml)
     static constexpr int CHIP_INSET = 10, OWN_TITLE_HEIGHT = 40;
 
@@ -111,7 +111,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
 
     simple_decoration_node_t(wayfire_toplevel_view view) :
         node_t(false),
-        // A window that draws its own title (a Ferrix app) only gets the frame.
+        // A window that draws its own title (a Zirah app) only gets the frame.
         theme{!view->should_be_decorated()},
         layout{theme, [=] (wlr_box box) { wf::scene::damage_node(shared_from_this(), box + get_offset()); }}
     {
@@ -179,11 +179,11 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
         end_room = chip_width > 0 ? CHIP_INSET + chip_width + 10 : 0;
     }
 
-    /** The app draws a title bar that isn't Ferrix's. */
+    /** The app draws a title bar that isn't Zirah's. */
     bool has_own_title()
     {
         auto view = _view.lock();
-        return theme.is_frame_only() && !(view && (view->get_app_id().rfind("org.ferrix.", 0) == 0));
+        return theme.is_frame_only() && !(view && (view->get_app_id().rfind("org.zirah.", 0) == 0));
     }
 
     /** Radius of the corners that the window rounds itself; 0 when the frame's title bar is on top. */
@@ -194,7 +194,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
             return 0;
         }
 
-        // Ferrix's apps (Theme.qml, appRadius); others are rounder at most,
+        // Zirah's apps (Theme.qml, appRadius); others are rounder at most,
         // and what's behind the window then doesn't show
         return has_own_title() ? 14 : (theme.style().name == "Frosted") ? 6 : 8;
     }

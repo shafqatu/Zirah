@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One key of the shortcut sheet's keyboard (ShortcutSheet.qml): what's written
 // on it, and lit, the word and picture of what it does now. Shift, Ctrl and
@@ -107,7 +107,7 @@ Rectangle {
         Timer {
             running: KeySheet.picture && key.on; interval: 1200
             onTriggered: if (word.visible && (word.contentWidth > word.width + 0.5 || word.truncated || (!key.slim && word.contentHeight > key.height - 24 && word.lineCount > 2)))
-                console.warn("ferrix-sheet: doesn't fit on its key:", word.text, Math.round(word.contentWidth - word.width), "px wider,", word.lineCount, "lines")
+                console.warn("zirah-sheet: doesn't fit on its key:", word.text, Math.round(word.contentWidth - word.width), "px wider,", word.lineCount, "lines")
         }
     }
     MouseArea {

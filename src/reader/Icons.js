@@ -1,5 +1,5 @@
 .pragma library
-// Line icons in a 24-unit box (SVG paths), from the Ferrix Reader design.
+// Line icons in a 24-unit box (SVG paths), from the Zirah Reader design.
 
 var open = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
 var save = "M12 4v11 M7 10l5 5l5-5 M5 20h14"
@@ -93,7 +93,7 @@ var both = "M7 3h10v7H7z M4 10h16v8H4z M9 14h2 M13 14h2 M10 6.5h4"
 var phone = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18.5h2"
 var wifi = "M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"
 var clock = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2"
-// Ferrix Reader's books (4 Dec 2026)
+// Zirah Reader's books (4 Dec 2026)
 var library = "M4 4h4v16H4z M10 4h4v16h-4z M16.5 4.5l3.8 1-3.8 14.5-3.8-1z"
 var bookmark = "M7 3h10v18l-5-4-5 4z"
 var highlighter = "M15 4l5 5-8 8H7v-5z M4 20h7 M11 9l4 4"

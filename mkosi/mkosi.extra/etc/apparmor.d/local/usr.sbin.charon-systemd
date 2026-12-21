@@ -1,6 +1,6 @@
-# Ferrix: strongSwan runs only for a VPN that's on (ferrix-vpn-run@.service,
-# src/securityd/vpnrun), with its settings, keys and socket in /run/ferrix-vpn
-/run/ferrix-vpn/ r,
-/run/ferrix-vpn/** rwk,
-/usr/libexec/ferrix/ferrix-vpn-run Ux,
-/usr/libexec/ferrix/ferrix-vpn-hook Ux,
+# Zirah: strongSwan runs only for a VPN that's on (zirah-vpn-run@.service,
+# src/securityd/vpnrun), with its settings, keys and socket in /run/zirah-vpn
+/run/zirah-vpn/ r,
+/run/zirah-vpn/** rwk,
+/usr/libexec/zirah/zirah-vpn-run Ux,
+/usr/libexec/zirah/zirah-vpn-hook Ux,

@@ -1,0 +1,108 @@
+# Zirah: zirah-open (src/open) is the one way Zirah Reader and Mail start
+# other apps, so whatever a taken-over app asks of it is checked before
+# anything starts: only web and email links; only documents and folders in
+# your home folder's own (visible) folders, on your drives or among Mail's
+# opened attachments; never programs, scripts or desktop entries. It may read
+# the app list, which app opens what, and enough of a file to tell what it
+# is, and ask the session's service manager to start one app. Nothing else:
+# no network, no writes, no programs of its own.
+#
+# The sealed apps (src/seal) have no session bus inside their walls: there
+# it only passes the request to its socket ($XDG_RUNTIME_DIR/zirah-open/
+# socket), and the zirah-open systemd --user starts for that connection
+# (`--serve`, under this profile too) checks who asked: the zirah-open
+# program, run by a sealed app under that app's own profile (/proc: its
+# program, its parent, their profiles).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-open /usr/libexec/zirah-open {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/dbus-session-strict>
+
+  deny network inet,
+  deny network inet6,
+  # The session bus (its socket: abstractions/dbus-session-strict)
+  network unix stream,
+
+  # Start the app: one call to systemd --user, StartTransientUnit (a user
+  # service in app.slice, as `systemd-run --user` makes). Nothing else on
+  # D-Bus, and not systemd's other calls.
+  dbus send
+       bus=session
+       path=/org/freedesktop/systemd1
+       interface=org.freedesktop.systemd1.Manager
+       member=StartTransientUnit
+       peer=(name=org.freedesktop.systemd1),
+  # Zirah Pictures' "Set as wallpaper": the shell's call, for a checked picture
+  dbus send
+       bus=session
+       path=/org/zirah/Shell
+       interface=org.zirah.Shell
+       member=SetWallpaperFromFile
+       peer=(name=org.zirah.Shell),
+  dbus receive
+       bus=session
+       path=/org/freedesktop/DBus
+       interface=org.freedesktop.DBus
+       member={NameAcquired,NameLost}
+       peer=(name=org.freedesktop.DBus),
+
+  /usr/libexec/zirah-open mr,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/{,**} r,
+  # What it says, in the person's language
+  /usr/share/zirah/translations/{,**} r,
+  owner @{PROC}/@{pid}/{cmdline,stat,status,mountinfo} r,
+
+  # Inside a sealed app: its socket. Serving it: who asked (the asking
+  # zirah-open's program, its parent's program and profile; reading another
+  # process's program and profile is a ptrace read)
+  owner @{run}/user/@{uid}/zirah-open/socket rw,
+  # Contact cards and events from codes (Zirah Camera), handed to Contacts or Calendar to check
+  owner @{run}/user/@{uid}/zirah-open-handoff/ rw,
+  owner @{run}/user/@{uid}/zirah-open-handoff/code-* rw,
+  owner @{PROC}/@{pid}/{exe,attr/current} r,
+  ptrace (read) peer={zirah-open,zirah-reader,zirah-mail,zirah-pictures,zirah-video,zirah-office,zirah-camera},
+  # The sealed apps live in user namespaces of the person's own (src/seal);
+  # reading their /proc entries from outside counts as CAP_SYS_PTRACE in that
+  # namespace, which the kernel gives the namespace's owner. zirah-open has
+  # no rights outside them (it runs as the person), so this reaches no further
+  capability sys_ptrace,
+  /sys/kernel/security/apparmor/profiles r,
+
+  # Which apps there are and what each opens (the desktop entries, the
+  # mimeapps.list files, the MIME database)
+  /usr/{,local/}share/applications/{,**} r,
+  /usr/{,local/}share/mime/{,**} r,
+  /etc/xdg/{,zirah-}mimeapps.list r,
+  owner @{HOME}/.config/{,zirah-}mimeapps.list r,
+  owner @{HOME}/.local/share/applications/{,**} r,
+  owner @{HOME}/.local/share/mime/{,**} r,
+
+  # Enough of the document to tell what it is (its first bytes and its type),
+  # in the places it opens from; it refuses everything else before reading
+  owner @{HOME}/[^.]** r,
+  /media/*/** r,
+  owner @{run}/user/@{uid}/zirah-mail/** r,
+  # Whether to ask before opening it ("Just this once, or normally?", src/common/once.h)
+  owner @{HOME}/.config/zirah/once.json r,
+  /usr/bin/zirah-once r,
+  # A document handed to a Store app is told to the diary (src/common/diarytell.h),
+  # and one that's being put back to an earlier day has that finished first
+  /usr/bin/zirah-diary r,
+  owner @{HOME}/.local/share/zirah/ways/flatpak_*/doing.json r,
+
+  # The apps that ask may stop it if it doesn't answer
+  signal (receive) set=(term, kill) peer={zirah-reader,zirah-mail,zirah-pictures,zirah-video,zirah-audio,zirah-recorder},
+
+  # No programs of its own, and nothing written: the only writable paths are
+  # the abstractions' /dev/null, the journal and the session bus's socket
+  deny /** lx,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-keyring}{,/**} rw,
+
+  include if exists <local/zirah.open>
+}

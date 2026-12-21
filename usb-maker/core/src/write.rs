@@ -189,11 +189,11 @@ pub fn run(job: &Job, cancel: &AtomicBool, emit: &mut dyn FnMut(Event)) -> Resul
     if file_stamp(&info) != stamp {
         return Err(Failure::new(FailCode::ImageChanged, "The image changed while it was being written, so the stick may hold a mix. Write it again."));
     }
-    // A release's image must be the one its description names (and Ferrix signed).
+    // A release's image must be the one its description names (and Zirah signed).
     if let Some(l) = info.listed.as_ref().filter(|l| l.raw_sha256 != sha256) {
         return Err(Failure::new(
             FailCode::PartDamaged,
-            if l.signed { "What was written isn’t the image Ferrix signed. Write it again." } else { "What was written isn’t the image its description names. Write it again." },
+            if l.signed { "What was written isn’t the image Zirah signed. Write it again." } else { "What was written isn’t the image its description names. Write it again." },
         )
         .detail(format!("described {}, written {sha256}", l.raw_sha256)));
     }
@@ -204,7 +204,7 @@ pub fn run(job: &Job, cancel: &AtomicBool, emit: &mut dyn FnMut(Event)) -> Resul
         platform::before_read_back(&dev);
         match verify(&mut dev, &info, align, &crcs, &sha256, cancel, emit) {
             Ok(()) => verified = true,
-            // "Skip the check": Ferrix is written, just not checked.
+            // "Skip the check": Zirah is written, just not checked.
             Err(f) if f.code == FailCode::Cancelled => {}
             Err(f) => return Err(f),
         }
@@ -305,7 +305,7 @@ fn verify(
     dev.seek(SeekFrom::Start(0)).map_err(|e| Failure::io("The stick couldn’t be read back", &e))?;
     for (i, crc) in crcs.iter().enumerate() {
         if cancel.load(Ordering::SeqCst) {
-            return Err(Failure::new(FailCode::Cancelled, "The check was stopped. Ferrix was written, but not checked."));
+            return Err(Failure::new(FailCode::Cancelled, "The check was stopped. Zirah was written, but not checked."));
         }
         let want = (info.size - done).min(CHUNK as u64) as usize;
         let b = buf.buf();
@@ -367,18 +367,18 @@ mod tests {
         Job { image, disk, typed: "test".into(), allow_large: false, verify: true }
     }
 
-    // The test target is found through FERRIX_USB_TEST_TARGET, so these tests
+    // The test target is found through ZIRAH_USB_TEST_TARGET, so these tests
     // run one at a time inside one test.
     #[test]
     fn write_verify_and_refusals() {
         let dir = std::env::temp_dir().join(format!("fxusb-w-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let img = dir.join("ferrix.raw");
+        let img = dir.join("zirah.raw");
         // 9 MiB + 3 sectors: several chunks and an unaligned tail.
         let data = tiny_gpt_image(9 * 2048 + 3);
         std::fs::write(&img, &data).unwrap();
         let disk = target(&dir, 64 << 20);
-        std::env::set_var("FERRIX_USB_TEST_TARGET", &disk.id);
+        std::env::set_var("ZIRAH_USB_TEST_TARGET", &disk.id);
         let disk = disks::test_target().unwrap();
 
         // Written and read back.
@@ -442,7 +442,7 @@ mod tests {
         cancel.store(true, Ordering::SeqCst);
         assert_eq!(run(&job(img.clone(), disk.clone()), &cancel, &mut |_| {}).unwrap_err().code, FailCode::Cancelled);
 
-        std::env::remove_var("FERRIX_USB_TEST_TARGET");
+        std::env::remove_var("ZIRAH_USB_TEST_TARGET");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

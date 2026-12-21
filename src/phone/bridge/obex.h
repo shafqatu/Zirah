@@ -1,6 +1,6 @@
 #pragma once
 // The bridge's MAP and PBAP side for iPhones: obexd (bluez-obexd, rebuilt by
-// Ferrix from Debian's BlueZ 5.82 source without Evolution's libraries,
+// Zirah from Debian's BlueZ 5.82 source without Evolution's libraries,
 // scripts/build-obexd.sh) on a private dbus-daemon only the bridge can
 // reach, with only its "bluetooth" and "mns" plugins (no file sharing, no
 // phone book of ours offered to anyone). For each linked iPhone in reach:

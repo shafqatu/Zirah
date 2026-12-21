@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// ferrix-viruscheck's window (../CONTRACT.md): which page it shows, the words
+// zirah-viruscheck's window (../CONTRACT.md): which page it shows, the words
 // on it, and what the buttons do. The walking and comparing are in
 // src/common/viruscheck.h (Checker), the list and what's locked away in
-// ferrix-virusd (Service).
+// zirah-virusd (Service).
 #include "viruscheck.h"
 
 #include <QDBusMessage>
@@ -18,7 +18,7 @@ class CheckApp : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Check)
     QML_SINGLETON
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.VirusCheck1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.VirusCheck1")
     Q_PROPERTY(QString page READ page NOTIFY changed)              // pick, first, checking, none, found, trouble, how
     Q_PROPERTY(bool shown READ shown NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
@@ -64,7 +64,7 @@ public:
     Q_INVOKABLE void showHow();
     Q_INVOKABLE void closeHow();
 
-    /** Another start of this program (session bus, org.ferrix.VirusCheck): the one that's
+    /** Another start of this program (session bus, org.zirah.VirusCheck): the one that's
      *  checking this already comes forward instead. "" is any. */
     Q_SCRIPTABLE bool Show(const QString &path, const QString &token);
 
@@ -86,20 +86,20 @@ private:
     void ended();
     void showEnd();                                          // none or found, from what's left to decide
     void setTrouble(const QString &why);
-    QString placeOf(const ferrix::viruses::Item &i) const;
+    QString placeOf(const zirah::viruses::Item &i) const;
     void describe();
     void findPlaces();
     void note(const QString &title, const QString &body, const QVariantList &actions);
     void choose(const QString &title, const QString &folder, bool folders, const std::function<void(const QString &)> &then);
     void sample(const QString &name);
 
-    ferrix::viruses::Service m_service;
-    ferrix::viruses::Checker m_checker;
+    zirah::viruses::Service m_service;
+    zirah::viruses::Checker m_checker;
     QStringList m_paths;
     QString m_page, m_stage;                                 // m_stage: "", asking, getting, list, checking, done
     QVariantMap m_what, m_first, m_progress, m_result, m_found, m_trouble;
     QVariantList m_skipped, m_places;
-    QList<ferrix::viruses::Item> m_open;                     // known viruses still to decide about
+    QList<zirah::viruses::Item> m_open;                     // known viruses still to decide about
     QString m_drive, m_driveObject, m_done;                  // the stick (udisks), and what was done already
     qint64 m_started = 0, m_listTime = 0;
     int m_away = 0;

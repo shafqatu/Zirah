@@ -1,5 +1,5 @@
-// The running Ferrix's version: IMAGE_VERSION in /usr/lib/os-release (a
-// sealed Ferrix's version, like 0.22.1), or an empty string.
+// The running Zirah's version: IMAGE_VERSION in /usr/lib/os-release (a
+// sealed Zirah's version, like 0.22.1), or an empty string.
 //
 // Read at run time, never compiled in: a program with the version compiled
 // into it differs in every version even when nothing else in it changed, and
@@ -12,7 +12,7 @@
 #include <QRegularExpression>
 #include <QString>
 
-inline QString ferrixImageVersion()
+inline QString zirahImageVersion()
 {
     static const QString version = [] {
         QFile f(QStringLiteral("/usr/lib/os-release"));

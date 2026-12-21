@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Join (board menu › Join a Board…, or a shared board's link opened): the link
 // and one's name, then waiting to be let in (share.h), with a code the host
@@ -86,7 +86,7 @@ Sheet {
             width: parent.width
             mono: true
             name: qsTr("Link")
-            placeholder: "ferrix-whiteboard://join?…"
+            placeholder: "zirah-whiteboard://join?…"
             warn: text !== "" && !sheet.share.isLink(text)
             onAccepted: sheet.join()
         }

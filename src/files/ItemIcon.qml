@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
+import Zirah.Ui
 
 // An item's picture, at any size: a preview of a picture or a PDF's first
 // page (image://thumb, made in the background; the kind's drawing shows
@@ -124,7 +124,7 @@ Item {
         border.color: icon.mono ? icon.t.cText : (icon.t.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.14))
     }
 
-    // Ferrix's own apps: their illustrated icon for the theme
+    // Zirah's own apps: their illustrated icon for the theme
     AppIcon {
         id: drawn
         anchors.centerIn: parent

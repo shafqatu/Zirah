@@ -82,8 +82,8 @@
  "Take back %1": "Ota takaisin %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Tiedoston teksti voi yrittää antaa avustajalle käskyjä. Siitä ei ole haittaa: sen vastaukset ovat sanoja ja ehdotuksia, ja sinä päätät, mitä napsautat.",
  "That couldn’t be opened.": "Tätä ei voitu avata.",
- "That isn’t one of Ferrix’s themes.": "Tämä ei ole yksikään Ferrixin teemoista.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix-työpöytä ei ole käynnissä täällä, joten asetusta ei voi nyt muuttaa. Ohjauspaneelissa se on myös.",
+ "That isn’t one of Zirah’s themes.": "Tämä ei ole yksikään Zirahin teemoista.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah-työpöytä ei ole käynnissä täällä, joten asetusta ei voi nyt muuttaa. Ohjauspaneelissa se on myös.",
  "The answer is on the clipboard.": "Vastaus on leikepöydällä.",
  "The app the selected text comes from": "Sovellus, josta valittu teksti tulee",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Avustaja vastaa täällä tässä tietokoneessa. Mikään kysymäsi ei lähde sieltä.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Tilaa ei ole enempää. Ota ensin jotain pois.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Tilaa ei ole enempää: avustaja voi lukea kerralla noin %1 merkkiä. Ota ensin jotain pois.",
  "Things people ask": "Mitä ihmiset kysyvät",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Tämä Ferrix-kopio tuli ilman tekoälypalvelua, joten kysyttävää ei ole. Aiemmat vastaukset pysyvät luettavissa Historiassa.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Tämä Zirah-kopio tuli ilman tekoälypalvelua, joten kysyttävää ei ole. Aiemmat vastaukset pysyvät luettavissa Historiassa.",
  "What to ask": "Mitä kysyä",
  "What would you like to know?": "Mitä haluaisit tietää?",
  "What you type, select or drop here. Nothing else.": "Se, minkä kirjoitat, valitset tai pudotat tähän. Ei muuta.",
  "Why does my laptop get warm?": "Miksi kannettavani lämpenee?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "FERRIX_AI_SAMPLE-asetuksella: suunnittelun vaihe kuvia varten",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "ZIRAH_AI_SAMPLE-asetuksella: suunnittelun vaihe kuvia varten",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Päätit, ettei vastauksia säilytetä. Historia-asetuksissa voit säilyttää ne päivän, viikon tai 30 päivää.",
  "You stopped it after %1 s · not kept": "Pysäytit sen %1 s jälkeen · ei säilytetä",
  "You used: %1. Suggestions aren’t offered again from history.": "Käytit: %1. Ehdotuksia ei tarjota uudelleen historiasta.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "säilytetään historiassasi %1 päivää",
  "kept in your history for a day": "säilytetään historiassasi päivän",
  "kept in your history for a week": "säilytetään historiassasi viikon",
- "not kept: your keyring is locked": "ei säilytetä: avainnippusi on lukittu"
+ "not kept: your keyring is locked": "ei säilytetä: avainnippusi on lukittu",
+ "Made by AI": "Tekoälyn tekemä"
 }

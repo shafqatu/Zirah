@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
-// Step 7, Privacy, as the board has it: what Ferrix sends (nothing, said
+// Step 7, Privacy, as the board has it: what Zirah sends (nothing, said
 // plainly, with the counts Control Panel › Privacy shows), the camera and
 // the microphone (the same switches as Control Panel › Privacy), whether
-// Ferrix looks for firmware updates ("Once a day" picked; the same choice as
+// Zirah looks for firmware updates ("Once a day" picked; the same choice as
 // Updates & Recovery's firmware card); and what's always on, for the camera,
 // microphone and screen.
 Item {
@@ -166,9 +166,9 @@ Item {
                 spacing: 2
                 Text { text: qsTr("Firmware updates"); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                 Text { width: parent.width; wrapMode: Text.Wrap
-                       text: page.h.firmware === "never" ? qsTr("Off: Ferrix never looks. You can turn it on in Control Panel › Updates & Recovery.")
-                             : page.h.firmware === "manual" ? qsTr("Ferrix looks at the makers’ public list only when you press Look now.")
-                             : qsTr("Ferrix fetches the makers’ public list (the LVFS); which parts you have is never sent.")
+                       text: page.h.firmware === "never" ? qsTr("Off: Zirah never looks. You can turn it on in Control Panel › Updates & Recovery.")
+                             : page.h.firmware === "manual" ? qsTr("Zirah looks at the makers’ public list only when you press Look now.")
+                             : qsTr("Zirah fetches the makers’ public list (the LVFS); which parts you have is never sent.")
                        color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
             }
             Segmented {

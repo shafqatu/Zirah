@@ -158,7 +158,7 @@ void P2P::registerSource()
                         {QStringLiteral("HasContentProtection"), false}};
     const QDBusMessage reply = bus().call(call, QDBus::Block, 3000);
     m_registered = reply.type() == QDBusMessage::ReplyMessage || reply.errorName().endsWith(QLatin1String("AlreadyExists"));
-    if (!m_registered) qWarning("cast: iwd didn't take Ferrix as a Miracast source: %s", qPrintable(reply.errorMessage()));
+    if (!m_registered) qWarning("cast: iwd didn't take Zirah as a Miracast source: %s", qPrintable(reply.errorMessage()));
 }
 
 void P2P::setDiscovering(bool on)

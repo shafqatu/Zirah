@@ -1,4 +1,4 @@
-// ferrix-recorder --selftest DIR: the recorder's checks, without a
+// zirah-recorder --selftest DIR: the recorder's checks, without a
 // microphone. Sound is made here (speech-like with pauses, music-like,
 // silence) and fed to the encoders; the files are read back with FFmpeg's
 // libraries and ffprobe. When PipeWire runs (the build VM has it, with no
@@ -418,7 +418,7 @@ class TestNodes
     {
         static const pw_stream_events events = {.version = PW_VERSION_STREAM_EVENTS, .process = &TestNodes::onProcess};
         pw_properties *props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_NODE_NAME, name, PW_KEY_NODE_DESCRIPTION, name,
-                                                 PW_KEY_APP_NAME, "Ferrix Recorder self-test", nullptr);
+                                                 PW_KEY_APP_NAME, "Zirah Recorder self-test", nullptr);
         if (mediaClass) pw_properties_set(props, PW_KEY_MEDIA_CLASS, mediaClass);
         else pw_properties_set(props, PW_KEY_MEDIA_CATEGORY, "Playback");
         if (target) pw_properties_set(props, PW_KEY_TARGET_OBJECT, target);
@@ -454,7 +454,7 @@ struct LightView
     bool found = false, running = false, fromSource = false;
     QString app, role, cls;
 };
-LightView lightView(const char *nodeName = "ferrix-recorder")
+LightView lightView(const char *nodeName = "zirah-recorder")
 {
     LightView v;
     QProcess p;
@@ -492,15 +492,15 @@ int runSelfTest(const QString &folder)
     const QString d = QDir(folder).absolutePath();
     // Everything the recorder writes goes under DIR
     for (const char *sub : {"Recordings", "data", "home-data", "config", "cache", "work"}) QDir().mkpath(d + u'/' + QLatin1String(sub));
-    qputenv("FERRIX_RECORDER_DIR", QFile::encodeName(d + QStringLiteral("/Recordings")));
-    qputenv("FERRIX_RECORDER_DATA", QFile::encodeName(d + QStringLiteral("/data")));
-    qputenv("FERRIX_RECORDER_CACHE", QFile::encodeName(d + QStringLiteral("/cache")));
+    qputenv("ZIRAH_RECORDER_DIR", QFile::encodeName(d + QStringLiteral("/Recordings")));
+    qputenv("ZIRAH_RECORDER_DATA", QFile::encodeName(d + QStringLiteral("/data")));
+    qputenv("ZIRAH_RECORDER_CACHE", QFile::encodeName(d + QStringLiteral("/cache")));
     qputenv("XDG_DATA_HOME", QFile::encodeName(d + QStringLiteral("/home-data")));
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(d + QStringLiteral("/config")));
     qputenv("XDG_CACHE_HOME", QFile::encodeName(d + QStringLiteral("/cache")));
     QDir(Trash::folder()).removeRecursively();
     const QString work = d + QStringLiteral("/work");
-    std::printf("Ferrix Recorder self-test, files in %s\n", qPrintable(d));
+    std::printf("Zirah Recorder self-test, files in %s\n", qPrintable(d));
 
     const Preset &voice = *presetById("voice");
     const Preset &smallest = *presetById("smallest");
@@ -608,7 +608,7 @@ int runSelfTest(const QString &folder)
         const QJsonObject probe = ffprobe(path);
         const QJsonArray ch = chaptersOf(probe);
         const QString title = probeTag(probe, "title"), date = probeTag(probe, "date"), enc = probeTag(probe, "encoder");
-        const bool tagsOk = title == QStringLiteral("chapters-%1").arg(p->id) && date == QLatin1String("2026-12-03") && enc == QLatin1String("Ferrix Recorder");
+        const bool tagsOk = title == QStringLiteral("chapters-%1").arg(p->id) && date == QLatin1String("2026-12-03") && enc == QLatin1String("Zirah Recorder");
         if (p->codec == Preset::Pcm) {
             check("wav: tags in the INFO list (title, date, encoder)", tagsOk, QStringLiteral("%1 · %2 · %3").arg(title, date, enc));
             check("wav: no chapters in the file (markers are in the index)", ch.isEmpty());
@@ -739,7 +739,7 @@ int runSelfTest(const QString &folder)
         const QVariantMap got = Tags::read(f);
         bool same = r.ok;
         for (auto it = want.begin(); same && it != want.end(); ++it) same = got.value(it.key()) == it.value();
-        check(QStringLiteral("%1: tags written and read back").arg(p->id), same && got.value("encoder") == QLatin1String("Ferrix Recorder"),
+        check(QStringLiteral("%1: tags written and read back").arg(p->id), same && got.value("encoder") == QLatin1String("Zirah Recorder"),
               QStringLiteral("%1 · %2 · %3").arg(got.value("title").toString(), got.value("artist").toString(), got.value("encoder").toString()));
         if (p->codec != Preset::Pcm && p->codec != Preset::Aac)
             check(QStringLiteral("%1: chapters survive a tag change").arg(p->id), ffprobe(f).value("chapters").toArray().size() == 2);
@@ -792,7 +792,7 @@ int runSelfTest(const QString &folder)
         qint64 total = 0;
         for (const QString &p : lib->visiblePaths()) total += QFileInfo(p).size();
         check("the space all recordings take", lib->totalBytes() == total && total > 0, lib->totalText());
-        check("the index is kept in ~/.local/share/ferrix/recorder", QFileInfo::exists(indexFolder() + "/index.json") && !lib->peaksOf(a).isEmpty());
+        check("the index is kept in ~/.local/share/zirah/recorder", QFileInfo::exists(indexFolder() + "/index.json") && !lib->peaksOf(a).isEmpty());
         check("markers in the index for WAV too", [&] {
             const QString w = record(rec, "Wave note", wav, 1, tenSeconds, two);
             lib->refreshNow();
@@ -857,7 +857,7 @@ int runSelfTest(const QString &folder)
             wait(2000);
             const LightView on = lightView();
             check("recording: our stream is named for the top bar's light",
-                  rec->state() == QLatin1String("recording") && on.found && on.running && on.fromSource && on.app == QLatin1String("Ferrix Recorder")
+                  rec->state() == QLatin1String("recording") && on.found && on.running && on.fromSource && on.app == QLatin1String("Zirah Recorder")
                       && on.role == QLatin1String("Production") && on.cls == QLatin1String("Stream/Input/Audio"),
                   QStringLiteral("%1 · %2 · %3 · %4").arg(on.app, on.role, on.cls, on.running ? "running" : "not running"));
             check("the meter moves", rec->level() > -20, QStringLiteral("%1 dBFS peak").arg(rec->level(), 0, 'f', 1));
@@ -902,7 +902,7 @@ int runSelfTest(const QString &folder)
             rec->setInput("selftest-source");
             rec->record();
             wait(2000);
-            const LightView sound = lightView("ferrix-recorder-sound");
+            const LightView sound = lightView("zirah-recorder-sound");
             rec->stop();
             rec->waitUntilIdle(8000);
             const std::vector<float> both = decodeAll(rec->lastRecording());

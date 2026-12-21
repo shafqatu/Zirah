@@ -94,12 +94,12 @@ static bool windowGone(int pid)
 {
     // "PID:START": the podman that shows this session in a terminal window
     for (const QByteArray &e : readAll(QStringLiteral("/proc/%1/environ").arg(pid)).split('\0')) {
-        if (!e.startsWith("FERRIX_BOX_CLIENT=")) continue;
+        if (!e.startsWith("ZIRAH_BOX_CLIENT=")) continue;
         const QList<QByteArray> v = e.mid(18).split(':');
         if (v.size() != 2 || v.at(0).toInt() <= 0) return false;
         return statOf(v.at(0).toInt()).value(19) != v.at(1);
     }
-    return false;   // not started by ferrix-box, or by one before 12 Dec 2026: nobody knows
+    return false;   // not started by zirah-box, or by one before 12 Dec 2026: nobody knows
 }
 
 static QString containersDir()
@@ -167,6 +167,6 @@ QString boxLockFile(const QString &box)
 {
     QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (run.isEmpty()) run = QStringLiteral("/run/user/%1").arg(getuid());
-    return run + QStringLiteral("/ferrix-lockers/") + box + QStringLiteral(".lock");
+    return run + QStringLiteral("/zirah-lockers/") + box + QStringLiteral(".lock");
 }
 }

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Repair Zirah
+Comment=Opens Install Zirah's Repair page when the install stick was started with "Repair Zirah"
+Exec=/usr/lib/zirah/zirah-repair-start
+OnlyShowIn=Zirah;
+NoDisplay=true

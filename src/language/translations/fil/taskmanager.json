@@ -12,7 +12,7 @@
  "100% busy": "100% abala",
  "90 seconds": "90 segundo",
  "Accessibility bus": "Accessibility bus",
- "Apps, background tasks and Ferrix itself": "Mga app, background task at ang Ferrix mismo",
+ "Apps, background tasks and Zirah itself": "Mga app, background task at ang Zirah mismo",
  "Asked %1 to close.": "Hiniling sa %1 na magsara.",
  "At start": "Sa pag-start",
  "Available": "Magagamit",
@@ -58,11 +58,11 @@
  "Sound devices": "Mga sound device",
  "Sound for older apps": "Tunog para sa mas lumang app",
  "Sound server": "Sound server",
- "Started by Ferrix": "Sinimulan ng Ferrix",
+ "Started by Zirah": "Sinimulan ng Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Kailangan ng administrator para magsimula at magpahinto ng mga serbisyo ng system, at darating ito sa susunod; hanggang doon, gamitin ang “systemctl” sa Terminal. Nasa tab na Mga proseso ang mga app na binuksan mo.",
  "Starts": "Nagsisimula",
  "Swap used": "Nagamit na swap",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Bahagi ito ng Ferrix o pag-aari ng system, kaya hindi ito matatapos mula rito.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Bahagi ito ng Zirah o pag-aari ng system, kaya hindi ito matatapos mula rito.",
  "Threads": "Mga thread",
  "Total": "Kabuuan",
  "Up for": "Naka-on nang",
@@ -75,5 +75,5 @@
  "When needed": "Kapag kailangan",
  "Window manager": "Window manager",
  "Yours: started for your login": "Iyo: sinimulan para sa iyong login",
- "part of Ferrix or the system": "bahagi ng Ferrix o ng system"
+ "part of Zirah or the system": "bahagi ng Zirah o ng system"
 }

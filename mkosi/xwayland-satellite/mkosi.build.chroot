@@ -1,16 +1,16 @@
 #!/bin/bash
 # Builds xwayland-satellite (its source at $SRCDIR/xws, unpacked and checked
 # by scripts/build-xwayland-satellite.sh) and makes a Debian package of it:
-# ferrix-xwayland-satellite_<version>-0ferrix3_<arch>.deb with
-# /usr/libexec/ferrix/xwayland-satellite, the same built on Rocky Linux 9 for
-# boxes with an older glibc (/usr/libexec/ferrix/xwayland-satellite-el9, from
+# zirah-xwayland-satellite_<version>-0zirah3_<arch>.deb with
+# /usr/libexec/zirah/xwayland-satellite, the same built on Rocky Linux 9 for
+# boxes with an older glibc (/usr/libexec/zirah/xwayland-satellite-el9, from
 # $SRCDIR/el9: scripts/build-xwayland-satellite.sh builds it first, with
 # el9-build.sh) and its licences in
-# /usr/share/licenses/ferrix-xwayland-satellite (its own MPL-2.0, every
+# /usr/share/licenses/zirah-xwayland-satellite (its own MPL-2.0, every
 # crate's, the embedded Open Sans font's OFL-1.1), in $BUILDDIR/deb/.
 set -euo pipefail
 # The package's revision (scripts/build-xwayland-satellite.sh says the same)
-REV=0ferrix3
+REV=0zirah3
 SRC="$SRCDIR/xws"
 EL9="$SRCDIR/el9/xwayland-satellite-el9"
 [ -x "$EL9" ] || { echo "No Rocky Linux 9 build at $EL9 (scripts/build-xwayland-satellite.sh makes it)" >&2; exit 1; }
@@ -51,19 +51,19 @@ echo "Needs $(cat "$BUILDDIR/glibc.txt")"
 
 PKG="$BUILDDIR/pkg-$ARCH"
 rm -rf "$PKG"
-# Ferrix's images leave /usr/share/doc out: licences go in /usr/share/licenses
-L="$PKG/usr/share/licenses/ferrix-xwayland-satellite"
-mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/ferrix" "$L/crates"
-install -m 0755 "$BIN" "$PKG/usr/libexec/ferrix/xwayland-satellite"
-install -m 0755 "$EL9" "$PKG/usr/libexec/ferrix/xwayland-satellite-el9"
+# Zirah's images leave /usr/share/doc out: licences go in /usr/share/licenses
+L="$PKG/usr/share/licenses/zirah-xwayland-satellite"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/zirah" "$L/crates"
+install -m 0755 "$BIN" "$PKG/usr/libexec/zirah/xwayland-satellite"
+install -m 0755 "$EL9" "$PKG/usr/libexec/zirah/xwayland-satellite-el9"
 install -m 0644 LICENSE "$L/LICENSE"
 # The Open Sans font it embeds (title bars it draws itself when a desktop
 # doesn't draw frames) is under the SIL Open Font License 1.1 (full text)
-install -m 0644 "$SRCDIR/ferrix/OpenSans-OFL.txt" "$L/LICENSE-OpenSans"
+install -m 0644 "$SRCDIR/zirah/OpenSans-OFL.txt" "$L/LICENSE-OpenSans"
 install -m 0644 Cargo.lock "$L/Cargo.lock"
 install -m 0644 "$BUILDDIR/crates.txt" "$L/crates.txt"
-# Ferrix's changes to it (MPL-2.0 asks for their source)
-install -D -m 0644 -t "$L/patches" "$SRCDIR/ferrix/patches/"*.patch
+# Zirah's changes to it (MPL-2.0 asks for their source)
+install -D -m 0644 -t "$L/patches" "$SRCDIR/zirah/patches/"*.patch
 # Every vendored crate's licence and notice files
 for d in vendor/*/; do
     n=$(basename "$d")
@@ -72,39 +72,39 @@ for d in vendor/*/; do
     mkdir -p "$L/crates/$n"
     for f in $files; do install -m 0644 "$f" "$L/crates/$n/"; done
 done
-cat > "$L/README.Ferrix" <<TXT
-xwayland-satellite $VERSION, built by Ferrix from
+cat > "$L/README.Zirah" <<TXT
+xwayland-satellite $VERSION, built by Zirah from
 https://github.com/Supreeeme/xwayland-satellite (tag v$VERSION, signed by its
-author and verified by GitHub), with Ferrix's changes in patches/ (also
+author and verified by GitHub), with Zirah's changes in patches/ (also
 MPL-2.0), with Debian 13's rustc and the crates its
 Cargo.lock names (crates.txt; their licences in crates/). MPL-2.0 (LICENSE):
 its source is at that address. It embeds the Open Sans font (Apache-2.0,
 LICENSE-OpenSans) for title bars it draws itself when a desktop doesn't;
-Ferrix draws the frames.
+Zirah draws the frames.
 Lockers bind-mounts it read-only into the Linux boxes that have "Apps that
-need X11" on (ferrix-box-x11), where it runs the box's own Xwayland.
+need X11" on (zirah-box-x11), where it runs the box's own Xwayland.
 xwayland-satellite-el9 is the same source and crates built on Rocky Linux 9
 with Rocky's own rustc and libxcb, so it needs only glibc 2.34; Lockers puts
 it into boxes whose glibc is 2.34 to 2.38 (Rocky, Alma and RHEL 9).
 TXT
 SIZE=$(du -k -s "$PKG/usr" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CTL
-Package: ferrix-xwayland-satellite
+Package: zirah-xwayland-satellite
 Version: $VERSION-$REV
 Architecture: $ARCH
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: x11
 Priority: optional
 Installed-Size: $SIZE
 Homepage: https://github.com/Supreeeme/xwayland-satellite
-Description: rootless X server for apps in Ferrix's Linux boxes
+Description: rootless X server for apps in Zirah's Linux boxes
  xwayland-satellite runs Xwayland rootless for a Wayland compositor that
  has no X support of its own: each X window becomes an ordinary window.
- Ferrix runs it only inside Linux boxes that ask for it (Lockers), never on
- its own desktop. Built by Ferrix from its own source (MPL-2.0), on Debian 13
+ Zirah runs it only inside Linux boxes that ask for it (Lockers), never on
+ its own desktop. Built by Zirah from its own source (MPL-2.0), on Debian 13
  and, for boxes with glibc 2.34 to 2.38, on Rocky Linux 9.
 CTL
 mkdir -p "$BUILDDIR/deb"
-rm -f "$BUILDDIR/deb/"ferrix-xwayland-satellite_*_"$ARCH".deb
-dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/ferrix-xwayland-satellite_${VERSION}-${REV}_${ARCH}.deb"
-ls -l "$BUILDDIR/deb" "$PKG/usr/libexec/ferrix/xwayland-satellite"
+rm -f "$BUILDDIR/deb/"zirah-xwayland-satellite_*_"$ARCH".deb
+dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/zirah-xwayland-satellite_${VERSION}-${REV}_${ARCH}.deb"
+ls -l "$BUILDDIR/deb" "$PKG/usr/libexec/zirah/xwayland-satellite"

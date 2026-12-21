@@ -12,9 +12,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security/Fingers");
-const QString kIface = QStringLiteral("org.ferrix.Security.Fingers1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security/Fingers");
+const QString kIface = QStringLiteral("org.zirah.Security.Fingers1");
 
 QDBusMessage method(const QString &name, const QVariantList &args = {})
 {
@@ -38,7 +38,7 @@ QString why(const QDBusMessage &r)
 FingerprintsStatus::FingerprintsStatus(QObject *parent) : QObject(parent)
 {
     // Pictures for the docs: made-up people from a file, nothing asked of the system
-    if (const QString sample = qEnvironmentVariable("FERRIX_FINGERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_FINGERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();

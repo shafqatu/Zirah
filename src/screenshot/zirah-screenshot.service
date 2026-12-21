@@ -1,0 +1,15 @@
+# Zirah Screenshot: started by D-Bus activation (a shortcut's
+# "zirah-screenshot --area", the portal, the shell's Stop button), never
+# enabled. It quits by itself a few minutes after the last thing it showed,
+# unless it holds the clipboard (Wayland keeps a copy only in the program that
+# copied).
+[Unit]
+Description=Zirah Screenshot
+
+[Service]
+Type=dbus
+BusName=org.zirah.Screenshot
+ExecStart=/usr/bin/zirah-screenshot --background
+Restart=on-failure
+RestartSec=2
+Slice=app.slice

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The trim window's timeline (board "ScreenshotRecord", step Trim): a strip
 // of frames, the yellow ends that cut the start and the end (what's cut is

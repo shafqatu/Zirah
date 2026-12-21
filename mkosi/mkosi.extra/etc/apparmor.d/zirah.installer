@@ -1,0 +1,63 @@
+# Zirah: the Installer reads software packages from anyone, so a booby-trapped
+# package must not reach the rest of your account while it is being looked at.
+# It may read packages in your home folder and on removable drives, read
+# Zirah Store's list of apps, keep its cache, and hand a package to the apps
+# box tool (which asks polkit for the administrator's password and puts it
+# into your own Linux box) or a Windows program to zirah-windows, but not
+# read the secret dotfiles, and it can't use the network.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-installer /usr/bin/zirah-installer {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/user-tmp>
+  include <abstractions/private-files-strict>
+
+  deny network inet,
+  deny network inet6,
+  network unix,
+  unix,
+  dbus,
+
+  /usr/bin/zirah-installer mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+  /var/lib/dpkg/** r,
+  # Reading a Debian package: its fields, files and install scripts (nothing in it runs)
+  /usr/bin/dpkg-deb ix,
+  /usr/bin/dpkg ix,
+  /usr/bin/tar ix,
+  /usr/bin/rm ix,
+  # Zirah Store's checked apps (is the package's app there, walled?)
+  /var/lib/flatpak/appstream/** r,
+
+  owner @{HOME}/ r,
+  owner @{HOME}/** rwkl,
+  owner /media/*/** rk,
+  owner @{run}/user/@{uid}/** rw,
+
+  # Installing into your Debian apps box or Fedora box (src/lockers/appsbox.cpp)
+  /usr/libexec/zirah/zirah-apps-box Ux,
+  # Adding a Windows app (install, keep, open once, prepare): zirah-windows
+  # builds its own walls for the Windows program (src/windows), so it must not
+  # inherit this profile, the same as the apps box tool
+  /usr/bin/zirah-windows Ux,
+  # "Check for viruses": the open package handed to the sealed checker (src/viruscheck)
+  @{run}/zirah-virus-engine.sock rw,
+  # Opening the installed app: a user service asked of systemd --user over
+  # the session bus (src/open/launch.cpp), so no rule to run anything here
+
+  include if exists <local/zirah.installer>
+}

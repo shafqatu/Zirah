@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The trip's name and the day back: a reminder, not a lock.
 FocusScope {

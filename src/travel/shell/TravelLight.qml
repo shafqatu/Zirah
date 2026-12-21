@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The small suitcase in the top bar while something waits at home (board
 // TravelHome, "On the trip"). It can be hidden (its card, or Control Panel ›

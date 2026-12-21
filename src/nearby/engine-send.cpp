@@ -100,8 +100,8 @@ void Engine::registerWith(const QHostAddress &address, quint16 port, const QStri
         reply->deleteLater();
         m_registering.remove(key);
         if (reply->error() != QNetworkReply::NoError || shown->isEmpty()) {
-            if (qEnvironmentVariableIsSet("FERRIX_NEARBY_DEBUG"))
-                qWarning("ferrix-nearby: register with %s:%d: %s (key shown: %s)", qPrintable(address.toString()), port,
+            if (qEnvironmentVariableIsSet("ZIRAH_NEARBY_DEBUG"))
+                qWarning("zirah-nearby: register with %s:%d: %s (key shown: %s)", qPrintable(address.toString()), port,
                          qPrintable(reply->errorString()), qPrintable(*shown));
             if (byAddress && m_addressCheck.state == QLatin1String("trying") && m_addressCheck.address.isEqual(address) && m_addressCheck.port == port) {
                 const QString why = reachWords(reply, QStringLiteral("That device"));

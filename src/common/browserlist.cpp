@@ -16,17 +16,17 @@
 
 #include <algorithm>
 
-using namespace ferrix;
+using namespace zirah;
 
 namespace
 {
-QString siteProgram() { return QStringLiteral("/usr/bin/ferrix-site"); }
-QString browserProgram() { return QStringLiteral("/usr/bin/ferrix-browser"); }
+QString siteProgram() { return QStringLiteral("/usr/bin/zirah-site"); }
+QString browserProgram() { return QStringLiteral("/usr/bin/zirah-browser"); }
 
 QString sitesCatalog()
 {
-    const QByteArray test = qgetenv("FERRIX_SITES_CATALOG");
-    return test.isEmpty() ? QStringLiteral("/usr/share/ferrix/sites") : QString::fromLocal8Bit(test);
+    const QByteArray test = qgetenv("ZIRAH_SITES_CATALOG");
+    return test.isEmpty() ? QStringLiteral("/usr/share/zirah/sites") : QString::fromLocal8Bit(test);
 }
 
 bool validSiteId(const QString &id)
@@ -55,7 +55,7 @@ QString BrowserList::arch() const { return browsers::arch(); }
 
 QString BrowserList::snapshotSheet() const
 {
-    return qEnvironmentVariableIsEmpty("FERRIX_SNAPSHOT") ? QString() : qEnvironmentVariable("FERRIX_SNAPSHOT_BROWSER_SHEET");
+    return qEnvironmentVariableIsEmpty("ZIRAH_SNAPSHOT") ? QString() : qEnvironmentVariable("ZIRAH_SNAPSHOT_BROWSER_SHEET");
 }
 
 void BrowserList::setLive(bool on)
@@ -81,8 +81,8 @@ void BrowserList::watch()
     const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     const QString data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     QDir().mkpath(browsers::jobsDir());
-    QDir().mkpath(config + QStringLiteral("/ferrix"));
-    QStringList dirs{browsers::jobsDir(), config + QStringLiteral("/ferrix"), config, QStringLiteral("/var/lib/flatpak/app"),
+    QDir().mkpath(config + QStringLiteral("/zirah"));
+    QStringList dirs{browsers::jobsDir(), config + QStringLiteral("/zirah"), config, QStringLiteral("/var/lib/flatpak/app"),
                      data + QStringLiteral("/flatpak/app"), data + QStringLiteral("/applications")};
     for (const QString &d : dirs)
         if (QFileInfo(d).isDir()) m_watch->addPath(d);
@@ -102,7 +102,7 @@ void BrowserList::refresh()
     QString other;
     if (yours.isEmpty()) {
         const QString d = browsers::linksDefault();
-        other = ferrix::appName(d);
+        other = zirah::appName(d);
         if (other.isEmpty()) other = d;
     }
     bool anyJob = false;
@@ -182,8 +182,8 @@ QVariantMap BrowserList::browser(const QString &id) const
 void BrowserList::readSites()
 {
     if (m_sitesBusy) return;
-    // Pictures and tests: a saved `ferrix-site list`
-    const QByteArray sample = qgetenv("FERRIX_SITES_LIST");
+    // Pictures and tests: a saved `zirah-site list`
+    const QByteArray sample = qgetenv("ZIRAH_SITES_LIST");
     auto take = [this](const QByteArray &json) {
         QVariantList raw;
         for (const QJsonValue &v : QJsonDocument::fromJson(json).object().value(QStringLiteral("apps")).toArray()) {
@@ -278,7 +278,7 @@ void BrowserList::get(const QString &id, bool makeIt)
         refresh();
     });
     p->start(browserProgram(), args);
-    // The job's file is there at once (ferrix-browser get writes it first)
+    // The job's file is there at once (zirah-browser get writes it first)
     QTimer::singleShot(300, this, &BrowserList::refresh);
 }
 
@@ -302,7 +302,7 @@ bool BrowserList::use(const QString &id)
     if (b->builtIn()) {
         for (const QString &t : {QStringLiteral("x-scheme-handler/https"), QStringLiteral("x-scheme-handler/http"), QStringLiteral("text/html"),
                                  QStringLiteral("application/xhtml+xml")})
-            ok = ferrix::setDefaultApp(t, b->desktopId) && ok;
+            ok = zirah::setDefaultApp(t, b->desktopId) && ok;
         browsers::setChoice(b->id, false);
     } else {
         QString error;

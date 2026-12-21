@@ -12,7 +12,7 @@
  *   plain-store ACCOUNT KEY SECRET [SCHEMA]
  *                                   OpenSession("plain") + CreateItem (xdg:schema SCHEMA, else Mail's)
  *   plain-lookup ACCOUNT KEY        OpenSession("plain") + SearchItems + GetSecrets
- *   site-lookup SITE                a Passwords login by its site (schema org.ferrix.Passwords)
+ *   site-lookup SITE                a Passwords login by its site (schema org.zirah.Passwords)
  *   after SECS COMMAND …            waits first, then the command (a program that asks later: its
  *                                   file replaced meanwhile, /usr merged again by an add-on)
  */
@@ -26,7 +26,7 @@
 static const SecretSchema *mail_schema(void)
 {
     static const SecretSchema s = {
-        "org.ferrix.Mail", SECRET_SCHEMA_NONE,
+        "org.zirah.Mail", SECRET_SCHEMA_NONE,
         {{"account", SECRET_SCHEMA_ATTRIBUTE_STRING}, {"key", SECRET_SCHEMA_ATTRIBUTE_STRING}, {NULL, 0}},
         0, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
     return &s;
@@ -35,7 +35,7 @@ static const SecretSchema *mail_schema(void)
 static const SecretSchema *passwords_schema(void)
 {
     static const SecretSchema s = {
-        "org.ferrix.Passwords", SECRET_SCHEMA_NONE,
+        "org.zirah.Passwords", SECRET_SCHEMA_NONE,
         {{"site", SECRET_SCHEMA_ATTRIBUTE_STRING}, {NULL, 0}},
         0, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
     return &s;
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
 
     if (!strcmp(cmd, "store") && argc == 5) {
         char label[256];
-        snprintf(label, sizeof label, "Ferrix Mail: %s %s", argv[2], argv[3]);
+        snprintf(label, sizeof label, "Zirah Mail: %s %s", argv[2], argv[3]);
         if (!secret_password_store_sync(mail_schema(), SECRET_COLLECTION_DEFAULT, label, argv[4], NULL, &e, "account", argv[2], "key",
                                         argv[3], NULL))
             return fail(e, "store");
@@ -171,7 +171,7 @@ int main(int argc, char **argv)
         if (!session) return 2;
         GVariantBuilder attrs, props;
         g_variant_builder_init(&attrs, G_VARIANT_TYPE("a{ss}"));
-        g_variant_builder_add(&attrs, "{ss}", "xdg:schema", argc == 6 ? argv[5] : "org.ferrix.Mail");
+        g_variant_builder_add(&attrs, "{ss}", "xdg:schema", argc == 6 ? argv[5] : "org.zirah.Mail");
         g_variant_builder_add(&attrs, "{ss}", "account", argv[2]);
         g_variant_builder_add(&attrs, "{ss}", "key", argv[3]);
         g_variant_builder_init(&props, G_VARIANT_TYPE("a{sv}"));

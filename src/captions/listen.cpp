@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-captions-listen: live captions' ears, run by the shell while
+// zirah-captions-listen: live captions' ears, run by the shell while
 // captions are on (src/shell/captions.cpp; docs/design.md, "Live captions").
 //
-//   ferrix-captions-listen --source output|mic --model base.en [--language en]
+//   zirah-captions-listen --source output|mic --model base.en [--language en]
 //
 // It records the computer's sound (what the speakers play: a capture of the
 // default output's monitor) or, only when the person picked it, the
 // microphone, through PipeWire as "Live captions" (so Privacy and the top
 // bar's lights name it), converted by PipeWire to what the engine wants
 // (16-bit, one channel, 16 kHz). The sound goes straight into a walled engine
-// (/run/ferrix-captions.sock, ferrix-captions-engine@.service) and nowhere
+// (/run/zirah-captions.sock, zirah-captions-engine@.service) and nowhere
 // else: nothing is written to disk and nothing leaves the computer.
 //
 // Only this program may connect to the engine's socket: it is installed
-// setgid ferrix-captions-listen (mkosi.postinst.chroot; the socket is 0660 to
+// setgid zirah-captions-listen (mkosi.postinst.chroot; the socket is 0660 to
 // that group), connects before anything else runs (before Qt, before
 // PipeWire, with the loader's secure mode keeping LD_PRELOAD and friends
 // out), then gives the group up for good.
@@ -46,7 +46,7 @@
 
 namespace {
 
-const char *kEngine = "/run/ferrix-captions.sock";
+const char *kEngine = "/run/zirah-captions.sock";
 
 // Filled on PipeWire's thread, emptied on the main one
 struct Shared {
@@ -178,7 +178,7 @@ int main(int argc, char **argv)
     prctl(PR_SET_PDEATHSIG, SIGTERM);
     if (getppid() != desktop) return 0;
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-captions-listen"));
+    app.setApplicationName(QStringLiteral("zirah-captions-listen"));
     QCommandLineParser args;
     args.addOption({QStringLiteral("source"), QStringLiteral("output (the computer's sound) or mic"), QStringLiteral("source"), QStringLiteral("output")});
     args.addOption({QStringLiteral("model"), QStringLiteral("speech model id"), QStringLiteral("model"), QStringLiteral("base.en")});
@@ -218,7 +218,7 @@ int main(int argc, char **argv)
     });
 
     pw_init(&argc, &argv);
-    pw.loop = pw_thread_loop_new("ferrix-captions", nullptr);
+    pw.loop = pw_thread_loop_new("zirah-captions", nullptr);
     pw.context = pw_context_new(pw_thread_loop_get_loop(pw.loop), nullptr, 0);
     pw.core = pw.context ? pw_context_connect(pw.context, nullptr, 0) : nullptr;
     if (!pw.core) {
@@ -227,7 +227,7 @@ int main(int argc, char **argv)
     }
     pw_properties *props = pw_properties_new(PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture",
                                              PW_KEY_MEDIA_ROLE, "Accessibility", PW_KEY_APP_NAME, "Live captions",
-                                             PW_KEY_APP_ICON_NAME, "org.ferrix.ControlPanel", PW_KEY_NODE_NAME, "ferrix-captions",
+                                             PW_KEY_APP_ICON_NAME, "org.zirah.ControlPanel", PW_KEY_NODE_NAME, "zirah-captions",
                                              PW_KEY_NODE_DESCRIPTION, "Live captions", nullptr);
     if (!mic) pw_properties_set(props, PW_KEY_STREAM_CAPTURE_SINK, "true");
     pw.stream = pw_stream_new(pw.core, "Live captions", props);

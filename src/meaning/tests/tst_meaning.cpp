@@ -39,7 +39,7 @@
 #include <cmath>
 #include <random>
 
-using namespace ferrix::meaning;
+using namespace zirah::meaning;
 
 namespace
 {
@@ -639,7 +639,7 @@ class TestMeaning : public QObject
         QCOMPARE(s["years"].toArray().at(0).toObject()["files"].toInt(), 6);
     }
 
-    // ---- Ferrix Pictures' narrow door
+    // ---- Zirah Pictures' narrow door
     QJsonObject knock(const QString &folder, const QByteArray &question)
     {
         QLocalSocket s;

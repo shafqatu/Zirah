@@ -1,5 +1,5 @@
 #pragma once
-// The desktop's side of Ferrix's security (src/securityd, USBGuard):
+// The desktop's side of Zirah's security (src/securityd, USBGuard):
 //
 //   - questions from the security service meant for this person: an app going
 //     online ("out"), an app that changed since it was allowed ("changed"), an
@@ -91,7 +91,7 @@ private:
     QVariantList m_questions;
     QVariantMap m_status;
     QList<Usb> m_waitingUnlock;
-    bool m_sample = false;   // FERRIX_SECURITY_SAMPLE: made-up questions, for pictures
+    bool m_sample = false;   // ZIRAH_SECURITY_SAMPLE: made-up questions, for pictures
     QTimer m_unlockPoll;
     QString m_level;
     bool m_soon = false;                // travelling: the screen locks after two minutes (src/travel)

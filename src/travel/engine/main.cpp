@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-travel-engine: travel mode, window or not (engine.h, ../CONTRACT.md).
-//   (nothing)   org.ferrix.Travel on the session bus
+// zirah-travel-engine: travel mode, window or not (engine.h, ../CONTRACT.md).
+//   (nothing)   org.zirah.Travel on the session bus
 //   --sign-in   at sign-in while there's a trip: tells the one above, and leaves
 #include "engine.h"
 
@@ -22,19 +22,19 @@ int main(int argc, char **argv)
     // dumps: the unit's LimitCORE. Attaching to it: ptrace_scope.)
     ::signal(SIGPIPE, SIG_IGN);
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-travel-engine"));
+    app.setApplicationName(QStringLiteral("zirah-travel-engine"));
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (app.arguments().contains(QStringLiteral("--sign-in"))) {
-        const QDBusMessage r = bus.call(QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Travel"), QStringLiteral("/org/ferrix/Travel"), QStringLiteral("org.ferrix.Travel1"),
+        const QDBusMessage r = bus.call(QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Travel"), QStringLiteral("/org/zirah/Travel"), QStringLiteral("org.zirah.Travel1"),
                                                                        QStringLiteral("SignIn")), QDBus::Block, 30000);
         return r.type() == QDBusMessage::ErrorMessage;
     }
     // Recognised after an add-on has joined /usr too (src/capture/trust.hpp)
-    for (const char *p : {"/usr/bin/ferrix-travel", "/usr/bin/ferrix-control-panel"}) ferrix_trust::remember_system_file(p);
+    for (const char *p : {"/usr/bin/zirah-travel", "/usr/bin/zirah-control-panel"}) zirah_trust::remember_system_file(p);
     Engine engine;
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Travel"), &engine, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.Travel"))) {
-        qWarning("ferrix-travel-engine: the session bus: %s", qPrintable(bus.lastError().message()));
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Travel"), &engine, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.Travel"))) {
+        qWarning("zirah-travel-engine: the session bus: %s", qPrintable(bus.lastError().message()));
         return 1;
     }
     // Ended with the session: what programs wrote as they closed is looked at once more (~Engine)

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // A side panel beside the stage (Sources, Quality & space, Reduce noise,
-// Details), as Ferrix Video's: its title (and a hint after it), a close
+// Details), as Zirah Video's: its title (and a hint after it), a close
 // button, and what's in it, scrolling when it's taller than the window.
 // `footer` items sit at the bottom, outside the scrolling part.
 Item {

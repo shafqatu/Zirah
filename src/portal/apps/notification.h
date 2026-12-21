@@ -5,7 +5,7 @@
 // follow its notification settings like any other app's. Buttons and a click
 // on the notification come back to the app as its actions; a priority becomes
 // urgency, "transient" stays out of the list. An icon the app sends as a
-// picture is kept in $XDG_RUNTIME_DIR/ferrix-portal-notes while shown.
+// picture is kept in $XDG_RUNTIME_DIR/zirah-portal-notes while shown.
 #include "appsportal.h"
 
 #include <QHash>

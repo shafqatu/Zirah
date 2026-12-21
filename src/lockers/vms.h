@@ -2,15 +2,15 @@
 // Lockers' virtual machines, for the QML pages (the singleton "Machines").
 // See vmconfig.h for what a VM is on disk and how QEMU is started.
 //
-// Each VM runs in the user unit ferrix-vm@NAME.service (systemctl --user);
+// Each VM runs in the user unit zirah-vm@NAME.service (systemctl --user);
 // while it runs Lockers talks to it over QMP (qmp-app.sock): its state,
 // pictures of its screen for the cards (screendump), snapshots (QMP jobs),
 // folders shared and devices given while it runs. Its window is a second
-// start of Lockers (ferrix-lockers --vm NAME, vmscreen.h) with a QMP socket
+// start of Lockers (zirah-lockers --vm NAME, vmscreen.h) with a QMP socket
 // of its own.
 //
 // QEMU itself comes as a system add-on, "vm", fetched the first time someone
-// makes a VM: Install goes to ferrix-updated (org.ferrix.Updates on the
+// makes a VM: Install goes to zirah-updated (org.zirah.Updates on the
 // system bus, an administrator's password as for drivers), which merges it
 // into /usr at once (Live=yes in its catalog entry).
 #include "rowsmodel.h"
@@ -51,7 +51,7 @@ class Machines : public QObject
     // QEMU is on this computer (the add-on is merged)
     Q_PROPERTY(bool qemu READ qemu NOTIFY addonChanged)
     Q_PROPERTY(QString qemuVersion READ qemuVersion NOTIFY addonChanged)
-    // The add-on, as ferrix-updated sees it: { service (bool: add-ons work
+    // The add-on, as zirah-updated sees it: { service (bool: add-ons work
     // here), state, progress, downloadSize, installedSize, published, error, asking }
     Q_PROPERTY(QVariantMap addon READ addon NOTIFY addonChanged)
     Q_PROPERTY(QString hostArch READ hostArch CONSTANT)
@@ -101,7 +101,7 @@ public:
     Q_INVOKABLE QVariantMap machine(const QString &name) const;
     Q_INVOKABLE QVariantMap probe(const QString &path) const;
     Q_INVOKABLE QString suggestName(const QString &os, const QString &kind) const;
-    // spec: { source: disc|windows|ferrix|ready, name, os, kind, disc, image,
+    // spec: { source: disc|windows|zirah|ready, name, os, kind, disc, image,
     //   ready (a readyMade key), cores, memoryMB, diskGB, network, startNow,
     //   user, password (ready-made only) }
     Q_INVOKABLE QString problemWith(const QVariantMap &spec) const;
@@ -141,7 +141,7 @@ public:
     Q_INVOKABLE void takeUsb(const QString &name, const QString &path);
 
     Q_INVOKABLE void refreshDiscs();
-    // A VM's window (ferrix-lockers --vm): QEMU's control socket for Lockers
+    // A VM's window (zirah-lockers --vm): QEMU's control socket for Lockers
     // belongs to Lockers' main window, so the window's own actions (folders,
     // devices, snapshots, pause) go over the connection its screen opened
     void useConnectionOf(const QString &name, Qmp *qmp);

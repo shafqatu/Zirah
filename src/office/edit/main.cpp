@@ -1,24 +1,24 @@
-// ferrix-office-edit: starts the editor behind Ferrix Office, Debian's
-// LibreOffice (the "office" add-on), behind ferrix-seal's walls (spec
+// zirah-office-edit: starts the editor behind Zirah Office, Debian's
+// LibreOffice (the "office" add-on), behind zirah-seal's walls (spec
 // "office": no network, no session bus, its own /tmp) and AppArmor's
-// ferrix.office (only the person's visible folders, its own settings
-// folder). Ferrix Office, Files and Open with start documents through here;
+// zirah.office (only the person's visible folders, its own settings
+// folder). Zirah Office, Files and Open with start documents through here;
 // LibreOffice is never started any other way.
 //
-//   ferrix-office-edit FILE…                    open these documents
-//   ferrix-office-edit --new writer|calc|impress|draw
-//   ferrix-office-edit --template FILE          a new document from a template
+//   zirah-office-edit FILE…                    open these documents
+//   zirah-office-edit --new writer|calc|impress|draw
+//   zirah-office-edit --template FILE          a new document from a template
 //
 // What it sets: the Qt 6 window plugin (SAL_USE_VCLPLUGIN=qt6) drawn in
-// Ferrix's style (QT_STYLE_OVERRIDE=ferrix, src/office/style), the title bar
-// left to Ferrix (server-side decorations), the settings folder
-// ~/.local/share/ferrix/office/profile, LibreOffice's icons for the theme,
-// "xdg-open" on its PATH meaning Ferrix's link question, and for those who
+// Zirah's style (QT_STYLE_OVERRIDE=zirah, src/office/style), the title bar
+// left to Zirah (server-side decorations), the settings folder
+// ~/.local/share/zirah/office/profile, LibreOffice's icons for the theme,
+// "xdg-open" on its PATH meaning Zirah's link question, and for those who
 // read Urdu or Pashto, LibreOffice's right-to-left tools and documents. Its copies share one
-// /tmp (ferrix-seal's spec "office"), where LibreOffice keeps the pipe a second
-// start hands its documents to the first through. The settings Ferrix locks
+// /tmp (zirah-seal's spec "office"), where LibreOffice keeps the pipe a second
+// start hands its documents to the first through. The settings Zirah locks
 // (macros never run, nothing fetched) come with the add-on
-// (share/registry/ferrix.xcd). Exit 3: no editor yet.
+// (share/registry/zirah.xcd). Exit 3: no editor yet.
 #include "seal.h"
 
 #include <cerrno>
@@ -95,7 +95,7 @@ bool jsonTrue(const std::string &json, const std::string &key)
 // had (View › User Interface switches)
 void setIcons(const std::string &profile)
 {
-    const std::string shell = readFile(home() + "/.config/ferrix/shell.json");
+    const std::string shell = readFile(home() + "/.config/zirah/shell.json");
     const std::string theme = jsonString(shell, "theme");
     const bool dark = jsonTrue(shell, "dark") || theme == "Glass";
     const std::string style = theme == "Mono" ? (dark ? "sifr_dark" : "sifr") : (dark ? "colibre_dark" : "colibre");
@@ -127,7 +127,7 @@ void setIcons(const std::string &profile)
             xcu.insert(close, item + "\n");
         }
     }
-    const std::string tmp = path + ".ferrix";
+    const std::string tmp = path + ".zirah";
     {
         std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
         if (!o) return;
@@ -140,7 +140,7 @@ void setIcons(const std::string &profile)
 // either (LANGUAGE, as the shell sets it), LibreOffice shows its right-to-left
 // tools (Format › Right-to-Left, the toolbar's direction buttons, the fonts'
 // "Complex" tab) and a new document's right-to-left text is Urdu or Pashto, in
-// Nastaliq or Naskh (ferrix.xcd). Written once: what the person changes in
+// Nastaliq or Naskh (zirah.xcd). Written once: what the person changes in
 // Tools › Options stays.
 void setLanguages(const std::string &profile)
 {
@@ -172,7 +172,7 @@ void setLanguages(const std::string &profile)
         changed = true;
     }
     if (!changed) return;
-    const std::string tmp = path + ".ferrix";
+    const std::string tmp = path + ".zirah";
     {
         std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
         if (!o) return;
@@ -183,16 +183,16 @@ void setLanguages(const std::string &profile)
 
 int usage()
 {
-    std::fprintf(stderr, "usage: ferrix-office-edit FILE… | --new writer|calc|impress|draw | --template FILE\n");
+    std::fprintf(stderr, "usage: zirah-office-edit FILE… | --new writer|calc|impress|draw | --template FILE\n");
     return 2;
 }
 }
 
 int main(int argc, char **argv)
 {
-    ferrix::seal("office", argc, argv);
+    zirah::seal("office", argc, argv);
     if (!exists(kSoffice)) {
-        std::fprintf(stderr, "ferrix-office-edit: the editor (LibreOffice) isn't here yet: Ferrix Office gets it the first time someone edits\n");
+        std::fprintf(stderr, "zirah-office-edit: the editor (LibreOffice) isn't here yet: Zirah Office gets it the first time someone edits\n");
         return 3;
     }
     const std::string h = home();
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
         }
     }
 
-    const std::string profile = h + "/.local/share/ferrix/office/profile";
+    const std::string profile = h + "/.local/share/zirah/office/profile";
     mkdirs(profile);
     // Its settings and icons; only when it isn't running (a second start
     // hands the documents to the first and ends)
@@ -234,11 +234,11 @@ int main(int argc, char **argv)
 
     ::setenv("SAL_USE_VCLPLUGIN", "qt6", 1);
     ::setenv("QT_QPA_PLATFORM", "wayland", 1);
-    ::setenv("QT_STYLE_OVERRIDE", "ferrix", 1);
-    ::setenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1", 1);   // Ferrix draws the title bar
-    // LibreOffice opens links with "xdg-open" found on the PATH: Ferrix's
-    // stand-in comes first (ferrix-office-link's question, then ferrix-open)
-    ::setenv("PATH", "/usr/lib/ferrix/office:/usr/bin:/bin", 1);
+    ::setenv("QT_STYLE_OVERRIDE", "zirah", 1);
+    ::setenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1", 1);   // Zirah draws the title bar
+    // LibreOffice opens links with "xdg-open" found on the PATH: Zirah's
+    // stand-in comes first (zirah-office-link's question, then zirah-open)
+    ::setenv("PATH", "/usr/lib/zirah/office:/usr/bin:/bin", 1);
     ::unsetenv("QT_PLUGIN_PATH");
     ::unsetenv("SAL_ENABLE_JAVA");
     ::unsetenv("LD_PRELOAD");
@@ -247,6 +247,6 @@ int main(int argc, char **argv)
     for (std::string &a : args) argvOut.push_back(a.data());
     argvOut.push_back(nullptr);
     ::execv(kSoffice, argvOut.data());
-    std::fprintf(stderr, "ferrix-office-edit: can't start LibreOffice: %s\n", std::strerror(errno));
+    std::fprintf(stderr, "zirah-office-edit: can't start LibreOffice: %s\n", std::strerror(errno));
     return 70;
 }

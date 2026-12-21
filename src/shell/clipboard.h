@@ -3,11 +3,11 @@
 // "Clipboard history"). Off until the first Super+V asks (pref clip.history:
 // "ask", "on", "off"); then the last 25 copies, in memory, gone when you log
 // out (clip.forget: "hour", "logout", "never"); pins stay, kept in the login
-// keyring (Ferrix's Secret Service), so they're locked with the login
+// keyring (Zirah's Secret Service), so they're locked with the login
 // password.
 //
 // Never kept:
-//   - copies marked secret (Ferrix Passwords and the keyring:
+//   - copies marked secret (Zirah Passwords and the keyring:
 //     x-kde-passwordManagerHint, as KeePassXC does): a line says one came;
 //   - copies that look secret (clip.secretCheck, on at first): card numbers
 //     (Luhn), private keys, API tokens (GitHub, Slack, AWS, Google, OpenAI
@@ -57,7 +57,7 @@ public:
     bool isOpen() const { return m_open; }
     QVariantList today() const;
     QImage picture(const QString &id) const;
-    /** A copy made on the Mac (Ferrix for Mac, maclink.h): kept like any copy, from "Your Mac" */
+    /** A copy made on the Mac (Zirah for Mac, maclink.h): kept like any copy, from "Your Mac" */
     void addFromMac(const QHash<QString, QByteArray> &data);
 
     /** Super+V: the panel, or (off) paste the last copy as Ctrl+V would */

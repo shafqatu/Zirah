@@ -1,23 +1,23 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Updates & Recovery (the canvas board "Updates: downloaded
-// quietly, switched to when you restart"). Ferrix keeps two copies of
+// quietly, switched to when you restart"). Zirah keeps two copies of
 // itself: an update is downloaded into the copy not in use, and a restart
 // switches over; a version that doesn't start three times sends the computer
 // back to the other copy by itself. One page whose top card follows where
 // that stands (up to date, downloading, ready, updated, went back by itself),
 // the two copies drawn below it, and the ways to recover; "All history…"
-// opens every version this computer ran. It all comes from Ferrix's update
+// opens every version this computer ran. It all comes from Zirah's update
 // service (UpdatesInfo, src/updated). A build without it (not sealed) gets a
-// calm page saying updates come with the sealed Ferrix; recovery mode works
+// calm page saying updates come with the sealed Zirah; recovery mode works
 // either way. The ways to recover: recovery mode, "Save a report…" (what an
 // update or a start looked like, names left out, saved where the person picks:
-// ReportDialog), "Reset this computer…" (Ferrix installed on a disk: every
+// ReportDialog), "Reset this computer…" (Zirah installed on a disk: every
 // account and file erased, Welcome again: ResetDialog) and "Recovery key…".
 Column {
     id: page
@@ -98,7 +98,7 @@ Column {
     readonly property string current: s.Current || page.about.version || ""
     // The running version as os-release names it ("0.9 Beta" for 0.9.0 in a
     // beta, scripts/release.conf); other versions by their number
-    readonly property string currentShown: page.about.os && page.about.os.startsWith("Ferrix ") && current === page.about.version
+    readonly property string currentShown: page.about.os && page.about.os.startsWith("Zirah ") && current === page.about.version
                                            ? page.about.os.slice(7) : current
     readonly property string previous: s.Previous || ""
     readonly property string available: s.Available || ""
@@ -210,17 +210,17 @@ Column {
         function onRecoveryReady() {
             if (!page.host) return
             page.host.confirm.ask(qsTr("Restart in recovery mode?"),
-                                  qsTr("Ferrix starts a repair console as the administrator, this once. Type “exit” there to start Ferrix as usual. Save your work first."),
+                                  qsTr("Zirah starts a repair console as the administrator, this once. Type “exit” there to start Zirah as usual. Save your work first."),
                                   qsTr("Restart now"), () => UpdatesInfo.restart(), { danger: false })
         }
     }
 
     // ---- words -------------------------------------------------------------------------------
-    // The running Ferrix's stage ("Beta" from os-release's "Ferrix 0.9.1 Beta"):
-    // versions from its channel carry it too, so a ready 0.9.2 reads "Ferrix
+    // The running Zirah's stage ("Beta" from os-release's "Zirah 0.9.1 Beta"):
+    // versions from its channel carry it too, so a ready 0.9.2 reads "Zirah
     // 0.9.2 Beta" like the release (17 Dec 2026). Names already given are kept.
     readonly property string stage: { const m = (page.about.os || "").match(/ (Beta|RC)$/); return m ? m[1] : "" }
-    function fx(v) { return qsTr("Ferrix %1").arg(page.stage !== "" && /^[0-9][0-9.]*$/.test(v) ? v + " " + page.stage : v) }
+    function fx(v) { return qsTr("Zirah %1").arg(page.stage !== "" && /^[0-9][0-9.]*$/.test(v) ? v + " " + page.stage : v) }
     function clock(sec) { return new Date(sec * 1000).toLocaleTimeString(Qt.locale(), "HH:mm") }
     function dayStart(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() }
     function shortDate(sec) { return new Date(sec * 1000).toLocaleDateString(Qt.locale(), "d MMM") }        // 24 Nov
@@ -267,7 +267,7 @@ Column {
             const wholeLine = page.saving ? qsTr("A whole download would be %1").arg(UpdatesInfo.bytes(page.wholeSize)) : ""
             if (page.meteredWait && !failed)
                 return { kicker: qsTr("WAITING · METERED CONNECTION"),
-                         title: getting ? qsTr("Ferrix %1 · %2").arg(available).arg(getting) : qsTr("Ferrix %1 is available").arg(available),
+                         title: getting ? qsTr("Zirah %1 · %2").arg(available).arg(getting) : qsTr("Zirah %1 is available").arg(available),
                          sub: page.netName ? qsTr("You’re on %1, which counts data, so the update waits for a connection that doesn’t.").arg(page.netName)
                                            : qsTr("This connection counts data, so the update waits for one that doesn’t."),
                          size: qsTr("Download now if you’d rather not wait."), whole: wholeLine,
@@ -275,22 +275,22 @@ Column {
             let sub
             if (failed) sub = s.Error
             else if (s.AutoDownload === true) sub = qsTr("It downloads by itself, quietly, while you work.")
-            else sub = qsTr("It goes into the second copy of Ferrix, so nothing changes until you restart.")
+            else sub = qsTr("It goes into the second copy of Zirah, so nothing changes until you restart.")
             return { kicker: s.Security === true ? qsTr("UPDATE AVAILABLE · SECURITY FIX") : qsTr("UPDATE AVAILABLE"),
-                     title: qsTr("Ferrix %1 is available").arg(available), sub: sub, size: sizeLine, whole: wholeLine,
+                     title: qsTr("Zirah %1 is available").arg(available), sub: sub, size: sizeLine, whole: wholeLine,
                      button: failed ? qsTr("Try again") : qsTr("Download"), act: "download", tick: false }
         }
         if (failed)
-            return { kicker: qsTr("COULDN’T CHECK"), title: qsTr("Ferrix %1 is running").arg(currentShown), sub: s.Error,
+            return { kicker: qsTr("COULDN’T CHECK"), title: qsTr("Zirah %1 is running").arg(currentShown), sub: s.Error,
                      button: qsTr("Try again"), act: "check", tick: false }
         const looked = checking ? qsTr("Looking for updates…")
-                     : (s.LastCheck || 0) > 0 ? qsTr("Checked %1. Ferrix looks again tonight; updates come about once a week.").arg(ago(s.LastCheck))
-                     : qsTr("Not checked yet. Ferrix looks by itself tonight; updates come about once a week.")
+                     : (s.LastCheck || 0) > 0 ? qsTr("Checked %1. Zirah looks again tonight; updates come about once a week.").arg(ago(s.LastCheck))
+                     : qsTr("Not checked yet. Zirah looks by itself tonight; updates come about once a week.")
         if (userWentBack !== "")
-            return { kicker: qsTr("WENT BACK"), title: qsTr("Ferrix %1 is running").arg(currentShown),
+            return { kicker: qsTr("WENT BACK"), title: qsTr("Zirah %1 is running").arg(currentShown),
                      sub: qsTr("You went back from %1. It stays in the second copy until the next update, so you can come back to it.").arg(userWentBack),
                      button: checking ? qsTr("Checking…") : qsTr("Check now"), act: "check", tick: false }
-        return { kicker: qsTr("UP TO DATE"), title: qsTr("Ferrix %1 is up to date").arg(currentShown), sub: looked,
+        return { kicker: qsTr("UP TO DATE"), title: qsTr("Zirah %1 is up to date").arg(currentShown), sub: looked,
                  button: checking ? qsTr("Checking…") : qsTr("Check now"), act: "check", tick: true }
     }
 
@@ -371,7 +371,7 @@ Column {
             out.sub = qsTr("Kept, to go back to"); out.pill = qsTr("Kept"); out.kind = "kept"
             break
         case "writing":
-            out.name = v ? qsTr("Ferrix %1 going in").arg(v) : qsTr("The update going in")
+            out.name = v ? qsTr("Zirah %1 going in").arg(v) : qsTr("The update going in")
             if (piecesFirst) {   // (in pieces, nothing goes into the copy until every piece is here)
                 out.sub = qsTr("Goes in once the pieces are here"); out.pill = qsTr("Waiting"); out.kind = "fill"; out.pct = 0
                 break
@@ -401,10 +401,10 @@ Column {
     }
     function slotTone(kind) { return kind === "use" ? "ok" : kind === "bad" ? "warn" : kind === "next" || kind === "fill" ? "info" : "none" }
     readonly property var mineInfo: mode === "none" || mode === "loading"
-                                    ? { letter: "A", where: qsTr("This copy"), name: page.about.os || "Ferrix", sub: qsTr("Running now"), pill: qsTr("In use"), kind: "use", pct: 0 }
+                                    ? { letter: "A", where: qsTr("This copy"), name: page.about.os || "Zirah", sub: qsTr("Running now"), pill: qsTr("In use"), kind: "use", pct: 0 }
                                     : slotInfo(mine, true)
     readonly property var otherInfo: mode === "none" || mode === "loading"
-                                     ? { letter: "B", where: qsTr("Second copy"), name: qsTr("The next version"), sub: qsTr("Comes with the sealed Ferrix"), pill: qsTr("Later"), kind: "empty", pct: 0 }
+                                     ? { letter: "B", where: qsTr("Second copy"), name: qsTr("The next version"), sub: qsTr("Comes with the sealed Zirah"), pill: qsTr("Later"), kind: "empty", pct: 0 }
                                      : slotInfo(other, false)
     readonly property int failedTries: tryList.filter((x) => x.result !== "back").length
     readonly property var arrowWords: {
@@ -485,15 +485,15 @@ Column {
           sub: UpdatesInfo.reportBusy ? qsTr("Making it…") : qsTr("For whoever helps with a problem"),
           d: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6", tone: "link", on: !UpdatesInfo.reportBusy },
         { id: "reset", name: qsTr("Reset this computer…"),
-          sub: page.keyEncrypted ? qsTr("Erases everything; Ferrix starts as new")
-                                 : qsTr("Ferrix installed on a disk can be reset; this one isn’t"),
+          sub: page.keyEncrypted ? qsTr("Erases everything; Zirah starts as new")
+                                 : qsTr("Zirah installed on a disk can be reset; this one isn’t"),
           d: "M3 12a9 9 0 1 0 3-6.7 M3 4v5h5", tone: page.keyEncrypted ? "bad" : "text", on: page.keyEncrypted },
         { id: "key", name: qsTr("Recovery key…"),
           sub: !page.keyEncrypted ? qsTr("None: this disk isn’t encrypted")
              : DiskKey.status.hasRecoveryKey === true ? qsTr("A new one; the one you have stops working")
              : qsTr("None made yet: make one"),
           d: "M15 3a6 6 0 1 1-5.2 9L3 18.8V21h3v-2h2v-2h2l1.3-1.3 M16 7h.01", tone: page.keyEncrypted ? "link" : "text", on: page.keyEncrypted }]
-    // The disk is encrypted (ferrix-disk-helper's status, else what / is mounted from)
+    // The disk is encrypted (zirah-disk-helper's status, else what / is mounted from)
     readonly property bool keyEncrypted: DiskKey.status.known === true ? DiskKey.status.encrypted === true : UpdatesInfo.encrypted
     // The recovery rows that do something when clicked
     function recoveryAct(id) {
@@ -512,20 +512,20 @@ Column {
     function askRestart() {
         if (!host) { UpdatesInfo.restartToUpdate(); return }
         host.confirm.ask(qsTr("Restart now?"),
-                         qsTr("This computer restarts into Ferrix %1. Save your work in other apps first.").arg(ready),
+                         qsTr("This computer restarts into Zirah %1. Save your work in other apps first.").arg(ready),
                          qsTr("Restart now"), () => UpdatesInfo.restartToUpdate(), { danger: false })
     }
     function askWithoutAddons() {
         const v = held.version || ""
         if (!host) { Addons.updateWithout(v); return }
         host.confirm.ask(qsTr("Update now, with simple graphics?"),
-                         (heldMany ? qsTr("This computer restarts into Ferrix %1 for its security fix. Until %2 for %1 are ready, the free driver runs the screen: games and 3D are slow. They come by themselves once they’re ready. Save your work first.")
-                                   : qsTr("This computer restarts into Ferrix %1 for its security fix. Until %2 for %1 is ready, the free driver runs the screen: games and 3D are slow. It comes by itself once it’s ready. Save your work first.")).arg(v).arg(heldWhat),
+                         (heldMany ? qsTr("This computer restarts into Zirah %1 for its security fix. Until %2 for %1 are ready, the free driver runs the screen: games and 3D are slow. They come by themselves once they’re ready. Save your work first.")
+                                   : qsTr("This computer restarts into Zirah %1 for its security fix. Until %2 for %1 is ready, the free driver runs the screen: games and 3D are slow. It comes by itself once it’s ready. Save your work first.")).arg(v).arg(heldWhat),
                          qsTr("Update now"), () => Addons.updateWithout(v), { danger: false })
     }
     function askTryAgain(v) {
         if (!host) return
-        host.confirm.ask(qsTr("Try Ferrix %1 again?").arg(v),
+        host.confirm.ask(qsTr("Try Zirah %1 again?").arg(v),
                          qsTr("This computer restarts into %1 once more. If it doesn’t start properly, it comes back to %2 by itself. Save your work first.").arg(v).arg(current),
                          qsTr("Restart into %1").arg(v), () => UpdatesInfo.tryAgain(v), { danger: false })
     }
@@ -929,7 +929,7 @@ Column {
         }
     }
     // -- on the page --
-    // A copy of Ferrix: its letter, its version, what it's for
+    // A copy of Zirah: its letter, its version, what it's for
     component SlotTile: Rectangle {
         id: st
         property var info: ({})
@@ -1335,7 +1335,7 @@ Column {
                         id: meteredSwitch
                         title: qsTr("Wait while on a metered connection")
                         sub: qsTr("Phone hotspots and paid Wi-Fi")
-                        note: page.s.Metered === "yes" || page.s.Metered === "no" ? "" : qsTr("Ferrix can’t tell metered networks apart yet.")
+                        note: page.s.Metered === "yes" || page.s.Metered === "no" ? "" : qsTr("Zirah can’t tell metered networks apart yet.")
                         checked: page.s.WaitOnMetered === true
                         busy: UpdatesInfo.pending === "metered"
                         onToggled: (on) => UpdatesInfo.setWaitOnMetered(on)
@@ -1355,7 +1355,7 @@ Column {
     }
     Text {
         visible: page.mode === "loading"
-        text: qsTr("Asking Ferrix’s update service…")
+        text: qsTr("Asking Zirah’s update service…")
         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
     }
 
@@ -1385,7 +1385,7 @@ Column {
                     width: parent.width - 68 - 18
                     spacing: 4
                     Kicker { width: parent.width; text: qsTr("THIS VERSION"); color: noneHero.muted }
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: page.about.os || "Ferrix"; color: noneHero.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: page.about.os || "Zirah"; color: noneHero.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         text: [page.about.version ? qsTr("Version %1").arg(page.about.version) : "", UpdatesInfo.built ? qsTr("built %1").arg(UpdatesInfo.built) : "", qsTr("from Debian 13")].filter((x) => x).join(" · ")
@@ -1393,7 +1393,7 @@ Column {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap; topPadding: 4
-                        text: qsTr("Updates come with the sealed Ferrix. It keeps two copies of Ferrix, so any update can be undone. This build isn’t sealed, so it doesn’t update itself.")
+                        text: qsTr("Updates come with the sealed Zirah. It keeps two copies of Zirah, so any update can be undone. This build isn’t sealed, so it doesn’t update itself.")
                         color: noneHero.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
                     Flow {
@@ -1401,7 +1401,7 @@ Column {
                         spacing: 6
                         Text { height: 22; verticalAlignment: Text.AlignVCenter; text: qsTr("With it:"); color: noneHero.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                         Repeater {
-                            model: [qsTr("Updates while you work"), qsTr("Signed by Ferrix"), qsTr("Going back in one click"), qsTr("Back by itself if one fails")]
+                            model: [qsTr("Updates while you work"), qsTr("Signed by Zirah"), qsTr("Going back in one click"), qsTr("Back by itself if one fails")]
                             delegate: Rectangle {
                                 required property string modelData
                                 width: chipText.implicitWidth + 18; height: 22; radius: page.c.square ? 0 : 11
@@ -1501,7 +1501,7 @@ Column {
         deep: true
         padding: 20
         Accessible.role: Accessible.Grouping
-        Accessible.name: qsTr("Downloading Ferrix %1: %2%").arg(page.incoming).arg(page.progress)
+        Accessible.name: qsTr("Downloading Zirah %1: %2%").arg(page.incoming).arg(page.progress)
         Item {
             width: parent.width
             height: Math.max(100, dlWords.implicitHeight, pauseButton.height)
@@ -1550,7 +1550,7 @@ Column {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: page.incoming ? page.fx(page.incoming) : qsTr("An update for Ferrix")
+                    text: page.incoming ? page.fx(page.incoming) : qsTr("An update for Zirah")
                     color: dlHero.text
                     font.family: page.t.font; font.pixelSize: Theme.fs(23); font.weight: Font.DemiBold
                     Accessible.role: Accessible.Heading
@@ -1560,8 +1560,8 @@ Column {
                     visible: page.wholeNow
                     width: parent.width; wrapMode: Text.Wrap
                     text: page.dl && page.dl.reason === "noRanges"
-                          ? qsTr("The update server didn’t send pieces, so Ferrix is downloading the whole update (%1).").arg(UpdatesInfo.bytes(page.wholeSize))
-                          : qsTr("The pieces didn’t match, so Ferrix is downloading the whole update (%1).").arg(UpdatesInfo.bytes(page.wholeSize))
+                          ? qsTr("The update server didn’t send pieces, so Zirah is downloading the whole update (%1).").arg(UpdatesInfo.bytes(page.wholeSize))
+                          : qsTr("The pieces didn’t match, so Zirah is downloading the whole update (%1).").arg(UpdatesInfo.bytes(page.wholeSize))
                     color: dlHero.text
                     font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
@@ -1615,7 +1615,7 @@ Column {
         deep: true
         padding: 18
         Accessible.role: Accessible.Grouping
-        Accessible.name: qsTr("Ferrix %1 is ready to install").arg(page.ready)
+        Accessible.name: qsTr("Zirah %1 is ready to install").arg(page.ready)
         Item {
             width: parent.width
             height: Math.max(66, readyWords.implicitHeight, readyActs.implicitHeight)
@@ -1662,7 +1662,7 @@ Column {
                     width: parent.width; wrapMode: Text.Wrap
                     // (what was fetched, not the whole copy: 0.9.1 said 1.5 GB for 0.3 GB, 17 Dec 2026)
                     text: (page.readyFetched > 0 || page.size > 0 ? qsTr("%1, downloaded while you worked.").arg(UpdatesInfo.bytes(page.readyFetched > 0 ? page.readyFetched : page.size)) : qsTr("Downloaded while you worked."))
-                          + " " + qsTr("It went into the second copy of Ferrix, so nothing changes until you restart.")
+                          + " " + qsTr("It went into the second copy of Zirah, so nothing changes until you restart.")
                     color: readyHero.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     lineHeight: 1.1
@@ -1688,7 +1688,7 @@ Column {
                     width: readyActs.w
                     deep: readyHero.d
                     text: qsTr("Later")
-                    onClicked: if (page.host) page.host.toast(qsTr("Ferrix %1 goes in the next time this computer restarts.").arg(page.ready))
+                    onClicked: if (page.host) page.host.toast(qsTr("Zirah %1 goes in the next time this computer restarts.").arg(page.ready))
                 }
             }
         }
@@ -1703,7 +1703,7 @@ Column {
         deep: true
         padding: 18
         Accessible.role: Accessible.Grouping
-        Accessible.name: qsTr("Ferrix %1 waits for %2").arg(page.held.version || "").arg(page.heldWhat)
+        Accessible.name: qsTr("Zirah %1 waits for %2").arg(page.held.version || "").arg(page.heldWhat)
         Item {
             width: parent.width
             height: Math.max(66, heldWords.implicitHeight, heldActs.implicitHeight)
@@ -1748,10 +1748,10 @@ Column {
                     width: parent.width; wrapMode: Text.Wrap
                     text: (page.held.size > 0 ? qsTr("%1, downloaded while you worked.").arg(UpdatesInfo.bytes(page.held.size)) : qsTr("Downloaded while you worked."))
                           + " " + (page.held.security === true
-                                   ? (page.heldMany ? qsTr("It goes into the second copy of Ferrix once %1 for %2 are ready. It’s a security fix, so you can take it now, with simple graphics until the driver is ready.")
-                                                    : qsTr("It goes into the second copy of Ferrix once %1 for %2 is ready. It’s a security fix, so you can take it now, with simple graphics until the driver is ready.")).arg(page.heldWhat).arg(page.held.version)
-                                   : (page.heldMany ? qsTr("It goes into the second copy of Ferrix once %1 for %2 are ready, so your graphics keep working.")
-                                                    : qsTr("It goes into the second copy of Ferrix once %1 for %2 is ready, so your graphics keep working.")).arg(page.heldWhat).arg(page.held.version))
+                                   ? (page.heldMany ? qsTr("It goes into the second copy of Zirah once %1 for %2 are ready. It’s a security fix, so you can take it now, with simple graphics until the driver is ready.")
+                                                    : qsTr("It goes into the second copy of Zirah once %1 for %2 is ready. It’s a security fix, so you can take it now, with simple graphics until the driver is ready.")).arg(page.heldWhat).arg(page.held.version)
+                                   : (page.heldMany ? qsTr("It goes into the second copy of Zirah once %1 for %2 are ready, so your graphics keep working.")
+                                                    : qsTr("It goes into the second copy of Zirah once %1 for %2 is ready, so your graphics keep working.")).arg(page.heldWhat).arg(page.held.version))
                     color: heldHero.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     lineHeight: 1.1
@@ -1804,8 +1804,8 @@ Column {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: page.heldMany ? qsTr("Ferrix builds each add-on for each version. These aren’t published yet; Ferrix checks every day and tells you when they’re ready.")
-                                    : qsTr("Ferrix builds each add-on for each version. This one isn’t published yet; Ferrix checks every day and tells you when it’s ready.")
+                text: page.heldMany ? qsTr("Zirah builds each add-on for each version. These aren’t published yet; Zirah checks every day and tells you when they’re ready.")
+                                    : qsTr("Zirah builds each add-on for each version. This one isn’t published yet; Zirah checks every day and tells you when it’s ready.")
                 color: page.c.muted
                 font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
             }
@@ -1836,7 +1836,7 @@ Column {
         deep: true
         padding: 20
         Accessible.role: Accessible.Grouping
-        Accessible.name: qsTr("Ferrix %1 is running").arg(page.current)
+        Accessible.name: qsTr("Zirah %1 is running").arg(page.current)
         Item {
             width: parent.width
             height: Math.max(70, updWords.implicitHeight)
@@ -1851,7 +1851,7 @@ Column {
                 Kicker { width: parent.width; text: qsTr("UPDATED %1").arg(page.dayWord(page.s.UpdatedAt || 0)).toUpperCase(); color: updHero.muted }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix %1 is running").arg(page.current)
+                    text: qsTr("Zirah %1 is running").arg(page.current)
                     color: updHero.text
                     font.family: page.t.font; font.pixelSize: Theme.fs(23); font.weight: Font.DemiBold
                     Accessible.role: Accessible.Heading
@@ -1889,7 +1889,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Something not right? Go back to %1").arg(page.previous); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Ferrix %1 is still on this computer, in the second copy, until the next update.").arg(page.previous); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah %1 is still on this computer, in the second copy, until the next update.").arg(page.previous); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
             }
             PushButton {
                 id: goBackButton
@@ -1912,17 +1912,17 @@ Column {
             border.width: 1
             border.color: page.mono ? page.c.text : page.dark ? Qt.rgba(1, 1, 1, 0.16) : page.t.style === "unix" ? "#2A2D38" : page.t.style === "gray" ? "#000000" : Qt.rgba(0.06, 0.09, 0.16, 0.12)
             Accessible.role: Accessible.Dialog
-            Accessible.name: qsTr("Go back to Ferrix %1?").arg(page.previous)
+            Accessible.name: qsTr("Go back to Zirah %1?").arg(page.previous)
             Column {
                 id: askBackText
                 x: 16
                 width: parent.width - 32 - askBackButtons.width - 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Go back to Ferrix %1?").arg(page.previous); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Go back to Zirah %1?").arg(page.previous); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("This computer restarts into %1. Ferrix %2 stays until the next update, so you can come back to it.").arg(page.previous).arg(page.current)
+                    text: qsTr("This computer restarts into %1. Zirah %2 stays until the next update, so you can come back to it.").arg(page.previous).arg(page.current)
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.1
                 }
             }
@@ -1968,7 +1968,7 @@ Column {
                 Text {
                     id: backTitle
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix %1 didn’t start properly, so this computer went back to %2").arg(page.wentBack).arg(page.current)
+                    text: qsTr("Zirah %1 didn’t start properly, so this computer went back to %2").arg(page.wentBack).arg(page.current)
                     color: backHero.text
                     font.family: page.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold
                     lineHeight: 1.1
@@ -1977,7 +1977,7 @@ Column {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Nothing of yours was changed. Ferrix won’t offer %1 again; it waits for a fixed version.").arg(page.wentBack)
+                    text: qsTr("Nothing of yours was changed. Zirah won’t offer %1 again; it waits for a fixed version.").arg(page.wentBack)
                     color: backHero.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
@@ -2124,8 +2124,8 @@ Column {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: page.saving ? qsTr("The rest comes from both copies of Ferrix on this computer. Every piece is checked against Ferrix’s signed list, and the whole update again at the end.")
-                                  : qsTr("Checked against Ferrix’s signed list before it goes in.")
+                text: page.saving ? qsTr("The rest comes from both copies of Zirah on this computer. Every piece is checked against Zirah’s signed list, and the whole update again at the end.")
+                                  : qsTr("Checked against Zirah’s signed list before it goes in.")
                 color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.1
             }
         }
@@ -2230,7 +2230,7 @@ Column {
         width: parent.width
         padding: 16
         spacing: 12
-        CardTitle { title: qsTr("What happened"); sub: qsTr("Ferrix tried the pieces first") }
+        CardTitle { title: qsTr("What happened"); sub: qsTr("Zirah tried the pieces first") }
         Row {
             id: whyRow
             width: parent.width
@@ -2256,20 +2256,20 @@ Column {
                 width: whyRow.tileW; height: whyRow.tileH
                 kind: "info"; glyph: "M12 4v11 M7 10l5 5 5-5 M5 20h14"
                 title: qsTr("The whole update instead")
-                sub: qsTr("%1, checked against Ferrix’s signed list.").arg(UpdatesInfo.bytes(page.wholeSize))
+                sub: qsTr("%1, checked against Zirah’s signed list.").arg(UpdatesInfo.bytes(page.wholeSize))
             }
         }
     }
 
     SettingsRow { visible: page.view === "uptodate"; width: parent.width }
 
-    // ================= the two copies of Ferrix =================
+    // ================= the two copies of Zirah =================
     Card {
         visible: page.view !== "history" && page.view !== "loading"
         width: parent.width
         padding: 16
         spacing: 10
-        CardTitle { title: qsTr("Two copies of Ferrix"); sub: qsTr("An update never touches the copy you’re using.") }
+        CardTitle { title: qsTr("Two copies of Zirah"); sub: qsTr("An update never touches the copy you’re using.") }
         Item {
             width: parent.width
             height: Math.max(88, slotA.height, slotB.height)
@@ -2299,13 +2299,13 @@ Column {
     // ================= downloading: what's new, and the switches =================
     SettingsRow { visible: page.view === "downloading"; width: parent.width }
 
-    // ================= ready: how Ferrix tells you =================
+    // ================= ready: how Zirah tells you =================
     Card {
         visible: page.view === "ready"
         width: parent.width
         padding: 16
         spacing: 12
-        CardTitle { title: qsTr("How Ferrix tells you"); sub: qsTr("No countdown, and nothing restarts by itself.") }
+        CardTitle { title: qsTr("How Zirah tells you"); sub: qsTr("No countdown, and nothing restarts by itself.") }
         Row {
             id: tells
             width: parent.width
@@ -2413,7 +2413,7 @@ Column {
                         x: 48; y: 10
                         width: parent.width - x - 12
                         spacing: 2
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Ferrix %1 is ready").arg(page.ready); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah %1 is ready").arg(page.ready); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Restart when it suits you."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
                 }
@@ -2469,7 +2469,7 @@ Column {
             width: (parent.width - parent.spacing) / 2
             height: Math.max(fixedCard.need, anywayCard.need)
             title: qsTr("A fixed version")
-            sub: qsTr("Ferrix looks every night and offers it like any other update, downloaded quietly.")
+            sub: qsTr("Zirah looks every night and offers it like any other update, downloaded quietly.")
             glyph: page.againD
             kind: "info"
         }

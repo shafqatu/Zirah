@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Making a Linux box: pick a Linux, what it sees of your files (its own
 // home, and only the folders you tick), what it can use, and a name. While
@@ -48,7 +48,7 @@ Item {
         if (win.tab === "electronics") pick("electronics")
         else check()
     }
-    // `ferrix-lockers --page newBox --tab electronics` opens it with the Electronics box picked
+    // `zirah-lockers --page newBox --tab electronics` opens it with the Electronics box picked
     Connections { target: win; function onTabChanged() { if (win.tab === "electronics" && page.system !== "electronics") page.pick("electronics") } }
     Connections { target: Lockers; function onChecked(ref, f) { if (ref === page.image) page.facts = f } }
 
@@ -56,7 +56,7 @@ Item {
         id: head
         x: 18; y: 14; width: parent.width - 36
         title: qsTr("New Linux box")
-        sub: qsTr("Apps made for another Linux, with their windows on Ferrix’s desktop.")
+        sub: qsTr("Apps made for another Linux, with their windows on Zirah’s desktop.")
     }
 
     // ---- the systems ----
@@ -139,7 +139,7 @@ Item {
                     Text {
                         visible: page.electronics
                         width: filesCol.width; wrapMode: Text.Wrap
-                        text: qsTr("From Debian 13, downloaded inside the box as it’s made (%1 in the box); Ferrix itself doesn’t change. KiCad, GTKWave and PulseView draw with their own toolkits.").arg(Boxes.electronics.installed)
+                        text: qsTr("From Debian 13, downloaded inside the box as it’s made (%1 in the box); Zirah itself doesn’t change. KiCad, GTKWave and PulseView draw with their own toolkits.").arg(Boxes.electronics.installed)
                         color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                     Repeater {
@@ -235,7 +235,7 @@ Item {
                         Row {
                             x: 10; y: 8; spacing: 8
                             PathIcon { path: Look.icons.lock; size: 15; lineWidth: 2.2; color: Look.tone("ok").ink }
-                            Text { id: neverText; width: filesCol.width - 44; wrapMode: Text.Wrap; text: qsTr("Never: the rest of your home folder, Ferrix’s own files, other boxes, your passwords."); color: Look.tone("ok").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                            Text { id: neverText; width: filesCol.width - 44; wrapMode: Text.Wrap; text: qsTr("Never: the rest of your home folder, Zirah’s own files, other boxes, your passwords."); color: Look.tone("ok").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                         }
                     }
                     Item { width: 1; height: 6 }
@@ -308,7 +308,7 @@ Item {
                                 text: modelData[0] === "usb" && page.uses.usb
                                       ? (page.hw.computer ? qsTr("Probes, cables and serial ports")
                                                           : page.hw.strict ? qsTr("Turns it on for this computer (an administrator)") : qsTr("Turns it on for this computer"))
-                                    : modelData[0] === "x11" && !Boxes.x11Available ? qsTr("Not in this copy of Ferrix")
+                                    : modelData[0] === "x11" && !Boxes.x11Available ? qsTr("Not in this copy of Zirah")
                                     : modelData[0] === "x11" && page.uses.x11
                                       ? (page.uses.windows ? qsTr("Their own X server, in this box only") : qsTr("Needs Windows on your screen"))
                                     : modelData[0] === "licence" && page.uses.licence

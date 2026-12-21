@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // Addresses as chips. With encryption on, each chip says whether Mail has

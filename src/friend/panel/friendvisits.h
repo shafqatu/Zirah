@@ -3,7 +3,7 @@
 // Help from a friend in Control Panel (CONTRACT.md): its switch and addresses
 // under Sharing, and the record of the last 30 days in Security Center. It
 // only reads the record; what a friend changed is changed back by the desktop
-// (org.ferrix.Shell HelpPutBack), which wrote it down.
+// (org.zirah.Shell HelpPutBack), which wrote it down.
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QQmlEngine>
@@ -20,7 +20,7 @@ class FriendVisits : public QObject
     Q_PROPERTY(bool apart READ apart NOTIFY settingsChanged)            // help between two homes
     Q_PROPERTY(QString meeting READ meeting NOTIFY settingsChanged)
     Q_PROPERTY(QString finder READ finder NOTIFY settingsChanged)
-    Q_PROPERTY(bool ownMeeting READ ownMeeting NOTIFY settingsChanged)  // not Ferrix's default
+    Q_PROPERTY(bool ownMeeting READ ownMeeting NOTIFY settingsChanged)  // not Zirah's default
     Q_PROPERTY(bool ownFinder READ ownFinder NOTIFY settingsChanged)
     Q_PROPERTY(QString name READ name NOTIFY settingsChanged)
 
@@ -36,7 +36,7 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setApart(bool on);
-    /** "" as the address: Ferrix's own again. "" or why not. */
+    /** "" as the address: Zirah's own again. "" or why not. */
     Q_INVOKABLE QString setMeeting(const QString &address);
     Q_INVOKABLE QString setFinder(const QString &address);
     Q_INVOKABLE QString setName(const QString &name);

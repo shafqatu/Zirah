@@ -17,7 +17,7 @@
 #include <QTextStream>
 #include <QtConcurrent>
 
-using ferrix::readLine;
+using zirah::readLine;
 
 HardwareInfo::HardwareInfo(QObject *parent) : QObject(parent) { refresh(); }
 
@@ -177,7 +177,7 @@ QVariantMap HardwareInfo::collect()
     }
     if (cpuModel.isEmpty() || cpuModel == "-") cpuModel = cpuVendor.isEmpty() ? QSysInfo::currentCpuArchitecture() : cpuVendor;
     const int coreCount = cores > 0 ? cores * sockets : cpus;
-    QString cpuDetail = coreCount == cpus ? ferrix::plural(cpus, QObject::tr("1 core"), QObject::tr("%1 cores"))
+    QString cpuDetail = coreCount == cpus ? zirah::plural(cpus, QObject::tr("1 core"), QObject::tr("%1 cores"))
                                           : QObject::tr("%1 cores, %2 threads").arg(coreCount).arg(cpus);
     if (maxMhz > 0) cpuDetail += ", " + QObject::tr("up to %1 GHz").arg(QLocale().toString(maxMhz / 1000.0, 'f', 1));
     cpuDetail += " · " + QSysInfo::currentCpuArchitecture();
@@ -187,7 +187,7 @@ QVariantMap HardwareInfo::collect()
     if (!cpufreq.isEmpty()) addDriver(cpufreq, QObject::tr("Processor speed"));
 
     // ---- memory --------------------------------------------------------------
-    const ferrix::Memory memory = ferrix::memoryNow();
+    const zirah::Memory memory = zirah::memoryNow();
 
     // ---- PCI devices -----------------------------------------------------------
     struct Pci { QString path, cls, vendor, device, driver; };
@@ -240,19 +240,19 @@ QVariantMap HardwareInfo::collect()
                 {"device", name}, {"name", QObject::tr("NVIDIA driver")}, {"licence", QObject::tr("Non-free")},
                 {"why", QObject::tr("Full speed for games, video and CUDA, with power saving. The free driver runs this GPU slowly.")},
                 {"status", d.driver == "nvidia" ? QObject::tr("Installed and in use.")
-                                                 : QObject::tr("Comes as a signed Ferrix add-on (Drivers). Until it’s installed, the free driver keeps this GPU working.")},
+                                                 : QObject::tr("Comes as a signed Zirah add-on (Drivers). Until it’s installed, the free driver keeps this GPU working.")},
                 {"installed", d.driver == "nvidia"}, {"canInstall", true}};
         } else if (d.driver.isEmpty() && group != "USB controllers") {
             recommended << QVariantMap{
                 {"device", name}, {"name", QObject::tr("No driver for this device")}, {"licence", ""},
-                {"why", QObject::tr("Ferrix doesn't have a driver for it, so it isn't used.")},
-                {"status", QObject::tr("If Ferrix gets a driver for it, it comes as a signed add-on and is offered here.")},
+                {"why", QObject::tr("Zirah doesn't have a driver for it, so it isn't used.")},
+                {"status", QObject::tr("If Zirah gets a driver for it, it comes as a signed add-on and is offered here.")},
                 {"installed", false}, {"canInstall", false}};
         }
     }
 
     // ---- storage ---------------------------------------------------------------
-    const bool encrypted = ferrix::rootIsEncrypted();
+    const bool encrypted = zirah::rootIsEncrypted();
     qint64 storageTotal = 0;
     QStringList storageNames;
     for (const QFileInfo &fi : QDir("/sys/block").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::System)) {
@@ -269,7 +269,7 @@ QVariantMap HardwareInfo::collect()
         if (n.startsWith("vd")) driver = "virtio_blk";
         if (model.isEmpty()) model = n.startsWith("vd") ? QObject::tr("Virtual disk") : (n.startsWith("sr") ? QObject::tr("Optical drive") : n);
         if (!vendor.isEmpty() && vendor != "ATA" && !vendor.startsWith("0x") && !model.startsWith(vendor)) model = vendor + " " + model;
-        QStringList detail{ferrix::humanSize(bytes)};
+        QStringList detail{zirah::humanSize(bytes)};
         detail << (n.startsWith("nvme") ? QObject::tr("NVMe SSD") : n.startsWith("vd") ? QObject::tr("virtual")
                    : rotational ? QObject::tr("hard disk") : QObject::tr("solid state"));
         if (removable) detail << QObject::tr("removable");
@@ -355,8 +355,8 @@ QVariantMap HardwareInfo::collect()
         const QString biosVendor = readLine("/sys/class/dmi/id/bios_vendor");
         const QString biosVersion = readLine("/sys/class/dmi/id/bios_version");
         const bool efi = QFileInfo::exists("/sys/firmware/efi");
-        const int sb = ferrix::secureBootState();
-        const QString tpm = ferrix::tpmVersion();
+        const int sb = zirah::secureBootState();
+        const QString tpm = zirah::tpmVersion();
         QStringList detail;
         detail << (sb == 1 ? QObject::tr("Secure Boot on") : sb == 0 ? QObject::tr("Secure Boot off") : QObject::tr("No Secure Boot"));
         detail << (tpm.isEmpty() ? QObject::tr("no TPM") : QObject::tr("TPM %1").arg(tpm));
@@ -373,27 +373,27 @@ QVariantMap HardwareInfo::collect()
 
     // ---- summary -----------------------------------------------------------------
     QVariantList summary;
-    summary << QVariantMap{{"label", QObject::tr("Processor")}, {"value", ferrix::plural(coreCount, QObject::tr("1 core"), QObject::tr("%1 cores"))}, {"sub", cpuModel}};
-    summary << QVariantMap{{"label", QObject::tr("Memory")}, {"value", ferrix::memorySize(memory.installed)},
-                           {"sub", QObject::tr("%1 in use").arg(ferrix::memorySize(memory.used))}};
+    summary << QVariantMap{{"label", QObject::tr("Processor")}, {"value", zirah::plural(coreCount, QObject::tr("1 core"), QObject::tr("%1 cores"))}, {"sub", cpuModel}};
+    summary << QVariantMap{{"label", QObject::tr("Memory")}, {"value", zirah::memorySize(memory.installed)},
+                           {"sub", QObject::tr("%1 in use").arg(zirah::memorySize(memory.used))}};
     summary << QVariantMap{{"label", QObject::tr("Graphics")},
                            {"value", gpuNames.size() <= 1 ? (gpuNames.isEmpty() ? QObject::tr("None found") : QObject::tr("1 GPU")) : QObject::tr("%1 GPUs").arg(gpuNames.size())},
                            {"sub", gpuNames.join(" · ")}};
-    summary << QVariantMap{{"label", QObject::tr("Storage")}, {"value", ferrix::humanSize(storageTotal)},
+    summary << QVariantMap{{"label", QObject::tr("Storage")}, {"value", zirah::humanSize(storageTotal)},
                            {"sub", encrypted ? QObject::tr("Encrypted") : QObject::tr("Not encrypted")}};
     out["summary"] = summary;
     out["facts"] = QVariantMap{{"machine", out.value("machine")}, {"cpuModel", cpuModel}, {"cores", coreCount}, {"threads", cpus},
                                {"arch", QSysInfo::currentCpuArchitecture()}, {"memTotal", memory.installed}, {"memUsed", memory.used},
                                // (in words too, so that every page writes them alike)
-                               {"memTotalText", ferrix::memorySize(memory.installed)}, {"memUsedText", ferrix::memorySize(memory.used)},
+                               {"memTotalText", zirah::memorySize(memory.installed)}, {"memUsedText", zirah::memorySize(memory.used)},
                                {"storageTotal", storageTotal}, {"gpus", gpuNames.size()}, {"gpuList", gpuList}, {"encrypted", encrypted},
-                               {"secureBoot", ferrix::secureBootState()}, {"tpm", ferrix::tpmVersion()},
+                               {"secureBoot", zirah::secureBootState()}, {"tpm", zirah::tpmVersion()},
                                {"efi", QFileInfo::exists("/sys/firmware/efi")}};
 
     QVariantList groupList;
     QString report = QObject::tr("Hardware of %1").arg(out.value("machine", QSysInfo::machineHostName()).toString()) + "\n";
-    report += ferrix::osPrettyName() + " · Linux " + QSysInfo::kernelVersion() + " · " + QSysInfo::currentCpuArchitecture() + "\n";
-    report += QObject::tr("Memory: %1").arg(ferrix::memorySize(memory.installed)) + "\n";
+    report += zirah::osPrettyName() + " · Linux " + QSysInfo::kernelVersion() + " · " + QSysInfo::currentCpuArchitecture() + "\n";
+    report += QObject::tr("Memory: %1").arg(zirah::memorySize(memory.installed)) + "\n";
     for (const QString &g : groupOrder) {
         const QVariantList rows = groups.value(g);
         if (rows.isEmpty()) continue;

@@ -1,19 +1,19 @@
 #!/bin/bash
 # Builds obexd from Debian 13's BlueZ source (fetched by
 # scripts/build-obexd.sh with apt-get source: Debian's signed index vouches for it) and makes a package of it alone:
-# bluez-obexd_<bluez version>+0ferrix1_<arch>.deb with /usr/libexec/bluetooth/obexd and
+# bluez-obexd_<bluez version>+0zirah1_<arch>.deb with /usr/libexec/bluetooth/obexd and
 # BlueZ's licences, in $BUILDDIR/deb/. Not Debian's package: no Evolution
-# libraries, no D-Bus activation file and no user unit (Ferrix Phone starts it
+# libraries, no D-Bus activation file and no user unit (Zirah Phone starts it
 # on a private bus itself), no other OBEX servers offered (only the plugins
-# Ferrix Phone names at start load).
+# Zirah Phone names at start load).
 set -euo pipefail
 # Debian's bluez version, the newest in trixie and trixie-security (written by
-# scripts/build-obexd.sh); ours is that + "0ferrix1", which sorts below Debian's
+# scripts/build-obexd.sh); ours is that + "0zirah1", which sorts below Debian's
 # next security update, so that update replaces ours until this is rebuilt
-VERSION=$(cat "$SRCDIR/bluez/ferrix-version")
+VERSION=$(cat "$SRCDIR/bluez/zirah-version")
 UPSTREAM=${VERSION%%-*}
 case "$VERSION" in *[!0-9A-Za-z.+~-]*|"") echo "Odd bluez version: $VERSION" >&2; exit 1 ;; esac
-OURS="$VERSION+0ferrix1"
+OURS="$VERSION+0zirah1"
 W="$BUILDDIR/obexd"
 rm -rf "$W"; mkdir -p "$W"
 # Debian's bluez source, fetched and checked by scripts/build-obexd.sh (apt-get
@@ -47,11 +47,11 @@ mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/bluetooth" "$L"
 install -m 0755 obexd/src/obexd "$PKG/usr/libexec/bluetooth/obexd"
 strip --strip-unneeded "$PKG/usr/libexec/bluetooth/obexd"
 install -m 0644 COPYING COPYING.LIB "$L/"
-install -m 0644 ferrix-source.dsc "$L/bluez_$VERSION.dsc"
-cat > "$L/README.Ferrix" <<TXT
+install -m 0644 zirah-source.dsc "$L/bluez_$VERSION.dsc"
+cat > "$L/README.Zirah" <<TXT
 obexd from BlueZ $UPSTREAM (Debian's source package bluez $VERSION, fetched with apt-get
 source from Debian's archive and checked against its signed index), configured
-with --with-phonebook=dummy so it needs no Evolution libraries. Ferrix Phone
+with --with-phonebook=dummy so it needs no Evolution libraries. Zirah Phone
 (src/phone/bridge/obex.cpp) starts it on a private bus with only its "bluetooth"
 and "mns" plugins, for an iPhone's new texts (Bluetooth MAP) and names (PBAP).
 GPL-2.0-or-later (COPYING), parts LGPL-2.1-or-later (COPYING.LIB).
@@ -71,15 +71,15 @@ cat > "$PKG/DEBIAN/control" <<CTL
 Package: bluez-obexd
 Version: $OURS
 Architecture: $ARCH
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: admin
 Priority: optional
 Installed-Size: $SIZE
 Depends: $DEPS, bluez
 Homepage: https://www.bluez.org/
-Description: BlueZ OBEX daemon (Ferrix's build, without Evolution)
+Description: BlueZ OBEX daemon (Zirah's build, without Evolution)
  obexd from Debian's BlueZ $VERSION source, built with the built-in phone
- book so it needs no Evolution libraries. Ferrix Phone starts it itself on a
+ book so it needs no Evolution libraries. Zirah Phone starts it itself on a
  private bus (no D-Bus activation file, no user unit).
 CTL
 mkdir -p "$BUILDDIR/deb"

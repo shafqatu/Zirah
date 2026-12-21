@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 import "CamIcons.js" as Icons
 
 // The picture on its own rounded black area: the camera (or the design's
@@ -240,8 +240,8 @@ Item {
                     color: Tokens.offInk; opacity: 0.85
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); lineHeight: 1.25
                     text: CameraApp.stateText !== "" ? CameraApp.stateText
-                          : pic.camState === "off" ? qsTr("Control Panel › Privacy turned it off, so its driver isn't loaded: no app can use it, Ferrix Camera included. Turning it on again asks for the administrator's password.")
-                          : pic.camState === "none" ? qsTr("Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Ferrix.")
+                          : pic.camState === "off" ? qsTr("Control Panel › Privacy turned it off, so its driver isn't loaded: no app can use it, Zirah Camera included. Turning it on again asks for the administrator's password.")
+                          : pic.camState === "none" ? qsTr("Plug in a USB camera and it shows up here by itself. At Strict, cameras reach apps only through Zirah.")
                           : ""
                 }
                 FButton {

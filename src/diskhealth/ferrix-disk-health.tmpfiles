@@ -1,3 +1,0 @@
-# Ferrix's disk watcher writes its findings to /run/ferrix/disk-health.json
-# (ferrix-disk-health.service); /run/ferrix is shared with Ferrix's other services
-d /run/ferrix 0755 root root -

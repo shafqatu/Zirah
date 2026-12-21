@@ -1,7 +1,7 @@
 #pragma once
-// org.freedesktop.impl.portal.Print: store apps print through Ferrix's one
+// org.freedesktop.impl.portal.Print: store apps print through Zirah's one
 // print sheet (src/common/print, canvas board PrintEmail), the same sheet
-// Ferrix's own apps show, in a window of its own (PrintWindow.qml).
+// Zirah's own apps show, in a window of its own (PrintWindow.qml).
 //
 //   PreparePrint   GTK apps ask for the settings before they make their pages:
 //                  the sheet shows the paper and the layout and says the pages
@@ -13,7 +13,7 @@
 //   Print + token  the app's finished pages go straight to CUPS with those
 //                  choices (or into the PDF it chose to save), no second question.
 //   Print          without a token: the sheet with the real pages, drawn by
-//                  Ferrix's safe PDF reader (no network, no files but this one).
+//                  Zirah's safe PDF reader (no network, no files but this one).
 //
 // Tokens last ten minutes and belong to the app that got them.
 #include "appsportal.h"

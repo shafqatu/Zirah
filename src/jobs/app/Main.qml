@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.App
+import Zirah.Jobs
 
-// Ferrix Jobs, as on the design's boards: the sidebar (the next 24 hours, the
+// Zirah Jobs, as on the design's boards: the sidebar (the next 24 hours, the
 // week, your jobs, system jobs, what needs a look, Run while logged out) and
 // the page on the right, floating as panels on the theme's backdrop like USB
 // Maker.
@@ -15,7 +15,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Jobs")
+    title: qsTr("Zirah Jobs")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -65,10 +65,10 @@ Window {
     function openJob(key) { if (!key) return; if (page !== "job" || jobKey !== key) push(); jobKey = key; page = "job" }
     function editJob(key) { push(); editKey = key; editTab = "when"; page = "edit" }
     function newJob(as) { push(); editKey = ""; newAs = as || "yours"; newWhat = ""; newLockers = []; editTab = "when"; page = "edit" }
-    // A "Back up lockers" job, from Lockers' Copies (ferrix-jobs --page new-lockers --lockers a,b)
+    // A "Back up lockers" job, from Lockers' Copies (zirah-jobs --page new-lockers --lockers a,b)
     function newLockersJob(names) {
         // One such job is enough: its page, if there is one
-        const have = (Jobs.list || []).find(j => j.kind === "yours" && /^\s*(?:\/usr\/bin\/)?ferrix-lockers\s+backup(\s|$)/.test(j.command || ""))
+        const have = (Jobs.list || []).find(j => j.kind === "yours" && /^\s*(?:\/usr\/bin\/)?zirah-lockers\s+backup(\s|$)/.test(j.command || ""))
         if (have && !(names || []).length) { openJob(have.key); return }
         if (have) { editJob(have.key); demoTimer.addLockers = names; demoTimer.restart(); return }
         push(); editKey = ""; newAs = "yours"; newWhat = "lockers"; newLockers = names || []; editTab = "when"; page = "edit"
@@ -234,14 +234,14 @@ Window {
         ConfirmDialog { id: confirm; z: 80 }
     }
 
-    // Pictures of each state, with the sample (ferrix-jobs --demo WHAT)
+    // Pictures of each state, with the sample (zirah-jobs --demo WHAT)
     function demo(what) {
         const [kind, a, b] = String(what).split(":")
         if (kind === "page") showPage(a)
         else if (kind === "job") openJob(a + (b ? ":" + b : ""))
         else if (kind === "edit") {
             if (a === "new") { newJob("yours"); demoTimer.fill = ["every weekday at 9:00", "words", "Weekly sales report", "python3 ~/bin/report.py --week", "when", "box", "debian-apps"] }
-            else if (a === "cron") { newJob("yours"); demoTimer.fill = ["0 9 1 * 1", "cron", "Send the invoices", "~/bin/invoices.sh --send", "when", "ferrix", ""] }
+            else if (a === "cron") { newJob("yours"); demoTimer.fill = ["0 9 1 * 1", "cron", "Send the invoices", "~/bin/invoices.sh --send", "when", "zirah", ""] }
             else if (a === "system") { newJob("system"); demoTimer.fill = ["every day at 1:30", "words", "Night backup to the USB drive", "~/bin/usb-backup.sh", "when", "system", ""] }
             else if (a === "lockers") { newLockersJob(["fedora-45", "electronics", "postgres", "project:shop", "win11"]); return }
             else { editJob(a + ":" + b); if (what.endsWith(":wrong")) demoTimer.fill = [undefined, "", undefined, undefined, "wrong"] }

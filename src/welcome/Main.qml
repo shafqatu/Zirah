@@ -1,19 +1,19 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.App
+import Zirah.Welcome
 
-// Welcome, the first start: the steps down the side (as Install Ferrix draws
-// them) and the step beside them, in the frame every Ferrix app has (the
+// Welcome, the first start: the steps down the side (as Install Zirah draws
+// them) and the step beside them, in the frame every Zirah app has (the
 // theme's backdrop with the panels floating on it). At the first start greetd
 // runs it full screen: the theme's wallpaper, and the window on it, as the
 // design board's Welcome sits over the desktop. Nothing is kept until Done,
 // but the recovery key, which is made on its own step.
 //
 // Started from the install stick, it asks first what to do (ChoicePage):
-// install (the language, then Install Ferrix inside this screen), try (the
-// language, then a guest desktop) or keep Ferrix on the stick (the usual
+// install (the language, then Install Zirah inside this screen), try (the
+// language, then a guest desktop) or keep Zirah on the stick (the usual
 // steps). On a computer installed from the stick, the language, keyboard and
 // time zone the stick carried are picked already (Welcome.carried).
 Window {
@@ -27,7 +27,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: mode === "stick" ? qsTr("Ferrix") : qsTr("Welcome")
+    title: mode === "stick" ? qsTr("Zirah") : qsTr("Welcome")
 
     // The look being chosen, at once (Look): the whole screen follows it
     Binding { target: Theme; property: "name"; value: win.theme }
@@ -87,8 +87,8 @@ Window {
     }
     // On the stick, a language picked (the list, or the first screen's chip):
     // when Welcome speaks it differently, it starts again in it at once, with
-    // every choice kept, so this screen, Install Ferrix and the guest's desktop
-    // speak it (ferrix-welcome-session; the keyboard picked goes with it)
+    // every choice kept, so this screen, Install Zirah and the guest's desktop
+    // speak it (zirah-welcome-session; the keyboard picked goes with it)
     function pickLanguage(v) {
         language = v
         if (mode !== "stick" || !Welcome.session || Welcome.state !== "" || Welcome.installerRunning) return
@@ -122,9 +122,9 @@ Window {
     // Privacy
     property bool camera: true   // off: no app can use it (Control Panel › Privacy's switch)
     property bool mic: true      // off: apps hear silence
-    // Firmware updates: whether Ferrix looks at the LVFS's list (daily, manual or never; "Once a day" picked)
+    // Firmware updates: whether Zirah looks at the LVFS's list (daily, manual or never; "Once a day" picked)
     property string firmware: "daily"
-    // The AI assistant: off unless turned on; the model Ferrix picked for this
+    // The AI assistant: off unless turned on; the model Zirah picked for this
     // computer (the AI service's), or the one chosen instead. Step 8 fills
     // them in from Ai (read there, not here: in this window's own bindings the
     // compiled lookup of the Ai singleton crashed Welcome at start)
@@ -224,7 +224,7 @@ Window {
     function go(s) { if (canGoTo(s)) step = s }
     function back() {
         if (Welcome.state !== "") return
-        // "Keep Ferrix on this stick": back from the first usual step to the stick's choice
+        // "Keep Zirah on this stick": back from the first usual step to the stick's choice
         if (step === "welcome" && Welcome.stick) { mode = "stick"; step = "choice"; reached = 1; return }
         if (stepNumber > 1) step = steps[stepNumber - 2]
     }
@@ -236,7 +236,7 @@ Window {
         reached = Math.max(reached, i + 2)
         // A new keyboard: Welcome starts again with it, so the password is
         // typed on the keyboard it will be typed on at the login screen (and
-        // on the stick, so Install Ferrix and the guest type with it)
+        // on the stick, so Install Zirah and the guest type with it)
         const now = Welcome.keyboardNow
         if ((step === "region" || step === "stickregion") && Welcome.session && (keyboard !== now.layout || variant !== (now.variant || ""))) {
             Welcome.restartWith(keyboard, variant, step === "stickregion" ? language : "", step === "stickregion" ? "stickregion" : steps[i + 1], choices())
@@ -248,7 +248,7 @@ Window {
 
     // ---- on the install stick --------------------------------------------------------------
     // The first screen's choice: install or try (the language first), keep
-    // Ferrix on the stick (the usual steps), or repair the Ferrix found here
+    // Zirah on the stick (the usual steps), or repair the Zirah found here
     function stickChoose(what) {
         if (Welcome.state !== "" || Welcome.installerRunning) return
         if (what === "keep") { mode = "full"; step = "welcome"; reached = 1; return }
@@ -257,18 +257,18 @@ Window {
         reached = Math.max(reached, 2)
         step = "stickregion"
     }
-    // What goes to the computer (Install Ferrix --carry)
+    // What goes to the computer (Install Zirah --carry)
     function carry() {
         return { language: language, languageLabel: languageName, keyboard: keyboard, variant: variant,
                  keyboardLabel: keyboardName, timezone: zone && zone.zone ? zone.zone : "", zoneLabel: zone && zone.zone ? zone.zone : "" }
     }
     function stickGo() {
         reached = Math.max(reached, 3)
-        if (intent === "try") { Welcome.tryFerrix(choices()); return }
+        if (intent === "try") { Welcome.tryZirah(choices()); return }
         step = "install"
         Welcome.runInstaller(carry(), false)
     }
-    // Try Ferrix: greetd logs the guest in with no password (an empty answer to its prompt)
+    // Try Zirah: greetd logs the guest in with no password (an empty answer to its prompt)
     property bool guestLogin: false
     property int guestAnswers: 0
     function makeKeyIfDue() {
@@ -282,7 +282,7 @@ Window {
         if (Welcome.session) Greeter.login(userName, password)
     }
     property string greetdState: ""
-    // Ferrix for Mac: start from the Mac's language, keyboard, time zone and
+    // Zirah for Mac: start from the Mac's language, keyboard, time zone and
     // light or dark (host.json, src/mac/macd.h). Once, and not over what the
     // person chose: not after the first steps, nor when Welcome started again
     property bool macTaken: false
@@ -312,7 +312,7 @@ Window {
             if (!Welcome.session) return
             win.guestLogin = true
             win.guestAnswers = 0
-            Greeter.login("ferrix-guest", "")
+            Greeter.login("zirah-guest", "")
         }
     }
     Connections {
@@ -322,7 +322,7 @@ Window {
             // The password prompt waits ("ready"): the guest's answer is no password
             if (win.guestLogin && Greeter.state === "ready" && win.guestAnswers < 2) {
                 win.guestAnswers += 1
-                Greeter.login("ferrix-guest", "")
+                Greeter.login("zirah-guest", "")
             }
         }
     }
@@ -330,9 +330,9 @@ Window {
     Component.onCompleted: {
         // greetd's client (src/greeter), connected now so it's ready at Done
         if (Welcome.session) greetdState = Greeter.state
-        // Try Ferrix's guest, logged out: gone (its home was in memory)
+        // Try Zirah's guest, logged out: gone (its home was in memory)
         Welcome.endGuest()
-        if (Welcome.stick) Welcome.findFerrix()
+        if (Welcome.stick) Welcome.findZirah()
         fromMac()
         const r = Welcome.resumed
         // Installed from the stick: what it carried, picked already
@@ -404,7 +404,7 @@ Window {
                    ""]
             canOpen: (n) => n <= 2 && n <= win.reached && Welcome.state === "" && !Welcome.installerRunning
             onOpened: (n) => win.step = n === 1 ? "choice" : "stickregion"
-            footSub: [Welcome.facts.version ? qsTr("Ferrix %1").arg(Welcome.facts.version) : "", qsTr("nothing changed yet")].filter(s => s !== "").join(" · ")
+            footSub: [Welcome.facts.version ? qsTr("Zirah %1").arg(Welcome.facts.version) : "", qsTr("nothing changed yet")].filter(s => s !== "").join(" · ")
         }
     }
     property alias picker: pickerPopup

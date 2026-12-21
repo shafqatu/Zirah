@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // The top of a page: its tile, its name and what it's for.
 Item {
     id: header
     property var item: null
-    // A page's own buttons at the right (a page sets headerTools: Software's Open Ferrix Store)
+    // A page's own buttons at the right (a page sets headerTools: Software's Open Zirah Store)
     property Component tools: null
     readonly property var c: Theme.c
     implicitHeight: Math.max(44, texts.implicitHeight)
@@ -57,7 +57,7 @@ Item {
         width: item ? item.implicitWidth : 0
         sourceComponent: header.tools
     }
-    // Ferrix Help about this page, as F1 opens it
+    // Zirah Help about this page, as F1 opens it
     Rectangle {
         id: help
         visible: header.item !== null

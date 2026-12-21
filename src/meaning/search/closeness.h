@@ -6,7 +6,7 @@
 // one of 92 around 0.26; a right picture around 0.45, a wrong one around 0.21.
 #include <algorithm>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 struct Scale
 {

@@ -112,7 +112,7 @@ bool Clipper::copy(const QImage &image)
     const uint32_t last = wayland()->lastInputSerial();
     if (last && (!serial || int32_t(last - serial) > 0)) serial = last;
     if (!serial) {
-        qWarning("ferrix-screenshot: the keyboard never came, so the picture isn't on the clipboard");
+        qWarning("zirah-screenshot: the keyboard never came, so the picture isn't on the clipboard");
         return false;
     }
     m_png = QtConcurrent::run([image] {

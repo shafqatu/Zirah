@@ -1,8 +1,8 @@
-// ferrix-screenshot-tests: the parts of Screenshot that need no screen.
+// zirah-screenshot-tests: the parts of Screenshot that need no screen.
 //   - stitching: a made-up web page "scrolled" under a fixed header and
 //     footer, with a moving scroll bar, joined back and compared pixel by pixel
 //   - colours as the card shows them, file names, writing pictures, settings
-// Run: QT_QPA_PLATFORM=offscreen ./ferrix-screenshot-tests
+// Run: QT_QPA_PLATFORM=offscreen ./zirah-screenshot-tests
 #include "colours.h"
 #include "saving.h"
 #include "settings.h"
@@ -138,7 +138,7 @@ class Logic : public QObject
         QVERIFY(flat.pixelColor(0, 0).lightness() > 240);            // laid on white
 
         // A folder that can't be made says so in words
-        QVERIFY(!shots::writeImage(img, "/proc/ferrix-nope/x.png", "png").isEmpty());
+        QVERIFY(!shots::writeImage(img, "/proc/zirah-nope/x.png", "png").isEmpty());
         // WebP needs Qt's image-formats plugins; without them PNG is written
         if (shots::canWrite("webp")) {
             const QString webp = dir.filePath("a.webp");
@@ -152,7 +152,7 @@ class Logic : public QObject
     void settingsFile()
     {
         QTemporaryDir dir;
-        const QString path = dir.filePath("ferrix/screenshot.json");
+        const QString path = dir.filePath("zirah/screenshot.json");
         {
             ShotSettings s(path);
             QCOMPARE(s.saveFolder(), QStringLiteral("~/Pictures/Screenshots"));

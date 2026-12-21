@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Lockers' colours in each theme, from the design's board: the coloured top
 // cards (a light wash, or a deep colour with white text), the image tiles,

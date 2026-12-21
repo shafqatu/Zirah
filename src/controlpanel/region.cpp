@@ -29,7 +29,7 @@ const QString kTimedatePath = QStringLiteral("/org/freedesktop/timedate1");
 
 QJsonObject shellPrefs()
 {
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/shell.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json"));
     if (!f.open(QIODevice::ReadOnly)) return {};
     return QJsonDocument::fromJson(f.read(256 * 1024)).object().value(QLatin1String("prefs")).toObject();
 }
@@ -87,7 +87,7 @@ Region::Region(QObject *parent) : QObject(parent)
 {
     // The shell writes shell.json when a language or format changes
     auto *watcher = new QFileSystemWatcher(this);
-    watcher->addPath(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix"));
+    watcher->addPath(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah"));
     connect(watcher, &QFileSystemWatcher::directoryChanged, this, &Region::changed);
     refresh();
 }
@@ -163,16 +163,16 @@ QString Region::sessionLanguage() const
 
 void Region::signOut()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "AskPower");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "AskPower");
     m << QStringLiteral("logout");
     QDBusConnection::sessionBus().asyncCall(m);
 }
 
 QVariantList Region::languageChoices() const
 {
-    // glibc's list, and Ferrix's own (Urdu, Pakistan's Pashto)
+    // glibc's list, and Zirah's own (Urdu, Pakistan's Pashto)
     QStringList lines;
-    for (const QString &name : {QStringLiteral("/usr/share/i18n/SUPPORTED"), QStringLiteral("/usr/share/ferrix/SUPPORTED")}) {
+    for (const QString &name : {QStringLiteral("/usr/share/i18n/SUPPORTED"), QStringLiteral("/usr/share/zirah/SUPPORTED")}) {
         QFile f(name);
         if (f.open(QIODevice::ReadOnly | QIODevice::Text)) lines += QString::fromUtf8(f.readAll()).split(u'\n');
     }
@@ -189,13 +189,13 @@ QVariantList Region::languageChoices() const
         // which show as boxes until the CJK fonts are here
         const QString english = QLocale::languageToString(loc.language()) + QStringLiteral(" (") + QLocale::territoryToString(loc.territory()) + u')';
         QString sub = english.compare(languageLabel(loc), Qt::CaseInsensitive) == 0 ? QLocale::languageToString(loc.language()) : english;
-        // Which Ferrix speaks all through (src/language: "pt_BR", then "pt";
+        // Which Zirah speaks all through (src/language: "pt_BR", then "pt";
         // Chinese only as China's): the others get their dates and numbers,
         // and English words
         const QString code = m.captured(1), lang = code.section(u'_', 0, 0);
-        static const QString words = QStringLiteral("/usr/share/ferrix/translations/ferrix_");
+        static const QString words = QStringLiteral("/usr/share/zirah/translations/zirah_");
         if (QFile::exists(words + code + QStringLiteral(".qm")) || (lang != u"zh" && QFile::exists(words + lang + QStringLiteral(".qm"))))
-            sub += QStringLiteral(" · ") + tr("Ferrix speaks it");
+            sub += QStringLiteral(" · ") + tr("Zirah speaks it");
         out << QVariantMap{{"value", code}, {"label", languageLabel(loc)}, {"sub", sub}};
     }
     QCollator col;
@@ -248,7 +248,7 @@ void Region::ensureLocale(const QString &code, std::function<void()> then)
         p->deleteLater();
         emit changed();
     });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-settings-helper"), QStringLiteral("locale"), code + ".UTF-8"});
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-settings-helper"), QStringLiteral("locale"), code + ".UTF-8"});
 }
 
 void Region::setLanguages(const QStringList &codes)
@@ -391,7 +391,7 @@ void Region::setTimeZone(const QString &zone)
     m_busy = true;
     emit changed();
     // timedated waits as long for the password (its drop-in, passwordwait.h)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         m_busy = false;
         const bool ok = !w->isError();
@@ -411,7 +411,7 @@ void Region::setNtp(bool on)
     QDBusMessage m = QDBusMessage::createMethodCall(kTimedate, kTimedatePath, kTimedate, QStringLiteral("SetNTP"));
     m << on << true;
     m.setInteractiveAuthorizationAllowed(true);
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         if (w->isError()) m_error = tr("Setting the time by itself couldn’t be changed: %1").arg(w->error().message());
         w->deleteLater();

@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Zirah's lock screen (zirah-lock-auth, as the person who locked it):
+# "password or finger". As the person, the typed password goes to the finger
+# broker, which checks it as root (zirah-password-check) and so knows it was
+# used; if the broker can't, pam_unix checks it (unix_chkpwd).
+@include zirah-finger-auth
+@include common-account

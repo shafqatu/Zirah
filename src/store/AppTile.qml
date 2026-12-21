@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // An app's icon: Flathub's picture (Flatpak keeps it with the app list), or
 // a drawn tile for the made-up sample apps and for apps without a picture.

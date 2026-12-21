@@ -1,18 +1,18 @@
 #pragma once
 // Control Panel › Accounts: signing in to Google and Microsoft. Their own
 // page opens in Firefox (Mail's OAuth code, src/mail/oauth.h: PKCE, a one-off
-// listener on 127.0.0.1); Ferrix never sees the password. Only the parts
+// listener on 127.0.0.1); Zirah never sees the password. Only the parts
 // ticked are asked for (src/pim/core/signin.h), so ticking only Mail never
 // asks for calendars. Microsoft's Outlook mail and Graph can't share one
 // token, so ticking Mail and Calendar there means two short sign-ins.
 //
 // Afterwards the tokens go where each part keeps them: Mail's in the keyring
-// under Mail's own name (org.ferrix.Mail) with a "mail" part written to
-// ~/.config/ferrix/accounts.json; calendars' and contacts' to ferrix-pim
+// under Mail's own name (org.zirah.Mail) with a "mail" part written to
+// ~/.config/zirah/accounts.json; calendars' and contacts' to zirah-pim
 // (op addAccount), which keeps them under its own name.
 //
-// Until Ferrix has its registrations with Google and Microsoft
-// (/etc/ferrix/mail-oauth.conf has no client ids yet), provider() says so in
+// Until Zirah has its registrations with Google and Microsoft
+// (/etc/zirah/mail-oauth.conf has no client ids yet), provider() says so in
 // plain words and start() opens nothing.
 #include <QObject>
 #include <QPointer>
@@ -56,8 +56,8 @@ class AccountSignIn : public QObject
      */
     Q_INVOKABLE QString start(const QString &kind, const QString &email, const QStringList &parts, const QString &account);
     Q_INVOKABLE void cancel();
-    /** Pictures of the sheets (FERRIX_ACCOUNTS_DEMO set): made-up answers instead of a server's. */
-    Q_INVOKABLE bool demo() const { return qEnvironmentVariableIsSet("FERRIX_ACCOUNTS_DEMO"); }
+    /** Pictures of the sheets (ZIRAH_ACCOUNTS_DEMO set): made-up answers instead of a server's. */
+    Q_INVOKABLE bool demo() const { return qEnvironmentVariableIsSet("ZIRAH_ACCOUNTS_DEMO"); }
 
   signals:
     void changed();

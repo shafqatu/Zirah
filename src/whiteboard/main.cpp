@@ -1,19 +1,19 @@
-// ferrix-whiteboard: Ferrix's whiteboard (canvas boards Whiteboard and
-// WhiteboardMore). One copy runs, as the D-Bus service org.ferrix.Whiteboard;
+// zirah-whiteboard: Zirah's whiteboard (canvas boards Whiteboard and
+// WhiteboardMore). One copy runs, as the D-Bus service org.zirah.Whiteboard;
 // a second start hands its work to the running copy and ends.
 //
-//   ferrix-whiteboard                     the last board (or a new one)
-//   ferrix-whiteboard BOARD.fxboard       that board (a PNG that carries a board opens the board)
-//   ferrix-whiteboard PICTURE…            pictures added to the open board
-//   ferrix-whiteboard --add-picture FILE  the same, for Screenshot's "Send to Whiteboard"
-//   ferrix-whiteboard --new               a new board
-//   ferrix-whiteboard --selftest DIR      tests without a screen (developers)
-//   ferrix-whiteboard --policies          the organization's settings in force (policy.h)
-//   ferrix-whiteboard --mcp | --ai-call | --ai-schema | --ai-skills   for AI apps (mcpserver.h)
+//   zirah-whiteboard                     the last board (or a new one)
+//   zirah-whiteboard BOARD.fxboard       that board (a PNG that carries a board opens the board)
+//   zirah-whiteboard PICTURE…            pictures added to the open board
+//   zirah-whiteboard --add-picture FILE  the same, for Screenshot's "Send to Whiteboard"
+//   zirah-whiteboard --new               a new board
+//   zirah-whiteboard --selftest DIR      tests without a screen (developers)
+//   zirah-whiteboard --policies          the organization's settings in force (policy.h)
+//   zirah-whiteboard --mcp | --ai-call | --ai-schema | --ai-skills   for AI apps (mcpserver.h)
 #include "app.h"
 #include "board.h"
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "mcpserver.h"
 #include "policy.h"
 #include "selftest.h"
@@ -46,20 +46,20 @@ QString localPath(const QString &arg)
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     Wb::Mcp::prepare(argc, argv);   // (AI apps' commands: no window)
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-whiteboard");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-whiteboard");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Whiteboard"));
-    // The app id Wayfire sees: the frame plugin gives org.ferrix.* windows
+    // The app id Wayfire sees: the frame plugin gives org.zirah.* windows
     // the theme's outline, shadow and resize margin around their own title area.
-    app.setDesktopFileName("org.ferrix.Whiteboard");
+    app.setDesktopFileName("org.zirah.Whiteboard");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("Ferrix Whiteboard"));
+    parser.setApplicationDescription(QObject::tr("Zirah Whiteboard"));
     parser.addHelpOption();
     const QCommandLineOption addOpt("add-picture", QObject::tr("Add a picture to the open board"), "file");
     const QCommandLineOption newOpt("new", QObject::tr("Start a new board"));
@@ -67,7 +67,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption mmOpt("mermaid-png", QObject::tr("Developers: draw a Mermaid file to a PNG (files: IN OUT)"));
     const QCommandLineOption mmNormalOpt("normal", QObject::tr("With --mermaid-png: the normal style"));
     const QCommandLineOption mmAllOpt("mermaid-templates", QObject::tr("Developers: draw every Mermaid template into a folder"), "folder");
-    const QCommandLineOption policyOpt("policies", QObject::tr("Say which of the organization's settings are in force (/etc/ferrix/whiteboard.conf)"));
+    const QCommandLineOption policyOpt("policies", QObject::tr("Say which of the organization's settings are in force (/etc/zirah/whiteboard.conf)"));
     parser.addOptions({addOpt, newOpt, testOpt, mmOpt, mmNormalOpt, mmAllOpt, policyOpt});
     parser.addOptions(Wb::Mcp::options());
     parser.addPositionalArgument("files", QObject::tr("Boards to open, or pictures to add"), "[files…]");
@@ -88,7 +88,7 @@ int main(int argc, char *argv[])
     QStringList pictures;
     for (const QString &p : parser.values(addOpt)) pictures << localPath(p);
     for (const QString &arg : parser.positionalArguments()) {
-        // A shared board's link (ferrix-whiteboard://join?…): the window asks to join
+        // A shared board's link (zirah-whiteboard://join?…): the window asks to join
         if (Wb::Share::isLink(arg)) {
             if (open.isEmpty()) open = arg;
             continue;
@@ -101,10 +101,10 @@ int main(int argc, char *argv[])
 
     // A copy is running: hand it the work
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Whiteboard")) {
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Whiteboard")) {
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning(QStringLiteral("org.ferrix.Whiteboard"), QStringLiteral("/org/ferrix/Whiteboard"));
-        QDBusInterface running("org.ferrix.Whiteboard", "/org/ferrix/Whiteboard", "org.ferrix.Whiteboard", bus);
+        zirah::activateRunning(QStringLiteral("org.zirah.Whiteboard"), QStringLiteral("/org/zirah/Whiteboard"));
+        QDBusInterface running("org.zirah.Whiteboard", "/org/zirah/Whiteboard", "org.zirah.Whiteboard", bus);
         bool ok = true;
         if (fresh) running.call("NewBoard");
         if (!open.isEmpty()) ok = QDBusReply<bool>(running.call("Open", open)).value() && ok;
@@ -114,14 +114,14 @@ int main(int argc, char *argv[])
     }
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     Wb::WhiteboardApp *wb = Wb::WhiteboardApp::instance();
     auto *service = new Wb::Service(wb);
     if (bus.isConnected() && !service->registerOnBus())
-        qWarning("ferrix-whiteboard: couldn't take org.ferrix.Whiteboard on the session bus");
+        qWarning("zirah-whiteboard: couldn't take org.zirah.Whiteboard on the session bus");
     wb->start(open, pictures, fresh);
-    engine.loadFromModule("Ferrix.Whiteboard", "Main");
+    engine.loadFromModule("Zirah.Whiteboard", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

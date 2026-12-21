@@ -13,7 +13,7 @@ for (const f of fs.readdirSync(pages).sort()) {
     for (const p of list) for (const s of p.steps) {
         const a = s.at || {}
         if (!a.find) continue
-        const key = a.page ? "org.ferrix.ControlPanel\t--page " + a.page : a.app + "\t-"
+        const key = a.page ? "org.zirah.ControlPanel\t--page " + a.page : a.app + "\t-"
         ;(to[key] = to[key] || []).push(a.find)
     }
 }

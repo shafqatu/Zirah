@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Contacts
 
 // Export: everyone, the list shown, or one person, as one .vcf (vCard 4.0,
 // or 3.0 for older phones; with or without pictures) or a CSV in Google's

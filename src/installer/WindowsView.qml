@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // A Windows program's card: the program as itself (its own icon, name, maker
 // and version, read from the file), who signed it, and what fits it as
@@ -151,10 +151,10 @@ FocusScope {
                     wrapMode: Text.Wrap
                     text: view.sigState === "" ? qsTr("Checking who made it…")
                         : view.sigState === "good" ? qsTr("Signed by %1").arg(view.sig.signer || view.info.publisher || "")
-                        : view.sigState === "unknown" ? (view.sig.signer ? qsTr("Signed by %1, but Ferrix can’t check that signature here").arg(view.sig.signer)
-                                                                         : qsTr("Signed, but Ferrix can’t check that signature here"))
-                        : view.w.kind === "lnk" || view.w.kind === "bat" ? qsTr("Not signed: Ferrix can’t tell who made it")
-                        : qsTr("Not signed: Ferrix can’t tell who made it. Use it only if you trust where it came from.")
+                        : view.sigState === "unknown" ? (view.sig.signer ? qsTr("Signed by %1, but Zirah can’t check that signature here").arg(view.sig.signer)
+                                                                         : qsTr("Signed, but Zirah can’t check that signature here"))
+                        : view.w.kind === "lnk" || view.w.kind === "bat" ? qsTr("Not signed: Zirah can’t tell who made it")
+                        : qsTr("Not signed: Zirah can’t tell who made it. Use it only if you trust where it came from.")
                     color: view.sigState === "none" ? (Look.mono ? Look.ink : Look.amber.ink) : view.sigState === "good" ? Look.ok : view.c.muted
                     font.family: view.t.font; font.pixelSize: Theme.fs(12); font.weight: view.sigState === "good" ? Font.DemiBold : Font.Normal
                 }

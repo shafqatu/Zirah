@@ -1,4 +1,4 @@
-# Ferrix's desktop plugin for Wayfire: zoom, inverted colours, hot corners,
+# Zirah's desktop plugin for Wayfire: zoom, inverted colours, hot corners,
 # apps that stop answering, and what a window opened just this once may not
 # hand out (C++, no Qt).
 find_package(PkgConfig REQUIRED)
@@ -20,12 +20,12 @@ add_custom_command(OUTPUT ${FXDESKTOP_GEN}/xdg-shell-protocol.h
     DEPENDS ${FXDESKTOP_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml
     COMMENT "wayland-scanner xdg-shell")
 
-add_library(ferrix-desktop MODULE desktop.cpp frozen.cpp frozen.hpp copyout.cpp copyout.hpp
+add_library(zirah-desktop MODULE desktop.cpp frozen.cpp frozen.hpp copyout.cpp copyout.hpp
     ../decoration/once.hpp ../once/onceclient.hpp ${FXDESKTOP_GEN}/xdg-shell-protocol.h)
-set_target_properties(ferrix-desktop PROPERTIES AUTOMOC OFF PREFIX "lib")
-target_compile_definitions(ferrix-desktop PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
-target_include_directories(ferrix-desktop PRIVATE ${FXDESKTOP_GEN})
-target_link_libraries(ferrix-desktop PRIVATE PkgConfig::WAYFIRE)
+set_target_properties(zirah-desktop PROPERTIES AUTOMOC OFF PREFIX "lib")
+target_compile_definitions(zirah-desktop PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
+target_include_directories(zirah-desktop PRIVATE ${FXDESKTOP_GEN})
+target_link_libraries(zirah-desktop PRIVATE PkgConfig::WAYFIRE)
 
-install(TARGETS ferrix-desktop LIBRARY DESTINATION ${WAYFIRE_PLUGIN_DIR})
-install(FILES ferrix-desktop.xml DESTINATION ${WAYFIRE_METADATA_DIR})
+install(TARGETS zirah-desktop LIBRARY DESTINATION ${WAYFIRE_PLUGIN_DIR})
+install(FILES zirah-desktop.xml DESTINATION ${WAYFIRE_METADATA_DIR})

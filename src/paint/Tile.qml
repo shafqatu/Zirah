@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A choice shown as a picture with its name (brushes, blend modes, filters,
 // sizes): a ring and a soft wash when chosen, as the Control Panel draws them

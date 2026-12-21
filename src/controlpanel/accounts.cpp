@@ -19,8 +19,8 @@
 #include <unistd.h>
 
 namespace {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-users-helper");
-const QString kPictures = QStringLiteral("/var/lib/ferrix/users");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-users-helper");
+const QString kPictures = QStringLiteral("/var/lib/zirah/users");
 
 QSet<QString> membersOf(const char *group)
 {
@@ -40,9 +40,9 @@ Accounts::Accounts(QObject *parent) : QObject(parent) { refresh(); }
 
 void Accounts::refresh()
 {
-    // Pictures for the docs (FERRIX_USERS_SAMPLE=file.json, a list of made-up
+    // Pictures for the docs (ZIRAH_USERS_SAMPLE=file.json, a list of made-up
     // people as below, "me" marking you): never the computer's own accounts
-    if (const QString sample = qEnvironmentVariable("FERRIX_USERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_USERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) m_people = QJsonDocument::fromJson(f.readAll()).array().toVariantList();
         emit changed();
@@ -125,7 +125,7 @@ QString Accounts::checkName(const QString &name) const
 QVariantMap Accounts::strength(const QString &pw) const
 {
     // A rough guide; the system's own check (PAM) has the last word
-    static const QStringList common{"password", "123456", "12345678", "qwerty", "111111", "iloveyou", "admin", "letmein", "welcome", "ferrix"};
+    static const QStringList common{"password", "123456", "12345678", "qwerty", "111111", "iloveyou", "admin", "letmein", "welcome", "zirah"};
     int score = 0;
     if (pw.size() >= 8) ++score;
     if (pw.size() >= 12) ++score;
@@ -211,7 +211,7 @@ void Accounts::setPicture(const QString &path)
         p.drawImage(0, 0, img);
     }
     img = round;
-    const QString tmp = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-picture.png");
+    const QString tmp = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-picture.png");
     if (!img.save(tmp, "PNG")) { m_error = tr("That picture can’t be used."); emit changed(); return; }
     helper(QStringLiteral("picture"), {QStringLiteral("picture"), me().value("name").toString(), tmp});
 }

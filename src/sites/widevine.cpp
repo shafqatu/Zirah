@@ -20,7 +20,7 @@
 #include <cstdio>
 #include <unistd.h>
 
-namespace ferrix::sites::widevine
+namespace zirah::sites::widevine
 {
 namespace
 {
@@ -31,7 +31,7 @@ QString chip()
 {
     // Tests only: fetch another chip's module, to check the download, the
     // checksum and the unpacking on a computer that gets none of its own
-    const QByteArray test = qgetenv("FERRIX_SITES_TEST_CHIP");
+    const QByteArray test = qgetenv("ZIRAH_SITES_TEST_CHIP");
     if (test == "x86_64" || test == "aarch64") return QString::fromLatin1(test);
     const QString cpu = QSysInfo::currentCpuArchitecture();
     if (cpu == QLatin1String("x86_64")) return QStringLiteral("x86_64");
@@ -41,7 +41,7 @@ QString chip()
 
 QString cacheFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/widevine.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/widevine.json");
 }
 
 void remember(bool offered, const QString &version)
@@ -84,7 +84,7 @@ QString platformDir()
 
 QString folder()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/widevine/gmp-widevinecdm");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/widevine/gmp-widevinecdm");
 }
 
 QString installedVersion()

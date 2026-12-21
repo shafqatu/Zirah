@@ -1,8 +1,8 @@
-// Ferrix's six themes, as drawn on the design canvas (the same tokens as
+// Zirah's six themes, as drawn on the design canvas (the same tokens as
 // src/ui/Theme.qml in the desktop). Generated from the canvas's themes();
 // keep the two in step.
 'use strict';
-function ferrixThemes() {
+function zirahThemes() {
     const frosted = {
       label: 'Frosted', desc: 'Light frosted glass. The default.',
       font: "'Inter', system-ui, sans-serif", text: '#0F172A', muted: '#475569', accent: '#2563EB', onAccent: '#FFFFFF', hv: 'hvL',

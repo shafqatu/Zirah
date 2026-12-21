@@ -1,5 +1,5 @@
 #include "wayfire.h"
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
 #include "capture.h"
 #endif
 #include <QJsonArray>
@@ -22,10 +22,10 @@ WayfireIpc::WayfireIpc(QObject *parent) : QObject(parent)
         if (m_socket.state() != QLocalSocket::ConnectedState && ++m_retries < 30)
             QTimer::singleShot(500, this, &WayfireIpc::connectToCompositor);
     });
-#ifdef FERRIX_HAVE_CAPTURE
+#ifdef ZIRAH_HAVE_CAPTURE
     // Installed, only the connection made at start, while this program held
     // its group, is recognised by the compositor (src/capture/capture.h)
-    const int fd = FerrixCapture::takeIpcSocket();
+    const int fd = ZirahCapture::takeIpcSocket();
     if (fd >= 0) {
         if (m_socket.setSocketDescriptor(fd)) {
             QTimer::singleShot(0, this, &WayfireIpc::connectedChanged);
@@ -41,7 +41,7 @@ void WayfireIpc::connectToCompositor()
 {
     if (m_socket.state() != QLocalSocket::UnconnectedState) return;
     const QString path = qEnvironmentVariable("WAYFIRE_SOCKET");
-    if (path.isEmpty()) { qWarning("ferrix-screenshot: WAYFIRE_SOCKET is not set; window picking is off"); return; }
+    if (path.isEmpty()) { qWarning("zirah-screenshot: WAYFIRE_SOCKET is not set; window picking is off"); return; }
     m_socket.connectToServer(path);
 }
 

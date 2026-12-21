@@ -11,10 +11,10 @@
 #include <QStandardPaths>
 
 namespace {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-power-helper");
-const QString kButtons = QStringLiteral("/etc/systemd/logind.conf.d/60-ferrix-power.conf");
-const QString kState = QStringLiteral("/var/lib/ferrix/power.conf");
-const QString kNow = QStringLiteral("/run/ferrix/power");          // what's in force (ferrix-power-helper)
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-power-helper");
+const QString kButtons = QStringLiteral("/etc/systemd/logind.conf.d/60-zirah-power.conf");
+const QString kState = QStringLiteral("/var/lib/zirah/power.conf");
+const QString kNow = QStringLiteral("/run/zirah/power");          // what's in force (zirah-power-helper)
 
 QString readText(const QString &path)
 {
@@ -24,7 +24,7 @@ QString readText(const QString &path)
 
 QString sessionPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/session.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/session.json");
 }
 }   // namespace
 
@@ -64,7 +64,7 @@ void PowerSettings::batteryTick()
 
 QString PowerSettings::sys(const QString &path) const
 {
-    static const QString root = qEnvironmentVariable("FERRIX_POWER_TEST_ROOT");
+    static const QString root = qEnvironmentVariable("ZIRAH_POWER_TEST_ROOT");
     return root.isEmpty() ? path : root + path;
 }
 
@@ -146,7 +146,7 @@ void PowerSettings::readModes()
 
 void PowerSettings::readBrightness()
 {
-    m_brightness = ferrix::backlight::read(sys({})).percent();
+    m_brightness = zirah::backlight::read(sys({})).percent();
 }
 
 void PowerSettings::readButtons()
@@ -154,8 +154,8 @@ void PowerSettings::readButtons()
     m_lid = QStringLiteral("sleep");
     m_powerButton = QStringLiteral("menu");
     for (const QString &line : readText(kButtons).split(u'\n')) {
-        if (line.startsWith(QLatin1String("# ferrix-lid: "))) m_lid = line.mid(14).trimmed();
-        if (line.startsWith(QLatin1String("# ferrix-power-button: "))) m_powerButton = line.mid(23).trimmed();
+        if (line.startsWith(QLatin1String("# zirah-lid: "))) m_lid = line.mid(14).trimmed();
+        if (line.startsWith(QLatin1String("# zirah-power-button: "))) m_powerButton = line.mid(23).trimmed();
     }
 }
 
@@ -185,9 +185,9 @@ void PowerSettings::helper(const QStringList &args)
         refresh();
         // The shell takes the power button back, or leaves it to the system
         QDBusConnection bus = QDBusConnection::sessionBus();
-        if (bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) {
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                            QStringLiteral("org.ferrix.Shell"), QStringLiteral("SetPower"));
+        if (bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) {
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                            QStringLiteral("org.zirah.Shell"), QStringLiteral("SetPower"));
             m << QStringLiteral("powerButton") << 0;
             bus.call(m, QDBus::NoBlock);
         }
@@ -236,9 +236,9 @@ void PowerSettings::setPowerButton(const QString &what)
 void PowerSettings::setIdle(const QString &key, int seconds)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) {
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                        QStringLiteral("org.ferrix.Shell"), QStringLiteral("SetPower"));
+    if (bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) {
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                        QStringLiteral("org.zirah.Shell"), QStringLiteral("SetPower"));
         m << key << seconds;
         bus.call(m, QDBus::Block, 3000);
     }

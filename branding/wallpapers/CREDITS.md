@@ -3,7 +3,7 @@
 ## Photographs
 
 Used under the [Unsplash License](https://unsplash.com/license): free to use,
-copy, modify and distribute, including commercially, without permission. Ferrix
+copy, modify and distribute, including commercially, without permission. Zirah
 credits each photographer anyway.
 
 | Wallpaper | Photo | Photographer |
@@ -14,5 +14,5 @@ credits each photographer anyway.
 
 ## Drawings and renders
 
-The other wallpapers are Ferrix's own: drawn as SVG in this folder, or rendered
+The other wallpapers are Zirah's own: drawn as SVG in this folder, or rendered
 by the program in `render/`.

@@ -435,7 +435,7 @@ void AudioControl::testSound()
         auto u16 = [&wav](quint16 v) { char b[2]; qToLittleEndian<quint16>(v, b); wav.append(b, 2); };
         u32(36 + pcm.size()); wav += "WAVEfmt "; u32(16); u16(1); u16(2); u32(rate); u32(rate * 4); u16(4); u16(16);
         wav += "data"; u32(pcm.size()); wav += pcm;
-        m_testFile = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-test-sound.wav");
+        m_testFile = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-test-sound.wav");
         QFile f(m_testFile);
         if (!f.open(QIODevice::WriteOnly)) return;
         f.write(wav);

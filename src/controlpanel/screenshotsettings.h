@@ -1,11 +1,11 @@
 #pragma once
 // Control Panel › Screenshot & Recording (the canvas board "Screen
 // recording", step Settings). The settings are the Screenshot app's own file,
-// ~/.config/ferrix/screenshot.json: the app reads it at every shot and changes
+// ~/.config/zirah/screenshot.json: the app reads it at every shot and changes
 // some keys itself (its Options menu, the recent colours), so this page
 // changes only the key you touched and keeps the rest. Which apps may see the
 // screen without asking is the screen-sharing portal's file,
-// ~/.config/ferrix/screen-apps.json ({app id: "ask" | "allow"}).
+// ~/.config/zirah/screen-apps.json ({app id: "ask" | "allow"}).
 #include <QFileSystemWatcher>
 #include <QJsonObject>
 #include <QObject>

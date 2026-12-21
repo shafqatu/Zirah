@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.Calculator
 import "Palette.js" as Palette
 
 // Graph: every worksheet function that can be drawn, over a grid you drag

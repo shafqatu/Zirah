@@ -1,0 +1,13 @@
+# One request from a sealed app, on the connection zirah-open.socket took
+# (stdin): zirah-open checks who asks and what, starts the app, answers.
+[Unit]
+Description=Zirah's opener (a request from a sealed app)
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/libexec/zirah-open --serve
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=30
+RuntimeMaxSec=30

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // The week ahead, as on the board: highs and lows as a band with rain under
 // each day, then a row a day with the range on one shared scale, rain, wind

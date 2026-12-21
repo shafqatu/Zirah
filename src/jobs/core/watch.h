@@ -1,5 +1,5 @@
 #pragma once
-// What Ferrix Jobs does with systemd's own signals, as plain functions (the
+// What Zirah Jobs does with systemd's own signals, as plain functions (the
 // D-Bus side is in app/systemdwatch.cpp; these are tested on their own).
 //
 // The window doesn't ask systemd every few seconds. It subscribes to each
@@ -10,11 +10,11 @@
 //                             again, which would answer every look with
 //                             another)
 //   JobNew, JobRemoved        a timer or a shown service starting or stopping,
-//                             and any ferrix-job-* unit (a job made a moment
+//                             and any zirah-job-* unit (a job made a moment
 //                             ago, before the list knows it)
 //   UnitFilesChanged          something was turned on or off
-//   Reloading(false)          a daemon-reload ended: every job saved in Ferrix
-//                             Jobs, with crontab or in Ferrix Workflows ends
+//   Reloading(false)          a daemon-reload ended: every job saved in Zirah
+//                             Jobs, with crontab or in Zirah Workflows ends
 //                             with one, as does the system helper's
 //   PropertiesChanged         from a shown timer or service only (one match
 //                             rule per unit, so the bus daemon drops the
@@ -35,8 +35,8 @@ namespace jobs
 
 // systemd's object path for a unit: /org/freedesktop/systemd1/unit/ and its
 // name with everything but letters and digits (and a digit at the start) as
-// _xx, as systemd's bus_label_escape does: ferrix-job-x.timer →
-// /org/freedesktop/systemd1/unit/ferrix_2djob_2dx_2etimer
+// _xx, as systemd's bus_label_escape does: zirah-job-x.timer →
+// /org/freedesktop/systemd1/unit/zirah_2djob_2dx_2etimer
 QString unitPath(const QString &unit);
 
 // The units the window shows from one manager

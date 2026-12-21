@@ -1,7 +1,0 @@
-{
-  "name": "org.ferrix.downloads",
-  "description": "Ferrix Downloads for Firefox: hands big downloads over to Ferrix Downloads",
-  "path": "@FERRIX_DOWNLOADS_BRIDGE@",
-  "type": "stdio",
-  "allowed_extensions": ["downloads@ferrix"]
-}

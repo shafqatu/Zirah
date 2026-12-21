@@ -1,6 +1,6 @@
 #pragma once
 // Screens: what Control Panel › Displays keeps for each screen in
-// ~/.config/ferrix/displays.json, the size Ferrix picks for a screen nobody
+// ~/.config/zirah/displays.json, the size Zirah picks for a screen nobody
 // has chosen one for (its Default), and the screens as wlr-randr lists them.
 // Used by the shell (it applies the file at login and when a screen is
 // plugged in), Control Panel and the login screen.
@@ -27,7 +27,7 @@
 #include <QStringList>
 #include <cmath>
 
-namespace ferrix::screens {
+namespace zirah::screens {
 
 struct Mode {
     int width = 0, height = 0;
@@ -58,14 +58,14 @@ struct Output {
     double inches() const { return std::hypot(widthMm, heightMm) / 25.4; }
 };
 
-// Ferrix for Mac (mac/, src/mac): Apple's virtual screen tells nothing of
+// Zirah for Mac (mac/, src/mac): Apple's virtual screen tells nothing of
 // its size, and its window has two pixels to the point on a Retina screen,
-// one on others. The Mac app says which (host.json, kept by ferrix-mac);
+// one on others. The Mac app says which (host.json, kept by zirah-mac);
 // until it has, a window 2400 pixels or wider is taken for a Retina one.
 // 0 when this isn't Apple's virtual machine.
 inline double appleVmScale(int pxW)
 {
-    QFile host(QStringLiteral("/run/ferrix-mac/host.json"));
+    QFile host(QStringLiteral("/run/zirah-mac/host.json"));
     if (host.open(QIODevice::ReadOnly)) {
         const double s = QJsonDocument::fromJson(host.read(1 << 16)).object().value(QLatin1String("scale")).toDouble();
         if (s >= 1 && s <= 3) return s;
@@ -127,7 +127,7 @@ inline Mode fittedMode(const Output &o, const Mode &asked)
 }
 
 // The size the kernel offers a virtual screen first (its sysfs "modes" list).
-// A VM window that changes size (Ferrix for Mac's window going full screen or
+// A VM window that changes size (Zirah for Mac's window going full screen or
 // being resized: Apple's framework tells the guest at once) changes the
 // kernel's list, but wlroots 0.18 reads a connected screen's modes only when
 // it first lights it, so Wayfire keeps offering the old size (16 Dec 2026).
@@ -229,7 +229,7 @@ inline QList<Output> parse(const QByteArray &json)
 
 inline QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/displays.json";
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/displays.json";
 }
 
 // The whole file, in version 2's shape (the first version is folded in)
@@ -289,4 +289,4 @@ inline QString mainName(const QJsonObject &all, const QList<Output> &outputs)
     return outputs.isEmpty() ? QString() : outputs.first().name;
 }
 
-} // namespace ferrix::screens
+} // namespace zirah::screens

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Sealed Zirah's initrd: the management key, made with a new encrypted data
+# partition (zirah-data-partition), moves from /run/zirah-disk into the
+# partition, now that it's open and mounted: /var/lib/zirah/disk/
+# management.key, root only (zirah-disk-helper uses it, once Zirah runs and
+# the chip no longer answers). Whatever happens, the copy in memory is
+# overwritten and removed, so it never reaches the running system's /run.
+set -u
+MGMT=/run/zirah-disk
+KEY=$MGMT/management.key
+DIR=/sysroot/var/lib/zirah/disk
+rc=0
+if [ -e "$KEY" ]; then
+    if install -d -m 700 "$DIR" && ( umask 077; cp "$KEY" "$DIR/.management.key.new" ) \
+            && chmod 600 "$DIR/.management.key.new" && sync "$DIR/.management.key.new" \
+            && mv -f "$DIR/.management.key.new" "$DIR/management.key"; then
+        sync "$DIR"
+        echo "zirah-disk-key: the management key is kept in /var/lib/zirah/disk"
+    else
+        rm -f "$DIR/.management.key.new"
+        echo "zirah-disk-key: the management key couldn't be kept; Security Center will ask for the PIN, the password or the recovery key" >&2
+        rc=1
+    fi
+    dd if=/dev/zero of="$KEY" bs=64 count=1 conv=notrunc status=none 2>/dev/null
+    # What the chip's key was sealed under (PCR 7, the chip's storage key), for auto-reseal
+    if [ -e "$MGMT/chip-state" ] && [ -d "$DIR" ]; then
+        ( umask 077; cp "$MGMT/chip-state" "$DIR/chip-state" ) && chmod 600 "$DIR/chip-state"
+    fi
+fi
+rm -rf "$MGMT"
+exit "$rc"

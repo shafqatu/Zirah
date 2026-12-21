@@ -1,8 +1,8 @@
-;; Pashto phonetic (Pakistan): Ferrix's own keyboard for Fcitx 5's m17n
-;; engine (docs/design.md, "Urdu and Pashto"). Made for Ferrix, 13 December 2026.
+;; Pashto phonetic (Pakistan): Zirah's own keyboard for Fcitx 5's m17n
+;; engine (docs/design.md, "Urdu and Pashto"). Made for Zirah, 13 December 2026.
 ;;
 ;; Every letter Pashto shares with Urdu is where Pakistan's Urdu phonetic
-;; keyboard (CRULP's, which Ferrix also offers) has it, so people who type Urdu
+;; keyboard (CRULP's, which Zirah also offers) has it, so people who type Urdu
 ;; type Pashto the same way: ک on K, ب on B, ے on Y. Pashto's own letters are on
 ;; Shift: ټ T, ډ D, ړ R, ڼ N, ښ X, ږ Z, ځ J, څ C, ې E, ۍ Y, ۀ O; ګ is on G
 ;; itself and غ on Shift+G. I gives ي, as Pashto is written in Peshawar

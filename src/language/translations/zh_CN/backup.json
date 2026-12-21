@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 不允许 Ferrix 登录。备份需要无需输入密码即可使用的 SSH 密钥。",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 不允许 Zirah 登录。备份需要无需输入密码即可使用的 SSH 密钥。",
  "A backup is running already.": "已有备份正在运行。",
  "Backups aren’t set up yet.": "尚未设置备份。",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "尚未设置备份：请在“控制面板” › 备份中选择备份位置。",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "备份已锁定：可能有其他程序正在使用它，或某次备份中途停止并留下了锁。如果没有其他程序在使用，请将其解锁。",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "备份已不在驱动器上。驱动器是否被清空，或其“%1”文件夹被移动了？",
  "The backup password doesn’t open this backup.": "备份密码无法打开此备份。",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "备份密码不在你的密钥环中，Ferrix 无法打开备份。请重新输入后继续。",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "备份密码不在你的密钥环中，Zirah 无法打开备份。请重新输入后继续。",
  "The drive %1 isn’t plugged in.": "驱动器 %1 未插入。",
  "The drive can only be read, not written to.": "该驱动器只能读取，无法写入。",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "驱动器出现读写错误。它可能即将损坏，或已被拔出。",

@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "SearchSettings.js" as SearchSettings
 
 // The launcher in search (canvas board Search): everything in one list on
 // the left (a top hit, files by name, files by what's in them, apps,
 // settings, a sum, Mail), and a preview of the one picked on the right; with
-// nothing typed, recent things. Files come from Ferrix's own index
-// (ferrix-search, through Search); apps and settings from the shell itself.
+// nothing typed, recent things. Files come from Zirah's own index
+// (zirah-search, through Search); apps and settings from the shell itself.
 // Arrows move, Enter opens, Ctrl+Enter shows a file in Files, Tab narrows the
 // search down (or hands the words to Ask Professor when that row shows).
 // With search by meaning turned on (canvas boards SearchMeaning; src/meaning),
@@ -163,8 +163,8 @@ Item {
         // The top hit: an app whose name starts so, a file named so, a setting, else what's inside
         let top = null
         const ql = Say.fold(query)
-        // ("clocks" is Ferrix Clocks: nobody types its family name)
-        const starts = name => Say.fold(name).startsWith(ql) || Say.fold(name).replace(/^ferrix /, "").startsWith(ql)
+        // ("clocks" is Zirah Clocks: nobody types its family name)
+        const starts = name => Say.fold(name).startsWith(ql) || Say.fold(name).replace(/^zirah /, "").startsWith(ql)
         // (or what people call it, in more words than one: "help a friend")
         const called = a => ql.trim().indexOf(" ") > 0 && a.keywords.some(k => Say.fold(k).startsWith(ql))
         if (apps.length && ql.length > 0 && (starts(apps[0].name) || called(apps[0]))) top = { kind: "app", app: apps.shift() }
@@ -275,9 +275,9 @@ Item {
         case "notsearched":
             // Left out: Control Panel › Search; a locked drive: Files unlocks it
             if (row.what === "leftOut") { Shell.openSettingsPage("search"); Shell.closePanels() }
-            else if (row.what === "locked") { Shell.launch("org.ferrix.Files"); Shell.closePanels() }
+            else if (row.what === "locked") { Shell.launch("org.zirah.Files"); Shell.closePanels() }
             break
-        case "ask": launcher.askFerrix(); break
+        case "ask": launcher.askZirah(); break
         }
     }
     function inPlaceValue(id) {

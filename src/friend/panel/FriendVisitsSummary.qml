@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Security Center's way to the visits: who helped last, and the visit as a
 // small bar (pointed, used the mouse, paused).

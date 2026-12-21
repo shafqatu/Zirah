@@ -1,0 +1,199 @@
+# Zirah web apps: one wall per app (made by src/sites/make-apparmor.py from src/sites/catalog;
+# edit those, not this file). zirah-site starts each app with aa-exec -p zirah.site.<id>.
+# The common rules are abstractions/zirah-site.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+# Netflix (https://www.netflix.com/)
+profile zirah.site.netflix flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/netflix/ rw,
+  owner @{HOME}/.local/share/zirah/sites/netflix/** rwklm,
+  # Google's video module, one copy for all web apps (read only)
+  owner @{HOME}/.local/share/zirah/widevine/ r,
+  owner @{HOME}/.local/share/zirah/widevine/** rm,
+  include if exists <local/zirah.site.netflix>
+}
+
+# YouTube (https://www.youtube.com/)
+profile zirah.site.youtube flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/youtube/ rw,
+  owner @{HOME}/.local/share/zirah/sites/youtube/** rwklm,
+  include if exists <local/zirah.site.youtube>
+}
+
+# Prime Video (https://www.primevideo.com/)
+profile zirah.site.prime flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/prime/ rw,
+  owner @{HOME}/.local/share/zirah/sites/prime/** rwklm,
+  # Google's video module, one copy for all web apps (read only)
+  owner @{HOME}/.local/share/zirah/widevine/ r,
+  owner @{HOME}/.local/share/zirah/widevine/** rm,
+  include if exists <local/zirah.site.prime>
+}
+
+# Hulu (https://www.hulu.com/)
+profile zirah.site.hulu flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/hulu/ rw,
+  owner @{HOME}/.local/share/zirah/sites/hulu/** rwklm,
+  # Google's video module, one copy for all web apps (read only)
+  owner @{HOME}/.local/share/zirah/widevine/ r,
+  owner @{HOME}/.local/share/zirah/widevine/** rm,
+  include if exists <local/zirah.site.hulu>
+}
+
+# HBO Max (https://www.hbomax.com/)
+profile zirah.site.hbomax flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/hbomax/ rw,
+  owner @{HOME}/.local/share/zirah/sites/hbomax/** rwklm,
+  # Google's video module, one copy for all web apps (read only)
+  owner @{HOME}/.local/share/zirah/widevine/ r,
+  owner @{HOME}/.local/share/zirah/widevine/** rm,
+  include if exists <local/zirah.site.hbomax>
+}
+
+# Disney+ (https://www.disneyplus.com/)
+profile zirah.site.disney flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/disney/ rw,
+  owner @{HOME}/.local/share/zirah/sites/disney/** rwklm,
+  # Google's video module, one copy for all web apps (read only)
+  owner @{HOME}/.local/share/zirah/widevine/ r,
+  owner @{HOME}/.local/share/zirah/widevine/** rm,
+  include if exists <local/zirah.site.disney>
+}
+
+# Microsoft Teams (https://teams.microsoft.com/v2/)
+profile zirah.site.teams flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/teams/ rw,
+  owner @{HOME}/.local/share/zirah/sites/teams/** rwklm,
+  # The camera for calls
+  /dev/video* rw,
+  @{sys}/class/video4linux/{,**} r,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.teams>
+}
+
+# Outlook (https://outlook.office.com/mail/)
+profile zirah.site.outlook flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/outlook/ rw,
+  owner @{HOME}/.local/share/zirah/sites/outlook/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.outlook>
+}
+
+# Microsoft 365 (https://www.microsoft365.com/)
+profile zirah.site.m365 flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/m365/ rw,
+  owner @{HOME}/.local/share/zirah/sites/m365/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.m365>
+}
+
+# Gmail (https://mail.google.com/)
+profile zirah.site.gmail flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/gmail/ rw,
+  owner @{HOME}/.local/share/zirah/sites/gmail/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.gmail>
+}
+
+# Google Docs (https://docs.google.com/)
+profile zirah.site.gdocs flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/gdocs/ rw,
+  owner @{HOME}/.local/share/zirah/sites/gdocs/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.gdocs>
+}
+
+# Slack (https://app.slack.com/)
+profile zirah.site.slack flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/slack/ rw,
+  owner @{HOME}/.local/share/zirah/sites/slack/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.slack>
+}
+
+# WhatsApp (https://web.whatsapp.com/)
+profile zirah.site.whatsapp flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/whatsapp/ rw,
+  owner @{HOME}/.local/share/zirah/sites/whatsapp/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.whatsapp>
+}
+
+# Discord (https://discord.com/app)
+profile zirah.site.discord flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/discord/ rw,
+  owner @{HOME}/.local/share/zirah/sites/discord/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.discord>
+}
+
+# Telegram (https://web.telegram.org/)
+profile zirah.site.telegram flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/telegram/ rw,
+  owner @{HOME}/.local/share/zirah/sites/telegram/** rwklm,
+  # Attachments: your files, read only (until Zirah has its own file chooser), and Downloads
+  owner @{HOME}/[^.]* r,
+  owner @{HOME}/[^.]*/{,**} r,
+  owner @{HOME}/Downloads/{,**} rwk,
+  include if exists <local/zirah.site.telegram>
+}
+
+# Zoom (https://app.zoom.us/wc/)
+profile zirah.site.zoom flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/zoom/ rw,
+  owner @{HOME}/.local/share/zirah/sites/zoom/** rwklm,
+  # The camera for calls
+  /dev/video* rw,
+  @{sys}/class/video4linux/{,**} r,
+  include if exists <local/zirah.site.zoom>
+}
+
+# Sites people made into apps with Make App (they share this folder)
+profile zirah.site.own flags=(attach_disconnected) {
+  include <abstractions/zirah-site>
+  owner @{HOME}/.local/share/zirah/sites/own/ rw,
+  owner @{HOME}/.local/share/zirah/sites/own/** rwklm,
+  include if exists <local/zirah.site.own>
+}

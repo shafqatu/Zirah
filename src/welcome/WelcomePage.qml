@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
-// Step 1, Welcome: the mark, "Welcome to Ferrix" in the board's words, hello
+// Step 1, Welcome: the mark, "Welcome to Zirah" in the board's words, hello
 // in a few languages, and what the next steps set up. Installed from the USB
-// stick: "Ferrix is installed", and the language, keyboard, time zone and
+// stick: "Zirah is installed", and the language, keyboard, time zone and
 // Wi-Fi that came with it (Welcome.carried); what's left is the rest.
 Item {
     id: page
@@ -25,7 +25,7 @@ Item {
             hue: page.hueColor
             clip: true
 
-            // Hello, in the languages Ferrix's fonts write
+            // Hello, in the languages Zirah's fonts write
             Repeater {
                 model: [["Hello", 0.70, 0.16, 26, 0.9], ["Bonjour", 0.81, 0.36, 19, 0.55], ["Hallo", 0.66, 0.42, 16, 0.5],
                         ["Hola", 0.90, 0.13, 15, 0.45], ["Ciao", 0.74, 0.62, 17, 0.5], ["Olá", 0.92, 0.56, 18, 0.5],
@@ -53,12 +53,12 @@ Item {
                 width: Math.min(360, hero.width * 0.6 - x)
                 spacing: 7
                 Text {
-                    text: (Welcome.facts.version ? qsTr("FERRIX %1 · ").arg(Welcome.facts.version) : qsTr("FERRIX · ")) + qsTr("FIRST START")
+                    text: (Welcome.facts.version ? qsTr("ZIRAH %1 · ").arg(Welcome.facts.version) : qsTr("ZIRAH · ")) + qsTr("FIRST START")
                     color: page.h.ink
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8
                 }
                 Text {
-                    text: page.fromStick ? qsTr("Ferrix is installed") : qsTr("Welcome to Ferrix")
+                    text: page.fromStick ? qsTr("Zirah is installed") : qsTr("Welcome to Zirah")
                     color: page.k.text
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(29); font.weight: Font.DemiBold; font.letterSpacing: -0.3
                 }

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Sharing & Casting (the canvas board "Remote access"):
@@ -184,7 +184,7 @@ Column {
                                     x: 8; y: 15
                                     spacing: 3
                                     Text { text: "$ ssh " + (Sharing.userName || "alex") + "@…"; color: page.glow; font.family: page.t.monoFont; font.pixelSize: 9 }
-                                    Text { text: way.isOn ? qsTr("Welcome to Ferrix") : qsTr("Connection refused"); color: page.c.mono ? page.c.text : way.isOn ? "#E2E8F0" : "#94A3B8"; font.family: page.t.monoFont; font.pixelSize: 9 }
+                                    Text { text: way.isOn ? qsTr("Welcome to Zirah") : qsTr("Connection refused"); color: page.c.mono ? page.c.text : way.isOn ? "#E2E8F0" : "#94A3B8"; font.family: page.t.monoFont; font.pixelSize: 9 }
                                     Row {
                                         spacing: 3
                                         Text { text: "$"; color: page.glow; font.family: page.t.monoFont; font.pixelSize: 9 }
@@ -258,7 +258,7 @@ Column {
                                 }
                             }
 
-                            // Casting: a television, and Ferrix's cast sign (play, moving along;
+                            // Casting: a television, and Zirah's cast sign (play, moving along;
                             // not Google's corner arcs)
                             Item {
                                 visible: way.modelData.id === "cast"
@@ -318,7 +318,7 @@ Column {
     Text {
         visible: !Sharing.service
         width: parent.width; wrapMode: Text.Wrap
-        text: qsTr("Ferrix’s security service isn’t running, so remote access can’t be turned on.")
+        text: qsTr("Zirah’s security service isn’t running, so remote access can’t be turned on.")
         color: page.c.warn; font.family: page.t.font; font.pixelSize: Theme.fs(12)
     }
     Text {
@@ -691,7 +691,7 @@ Column {
                         x: 12; y: 9
                         width: parent.width - 24; wrapMode: Text.Wrap; lineHeight: 1.15
                         text: question.isLogin
-                              ? qsTr("Uses OpenSSH, which comes with Ferrix switched off. The firewall opens port 22 only while this is on, only on the networks you chose.")
+                              ? qsTr("Uses OpenSSH, which comes with Zirah switched off. The firewall opens port 22 only while this is on, only on the networks you chose.")
                               : qsTr("They sign in with your account password, over an encrypted connection. The firewall opens port 5900 only while this is on, only on the networks you chose.")
                         color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }

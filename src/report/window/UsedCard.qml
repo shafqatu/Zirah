@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The camera, the microphone and the screen: a dot for each day one was on,
 // the longer the bigger.

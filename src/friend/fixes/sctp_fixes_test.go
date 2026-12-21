@@ -4,7 +4,7 @@ package sctp
 import "testing"
 
 // What's lost goes again soon, not after 3 seconds, and not before the other side can have answered
-func TestFerrixSoonAgain(t *testing.T) {
+func TestZirahSoonAgain(t *testing.T) {
 	m := newRTOManager()
 	if rto := m.getRTO(); rto != 500 {
 		t.Errorf("the first wait is %v ms", rto)

@@ -24,7 +24,7 @@
 //    page z-indexes and transforms don't cover or move it.
 "use strict";
 
-var FerrixPanels = (() => {
+var ZirahPanels = (() => {
   const SVG = "http://www.w3.org/2000/svg";
   const ICONS = {
     key: "M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7z M16 9h.01",
@@ -188,7 +188,7 @@ var FerrixPanels = (() => {
    */
   function fillList(o) {
     closeAnchored();
-    const tk = FerrixLook.tokens(o.look);
+    const tk = ZirahLook.tokens(o.look);
     const shownAt = performance.now();
     const panel = surface(tk, 324);
     panel.setAttribute("role", "listbox");
@@ -196,7 +196,7 @@ var FerrixPanels = (() => {
     const header = el("div", { display: "flex", "align-items": "center", gap: "8px", padding: "8px 12px",
                                "font-size": px(11, tk), "font-weight": "600", color: tk.muted },
                       icon("key", 14, tk.muted), el("span", { overflow: "hidden", "text-overflow": "ellipsis", "white-space": "nowrap" },
-                                                    "FERRIX PASSWORDS · " + o.site.toUpperCase()));
+                                                    "ZIRAH PASSWORDS · " + o.site.toUpperCase()));
     const body = el("div", { display: "flex", "flex-direction": "column" });
     const footer = el("div", { padding: "8px 12px", "border-top": "1px solid " + tk.line, "font-size": px(12, tk), color: tk.muted },
                       "Open Passwords…");
@@ -229,7 +229,7 @@ var FerrixPanels = (() => {
       return node;
     }
     function letterTile(name) {
-      const t = FerrixLook.tile(name, tk);
+      const t = ZirahLook.tile(name, tk);
       const letter = (String(name).trim()[0] || "?").toUpperCase();
       return el("span", { width: "28px", height: "28px", "flex-shrink": "0", "box-sizing": "border-box", "border-radius": tk.ir + "px",
                           background: t.bg, border: t.border, color: t.ink, display: "flex", "align-items": "center",
@@ -371,7 +371,7 @@ var FerrixPanels = (() => {
   /** o: { anchor, look, password, change, onUse(), onOwn(), onClose() } */
   function strong(o) {
     closeAnchored();
-    const tk = FerrixLook.tokens(o.look);
+    const tk = ZirahLook.tokens(o.look);
     const shownAt = performance.now();
     const panel = surface(tk, 324, { padding: "12px", gap: "8px" });
     panel.setAttribute("role", "dialog");
@@ -415,7 +415,7 @@ var FerrixPanels = (() => {
   /** o: { look, site, username, update, onAnswer("save" | "never" | "notNow"), onClose() } */
   function save(o) {
     closeSave();
-    const tk = FerrixLook.tokens(o.look);
+    const tk = ZirahLook.tokens(o.look);
     const shownAt = performance.now();
     // "Update password" needs a little more room than "Save" for one row of buttons.
     const panel = surface(tk, o.update ? 372 : 340, { padding: "14px", gap: "10px" });

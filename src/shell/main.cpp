@@ -1,4 +1,4 @@
-// ferrix-shell: the Ferrix desktop's top bar, dock, launcher and panels.
+// zirah-shell: the Zirah desktop's top bar, dock, launcher and panels.
 // Runs once per session (started by Wayfire's autostart). A second invocation
 // with --toggle-launcher (or another action) talks to the running shell over
 // the session bus and exits.
@@ -79,11 +79,11 @@ static bool gpuAccelerated()
     return false;
 }
 
-// The shell's D-Bus face: org.ferrix.Shell at /org/ferrix/Shell.
+// The shell's D-Bus face: org.zirah.Shell at /org/zirah/Shell.
 class ShellBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Shell")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Shell")
 public:
     explicit ShellBus(ShellController *c) : m_c(c) {}
 public slots:
@@ -95,7 +95,7 @@ public slots:
     // Super+V and Super+.: clipboard history and the emoji picker
     void OpenClipboard() { m_c->openClipboard(); }
     void OpenEmoji() { m_c->openEmoji(); }
-    // Super+Shift+D: Ferrix Dictionary's Look up card, for a word or ("") the selected one
+    // Super+Shift+D: Zirah Dictionary's Look up card, for a word or ("") the selected one
     void LookUp(const QString &word) { m_c->closePanels(); LookUpCard::instance()->show(word.left(80)); }
     void ToggleOverview() { m_c->toggleOverview(); }
     void ToggleWindows() { m_c->toggleWindowsOverview(); }
@@ -113,7 +113,7 @@ public slots:
     void SetPower(const QString &key, int value) { m_c->session()->setPower(key, value); }
     // Control Panel › Desktop & Dock, Accessibility, Language & Region ("" or why not)
     QString SetPref(const QString &key, const QString &value) { return m_c->setPref(key, value); }
-    // A hot corner (Wayfire runs "ferrix-shell --corner tl"), the invert key
+    // A hot corner (Wayfire runs "zirah-shell --corner tl"), the invert key
     void Corner(const QString &which) { m_c->corner(which); }
     void ToggleInvert() { m_c->toggleInvert(); }
     // The input plugin's keys and gestures when the shell wasn't watching yet
@@ -147,7 +147,7 @@ public slots:
     }
     void ClearNotifications() { if (NotificationServer *n = NotificationServer::instance()) n->clearAll(); }
     // The name of the app whose window has the keyboard ("" for none): Ask
-    // Ferrix's Super+Shift+Space says where the selected text came from
+    // Zirah's Super+Shift+Space says where the selected text came from
     QString FocusedApp() { return m_c->focused().value(QStringLiteral("name")).toString(); }
     void Lock() { m_c->lock(); }
     // Log out, Restart, Shut down, asked as the power menu asks (Control Panel ›
@@ -178,13 +178,13 @@ public slots:
     {
         m_c->setNightLightOptions(mode, from, to, temperature);
     }
-    // Control Panel › Displays changed ~/.config/ferrix/displays.json (the main screen, mirroring, places)
+    // Control Panel › Displays changed ~/.config/zirah/displays.json (the main screen, mirroring, places)
     void ApplyDisplays() { m_c->applyDisplays(); }
     QString NightLightStatus() { return m_c->nightLightStatus(); }
     void SetWallpaper(const QString &theme, const QString &value) { m_c->setWallpaper(theme, value); }
     // From Files and the desktop: copy the picture into your wallpapers and show it
     QString SetWallpaperFromFile(const QString &path) { return m_c->setWallpaperFromFile(path); }
-    // Ferrix Help (guide.h): "Show me on my screen" for one of its pages, the tour again,
+    // Zirah Help (guide.h): "Show me on my screen" for one of its pages, the tour again,
     // a question for the professor; an app's marked button was pressed (helpmark.h);
     // Help at an app's or a page's own page
     void ShowMe(const QString &page, int step) { if (Guide *g = Guide::instance()) g->showPage(page, step); }
@@ -223,7 +223,7 @@ public slots:
     }
     // The comfort settings as they are now, in a line for the model
     QString ProfessorSettingsNow() { return ProfessorActs::instance()->settingsNow(); }
-    // From ferrix-open (Ferrix Camera read a Wi-Fi code): the card asks whether to join; "" or why not
+    // From zirah-open (Zirah Camera read a Wi-Fi code): the card asks whether to join; "" or why not
     QString JoinWifiCode(const QString &code) { return CameraGuard::instance() ? CameraGuard::instance()->askWifi(code) : QStringLiteral("The desktop isn't ready."); }
     void SetSlideshow(const QString &interval, const QString &source) { m_c->setSlideshow(interval, source); }
     // Top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading/hidden)
@@ -249,18 +249,18 @@ private:
 };
 
 // For pictures without a compositor (QT_QPA_PLATFORM=offscreen, a screen of
-// the wanted size): FERRIX_SHELL_PICTURE=out.png draws every shell surface
+// the wanted size): ZIRAH_SHELL_PICTURE=out.png draws every shell surface
 // where layer-shell would place it, on one screen-sized picture, after
-// FERRIX_SHELL_PICTURE_DELAY ms (3000), and quits. FERRIX_SHELL_PICTURE_OPEN
-// opens a panel first ("ai", "launcher", …), FERRIX_SHELL_PICTURE_TYPE
-// types into the launcher and FERRIX_SHELL_PICTURE_EXPLAIN explains a
-// security question (with FERRIX_SECURITY_SAMPLE's made-up questions).
+// ZIRAH_SHELL_PICTURE_DELAY ms (3000), and quits. ZIRAH_SHELL_PICTURE_OPEN
+// opens a panel first ("ai", "launcher", …), ZIRAH_SHELL_PICTURE_TYPE
+// types into the launcher and ZIRAH_SHELL_PICTURE_EXPLAIN explains a
+// security question (with ZIRAH_SECURITY_SAMPLE's made-up questions).
 // Nothing is registered on any bus meanwhile.
-static bool pictureMode() { return !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE"); }
+static bool pictureMode() { return !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"); }
 static void takePicture()
 {
-    const QString open = qEnvironmentVariable("FERRIX_SHELL_PICTURE_OPEN");
-    const QString typed = qEnvironmentVariable("FERRIX_SHELL_PICTURE_TYPE");
+    const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
+    const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
         if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open);
         // Typing's windows (typing.h, clipboard.h, emoji.h), with made-up content
@@ -268,30 +268,30 @@ static void takePicture()
         if (open == QLatin1String("emoji") && EmojiPicker::instance()) EmojiPicker::instance()->toggle();
         if (open.startsWith(QLatin1String("keyboard")) && Typing::instance()) Typing::instance()->setKeyboardShown(true);
         // The helper's warnings (warnings.h): stopped, why, third, frozen, battery, battery3, battery2, disk, empty
-        if (const QString what = qEnvironmentVariable("FERRIX_SHELL_PICTURE_WARNING"); !what.isEmpty()) Warnings::create(nullptr, nullptr)->sample(what);
-        // The shortcut sheet (keysheet.h): "held", "kept find=colour", "held mac ctrl app=org.ferrix.Files"
-        if (const QString keys = qEnvironmentVariable("FERRIX_SHELL_PICTURE_SHEET"); !keys.isEmpty()) KeySheet::create(nullptr, nullptr)->sample(keys);
-        const QString explain = qEnvironmentVariable("FERRIX_SHELL_PICTURE_EXPLAIN");
+        if (const QString what = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_WARNING"); !what.isEmpty()) Warnings::create(nullptr, nullptr)->sample(what);
+        // The shortcut sheet (keysheet.h): "held", "kept find=colour", "held mac ctrl app=org.zirah.Files"
+        if (const QString keys = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SHEET"); !keys.isEmpty()) KeySheet::create(nullptr, nullptr)->sample(keys);
+        const QString explain = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_EXPLAIN");
         for (QWindow *w : QGuiApplication::topLevelWindows()) {
             const QString type = QString::fromLatin1(w->metaObject()->className());
             if (!typed.isEmpty() && type.startsWith(QLatin1String("Launcher"))) QMetaObject::invokeMethod(w, "typeText", Q_ARG(QVariant, typed));
             // A friend who helps (src/friend): point, use, see, paused, window, ask, file
-            if (const QString friends = qEnvironmentVariable("FERRIX_SHELL_PICTURE_FRIEND"); !friends.isEmpty() && type.startsWith(QLatin1String("TopBar"))) FriendHelp::create(nullptr, nullptr)->sample(friends);
+            if (const QString friends = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_FRIEND"); !friends.isEmpty() && type.startsWith(QLatin1String("TopBar"))) FriendHelp::create(nullptr, nullptr)->sample(friends);
             // The weekly report (src/report): "card", or a week his card is about ("2026-W52", with _ASK)
-            if (const QString weekly = qEnvironmentVariable("FERRIX_SHELL_PICTURE_WEEKLY"); !weekly.isEmpty()) {
+            if (const QString weekly = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_WEEKLY"); !weekly.isEmpty()) {
                 if (weekly == QLatin1String("card") && type.startsWith(QLatin1String("SecurityPrompts"))) QMetaObject::invokeMethod(w, "showWeekly");
                 if (QObject *panel = w->findChild<QObject *>(QStringLiteral("professorPanel")); panel && weekly != QLatin1String("card")) QMetaObject::invokeMethod(panel, "aboutWeek", Q_ARG(QVariant, weekly));
             }
             // Ask Professor (ProfessorPanel.qml), with a question asked
-            if (const QString ask = qEnvironmentVariable("FERRIX_SHELL_PICTURE_ASK"); !ask.isEmpty())
+            if (const QString ask = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_ASK"); !ask.isEmpty())
                 if (QObject *panel = w->findChild<QObject *>(QStringLiteral("professorPanel"))) QMetaObject::invokeMethod(panel, "ask", Q_ARG(QVariant, ask));
             // The tour and Show me (GuideHost.qml): "tour 1.5", "show older 0"
-            if (const QString guide = qEnvironmentVariable("FERRIX_SHELL_PICTURE_GUIDE"); !guide.isEmpty())
+            if (const QString guide = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_GUIDE"); !guide.isEmpty())
                 if (QObject *host = w->findChild<QObject *>(QStringLiteral("guideHost"))) QMetaObject::invokeMethod(host, "picture", Q_ARG(QVariant, guide));
             if (!explain.isEmpty() && type.startsWith(QLatin1String("SecurityPrompts"))) QMetaObject::invokeMethod(w, "explainQuestion", Q_ARG(QVariant, explain));
         }
     });
-    const int delay = qEnvironmentVariableIntValue("FERRIX_SHELL_PICTURE_DELAY") > 0 ? qEnvironmentVariableIntValue("FERRIX_SHELL_PICTURE_DELAY") : 3000;
+    const int delay = qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") > 0 ? qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") : 3000;
     QTimer::singleShot(delay, [] {
         using LW = LayerShellQt::Window;
         // Each surface's content, with its transparency (a window's own grab
@@ -327,7 +327,7 @@ static void takePicture()
                 p.drawImage(x, y, img);
             }
             p.end();
-            canvas.save(qEnvironmentVariable("FERRIX_SHELL_PICTURE"));
+            canvas.save(qEnvironmentVariable("ZIRAH_SHELL_PICTURE"));
             QCoreApplication::exit(0);
         };
         if (windows.isEmpty()) { QCoreApplication::exit(1); return; }
@@ -342,9 +342,9 @@ static void takePicture()
     });
 }
 
-// The wait screen (ferrix-wait-screen --desktop, src/greeter/waitscreen.cpp)
+// The wait screen (zirah-wait-screen --desktop, src/greeter/waitscreen.cpp)
 // covers the desktop after login until it is drawn: told so by
-// $XDG_RUNTIME_DIR/ferrix-desktop-ready, made once every window showing from
+// $XDG_RUNTIME_DIR/zirah-desktop-ready, made once every window showing from
 // the start (each screen's wallpaper, the top bar, the dock) has put its first
 // picture out. After 20 s whatever happened, so it never covers a desktop
 // that is there.
@@ -356,8 +356,8 @@ static void tellWhenDrawn()
     auto tell = [dir, told] {
         if (*told) return;
         *told = true;
-        QFile f(dir + QStringLiteral("/ferrix-desktop-ready"));
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) qWarning() << "ferrix-shell: can't say the desktop is drawn:" << f.errorString();
+        QFile f(dir + QStringLiteral("/zirah-desktop-ready"));
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) qWarning() << "zirah-shell: can't say the desktop is drawn:" << f.errorString();
     };
     auto left = std::make_shared<int>(0);
     for (QWindow *w : QGuiApplication::topLevelWindows()) {
@@ -376,8 +376,8 @@ static void tellWhenDrawn()
 
 static int sendAction(const QString &method, const QVariantList &args = {})
 {
-    QDBusInterface shell("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell");
-    if (!shell.isValid()) { qWarning("ferrix-shell: the shell is not running"); return 1; }
+    QDBusInterface shell("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell");
+    if (!shell.isValid()) { qWarning("zirah-shell: the shell is not running"); return 1; }
     QDBusReply<void> r = shell.callWithArgumentList(QDBus::Block, method, args);
     return r.isValid() ? 0 : 1;
 }
@@ -403,19 +403,19 @@ public:
 
 int main(int argc, char *argv[])
 {
-    // Installed setgid ferrix-shell (src/capture/capture.h, "Starting a
+    // Installed setgid zirah-shell (src/capture/capture.h, "Starting a
     // protected desktop program"): the code-loading variables go first, then
     // the shell proper connects to the compositor and keeps its group only
     // if that is the session's Wayfire and Wayfire started it. Services take
     // answers to security questions only from a shell that kept it. Run with
     // an action (--lock, --repaint…) it only passes it on: no group needed.
-    FerrixCapture::cleanStart(argc, argv);
-    if (argc > 1) FerrixCapture::giveUpGroup();
-    else FerrixCapture::connectProtected(FerrixCapture::Protected::Shell);
-    // The desktop before this one stopped by itself (ferrix-desktop-keeper): what ended it,
+    ZirahCapture::cleanStart(argc, argv);
+    if (argc > 1) ZirahCapture::giveUpGroup();
+    else ZirahCapture::connectProtected(ZirahCapture::Protected::Shell);
+    // The desktop before this one stopped by itself (zirah-desktop-keeper): what ended it,
     // for the professor only, and not for the programs started from here
-    const QByteArray stopped = qgetenv("FERRIX_SHELL_STOPPED");
-    qunsetenv("FERRIX_SHELL_STOPPED");
+    const QByteArray stopped = qgetenv("ZIRAH_SHELL_STOPPED");
+    qunsetenv("ZIRAH_SHELL_STOPPED");
 
     // Must come before the application object: it switches Qt's Wayland
     // windows to the layer-shell protocol.
@@ -425,12 +425,12 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     app.installEventFilter(new OwnSettings(&app));
-    app.setApplicationName("ferrix-shell");
-    app.setDesktopFileName("org.ferrix.Shell");
+    app.setApplicationName("zirah-shell");
+    app.setDesktopFileName("org.zirah.Shell");
     app.setQuitOnLastWindowClosed(false);
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("The Ferrix desktop shell");
+    parser.setApplicationDescription("The Zirah desktop shell");
     parser.addHelpOption();
     QCommandLineOption launcherOpt("toggle-launcher", "Open or close the launcher of the running shell");
     QCommandLineOption searchOpt("search", "Open the running shell's launcher in search, or close it");
@@ -477,11 +477,11 @@ int main(int argc, char *argv[])
     QIcon::setThemeName("Papirus");
     // Apps started from the launcher, dock and desktop come forward with a
     // token for the click (src/common/activation.h), also when already open
-    ferrix::useActivationTokens();
+    zirah::useActivationTokens();
 
     QQmlApplicationEngine engine;
     engine.addImageProvider("icon", new IconProvider);
-    // The same, under the name Ferrix.Ui's AppIcon uses in every program
+    // The same, under the name Zirah.Ui's AppIcon uses in every program
     engine.addImageProvider("themeicon", new IconProvider);
     // Clipboard history's pictures (clipboard.h)
     engine.addImageProvider("clipboard", new ClipboardImages);
@@ -489,12 +489,12 @@ int main(int argc, char *argv[])
     // One controller for the whole shell.
     ShellController *controller = nullptr;
     registerClouds(engine);   // the Clouds singleton: the top bar's cloud capsule (src/clouds)
-    engine.loadFromModule("Ferrix.Shell", "Main");
+    engine.loadFromModule("Zirah.Shell", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
+    zirah::paintWholeFramesForAllWindows();
     if (!pictureMode()) tellWhenDrawn();
     controller = ShellController::instance();
-    if (!controller) { qWarning("ferrix-shell: controller not created"); return 1; }
+    if (!controller) { qWarning("zirah-shell: controller not created"); return 1; }
     if (pictureMode()) {
         takePicture();
         return app.exec();
@@ -502,21 +502,21 @@ int main(int argc, char *argv[])
 
     ShellBus bus(controller);
     QDBusConnection session = QDBusConnection::sessionBus();
-    if (!session.registerObject("/org/ferrix/Shell", &bus, QDBusConnection::ExportAllSlots)
-        || !session.registerService("org.ferrix.Shell"))
-        qWarning() << "ferrix-shell: could not register on the session bus:" << session.lastError().message();
+    if (!session.registerObject("/org/zirah/Shell", &bus, QDBusConnection::ExportAllSlots)
+        || !session.registerService("org.zirah.Shell"))
+        qWarning() << "zirah-shell: could not register on the session bus:" << session.lastError().message();
     // Remote desktop's door (opened when the security service says it's on)
     RemoteDesktop::create(nullptr, nullptr);
     // The Wi-Fi password and Bluetooth pairing questions, for every app
     WifiAgent::create(nullptr, nullptr);
-    // The camera's questions (WirePlumber's Ferrix hook) and Wi-Fi codes (Ferrix Camera)
+    // The camera's questions (WirePlumber's Zirah hook) and Wi-Fi codes (Zirah Camera)
     CameraGuard::create(nullptr, nullptr);
     BtAgent::create(nullptr, nullptr);
-    // Ferrix for Mac: the clipboard, Finder drops and the window's sharpness (maclink.h; nothing elsewhere)
+    // Zirah for Mac: the clipboard, Finder drops and the window's sharpness (maclink.h; nothing elsewhere)
     MacLink::create(nullptr, nullptr);
     // The desktop's notification server (org.freedesktop.Notifications)
     if (!NotificationServer::create(nullptr, nullptr)->registerOnBus())
-        qWarning() << "ferrix-shell: could not become the notification server:" << session.lastError().message();
+        qWarning() << "zirah-shell: could not become the notification server:" << session.lastError().message();
     // Typing help (sticky, slow and bounce keys) and visual alerts (a11ykeys.h)
     A11yKeys::create(nullptr, nullptr);
     // Apps that stop or freeze, the battery, the disk (warnings.h)
@@ -524,7 +524,7 @@ int main(int argc, char *argv[])
     if (!stopped.isEmpty()) QTimer::singleShot(2500, Warnings::instance(), [signal = stopped.toInt()] { Warnings::instance()->desktopCameBack(signal); });
     // The network's notes: a VPN that dropped, a metered network, the hotspot
     // turning itself off (NetExtras is the QML singleton the panels use)
-    NetNotes netNotes(engine.singletonInstance<NetExtras *>("Ferrix.Shell", "NetExtras"));
+    NetNotes netNotes(engine.singletonInstance<NetExtras *>("Zirah.Shell", "NetExtras"));
     // Travel mode: what the desktop holds while away, and the trip's drive back in (src/travel)
     TravelGuard *travelGuard = TravelGuard::create(nullptr, nullptr);
     // Help from a friend: the line, the covers, the key that stops it (src/friend)
@@ -537,7 +537,7 @@ int main(int argc, char *argv[])
     QObject::connect(&drives, &DriveMounter::mounted, controller, &ShellController::offerStickCheck);
     // Chromium-based and Electron apps already installed get Wayland's and the
     // input method's switches, a little after login (chromiumflags.h)
-    QTimer::singleShot(20000, [] { (void)QtConcurrent::run([] { ferrix::chromium::sweep(); }); });
+    QTimer::singleShot(20000, [] { (void)QtConcurrent::run([] { zirah::chromium::sweep(); }); });
 
     return app.exec();
 }

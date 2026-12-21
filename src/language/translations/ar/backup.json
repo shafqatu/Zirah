@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "لم يسمح %1 لـFerrix بتسجيل الدخول. تحتاج النسخ الاحتياطية إلى مفتاح SSH يعمل دون كتابة كلمة مرور.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "لم يسمح %1 لـزرہ بتسجيل الدخول. تحتاج النسخ الاحتياطية إلى مفتاح SSH يعمل دون كتابة كلمة مرور.",
  "A backup is running already.": "هناك نسخ احتياطي قيد التنفيذ بالفعل.",
  "Backups aren’t set up yet.": "النسخ الاحتياطي غير مُعدّ بعد.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "النسخ الاحتياطي غير مُعدّ: اختر مكان النسخ في لوحة التحكم › النسخ الاحتياطي.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "النسخة الاحتياطية مقفلة: يستخدمها شيء آخر، أو توقفت نسخة في منتصفها وتركت قفلها. إن لم يكن شيء آخر يستخدمها، فافتح القفل.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "النسخة الاحتياطية لم تعد على المحرك. هل مُسح المحرك، أو نُقل مجلده «%1»؟",
  "The backup password doesn’t open this backup.": "كلمة مرور النسخ الاحتياطي لا تفتح هذه النسخة.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "كلمة مرور النسخ الاحتياطي ليست في سلسلة المفاتيح، لذا لا يستطيع Ferrix فتح النسخة. اكتبها مرة أخرى للمتابعة.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "كلمة مرور النسخ الاحتياطي ليست في سلسلة المفاتيح، لذا لا يستطيع زرہ فتح النسخة. اكتبها مرة أخرى للمتابعة.",
  "The drive %1 isn’t plugged in.": "المحرك %1 غير موصول.",
  "The drive can only be read, not written to.": "يمكن قراءة المحرك فقط، لا الكتابة عليه.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "حدث خطأ في القراءة أو الكتابة على المحرك. قد يكون يتعطل، أو فُصل.",

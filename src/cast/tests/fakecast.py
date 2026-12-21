@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A pretend Google Cast device for testing ferrix-cast without a TV.
+"""A pretend Google Cast device for testing zirah-cast without a TV.
 
 Speaks CASTV2 (TLS, length-prefixed protobuf CastMessages) like a
 Chromecast: answers the genuine-device check with a certificate chain made up
@@ -11,7 +11,7 @@ reporting what came back.
     fakecast.py [--port 8009] [--dir DIR] [--bad-signature] [--long-tls] [--silent-auth]
 
 Writes into DIR: test-root.pem (the made-up root), and after each check
-last-reply.bin, last-nonce.bin, last-peer.der for ferrix-cast-tests.
+last-reply.bin, last-nonce.bin, last-peer.der for zirah-cast-tests.
 Each event is printed as one JSON line.
 """
 import argparse, json, os, socket, ssl, struct, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
@@ -85,11 +85,11 @@ def make_pki(d, long_tls):
         f.write('[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n'
                 '[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n')
     openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'root.key', '-out', 'test-root.pem', '-days', '30',
-            '-subj', '/O=Ferrix test/CN=Not a Cast Root', '-addext', 'basicConstraints=critical,CA:TRUE', cwd=d)
-    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ica.key', '-out', 'ica.csr', '-subj', '/O=Ferrix test/CN=Test ICA', cwd=d)
+            '-subj', '/O=Zirah test/CN=Not a Cast Root', '-addext', 'basicConstraints=critical,CA:TRUE', cwd=d)
+    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ica.key', '-out', 'ica.csr', '-subj', '/O=Zirah test/CN=Test ICA', cwd=d)
     openssl('x509', '-req', '-in', 'ica.csr', '-CA', 'test-root.pem', '-CAkey', 'root.key', '-CAcreateserial', '-out', 'ica.pem',
             '-days', '30', '-extfile', 'ca.cnf', '-extensions', 'ca', cwd=d)
-    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'device.key', '-out', 'device.csr', '-subj', '/O=Ferrix test/CN=FakeCast device', cwd=d)
+    openssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'device.key', '-out', 'device.csr', '-subj', '/O=Zirah test/CN=FakeCast device', cwd=d)
     openssl('x509', '-req', '-in', 'device.csr', '-CA', 'ica.pem', '-CAkey', 'ica.key', '-CAcreateserial', '-out', 'device.pem',
             '-days', '30', '-extfile', 'ca.cnf', '-extensions', 'leaf', cwd=d)
     # The TLS certificate a Cast device makes for the day: self-signed, short

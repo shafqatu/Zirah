@@ -1,0 +1,8 @@
+#!/bin/sh
+# Restarting for a firmware update (zirah-firmware-helper restart-update left
+# /run/zirah/firmware-restart): Zirah's restart screen says "Getting the
+# firmware update ready" and not to turn the computer off (zirah.script,
+# status zirah-firmware). Then the firmware's own screen takes over.
+[ -s /run/zirah/firmware-restart ] || exit 0
+plymouth --ping 2>/dev/null || exit 0
+plymouth update --status=zirah-firmware

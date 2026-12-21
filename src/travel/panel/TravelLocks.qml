@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // "A little stricter until you're home" (board TravelHome, Stricter away): six
-// locks, a switch each. Five are the security service's (ferrix-securityd,
+// locks, a switch each. Five are the security service's (zirah-securityd,
 // locks.h) and hold while away; the PIN is the disk's own.
 Column {
     id: view

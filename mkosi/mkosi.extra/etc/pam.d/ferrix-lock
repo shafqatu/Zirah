@@ -1,7 +1,0 @@
-#%PAM-1.0
-# Ferrix's lock screen (ferrix-lock-auth, as the person who locked it):
-# "password or finger". As the person, the typed password goes to the finger
-# broker, which checks it as root (ferrix-password-check) and so knows it was
-# used; if the broker can't, pam_unix checks it (unix_chkpwd).
-@include ferrix-finger-auth
-@include common-account

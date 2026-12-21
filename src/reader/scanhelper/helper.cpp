@@ -58,14 +58,14 @@ void Helper::start()
     send({{"event", "hello"}, {"version", 1}});
 }
 
-// ---- talking to Ferrix Reader --------------------------------------------------
+// ---- talking to Zirah Reader --------------------------------------------------
 
 void Helper::readStdin()
 {
     char buf[65536];
     const ssize_t n = ::read(STDIN_FILENO, buf, sizeof buf);
     if (n < 0 && (errno == EINTR || errno == EAGAIN)) return;
-    if (n <= 0) return quit();   // Ferrix Reader quit
+    if (n <= 0) return quit();   // Zirah Reader quit
     m_in.append(buf, n);
     for (;;) {
         const qsizetype nl = m_in.indexOf('\n');
@@ -112,7 +112,7 @@ void Helper::send(const QJsonObject &event)
     while (left > 0) {
         const ssize_t n = ::write(STDOUT_FILENO, p, size_t(left));
         if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) {   // Ferrix Reader is gone
+        if (n <= 0) {   // Zirah Reader is gone
             if (m_stdin && m_stdin->isEnabled()) QMetaObject::invokeMethod(this, &Helper::quit, Qt::QueuedConnection);
             return;
         }
@@ -143,13 +143,13 @@ void Helper::quit()
 
 // ---- run, kill ------------------------------------------------------------
 
-// Ferrix Reader's folder in $XDG_RUNTIME_DIR, the only place scanimage may write
+// Zirah Reader's folder in $XDG_RUNTIME_DIR, the only place scanimage may write
 // (and the AppArmor profile's only writable place)
 QString Helper::runDir()
 {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (runtime.isEmpty() || !QDir::isAbsolutePath(runtime)) return {};
-    const QString dir = QDir::cleanPath(runtime) + QStringLiteral("/ferrix-reader");
+    const QString dir = QDir::cleanPath(runtime) + QStringLiteral("/zirah-reader");
     if (!QDir().mkpath(dir)) return {};
     QFile::setPermissions(dir, kPrivate);
     return dir;
@@ -288,7 +288,7 @@ void Helper::phoneOpen(const NetworkInfo &net)
     if (net.address.isNull()) return error(QStringLiteral("This computer has no address on %1.").arg(net.name));
     const QString dir = phoneDir();
     if (dir.isEmpty()) return error(QStringLiteral("There’s no folder for the pages (XDG_RUNTIME_DIR)."));
-    // Pages from an earlier code that Ferrix Reader never took
+    // Pages from an earlier code that Zirah Reader never took
     QDir d(dir);
     for (const QString &f : d.entryList({QStringLiteral("page-*.locked"), QStringLiteral(".in-*.part")}, QDir::Files | QDir::Hidden)) d.remove(f);
     const QString why = m_door.open(net.address, dir, trustednet::computerName());

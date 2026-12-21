@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="http://openoffice.org/2001/manifest">
-  <manifest:file-entry manifest:full-path="ferrix-ai.components" manifest:media-type="application/vnd.sun.star.uno-components"/>
+  <manifest:file-entry manifest:full-path="zirah-ai.components" manifest:media-type="application/vnd.sun.star.uno-components"/>
   <manifest:file-entry manifest:full-path="registry/Sidebar.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>
   <manifest:file-entry manifest:full-path="registry/Factories.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>
   <manifest:file-entry manifest:full-path="registry/ProtocolHandler.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>

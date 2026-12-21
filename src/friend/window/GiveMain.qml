@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // "Help a friend", for the one who helps (giveapp.h): the code, the way there,
 // and the friend's screen with its tools.

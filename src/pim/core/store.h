@@ -1,6 +1,6 @@
 #pragma once
 // Where calendars and contacts are kept on this computer:
-// ~/.local/share/ferrix/pim/pim.sqlite (in Backup, on the encrypted disk).
+// ~/.local/share/zirah/pim/pim.sqlite (in Backup, on the encrypted disk).
 // Every event and card is kept as the text the server sent; beside it, the
 // few columns that find it quickly (times, names, addresses). Changes made
 // here wait in the same rows (dirty) until they've reached the server.

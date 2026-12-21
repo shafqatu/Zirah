@@ -1,4 +1,4 @@
-// ferrix-diary-tests: the records, what goes and when, and putting a locker
+// zirah-diary-tests: the records, what goes and when, and putting a locker
 // back, stopped at every step of the way (as by a power cut).
 #include "../core/book.h"
 #include "../core/keys.h"
@@ -159,7 +159,7 @@ class DiaryTests : public QObject
         QCOMPARE(k.locker(), QStringLiteral("box:debian-apps"));
         QCOMPARE(k.fileName(), QStringLiteral("box_debian-apps"));
         QVERIFY(parseKey(QStringLiteral("box:debian-apps")).valid());
-        for (const char *bad : {"", "windows:", "windows:../x", "windows:a/b", "flatpak:nodots", "box:", "box:x:", "app:org.ferrix.Files", "windows:a b", "flatpak:org..x"})
+        for (const char *bad : {"", "windows:", "windows:../x", "windows:a/b", "flatpak:nodots", "box:", "box:x:", "app:org.zirah.Files", "windows:a b", "flatpak:org..x"})
             QVERIFY2(!parseKey(QLatin1String(bad)).valid(), bad);
     }
 
@@ -235,7 +235,7 @@ class DiaryTests : public QObject
         QVERIFY(next.less(s));
         QVERIFY(next.apply({{"leftOut", QJsonArray{"box:debian-apps"}}}).isEmpty());
         QVERIFY(s.less(next));
-        QVERIFY(!next.apply({{"leftOut", QJsonArray{"app:org.ferrix.Files"}}}).isEmpty());
+        QVERIFY(!next.apply({{"leftOut", QJsonArray{"app:org.zirah.Files"}}}).isEmpty());
         // A box left out takes its apps along, and what was written is forgotten
         QVERIFY(b.setSettings(next));
         QVERIFY(!b.day(QDate(2026, 12, 18)).contains(key));
@@ -630,7 +630,7 @@ class DiaryTests : public QObject
         QVERIFY(p.ways.copies().isEmpty());
     }
 
-    // ---- May it be opened? (ferrix-diary ready, before any app in a locker starts)
+    // ---- May it be opened? (zirah-diary ready, before any app in a locker starts)
     void stuckStaysClosed()
     {
         if (::geteuid() == 0) QSKIP("root isn't held back by a folder's rights");
@@ -727,7 +727,7 @@ class DiaryTests : public QObject
         }
     }
 
-    // A copy of a Store app's entry in the person's folder is still the store's (Ferrix makes
+    // A copy of a Store app's entry in the person's folder is still the store's (Zirah makes
     // one for every Chromium-based app): the shell's word for "opened" and Uninstall go by it
     void copiedEntryIsTheStores()
     {
@@ -739,38 +739,38 @@ class DiaryTests : public QObject
         const QString file = QStringLiteral("org.example.Lumen.desktop"), app = QStringLiteral("org.example.Lumen"), made = QStringLiteral("made");
         QVERIFY(QDir().mkpath(exports) && QDir().mkpath(own));
         put(own + file, "[Desktop Entry]\n");
-        QCOMPARE(ferrix::entryOrigin(own + file, app, made), QString());   // the app is gone: so is Ferrix's copy
-        QCOMPARE(ferrix::entryOrigin(own + file, app, QStringLiteral("added")), own + file);   // the person's own stays
-        QCOMPARE(ferrix::entryOrigin(own + file, app, QString()), own + file);
-        QCOMPARE(ferrix::entryOrigin(own + file, QString(), QString()), own + file);   // not a store app
+        QCOMPARE(zirah::entryOrigin(own + file, app, made), QString());   // the app is gone: so is Zirah's copy
+        QCOMPARE(zirah::entryOrigin(own + file, app, QStringLiteral("added")), own + file);   // the person's own stays
+        QCOMPARE(zirah::entryOrigin(own + file, app, QString()), own + file);
+        QCOMPARE(zirah::entryOrigin(own + file, QString(), QString()), own + file);   // not a store app
         put(exports + file, "[Desktop Entry]\n");
-        for (const QString &mark : {made, QStringLiteral("added"), QString()}) QCOMPARE(ferrix::entryOrigin(own + file, app, mark), exports + file);
-        QCOMPARE(ferrix::entryOrigin(own + file, QString(), QString()), own + file);
-        QCOMPARE(ferrix::entryOrigin(exports + file, app, QString()), exports + file);
-        QCOMPARE(ferrix::storeEntry(QStringLiteral("../applications/org.example.Lumen.desktop")), QString());
-        QCOMPARE(ferrix::storeEntry(QString()), QString());
+        for (const QString &mark : {made, QStringLiteral("added"), QString()}) QCOMPARE(zirah::entryOrigin(own + file, app, mark), exports + file);
+        QCOMPARE(zirah::entryOrigin(own + file, QString(), QString()), own + file);
+        QCOMPARE(zirah::entryOrigin(exports + file, app, QString()), exports + file);
+        QCOMPARE(zirah::storeEntry(QStringLiteral("../applications/org.example.Lumen.desktop")), QString());
+        QCOMPARE(zirah::storeEntry(QString()), QString());
     }
 
-    // A Store app starts through `ferrix-diary ready` while one is left in the middle, and only then
+    // A Store app starts through `zirah-diary ready` while one is left in the middle, and only then
     void storeAppGoesThroughReady()
     {
         QTemporaryDir home;
         const QStringList run{QStringLiteral("/usr/bin/flatpak"), QStringLiteral("run"), QStringLiteral("--branch=stable"), QStringLiteral("org.example.Lumen"), QStringLiteral("@@"), QStringLiteral("/a b"), QStringLiteral("@@")};
-        const QStringList terminal = QStringList{QStringLiteral("/usr/bin/ferrix-terminal"), QStringLiteral("-e")} + run;
-        const QStringList other{QStringLiteral("/usr/bin/ferrix-files"), QStringLiteral("run"), QStringLiteral("org.example.Lumen")};
-        QCOMPARE(ferrix::readyFirst(run, home.path()), run);
-        const QString ways = home.path() + QStringLiteral("/.local/share/ferrix/ways/flatpak_org.example.Lumen");
+        const QStringList terminal = QStringList{QStringLiteral("/usr/bin/zirah-terminal"), QStringLiteral("-e")} + run;
+        const QStringList other{QStringLiteral("/usr/bin/zirah-files"), QStringLiteral("run"), QStringLiteral("org.example.Lumen")};
+        QCOMPARE(zirah::readyFirst(run, home.path()), run);
+        const QString ways = home.path() + QStringLiteral("/.local/share/zirah/ways/flatpak_org.example.Lumen");
         QVERIFY(QDir().mkpath(ways));
-        QCOMPARE(ferrix::readyFirst(run, home.path()), run);   // ways back, and nothing in the middle
+        QCOMPARE(zirah::readyFirst(run, home.path()), run);   // ways back, and nothing in the middle
         put(ways + QStringLiteral("/doing.json"), "{}");
-        const QStringList first{QStringLiteral("/usr/bin/ferrix-diary"), QStringLiteral("ready"), QStringLiteral("flatpak:org.example.Lumen"), QStringLiteral("--")};
-        QCOMPARE(ferrix::readyFirst(run, home.path()), first + run);
-        QCOMPARE(ferrix::readyFirst(terminal, home.path()), terminal.mid(0, 2) + first + run);
-        QCOMPARE(ferrix::readyFirst(other, home.path()), other);
-        QCOMPARE(ferrix::readyFirst({}, home.path()), QStringList());
-        QVERIFY(ferrix::putBackLeft(QStringLiteral("flatpak_org.example.Lumen"), home.path()));
-        QVERIFY(!ferrix::putBackLeft(QStringLiteral("flatpak_org.example.Other"), home.path()));
-        QVERIFY(!ferrix::putBackLeft(QStringLiteral("../ways/flatpak_org.example.Lumen"), home.path()));
+        const QStringList first{QStringLiteral("/usr/bin/zirah-diary"), QStringLiteral("ready"), QStringLiteral("flatpak:org.example.Lumen"), QStringLiteral("--")};
+        QCOMPARE(zirah::readyFirst(run, home.path()), first + run);
+        QCOMPARE(zirah::readyFirst(terminal, home.path()), terminal.mid(0, 2) + first + run);
+        QCOMPARE(zirah::readyFirst(other, home.path()), other);
+        QCOMPARE(zirah::readyFirst({}, home.path()), QStringList());
+        QVERIFY(zirah::putBackLeft(QStringLiteral("flatpak_org.example.Lumen"), home.path()));
+        QVERIFY(!zirah::putBackLeft(QStringLiteral("flatpak_org.example.Other"), home.path()));
+        QVERIFY(!zirah::putBackLeft(QStringLiteral("../ways/flatpak_org.example.Lumen"), home.path()));
     }
 
     void noInternet()

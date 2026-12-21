@@ -1,11 +1,11 @@
 #pragma once
 // Control Panel › Privacy › Camera: who may use the camera (canvas board
 // "Camera in Privacy"). The answers live where each door keeps them:
-//   - programs and Firefox (WirePlumber's Ferrix hook asks; the shell keeps
-//     "Always allow" in ~/.config/ferrix/camera-access.json and follows changes here);
+//   - programs and Firefox (WirePlumber's Zirah hook asks; the shell keeps
+//     "Always allow" in ~/.config/zirah/camera-access.json and follows changes here);
 //   - Store apps (the camera portal's own list: xdg-desktop-portal's permission
 //     store, table "devices", id "camera").
-// Ferrix's own camera parts don't ask at Standard; at Strict everything asks.
+// Zirah's own camera parts don't ask at Standard; at Strict everything asks.
 // Linux boxes never ask: Lockers' switch decides (refused at Strict).
 #include <QObject>
 #include <QVariantList>
@@ -16,7 +16,7 @@ class CameraAccess : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(CameraAccess)
     QML_SINGLETON
-    // [{key, name, kind: ferrix|program|store|box, answer: allow|ask|deny, sub}]
+    // [{key, name, kind: zirah|program|store|box, answer: allow|ask|deny, sub}]
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
 
   public:

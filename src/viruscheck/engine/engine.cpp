@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// ferrix-virus-engine: compares files with ClamAV's list of known viruses.
+// zirah-virus-engine: compares files with ClamAV's list of known viruses.
 // It's linked with ClamAV's library, which is GPL 2 only, so this one file is
-// "GPL 2 or later" where the rest of Ferrix is GPL 3 or later. It speaks to the
+// "GPL 2 or later" where the rest of Zirah is GPL 3 or later. It speaks to the
 // rest only over a socket. Built by the add-on (mkosi/addons/viruscheck), not
 // with the rest of src/.
 //
-// systemd starts one for each check (ferrix-virus-engine@.service), behind
+// systemd starts one for each check (zirah-virus-engine@.service), behind
 // walls: no network, none of anyone's files. It's handed files that are open
 // already, to read only, and says one word about each (CONTRACT.md, "The
 // engine, and its walls"). What it reads was made to break programs like this
 // one, so it keeps nothing, knows no names, and ends with its connection.
 //
-//   ferrix-virus-engine             with the socket from systemd
-//   ferrix-virus-engine --fd N      with a socket that's open already (tests)
+//   zirah-virus-engine             with the socket from systemd
+//   zirah-virus-engine --fd N      with a socket that's open already (tests)
 #include <archive.h>
 #include <archive_entry.h>
 #include <clamav.h>
@@ -48,7 +48,7 @@ constexpr uint32_t kTime = 10 * 60 * 1000;                  // ms for one file
 constexpr int kIdle = 3 * 60 * 1000;                        // ms without a word from the other side
 
 int g_sock = -1;
-std::string g_list = "/var/lib/ferrix-viruslist";
+std::string g_list = "/var/lib/zirah-viruslist";
 std::string g_tmp = "/var/tmp";
 cl_engine *g_engine = nullptr;
 
@@ -426,7 +426,7 @@ int main(int argc, char **argv)
         if (a == "--fd" && i + 1 < argc) g_sock = std::atoi(argv[++i]);
         else if (a == "--list" && i + 1 < argc) g_list = argv[++i];
         else if (a == "--version") {
-            std::printf("ferrix-virus-engine 1, ClamAV %s\n", cl_retver());
+            std::printf("zirah-virus-engine 1, ClamAV %s\n", cl_retver());
             return 0;
         }
     }
@@ -437,7 +437,7 @@ int main(int argc, char **argv)
     }
     struct stat st{};
     if (g_sock < 0 || ::fstat(g_sock, &st) != 0 || !S_ISSOCK(st.st_mode)) {
-        std::fprintf(stderr, "ferrix-virus-engine is started by systemd (ferrix-virus-engine.socket)\n");
+        std::fprintf(stderr, "zirah-virus-engine is started by systemd (zirah-virus-engine.socket)\n");
         return 2;
     }
     ::fcntl(g_sock, F_SETFD, FD_CLOEXEC);

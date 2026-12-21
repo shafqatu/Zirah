@@ -59,7 +59,7 @@ QJsonObject timeZones(const QString &text)
     if (!fz.isValid() || !tz.isValid()) return {};
     const QDate today = QDateTime::currentDateTime(fz).date();
     const QDateTime there = QDateTime(today, QTime(h, min), fz).toTimeZone(tz);
-    const QString shown = ferrix::language::date(there, QStringLiteral("HH:mm ddd d MMM"));
+    const QString shown = zirah::language::date(there, QStringLiteral("HH:mm ddd d MMM"));
     return {{"expr", text.trimmed()}, {"result", shown}, {"copy", there.toString(QStringLiteral("HH:mm"))}, {"kind", "time"}};
 }
 

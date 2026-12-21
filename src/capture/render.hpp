@@ -16,12 +16,12 @@
 #include <cstdint>
 #include <vector>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 /** Layer surfaces (their namespace is Wayfire's app id) with this prefix never appear in captures. */
 inline bool is_hidden_app_id(const std::string& app_id)
 {
-    return app_id.rfind("ferrix-capture-hidden", 0) == 0;
+    return app_id.rfind("zirah-capture-hidden", 0) == 0;
 }
 
 /**

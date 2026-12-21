@@ -6,12 +6,12 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 
-namespace ferrix::language
+namespace zirah::language
 {
 static void letters()
 {
     // Nastaliq for someone who reads Urdu first, unless they chose Naskh
-    QString kind = qEnvironmentVariable("FERRIX_LETTERS");
+    QString kind = qEnvironmentVariable("ZIRAH_LETTERS");
     if (kind != u"nastaliq" && kind != u"naskh") {
         kind = QStringLiteral("naskh");
         QString wanted = qEnvironmentVariable("LANGUAGE");
@@ -23,7 +23,7 @@ static void letters()
             if (code == u"ps" || code == u"ar" || code == u"fa" || code == u"sd") break;
         }
     }
-    const QString nastaliq = QStringLiteral("Ferrix Nastaliq"), naskh = QStringLiteral("Ferrix Naskh");
+    const QString nastaliq = QStringLiteral("Zirah Nastaliq"), naskh = QStringLiteral("Zirah Naskh");
     QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Arabic, kind == u"nastaliq" ? QStringList{nastaliq, naskh} : QStringList{naskh, nastaliq});
 }
 
@@ -37,10 +37,10 @@ void startWindows()
 }
 }
 
-static void ferrixLanguage()
+static void zirahLanguage()
 {
-    ferrix::language::start();
-    ferrix::language::startWindows();
+    zirah::language::start();
+    zirah::language::startWindows();
 }
-Q_COREAPP_STARTUP_FUNCTION(ferrixLanguage)
+Q_COREAPP_STARTUP_FUNCTION(zirahLanguage)
 

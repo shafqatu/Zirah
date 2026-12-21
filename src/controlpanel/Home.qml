@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Items.js" as Items
 import "Paint.js" as Paint
 
 // The home grid: everything in the Control Panel in four groups, each on its
 // own card, under the Control Panel's name and a search that narrows them as
-// you type. Styled after Ferrix USB Maker: a big, quiet heading and soft cards
+// you type. Styled after Zirah USB Maker: a big, quiet heading and soft cards
 // on the floating content panel.
 Item {
     id: home
@@ -19,7 +19,7 @@ Item {
 
     // A line about each group, and the colour of its little mark
     readonly property var about: ({
-        "Personal": { line: qsTr("How Ferrix looks, sounds and speaks to you"), hue: "#EC4899" },
+        "Personal": { line: qsTr("How Zirah looks, sounds and speaks to you"), hue: "#EC4899" },
         "Hardware": { line: qsTr("Screens, sound, networks and the things you plug in"), hue: "#2563EB" },
         "System": { line: qsTr("Software, updates, backups and the computer itself"), hue: "#F97316" },
         "Security & Privacy": { line: qsTr("What may reach this computer, and what leaves it"), hue: "#15803D" }

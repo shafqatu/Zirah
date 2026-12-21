@@ -1,11 +1,11 @@
 #pragma once
-// The professor's pen on the real screen (docs/design.md "The tour and Ferrix
+// The professor's pen on the real screen (docs/design.md "The tour and Zirah
 // Help"): the tour a new person is offered once, and Help's "Show me on my
 // screen". GuideHost.qml decides what is marked and when it goes on; here is
 // what that needs from C++:
 //
 //   - A mark in an app's window is drawn by the app (src/common/helpmark.h):
-//     the shell writes what to look for to ~/.config/ferrix/mark.json, and the
+//     the shell writes what to look for to ~/.config/zirah/mark.json, and the
 //     app says over D-Bus when it was pressed (the sealed apps can't: there
 //     the card waits for Next). The file goes when the mark does.
 //   - A mark on the shell's own things (the top bar, the dock, the launcher, a
@@ -52,7 +52,7 @@ public:
     Q_INVOKABLE void clear();
     /** Something with these words in one of the shell's open windows: the item, or null. */
     Q_INVOKABLE QQuickItem *find(QObject *window, const QStringList &words) const;
-    /** Ferrix Help: "app:…", "page:…", "find:<page of Help>" or "". Anything else is left alone. */
+    /** Zirah Help: "app:…", "page:…", "find:<page of Help>" or "". Anything else is left alone. */
     Q_INVOKABLE void openHelp(const QString &about);
     /** The home folders still named in another language (homefolders.h): [{ key, from, to }] */
     Q_INVOKABLE QVariantList foldersToRename() const;

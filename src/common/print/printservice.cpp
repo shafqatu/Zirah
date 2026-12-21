@@ -200,7 +200,7 @@ QString runtimeDir()
 // The shell's printing card follows this job (printjobs.h in src/shell)
 void noteJob(int job, const QString &printer, const QVariantMap &options)
 {
-    const QString dir = runtimeDir() + QStringLiteral("/ferrix-print-jobs");
+    const QString dir = runtimeDir() + QStringLiteral("/zirah-print-jobs");
     if (!QDir().mkpath(dir)) return;
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QJsonObject note{{"job", job},
@@ -285,10 +285,10 @@ PrintService *PrintService::create(QQmlEngine *, QJSEngine *)
 
 QVariantList PrintService::printersNow(QString *defaultName)
 {
-    // Pictures of the sheet (FERRIX_PRINT_SAMPLE=1, or "none" for no printer): made-up printers
-    if (qEnvironmentVariableIsSet("FERRIX_PRINT_SAMPLE")) {
+    // Pictures of the sheet (ZIRAH_PRINT_SAMPLE=1, or "none" for no printer): made-up printers
+    if (qEnvironmentVariableIsSet("ZIRAH_PRINT_SAMPLE")) {
         if (defaultName) *defaultName = QStringLiteral("Office_Laser");
-        if (qEnvironmentVariable("FERRIX_PRINT_SAMPLE") == QLatin1String("none")) return {};
+        if (qEnvironmentVariable("ZIRAH_PRINT_SAMPLE") == QLatin1String("none")) return {};
         const auto toner = [](const QString &label, int level, const QString &color) { return QVariantMap{{"label", label}, {"level", level}, {"color", color}}; };
         return {QVariantMap{{"name", "Office_Laser"}, {"label", "Office Laser"}, {"where", "Ready · Home Wi-Fi · needs no driver"}, {"state", "ready"},
                             {"stateWords", "Ready"}, {"ready", true}, {"isDefault", true}, {"connection", "network"}, {"temporary", false},
@@ -345,7 +345,7 @@ QVariantMap PrintService::describeNow(const QString &name)
     QVariantMap caps{{"ok", false}, {"sides", QStringList{QStringLiteral("one-sided")}}, {"numberUp", QVariantList{1, 2, 4}},
                      {"colour", true}, {"media", QStringList{QStringLiteral("A4"), QStringLiteral("Letter"), QStringLiteral("A5")}},
                      {"defaultMedia", QString()}, {"margins", QVariantMap{{"top", 5.0}, {"bottom", 5.0}, {"left", 5.0}, {"right", 5.0}}}};
-    if (qEnvironmentVariableIsSet("FERRIX_PRINT_SAMPLE")) {
+    if (qEnvironmentVariableIsSet("ZIRAH_PRINT_SAMPLE")) {
         caps["ok"] = true;
         caps["sides"] = QStringList{QStringLiteral("one-sided"), QStringLiteral("two-sided-long-edge"), QStringLiteral("two-sided-short-edge")};
         caps["defaultMedia"] = QStringLiteral("A4");
@@ -541,9 +541,9 @@ QVariantMap PrintService::savePdfNow(const QString &document, const QVariantMap 
     QByteArray bytes = in.readAll();
     const QList<int> pages = chosenPages(options);
     if (!pages.isEmpty()) {
-        // Only the chosen pages: cut out by Ferrix's safe reader (this process parses no PDF)
+        // Only the chosen pages: cut out by Zirah's safe reader (this process parses no PDF)
         pdfrender::Client reader;
-        if (!reader.ensure(bytes.size())) return fail(QCoreApplication::translate("PrintService", "Ferrix’s safe PDF reader didn’t start."));
+        if (!reader.ensure(bytes.size())) return fail(QCoreApplication::translate("PrintService", "Zirah’s safe PDF reader didn’t start."));
         QCborArray list;
         for (int p : pages) list.append(p);
         const pdfrender::Reply r = reader.call(QStringLiteral("extract"), QCborMap{{QLatin1String("pdf"), bytes}, {QLatin1String("pages"), list}},
@@ -584,7 +584,7 @@ QString PrintService::newWorkFile(const QString &suffix)
     if (!dir || !dir->isValid()) {
         QString app = QCoreApplication::applicationName();
         app.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")), QStringLiteral("-"));
-        if (app.isEmpty()) app = QStringLiteral("ferrix");
+        if (app.isEmpty()) app = QStringLiteral("zirah");
         dir = std::make_unique<QTemporaryDir>(runtimeDir() + u'/' + app + QStringLiteral("-print-XXXXXX"));
         if (!dir->isValid()) return {};
     }
@@ -600,10 +600,10 @@ QVariantList PrintService::parseRanges(const QString &text, int pageCount) const
 
 QString PrintService::openPrinterSettings() const
 {
-    // Ferrix's confined apps start other apps only through ferrix-open
-    const QString opener = QStringLiteral("/usr/libexec/ferrix-open");
+    // Zirah's confined apps start other apps only through zirah-open
+    const QString opener = QStringLiteral("/usr/libexec/zirah-open");
     if (QFileInfo(opener).isExecutable() && QProcess::startDetached(opener, {QStringLiteral("printers")})) return {};
-    if (QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("printers")})) return {};
+    if (QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("printers")})) return {};
     return tr("Control Panel couldn’t be started.");
 }
 

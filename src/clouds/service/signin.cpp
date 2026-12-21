@@ -1,13 +1,13 @@
 // Signing in to a cloud drive (Control Panel › Accounts › Files):
 // - any WebDAV server with an app password (checked by asking it);
 // - Nextcloud and ownCloud by Login Flow v2: the server's own page opens in
-//   Firefox, the person grants access there, and the server hands Ferrix an
+//   Firefox, the person grants access there, and the server hands Zirah an
 //   app password made for it (the account password never passes through);
 // - iCloud Drive (experimental): the Apple ID password and Apple's
 //   two-factor approval, which Apple asks for again every 30 days;
 // - Google Drive, OneDrive and Dropbox on their own pages in Firefox (OAuth
-//   with PKCE, no secret in Ferrix), once Ferrix has its registrations with
-//   them (/etc/ferrix/mail-oauth.conf, shared with Mail and Calendar).
+//   with PKCE, no secret in Zirah), once Zirah has its registrations with
+//   them (/etc/zirah/mail-oauth.conf, shared with Mail and Calendar).
 #include "service.h"
 #include "accounts.h"
 #include "oauth.h"
@@ -85,7 +85,7 @@ Registration registration(const QString &kind)
 {
     Registration r;
     if (kind == QLatin1String("dropbox")) {
-        QSettings s(qEnvironmentVariable("FERRIX_MAIL_OAUTH_CONF", QStringLiteral("/etc/ferrix/mail-oauth.conf")), QSettings::IniFormat);
+        QSettings s(qEnvironmentVariable("ZIRAH_MAIL_OAUTH_CONF", QStringLiteral("/etc/zirah/mail-oauth.conf")), QSettings::IniFormat);
         r.clientId = s.value(QStringLiteral("dropbox/client_id")).toString().trimmed();
         return r;
     }
@@ -156,19 +156,19 @@ class OAuthSignIn : public QObject
             const QUrl url(QStringLiteral("http://127.0.0.1") + QString::fromLatin1(line.split(' ').value(1)));
             const QUrlQuery q(url);
             auto answer = [s](const QString &words) {
-                const QByteArray body = "<!doctype html><meta charset=utf-8><title>Ferrix Files</title><p style=\"font:16px sans-serif;margin:3em\">"
+                const QByteArray body = "<!doctype html><meta charset=utf-8><title>Zirah Files</title><p style=\"font:16px sans-serif;margin:3em\">"
                                         + words.toHtmlEscaped().toUtf8() + "</p>";
                 s->write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
                 s->disconnectFromHost();
             };
-            if (q.queryItemValue(QStringLiteral("state")) != m_state) { answer(tr("This page isn’t part of Ferrix’s sign-in.")); return; }
+            if (q.queryItemValue(QStringLiteral("state")) != m_state) { answer(tr("This page isn’t part of Zirah’s sign-in.")); return; }
             const QString code = q.queryItemValue(QStringLiteral("code"));
             if (code.isEmpty()) {
                 answer(tr("Signing in was cancelled. You can close this tab."));
                 finish({}, tr("Signing in was cancelled."));
                 return;
             }
-            answer(tr("Signed in. You can close this tab and go back to Ferrix."));
+            answer(tr("Signed in. You can close this tab and go back to Zirah."));
             exchange(code);
         });
     }
@@ -223,13 +223,13 @@ class OAuthSignIn : public QObject
 };
 }
 
-// Words for the Accounts page when Ferrix has no registration with a
+// Words for the Accounts page when Zirah has no registration with a
 // service yet ("" when it has one)
 QString CloudsService::registrationProblem(const QString &kind) const
 {
     if (!registration(kind).clientId.isEmpty()) return QString();
     const QString who = kind == QLatin1String("google") ? QStringLiteral("Google") : kind == QLatin1String("microsoft") ? QStringLiteral("Microsoft") : QStringLiteral("Dropbox");
-    return tr("Ferrix isn’t registered with %1 yet, so its drive can’t be signed in to on this version. The registration comes before Ferrix’s release.").arg(who);
+    return tr("Zirah isn’t registered with %1 yet, so its drive can’t be signed in to on this version. The registration comes before Zirah’s release.").arg(who);
 }
 
 void CloudsService::addWebdav(const QJsonObject &req, Reply reply)
@@ -286,7 +286,7 @@ void CloudsService::nextcloudStart(const QJsonObject &req, Reply reply)
         updateFirewall();
     }
     QNetworkRequest r(QUrl(server.toString() + QStringLiteral("/index.php/login/v2")));
-    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix Files"));
+    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah Files"));
     r.setTransferTimeout(30000);
     QNetworkReply *nr = m_net.post(r, QByteArray());
     const QJsonObject args = req;
@@ -307,7 +307,7 @@ void CloudsService::nextcloudStart(const QJsonObject &req, Reply reply)
         const QUrl endpoint(poll.value(QLatin1String("endpoint")).toString());
         if (!sameServer(server, endpoint)) {
             updateFirewall();
-            reply({{"error", tr("%1 named another address (%2) for signing in, so Ferrix stopped there.").arg(server.host(), endpoint.host())}});
+            reply({{"error", tr("%1 named another address (%2) for signing in, so Zirah stopped there.").arg(server.host(), endpoint.host())}});
             return;
         }
         Flow f;
@@ -358,7 +358,7 @@ void CloudsService::pollNextcloud(const QString &id)
         // The app password goes only to the server the person typed
         if (!sameServer(QUrl(f.server), QUrl(server))) {
             updateFirewall();
-            push({{"push", "signin"}, {"flow", id}, {"error", tr("%1 named another address (%2) for your files, so Ferrix stopped there.").arg(QUrl(f.server).host(), QUrl(server).host())}});
+            push({{"push", "signin"}, {"flow", id}, {"error", tr("%1 named another address (%2) for your files, so Zirah stopped there.").arg(QUrl(f.server).host(), QUrl(server).host())}});
             return;
         }
         Drive d;

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Whether fwupd's daily look at the LVFS's list (fwupd-refresh.service, run by
+# zirah-firmware-check.timer) goes ahead: only when the person said "Once a
+# day" (Welcome, or Control Panel › Updates & Recovery: /etc/zirah/firmware.conf),
+# and never on a metered network. Exit 0: go ahead; 1: not now.
+how=$(sed -n 's/^Check=//p' /etc/zirah/firmware.conf 2>/dev/null | tail -n 1)
+if [ "$how" != daily ]; then
+    echo "Firmware checks: ${how:-not chosen yet}, so not looking now."
+    exit 1
+fi
+if [ -r /run/zirah-net/network.json ] && tr -d ' \n' < /run/zirah-net/network.json | grep -q '"metered":true'; then
+    echo "On a metered network: firmware checks wait."
+    exit 1
+fi
+exit 0

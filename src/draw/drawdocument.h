@@ -53,22 +53,22 @@ class DrawDocument : public QObject
     void setHalos(bool on);
     int count() const;
     bool hasCrop() const;
-    QRectF exportRect() const { return FerrixDraw::Renderer::exportArea(m_scene); }
+    QRectF exportRect() const { return ZirahDraw::Renderer::exportArea(m_scene); }
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
     bool modified() const { return m_modified; }
     QString error() const { return m_error; }
 
     // ---- C++ ----
-    const FerrixDraw::Scene &scene() const { return m_scene; }
-    const QList<FerrixDraw::Mark> &marks() const { return m_scene.marks; }
-    const FerrixDraw::Mark *find(int id) const;
+    const ZirahDraw::Scene &scene() const { return m_scene; }
+    const QList<ZirahDraw::Mark> &marks() const { return m_scene.marks; }
+    const ZirahDraw::Mark *find(int id) const;
     int indexOf(int id) const;
     // Adds a mark (a fresh id and seed when it has none) and returns its id. Picture
     // effects go under the other marks, so arrows and text stay on top of them;
     // a crop replaces the old one.
-    int add(FerrixDraw::Mark mark);
-    bool replace(const FerrixDraw::Mark &mark);   // the mark with the same id
+    int add(ZirahDraw::Mark mark);
+    bool replace(const ZirahDraw::Mark &mark);   // the mark with the same id
     bool remove(int id);
     void setBackground(const QImage &image);
     // Changes between begin and commit are one undo step (they nest); cancel puts
@@ -116,18 +116,18 @@ class DrawDocument : public QObject
     void errorChanged();
 
   private:
-    void setMarks(const QList<FerrixDraw::Mark> &marks);
+    void setMarks(const QList<ZirahDraw::Mark> &marks);
     void setError(const QString &e);
     void updateModified();
     int freshId() const;
 
-    FerrixDraw::Scene m_scene;
+    ZirahDraw::Scene m_scene;
     QString m_source;
     qreal m_unitScale = 1;
-    QList<QList<FerrixDraw::Mark>> m_undo, m_redo;
-    std::optional<QList<FerrixDraw::Mark>> m_pending;
+    QList<QList<ZirahDraw::Mark>> m_undo, m_redo;
+    std::optional<QList<ZirahDraw::Mark>> m_pending;
     int m_depth = 0;
-    QList<FerrixDraw::Mark> m_saved;
+    QList<ZirahDraw::Mark> m_saved;
     bool m_modified = false;
     QString m_error;
 };

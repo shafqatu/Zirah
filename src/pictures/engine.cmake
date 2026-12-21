@@ -1,4 +1,4 @@
-# Ferrix Pictures' editing engine (editengine, imagesave) with the details code
+# Zirah Pictures' editing engine (editengine, imagesave) with the details code
 # (meta.cpp, Exiv2) and Paint's pixel helpers, as a static library the app and
 # its self-test link. Included from src/pictures/CMakeLists.txt.
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Concurrent)

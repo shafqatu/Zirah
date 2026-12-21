@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A flat icon button on the Control Panel's title bar (back, grid, list),
 // drawn like Files' toolbar buttons but in the title bar's own ink, so it

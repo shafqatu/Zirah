@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // The next 24 hours in one chart, as on the board's Today: the pictures, the
 // temperature as a line, rain as bars, the chance of rain under each third

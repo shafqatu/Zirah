@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // What works with each phone (canvas board PhoneAnswer, step "What works"):
@@ -18,7 +18,7 @@ Flickable {
         [G.message, qsTr("Texts (SMS)"), ["yes", qsTr("Read and reply")], ["part", qsTr("New ones only")], qsTr("iPhone hands over only what arrives while linked")],
         [G.message, qsTr("iMessages"), ["no", qsTr("Not on Android")], ["part", qsTr("New ones, one person")], qsTr("Through the iPhone’s message access (MAP)")],
         [G.message, qsTr("RCS chats"), ["part", qsTr("As notifications")], ["no", "—"], qsTr("Android lets no other app read RCS chats")],
-        [G.refresh, qsTr("Older messages"), ["yes", qsTr("All on the phone")], ["no", qsTr("Stay on the iPhone")], qsTr("Ferrix keeps what came for 30 days")],
+        [G.refresh, qsTr("Older messages"), ["yes", qsTr("All on the phone")], ["no", qsTr("Stay on the iPhone")], qsTr("Zirah keeps what came for 30 days")],
         [G.people, qsTr("Group conversations"), ["yes", qsTr("Read and reply")], ["no", qsTr("Not readable")], qsTr("The same limit as Phone Link on Windows")],
         [G.picture, qsTr("Pictures in messages"), ["yes", qsTr("Open on click")], ["no", qsTr("“Photo”, open on phone")], ""],
         [G.bell, qsTr("Other apps’ notifications"), ["yes", qsTr("Reply where allowed")], ["part", qsTr("See and clear")], qsTr("iPhone’s notification service has no reply")],

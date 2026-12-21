@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.Terminal
 import "Looks.js" as Looks
 
 // Terminal's Colours sheet, along the right of the page: Match the desktop,
-// then Ferrix's seven dark and seven light schemes as small swatches.
+// then Zirah's seven dark and seven light schemes as small swatches.
 // Pointing at a swatch tries it on the terminal (tried), a click keeps it.
 // With "light by day, dark at night" on, a light swatch picks the day scheme
 // and a dark one the night scheme, and the desktop's dark mode switches them.

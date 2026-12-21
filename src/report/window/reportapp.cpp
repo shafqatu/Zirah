@@ -34,14 +34,14 @@ ReportApp::ReportApp(QObject *parent) : QObject(parent)
 
 static QDBusMessage toShell(const char *method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"), QLatin1String(method));
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"), QLatin1String(method));
 }
 
 // A question about the report goes to the professor's card in the top bar, when
 // his AI is on; without it the button opens Network Monitor
 void ReportApp::askWhetherHeAnswers()
 {
-    if (qEnvironmentVariableIsSet("FERRIX_SNAPSHOT")) { m_answers = !qEnvironmentVariableIsSet("FERRIX_WEEKLY_NO_AI"); return; }
+    if (qEnvironmentVariableIsSet("ZIRAH_SNAPSHOT")) { m_answers = !qEnvironmentVariableIsSet("ZIRAH_WEEKLY_NO_AI"); return; }
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(toShell("ProfessorAnswers"), 5000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
@@ -168,7 +168,7 @@ void ReportApp::block(const QString &key, const QString &host, bool on)
 
 void ReportApp::ask()
 {
-    if (!m_answers) { WeeklyClient::instance()->open(QStringLiteral("app:org.ferrix.NetworkMonitor")); return; }
+    if (!m_answers) { WeeklyClient::instance()->open(QStringLiteral("app:org.zirah.NetworkMonitor")); return; }
     QDBusMessage m = toShell("AskAboutWeek");
     m << m_week;
     QDBusConnection::sessionBus().call(m, QDBus::NoBlock);

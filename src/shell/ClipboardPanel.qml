@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Clipboard history, Super+V (canvas board TypingClipboardEmoji, steps
 // "Clipboard" and "Turn on"; clipboard.h). The first Super+V asks whether
@@ -25,7 +25,7 @@ Window {
     height: 544
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "ferrix-clipboard", 140, 0, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "zirah-clipboard", 140, 0, 0, 0)
         updateInput()
         if (shown) opened()
         presence.ready = true
@@ -50,7 +50,7 @@ Window {
     property int openedFor: 0
     Timer { running: win.shown; interval: 450; onTriggered: win.openedFor = 450 }
     Repainter { id: repaint }
-    // Super+V (ferrix-shell --clipboard, the shell's D-Bus)
+    // Super+V (zirah-shell --clipboard, the shell's D-Bus)
     Connections { target: Shell; function onRepaintRequested() { repaint.kick() } }
 
     // ---- What's listed -------------------------------------------------------------
@@ -170,7 +170,7 @@ Window {
                        color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
                 Repeater {
                     model: [qsTr("<b>Your last 25 copies</b>, text, pictures, links and files, until you log out."),
-                            qsTr("<b>Never passwords.</b> Ferrix Passwords and the keyring mark their copies secret, so they're skipped."),
+                            qsTr("<b>Never passwords.</b> Zirah Passwords and the keyring mark their copies secret, so they're skipped."),
                             qsTr("<b>Only on this computer.</b> Nothing is synced or sent, and other apps never see the history.")]
                     delegate: Row {
                         required property string modelData

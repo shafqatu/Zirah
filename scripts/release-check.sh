@@ -13,7 +13,7 @@
 #     serial auto-login, no "development" in os-release or /etc/issue, and
 #     says it's a release (build-kind); its name and stage in os-release and
 #     its update channel are scripts/release.conf's;
-#   - every language Ferrix is translated into can be chosen;
+#   - every language Zirah is translated into can be chosen;
 #   - the ESP has the release MOK certificate;
 #   - no copy of any release private key anywhere in /usr, the ESP, the
 #     initrd or the update files.
@@ -30,7 +30,7 @@ fail=0
 bad() { echo "  RELEASE CHECK FAILED: $*" >&2; fail=1; }
 ok() { echo "  ok: $*"; }
 
-T=$(mktemp -d /run/ferrix-release-check.XXXXXX)
+T=$(mktemp -d /run/zirah-release-check.XXXXXX)
 LOOP=""
 cleanup() {
     for m in "$T/usr" "$T/esp"; do mountpoint -q "$m" 2> /dev/null && umount "$m"; done
@@ -39,18 +39,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-UKI="$OUT/ferrix_$V.efi"
-IMG="$OUT/ferrix_$V.raw"
+UKI="$OUT/zirah_$V.efi"
+IMG="$OUT/zirah_$V.raw"
 shopt -s nullglob
-usrf=("$OUT/ferrix_$V.usr-$ARCH".*.raw)
-verf=("$OUT/ferrix_$V.usr-$ARCH-verity".*.raw)
-sigf=("$OUT/ferrix_$V.usr-$ARCH-verity-sig".*.raw)
+usrf=("$OUT/zirah_$V.usr-$ARCH".*.raw)
+verf=("$OUT/zirah_$V.usr-$ARCH-verity".*.raw)
+sigf=("$OUT/zirah_$V.usr-$ARCH-verity-sig".*.raw)
 shopt -u nullglob
 [ -f "$UKI" ] && [ -f "$IMG" ] && [ ${#usrf[@]} = 1 ] && [ ${#verf[@]} = 1 ] && [ ${#sigf[@]} = 1 ] \
     || { echo "release-check: the build's files for $V aren't all in $OUT" >&2; exit 1; }
-echo "Release check of Ferrix $V ($ARCH, $KIND):"
+echo "Release check of Zirah $V ($ARCH, $KIND):"
 
-CRT="$PUB/ferrix-secureboot.crt"
+CRT="$PUB/zirah-secureboot.crt"
 DEVCRT="$DEVDIR/mkosi.crt"
 crtfpr=$(openssl x509 -in "$CRT" -noout -fingerprint -sha256 | sed 's/.*=//; s/://g' | tr 'A-F' 'a-f')
 
@@ -69,7 +69,7 @@ roothash=$(tr -d '\0' < "$T/sec.cmdline" | tr ' ' '\n' | sed -n 's/^usrhash=//p'
 [ -n "$roothash" ] && ok "UKI pins /usr: usrhash=${roothash:0:16}…" || bad "the UKI has no usrhash="
 if [ -f "$T/sec.pcrpkey" ] && cmp -s <(tr -d '\0' < "$T/sec.pcrpkey") "$PUB/tpm2-pcr-public-key.pem"; then ok "UKI's PCR key is the release one"; else bad "the UKI's .pcrpkey isn't the release PCR key"; fi
 if [ -s "$T/sec.pcrsig" ] && tr -d '\0' < "$T/sec.pcrsig" | grep -q '"sha256"'; then ok "UKI has a signed PCR 11 policy (.pcrsig)"; else bad "the UKI has no .pcrsig"; fi
-if tr -d '\0' < "$T/sec.sbat" | grep -q "^ferrix,.*,$V,$PROJECT\$"; then ok "SBAT line: $(tr -d '\0' < "$T/sec.sbat" | grep '^ferrix,')"; else bad "no Ferrix SBAT line with $PROJECT ($(tr -d '\0' < "$T/sec.sbat" | grep '^ferrix,' || true))"; fi
+if tr -d '\0' < "$T/sec.sbat" | grep -q "^zirah,.*,$V,$PROJECT\$"; then ok "SBAT line: $(tr -d '\0' < "$T/sec.sbat" | grep '^zirah,')"; else bad "no Zirah SBAT line with $PROJECT ($(tr -d '\0' < "$T/sec.sbat" | grep '^zirah,' || true))"; fi
 if tr -d '\0' < "$T/sec.osrel" | grep -qi 'development\|(test'; then bad "the UKI's os-release says development: $(tr -d '\0' < "$T/sec.osrel" | grep PRETTY)"; else ok "UKI os-release: $(tr -d '\0' < "$T/sec.osrel" | sed -n 's/^PRETTY_NAME=//p')"; fi
 
 # --- /usr's verity signature
@@ -89,18 +89,18 @@ mkdir -p "$T/usr" "$T/esp"
 mount -o ro,loop -t erofs "${usrf[0]}" "$T/usr"
 U="$T/usr"
 same() { cmp -s "$1" "$2" && ok "$3" || bad "$3: $1 isn't $2"; }
-same "$U/share/ferrix/secureboot/ferrix-mok.der" "$PUB/ferrix-mok.der" "MOK certificate is the release one"
-same "$U/lib/verity.d/ferrix.crt" "$CRT" "verity.d certificate is the release one"
+same "$U/share/zirah/secureboot/zirah-mok.der" "$PUB/zirah-mok.der" "MOK certificate is the release one"
+same "$U/lib/verity.d/zirah.crt" "$CRT" "verity.d certificate is the release one"
 same "$U/lib/systemd/tpm2-pcr-public-key.pem" "$PUB/tpm2-pcr-public-key.pem" "chip PCR public key is the release one"
 same "$U/lib/systemd/import-pubring.gpg" "$PUB/import-pubring.gpg" "update keyring is the release one"
-same "$U/lib/ferrix/mldsa.d/ferrix.pem" "$PUB/ferrix-mldsa.pem" "ML-DSA key is the release one"
-n=$(find "$U/lib/verity.d" "$U/lib/ferrix/mldsa.d" -type f | wc -l)
-[ "$n" = 2 ] && ok "no other verity.d or mldsa.d key" || bad "other keys in verity.d/mldsa.d: $(find "$U/lib/verity.d" "$U/lib/ferrix/mldsa.d" -type f | tr '\n' ' ')"
-[ "$(cat "$U/lib/ferrix/build-kind" 2> /dev/null)" = "$KIND" ] && ok "build-kind: $KIND" || bad "build-kind is '$(cat "$U/lib/ferrix/build-kind" 2> /dev/null)', not $KIND"
-grep -qxF "BaseURL=$URL" "$U/lib/ferrix/updates.conf" && ok "updates.conf: BaseURL=$URL" || bad "updates.conf: $(grep BaseURL "$U/lib/ferrix/updates.conf")"
+same "$U/lib/zirah/mldsa.d/zirah.pem" "$PUB/zirah-mldsa.pem" "ML-DSA key is the release one"
+n=$(find "$U/lib/verity.d" "$U/lib/zirah/mldsa.d" -type f | wc -l)
+[ "$n" = 2 ] && ok "no other verity.d or mldsa.d key" || bad "other keys in verity.d/mldsa.d: $(find "$U/lib/verity.d" "$U/lib/zirah/mldsa.d" -type f | tr '\n' ' ')"
+[ "$(cat "$U/lib/zirah/build-kind" 2> /dev/null)" = "$KIND" ] && ok "build-kind: $KIND" || bad "build-kind is '$(cat "$U/lib/zirah/build-kind" 2> /dev/null)', not $KIND"
+grep -qxF "BaseURL=$URL" "$U/lib/zirah/updates.conf" && ok "updates.conf: BaseURL=$URL" || bad "updates.conf: $(grep BaseURL "$U/lib/zirah/updates.conf")"
 # The channel's address as the image works it out: BaseURL/CHANNEL/, or
 # BaseURL with {channel} filled in (a GitHub release per arch and channel)
-ch=$(sed -n 's/^Channel=//p' "$U/lib/ferrix/updates.conf")
+ch=$(sed -n 's/^Channel=//p' "$U/lib/zirah/updates.conf")
 case "$URL" in *'{channel}'*) chanurl=$(printf '%s' "$URL" | sed "s|{channel}|$ch|g"); chanurl="${chanurl%/}/" ;; *) chanurl="${URL%/}/$ch/" ;; esac
 for t in "$U"/lib/sysupdate.d/*.transfer "$U"/lib/sysupdate.addon-*.d/*.transfer; do
     p=$(sed -n 's/^Path=//p' "$t" | head -n 1)
@@ -109,48 +109,48 @@ done
 grep -rl '@URL@' "$U"/lib/sysupdate.d "$U"/lib/sysupdate.addon-*.d > /dev/null 2>&1 && bad "a transfer file still says @URL@" || ok "every transfer file points at $chanurl"
 F="$U/share/factory"
 grep -q '^dev:' "$F/etc/passwd" && bad "the dev account is in /etc/passwd" || ok "no dev account"
-[ ! -e "$F/home/dev" ] && [ ! -e "$U/lib/tmpfiles.d/ferrix-dev-home.conf" ] && ok "no dev home folder" || bad "the dev home folder is there"
+[ ! -e "$F/home/dev" ] && [ ! -e "$U/lib/tmpfiles.d/zirah-dev-home.conf" ] && ok "no dev home folder" || bad "the dev home folder is there"
 [ ! -e "$F/etc/systemd/system/serial-getty@.service.d/autologin.conf" ] && ok "no serial auto-login" || bad "the serial auto-login is there"
 grep -qi 'development\|(test' "$U/lib/os-release" && bad "os-release: $(grep PRETTY "$U/lib/os-release")" || ok "os-release: $(sed -n 's/^PRETTY_NAME=//p' "$U/lib/os-release")"
 grep -qx "VERSION_ID=$V" "$U/lib/os-release" && ok "VERSION_ID=$V" || bad "VERSION_ID isn't $V"
 if [ -n "$NAME" ]; then
     grep -qx "PRETTY_NAME=\"$NAME\"" "$U/lib/os-release" && ok "called $NAME" || bad "PRETTY_NAME isn't \"$NAME\" (scripts/release.conf)"
-    st=$(sed -n 's/^FERRIX_STAGE=//p' "$U/lib/os-release")
-    [ "$st" = "$STAGE" ] && ok "stage: ${STAGE:-finished}" || bad "FERRIX_STAGE is '$st', not '$STAGE'"
-    grep -qxE 'FERRIX_BUILT=20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$U/lib/os-release" && ok "$(grep '^FERRIX_BUILT=' "$U/lib/os-release")" || bad "os-release has no FERRIX_BUILT (About's date)"
+    st=$(sed -n 's/^ZIRAH_STAGE=//p' "$U/lib/os-release")
+    [ "$st" = "$STAGE" ] && ok "stage: ${STAGE:-finished}" || bad "ZIRAH_STAGE is '$st', not '$STAGE'"
+    grep -qxE 'ZIRAH_BUILT=20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$U/lib/os-release" && ok "$(grep '^ZIRAH_BUILT=' "$U/lib/os-release")" || bad "os-release has no ZIRAH_BUILT (About's date)"
     [ "$ch" = "$CHANNEL" ] && ok "new computers follow $CHANNEL" || bad "updates.conf: Channel=$ch, not $CHANNEL"
     tr -d '\0' < "$T/sec.osrel" | grep -qx "PRETTY_NAME=\"$NAME\"" && ok "the UKI says $NAME" || bad "the UKI's os-release doesn't say $NAME"
 fi
 grep -qi 'development' "$F/etc/issue" && bad "/etc/issue: $(head -n 1 "$F/etc/issue")" || ok "/etc/issue: $(head -n 1 "$F/etc/issue")"
 for stub in "$U"/lib/systemd/boot/efi/linux*.efi.stub; do
-    grep -a -q "ferrix,1,Ferrix,ferrix-uki,$V,$PROJECT" "$stub" && ok "stub's SBAT line has $PROJECT" || bad "$(basename "$stub")'s SBAT line"
+    grep -a -q "zirah,1,Zirah,zirah-uki,$V,$PROJECT" "$stub" && ok "stub's SBAT line has $PROJECT" || bad "$(basename "$stub")'s SBAT line"
 done
 
-# Every language Ferrix speaks can be chosen: Welcome and Control Panel offer
+# Every language Zirah speaks can be chosen: Welcome and Control Panel offer
 # what the two SUPPORTED lists name as "xx_YY.UTF-8 UTF-8", and a sealed /usr
 # can't have a language made later. On 19 Dec 2026 Hindi, Vietnamese, Filipino
 # and Swahili were translated but couldn't be picked: glibc lists them
 # without ".UTF-8".
 made=$(localedef --list-archive "$U/lib/locale/locale-archive" 2> /dev/null || true)
-offered=$(cat "$U/share/i18n/SUPPORTED" "$U/share/ferrix/SUPPORTED" 2> /dev/null | sed -n 's/^\([a-z]\{2,3\}_[A-Z][A-Z]\)\.UTF-8 UTF-8$/\1/p' | sort -u)
+offered=$(cat "$U/share/i18n/SUPPORTED" "$U/share/zirah/SUPPORTED" 2> /dev/null | sed -n 's/^\([a-z]\{2,3\}_[A-Z][A-Z]\)\.UTF-8 UTF-8$/\1/p' | sort -u)
 missing="" n=0
-for qm in "$U"/share/ferrix/translations/ferrix_*.qm; do
-    l=$(basename "$qm" .qm); l=${l#ferrix_}; n=$((n + 1)); good=""
+for qm in "$U"/share/zirah/translations/zirah_*.qm; do
+    l=$(basename "$qm" .qm); l=${l#zirah_}; n=$((n + 1)); good=""
     for c in $(grep -E "^$l(_|\$)" <<< "$offered" || true); do
         if grep -qx "$c.utf8" <<< "$made"; then good=1; break; fi
     done
     [ -n "$good" ] || missing="$missing $l"
 done
-if [ "$n" -lt 2 ]; then bad "no translations in /usr/share/ferrix/translations"
-elif [ -n "$missing" ]; then bad "translated, but can't be chosen:$missing (mkosi/mkosi.extra/usr/share/ferrix/SUPPORTED)"
-else ok "all $n languages Ferrix speaks can be chosen"; fi
+if [ "$n" -lt 2 ]; then bad "no translations in /usr/share/zirah/translations"
+elif [ -n "$missing" ]; then bad "translated, but can't be chosen:$missing (mkosi/mkosi.extra/usr/share/zirah/SUPPORTED)"
+else ok "all $n languages Zirah speaks can be chosen"; fi
 
 # --- The ESP
 LOOP=$(losetup -r -P --show -f "$IMG")
 udevadm settle 2> /dev/null || true
 mount -o ro -t vfat "${LOOP}p1" "$T/esp"
-same "$T/esp/ferrix-mok.der" "$PUB/ferrix-mok.der" "the stick's ESP has the release MOK certificate"
-same "$T/esp/EFI/Linux/ferrix_$V.efi" "$UKI" "the ESP's start file is this UKI"
+same "$T/esp/zirah-mok.der" "$PUB/zirah-mok.der" "the stick's ESP has the release MOK certificate"
+same "$T/esp/EFI/Linux/zirah_$V.efi" "$UKI" "the ESP's start file is this UKI"
 
 # --- No copy of a private key: a line from the middle of each one, and its
 # DER bytes, looked for in /usr, the ESP, the initrd and the update files

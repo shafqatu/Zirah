@@ -12,7 +12,7 @@
       ["Ctrl+A", "Select all"]
     ]
   },
-  "org.ferrix.Files": {
+  "org.zirah.Files": {
     "in": "In Files",
     "keys": [
       ["Space", "Quick Look", "", "preview peek"],
@@ -40,7 +40,7 @@
       ["Ctrl+A", "Select all"]
     ]
   },
-  "org.ferrix.Notes": {
+  "org.zirah.Notes": {
     "in": "In Notes",
     "keys": [
       ["Ctrl+E", "Text, page or both", "Switch view", "preview markdown"],
@@ -76,7 +76,7 @@
       ["Ctrl+A", "Select all"]
     ]
   },
-  "org.ferrix.Terminal": {
+  "org.zirah.Terminal": {
     "in": "In Terminal",
     "keys": [
       ["Ctrl+Shift+T", "New tab"],
@@ -101,8 +101,8 @@
       ["Ctrl+Shift+Q", "Close the window", "Close window", "quit"]
     ]
   },
-  "org.ferrix.Pictures": {
-    "in": "In Ferrix Pictures",
+  "org.zirah.Pictures": {
+    "in": "In Zirah Pictures",
     "keys": [
       ["E", "Edit this picture", "Edit", "crop adjust"],
       ["G", "Show all as a grid", "Grid", "folder thumbnails"],
@@ -133,8 +133,8 @@
       ["Ctrl+C", "Copy the picture", "Copy"]
     ]
   },
-  "org.ferrix.Video": {
-    "in": "In Ferrix Video",
+  "org.zirah.Video": {
+    "in": "In Zirah Video",
     "keys": [
       ["Space", "Play or pause", "", "stop"],
       ["F", "Full screen"],
@@ -163,8 +163,8 @@
       ["Ctrl+L", "Open a web address", "Web address", "url link"]
     ]
   },
-  "org.ferrix.Audio": {
-    "in": "In Ferrix Audio",
+  "org.zirah.Audio": {
+    "in": "In Zirah Audio",
     "keys": [
       ["Space", "Play or pause", "", "stop"],
       ["Ctrl+Right", "Next song", "", "skip track"],
@@ -182,8 +182,8 @@
       ["Ctrl+Q", "Quit", "", "close"]
     ]
   },
-  "org.ferrix.Recorder": {
-    "in": "In Ferrix Recorder",
+  "org.zirah.Recorder": {
+    "in": "In Zirah Recorder",
     "keys": [
       ["R", "Start recording", "Record"],
       ["S", "Stop recording", "Stop"],
@@ -200,8 +200,8 @@
       ["Ctrl+Z", "Undo"]
     ]
   },
-  "org.ferrix.Reader": {
-    "in": "In Ferrix Reader",
+  "org.zirah.Reader": {
+    "in": "In Zirah Reader",
     "keys": [
       ["Ctrl+Shift+L", "Straighten a scanned page", "Straighten", "scan crooked deskew"],
       ["Ctrl+9", "Fit to the page width", "Fit width", "zoom"],
@@ -229,7 +229,7 @@
       ["Ctrl+A", "Select all"]
     ]
   },
-  "org.ferrix.Paint": {
+  "org.zirah.Paint": {
     "in": "In Paint",
     "keys": [
       ["Ctrl+T", "Turn or resize a selection", "Transform", "rotate scale"],
@@ -269,7 +269,7 @@
       ["Ctrl+A", "Select everything", "Select all"]
     ]
   },
-  "org.ferrix.Whiteboard": {
+  "org.zirah.Whiteboard": {
     "in": "In Whiteboard",
     "keys": [
       ["F5", "Present the board", "Present", "slideshow"],
@@ -315,7 +315,7 @@
       ["Ctrl+A", "Select all"]
     ]
   },
-  "org.ferrix.Mail": {
+  "org.zirah.Mail": {
     "in": "In Mail",
     "keys": [
       ["Ctrl+N", "Write a new message", "New message", "compose email"],
@@ -328,8 +328,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Calendar": {
-    "in": "In Ferrix Calendar",
+  "org.zirah.Calendar": {
+    "in": "In Zirah Calendar",
     "keys": [
       ["Ctrl+T", "Jump to today", "Today"],
       ["Ctrl+N", "Add an event", "New event"],
@@ -344,8 +344,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Contacts": {
-    "in": "In Ferrix Contacts",
+  "org.zirah.Contacts": {
+    "in": "In Zirah Contacts",
     "keys": [
       ["Ctrl+N", "Add a contact", "New contact", "person"],
       ["Ctrl+E", "Edit this contact", "Edit", "change"],
@@ -356,8 +356,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Clocks": {
-    "in": "In Ferrix Clocks",
+  "org.zirah.Clocks": {
+    "in": "In Zirah Clocks",
     "keys": [
       ["Ctrl+N", "Add an alarm, timer or city", "Add", "new"],
       ["Ctrl+1", "Show the alarms", "Alarms"],
@@ -367,8 +367,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Weather": {
-    "in": "In Ferrix Weather",
+  "org.zirah.Weather": {
+    "in": "In Zirah Weather",
     "keys": [
       ["F5", "Update the forecast", "Refresh", "reload"],
       ["Ctrl+N", "Add a place", "", "city location"],
@@ -379,7 +379,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Calculator": {
+  "org.zirah.Calculator": {
     "in": "In Calculator",
     "keys": [
       ["Ctrl+C", "Copy the answer", "Copy answer", "result"],
@@ -392,8 +392,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Dictionary": {
-    "in": "In Ferrix Dictionary",
+  "org.zirah.Dictionary": {
+    "in": "In Zirah Dictionary",
     "keys": [
       ["Ctrl+F", "Look up a word", "", "search find slash"],
       ["Alt+Left", "Go back to the last word", "Back", "previous"],
@@ -406,8 +406,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Camera": {
-    "in": "In Ferrix Camera",
+  "org.zirah.Camera": {
+    "in": "In Zirah Camera",
     "keys": [
       ["Space", "Take a picture", "", "shutter photo record"],
       ["T", "Set a countdown timer", "Timer", "3 10 seconds"],
@@ -419,7 +419,7 @@
       ["G", "Show grid lines", "Grid"]
     ]
   },
-  "org.ferrix.Screenshot": {
+  "org.zirah.Screenshot": {
     "in": "In Screenshot",
     "keys": [
       ["Ctrl+T", "Copy words in the picture", "Copy words", "text ocr"],
@@ -450,7 +450,7 @@
       ["Ctrl+C", "Copy the picture", "Copy"]
     ]
   },
-  "org.ferrix.Passwords": {
+  "org.zirah.Passwords": {
     "in": "In Passwords",
     "keys": [
       ["Ctrl+Shift+C", "Copy the password", "Copy password"],
@@ -463,7 +463,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.ControlPanel": {
+  "org.zirah.ControlPanel": {
     "in": "In Control Panel",
     "keys": [
       ["Ctrl+F", "Search the settings", "Search", "find"],
@@ -471,7 +471,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.TaskManager": {
+  "org.zirah.TaskManager": {
     "in": "In Task Manager",
     "keys": [
       ["Delete", "End the chosen program", "End program", "kill stop quit"],
@@ -482,8 +482,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Store": {
-    "in": "In Ferrix Store",
+  "org.zirah.Store": {
+    "in": "In Zirah Store",
     "keys": [
       ["Ctrl+F", "Search for apps", "Search", "find"],
       ["F5", "Refresh the list", "Refresh", "reload"],
@@ -491,7 +491,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Downloads": {
+  "org.zirah.Downloads": {
     "in": "In Downloads",
     "keys": [
       ["Ctrl+V", "Paste links to download", "Paste links", "add url"],
@@ -500,15 +500,15 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Nearby": {
+  "org.zirah.Nearby": {
     "in": "In Nearby Share",
     "keys": [
       ["Ctrl+O", "Choose files to send", "Send files", "share"],
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Jobs": {
-    "in": "In Ferrix Jobs",
+  "org.zirah.Jobs": {
+    "in": "In Zirah Jobs",
     "keys": [
       ["Ctrl+N", "Add a job", "New job", "cron schedule"],
       ["F5", "Refresh the list", "Refresh", "reload"],
@@ -516,15 +516,15 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Workflows": {
-    "in": "In Ferrix Workflows",
+  "org.zirah.Workflows": {
+    "in": "In Zirah Workflows",
     "keys": [
       ["Ctrl+N", "Start a new workflow", "New workflow"],
       ["Delete", "Remove the chosen step", "Remove step", "delete node"],
       ["Ctrl+Z", "Undo"]
     ]
   },
-  "org.ferrix.Lockers": {
+  "org.zirah.Lockers": {
     "in": "In Lockers",
     "keys": [
       ["Ctrl+N", "Make a new locker", "New locker", "container box machine"],
@@ -533,14 +533,14 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Phone": {
+  "org.zirah.Phone": {
     "in": "In Phone",
     "keys": [
       ["Ctrl+N", "Write a new message", "New message", "text sms"],
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.DiskUsage": {
+  "org.zirah.DiskUsage": {
     "in": "In Disks",
     "keys": [
       ["F5", "Scan again", "Rescan", "refresh"],
@@ -548,7 +548,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.NetworkMonitor": {
+  "org.zirah.NetworkMonitor": {
     "in": "In Network Monitor",
     "keys": [
       ["Ctrl+1", "Show this moment", "Now", "live"],
@@ -558,15 +558,15 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Console": {
+  "org.zirah.Console": {
     "in": "In Console",
     "keys": [
       ["Ctrl+F", "Search the logs", "Search", "find"],
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Help": {
-    "in": "In Ferrix Help",
+  "org.zirah.Help": {
+    "in": "In Zirah Help",
     "keys": [
       ["Ctrl+F", "Search the help", "Search", "find"],
       ["Alt+Left", "Go back", "Back"],
@@ -574,7 +574,7 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Ask": {
+  "org.zirah.Ask": {
     "in": "In Ask Professor",
     "keys": [
       ["Ctrl+N", "Ask a new question", "New question", "chat"],
@@ -583,8 +583,8 @@
       ["Ctrl+W", "Close"]
     ]
   },
-  "org.ferrix.Office": {
-    "in": "In Ferrix Office",
+  "org.zirah.Office": {
+    "in": "In Zirah Office",
     "keys": [
       ["Ctrl+N", "Start a new document", "New document", "writer"],
       ["F5", "Look for new files", "Rescan", "refresh reload"],

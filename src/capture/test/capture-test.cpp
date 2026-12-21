@@ -1,15 +1,15 @@
-// ferrix-capture-test: saves a capture made through ferrix-capture as PNG, for
+// zirah-capture-test: saves a capture made through zirah-capture as PNG, for
 // testing the plugin and the client library. Not installed; the plugin only
-// lets it in when built with -DFERRIX_CAPTURE_DEV=ON.
+// lets it in when built with -DZIRAH_CAPTURE_DEV=ON.
 //
-//   ferrix-capture-test [--output NAME | --region X,Y,W,H | --view ID]
+//   zirah-capture-test [--output NAME | --region X,Y,W,H | --view ID]
 //                       [--cursor] [--shadow] [--stream] [--clicks] [--label TEXT]
 //                       [--count N] [--thread] [-o FILE.png]
-//   ferrix-capture-test --check      exit 0 if the capture global is offered
-//   ferrix-capture-test --stress N   N Clients made, used and destroyed on a worker thread,
+//   zirah-capture-test --check      exit 0 if the capture global is offered
+//   zirah-capture-test --stress N   N Clients made, used and destroyed on a worker thread,
 //                                    then a stream stopped midway, while a window is shown
-//   ferrix-capture-test --hidden-card [--remap]
-//                                    a ferrix-capture-hidden-* layer surface set up like the
+//   zirah-capture-test --hidden-card [--remap]
+//                                    a zirah-capture-hidden-* layer surface set up like the
 //                                    portal's card, shown while a worker thread captures the
 //                                    screen; counts frames in which it shows (must be 0)
 #include "capture.h"
@@ -40,7 +40,7 @@
 static int stress(QGuiApplication &app, int cycles)
 {
     QRasterWindow window;
-    window.setTitle(QStringLiteral("ferrix-capture-stress"));
+    window.setTitle(QStringLiteral("zirah-capture-stress"));
     window.resize(240, 160);
     window.show();
     QStringList names;
@@ -50,7 +50,7 @@ static int stress(QGuiApplication &app, int cycles)
     std::atomic<int> good{0}, bad{0};
     QString lastError;
     std::thread worker([&] {
-        auto count = [&](const FerrixCapture::Shot &shot) {
+        auto count = [&](const ZirahCapture::Shot &shot) {
             if (shot.ok()) {
                 ++good;
             } else {
@@ -59,7 +59,7 @@ static int stress(QGuiApplication &app, int cycles)
             }
         };
         for (int i = 0; i < cycles; ++i) {
-            FerrixCapture::Client client;
+            ZirahCapture::Client client;
             count(client.captureOutput(names.value(i % qMax(1, int(names.size())))));
             count(client.captureRegion(QRect(0, 0, 160, 120)));
             if (i % 25 == 0)
@@ -69,14 +69,14 @@ static int stress(QGuiApplication &app, int cycles)
         // A recording stopped midway: frames held in a queue outlive the Client.
         std::vector<QImage> queue;
         {
-            FerrixCapture::Client recorder;
+            ZirahCapture::Client recorder;
             recorder.setLabel(QStringLiteral("Recording"));
             QElapsedTimer timer;
             timer.start();
             int frames = 0;
             while (timer.elapsed() < 1500) {
                 auto shot = recorder.captureOutput(names.value(frames % qMax(1, int(names.size()))),
-                                                   FerrixCapture::Stream | FerrixCapture::Cursor);
+                                                   ZirahCapture::Stream | ZirahCapture::Cursor);
                 count(shot);
                 queue.push_back(shot.image);
                 if (queue.size() > 3)
@@ -131,7 +131,7 @@ static int hiddenCard(QGuiApplication &app, bool remap)
     std::atomic<bool> stop{false};
     std::atomic<int> frames{0}, seen{0}, failed{0};
     std::thread worker([&] {
-        FerrixCapture::Client client;
+        ZirahCapture::Client client;
         while (!stop) {
             const auto shot = client.captureOutput(screen);
             if (!shot.ok()) {
@@ -150,7 +150,7 @@ static int hiddenCard(QGuiApplication &app, bool remap)
         card = new CardWindow;
         using LW = LayerShellQt::Window;
         LW *lw = LW::get(card);
-        lw->setScope(QStringLiteral("ferrix-capture-hidden-portal"));
+        lw->setScope(QStringLiteral("zirah-capture-hidden-portal"));
         lw->setLayer(LW::LayerOverlay);
         lw->setAnchors(LW::Anchors(LW::AnchorTop | LW::AnchorBottom | LW::AnchorLeft | LW::AnchorRight));
         lw->setExclusiveZone(0);
@@ -201,13 +201,13 @@ int main(int argc, char **argv)
         } else if (a == "--view") {
             view = next().toLongLong();
         } else if (a == "--cursor") {
-            flags |= FerrixCapture::Cursor;
+            flags |= ZirahCapture::Cursor;
         } else if (a == "--shadow") {
-            flags |= FerrixCapture::Shadow;
+            flags |= ZirahCapture::Shadow;
         } else if (a == "--stream") {
-            flags |= FerrixCapture::Stream;
+            flags |= ZirahCapture::Stream;
         } else if (a == "--clicks") {
-            flags |= FerrixCapture::Clicks;
+            flags |= ZirahCapture::Clicks;
         } else if (a == "--label") {
             label = next();
         } else if (a == "--count") {
@@ -239,7 +239,7 @@ int main(int argc, char **argv)
     int status = 0;
     // The recorder and the portal capture from a worker thread; --thread does too.
     auto run = [&] {
-        FerrixCapture::Client client;
+        ZirahCapture::Client client;
         if (check) {
             printf("available: %s\n", client.available() ? "yes" : "no");
             status = client.available() ? 0 : 1;
@@ -247,7 +247,7 @@ int main(int argc, char **argv)
         }
         if (!label.isEmpty())
             client.setLabel(label);
-        FerrixCapture::Shot shot;
+        ZirahCapture::Shot shot;
         QElapsedTimer timer;
         timer.start();
         for (int i = 0; i < count; ++i) {

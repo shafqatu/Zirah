@@ -27,7 +27,7 @@ EditSession *g_current = nullptr;
 
 QString originalsDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/pictures/originals";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/pictures/originals";
 }
 
 QString sizeText(qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeTraditionalFormat); }

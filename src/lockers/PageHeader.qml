@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A page's title, the line under it, and its buttons on the right. Back is
 // at the left of every page that was come to from another (Main.qml's trail).

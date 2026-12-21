@@ -1,14 +1,14 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // Making or changing a job, as on the board: its name and what to run, where
 // it runs (pictures: your account, a Linux box, a container, the system), when
-// in plain words, cron or systemd text with a live preview (what Ferrix
+// in plain words, cron or systemd text with a live preview (what Zirah
 // understood, the month with its run days, the next runs and the same as
 // text), and a second tab for what happens if things go wrong. What to run
 // is a command or script, or "Back up lockers": Lockers' boxes, containers,
-// projects and VMs into Ferrix Backup (ferrix-lockers backup NAME…).
+// projects and VMs into Zirah Backup (zirah-lockers backup NAME…).
 Item {
     id: page
     property string key: ""            // empty: a new job
@@ -24,7 +24,7 @@ Item {
     property string kind: "yours"
     property string name: ""
     property string command: ""
-    property string where: "ferrix"
+    property string where: "zirah"
     property string target: ""
     property string mode: "words"
     property string typed: ""
@@ -48,7 +48,7 @@ Item {
     function load() {
         const j = key ? Jobs.job(key) : null
         if (!j || !j.key) {
-            kind = startAs; name = ""; command = ""; where = startAs === "system" ? "system" : "ferrix"; target = ""
+            kind = startAs; name = ""; command = ""; where = startAs === "system" ? "system" : "zirah"; target = ""
             mode = "words"; typed = ""; catchUp = true; keepLoggedOut = true; limitMinutes = 60; waitNetwork = false; needPower = false
             avoidMetered = false; notify = "first"; wake = false; paused = false; script = ""; scriptFrom = ""; source = "app"; sourceDetail = ""
             what = "command"; lockerNames = []
@@ -62,17 +62,17 @@ Item {
         catchUp = j.catchUp; limitMinutes = j.limitMinutes; waitNetwork = j.waitNetwork; needPower = j.needPower; avoidMetered = j.avoidMetered
         notify = j.notify || "first"; wake = j.wake === true; paused = j.paused; source = j.source || "app"; sourceDetail = j.sourceDetail || ""
         keepLoggedOut = Jobs.linger
-        const m = /^\s*(?:\/usr\/bin\/)?ferrix-lockers\s+backup((?:\s+\S+)*)\s*$/.exec(command || "")
+        const m = /^\s*(?:\/usr\/bin\/)?zirah-lockers\s+backup((?:\s+\S+)*)\s*$/.exec(command || "")
         what = m && kind !== "system" ? "lockers" : "command"
         lockerNames = m ? m[1].trim().split(/\s+/).filter(n => n !== "") : []
     }
     // Back up lockers: a new job starts as the board has it (every night at 2:00,
     // up to 6 hours, on mains power, run when the computer's back)
     function useLockers() {
-        what = "lockers"; where = "ferrix"; target = ""; kind = "yours"
+        what = "lockers"; where = "zirah"; target = ""; kind = "yours"
         if (key) return
         if (name === "" || name === command) name = qsTr("Back up lockers")
-        if (typed.trim() === "") { mode = "words"; typed = "every night at 2:00" }   // English: what Ferrix Jobs reads
+        if (typed.trim() === "") { mode = "words"; typed = "every night at 2:00" }   // English: what Zirah Jobs reads
         limitMinutes = 360; needPower = true; catchUp = true; notify = "first"
     }
     function toggleLocker(entry) {
@@ -118,8 +118,8 @@ Item {
         if (!parsed.ok) { win.toast(parsed.error || qsTr("Say when it runs first.")); tab = "when"; return }
         if (what === "lockers") {
             if (!lockerNames.length) { win.toast(qsTr("Tick the lockers to back up first.")); tab = "when"; return }
-            command = "ferrix-lockers backup " + lockerNames.join(" ")
-            where = "ferrix"; target = ""; kind = "yours"
+            command = "zirah-lockers backup " + lockerNames.join(" ")
+            where = "zirah"; target = ""; kind = "yours"
             if (name.trim() === "") name = qsTr("Back up lockers")
         }
         Jobs.save({ key: key, kind: kind, name: name.trim() || command.trim().slice(0, 48), command: command, where: where, target: target,
@@ -140,7 +140,7 @@ Item {
 
     // Where it can run: your account, each Linux box, a container, the system
     readonly property var places: {
-        const out = [{ where: "ferrix", target: "", label: qsTr("Your account"), sub: qsTr("Ferrix itself, as %1").arg(Jobs.user), fx: "terminal", letter: "" }]
+        const out = [{ where: "zirah", target: "", label: qsTr("Your account"), sub: qsTr("Zirah itself, as %1").arg(Jobs.user), fx: "terminal", letter: "" }]
         const boxes = (Jobs.boxes || []).filter(b => b.kind === "box")
         for (const b of boxes) out.push({ where: "box", target: b.name, label: b.label, sub: b.sub || qsTr("A Linux box: its own programs"), letter: b.letter || "B", letterBg: b.letter === "F" ? "#2563EB" : "#BE123C", fx: "" })
         const ctrs = (Jobs.boxes || []).filter(b => b.kind === "container")
@@ -239,7 +239,7 @@ Item {
                         Row {
                             spacing: 6
                             Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("What to run"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-                            Tag { visible: page.system || page.source === "workflow"; anchors.verticalCenter: parent.verticalCenter; height: 18; kind: "plain"; fontSize: 11; text: page.source === "workflow" ? qsTr("A workflow") : qsTr("A script, kept by Ferrix") }
+                            Tag { visible: page.system || page.source === "workflow"; anchors.verticalCenter: parent.verticalCenter; height: 18; kind: "plain"; fontSize: 11; text: page.source === "workflow" ? qsTr("A workflow") : qsTr("A script, kept by Zirah") }
                             // A command or script, or Back up lockers
                             Segmented {
                                 visible: !page.system && page.source !== "workflow"
@@ -262,7 +262,7 @@ Item {
                                 anchors.left: intoIcon.right; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight; textFormat: Text.StyledText
-                                text: qsTr("<b>Into Ferrix Backup</b>, encrypted, on its drive")
+                                text: qsTr("<b>Into Zirah Backup</b>, encrypted, on its drive")
                                 color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                         }
@@ -445,7 +445,7 @@ Item {
                                 text: page.typed
                                 mono: page.mode !== "words"
                                 warn: page.typed.trim() !== "" && !page.parsed.ok
-                                placeholder: page.mode === "cron" ? "0 9 * * 1-5" : page.mode === "systemd" ? "Mon..Fri *-*-* 09:00:00" : "every weekday at 9:00"   // English: what Ferrix Jobs reads
+                                placeholder: page.mode === "cron" ? "0 9 * * 1-5" : page.mode === "systemd" ? "Mon..Fri *-*-* 09:00:00" : "every weekday at 9:00"   // English: what Zirah Jobs reads
                                 name: qsTr("When it runs")
                                 onEdited: page.typed = text
                             }
@@ -535,13 +535,13 @@ Item {
                             Text {
                                 id: noteText
                                 x: 36; y: 9; width: parent.width - 48; wrapMode: Text.Wrap
-                                text: (page.parsed.note || "") + (page.parsed.ok && (page.parsed.calendar || []).length > 1 ? " " + qsTr("Ferrix keeps that meaning with two systemd lines.") : "")
+                                text: (page.parsed.note || "") + (page.parsed.ok && (page.parsed.calendar || []).length > 1 ? " " + qsTr("Zirah keeps that meaning with two systemd lines.") : "")
                                 color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
                             }
                         }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
-                            text: page.mode === "words" ? qsTr("Ferrix understands days, times, “every N minutes or hours”, spans like “from 9:00 to 17:00”, “the 1st of the month”, “after start-up” and “when I log in”.")
+                            text: page.mode === "words" ? qsTr("Zirah understands days, times, “every N minutes or hours”, spans like “from 9:00 to 17:00”, “the 1st of the month”, “after start-up” and “when I log in”.")
                                 : page.mode === "cron" ? qsTr("Pasting a whole crontab line fills in the command too. @daily, @hourly, @weekly and @reboot work as well.")
                                 : qsTr("systemd’s calendar text, one per line (man systemd.time). systemd checks it, and shows the next runs.")
                             color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
@@ -842,7 +842,7 @@ Item {
                 title: qsTr("Tell me"); icon: "bell"; hue: "#DB2777"
                 Column {
                     width: parent.width; spacing: 8
-                    Words { text: qsTr("After the first failure Ferrix stays quiet until it works again. Failures always show in the app and on its dock icon.") }
+                    Words { text: qsTr("After the first failure Zirah stays quiet until it works again. Failures always show in the app and on its dock icon.") }
                     Flow {
                         width: parent.width; spacing: 6
                         Repeater {

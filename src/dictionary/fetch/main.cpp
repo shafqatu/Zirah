@@ -1,25 +1,25 @@
-// ferrix-dictionary-fetch: the only part of Ferrix Dictionary that goes online.
+// zirah-dictionary-fetch: the only part of Zirah Dictionary that goes online.
 // It asks Wiktionary (en.wiktionary.org's definition service) about one word
 // and prints its English meanings as JSON on standard output, then ends. The
 // app starts it for a word that isn't in the dictionaries on this computer
 // (Settings › "Look online for words not found here", on unless switched
 // off), or when someone presses "Look on Wiktionary".
 //
-//   ferrix-dictionary-fetch WORD
+//   zirah-dictionary-fetch WORD
 //   → {"word", "url", "entries": [{"pos", "definitions": [{"text", "examples": []}]}]}
 //     or {"word", "error": "notfound" | "offline" | "failed", "detail"}
 //
-// What is sent: the word, in the address; "Ferrix-Dictionary/<version>" as the
+// What is sent: the word, in the address; "Zirah-Dictionary/<version>" as the
 // User-Agent, the same on every computer; no cookies, nothing else. The
 // answer is HTML inside JSON; only its text is kept (no markup, no links, no
 // styles) and at most 2 MB is read.
 //
-// Behind ferrix-seal's "dictionary" walls (src/seal: no session bus, no
-// screen, the network) and AppArmor's ferrix.dictionary-fetch (no files of
+// Behind zirah-seal's "dictionary" walls (src/seal: no session bus, no
+// screen, the network) and AppArmor's zirah.dictionary-fetch (no files of
 // yours at all). The firewall names it "Dictionary" and lets it reach
-// en.wiktionary.org only (040/060-ferrix-dictionary-*.json).
+// en.wiktionary.org only (040/060-zirah-dictionary-*.json).
 //
-// Tests: FERRIX_DICTIONARY_SERVER=http://127.0.0.1:PORT sends the request to a
+// Tests: ZIRAH_DICTIONARY_SERVER=http://127.0.0.1:PORT sends the request to a
 // pretend server instead, only from a build folder.
 #include "seal.h"
 
@@ -55,7 +55,7 @@ QByteArray userAgent()
     if (f.open(QIODevice::ReadOnly))
         for (const QByteArray &line : f.readAll().split('\n'))
             if (line.startsWith("VERSION_ID=")) version = QString::fromUtf8(line.mid(11)).remove(u'"').trimmed();
-    return QStringLiteral("Ferrix-Dictionary/%1").arg(version).toUtf8();
+    return QStringLiteral("Zirah-Dictionary/%1").arg(version).toUtf8();
 }
 
 // Wiktionary's HTML → plain text
@@ -86,17 +86,17 @@ QString text(QString html)
 
 int main(int argc, char *argv[])
 {
-    ferrix::seal("dictionary", argc, argv);
+    zirah::seal("dictionary", argc, argv);
     QCoreApplication app(argc, argv);
     QString word = app.arguments().mid(1).join(u' ').simplified().left(80);
     word.remove(QRegularExpression(QStringLiteral("[\\x00-\\x1f/?#%\\\\]")));
     if (word.isEmpty()) {
-        std::fprintf(stderr, "usage: ferrix-dictionary-fetch WORD\n");
+        std::fprintf(stderr, "usage: zirah-dictionary-fetch WORD\n");
         return 2;
     }
 
     QString base = QStringLiteral("https://en.wiktionary.org");
-    const QString test = qEnvironmentVariable("FERRIX_DICTIONARY_SERVER");
+    const QString test = qEnvironmentVariable("ZIRAH_DICTIONARY_SERVER");
     if (!test.isEmpty()) {
         char exe[4096];
         const ssize_t n = ::readlink("/proc/self/exe", exe, sizeof exe - 1);

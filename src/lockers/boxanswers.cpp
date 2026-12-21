@@ -29,7 +29,7 @@ QString homeDir(const QString &given)
 QString configDir()
 {
     const QString c = qEnvironmentVariable("XDG_CONFIG_HOME");
-    return (c.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : c) + QStringLiteral("/ferrix/lockers");
+    return (c.isEmpty() ? QDir::homePath() + QStringLiteral("/.config") : c) + QStringLiteral("/zirah/lockers");
 }
 
 // One writer at a time, whoever it is (Lockers, Terminal, two commands at once)
@@ -79,14 +79,14 @@ const QRegularExpression &commandName()
     return re;
 }
 QString localBin() { return QDir::homePath() + QStringLiteral("/.local/bin"); }
-const QString kChangedMark = QStringLiteral("# ferrix-box answers\n");
+const QString kChangedMark = QStringLiteral("# zirah-box answers\n");
 
 /** A small script of Lockers' own in ~/.local/bin: its text, or "" */
 QString lockersScript(const QFileInfo &fi)
 {
     if (fi.size() > 4096 || fi.isSymLink() || !fi.isFile()) return {};
     const QString text = QString::fromUtf8(slurp(fi.filePath(), 4096));
-    return text.contains(QLatin1String("\n# ferrix-box ")) ? text : QString();
+    return text.contains(QLatin1String("\n# zirah-box ")) ? text : QString();
 }
 }   // namespace
 
@@ -97,14 +97,14 @@ QString promptFile() { return configDir() + QStringLiteral("/box-folders"); }
 QString indexDir()
 {
     const QString c = qEnvironmentVariable("XDG_CACHE_HOME");
-    return (c.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : c) + QStringLiteral("/ferrix/lockers/commands");
+    return (c.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : c) + QStringLiteral("/zirah/lockers/commands");
 }
-QString linksDir() { return QDir::homePath() + QStringLiteral("/.local/share/ferrix/box-commands"); }
+QString linksDir() { return QDir::homePath() + QStringLiteral("/.local/share/zirah/box-commands"); }
 QString runtimeDir()
 {
     QString r = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (r.isEmpty()) r = QStringLiteral("/run/user/%1").arg(getuid());
-    r += QStringLiteral("/ferrix-lockers");
+    r += QStringLiteral("/zirah-lockers");
     QDir().mkpath(r);
     return r;
 }
@@ -171,7 +171,7 @@ QByteArray toJson(const Box &b)
                                      {"home", b.home}, {"libc", b.libc}, {"stamp", b.stamp}, {"details", b.details}, {"commands", commands}})
         .toJson(QJsonDocument::Compact);
 }
-QString ferrixFile() { return QFileInfo(indexDir()).path() + QStringLiteral("/ferrix-commands.json"); }
+QString zirahFile() { return QFileInfo(indexDir()).path() + QStringLiteral("/zirah-commands.json"); }
 }   // namespace
 
 QList<Box> readBoxes()
@@ -196,8 +196,8 @@ bool writeBox(const Box &b)
     return save(indexDir() + '/' + b.name + QStringLiteral(".json"), toJson(b));
 }
 
-Box readFerrix() { return fromJson(slurp(ferrixFile())); }
-bool writeFerrix(const Box &ferrix) { return save(ferrixFile(), toJson(ferrix)); }
+Box readZirah() { return fromJson(slurp(zirahFile())); }
+bool writeZirah(const Box &zirah) { return save(zirahFile(), toJson(zirah)); }
 
 bool keepOnly(const QStringList &names)
 {
@@ -225,10 +225,10 @@ int writeLinks(const QList<Box> &boxes)
     QSet<QString> want;
     for (const Box &b : boxes)
         for (auto it = b.commands.keyBegin(); it != b.commands.keyEnd(); ++it) want.insert(*it);
-    // Ferrix's own stay Ferrix's, also those only root uses (/usr/sbin)
+    // Zirah's own stay Zirah's, also those only root uses (/usr/sbin)
     const QStringList own{"/usr/local/bin", "/usr/bin", "/bin", "/usr/games", "/usr/local/sbin", "/usr/sbin", "/sbin"};
     for (auto it = want.begin(); it != want.end();) {
-        bool skip = ferrixOnly(*it) || !commandName().match(*it).hasMatch();
+        bool skip = zirahOnly(*it) || !commandName().match(*it).hasMatch();
         for (int i = 0; !skip && i < own.size(); ++i) skip = access(QFile::encodeName(own.at(i) + '/' + *it).constData(), X_OK) == 0;
         it = skip ? want.erase(it) : std::next(it);
     }
@@ -343,7 +343,7 @@ QString Settings::boxOf(const QString &path) const
 
 void Settings::choose(const QString &command, const QString &box)
 {
-    if (!commandName().match(command).hasMatch() || ferrixOnly(command)) return;
+    if (!commandName().match(command).hasMatch() || zirahOnly(command)) return;
     if (box.isEmpty()) commands.remove(command);
     else commands.insert(command, {box, QDateTime::currentSecsSinceEpoch()});
 }
@@ -365,7 +365,7 @@ void writeChanged(const Settings &settings)
     const QString dir = localBin();
     QSet<QString> want;
     for (auto it = settings.commands.begin(); it != settings.commands.end(); ++it)
-        if (!ferrixProgram(it.key(), QStringLiteral("/usr/local/bin:/usr/bin:/bin:/usr/games")).isEmpty()) want.insert(it.key());
+        if (!zirahProgram(it.key(), QStringLiteral("/usr/local/bin:/usr/bin:/bin:/usr/games")).isEmpty()) want.insert(it.key());
     for (const QFileInfo &fi : QDir(dir).entryInfoList(QDir::Files)) {
         const QString text = lockersScript(fi);
         if (!text.contains(kChangedMark)) continue;
@@ -374,7 +374,7 @@ void writeChanged(const Settings &settings)
     for (const QString &name : std::as_const(want)) {
         const QString path = dir + '/' + name;
         if (QFileInfo::exists(path) || QFileInfo(path).isSymLink()) continue;   // the person's own program goes first
-        if (!save(path, QStringLiteral("#!/bin/sh\n%1# %2 comes from a Linux box: you changed it in Lockers › Terminal commands\nexec ferrix-box cmd %2 \"$@\"\n")
+        if (!save(path, QStringLiteral("#!/bin/sh\n%1# %2 comes from a Linux box: you changed it in Lockers › Terminal commands\nexec zirah-box cmd %2 \"$@\"\n")
                             .arg(kChangedMark, name).toUtf8())) continue;
         QFile::setPermissions(path, QFile::permissions(path) | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther);
     }
@@ -382,7 +382,7 @@ void writeChanged(const Settings &settings)
 
 void adoptOldScripts(const QList<Box> &boxes)
 {
-    static const QRegularExpression old(QStringLiteral("\\A#!/bin/sh\n# ferrix-box ([^\n]+)\n# [^\n]*\n((?:# app [^\n]+\n)*)exec ferrix-box run \\1 ([^ \n]+) \"\\$@\"\n\\z"));
+    static const QRegularExpression old(QStringLiteral("\\A#!/bin/sh\n# zirah-box ([^\n]+)\n# [^\n]*\n((?:# app [^\n]+\n)*)exec zirah-box run \\1 ([^ \n]+) \"\\$@\"\n\\z"));
     QMap<QString, QString> mine;
     QStringList done;
     for (const QFileInfo &fi : QDir(localBin()).entryInfoList(QDir::Files)) {
@@ -395,7 +395,7 @@ void adoptOldScripts(const QList<Box> &boxes)
             else if (b.has(fi.fileName())) others = true;
         }
         // The Installer's boxes keep theirs: those aren't looked through (appsbox.cpp)
-        if (!box || !box->has(fi.fileName()) || ferrixOnly(fi.fileName())) continue;
+        if (!box || !box->has(fi.fileName()) || zirahOnly(fi.fileName())) continue;
         // One that came with an app was nobody's choice, so it's asked about if another box has it too
         if (m.captured(2).isEmpty() || others) mine.insert(fi.fileName(), box->name);
         done << fi.filePath();
@@ -410,7 +410,7 @@ void adoptOldScripts(const QList<Box> &boxes)
 
 // ------------------------------------------------------------ who answers
 
-bool ferrixOnly(const QString &command)
+bool zirahOnly(const QString &command)
 {
     static const QSet<QString> only{
         // passwords, keys and becoming somebody else
@@ -418,18 +418,18 @@ bool ferrixOnly(const QString &command)
         "ssh", "scp", "sftp", "ssh-add", "ssh-agent", "ssh-keygen", "ssh-copy-id", "ssh-keyscan", "ssh-askpass", "sshfs",
         "gpg", "gpg2", "gpgv", "gpgsm", "gpgconf", "gpg-agent", "gpg-connect-agent", "pass", "secret-tool", "age", "age-keygen",
         "cryptsetup", "systemd-cryptenroll", "systemd-creds", "tpm2", "fido2-token", "ykman",
-        // the shells and what every script starts with: one from a box would break Ferrix's own scripts
+        // the shells and what every script starts with: one from a box would break Zirah's own scripts
         "sh", "bash", "dash", "zsh", "env", "ls", "cat", "cp", "mv", "rm", "ln", "mkdir", "rmdir", "touch", "chmod", "chown", "echo", "printf", "test", "true", "false",
         "head", "tail", "cut", "tr", "sort", "uniq", "wc", "sed", "awk", "grep", "find", "xargs", "tee", "id", "stat", "readlink", "realpath", "dirname", "basename",
         "date", "sleep", "kill", "ps", "mount", "umount", "timeout", "nohup", "mktemp", "seq", "uname", "hostname", "which", "command", "exec", "cd",
-        // Ferrix itself
+        // Zirah itself
         "box", "podman", "docker", "docker-compose", "podman-compose", "systemctl", "systemd-run", "loginctl", "journalctl", "busctl", "nsenter", "unshare",
         "reboot", "poweroff", "shutdown", "halt", "xdg-open", "dbus-run-session", "dbus-daemon", "dbus-send", "dbus-launch"};
-    return only.contains(command) || command.startsWith(QLatin1String("ferrix-")) || command.startsWith(QLatin1String("pinentry"))
+    return only.contains(command) || command.startsWith(QLatin1String("zirah-")) || command.startsWith(QLatin1String("pinentry"))
         || command.startsWith(QLatin1String("systemd-")) || command.startsWith(QLatin1String("podman-")) || !commandName().match(command).hasMatch();
 }
 
-QString ferrixProgram(const QString &command, const QString &searchPath)
+QString zirahProgram(const QString &command, const QString &searchPath)
 {
     if (command.isEmpty() || command.contains('/')) return {};
     QString path = searchPath;
@@ -484,14 +484,14 @@ QString familyOf(const QString &commandIn)
     return families.value(c);
 }
 
-Answer decide(const QString &command, const QString &folderBox, const Settings &settings, const QList<Box> &boxes, bool ferrixHas)
+Answer decide(const QString &command, const QString &folderBox, const Settings &settings, const QList<Box> &boxes, bool zirahHas)
 {
     auto has = [&boxes, &command](const QString &box) {
         return std::any_of(boxes.begin(), boxes.end(), [&](const Box &b) { return b.name == box && b.has(command); });
     };
     const QString chosen = settings.commands.value(command).box;
-    if (ferrixOnly(command)) return {ferrixHas ? Answer::Ferrix : Answer::Nobody, Answer::Own, {}, {}};
-    if (ferrixHas && (chosen.isEmpty() || !has(chosen))) return {Answer::Ferrix, Answer::Own, {}, {}};
+    if (zirahOnly(command)) return {zirahHas ? Answer::Zirah : Answer::Nobody, Answer::Own, {}, {}};
+    if (zirahHas && (chosen.isEmpty() || !has(chosen))) return {Answer::Zirah, Answer::Own, {}, {}};
     if (!folderBox.isEmpty() && has(folderBox)) return {Answer::Box, Answer::FolderBox, folderBox, {}};
     if (has(chosen)) return {Answer::Box, Answer::Chosen, chosen, {}};
     QStringList having;
@@ -623,7 +623,7 @@ Place allowed(const QString &path, const QString &homeIn)
     const QStringList parts = rest.split('/');
     for (const QString &p : parts)
         if (p.startsWith('.')) return Place::Hidden;
-    if (parts.contains(QStringLiteral("Ferrix Backup"))) return Place::Backup;
+    if (parts.contains(QStringLiteral("Zirah Backup"))) return Place::Backup;
     if (fi.ownerId() != getuid()) return Place::Others;
     return Place::Open;
 }

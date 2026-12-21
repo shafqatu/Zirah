@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ferrix Clocks' five alarm sounds, made here from sine waves (no recordings,
+"""Zirah Clocks' five alarm sounds, made here from sine waves (no recordings,
 no outside samples): Harbour bell, Steel chime, Beacon, Soft rise, Classic bell.
 Each is one pass of a few seconds; the agent plays it again and again, softly
 at first and louder over the alarm's ramp (src/clocks/agent).

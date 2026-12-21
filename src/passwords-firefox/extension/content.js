@@ -61,7 +61,7 @@
   }
 
   async function pick(field, form, login, confirmed) {
-    FerrixPanels.closeAnchored();
+    ZirahPanels.closeAnchored();
     if (form.kind === "username") {
       // The first step of a two-step sign-in: just the user name (no secret, no prompt).
       const r = await send({ type: "picked", login: login.id, confirmed });
@@ -73,7 +73,7 @@
     if (!r || !r.ok || typeof r.password !== "string") return;
     // The page may have changed while the keyring asked.
     const anchor = form.current && form.current.isConnected ? form.current : field;
-    const now = FerrixForms.analyze(anchor) || form;
+    const now = ZirahForms.analyze(anchor) || form;
     if (now.username && now.username.isConnected && r.username) setValue(now.username, r.username);
     const target = now.current && now.current.isConnected ? now.current : null;
     if (target) {
@@ -86,7 +86,7 @@
   // ---- offering -------------------------------------------------------------------------------------------
   async function offer(field) {
     if (performance.now() < quietUntil || asking === field) return;
-    const form = FerrixForms.analyze(field);
+    const form = ZirahForms.analyze(field);
     if (!form) return;
     if (form.fresh.includes(field)) {
       if (!declined.has(field)) offerStrong(field, form);
@@ -103,32 +103,32 @@
     asking = field;
     // A passkey request as-you-type (navigator.credentials.get with mediation
     // "conditional") is waiting in the page: its passkeys go first in the list.
-    const waitingKey = typeof FerrixPasskeys !== "undefined" ? FerrixPasskeys.conditional() : null;
+    const waitingKey = typeof ZirahPasskeys !== "undefined" ? ZirahPasskeys.conditional() : null;
     const r = await send(waitingKey ? { type: "logins", passkeys: true, rpId: waitingKey.rpId } : { type: "logins" });
     if (asking === field) asking = null;
     if (token !== showing || !r || !r.ok || !hasFocus(field)) return;
     const passkeys = waitingKey && Array.isArray(r.passkeys) ? r.passkeys : [];
     if (!r.locked && !(r.logins && r.logins.length) && !passkeys.length) return;   // nothing saved here: stay out of the way
-    FerrixPanels.fillList({
+    ZirahPanels.fillList({
       anchor: field, look: r.look, site: r.site, logins: r.logins || [], preferred: r.preferred,
       insecure: r.insecure, crossSite: r.crossSite, locked: r.locked, passkeys,
       // Picking a passkey answers the page's request; nothing is typed into the page.
       onPasskey: (key) => {
-        FerrixPanels.closeAnchored();
-        FerrixPasskeys.usePicked(key.id);
+        ZirahPanels.closeAnchored();
+        ZirahPasskeys.usePicked(key.id);
       },
       onPick: (login, confirmed) => pick(field, form, login, confirmed),
       onOpen: () => {
-        FerrixPanels.closeAnchored();
+        ZirahPanels.closeAnchored();
         send({ type: "openPasswords" });
       },
       onUnlock: async () => {
-        FerrixPanels.closeAnchored();
+        ZirahPanels.closeAnchored();
         const u = await send({ type: "unlock" });
         if (u && u.ok && u.allowed && field.isConnected) {
           quietUntil = performance.now() + 600;
           field.focus();
-          offerLogins(field, FerrixForms.analyze(field) || form);
+          offerLogins(field, ZirahForms.analyze(field) || form);
         }
       }
     });
@@ -143,11 +143,11 @@
     if (token !== showing || !r || !r.ok || typeof r.password !== "string" || !hasFocus(field)) return;
     let password = r.password;
     r.password = "";
-    FerrixPanels.strong({
+    ZirahPanels.strong({
       anchor: field, look: r.look, password, change: form.kind === "change",
       onUse: () => {
         if (!password) return;
-        const now = FerrixForms.analyze(field) || form;
+        const now = ZirahForms.analyze(field) || form;
         for (const f of now.fresh) {
           setValue(f, password);
           generated.add(f);
@@ -167,7 +167,7 @@
   // ---- noticing a sign-in ---------------------------------------------------------------------------------
   /** What a form would sign in with: {username, password, kind}, or null if there's nothing to offer saving. */
   function collect(field) {
-    const form = field && FerrixForms.analyze(field);
+    const form = field && ZirahForms.analyze(field);
     if (!form || form.kind === "username") return null;
     let source, kind;
     if (form.fresh.length) {
@@ -188,7 +188,7 @@
   }
 
   function userStep(field) {
-    const form = field && field.isConnected && FerrixForms.analyze(field);
+    const form = field && field.isConnected && ZirahForms.analyze(field);
     if (form && form.kind === "username" && field.value.trim()) send({ type: "seen", username: field.value.trim().slice(0, 512) });
   }
 
@@ -206,7 +206,7 @@
     const started = performance.now();
     watch = {
       timer: setInterval(() => {
-        if (!field.isConnected || !FerrixForms.visible(field)) {
+        if (!field.isConnected || !ZirahForms.visible(field)) {
           clearInterval(watch.timer);
           watch = null;
           submitted(c);
@@ -228,57 +228,57 @@
   document.addEventListener("focusin", (e) => {
     if (!e.isTrusted) return;
     const field = targetOf(e);
-    if (!FerrixForms.isInput(field)) return;
-    const open = FerrixPanels.anchored;
-    if (open && open.anchor !== field) FerrixPanels.closeAnchored();
+    if (!ZirahForms.isInput(field)) return;
+    const open = ZirahPanels.anchored;
+    if (open && open.anchor !== field) ZirahPanels.closeAnchored();
     // Tabbing in counts; focus a page moves by itself doesn't.
     if (activated()) offer(field);
   }, true);
 
   document.addEventListener("click", (e) => {
-    if (!e.isTrusted || FerrixPanels.isOurs(e.target)) return;
+    if (!e.isTrusted || ZirahPanels.isOurs(e.target)) return;
     const t = targetOf(e);
-    FerrixPanels.closeSave();
-    if (FerrixForms.isInput(t) && (FerrixForms.isText(t) || FerrixForms.isPassword(t))) {
-      const open = FerrixPanels.anchored;
+    ZirahPanels.closeSave();
+    if (ZirahForms.isInput(t) && (ZirahForms.isText(t) || ZirahForms.isPassword(t))) {
+      const open = ZirahPanels.anchored;
       if (!open || open.anchor !== t) offer(t);
       return;
     }
-    FerrixPanels.closeAnchored();
+    ZirahPanels.closeAnchored();
     if (t && t.closest && t.closest("button, input[type=submit], input[type=button], input[type=image], [role=button], a")) maybeSigningIn();
   }, true);
 
   document.addEventListener("keydown", (e) => {
     if (!e.isTrusted) return;
     const t = targetOf(e);
-    const open = FerrixPanels.anchored;
+    const open = ZirahPanels.anchored;
     if (open && open.anchor === t && open.key(e)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
-    if (!FerrixForms.isInput(t)) return;
+    if (!ZirahForms.isInput(t)) return;
     if (e.key === "ArrowDown" && !open && !e.altKey && !e.ctrlKey && !e.metaKey) offer(t);
     if (e.key === "Enter") maybeSigningIn();
   }, true);
 
   document.addEventListener("input", (e) => {
     const t = targetOf(e);
-    if (!e.isTrusted || !FerrixForms.isInput(t)) return;
-    if (FerrixForms.isPassword(t)) {
+    if (!e.isTrusted || !ZirahForms.isInput(t)) return;
+    if (ZirahForms.isPassword(t)) {
       typed.add(t);
       lastTyped = t;
-    } else if (FerrixForms.isText(t)) lastUser = t;
-    const open = FerrixPanels.anchored;
+    } else if (ZirahForms.isText(t)) lastUser = t;
+    const open = ZirahPanels.anchored;
     if (open && open.anchor === t) {
-      if (open.kind === "fill" && !FerrixForms.isPassword(t)) open.filter(t.value);
+      if (open.kind === "fill" && !ZirahForms.isPassword(t)) open.filter(t.value);
       else open.close();
     }
   }, true);
 
   document.addEventListener("change", (e) => {
     const t = targetOf(e);
-    if (!FerrixForms.isPassword(t) || !typed.has(t)) return;
+    if (!ZirahForms.isPassword(t) || !typed.has(t)) return;
     const c = collect(t);
     if (c) send({ type: "candidate", ...c });
   }, true);
@@ -300,16 +300,16 @@
 
   let frame = 0;
   function reposition() {
-    if (frame || !FerrixPanels.anchored) return;
+    if (frame || !ZirahPanels.anchored) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      const open = FerrixPanels.anchored;
+      const open = ZirahPanels.anchored;
       if (open) open.reposition();
     });
   }
   window.addEventListener("scroll", reposition, true);
   window.addEventListener("resize", reposition, true);
-  window.addEventListener("blur", () => FerrixPanels.closeAnchored());
+  window.addEventListener("blur", () => ZirahPanels.closeAnchored());
 
   // ---- "Other ways… › Use the password" (the keyring's passkey sheet) -------------------------------------
   // The person chose the site's password instead of a passkey: open the fill
@@ -322,12 +322,12 @@
       setTimeout(done, 4000);
     });
   }
-  globalThis.FerrixFill = {
+  globalThis.ZirahFill = {
     async offerHere() {
       await waitForFocus();
       for (const field of document.querySelectorAll("input")) {
-        if (!FerrixForms.visible(field) || !(FerrixForms.isPassword(field) || FerrixForms.isText(field))) continue;
-        const form = FerrixForms.analyze(field);
+        if (!ZirahForms.visible(field) || !(ZirahForms.isPassword(field) || ZirahForms.isText(field))) continue;
+        const form = ZirahForms.analyze(field);
         if (!form || !(form.kind === "login" || form.kind === "username")) continue;
         if (field !== form.username && field !== form.current) continue;
         quietUntil = performance.now() + 600;
@@ -342,7 +342,7 @@
   if (isTop) {
     const showSave = (s) => {
       if (!s || typeof s.token !== "string") return;
-      FerrixPanels.save({
+      ZirahPanels.save({
         look: s.look, site: String(s.site || ""), username: String(s.username || ""), update: s.update === true,
         onAnswer: (answer) => send({ type: "saveAnswer", token: s.token, answer })
       });

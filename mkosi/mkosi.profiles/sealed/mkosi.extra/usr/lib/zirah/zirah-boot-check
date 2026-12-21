@@ -1,0 +1,106 @@
+#!/bin/sh
+# Zirah's start check (zirah-boot-check.service), sealed Zirah.
+#
+# A new version starts on trial: systemd-sysupdate installs its UKI as
+# zirah_<version>+3-0.efi and systemd-boot counts each start down
+# (+2-1, +1-2, +0-3), telling Linux which file it started (the EFI variable
+# LoaderBootCountPath). This check decides whether the start counts as good:
+# the login screen (or Welcome, or once someone logs in, the desktop shell)
+# has to stay up for STABLE seconds without restarting. Then the check
+# passes, boot-complete.target is reached and systemd-bless-boot renames the
+# UKI to zirah_<version>.efi: from then on that version is "good".
+# If it fails while the version is on trial, the computer restarts (that try
+# counts); after 3 failed tries systemd-boot starts the previous version by
+# itself. On a version already marked good a failure is only written down.
+#
+# Each start is written to /var/lib/zirah-updated/starts.log (shared by both
+# copies of Zirah, on the data partition), one line per event:
+#   <unix time> <version> <try> <of> trying|ok|failed [reason]
+# Control Panel › Updates & Recovery draws its "3 tries" timeline from it.
+set -u
+
+STABLE=${ZIRAH_CHECK_STABLE:-90}   # seconds the screen must stay up
+NO_UI=${ZIRAH_CHECK_NO_UI:-180}    # nothing on screen this long: failed
+LIMIT=${ZIRAH_CHECK_LIMIT:-480}    # never settled within this: failed
+STATE=/var/lib/zirah-updated
+LOG=$STATE/starts.log
+VAR=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+
+mkdir -p "$STATE"
+version=$(. /usr/lib/os-release; echo "${IMAGE_VERSION:-unknown}")
+uptime() { cut -d. -f1 /proc/uptime; }
+
+# On trial? The variable names the counted UKI (\EFI\Linux\zirah_0.1.2+2-1.efi,
+# after systemd-boot counted this start); once blessed, the file is gone.
+trial=0 try=0 of=0
+if [ -r "$VAR" ]; then
+    path=$(cat "$VAR" | tail -c +5 | tr -d '\000' | tr '\\' '/')
+    name=${path##*/}
+    counts=${name##*+}; counts=${counts%.efi}
+    left=${counts%%-*}; done=${counts#*-}
+    [ "$done" = "$counts" ] && done=0
+    case "$left$done" in *[!0-9]*) left=0 done=0 ;; esac
+    for esp in /boot /efi; do
+        if [ -e "$esp$path" ]; then trial=1; break; fi
+    done
+    try=$done; of=$((left + done))
+fi
+
+log() { echo "$(date +%s) $version $try $of $*" >> "$LOG"; }
+[ $trial = 1 ] && log trying
+
+pass() {
+    [ $trial = 1 ] && log ok
+    echo "Zirah $version started properly${1:+: $1}."
+    exit 0
+}
+fail() {
+    log failed "$1"
+    if [ $trial = 1 ]; then
+        echo "Zirah $version didn't start properly ($1). Try $try of $of: restarting." | tee /dev/kmsg
+        # The next start is the next try, or after the last one the previous
+        # version (systemd-boot sorts a version with no tries left last)
+        systemctl --no-block reboot
+        exit 1
+    fi
+    echo "Zirah $version: $1 (this version is marked good, so nothing else happens)."
+    exit 0
+}
+
+# What is on screen: the desktop shell, Welcome, or the login screen
+ui() {
+    for k in zirah-shell zirah-welcome zirah-greeter; do
+        p=$(pgrep -o -x "$k") && { echo "$k $p"; return; }
+    done
+}
+
+start=$(uptime)
+r0=$(systemctl show -P NRestarts greetd.service 2>/dev/null || echo 0)
+kind="" pid="" since=0 gone=$start restarts=0
+while :; do
+    now=$(uptime)
+    set -- $(ui)
+    if [ $# -eq 2 ]; then
+        if [ "$1 $2" != "$kind $pid" ]; then
+            # The same program as a new process: it restarted. Another one
+            # (the login screen giving way to the desktop) is the next step.
+            [ "$1" = "$kind" ] && restarts=$((restarts + 1))
+            kind=$1 pid=$2 since=$now
+        fi
+        gone=""
+        [ $((now - since)) -ge "$STABLE" ] && pass "$kind stayed up for $STABLE s"
+    else
+        [ -n "$gone" ] || gone=$now
+        if [ -z "$kind" ]; then
+            [ $((now - gone)) -ge "$NO_UI" ] && fail "the login screen didn't appear"
+        else
+            [ $((now - gone)) -ge 60 ] && fail "$kind went away"
+        fi
+    fi
+    systemctl is-failed -q greetd.service && fail "the login screen's service (greetd) stopped"
+    r=$(systemctl show -P NRestarts greetd.service 2>/dev/null || echo 0)
+    [ $((r - r0)) -ge 3 ] && fail "the login screen's service restarted $((r - r0)) times"
+    [ $restarts -ge 3 ] && fail "$kind restarted $restarts times"
+    [ $((now - start)) -ge "$LIMIT" ] && fail "it didn't settle in $LIMIT s"
+    sleep 2
+done

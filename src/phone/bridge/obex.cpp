@@ -19,12 +19,12 @@ namespace phone
 namespace
 {
 const QString kObex = QStringLiteral("org.bluez.obex");
-const char *kBusName = "ferrix-phone-obex";
+const char *kBusName = "zirah-phone-obex";
 
 QString obexdPath()
 {
-#ifdef FERRIX_PHONE_TESTING
-    if (qEnvironmentVariableIsSet("FERRIX_PHONE_OBEXD")) return qEnvironmentVariable("FERRIX_PHONE_OBEXD");
+#ifdef ZIRAH_PHONE_TESTING
+    if (qEnvironmentVariableIsSet("ZIRAH_PHONE_OBEXD")) return qEnvironmentVariable("ZIRAH_PHONE_OBEXD");
 #endif
     return QStringLiteral("/usr/libexec/bluetooth/obexd");
 }
@@ -41,7 +41,7 @@ bool Obex::startDaemons()
     if (m_obexd && m_obexd->state() == QProcess::Running && bus().isConnected()) return true;
     stopDaemons();
     if (!QFileInfo(obexdPath()).isExecutable()) {
-        qWarning("ferrix-phone: no obexd (%s): an iPhone's texts can't come over Bluetooth", qPrintable(obexdPath()));
+        qWarning("zirah-phone: no obexd (%s): an iPhone's texts can't come over Bluetooth", qPrintable(obexdPath()));
         return false;
     }
     const QString dir = m_run + QStringLiteral("/obex-bus");
@@ -68,7 +68,7 @@ bool Obex::startDaemons()
     m_dbus->setArguments({QStringLiteral("--config-file=") + conf, QStringLiteral("--nofork"), QStringLiteral("--nopidfile"),
                           QStringLiteral("--address=unix:path=") + socket, QStringLiteral("--print-address")});
     m_dbus->start();
-    if (!m_dbus->waitForReadyRead(5000)) { qWarning("ferrix-phone: the private bus for obexd didn't start"); stopDaemons(); return false; }
+    if (!m_dbus->waitForReadyRead(5000)) { qWarning("zirah-phone: the private bus for obexd didn't start"); stopDaemons(); return false; }
     m_address = QString::fromLocal8Bit(m_dbus->readLine()).trimmed();
     m_obexd = new QProcess(this);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -157,7 +157,7 @@ void Obex::open(const QString &address, const QString &target)
         const QDBusMessage r = w->reply();
         if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty()) {
             // "Show Notifications" (MAP) or "Sync Contacts" (PBAP) is off on the iPhone, or it's gone
-            qWarning("ferrix-phone: the iPhone didn't open %s: %s", qPrintable(target), qPrintable(r.errorMessage()));
+            qWarning("zirah-phone: the iPhone didn't open %s: %s", qPrintable(target), qPrintable(r.errorMessage()));
             return;
         }
         const QString session = r.arguments().first().value<QDBusObjectPath>().path();

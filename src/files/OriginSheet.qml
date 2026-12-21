@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Where a file came from (the menu's "Where it came from", src/once): the way
 // it took, from a site, a person or a device, through the app that saved it,
 // to here; then the whole address, the page it was on, and when. Forgetting
-// takes the marks off the file: Ferrix then treats it like one you made.
+// takes the marks off the file: Zirah then treats it like one you made.
 Item {
     id: sheet
     anchors.fill: parent
@@ -38,7 +38,7 @@ Item {
         if (why) { problem = why; return }
         sheet.host.folderModel.refresh()
         close()
-        sheet.host.toast(qsTr("Forgotten. Ferrix treats it like a file you made."))
+        sheet.host.toast(qsTr("Forgotten. Zirah treats it like a file you made."))
     }
     // Who sent it, without the address: "Anna Smith <anna@example.com>" is Anna Smith
     function person(from) {
@@ -50,9 +50,9 @@ Item {
     // The app that saved it, as the dock draws it
     readonly property var saver: {
         const by = origin.by || ""
-        if (by === "Downloads") return { id: "org.ferrix.Downloads", icon: "", name: qsTr("Downloads") }
-        if (by === "Mail") return { id: "org.ferrix.Mail", icon: "", name: qsTr("Mail") }
-        if (by === "Nearby Share") return { id: "org.ferrix.Nearby", icon: "", name: qsTr("Nearby Share") }
+        if (by === "Downloads") return { id: "org.zirah.Downloads", icon: "", name: qsTr("Downloads") }
+        if (by === "Mail") return { id: "org.zirah.Mail", icon: "", name: qsTr("Mail") }
+        if (by === "Nearby Share") return { id: "org.zirah.Nearby", icon: "", name: qsTr("Nearby Share") }
         const icons = { "Firefox": "firefox-esr", "Chromium": "chromium", "Google Chrome": "google-chrome", "Microsoft Edge": "microsoft-edge", "Brave": "brave-browser" }
         return { id: by, icon: icons[by] || "", name: by }
     }
@@ -257,7 +257,7 @@ Item {
 
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: qsTr("Ferrix can ask before it opens programs, macros and attachments that came from the internet. This note is kept on the file itself, and goes along when it’s copied or unpacked.")
+                text: qsTr("Zirah can ask before it opens programs, macros and attachments that came from the internet. This note is kept on the file itself, and goes along when it’s copied or unpacked.")
                 color: sheet.t.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11.5)
             }
             Text {

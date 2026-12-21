@@ -25,7 +25,7 @@
 
 #include <memory>
 
-using namespace ferrix::keyring;
+using namespace zirah::keyring;
 
 namespace
 {
@@ -33,7 +33,7 @@ QVariantMap s_start;
 
 QString settingsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/passwords.conf";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/passwords.conf";
 }
 
 const QStringList kGroups{"all", "passkeys", "codes", "notes", "wifi", "security", "deleted"};
@@ -128,10 +128,10 @@ PasswordsApp::PasswordsApp(QObject *parent) : QObject(parent), m_settings(settin
     connect(&m_hideTimer, &QTimer::timeout, this, [this] { reveal(false); });
     m_clipTimer.setSingleShot(true);
     m_clipTimer.setInterval(60 * 1000);
-#ifdef FERRIX_KEYRING_TEST_HOOKS
+#ifdef ZIRAH_KEYRING_TEST_HOOKS
     // The tests' shorter wait; installed builds don't read it (see keyring/testhooks.h)
-    if (qEnvironmentVariable("FERRIX_KEYRING_TEST") == "1" && qEnvironmentVariableIntValue("FERRIX_PASSWORDS_CLIPBOARD_MS") > 0)
-        m_clipTimer.setInterval(qEnvironmentVariableIntValue("FERRIX_PASSWORDS_CLIPBOARD_MS"));
+    if (qEnvironmentVariable("ZIRAH_KEYRING_TEST") == "1" && qEnvironmentVariableIntValue("ZIRAH_PASSWORDS_CLIPBOARD_MS") > 0)
+        m_clipTimer.setInterval(qEnvironmentVariableIntValue("ZIRAH_PASSWORDS_CLIPBOARD_MS"));
 #endif
     connect(&m_clipTimer, &QTimer::timeout, this, &PasswordsApp::clearClipboardIfOurs);
     // Quitting with a password still on the clipboard: take it off now.
@@ -238,7 +238,7 @@ QString PasswordsApp::failure(const Error &e, const QString &fallback) const
 {
     if (e.name == "org.freedesktop.DBus.Error.ServiceUnknown" || e.name == "org.freedesktop.DBus.Error.NoReply")
         return tr("The keyring isn’t answering. Try again in a moment.");
-    if (e.name == "org.ferrix.Keyring.Error.NotFound") return tr("That item isn’t there anymore.");
+    if (e.name == "org.zirah.Keyring.Error.NotFound") return tr("That item isn’t there anymore.");
     return e.message.isEmpty() ? fallback : e.message;
 }
 
@@ -495,7 +495,7 @@ void PasswordsApp::buildPasskeyDetail(const Entry &e)
                                  {"title", deleted ? tr("Not used to sign in anymore") : tr("The key stays here")},
                                  {"text", deleted ? tr("Recover puts it back. Delete now removes it from this computer at once; the site "
                                                        "still lists it until you remove it there.")
-                                                  : tr("%1 keeps only the lock that fits it. Signing in shows Ferrix’s own sheet in "
+                                                  : tr("%1 keeps only the lock that fits it. Signing in shows Zirah’s own sheet in "
                                                        "Firefox, with your login password.").arg(site)},
                                  {"actions", QVariantList{}}});
     d.insert("foot", tr("Passkeys are made on the site, in Firefox. There’s nothing to type here."));
@@ -553,7 +553,7 @@ void PasswordsApp::buildDetail()
     // The card under the fields: what the on-device check found.
     QString tone = "ok", noteTitle, noteText, foot;
     QVariantList actions;
-    const QString keepNote = tr("Checked on this computer. Ferrix never sends your passwords, or any part of them, to anyone.");
+    const QString keepNote = tr("Checked on this computer. Zirah never sends your passwords, or any part of them, to anyone.");
     auto fixActions = [&] {
         if (!e->sites.isEmpty()) actions << QVariantMap{{"id", "site"}, {"label", tr("Change on website…")}};
         actions << QVariantMap{{"id", "strong"}, {"label", tr("Make a strong password")}};
@@ -565,7 +565,7 @@ void PasswordsApp::buildDetail()
     } else if (e->kind == "note") {
         tone = "info";
         noteTitle = tr("Kept on this computer only");
-        noteText = tr("Encrypted with your login password. Ferrix never sends your notes anywhere.");
+        noteText = tr("Encrypted with your login password. Zirah never sends your notes anywhere.");
         foot = tr("Showing it asks for your login password, then not again for 5 minutes.");
     } else if (!e->hasPassword) {
         tone = "info";
@@ -583,23 +583,23 @@ void PasswordsApp::buildDetail()
         noteText = tr("If one of these websites loses it, the others are open too. Change it on the website, using a strong "
                       "password that Passwords makes and remembers for you.");
         fixActions();
-        foot = tr("Checks run on this computer. Ferrix never asks a breach service about your passwords.");
+        foot = tr("Checks run on this computer. Zirah never asks a breach service about your passwords.");
     } else if (weak) {
         tone = "warn";
         noteTitle = strength <= 1 ? tr("Easy to guess") : tr("Weak password");
         noteText = tr("It’s short or simple enough to be guessed quickly. Change it on the website, using a strong password "
                       "that Passwords makes and remembers for you.");
         fixActions();
-        foot = tr("Checks run on this computer. Ferrix never asks a breach service about your passwords.");
+        foot = tr("Checks run on this computer. Zirah never asks a breach service about your passwords.");
     } else {
         noteTitle = strength >= 4 ? tr("Strong, and used only here") : tr("Good, and used only here");
         noteText = keepNote;
     }
     if (foot.isEmpty() && !deleted && e->kind != "note")
         foot = tr("Showing or copying the password asks for your login password, then not again for 5 minutes. Firefox fills "
-                  "it through the Ferrix Passwords add-on.");
+                  "it through the Zirah Passwords add-on.");
     if (m_group == "security" && !deleted)
-        foot = tr("Checks run on this computer. Ferrix never asks a breach service about your passwords.");
+        foot = tr("Checks run on this computer. Zirah never asks a breach service about your passwords.");
     d.insert("note", QVariantMap{{"tone", tone}, {"title", noteTitle}, {"text", noteText}, {"actions", actions}});
     d.insert("foot", foot);
     if (d != m_detail) {
@@ -789,9 +789,9 @@ void PasswordsApp::openSite(const QString &host)
     const QString h = host.trimmed();
     if (h.isEmpty()) return;
     const QString url = QStringLiteral("https://") + h + u'/';
-    if (ferrix::launchApp(QStringLiteral("firefox-esr"), {url})) return;
-    const QString id = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
-    if (id.isEmpty() || !ferrix::launchApp(id, {url})) emit toast(tr("No web browser to open %1 in.").arg(h));
+    if (zirah::launchApp(QStringLiteral("firefox-esr"), {url})) return;
+    const QString id = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+    if (id.isEmpty() || !zirah::launchApp(id, {url})) emit toast(tr("No web browser to open %1 in.").arg(h));
 }
 
 // ---- editing ----------------------------------------------------------------------------------------------------------
@@ -1023,7 +1023,7 @@ QString PasswordsApp::exportFolder() const
 
 QString PasswordsApp::exportName() const
 {
-    return tr("Passwords %1").arg(QLocale().toString(QDate::currentDate(), QStringLiteral("d MMM yyyy"))) + QStringLiteral(".ferrixpasswords");
+    return tr("Passwords %1").arg(QLocale().toString(QDate::currentDate(), QStringLiteral("d MMM yyyy"))) + QStringLiteral(".zirahpasswords");
 }
 
 void PasswordsApp::exportTo(const QString &path, const QString &passphrase)

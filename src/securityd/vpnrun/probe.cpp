@@ -115,7 +115,7 @@ struct Probe : QObject {
         auto *u = new QUdpSocket(this);
         u->bind(QHostAddress(ip.protocol() == QAbstractSocket::IPv6Protocol ? QHostAddress::AnyIPv6 : QHostAddress::AnyIPv4), 0);
         QByteArray spi(8, '\0');
-        if (::getrandom(spi.data(), spi.size(), 0) != spi.size()) spi = "ferrixvp";
+        if (::getrandom(spi.data(), spi.size(), 0) != spi.size()) spi = "zirahvp";
         const auto be16 = [](int v) { QByteArray b; b += char(v >> 8); b += char(v & 0xff); return b; };
         const auto be32 = [&be16](quint32 v) { return be16(int(v >> 16)) + be16(int(v & 0xffff)); };
         // IKE_SA_INIT: one proposal (AES-CBC-256, SHA-256, MODP-2048), a key and a nonce

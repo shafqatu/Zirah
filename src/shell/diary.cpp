@@ -21,13 +21,13 @@ namespace
 {
 LockerDiary *s_instance = nullptr;
 constexpr int kAfterClosing = 20 * 1000;   // an app opened again at once: no way back in between
-const QString kTool = QStringLiteral("/usr/bin/ferrix-diary");
+const QString kTool = QStringLiteral("/usr/bin/zirah-diary");
 
-bool sample() { return qEnvironmentVariableIntValue("FERRIX_DIARY_SAMPLE") > 0; }
+bool sample() { return qEnvironmentVariableIntValue("ZIRAH_DIARY_SAMPLE") > 0; }
 
 QString offersPath()
 {
-    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix/diary-offers.json");
+    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah/diary-offers.json");
 }
 QJsonObject offersMade()
 {
@@ -46,7 +46,7 @@ LockerDiary::LockerDiary(QObject *parent) : QObject(parent)
     if (!shell) return;
     connect(shell, &ShellController::appsChanged, this, [this] { m_keys.clear(); });
     if (sample()) {
-        if (picture() == QLatin1String("offer")) QTimer::singleShot(1500, this, [this] { lookForOffer(QStringLiteral("box:debian-apps:ferrix-box-debian-apps-orbit"), QString()); });
+        if (picture() == QLatin1String("offer")) QTimer::singleShot(1500, this, [this] { lookForOffer(QStringLiteral("box:debian-apps:zirah-box-debian-apps-orbit"), QString()); });
         return;
     }
     connect(shell, &ShellController::windowsChanged, this, &LockerDiary::windowsMoved);
@@ -62,7 +62,7 @@ LockerDiary *LockerDiary::create(QQmlEngine *, QJSEngine *)
     return s_instance;
 }
 
-QString LockerDiary::picture() const { return sample() ? qEnvironmentVariable("FERRIX_DIARY_SAMPLE_OPEN") : QString(); }
+QString LockerDiary::picture() const { return sample() ? qEnvironmentVariable("ZIRAH_DIARY_SAMPLE_OPEN") : QString(); }
 
 QString LockerDiary::keyFor(const QString &appId) const
 {
@@ -91,9 +91,9 @@ QString LockerDiary::keyFor(const QString &appId) const
 
 void LockerDiary::say(const QJsonObject &what) const
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), QStringLiteral("Report"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), QStringLiteral("Report"));
     m << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact));
-    QDBusConnection::systemBus().send(m);   // (a Ferrix without the service: nobody to tell)
+    QDBusConnection::systemBus().send(m);   // (a Zirah without the service: nobody to tell)
 }
 
 void LockerDiary::windowsMoved()
@@ -300,6 +300,6 @@ void LockerDiary::openMayUse(const QString &appId)
 {
     const QString key = keyFor(appId);
     if (key.startsWith(QLatin1String("windows:"))) ShellController::instance()->openSettingsPage(QStringLiteral("software/windows/") + key.mid(8));
-    else if (key.startsWith(QLatin1String("flatpak:"))) QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-store"), {QStringLiteral("--app"), key.mid(8)});
-    else if (key.startsWith(QLatin1String("box:"))) QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-lockers"), {key.section(u':', 1, 1)});
+    else if (key.startsWith(QLatin1String("flatpak:"))) QProcess::startDetached(QStringLiteral("/usr/bin/zirah-store"), {QStringLiteral("--app"), key.mid(8)});
+    else if (key.startsWith(QLatin1String("box:"))) QProcess::startDetached(QStringLiteral("/usr/bin/zirah-lockers"), {key.section(u':', 1, 1)});
 }

@@ -6,9 +6,9 @@
 #include <QDBusUnixFileDescriptor>
 #include <QVariantMap>
 
-namespace ferrix
+namespace zirah
 {
-bool callerIsProtected(const QDBusConnection &bus, const QDBusMessage &call, ferrix_trust::protected_program program)
+bool callerIsProtected(const QDBusConnection &bus, const QDBusMessage &call, zirah_trust::protected_program program)
 {
     const QString sender = call.service();
     if (sender.isEmpty() || !bus.isConnected()) return false;
@@ -27,6 +27,6 @@ bool callerIsProtected(const QDBusConnection &bus, const QDBusMessage &call, fer
     const QVariant fd = creds.value(QStringLiteral("ProcessFD"));
     if (fd.isValid()) desc = qdbus_cast<QDBusUnixFileDescriptor>(fd);
     const int pidfd = desc.isValid() ? desc.fileDescriptor() : -1;
-    return ferrix_trust::is_protected(pid_t(pid), pidfd, program, uid_t(uid));
+    return zirah_trust::is_protected(pid_t(pid), pidfd, program, uid_t(uid));
 }
 }

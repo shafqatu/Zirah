@@ -45,7 +45,7 @@ void ShareStream::onFirstFrame(QSize pixels, QRect logical)
     m_pixels = pixels;
     m_logical = logical;
     QString error;
-    if (!m_stream->start(QStringLiteral("ferrix-screen-share"), m_description, pixels, 60, &error)) emit failed(error);
+    if (!m_stream->start(QStringLiteral("zirah-screen-share"), m_description, pixels, 60, &error)) emit failed(error);
 }
 
 void ShareStream::stop()

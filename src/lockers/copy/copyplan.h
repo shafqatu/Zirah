@@ -1,13 +1,13 @@
 #pragma once
-// Lockers' copies in Ferrix Backup's restic repository (ferrix-lockers
+// Lockers' copies in Zirah Backup's restic repository (zirah-lockers
 // backup): each copy of a locker is a few restic snapshots, one per part
 // (its settings, a box's system and home, a container's saved data, a VM's
 // disk and folder…), tagged
-//   ferrix-locker  locker=NAME  part=PART  copy=YYYYMMDDTHHMMSSZ  kind=KIND
+//   zirah-locker  locker=NAME  part=PART  copy=YYYYMMDDTHHMMSSZ  kind=KIND
 // The settings part (settings.json: what the locker is and which snapshot
 // holds each part) is written last: a copy without it didn't finish.
 //
-// Thinning works on whole copies, per locker, like Ferrix Backup's rule for
+// Thinning works on whole copies, per locker, like Zirah Backup's rule for
 // files: the newest copy of each of the last 30 days that have one, and of
 // each of the last 520 weeks. Copies that didn't finish go after a day.
 // 13 December 2026.
@@ -44,7 +44,7 @@ struct Copy
 QString idFor(const QDateTime &utc);
 QDateTime timeOf(const QString &id);
 
-// restic snapshots --json (only those tagged ferrix-locker count)
+// restic snapshots --json (only those tagged zirah-locker count)
 QList<Part> parseSnapshots(const QByteArray &json);
 // Per locker (by name), oldest first
 QList<Copy> group(const QList<Part> &parts);

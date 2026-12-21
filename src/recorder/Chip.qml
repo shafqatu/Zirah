@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A small choice in a side panel ("Medium", "Opus · smallest", "1.25×"):
 // lit when chosen. `dark` puts it on the stage instead.

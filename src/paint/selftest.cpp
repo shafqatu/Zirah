@@ -9,7 +9,7 @@
 #include "shapes.h"
 #include "app.h"
 #include "canvas.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -697,7 +697,7 @@ void testTidy(const QString &dir)
     const QList<QPointF> rough = wobblyCircle(QPointF(200, 92), 36);
     d.beginStroke(b, QColor(0xFB, 0xCF, 0xE8), false, rough.first(), 1, false);
     for (int i = 1; i < rough.size(); ++i) d.strokeTo(rough[i], 1);
-    const FerrixDraw::Shapes::Result shape = FerrixDraw::Shapes::recognize(d.strokePoints());
+    const ZirahDraw::Shapes::Result shape = ZirahDraw::Shapes::recognize(d.strokePoints());
     check(shape.recognized && shape.name == QStringLiteral("circle"), QStringLiteral("a wobbly round stroke is found to be a circle (%1)").arg(shape.name));
     const QImage roughLayer = d.layers()[0].image.copy();
     check(d.tidyStroke(shape, ShapeFill::Both, Qt::white), "and tidied into one");
@@ -706,10 +706,10 @@ void testTidy(const QString &dir)
     const QImage tidy = d.layers()[0].image.copy();
     tidy.save(dir + QStringLiteral("/tidy-circle.png"));
     // The clean circle: its outline at the recognised radius all round, filled white
-    FerrixDraw::Mark mark;
+    ZirahDraw::Mark mark;
     mark.kind = shape.kind;
     mark.points = shape.points;
-    const QRectF box = FerrixDraw::boxRect(mark);
+    const QRectF box = ZirahDraw::boxRect(mark);
     const qreal r = (box.width() + box.height()) / 4;
     int onRing = 0;
     for (int i = 0; i < 36; ++i) {
@@ -736,7 +736,7 @@ void testTidy(const QString &dir)
     for (int i = 0; i <= 40; ++i) line << QPointF(20 + i * 6, 100 + std::sin(i * 0.9) * 2.5);
     l.beginStroke(b, Qt::black, false, line.first(), 1, false);
     for (int i = 1; i < line.size(); ++i) l.strokeTo(line[i], 1);
-    const auto lineShape = FerrixDraw::Shapes::recognize(l.strokePoints());
+    const auto lineShape = ZirahDraw::Shapes::recognize(l.strokePoints());
     check(lineShape.recognized && lineShape.name == QStringLiteral("line"), QStringLiteral("a shaky straight stroke is a line (%1)").arg(lineShape.name));
     l.endStroke();
 }
@@ -757,13 +757,13 @@ void testWindow(const QString &dir)
 {
     section("The window, with a pointer");
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     engine.addImageProvider(QStringLiteral("paint"), new Images);
     engine.addImageProvider(QStringLiteral("paintfile"), new FileThumbs);
     PaintApp *app = PaintApp::instance();
     app->setDemo({{"theme", "Frosted"}, {"dark", false}, {"step", "tool:brush"}});
     app->setUpDemo(QStringLiteral("tool:brush"));
-    engine.loadFromModule("Ferrix.Paint", "Main");
+    engine.loadFromModule("Zirah.Paint", "Main");
     auto *window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     check(window != nullptr, "the window loads");
     if (!window) return;
@@ -887,7 +887,7 @@ void testWindow(const QString &dir)
 int runSelfTest(const QString &folder)
 {
     QDir().mkpath(folder);
-    std::printf("Ferrix Paint self-test, pictures in %s\n", qPrintable(QDir(folder).absolutePath()));
+    std::printf("Zirah Paint self-test, pictures in %s\n", qPrintable(QDir(folder).absolutePath()));
     testBrushes(folder);
     testFills();
     testBlends(folder);

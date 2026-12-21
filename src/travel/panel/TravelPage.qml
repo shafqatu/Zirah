@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Control Panel › Travel (src/travel; canvas boards TravelMode and
 // TravelHome): the trip you're on or could pack for, the six stricter locks,

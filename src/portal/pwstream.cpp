@@ -57,7 +57,7 @@ const spa_pod *buildFormat(spa_pod_builder *b, uint32_t format, QSize size, int 
 void onCoreError(void *data, uint32_t id, int, int res, const char *message)
 {
     auto *pw = static_cast<PwCore *>(data);
-    qWarning("xdg-desktop-portal-ferrix: PipeWire: %s", message);
+    qWarning("xdg-desktop-portal-zirah: PipeWire: %s", message);
     // The daemon went away (restarted, or the session is ending): connect afresh next time
     if (id == PW_ID_CORE && res == -EPIPE) pw->broken = true;
 }
@@ -88,7 +88,7 @@ PwCore *PwCore::get(QString *error)
 bool PwCore::connect(QString *error)
 {
     if (!loop) {
-        loop = pw_thread_loop_new("ferrix-portal-pw", nullptr);
+        loop = pw_thread_loop_new("zirah-portal-pw", nullptr);
         if (!loop || pw_thread_loop_start(loop) < 0) {
             if (error) *error = QStringLiteral("can't start PipeWire's thread");
             return false;
@@ -338,7 +338,7 @@ void PwStream::onAddBuffer(pw_buffer *buffer)
 {
     spa_data *d = buffer->buffer->datas;
     if (!(d[0].type & (1u << SPA_DATA_MemFd))) {
-        qWarning("xdg-desktop-portal-ferrix: the reader wants buffers we can't make (type %u)", d[0].type);
+        qWarning("xdg-desktop-portal-zirah: the reader wants buffers we can't make (type %u)", d[0].type);
         return;
     }
     QSize size;
@@ -348,7 +348,7 @@ void PwStream::onAddBuffer(pw_buffer *buffer)
     }
     const uint32_t stride = uint32_t(size.width()) * 4;
     const uint32_t bytes = stride * uint32_t(size.height());
-    const int fd = memfd_create("ferrix-screen-share", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    const int fd = memfd_create("zirah-screen-share", MFD_CLOEXEC | MFD_ALLOW_SEALING);
     if (fd < 0) return;
     if (ftruncate(fd, bytes) < 0) {
         ::close(fd);

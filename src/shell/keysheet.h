@@ -12,7 +12,7 @@
 //   - What each key does is sheetkeys.h's: this person's own shortcuts, the
 //     app's in front (appkeys.json) and the letters of the keyboard used.
 //   - Held, the sheet doesn't take the keyboard. A click on a key does it too
-//     (ferrix-input/press; an app's own keys through the virtual keyboard).
+//     (zirah-input/press; an app's own keys through the virtual keyboard).
 //   - The view (a keyboard, or a list), how long to hold and whether it comes
 //     at all are Control Panel › Keyboard & Mouse › Shortcuts
 //     (sheet.view, sheet.hold in shell.json).
@@ -83,7 +83,7 @@ public:
     QVariantMap found() const { return m_found; }
     int hits() const { return m_hits; }
     QVariantList fitting() const { return m_fitting; }
-    bool picture() const { return !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE"); }
+    bool picture() const { return !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"); }
 
     /** Super+/: keep it open without holding, or put it away. */
     Q_INVOKABLE void keep();

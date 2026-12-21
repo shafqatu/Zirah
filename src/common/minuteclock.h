@@ -15,7 +15,7 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 class MinuteClock
 {

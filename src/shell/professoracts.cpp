@@ -81,7 +81,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
         auto back = [&](const QString &old) { return QVariantMap{{"do", "set"}, {"key", key}, {"value", old}}; };
         if (key == QLatin1String("theme")) {
             static const QStringList themes{"Frosted", "Glass", "Gel", "Unix Classic", "Gray Classic", "Mono"};
-            if (!themes.contains(value)) { then(failed(tr("That isn’t one of Ferrix’s themes."))); return; }
+            if (!themes.contains(value)) { then(failed(tr("That isn’t one of Zirah’s themes."))); return; }
             const QString old = c->themeName();
             c->setThemeName(value);
             then(result(true, tr("The theme is %1").arg(value), tr("Control Panel › Appearance"), back(old)));
@@ -201,7 +201,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
     if (what == QLatin1String("timer")) {
         ShellClocks *clocks = ShellClocks::instance();
         const int minutes = a.value(QStringLiteral("minutes")).toInt();
-        if (!clocks || !clocks->connected()) { then(failed(tr("Ferrix Clocks isn’t running, so the timer can’t start."))); return; }
+        if (!clocks || !clocks->connected()) { then(failed(tr("Zirah Clocks isn’t running, so the timer can’t start."))); return; }
         if (minutes < 1 || minutes > 24 * 60) { then(failed(tr("A timer runs from a minute to a day."))); return; }
         const QString name = a.value(QStringLiteral("name")).toString().simplified().left(60);
         clocks->ask(QStringLiteral("saveTimer"), QJsonObject{{"timer", QJsonObject{{"name", name}, {"seconds", minutes * 60}}}, {"start", true}},
@@ -210,7 +210,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
                         const QString said = minutes % 60 == 0 && minutes >= 60
                                                  ? (minutes == 60 ? tr("A 1-hour timer is running") : tr("A %1-hour timer is running").arg(minutes / 60))
                                                  : (minutes == 1 ? tr("A 1-minute timer is running") : tr("A %1-minute timer is running").arg(minutes));
-                        then(result(true, said, name.isEmpty() ? tr("Ferrix Clocks · the top bar shows it") : name,
+                        then(result(true, said, name.isEmpty() ? tr("Zirah Clocks · the top bar shows it") : name,
                                     {{"do", "timerDelete"}, {"id", r.value(QLatin1String("timerId")).toString()}}));
                     });
         return;
@@ -220,7 +220,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
         static const QRegularExpression hm(QStringLiteral("^([01][0-9]|2[0-3]):([0-5][0-9])$"));
         const auto m = hm.match(a.value(QStringLiteral("time")).toString());
         if (!m.hasMatch()) { then(failed(tr("That isn’t a time of day."))); return; }
-        if (!clocks || !clocks->connected()) { then(failed(tr("Ferrix Clocks isn’t running, so the alarm can’t be set."))); return; }
+        if (!clocks || !clocks->connected()) { then(failed(tr("Zirah Clocks isn’t running, so the alarm can’t be set."))); return; }
         const int hour = m.captured(1).toInt(), minute = m.captured(2).toInt();
         const QString name = a.value(QStringLiteral("name")).toString().simplified().left(60);
         clocks->ask(QStringLiteral("saveAlarm"), QJsonObject{{"alarm", QJsonObject{{"hour", hour}, {"minute", minute}, {"name", name}, {"days", QJsonArray()}}}},
@@ -230,14 +230,14 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
                         const bool today = t > QTime::currentTime();
                         then(result(true, today ? tr("Alarm at %1 today").arg(QLocale().toString(t, QLocale::ShortFormat))
                                                 : tr("Alarm at %1 tomorrow").arg(QLocale().toString(t, QLocale::ShortFormat)),
-                                    tr("Ferrix Clocks · it rings once"), {{"do", "alarmDelete"}, {"id", r.value(QLatin1String("alarmId")).toString()}}));
+                                    tr("Zirah Clocks · it rings once"), {{"do", "alarmDelete"}, {"id", r.value(QLatin1String("alarmId")).toString()}}));
                     });
         return;
     }
     if (what == QLatin1String("timerDelete") || what == QLatin1String("alarmDelete")) {
         ShellClocks *clocks = ShellClocks::instance();
         const QString id = a.value(QStringLiteral("id")).toString();
-        if (!clocks || id.isEmpty()) { then(failed(tr("Ferrix Clocks isn’t running."))); return; }
+        if (!clocks || id.isEmpty()) { then(failed(tr("Zirah Clocks isn’t running."))); return; }
         const bool timer = what == QLatin1String("timerDelete");
         clocks->ask(timer ? QStringLiteral("timer") : QStringLiteral("deleteAlarm"),
                     timer ? QJsonObject{{"timerId", id}, {"action", "delete"}} : QJsonObject{{"alarmId", id}}, [then, timer](const QJsonObject &r) {
@@ -284,7 +284,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
         c->closePanels();
         QTimer::singleShot(450, c, [c] { c->inputAction(QStringLiteral("screenshot-screen")); });
         // Only a key press takes the picture at once; anything else, his card
-        // included, gets Ferrix's capture card first (src/screenshot)
+        // included, gets Zirah's capture card first (src/screenshot)
         then(result(true, tr("Asked for a screenshot"), tr("Press “Take the picture” on the card that opened")));
         return;
     }
@@ -300,7 +300,7 @@ void ProfessorActs::run(const QVariantMap &a, const std::function<void(const QVa
         then(result(true, tr("Locked the screen")));
         return;
     }
-    // From the weekly report: one place, for one app, in Ferrix's firewall (src/report/client)
+    // From the weekly report: one place, for one app, in Zirah's firewall (src/report/client)
     if (what == QLatin1String("block") || what == QLatin1String("unblock")) {
         const QString id = a.value(QStringLiteral("id")).toString(), key = id.section(u'|', 0, -2), host = id.section(u'|', -1);
         const bool on = what == QLatin1String("block");
@@ -331,7 +331,7 @@ void ProfessorActs::openWindow()
 {
     if (ShellController *c = ShellController::instance()) {
         c->closePanels();
-        c->launchArgs(QStringLiteral("org.ferrix.Ask"), {QStringLiteral("--carry-on")});
+        c->launchArgs(QStringLiteral("org.zirah.Ask"), {QStringLiteral("--carry-on")});
     }
 }
 

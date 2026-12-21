@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An archive's password, for this check only: it goes to the walled checker
 // and nowhere else.

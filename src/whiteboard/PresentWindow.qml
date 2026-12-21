@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.App
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // Presenting (board WhiteboardMore › Present): one frame at a time, full

@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Downloads
+Exec=/usr/bin/zirah-downloads --background
+SystemdService=zirah-downloads.service

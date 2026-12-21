@@ -28,7 +28,7 @@ UnixHttp::UnixHttp(const QString &socketPath, QObject *parent)
 
 void UnixHttp::send(const QByteArray &method, const QString &path, const QByteArray &body)
 {
-    m_request = method + ' ' + QUrl(path).toEncoded() + " HTTP/1.1\r\nHost: d\r\nUser-Agent: ferrix-lockers\r\n";
+    m_request = method + ' ' + QUrl(path).toEncoded() + " HTTP/1.1\r\nHost: d\r\nUser-Agent: zirah-lockers\r\n";
     if (method == "POST") {
         m_request += "Content-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
     }

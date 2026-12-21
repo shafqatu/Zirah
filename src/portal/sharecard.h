@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix's card when an app asks to see the screen (the canvas board
+// Zirah's card when an app asks to see the screen (the canvas board
 // "Screenshot & Recording" › App asks): "Meetly wants to see your screen",
 // A window / The whole screen with pictures of each, protected windows never
 // offered, Next time (Ask every time / Always allow), Don't allow / Share.
@@ -7,7 +7,7 @@
 //
 // It is a full-screen layer surface over everything but the top bar, the
 // screen dimmed behind the card, with the keyboard to itself. Its namespace
-// starts with ferrix-capture-hidden, so it never appears in a capture (a share
+// starts with zirah-capture-hidden, so it never appears in a capture (a share
 // already running elsewhere doesn't see the pictures on it). QML: "Ask".
 #include "asker.h"
 
@@ -75,7 +75,7 @@ class ShareCard : public QObject, public Asker
     QString rule() const;
     bool canRemember() const;
     // The ScreenCast portal carries pictures only, so an app can't be handed a
-    // window's sound this way; the switch stays hidden until Ferrix can.
+    // window's sound this way; the switch stays hidden until Zirah can.
     bool soundSupported() const { return false; }
     int thumbs() const { return m_thumbCount; }
     bool demo() const { return m_demo; }

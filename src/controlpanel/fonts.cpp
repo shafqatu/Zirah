@@ -143,7 +143,7 @@ QString FontCatalog::remove(const QString &family)
         if (!canon.startsWith(mine) && !canon.startsWith(mineOld)) continue;
         if (QFile::remove(canon)) ++removed;
     }
-    if (!removed) return tr("%1 came with Ferrix, so it stays.").arg(family);
+    if (!removed) return tr("%1 came with Zirah, so it stays.").arg(family);
     refreshCache(tr("Removed %1.").arg(family));
     return {};
 }

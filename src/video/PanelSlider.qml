@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // A labelled slider in a side panel: the name on the left, the value on the right.
 Column {

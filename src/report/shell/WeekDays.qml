@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An app's seven days as bars, the busiest one named: under the professor's
 // answer about a week (ProfessorPanel.qml).

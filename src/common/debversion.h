@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace ferrix::deb
+namespace zirah::deb
 {
 namespace detail
 {
@@ -149,4 +149,4 @@ inline std::vector<std::vector<Relation>> parseRelations(const std::string &fiel
     }
     return out;
 }
-}   // namespace ferrix::deb
+}   // namespace zirah::deb

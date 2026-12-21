@@ -2,7 +2,7 @@
 #pragma once
 // The fingerprint reader, through fprintd (1.94, on the
 // system bus as net.reactivated.Fprint). Only this service talks to fprintd:
-// Ferrix's polkit rule (50-ferrix-fprintd.rules) refuses checking, adding and
+// Zirah's polkit rule (50-zirah-fprintd.rules) refuses checking, adding and
 // removing fingers to everyone but root, so the screens and apps can't claim
 // the reader or set fingers up behind the rules' back.
 //

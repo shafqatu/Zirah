@@ -1,7 +1,7 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// org.ferrix.Travel on the session bus (../CONTRACT.md): the trip, whether a
-// window shows it or not. Only Ferrix's own windows may start, stop or unpack
+// org.zirah.Travel on the session bus (../CONTRACT.md): the trip, whether a
+// window shows it or not. Only Zirah's own windows may start, stop or unpack
 // one; the trip's password comes through a pipe, never over the bus.
 #include "helpers.h"
 #include "travelstate.h"
@@ -20,7 +20,7 @@
 class Engine : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Travel1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Travel1")
 
   public:
     explicit Engine(QObject *parent = nullptr);

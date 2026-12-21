@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A keyboard, drawn with the letters of the layout chosen: QWERTY, QWERTZ,
 // AZERTY, Cyrillic or Greek for the layouts known here; plain keys with the

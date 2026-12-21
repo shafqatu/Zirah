@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The letters Ferrix draws Urdu and Pashto in.
+"""The letters Zirah draws Urdu and Pashto in.
 
     scripts/letters.py FOLDER
 
 FOLDER has Google Fonts' NotoNastaliqUrdu.ttf and NotoNaskhArabic.ttf (the
 variable ones, SIL Open Font License, no reserved names). Both go into the
 image as they are, for web pages and documents that ask for them by name, and
-once more as "Ferrix Nastaliq" and "Ferrix Naskh", which Ferrix's own windows
+once more as "Zirah Nastaliq" and "Zirah Naskh", which Zirah's own windows
 use beside Inter and the other themes' fonts: the same drawings, with
 
   - a size that matches the Latin letters beside them (Naskh is drawn smaller
@@ -21,12 +21,12 @@ import struct
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "mkosi/mkosi.extra/usr/share/fonts/truetype/ferrix"
+OUT = Path(__file__).resolve().parent.parent / "mkosi/mkosi.extra/usr/share/fonts/truetype/zirah"
 
 # file, name, bigger by, the line above and below the baseline (of the size asked for)
 FONTS = [
-    ("NotoNastaliqUrdu.ttf", "Ferrix Nastaliq", 1.06, 1.36, 0.56),
-    ("NotoNaskhArabic.ttf", "Ferrix Naskh", 1.17, 1.02, 0.46),
+    ("NotoNastaliqUrdu.ttf", "Zirah Nastaliq", 1.06, 1.36, 0.56),
+    ("NotoNaskhArabic.ttf", "Zirah Naskh", 1.17, 1.02, 0.46),
 ]
 
 
@@ -46,7 +46,7 @@ def renamed(table, old, new):
         if n in (1, 3, 4, 6, 16, 25):
             s = s.replace(old, new).replace(old.replace(" ", ""), new.replace(" ", ""))
         elif n == 5:
-            s += "; Ferrix: size and line height changed"
+            s += "; Zirah: size and line height changed"
         raw = s.encode(code)
         records.append(struct.pack(">6H", p, e, l, n, len(raw), len(text)))
         text += raw

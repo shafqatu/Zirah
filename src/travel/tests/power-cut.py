@@ -32,8 +32,8 @@ from concurrent.futures import ThreadPoolExecutor
 SHUTDOWN = 0x8004587D           # EXT4_IOC_SHUTDOWN: _IOR('X', 125, __u32)
 LOG, NOLOG = 1, 2               # what the file system was about to write down still gets there, or not
 HOW = {LOG: "journal kept", NOLOG: "journal lost"}
-TOP = "/run/ferrix-power-cut"   # (the same for everyone: each process has its own mounts there)
-ITEMS = ["Work", "Pictures/Family", "+Documents", ".config/ferrix/clouds"]
+TOP = "/run/zirah-power-cut"   # (the same for everyone: each process has its own mounts there)
+ITEMS = ["Work", "Pictures/Family", "+Documents", ".config/zirah/clouds"]
 PASSWORD = "velvet-harbour-nine-comet-lamp"
 
 # With a file saved a moment before, perhaps only in memory yet; then those where nothing has been said about it
@@ -57,8 +57,8 @@ class Place:
         self.folder, self.uid, self.gid, self.second = folder, uid, gid, False
         self.images = [d for d in ("computer", "blue", "green") if os.path.exists(f"{folder}/{d}.img")]
         self.home, self.world = f"{TOP}/computer/home/ana", f"{TOP}/computer/world"
-        self.base = self.home + "/.local/share/ferrix/travel"
-        self.stores = [f"{TOP}/{d}/Ferrix Travel/trip1" for d in ("blue", "green")]
+        self.base = self.home + "/.local/share/zirah/travel"
+        self.stores = [f"{TOP}/{d}/Zirah Travel/trip1" for d in ("blue", "green")]
 
     def mount(self):
         for d in self.images:
@@ -89,10 +89,10 @@ class Place:
         self.mount()
 
     def trial(self, program, op, kill=""):
-        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C.UTF-8", "FERRIX_TRAVEL_KILL_AT": kill}
+        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C.UTF-8", "ZIRAH_TRAVEL_KILL_AT": kill}
         store = self.stores[0]
         if self.second:
-            env["FERRIX_TRAVEL_SECOND"] = self.stores[1]
+            env["ZIRAH_TRAVEL_SECOND"] = self.stores[1]
             if op == "unpack":
                 store = self.stores[1]          # is the other drive's copy whole too?
         p = subprocess.run([program, op, self.home, self.base, self.world, store, PASSWORD] + ITEMS, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -150,7 +150,7 @@ class Place:
         put("Pictures/2026/b.jpg", r.randbytes(1000))
         put("Documents/letter.txt", b"Dear all")
         os.chmod(self.home + "/Documents", 0o711)
-        put(".config/ferrix/clouds/drives.json", b"{}", 0o600)
+        put(".config/zirah/clouds/drives.json", b"{}", 0o600)
         put("Trips/plan.txt", b"stays here")
         os.makedirs(self.world)
         for name, what in (("keyring", {"bank": "b", "train": "t", "shop": "s", "work": "w", "old": "o"}), ("traces", {"recent": ["Work/plan.txt"]})):
@@ -212,7 +212,7 @@ class Wrong(Exception):
 
 def check_away(p, was):
     now = p.picture()
-    left = [n for n in now if n.startswith(("Work", "Pictures/Family", "Documents/", ".config/ferrix/clouds"))]
+    left = [n for n in now if n.startswith(("Work", "Pictures/Family", "Documents/", ".config/zirah/clouds"))]
     if left:
         raise Wrong("away, but still here: " + left[0])
     if now.get("the world's keyring") != '{"bank": "b", "train": "t"}' or "the world's traces" in now:
@@ -354,7 +354,7 @@ def name_of(c):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--trial", default="/var/tmp/ferrix-dev/travel/ferrix-travel-trial")
+    a.add_argument("--trial", default="/var/tmp/zirah-dev/travel/zirah-travel-trial")
     a.add_argument("--only", default="")
     a.add_argument("--jobs", type=int, default=8)
     a.add_argument("--list", action="store_true")

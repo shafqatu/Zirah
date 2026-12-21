@@ -1,6 +1,6 @@
 #pragma once
 // "Save a copy without it": the same file with its macros taken out, made in
-// the sealed process and handed back on stdout (Ferrix Office writes it).
+// the sealed process and handed back on stdout (Zirah Office writes it).
 // Office files lose their VBA project (.docm → .docx, .xlsm → .xlsx,
 // .pptm → .pptx, the content types and relationships put right);
 // OpenDocument files lose their Basic libraries, scripts and dialogs and

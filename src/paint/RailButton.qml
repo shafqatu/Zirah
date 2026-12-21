@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A tool on the rail: its line icon, tinted when chosen
 Item {

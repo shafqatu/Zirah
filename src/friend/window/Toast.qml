@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A line at the foot of the window that goes by itself.
 Rectangle {

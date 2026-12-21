@@ -14,7 +14,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 namespace
 {
@@ -124,7 +124,7 @@ protect_node_t::protect_node_t() : node_t(false)
 
 std::string protect_node_t::stringify() const
 {
-    return "ferrix-capture protect " + stringify_flags();
+    return "zirah-capture protect " + stringify_flags();
 }
 
 wf::geometry_t protect_node_t::get_bounding_box()

@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Office
 
 // Getting the editor (the board "The editor arrives as an add-on"): the first
-// time someone edits, Ferrix fetches its signed LibreOffice add-on, checks the
+// time someone edits, Zirah fetches its signed LibreOffice add-on, checks the
 // signature and adds it to the running system, no restart; what it brings,
 // and what it never does.
 Item {
@@ -28,7 +28,7 @@ Item {
             x: 24; y: 16; width: flick.width - 48
             spacing: 14
             Column {
-                Text { text: qsTr("Ferrix Office"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Office"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold }
                 Text { text: Office.today(); color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
             }
 
@@ -71,17 +71,17 @@ Item {
                     width: parent.width - x - 22
                     spacing: 6
                     Text {
-                        text: page.state === "on" ? qsTr("The editor is here") : qsTr("Getting the editor for Ferrix Office")
+                        text: page.state === "on" ? qsTr("The editor is here") : qsTr("Getting the editor for Zirah Office")
                         color: hero.d.text; font.family: page.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         color: hero.d.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
-                        text: page.state === "on" ? qsTr("LibreOffice %1 from Debian, walled by Ferrix. Editing works now, no restart.").arg(page.ed.driver || "26.8")
-                            : page.state === "installing" ? qsTr("LibreOffice 26.8 from Debian, walled by Ferrix · %1 of %2 MB · then it’s ready, no restart")
+                        text: page.state === "on" ? qsTr("LibreOffice %1 from Debian, walled by Zirah. Editing works now, no restart.").arg(page.ed.driver || "26.8")
+                            : page.state === "installing" ? qsTr("LibreOffice 26.8 from Debian, walled by Zirah · %1 of %2 MB · then it’s ready, no restart")
                                                               .arg(Math.round(page.sizeMB * page.progress / 100)).arg(Math.round(page.sizeMB))
-                            : page.state === "unavailable" ? qsTr("This version of Ferrix has no editor add-on published yet. Looking at files works without it.")
-                            : qsTr("LibreOffice 26.8 from Debian, walled by Ferrix · about %1 MB to download · ready without a restart").arg(Math.round(page.sizeMB))
+                            : page.state === "unavailable" ? qsTr("This version of Zirah has no editor add-on published yet. Looking at files works without it.")
+                            : qsTr("LibreOffice 26.8 from Debian, walled by Zirah · about %1 MB to download · ready without a restart").arg(Math.round(page.sizeMB))
                     }
                     // The steps
                     Row {
@@ -155,12 +155,12 @@ Item {
                             [qsTr("Word, Excel, PowerPoint files"), qsTr("open and save as .docx, .xlsx, .pptx")],
                             [qsTr("OpenDocument"), qsTr(".odt, .ods, .odp: LibreOffice’s own")],
                             [qsTr("Fonts that match Office’s widths"), qsTr("Carlito for Calibri, Caladea for Cambria")],
-                            [qsTr("Updates with Ferrix"), qsTr("Debian’s security fixes arrive with Ferrix’s updates")]] },
+                            [qsTr("Updates with Zirah"), qsTr("Debian’s security fixes arrive with Zirah’s updates")]] },
                         { head: qsTr("What it never does"), tone: "bad", icon: "close", items: [
                             [qsTr("Go online"), qsTr("its own empty network")],
                             [qsTr("Run macros"), qsTr("Basic, Python and VBA all off, and locked")],
                             [qsTr("Read hidden files"), qsTr("keys, passwords, other apps’ data")],
-                            [qsTr("Start programs"), qsTr("links go through Ferrix’s “Open this?”")],
+                            [qsTr("Start programs"), qsTr("links go through Zirah’s “Open this?”")],
                             [qsTr("Java or databases"), qsTr("Base and Java left out: smaller, fewer bugs")]] }]
                     delegate: Rectangle {
                         width: (col.width - 14) / 2; height: listCol.implicitHeight + 28
@@ -209,7 +209,7 @@ Item {
                     Text { text: qsTr("Then in Control Panel › Software: “Office editor (LibreOffice 26.8)”"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: qsTr("A Ferrix add-on, about %1 MB to download, %2 MB on disk · Remove takes it away; your documents stay").arg(Math.round(page.sizeMB)).arg(page.ed.installedSize ? Math.round(page.ed.installedSize / 1048576) : 188)
+                        text: qsTr("A Zirah add-on, about %1 MB to download, %2 MB on disk · Remove takes it away; your documents stay").arg(Math.round(page.sizeMB)).arg(page.ed.installedSize ? Math.round(page.ed.installedSize / 1048576) : 188)
                         color: page.t.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }

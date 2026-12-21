@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Camera's side of PipeWire (libpipewire, one pw_thread_loop):
+// Zirah Camera's side of PipeWire (libpipewire, one pw_thread_loop):
 //
 //   - the cameras and microphones PipeWire offers (its registry: nodes of
 //     class Video/Source and Audio/Source), each camera by its node.name, a
@@ -14,8 +14,8 @@
 //   - the sound for films: a capture stream from a microphone, 48 kHz
 //     float stereo, with its level for the meter.
 //
-// The streams are named for the top bar's light: application.name "Ferrix
-// Camera", media.role Camera. Ferrix Camera never opens /dev/video* itself:
+// The streams are named for the top bar's light: application.name "Zirah
+// Camera", media.role Camera. Zirah Camera never opens /dev/video* itself:
 // PipeWire (and through it libcamera, for laptop cameras) does.
 #include <QImage>
 #include <QObject>

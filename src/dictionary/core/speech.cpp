@@ -26,7 +26,7 @@ bool validVoice(const QString &v)
 
 QString Speech::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_ESPEAK");
+    const QString env = qEnvironmentVariable("ZIRAH_ESPEAK");
     for (const QString &p : {env, QStringLiteral("/usr/bin/espeak-ng")})
         if (!p.isEmpty() && QFileInfo(p).isExecutable()) return p;
     return QString();

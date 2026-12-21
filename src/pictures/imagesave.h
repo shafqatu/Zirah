@@ -1,6 +1,6 @@
 #pragma once
 // Saving and converting pictures (Edit › Export, and Many at once): every kind
-// Ferrix Pictures can write, with a quality, the size the file will be, the
+// Zirah Pictures can write, with a quality, the size the file will be, the
 // camera details carried over (and the location left out unless kept), colours
 // turned into sRGB for any screen, and a background job for many pictures.
 //

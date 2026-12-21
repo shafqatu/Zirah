@@ -15,11 +15,11 @@
 
 #include <sys/stat.h>
 
-namespace ferrix::once
+namespace zirah::once
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Once", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Once", s); }
 
 constexpr qint64 kRead = 48LL * 1024 * 1024;      // of one file
 constexpr qint64 kInflated = 64LL * 1024 * 1024;  // a PDF's packed parts, all together

@@ -1,7 +1,7 @@
 #pragma once
 // The Control Panel app: its window, the shell's settings (asked of the
 // running shell over D-Bus, so the shell stays the one owner of
-// ~/.config/ferrix/shell.json), and small actions the pages share.
+// ~/.config/zirah/shell.json), and small actions the pages share.
 #include <QObject>
 #include <QQmlEngine>
 #include <QJsonValue>
@@ -51,7 +51,7 @@ class ControlPanelApp : public QObject
     Q_INVOKABLE void setWallpaper(const QString &theme, const QString &value);
     /** Pictures in Pictures, Downloads and Desktop to offer as wallpapers: [{ path, name, folder }] */
     Q_INVOKABLE QVariantList pictures() const;
-    // Your own wallpapers (~/.local/share/ferrix/wallpapers)
+    // Your own wallpapers (~/.local/share/zirah/wallpapers)
     Q_PROPERTY(int wallpapersRevision READ wallpapersRevision NOTIFY wallpapersChanged)
     int wallpapersRevision() const { return m_wallpapersRevision; }
     Q_INVOKABLE QVariantList ownWallpapers() const;
@@ -68,10 +68,10 @@ class ControlPanelApp : public QObject
     /** From the shell: "off", "on", "unsupported", or "" without a shell. */
     Q_INVOKABLE QString nightLightStatus() const;
 
-    /** Start a Ferrix tool (Task Manager…) by its desktop id. Returns "" or why not. */
+    /** Start a Zirah tool (Task Manager…) by its desktop id. Returns "" or why not. */
     Q_INVOKABLE QString openApp(const QString &desktopId);
     /** The same, with arguments; when the app has no desktop file, its PROGRAM
-     *  (AI Assistant › History › Past answers: ferrix-ask --history). */
+     *  (AI Assistant › History › Past answers: zirah-ask --history). */
     Q_INVOKABLE QString openAppWith(const QString &desktopId, const QStringList &args, const QString &program);
     /** Memory in use now, apps and the system together, in GB (/proc/meminfo) */
     Q_INVOKABLE double memoryInUse() const;

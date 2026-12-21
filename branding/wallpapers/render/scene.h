@@ -1,4 +1,4 @@
-// Scene description for the Ferrix wallpaper renderer.
+// Scene description for the Zirah wallpaper renderer.
 #pragma once
 #include "geom.h"
 #include <string>

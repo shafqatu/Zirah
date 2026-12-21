@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.PortalApps
+import Zirah.Ui
+import Zirah.App
+import Zirah.PortalApps
 
 // "Open with" for other apps (the AppChooser portal): the apps that can open
-// the file or link, each with its icon (Ferrix's own drawn ones), the last one
+// the file or link, each with its icon (Zirah's own drawn ones), the last one
 // chosen first and picked. A click picks, a double click or Enter opens,
-// Escape or Cancel says no. The window as Ferrix apps draw it: the theme's
+// Escape or Cancel says no. The window as Zirah apps draw it: the theme's
 // backdrop with the panel floating on it.
 Window {
     id: win
@@ -180,7 +180,7 @@ Window {
                     width: parent.width - 40
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: qsTr("No app here opens this kind of file. Ferrix Store may have one.")
+                    text: qsTr("No app here opens this kind of file. Zirah Store may have one.")
                     color: win.c.muted
                     font.family: win.t.font; font.pixelSize: Theme.fs(13)
                 }

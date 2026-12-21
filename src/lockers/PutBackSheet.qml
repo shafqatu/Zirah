@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Put back (or Bring back) a locker from one of its copies. Beside it is the
 // safe way and the default: a new locker named after the copy's day, the one

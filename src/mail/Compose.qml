@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.App
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // Writing a message, in the reading pane: From, To (and Cc, Bcc), Subject,

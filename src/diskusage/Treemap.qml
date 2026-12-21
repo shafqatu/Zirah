@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Boxes as big as what they hold: the list is split in two halves of
 // similar size along the longer side, again and again.

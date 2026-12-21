@@ -23,7 +23,7 @@ namespace Wb
 {
 namespace
 {
-const char *kMime = "application/x-ferrix-board";
+const char *kMime = "application/x-zirah-board";
 
 QColor colourOf(const QVariant &v, const QColor &fallback)
 {
@@ -385,7 +385,7 @@ void Canvas::paste()
         return;
     }
     if (mime->hasImage()) {
-        addPictureImage(ferrix::clipboardPicture(mime), itemAt(at).x(), itemAt(at).y());
+        addPictureImage(zirah::clipboardPicture(mime), itemAt(at).x(), itemAt(at).y());
         return;
     }
     if (mime->hasUrls()) {
@@ -769,7 +769,7 @@ QPointF Canvas::freeSpot(QSizeF size) const
 
 namespace
 {
-// A PNG's pixels per metre (pHYs): Ferrix screenshots of a 2× screen say 2 × 3780
+// A PNG's pixels per metre (pHYs): Zirah screenshots of a 2× screen say 2 × 3780
 qreal pngScale(const QByteArray &d)
 {
     if (!d.startsWith("\x89PNG\r\n\x1a\n")) return 1;

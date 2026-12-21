@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // The sidebar, as on the board: the app and how many people, New contact,
 // search, All people and Favourites, each account's address books under its

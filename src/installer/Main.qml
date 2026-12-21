@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.App
+import Zirah.Installer
 
 // The window a software package opens in: the package (the app beside
 // Applications), the question, the progress, and the note when it's done.
@@ -59,7 +59,7 @@ Window {
     readonly property var c: Theme.c
     readonly property real radius: t.appRadius
 
-    // Closing while it installs hides the window: Ferrix carries on and says when it's ready
+    // Closing while it installs hides the window: Zirah carries on and says when it's ready
     onClosing: (close) => {
         if (step === "busy") {
             close.accepted = false

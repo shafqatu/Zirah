@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 import "CamIcons.js" as Icons
 
 // What a code holds, beside the picture: its kind, the address in large
@@ -16,10 +16,10 @@ Item {
         x: 12; width: parent.width - 24
         anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         icon: Icons.shield
-        text: ({ wifi: qsTr("Ferrix Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password."),
-                 url: qsTr("Nothing opens until you choose. Ferrix Camera has no network, so reading a code never visits the address."),
+        text: ({ wifi: qsTr("Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password."),
+                 url: qsTr("Nothing opens until you choose. Zirah Camera has no network, so reading a code never visits the address."),
                  contact: qsTr("Contacts opens with the card to check. Nothing is saved until you say so there."),
-                 event: qsTr("Ferrix Calendar opens with the event to check. Nothing is added until you say so there."),
+                 event: qsTr("Zirah Calendar opens with the event to check. Nothing is added until you say so there."),
                  secret: qsTr("Sign-in secrets are copied only when you ask, and kept out of clipboard history.") })[cp.kind]
               || qsTr("Text is only shown, never opened or run. A copy goes to the clipboard like any other.")
     }

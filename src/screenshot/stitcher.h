@@ -1,6 +1,6 @@
 #pragma once
 // Scrolling capture: joins screens of the same area, taken as the person (or
-// Ferrix) scrolls, into one tall picture.
+// Zirah) scrolls, into one tall picture.
 //
 // Each new frame is compared with the last one joined, row by row (a hash per
 // row). Rows that stay exactly the same at the top and the bottom are a fixed

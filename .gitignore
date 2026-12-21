@@ -13,7 +13,7 @@ mkosi.builddir/
 *.fd
 
 # Compiled programs and build folders (CMake builds live outside the repo,
-# in the build VM's /var/tmp/ferrix-dev; these catch one made here by
+# in the build VM's /var/tmp/zirah-dev; these catch one made here by
 # mistake. The top-level build/ is the build VM's own settings, kept.)
 /src/build/
 /src/build-*/
@@ -26,7 +26,7 @@ compile_commands.json
 *.so
 *.so.*
 
-# Downloaded packages (Ferrix's own are folders in packages/, built by
+# Downloaded packages (Zirah's own are folders in packages/, built by
 # scripts/build.sh; .deb and .rpm files here are downloads)
 /*.deb
 /*.rpm
@@ -43,11 +43,11 @@ target/
 .env
 .env.*
 *.pem
-# ... but a public key the image ships is committed (sealed Ferrix's PCR
+# ... but a public key the image ships is committed (sealed Zirah's PCR
 # signing key's public part and the development ML-DSA key's, made by
 # scripts/build.sh)
 !/mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/systemd/tpm2-pcr-public-key.pem
-!/mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/ferrix/mldsa.d/ferrix.pem
+!/mkosi/mkosi.profiles/sealed/mkosi.extra/usr/lib/zirah/mldsa.d/zirah.pem
 # ... and Google Cast's two public root certificates: src/cast needs them to compile
 !/src/cast/roots/cast-root-ca.pem
 !/src/cast/roots/eureka-root-ca.pem

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 import "worldmap.js" as World
 
 // Adding a place, as on the board: typing searches the towns kept on this

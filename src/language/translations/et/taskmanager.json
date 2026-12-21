@@ -12,7 +12,7 @@
  "100% busy": "100% hõivatud",
  "90 seconds": "90 sekundit",
  "Accessibility bus": "Hõlbustussiin",
- "Apps, background tasks and Ferrix itself": "Rakendused, taustatoimingud ja Ferrix ise",
+ "Apps, background tasks and Zirah itself": "Rakendused, taustatoimingud ja Zirah ise",
  "Asked %1 to close.": "Palutud rakendusel %1 sulguda.",
  "At start": "Käivitusel",
  "Available": "Saadaval",
@@ -58,11 +58,11 @@
  "Sound devices": "Heliseadmed",
  "Sound for older apps": "Heli vanematele rakendustele",
  "Sound server": "Heliserver",
- "Started by Ferrix": "Ferrixi käivitatud",
+ "Started by Zirah": "Zirahi käivitatud",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Süsteemiteenuste käivitamine ja peatamine nõuab administraatorit ja tuleb hiljem; seni kasutage Terminalis käsku „systemctl”. Teie avatud rakendused on kaardil Protsessid.",
  "Starts": "Käivitub",
  "Swap used": "Vahetusmälu kasutuses",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "See on Ferrixi või süsteemi osa, seega seda ei saa siit lõpetada.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "See on Zirahi või süsteemi osa, seega seda ei saa siit lõpetada.",
  "Threads": "Lõimed",
  "Total": "Kokku",
  "Up for": "Töötanud",
@@ -75,5 +75,5 @@
  "When needed": "Vajadusel",
  "Window manager": "Aknahaldur",
  "Yours: started for your login": "Teie oma: käivitatud teie sisselogimiseks",
- "part of Ferrix or the system": "Ferrixi või süsteemi osa"
+ "part of Zirah or the system": "Zirahi või süsteemi osa"
 }

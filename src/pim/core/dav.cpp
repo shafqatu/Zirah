@@ -240,7 +240,7 @@ void Dav::send(const QByteArray &verb, const QUrl &url, const QByteArray &body, 
 {
     if (!allowedUrl(url)) {
         Reply r;
-        r.error = tr("Ferrix only talks to calendar servers over HTTPS (%1).").arg(url.host());
+        r.error = tr("Zirah only talks to calendar servers over HTTPS (%1).").arg(url.host());
         done(r);
         return;
     }
@@ -248,14 +248,14 @@ void Dav::send(const QByteArray &verb, const QUrl &url, const QByteArray &body, 
     // sets and redirects the server named included) goes to its own server only
     if ((!m_config.bearer.isEmpty() || !m_config.username.isEmpty()) && !ownServer(m_config, url)) {
         Reply r;
-        r.error = tr("The server sent Ferrix to another site (%1), so it stopped there.").arg(url.host());
+        r.error = tr("The server sent Zirah to another site (%1), so it stopped there.").arg(url.host());
         done(r);
         return;
     }
     QNetworkRequest req(url);
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     req.setTransferTimeout(60 * 1000);
-    req.setHeader(QNetworkRequest::UserAgentHeader, "Ferrix-Calendar/1.0");
+    req.setHeader(QNetworkRequest::UserAgentHeader, "Zirah-Calendar/1.0");
     if (!m_config.bearer.isEmpty()) req.setRawHeader("Authorization", "Bearer " + m_config.bearer.toUtf8());
     else if (!m_config.username.isEmpty())
         req.setRawHeader("Authorization", "Basic " + (m_config.username.toUtf8() + ":" + m_config.password).toBase64());
@@ -292,14 +292,14 @@ void Dav::send(const QByteArray &verb, const QUrl &url, const QByteArray &body, 
         for (const auto &h : reply->rawHeaderPairs()) r.headers.insert(h.first.toLower(), h.second);
         emit traffic(m_config.account, sent + r.body.size() + 600);
         if (reply->error() != QNetworkReply::NoError && r.status == 0) {
-            r.error = r.sslProblem.isEmpty() ? reply->errorString() : tr("The server's certificate isn't one Ferrix can check (%1).").arg(r.sslProblem);
+            r.error = r.sslProblem.isEmpty() ? reply->errorString() : tr("The server's certificate isn't one Zirah can check (%1).").arg(r.sslProblem);
             done(r);
             return;
         }
         if ((r.status == 301 || r.status == 302 || r.status == 303 || r.status == 307 || r.status == 308) && hops < 5) {
             const QUrl next = url.resolved(QUrl(QString::fromUtf8(r.headers.value("location"))));
             if (url.scheme() == "https" && next.scheme() != "https" && !loopback(next)) {
-                r.error = tr("The server sent Ferrix to an address without HTTPS, so it stopped there.");
+                r.error = tr("The server sent Zirah to an address without HTTPS, so it stopped there.");
                 done(r);
                 return;
             }
@@ -309,7 +309,7 @@ void Dav::send(const QByteArray &verb, const QUrl &url, const QByteArray &body, 
         }
         if (r.status == 401) r.error = tr("The server didn't accept the user name and password.");
         else if (r.status == 403) r.error = tr("The server says this account may not do that.");
-        else if (r.status >= 500) r.error = tr("The server had a problem (%1). Ferrix tries again later.").arg(r.status);
+        else if (r.status >= 500) r.error = tr("The server had a problem (%1). Zirah tries again later.").arg(r.status);
         else if (r.status >= 400 && r.status != 404 && r.status != 412) r.error = tr("The server answered %1.").arg(r.status);
         done(r);
     });

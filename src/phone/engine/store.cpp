@@ -28,7 +28,7 @@ Store::Store(Vault *vault, const QString &dir) : m_vault(vault), m_dir(dir)
     // Left out of backups (restic --exclude-caches): the phone keeps the real copies
     QFile tag(m_dir + QStringLiteral("/CACHEDIR.TAG"));
     if (!tag.exists() && tag.open(QIODevice::WriteOnly))
-        tag.write("Signature: 8a477f597d28d172789f06886806bc55\n# Ferrix Phone: messages kept from linked phones, encrypted; not backed up.\n");
+        tag.write("Signature: 8a477f597d28d172789f06886806bc55\n# Zirah Phone: messages kept from linked phones, encrypted; not backed up.\n");
 }
 
 void Store::setKeep(const QString &mode)
@@ -120,7 +120,7 @@ void Store::flush()
     for (const QString &phone : std::as_const(m_dirty)) {
         if (!m_data.contains(phone)) continue;
         QByteArray plain = QJsonDocument(m_data.value(phone)).toJson(QJsonDocument::Compact);
-        if (!m_vault->writeFile(path(phone), plain)) qWarning("ferrix-phone-engine: couldn't keep a phone's messages");
+        if (!m_vault->writeFile(path(phone), plain)) qWarning("zirah-phone-engine: couldn't keep a phone's messages");
         Vault::wipe(plain);
     }
     m_dirty.clear();

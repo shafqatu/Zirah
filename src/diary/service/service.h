@@ -1,8 +1,8 @@
 #pragma once
-// org.ferrix.Diary1 on the system bus (../CONTRACT.md, "The service"): keeps
+// org.zirah.Diary1 on the system bus (../CONTRACT.md, "The service"): keeps
 // each person's diary and gives it to them only. What apps did comes from
 // where it can't be made up: files from the kernel (opens.h), sites from the
-// app firewall (ferrix-securityd, the kernel's counts), the rest from the
+// app firewall (zirah-securityd, the kernel's counts), the rest from the
 // desktop's shell, which the kernel keeps other programs out of.
 #include "../core/book.h"
 #include "opens.h"
@@ -24,7 +24,7 @@ namespace diary
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Diary1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Diary1")
   public:
     explicit Service(const QString &folder, QObject *parent = nullptr);
     bool start();
@@ -57,7 +57,7 @@ class Service : public QObject, protected QDBusContext
     };
     bool caller(uint *uid, uint *pid = nullptr);
     bool travels(uint *uid);
-    /** The walls of that Windows app say so, through ferrix-diary: nobody else's child can. */
+    /** The walls of that Windows app say so, through zirah-diary: nobody else's child can. */
     static bool fromWalls(uint pid, const QString &id);
     Person *person(uint uid);
     void people();

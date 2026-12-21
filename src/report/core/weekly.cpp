@@ -19,7 +19,7 @@ qint64 num(const QJsonObject &o, const char *k, qint64 otherwise = 0)
 }
 QString str(const QJsonObject &o, const char *k) { return o.value(QLatin1String(k)).toString(); }
 
-// The lists that come with Ferrix ("list:trackers", "list:malware")
+// The lists that come with Zirah ("list:trackers", "list:malware")
 bool onList(const QString &why) { return why.startsWith(QLatin1String("list:")); }
 
 // A number without a name changes from day to day (a call, a game, a shared
@@ -391,7 +391,7 @@ QJsonObject placesLook(const AppSum &a, const Past &past, const Week &w)
     QJsonArray rows;
     int companies = 0, tries = 0;
     for (const PlaceSum *p : std::as_const(fresh)) {
-        // The ones on Ferrix's lists share a row: how many, and how often they were tried
+        // The ones on Zirah's lists share a row: how many, and how often they were tried
         if (!letThrough(*p) && onList(p->why)) { ++companies; tries += p->stopped; continue; }
         if (rows.size() >= 12) continue;
         QJsonObject r = rowOf(*p, monday);
@@ -457,7 +457,7 @@ QJsonObject sumWeek(const Week &w, const QHash<QDate, QJsonObject> &days, int si
         if (!day.contains(QLatin1String("net"))) continue;
         const QJsonArray apps = net.value(QLatin1String("apps")).toArray();
         const bool counted = net.contains(QLatin1String("companies"));
-        // (since the first of them with anything in it: before that Ferrix wasn't here)
+        // (since the first of them with anything in it: before that Zirah wasn't here)
         if (!apps.isEmpty()) usualDays = i;
         for (const QJsonValue &v : apps) {
             const QJsonObject a = v.toObject();

@@ -24,7 +24,7 @@
 #include <thread>
 #include <unistd.h>
 
-using namespace ferrix::viruses;
+using namespace zirah::viruses;
 
 namespace
 {
@@ -53,7 +53,7 @@ struct Pretend
         std::strcpy(a.sun_path, QFile::encodeName(path).constData());
         ::bind(listener, reinterpret_cast<sockaddr *>(&a), sizeof a);
         ::listen(listener, 8);
-        qputenv("FERRIX_VIRUS_SOCKET", QFile::encodeName(path));
+        qputenv("ZIRAH_VIRUS_SOCKET", QFile::encodeName(path));
         thread = std::thread([this] {
             for (int s; (s = ::accept(listener, nullptr, nullptr)) >= 0;) {
                 ++connections;
@@ -207,13 +207,13 @@ private slots:
         put(path, body);
         const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY);
         QString why;
-        const QString id = s.lockAway(me, fd, {{"name", "bad\n.exe"}, {"place", "/home/x/Downloads"}, {"virus", "Win.Trojan.X"}, {"marks", QJsonObject{{"user.ferrix.saved-by", "Mail"}, {"security.x", "no"}}}}, &why);
+        const QString id = s.lockAway(me, fd, {{"name", "bad\n.exe"}, {"place", "/home/x/Downloads"}, {"virus", "Win.Trojan.X"}, {"marks", QJsonObject{{"user.zirah.saved-by", "Mail"}, {"security.x", "no"}}}}, &why);
         ::close(fd);
         QVERIFY2(!id.isEmpty(), qPrintable(why));
         const QJsonObject o = s.list(me).first().toObject();
         QCOMPARE(o.value("name").toString(), QStringLiteral("bad .exe"));   // one plain line
         QCOMPARE(o.value("days").toInt(), 30);
-        QCOMPARE(o.value("marks").toObject().keys(), QStringList{"user.ferrix.saved-by"});
+        QCOMPARE(o.value("marks").toObject().keys(), QStringList{"user.zirah.saved-by"});
         QVERIFY(!o.contains("key"));
         // Scrambled, and nobody else's to see
         QFile f(root + "/1000/" + id + ".locked");
@@ -378,7 +378,7 @@ private slots:
             Pretend engine(m_dir.filePath("s6"), false, true);
             QCOMPARE(run({m_dir.filePath("one")}).error, QStringLiteral("busy"));
         }
-        qputenv("FERRIX_VIRUS_SOCKET", "/nowhere/at/all");
+        qputenv("ZIRAH_VIRUS_SOCKET", "/nowhere/at/all");
         QCOMPARE(run({m_dir.filePath("one")}).error, QStringLiteral("engine"));
     }
 

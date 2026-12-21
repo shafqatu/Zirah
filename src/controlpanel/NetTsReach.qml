@@ -1,16 +1,16 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
 
 // Reaching this computer from the tailnet (the board "Tailscale", step
-// "Reaching you"; --page network/tailscale/reach): Ferrix's firewall between
+// "Reaching you"; --page network/tailscale/reach): Zirah's firewall between
 // your other devices and this computer, drawn; "Let my tailnet reach this
 // computer", off by default (then tailnet devices are turned away like on
 // any network; on, the tailnet counts as a network you trust, so only what
-// you share answers); how Tailscale runs on Ferrix; and what was turned away
+// you share answers); how Tailscale runs on Zirah; and what was turned away
 // today.
 Column {
     id: rp
@@ -108,8 +108,8 @@ Column {
                 readonly property real rowH: 34
                 readonly property real wallX: 160
                 Accessible.role: Accessible.Graphic
-                Accessible.name: rp.reach ? qsTr("Your tailnet’s devices, through Ferrix’s firewall, to what you share on this computer")
-                                          : qsTr("Your tailnet’s devices, stopped by Ferrix’s firewall before this computer")
+                Accessible.name: rp.reach ? qsTr("Your tailnet’s devices, through Zirah’s firewall, to what you share on this computer")
+                                          : qsTr("Your tailnet’s devices, stopped by Zirah’s firewall before this computer")
                 // Your devices
                 Repeater {
                     model: rp.shown
@@ -144,7 +144,7 @@ Column {
                         }
                     }
                 }
-                // The wall: Ferrix's firewall
+                // The wall: Zirah's firewall
                 Column {
                     x: wallPic.wallX; y: 0
                     width: 28; height: parent.height
@@ -188,8 +188,8 @@ Column {
                        text: rp.reach ? qsTr("Your tailnet reaches only what you share") : qsTr("Your tailnet can reach only what you share") }
                 Small {
                     width: parent.width; color: rp.c.muted; lineHeight: 1.12; font.pixelSize: Theme.fs(12)
-                    text: rp.reach ? qsTr("On: the tailnet counts as a network you trust. The things you share answer there, nothing else. Off again, Ferrix’s firewall turns tailnet devices away like any other network.")
-                                   : qsTr("Off, Ferrix’s firewall turns tailnet devices away like any other network. On, the tailnet counts as a network you trust: the things you share answer there, nothing else.")
+                    text: rp.reach ? qsTr("On: the tailnet counts as a network you trust. The things you share answer there, nothing else. Off again, Zirah’s firewall turns tailnet devices away like any other network.")
+                                   : qsTr("Off, Zirah’s firewall turns tailnet devices away like any other network. On, the tailnet counts as a network you trust: the things you share answer there, nothing else.")
                 }
                 Item { width: 1; height: 2 }
                 Row {
@@ -226,12 +226,12 @@ Column {
             height: parent.height
             padding: 14
             spacing: 8
-            Heading { text: qsTr("How Tailscale runs on Ferrix") }
-            Item2 { icon: F.icons.check; lead: qsTr("A signed add-on:"); rest: qsTr("Tailscale’s own build, checked with Tailscale’s key, then signed by Ferrix; merged in without a restart.") }
-            Item2 { icon: F.icons.check; lead: qsTr("Firewall:"); rest: qsTr("Tailscale writes its rules in nftables, beside Ferrix’s own.") }
+            Heading { text: qsTr("How Tailscale runs on Zirah") }
+            Item2 { icon: F.icons.check; lead: qsTr("A signed add-on:"); rest: qsTr("Tailscale’s own build, checked with Tailscale’s key, then signed by Zirah; merged in without a restart.") }
+            Item2 { icon: F.icons.check; lead: qsTr("Firewall:"); rest: qsTr("Tailscale writes its rules in nftables, beside Zirah’s own.") }
             Item2 { icon: F.icons.check; lead: qsTr("Names:"); rest: qsTr("MagicDNS answers only for %1; other names go where they did.").arg(rp.tailnet) }
             Item2 { icon: F.icons.check; lead: qsTr("App firewall:"); rest: qsTr("named “Tailscale”; Network Monitor shows its traffic.") }
-            Item2 { icon: F.icons.cross; ink: rp.c.muted; lead: qsTr("Left off:"); rest: qsTr("Tailscale SSH and Taildrop. Ferrix’s remote login and Nearby Share do those jobs.") }
+            Item2 { icon: F.icons.cross; ink: rp.c.muted; lead: qsTr("Left off:"); rest: qsTr("Tailscale SSH and Taildrop. Zirah’s remote login and Nearby Share do those jobs.") }
         }
     }
 
@@ -250,7 +250,7 @@ Column {
                 Heading { text: qsTr("Turned away today") }
                 Text { text: rp.tries === 1 ? qsTr("1 try") : qsTr("%1 tries").arg(rp.tries); color: rp.c.text
                        font.family: rp.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.DemiBold }
-                Small { width: parent.width; text: qsTr("From your tailnet, by Ferrix’s firewall. Network Monitor has each one.") }
+                Small { width: parent.width; text: qsTr("From your tailnet, by Zirah’s firewall. Network Monitor has each one.") }
             }
             Column {
                 width: parent.width - awayHead.width - 18

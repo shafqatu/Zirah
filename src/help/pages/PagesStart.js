@@ -1,10 +1,10 @@
 .pragma library
-// Ferrix Help: Getting around (Pages.js says what each part is)
+// Zirah Help: Getting around (Pages.js says what each part is)
 var pages = [
     { id: "open-app", q: "Open an app",
       words: "start run launch program programs menu application applications button",
       steps: [{ t: "Click the vault door in the top left corner.", at: { bar: "start" } },
-              { t: "Type a few letters of its name, then click it in the list.", at: { start: "note", hit: "Notes", icon: "org.ferrix.Notes" } }],
+              { t: "Type a few letters of its name, then click it in the list.", at: { start: "note", hit: "Notes", icon: "org.zirah.Notes" } }],
       note: "The dock at the bottom holds your favourites.",
       say: "Click the vault door in the top left corner, type a few letters of its name and click it.",
       label: "Open the search box", open: { search: true },
@@ -83,23 +83,23 @@ var pages = [
 
     { id: "word", q: "Look up a word",
       words: "dictionary meaning means mean definition define spell spelling synonym synonyms thesaurus",
-      steps: [{ t: "Click the vault door, type dictionary and click Ferrix Dictionary.", at: { start: "dictionary", hit: "Ferrix Dictionary", icon: "org.ferrix.Dictionary" } },
+      steps: [{ t: "Click the vault door, type dictionary and click Zirah Dictionary.", at: { start: "dictionary", hit: "Zirah Dictionary", icon: "org.zirah.Dictionary" } },
               { t: "Type the word in the box at the top left.",
-                at: { app: "org.ferrix.Dictionary", tools: ["Look up a word", "Meanings", "Similar words", "Word family"], n: 0, find: ["Look up a word"], body: "text" } }],
+                at: { app: "org.zirah.Dictionary", tools: ["Look up a word", "Meanings", "Similar words", "Word family"], n: 0, find: ["Look up a word"], body: "text" } }],
       note: "In any text, select a word and press Super, Shift and D.",
-      say: "Open Ferrix Dictionary and type the word.",
-      label: "Open Dictionary", open: { app: "org.ferrix.Dictionary" },
-      about: ["org.ferrix.Dictionary"], also: ["search", "language"] },
+      say: "Open Zirah Dictionary and type the word.",
+      label: "Open Dictionary", open: { app: "org.zirah.Dictionary" },
+      about: ["org.zirah.Dictionary"], also: ["search", "language"] },
 
     { id: "sum", q: "Do a sum in the search box",
       words: "quick percent percentage plus minus times number numbers convert converter units inches miles kilos how much many",
       steps: [{ t: "Click the vault door in the top left corner.", at: { bar: "start" } },
-              { t: "Type the sum, like 18% of 2450. The answer shows at once.", at: { start: "18% of 2450", hit: "441", icon: "org.ferrix.Calculator" } },
+              { t: "Type the sum, like 18% of 2450. The answer shows at once.", at: { start: "18% of 2450", hit: "441", icon: "org.zirah.Calculator" } },
               { t: "Press Enter to copy the answer." }],
       note: "It knows measures too: try 5 ft 11 in in cm. Calculator is there for longer sums.",
       say: "Click the vault door in the top left corner and type the sum.",
       label: "Open the search box", open: { search: true },
-      about: ["org.ferrix.Calculator", "page:search"], also: ["search", "clipboard"] },
+      about: ["org.zirah.Calculator", "page:search"], also: ["search", "clipboard"] },
 
     { id: "keys", q: "See what each key does",
       words: "shortcuts shortcut sheet cheat hotkeys hotkey list all super hold command learn show keyboard combination",
@@ -126,14 +126,14 @@ var pages = [
 
     { id: "alarm", q: "Set an alarm or a timer",
       words: "alarms timers clock clocks wake up ring remind reminder countdown minutes egg kitchen morning stopwatch", sure: "alarm alarms timer stopwatch",
-      steps: [{ t: "Click the vault door, type clocks and click Ferrix Clocks.", at: { start: "clocks", hit: "Ferrix Clocks", icon: "org.ferrix.Clocks" } },
+      steps: [{ t: "Click the vault door, type clocks and click Zirah Clocks.", at: { start: "clocks", hit: "Zirah Clocks", icon: "org.zirah.Clocks" } },
               { t: "Click New alarm. For a timer, click Timers, then New timer.",
-                at: { app: "org.ferrix.Clocks", tools: ["Alarms", "Timers", "Stopwatch", "New alarm"], n: 3, find: ["New alarm", "Alarms"], body: "list" } },
+                at: { app: "org.zirah.Clocks", tools: ["Alarms", "Timers", "Stopwatch", "New alarm"], n: 3, find: ["New alarm", "Alarms"], body: "list" } },
               { t: "Set the time and click Save. A timer has Start now." }],
       note: "It rings even with Do Not Disturb on. A computer that’s shut down can’t ring.",
-      say: "Open Ferrix Clocks and click New alarm, or Timers and then New timer.",
-      label: "Open Clocks", open: { app: "org.ferrix.Clocks" },
-      about: ["org.ferrix.Clocks"], also: ["quiet", "sound"] },
+      say: "Open Zirah Clocks and click New alarm, or Timers and then New timer.",
+      label: "Open Clocks", open: { app: "org.zirah.Clocks" },
+      about: ["org.zirah.Clocks"], also: ["quiet", "sound"] },
 
     { id: "off", q: "Turn off the computer",
       words: "shut down shutdown switch restart reboot sleep log out logout power pc laptop", sure: "shutdown restart reboot",

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Calendar and notifications (the desktop mockup's clock panel): the month
 // (with dots on days that have events), today's events from Calendar, then
@@ -23,7 +23,7 @@ Item {
         spacing: 10
 
         Text { text: Shell.longDateText; color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
-        // Ferrix Weather: your first place now and the next 12 hours (ClockPanelWeather.qml, weather.h)
+        // Zirah Weather: your first place now and the next 12 hours (ClockPanelWeather.qml, weather.h)
         ClockPanelWeather {}
 
         Row {
@@ -194,7 +194,7 @@ Item {
             }
         }
 
-        // Ferrix Clocks: three world clocks and the next alarm (ClockPanelClocks.qml)
+        // Zirah Clocks: three world clocks and the next alarm (ClockPanelClocks.qml)
         ClockPanelClocks { width: parent.width }
 
         Rectangle { width: parent.width; height: 1; color: panel.t.divider }

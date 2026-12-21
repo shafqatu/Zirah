@@ -1,0 +1,10 @@
+[Unit]
+Description=Ways back of apps in lockers: the old ones go
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zirah-diary tidy
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h

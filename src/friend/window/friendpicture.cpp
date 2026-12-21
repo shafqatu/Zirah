@@ -62,10 +62,10 @@ void FriendPicture::startView()
         if (qEnvironmentVariableIsSet(keep)) env.insert(QLatin1String(keep), qEnvironmentVariable(keep));
     m_view->setProcessEnvironment(env);
     m_view->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    const QString own = qEnvironmentVariable("FERRIX_FRIEND_VIEW");   // (a build folder's, as line.cpp)
+    const QString own = qEnvironmentVariable("ZIRAH_FRIEND_VIEW");   // (a build folder's, as line.cpp)
     if (!own.isEmpty() && !QCoreApplication::applicationDirPath().startsWith(u"/usr/")) m_view->setProgram(own);
     else {
-        m_view->setProgram(QStringLiteral("/usr/libexec/ferrix-seal"));
+        m_view->setProgram(QStringLiteral("/usr/libexec/zirah-seal"));
         m_view->setArguments({QStringLiteral("friend-view"), QStringLiteral("--")});
     }
     connect(m_view, &QProcess::readyReadStandardOutput, this, &FriendPicture::read);

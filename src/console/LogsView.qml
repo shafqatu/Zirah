@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Console
+import Zirah.Ui
+import Zirah.App
+import Zirah.Console
 
 // The log: newest first, by level, searchable; click a message for what it
 // means. Live while the window is open.

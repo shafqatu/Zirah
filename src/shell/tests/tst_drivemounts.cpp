@@ -15,7 +15,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-using namespace ferrix;
+using namespace zirah;
 
 class TestDriveMounts : public QObject
 {
@@ -89,7 +89,7 @@ private slots:
             "80 36 8:17 / /media/mia/MY\\040STICK rw,nosuid shared:4 master:2 - exfat /dev/sdb1 rw\n"
             "81 36 254:3 / /run/media/mia/Safe rw - ext4 /dev/mapper/luks-12ab rw\n"
             "82 36 8:33 / /media/leo/OTHER rw - vfat /dev/sdc1 rw\n"
-            "83 36 0:50 / /run/user/1000/ferrix-net/www rw - fuse.sshfs web@studio-server:/srv/www rw\n"
+            "83 36 0:50 / /run/user/1000/zirah-net/www rw - fuse.sshfs web@studio-server:/srv/www rw\n"
             "84 80 8:17 / /media/mia/MY\\040STICK rw - exfat /dev/sdb1 rw\n"
             "85 36 0:51 / /media/mia-old/x rw - tmpfs  rw\n"
             "not a mount\n\n";

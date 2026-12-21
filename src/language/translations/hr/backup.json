@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "Poslužitelj %1 nije dopustio Ferrixu prijavu. Sigurnosnim kopijama treba SSH ključ koji radi bez upisivanja lozinke.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Poslužitelj %1 nije dopustio Zirahu prijavu. Sigurnosnim kopijama treba SSH ključ koji radi bez upisivanja lozinke.",
  "A backup is running already.": "Sigurnosno kopiranje već je u tijeku.",
  "Backups aren’t set up yet.": "Sigurnosne kopije još nisu postavljene.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Sigurnosne kopije nisu postavljene: odaberite gdje ćete ih izrađivati u Upravljačkoj ploči › Sigurnosna kopija.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Sigurnosna kopija je zaključana: nešto drugo je koristi ili je sigurnosno kopiranje stalo na pola puta i ostavilo svoju bravu. Ako je ništa drugo ne koristi, otključajte je.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Sigurnosne kopije više nema na pogonu. Je li pogon obrisan ili je njegova mapa „%1“ premještena?",
  "The backup password doesn’t open this backup.": "Lozinka za sigurnosne kopije ne otvara ovu sigurnosnu kopiju.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Lozinke za sigurnosne kopije nema u vašem privjesku ključeva, pa Ferrix ne može otvoriti sigurnosnu kopiju. Upišite je ponovno da biste nastavili.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Lozinke za sigurnosne kopije nema u vašem privjesku ključeva, pa Zirah ne može otvoriti sigurnosnu kopiju. Upišite je ponovno da biste nastavili.",
  "The drive %1 isn’t plugged in.": "Pogon %1 nije priključen.",
  "The drive can only be read, not written to.": "Pogon se može samo čitati, ne i zapisivati.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Pogon je imao grešku čitanja ili zapisivanja. Možda otkazuje ili je izvučen.",

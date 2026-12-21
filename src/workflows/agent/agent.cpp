@@ -1,13 +1,13 @@
-// ferrix-workflows-agent: in the session (Wayfire's autostart), it starts the
+// zirah-workflows-agent: in the session (Wayfire's autostart), it starts the
 // workflows whose starters are events rather than a person's hand:
 //   folder   new files in a folder (once they've stopped growing)
 //   usb      a drive plugged in (a new folder under /media/USER)
 //   wifi     joining a Wi-Fi network (iwd's Station on the system bus)
 //   login    logging in (once a day at most)
-// Only workflows that are allowed. Each run is `ferrix-workflow-run --by
+// Only workflows that are allowed. Each run is `zirah-workflow-run --by
 // STARTER ID FILE…`, one at a time per workflow; the runner does the rest
 // (and says so in a notification when a run doesn't finish).
-// Set times belong to Ferrix Jobs; dropping and right-clicking to the desktop
+// Set times belong to Zirah Jobs; dropping and right-clicking to the desktop
 // and Files.
 #include "catalog.h"
 #include "flow.h"
@@ -46,8 +46,8 @@ void say(const QString &s) { std::fputs((s + u'\n').toUtf8().constData(), stderr
 
 QString runner()
 {
-    const QByteArray env = qgetenv("FERRIX_WORKFLOW_RUN");   // tests: the build's runner
-    return env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix-workflow-run") : QString::fromLocal8Bit(env);
+    const QByteArray env = qgetenv("ZIRAH_WORKFLOW_RUN");   // tests: the build's runner
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-workflow-run") : QString::fromLocal8Bit(env);
 }
 
 class Agent : public QObject
@@ -83,7 +83,7 @@ class Agent : public QObject
         m_drivePoll.setInterval(1000);
         m_drivePoll.setSingleShot(true);
         connect(&m_drivePoll, &QTimer::timeout, this, &Agent::checkDrives);
-        if (!ferrix::watchMounts(this, [this] { m_drivePoll.start(); })) {
+        if (!zirah::watchMounts(this, [this] { m_drivePoll.start(); })) {
             m_drivePoll.setSingleShot(false);
             m_drivePoll.setInterval(10000);
             m_drivePoll.start();
@@ -299,7 +299,7 @@ class Agent : public QObject
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-workflows-agent"));
+    app.setApplicationName(QStringLiteral("zirah-workflows-agent"));
     Agent agent;
     return app.exec();
 }

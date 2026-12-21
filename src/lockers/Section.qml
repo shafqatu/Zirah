@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card on a form: a small coloured title with its icon, an optional link
 // on the right ("+ Add a port"), and the rows below.

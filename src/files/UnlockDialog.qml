@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // A password-protected drive: its password, then it opens like any other.
 // A wrong password says so here and lets you try again.

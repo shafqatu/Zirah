@@ -1,5 +1,5 @@
 #pragma once
-// Where Downloads keeps its list: ~/.local/share/ferrix/downloads/state.json,
+// Where Downloads keeps its list: ~/.local/share/zirah/downloads/state.json,
 // readable only by its owner (it can hold a site's sign-in cookies until the
 // file has arrived). Finished downloads stay listed for 30 days.
 #include <QByteArray>

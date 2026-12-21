@@ -18,7 +18,7 @@ namespace {
 ClipboardWatch *s_instance = nullptr;
 
 // Our own copies carry this kind, so the shell knows them when they come back
-const char *kOwnMime = "application/x-ferrix-shell";
+const char *kOwnMime = "application/x-zirah-shell";
 const QStringList kTextMimes = {QStringLiteral("text/plain;charset=utf-8"), QStringLiteral("UTF8_STRING"),
                                 QStringLiteral("text/plain"), QStringLiteral("TEXT"), QStringLiteral("STRING")};
 constexpr qint64 kTextLimit = 1 << 20;            // 1 MB of text
@@ -112,7 +112,7 @@ void ClipboardWatch::connectToCompositor()
     wl_registry_add_listener(m_registry, &registryListener, this);
     wl_display_roundtrip(m_display);
     if (!m_seat || !m_manager) {
-        qWarning() << "ferrix-shell: clipboard: the compositor didn't offer data-control (ferrix-capture's gate)";
+        qWarning() << "zirah-shell: clipboard: the compositor didn't offer data-control (zirah-capture's gate)";
         return;
     }
     m_device = zwlr_data_control_manager_v1_get_data_device(m_manager, m_seat);
@@ -125,7 +125,7 @@ void ClipboardWatch::connectToCompositor()
 void ClipboardWatch::dispatch()
 {
     if (wl_display_dispatch(m_display) < 0) {
-        qWarning() << "ferrix-shell: clipboard: the connection broke";
+        qWarning() << "zirah-shell: clipboard: the connection broke";
         m_notifier->setEnabled(false);
         return;
     }
@@ -184,7 +184,7 @@ void ClipboardWatch::onSelection(zwlr_data_control_offer_v1 *offer)
     const QStringList mimes = m_offers.value(offer);
     if (mimes.contains(QString::fromLatin1(kOwnMime))) return;   // the shell's own copy
     const bool secret = mimes.contains(QStringLiteral("x-kde-passwordManagerHint"))
-                        || mimes.contains(QStringLiteral("application/x-ferrix-secret"));
+                        || mimes.contains(QStringLiteral("application/x-zirah-secret"));
     m_last.clear();
     if (secret) {
         emit copied(QString(), true);

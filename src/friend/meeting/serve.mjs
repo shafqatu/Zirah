@@ -86,7 +86,7 @@ export function meetingServer({ pages = [], folder = "", behind = false, region 
   });
   const own = (page) => { try { const u = new URL(page); return pages.includes(u.origin) || ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname); } catch { return false; } };
   const server = createServer((q, a) => {
-    if (!folder || (q.method !== "GET" && q.method !== "HEAD")) return a.writeHead(404, { "content-type": "text/plain" }).end("This is where two computers with Ferrix find each other when a friend helps.\n");
+    if (!folder || (q.method !== "GET" && q.method !== "HEAD")) return a.writeHead(404, { "content-type": "text/plain" }).end("This is where two computers with Zirah find each other when a friend helps.\n");
     let path = "";
     try { path = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)); } catch { /* (404) */ }
     let file = join(folder, path.endsWith("/") ? path + "index.html" : path);

@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The clock panel's weather (the design's board "Clocks and Weather",
 // Desktop › Clock panel): at the top, your first place's weather now, today's
 // high and low, the next 12 hours as a small chart, and a warning's row.
-// A click opens Ferrix Weather. Hidden until a place is picked.
+// A click opens Zirah Weather. Hidden until a place is picked.
 Rectangle {
     id: block
     readonly property var t: Theme.t

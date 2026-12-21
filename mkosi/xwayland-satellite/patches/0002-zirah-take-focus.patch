@@ -1,0 +1,268 @@
+Zirah's changes to xwayland-satellite 0.8.3 (18 Dec 2026). Same licence as
+the rest of it: MPL-2.0.
+
+Apps that set the keyboard focus themselves are told to (WM_TAKE_FOCUS), and
+their toplevel isn't focused: ICCCM 4.1.7's "Globally Active" input, with
+WM_HINTS' input False and WM_TAKE_FOCUS in WM_PROTOCOLS, as Java and Wine
+windows have. The satellite looked for the window's wishes on the keyboard
+instead of the window, so it never found any, and set the focus on the
+toplevel: a Java dialog had just given it to a window inside, and ignored
+the keyboard until it was clicked. Windows with any other hints get the focus
+as before.
+
+Its test is toplevel_takes_focus_itself in src/server/tests.rs.
+
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -21,6 +21,8 @@
+     fn set_fullscreen(&mut self, window: x::Window, fullscreen: bool);
+     fn focus_window(&mut self, window: x::Window, output_name: Option<String>);
+     fn send_take_focus(&mut self, window: x::Window);
++    /// Records `window` as the active one, without giving it the X focus.
++    fn mark_active(&mut self, window: x::Window, output_name: Option<String>);
+     fn close_window(&mut self, window: x::Window);
+     fn unmap_window(&mut self, window: x::Window);
+     fn raise_to_top(&mut self, window: x::Window);
+--- a/src/server/event.rs
++++ b/src/server/event.rs
+@@ -235,7 +235,11 @@
+                     if state.last_focused_toplevel == Some(*window) {
+                         let output = get_output_name(Some(&on_output), &state.world);
+                         debug!("focused window changed outputs - resetting primary output");
+-                        connection.focus_window(*window, output);
++                        if win_data.attrs.takes_focus_itself() {
++                            connection.mark_active(*window, output);
++                        } else {
++                            connection.focus_window(*window, output);
++                        }
+                     }
+ 
+                     if state.fractional_scale.is_none() {
+@@ -920,13 +924,12 @@
+                     serial,
+                 ));
+                 let output_name = get_output_name(output, &state.world);
+-                let window_data = data.get::<&WindowData>();
+-                let has_take_focus = window_data.as_ref().is_some_and(|d| d.attrs.has_take_focus);
+                 state.to_focus = Some(FocusData {
+                     window: *window,
+                     output_name,
+                     is_popup: false,
+-                    has_take_focus,
++                    // Looked up when the focus is set (ServerState::focus_toplevel)
++                    has_take_focus: false,
+                 });
+                 data.get::<&mut HeldKeys>().unwrap().keys = keys
+                     .chunks_exact(4)
+--- a/src/server/mod.rs
++++ b/src/server/mod.rs
+@@ -103,6 +103,8 @@
+ struct WindowAttributes {
+     accepts_input: bool,
+     has_take_focus: bool,
++    /// Its WM_HINTS say that it mustn't be given the focus.
++    refuses_focus: bool,
+     role: WindowRole,
+     override_redirect: bool,
+     dims: WindowDims,
+@@ -123,6 +125,13 @@
+         if self.ignores_scale { 1.0 } else { preferred }
+     }
+ 
++    /// ICCCM's "Globally Active" input (Java, Wine): the app sets the focus itself, on a window
++    /// of its choice, when it's told WM_TAKE_FOCUS. Focusing its toplevel instead takes the
++    /// focus away from the window it chose, and then it ignores the keyboard.
++    fn takes_focus_itself(&self) -> bool {
++        self.has_take_focus && self.refuses_focus
++    }
++
+     fn require_wm_focus(&self) -> bool {
+         !self.override_redirect && (self.has_take_focus || self.accepts_input)
+     }
+@@ -435,6 +444,9 @@
+     fn send_take_focus(&mut self, _: x::Window) {
+         debug!("could not send take focus without XWayland initialized");
+     }
++    fn mark_active(&mut self, _: x::Window, _: Option<String>) {
++        debug!("could not mark window active without XWayland initialized");
++    }
+     fn close_window(&mut self, _: x::Window) {
+         debug!("could not close window without XWayland initialized");
+     }
+@@ -770,13 +782,13 @@
+                     "focusing (take_focus={has_take_focus:?}) {} {window:?}",
+                     if is_popup { "popup" } else { "window" }
+                 );
+-                if has_take_focus {
++                if !is_popup {
++                    self.focus_toplevel(window, output_name);
++                    self.last_focused_toplevel = Some(window);
++                } else if has_take_focus {
+                     self.connection.send_take_focus(window);
+                 } else {
+                     self.connection.focus_window(window, output_name);
+-                    if !is_popup {
+-                        self.last_focused_toplevel = Some(window);
+-                    }
+                 }
+             } else if self.unfocus {
+                 self.connection.focus_window(x::WINDOW_NONE, None);
+@@ -821,6 +833,22 @@
+         }
+     }
+ 
++    /// Gives a toplevel the keyboard, the way its app asks for it.
++    fn focus_toplevel(&mut self, window: x::Window, output_name: Option<String>) {
++        if self.takes_focus_itself(window) {
++            self.connection.send_take_focus(window);
++            self.connection.mark_active(window, output_name);
++        } else {
++            self.connection.focus_window(window, output_name);
++        }
++    }
++
++    /// Gives the focus back when the active window is unmapped.
++    pub fn restore_focus(&mut self) {
++        let window = self.focus_restore_target();
++        self.focus_toplevel(window, None);
++    }
++
+     fn close_x_window(&mut self, window: x::Window) {
+         debug!("sending close request to {window:?}");
+         self.connection.close_window(window);
+@@ -1011,6 +1039,7 @@
+         let attrs = &mut self.world.get::<&mut WindowData>(id).unwrap().attrs;
+         attrs.group = hints.window_group;
+         attrs.accepts_input = hints.accepts_input;
++        attrs.refuses_focus = !hints.accepts_input;
+     }
+ 
+     pub fn set_take_focus(&mut self, window: x::Window, has_take_focus: bool) {
+@@ -1228,6 +1257,13 @@
+         if let Ok(mut role) = self.world.remove_one::<SurfaceRole>(entity.unwrap()) {
+             role.destroy();
+         }
++    }
++
++    fn takes_focus_itself(&self, window: x::Window) -> bool {
++        self.windows
++            .get(&window)
++            .and_then(|id| self.world.get::<&WindowData>(*id).ok())
++            .is_some_and(|data| data.attrs.takes_focus_itself())
+     }
+ 
+     /// Returns the window to restore focus to when the active window is unmapped.
+--- a/src/server/tests.rs
++++ b/src/server/tests.rs
+@@ -161,6 +161,7 @@
+ struct FakeXConnection {
+     focused_window: Option<Window>,
+     send_take_focus_window: Option<Window>,
++    active_window: Option<Window>,
+     windows: HashMap<Window, WindowData>,
+     set_window_dims_counter: usize,
+ }
+@@ -244,6 +245,15 @@
+         self.send_take_focus_window = window.into();
+     }
+ 
++    #[track_caller]
++    fn mark_active(&mut self, window: x::Window, _output_name: Option<String>) {
++        assert!(
++            self.windows.contains_key(&window),
++            "Unknown window: {window:?}"
++        );
++        self.active_window = window.into();
++    }
++
+     fn raise_to_top(&mut self, window: Window) {
+         assert!(
+             self.windows.contains_key(&window),
+@@ -2914,6 +2924,64 @@
+     assert!(close(scroll(&mut f, AxisSource::Finger, None)));
+     assert!(close(scroll(&mut f, AxisSource::Continuous, None)));
+     assert_eq!(scroll(&mut f, AxisSource::Wheel, Some(120)), 15.0);
++}
++
++/// A toplevel gets the focus the way its WM_HINTS and WM_PROTOCOLS ask for it.
++#[test]
++fn toplevel_takes_focus_itself() {
++    for (hints, take_focus, itself) in [
++        (Some(false), true, true), // Java, Wine
++        (Some(false), false, false),
++        (Some(true), true, false), // GTK, Qt
++        (None, true, false),
++    ] {
++        let (mut f, comp) = TestFixture::new_with_compositor();
++        let first = Window::new(1);
++        f.create_toplevel(&comp, first);
++
++        let win = Window::new(2);
++        let (buffer, surface) = comp.create_surface();
++        let data = WindowData {
++            mapped: true,
++            dims: WindowDims {
++                x: 0,
++                y: 0,
++                width: 50,
++                height: 50,
++            },
++            fullscreen: false,
++        };
++        f.new_window(win, false, data);
++        if let Some(accepts_input) = hints {
++            f.satellite.set_win_hints(
++                win,
++                super::WmHints {
++                    window_group: None,
++                    accepts_input,
++                },
++            );
++        }
++        f.satellite.set_take_focus(win, take_focus);
++        f.map_window(&comp, win, &surface.obj, &buffer);
++        f.run();
++        let id = f.check_new_surface();
++        f.testwl.configure_toplevel(id, 100, 100, vec![]);
++        f.testwl.focus_toplevel(id);
++        f.run();
++        f.run();
++
++        let case = format!("hints={hints:?} take_focus={take_focus}");
++        let c = f.connection();
++        if itself {
++            assert_eq!(c.focused_window, Some(first), "{case}");
++            assert_eq!(c.send_take_focus_window, Some(win), "{case}");
++            assert_eq!(c.active_window, Some(win), "{case}");
++        } else {
++            assert_eq!(c.focused_window, Some(win), "{case}");
++            assert_eq!(c.send_take_focus_window, None, "{case}");
++        }
++        assert_eq!(f.satellite.last_focused_toplevel, Some(win), "{case}");
++    }
+ }
+ 
+ #[test]
+--- a/src/xstate/mod.rs
++++ b/src/xstate/mod.rs
+@@ -444,8 +444,7 @@
+ 
+                     let active_win: &[x::Window] = active_win.value();
+                     if active_win[0] == e.window() {
+-                        let restore_to = server_state.focus_restore_target();
+-                        server_state.connection.focus_window(restore_to, None);
++                        server_state.restore_focus();
+                     }
+ 
+                     unwrap_or_skip_bad_window_cont!(self.connection.send_and_check_request(
+@@ -1425,6 +1424,10 @@
+             debug!("SetInputFocus failed ({window:?}: {e:?})");
+             return;
+         }
++        self.mark_active(window, output_name);
++    }
++
++    fn mark_active(&mut self, window: x::Window, output_name: Option<String>) {
+         if let Err(e) = self.connection.send_and_check_request(&x::ChangeProperty {
+             mode: x::PropMode::Replace,
+             window: self.root_window(),

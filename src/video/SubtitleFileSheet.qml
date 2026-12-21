@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // Adding a subtitle file: the ones beside the video (and in a Subs folder

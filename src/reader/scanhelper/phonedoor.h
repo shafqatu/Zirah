@@ -12,14 +12,14 @@
 class QTcpServer;
 
 // The door a phone sends pages through: a small web server on this
-// computer's address on a network the person trusts, open only while Ferrix
+// computer's address on a network the person trusts, open only while Zirah
 // PDF shows the code (10 minutes, and each page brings it back to 10).
 //
 // Everything is under /p/<token>, 128 random bits the code carries; any other
 // path is "not found", and an address that keeps guessing is shut out. The
 // phone locks each page before sending it, with the key in the code's # part,
 // which browsers never send, so this program never has it: pages are written
-// as they arrive to <dir>/page-N.locked for Ferrix Reader to open.
+// as they arrive to <dir>/page-N.locked for Zirah Reader to open.
 //
 // HTTP is read here, not with QtHttpServer: Qt 6.8's server keeps a request's
 // headers and body in memory however big they are (no limits at all), and

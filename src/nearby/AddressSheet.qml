@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 
 // A device by its address, for networks where devices can't announce
 // themselves (some guest and office Wi-Fi). LocalSend shows its address in

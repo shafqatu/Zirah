@@ -7,7 +7,7 @@
  * it: Flatpak's seccomp filter refuses it new mount namespaces). The systemd
  * scope Flatpak starts each app in, when there is one, must name the same app.
  *
- * Shared by ferrix-browser-host (C) and Ferrix Downloads (C++). The keyring
+ * Shared by zirah-browser-host (C) and Zirah Downloads (C++). The keyring
  * has its own (src/keyring/callers.cpp, resolvePeer) and checks browsers.h on
  * top of it.
  */
@@ -26,12 +26,12 @@
 #define SO_PEERPIDFD 77   /* Linux 6.5; older C headers lack the name */
 #endif
 
-#define FERRIX_PEER_MAX_INFO (16 * 1024)
+#define ZIRAH_PEER_MAX_INFO (16 * 1024)
 
 /* A small file, read without following a symlink at its last step, without
  * waiting on a FIFO, only if it is an ordinary file of at most `max` bytes;
  * NUL-terminated (buf holds max + 1). -1 if not. */
-static inline long ferrix_read_small(const char *path, char *buf, size_t max)
+static inline long zirah_read_small(const char *path, char *buf, size_t max)
 {
     const int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
     if (fd < 0) return -1;
@@ -52,14 +52,14 @@ static inline long ferrix_read_small(const char *path, char *buf, size_t max)
     return (long)got;
 }
 
-static inline void ferrix_trim(const char **s, const char **end)
+static inline void zirah_trim(const char **s, const char **end)
 {
     while (*s < *end && (**s == ' ' || **s == '\t' || **s == '\r')) ++*s;
     while (*end > *s && ((*end)[-1] == ' ' || (*end)[-1] == '\t' || (*end)[-1] == '\r')) --*end;
 }
 
 /* name= in [Application] of a .flatpak-info, into `out`; 0 if none */
-static inline int ferrix_flatpak_app(const char *info, char *out, size_t outlen)
+static inline int zirah_flatpak_app(const char *info, char *out, size_t outlen)
 {
     int in_app = 0;
     const char *p = info;
@@ -67,7 +67,7 @@ static inline int ferrix_flatpak_app(const char *info, char *out, size_t outlen)
         const char *nl = strchr(p, '\n');
         const char *s = p, *e = nl ? nl : p + strlen(p);
         p = nl ? nl + 1 : e;
-        ferrix_trim(&s, &e);
+        zirah_trim(&s, &e);
         if (s < e && *s == '[') {
             in_app = (size_t)(e - s) == strlen("[Application]") && strncmp(s, "[Application]", (size_t)(e - s)) == 0;
             continue;
@@ -77,7 +77,7 @@ static inline int ferrix_flatpak_app(const char *info, char *out, size_t outlen)
         while (k < e && (*k == ' ' || *k == '\t')) ++k;
         if (k >= e || *k != '=') continue;
         const char *v = k + 1, *ve = e;
-        ferrix_trim(&v, &ve);
+        zirah_trim(&v, &ve);
         if (ve <= v || (size_t)(ve - v) >= outlen) return 0;
         memcpy(out, v, (size_t)(ve - v));
         out[ve - v] = '\0';
@@ -87,7 +87,7 @@ static inline int ferrix_flatpak_app(const char *info, char *out, size_t outlen)
 }
 
 /* The app of a Flatpak scope (app-flatpak-<id>-<n>.scope) in a /proc/PID/cgroup, "" if none */
-static inline void ferrix_scope_app(const char *cgroup, char *out, size_t outlen)
+static inline void zirah_scope_app(const char *cgroup, char *out, size_t outlen)
 {
     out[0] = '\0';
     const char *p = strstr(cgroup, "/app-flatpak-");
@@ -105,7 +105,7 @@ static inline void ferrix_scope_app(const char *cgroup, char *out, size_t outlen
 }
 
 /* The browser at the other end of `fd`, or NULL with `*why` (plain words for the journal) */
-static inline const struct ferrix_browser *ferrix_browser_peer(int fd, const char **why)
+static inline const struct zirah_browser *zirah_browser_peer(int fd, const char **why)
 {
     struct ucred cred;
     socklen_t len = sizeof cred;
@@ -128,27 +128,27 @@ static inline const struct ferrix_browser *ferrix_browser_peer(int fd, const cha
         pidfd = -1;
     }
 
-    const struct ferrix_browser *browser = NULL;
+    const struct zirah_browser *browser = NULL;
     char path[64];
-    static char info[FERRIX_PEER_MAX_INFO + 1];
+    static char info[ZIRAH_PEER_MAX_INFO + 1];
     char app[256], scope[256], cgroup[8192];
     snprintf(path, sizeof path, "/proc/%d/root/.flatpak-info", (int)cred.pid);
-    if (ferrix_read_small(path, info, FERRIX_PEER_MAX_INFO) < 0) {
+    if (zirah_read_small(path, info, ZIRAH_PEER_MAX_INFO) < 0) {
         *why = "not a Flatpak app";
         goto out;
     }
-    if (!ferrix_flatpak_app(info, app, sizeof app)) {
+    if (!zirah_flatpak_app(info, app, sizeof app)) {
         *why = "a sandbox that names no app";
         goto out;
     }
-    browser = ferrix_browser_find(app);
+    browser = zirah_browser_find(app);
     if (!browser) {
-        *why = "not one of the browsers Ferrix's helpers work in";
+        *why = "not one of the browsers Zirah's helpers work in";
         goto out;
     }
     snprintf(path, sizeof path, "/proc/%d/cgroup", (int)cred.pid);
     scope[0] = '\0';
-    if (ferrix_read_small(path, cgroup, sizeof cgroup - 1) >= 0) ferrix_scope_app(cgroup, scope, sizeof scope);
+    if (zirah_read_small(path, cgroup, sizeof cgroup - 1) >= 0) zirah_scope_app(cgroup, scope, sizeof scope);
     if (scope[0] && strcmp(scope, app) != 0) {
         *why = "a sandbox and a scope that name different apps";
         browser = NULL;

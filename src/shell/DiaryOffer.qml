@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // An app in a locker that closed by itself three times since an update is
 // offered the day before it, once (Diary, diary.h; the canvas board

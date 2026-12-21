@@ -6,7 +6,7 @@
 // and no step takes a file away before the store has given back the same
 // bytes. ../CONTRACT.md has the steps and what each promises.
 //
-// Files, all in ~/.local/share/ferrix/travel (0700), on the home's disk:
+// Files, all in ~/.local/share/zirah/travel (0700), on the home's disk:
 //   job.json       where the trip is; names only until everything has left
 //   parcel/        what goes into the store besides your folders (passwords,
 //                  sealed by the keyring; accounts; traces)
@@ -28,8 +28,8 @@ namespace travel
 /** Something to pack: a path under the home folder. */
 struct Item
 {
-    QByteArray path;             // "Work", "Pictures/Family", ".config/ferrix/clouds"
-    bool yours = true;           // a folder you put in the house; else one of Ferrix's (accounts, traces)
+    QByteArray path;             // "Work", "Pictures/Family", ".config/zirah/clouds"
+    bool yours = true;           // a folder you put in the house; else one of Zirah's (accounts, traces)
     bool keep = false;           // left empty in its place (Documents, Pictures…: programs look for them)
     QJsonObject toJson() const;
     static Item fromJson(const QJsonObject &o);
@@ -103,7 +103,7 @@ class Helpers
     virtual Outcome putBack(const QByteArray &parcel, const Job &job, QJsonObject *report) = 0;
     /** Where the services it asks keep their things: on the disk too before a step counts as done (the home folder always is). */
     virtual QList<QByteArray> places() const { return {}; }
-    /** A file of Ferrix's own that is there twice (Firefox's cookies): made one; false leaves both. */
+    /** A file of Zirah's own that is there twice (Firefox's cookies): made one; false leaves both. */
     virtual bool merge(const QByteArray &path, const QByteArray &fromHome) { (void)path; (void)fromHome; return false; }
     /** The empty space written over, the journal, TRIM (root's part). False: it couldn't now; it's asked again later. */
     virtual bool sweep(const std::function<void(qint64, qint64)> &progress, const std::function<bool()> &stop) = 0;
@@ -170,8 +170,8 @@ class Trip
     Manifest m_manifest;
 };
 
-/** The store's folders on a drive: "Ferrix Travel/<id>". */
-inline constexpr char kDriveFolder[] = "Ferrix Travel";
+/** The store's folders on a drive: "Zirah Travel/<id>". */
+inline constexpr char kDriveFolder[] = "Zirah Travel";
 inline constexpr int kKeepDays = 30;
 
 /** A store found on a drive, without its password: {id, sealed}. */
@@ -180,6 +180,6 @@ QList<Found> storesOn(const QByteArray &mount);
 /** A store goes from a drive: its keys first (then nobody can open what's left), then the rest. */
 bool removeStore(const QByteArray &folder, QString *why);
 
-/** Tests end the program here, as a power cut would: FERRIX_TRAVEL_KILL_AT="name" or "name:3" (the third time). */
+/** Tests end the program here, as a power cut would: ZIRAH_TRAVEL_KILL_AT="name" or "name:3" (the third time). */
 void checkpoint(const char *name);
 }

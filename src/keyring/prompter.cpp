@@ -28,9 +28,9 @@ constexpr int kMaxMessage = 64 * 1024;
 QString promptProgram()
 {
     // Tests answer prompts with a stand-in program.
-    if (keyringTestMode() && qEnvironmentVariableIsSet("FERRIX_KEYRING_PROMPTER"))
-        return qEnvironmentVariable("FERRIX_KEYRING_PROMPTER");
-    return QStringLiteral(FERRIX_KEYRING_PROMPT);
+    if (keyringTestMode() && qEnvironmentVariableIsSet("ZIRAH_KEYRING_PROMPTER"))
+        return qEnvironmentVariable("ZIRAH_KEYRING_PROMPTER");
+    return QStringLiteral(ZIRAH_KEYRING_PROMPT);
 }
 }
 
@@ -89,7 +89,7 @@ bool Prompter::available()
 {
     const QProcessEnvironment env = environment();
     return env.contains("WAYLAND_DISPLAY") || env.value("QT_QPA_PLATFORM") == "offscreen"
-           || (keyringTestMode() && qEnvironmentVariableIsSet("FERRIX_KEYRING_PROMPTER"));
+           || (keyringTestMode() && qEnvironmentVariableIsSet("ZIRAH_KEYRING_PROMPTER"));
 }
 
 int Prompter::ask(const QJsonObject &card, const QString &owner, Handler handler, Finished finished, Shown shown)
@@ -144,8 +144,8 @@ void Prompter::startNext()
     if (m_current || m_queue.isEmpty()) return;
     m_current = m_queue.takeFirst();
     const QProcessEnvironment env = environment();
-    if (!env.contains("WAYLAND_DISPLAY") && env.value("QT_QPA_PLATFORM") != "offscreen" && promptProgram() == FERRIX_KEYRING_PROMPT) {
-        qWarning("ferrix-keyring: no desktop to show the prompt on");
+    if (!env.contains("WAYLAND_DISPLAY") && env.value("QT_QPA_PLATFORM") != "offscreen" && promptProgram() == ZIRAH_KEYRING_PROMPT) {
+        qWarning("zirah-keyring: no desktop to show the prompt on");
         finish(false);
         return;
     }
@@ -169,7 +169,7 @@ void Prompter::startNext()
     connect(m_process, &QProcess::finished, this, [this] { finish(false); });
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart) {
-            qWarning("ferrix-keyring: the prompt didn't start: %s", qPrintable(m_process->errorString()));
+            qWarning("zirah-keyring: the prompt didn't start: %s", qPrintable(m_process->errorString()));
             finish(false);
         }
     });

@@ -8,24 +8,24 @@ One app for both sides since 0.9.4.)
 
 | Part | What it is | What it may do |
 | --- | --- | --- |
-| `ferrix-shell` (`shell/`, built in through `sources.cmake`) | Makes the code's pictures, starts everything below, draws the bar, the frame, the friend's pointer and notes, asks "May I", writes the visit down | Decides. Nothing of the screen leaves without it |
-| `/usr/bin/ferrix-friend` | The windows. Started by anyone it only asks the desktop to open the app | As any app |
-| `ferrix-friend --asked` | The app's first page and "Get help from a friend", started by the desktop with a private socket; its "Let Sam in" counts because the desktop started it | No network of its own |
-| `ferrix-friend --give` | "Help a friend", the app's other door | Starts a line and a view of its own |
-| `/usr/libexec/ferrix/ferrix-friend-line` (Go, `go/`) | The line between the two computers: meeting point, proof of the code, direct connection, one visit, then it ends. Both sides use it | The network. No files, no screen, no buses (`ferrix-seal`, spec `friend-line`) |
-| `/usr/libexec/ferrix/ferrix-friend-view` | Unpacks the friend's picture (VP8) on the side that helps | Nothing: no network, no files, no screen (spec `friend-view`) |
-| `ferrix-cast-mirror --format vp8` (`src/cast/mirror`, `mirror/vp8out.*`) | The picture of the screen or one window | Reads the screen; only the desktop can start it |
-| `plugin/`, inside Wayfire's `libferrix-capture.so` | The friend's mouse and keys, as devices of their own; where the covered windows are | Only the desktop can call it; it refuses protected places by itself (`rules.hpp`) |
-| `panel/`, in `ferrix-control-panel` | Sharing's card (the switch, the addresses, the name) and Security Center's visits | Reads the record; "Change back" is the desktop's (`HelpPutBack`) |
+| `zirah-shell` (`shell/`, built in through `sources.cmake`) | Makes the code's pictures, starts everything below, draws the bar, the frame, the friend's pointer and notes, asks "May I", writes the visit down | Decides. Nothing of the screen leaves without it |
+| `/usr/bin/zirah-friend` | The windows. Started by anyone it only asks the desktop to open the app | As any app |
+| `zirah-friend --asked` | The app's first page and "Get help from a friend", started by the desktop with a private socket; its "Let Sam in" counts because the desktop started it | No network of its own |
+| `zirah-friend --give` | "Help a friend", the app's other door | Starts a line and a view of its own |
+| `/usr/libexec/zirah/zirah-friend-line` (Go, `go/`) | The line between the two computers: meeting point, proof of the code, direct connection, one visit, then it ends. Both sides use it | The network. No files, no screen, no buses (`zirah-seal`, spec `friend-line`) |
+| `/usr/libexec/zirah/zirah-friend-view` | Unpacks the friend's picture (VP8) on the side that helps | Nothing: no network, no files, no screen (spec `friend-view`) |
+| `zirah-cast-mirror --format vp8` (`src/cast/mirror`, `mirror/vp8out.*`) | The picture of the screen or one window | Reads the screen; only the desktop can start it |
+| `plugin/`, inside Wayfire's `libzirah-capture.so` | The friend's mouse and keys, as devices of their own; where the covered windows are | Only the desktop can call it; it refuses protected places by itself (`rules.hpp`) |
+| `panel/`, in `zirah-control-panel` | Sharing's card (the switch, the addresses, the name) and Security Center's visits | Reads the record; "Change back" is the desktop's (`HelpPutBack`) |
 | `website/help.html`, `website/help/` | The friend's side in any browser | A web page: nothing stored, no other site |
 | `meeting/` | A meeting point of our own, for Cloudflare's Workers or any computer with Node (`meeting/README.md`) | Runs elsewhere, isn't in the image; passes sealed notes on |
 
-To the person it is one app, "Help between friends" (`org.ferrix.Friend`): one name, one
+To the person it is one app, "Help between friends" (`org.zirah.Friend`): one name, one
 place in the dock, a first page with two doors, and Back. Underneath it stays two
 programs, because one must not have the other's rights: the window that says "Let Sam
 in" has no network, and the one with a line to a stranger can't let anybody in here.
 The second door starts the other program, which stands where this one stood, and the
-first goes when the other has the keyboard (`window/instead.h`). `org.ferrix.FriendGive`
+first goes when the other has the keyboard (`window/instead.h`). `org.zirah.FriendGive`
 is still there, hidden, for docks and Help pages that name it.
 
 What comes from the other side is a stranger's, whoever it is: the line reads
@@ -58,7 +58,7 @@ Messages in the mailbox, one of each from each side:
 | Phase | What | Sealed |
 | --- | --- | --- |
 | `pake` | `{"pake_v1": hex}` | no: it tells nothing of the code |
-| `version` | `{"app_versions": {"ferrix-help": 1, "name": "Sam"}}` | yes |
+| `version` | `{"app_versions": {"zirah-help": 1, "name": "Sam"}}` | yes |
 | `0` | `{"sdp": …}`: the connection's details with every address found; the one who is helped offers, the friend answers | yes |
 
 The details carry the fingerprint of each side's certificate for the direct
@@ -77,7 +77,7 @@ person, once, like the read-out one. "Help a friend" takes a pasted link too.
 Magic Wormhole's mailbox server. Address: `friend.json`, "meeting"; default
 `ws://relay.magic-wormhole.io:4000/v1` (from Debian's `magic-wormhole`
 0.18.0; it has no `wss` address). Application id:
-`shafqatu.github.io/Ferrix/help-v1`.
+`shafqatu.github.io/Zirah/help-v1`.
 
 Good manners (promised to the people who run it, each with a test in
 `go/mailbox` or `go/visit`):
@@ -131,7 +131,7 @@ asked for help there), and no longer (`Service::isFriendLine` in `src/securityd`
 ## The connection
 
 WebRTC (pion, Debian's packages; in a browser its own): one video track (VP8,
-from the one who is helped) and one ordered data channel, `ferrix-help`. When
+from the one who is helped) and one ordered data channel, `zirah-help`. When
 no direct way is found in 25 seconds the visit ends with "blocked": about one
 time in five a network won't allow it. Nothing is relayed, ever.
 
@@ -198,14 +198,14 @@ Before `hello` nothing of the friend's but `bye` is heard, and no picture goes.
   (`plugin/rules.hpp`), and stops for good when the person moves or clicks
   their own mouse, the screen locks, or ten minutes are over. The person's own keys
   go on working beside the friend's.
-- During a visit the desktop covers more than usual: `ferrix-security`,
-  `ferrix-clipboard`, `ferrix-phone-reply`, the Travel window (it shows the trip
-  password), `ferrix-keyboard` (the on-screen keyboard, with a password typed on it),
-  and `ferrix-panel` with the
+- During a visit the desktop covers more than usual: `zirah-security`,
+  `zirah-clipboard`, `zirah-phone-reply`, the Travel window (it shows the trip
+  password), `zirah-keyboard` (the on-screen keyboard, with a password typed on it),
+  and `zirah-panel` with the
   notifications in it (the panels quick, look, appmenu, capture, cast, casting,
   media, typing and timers stay to be seen). The picture starts only when all of
   that has answered. The bar, frame, marks and questions are
-  `ferrix-capture-hidden-friend-…`: in no picture, and out of reach.
+  `zirah-capture-hidden-friend-…`: in no picture, and out of reach.
 - "One window" shows that window and nothing else; when it closes, the friend
   sees nothing.
 - Only the person at the computer can answer "May I", "Let Sam in" or a file.
@@ -217,7 +217,7 @@ Before `hello` nothing of the friend's but `bye` is heard, and no picture goes.
   being told: the Wayfire part lets go of the mouse and keys when the desktop's IPC
   connection closes (and lifts what the friend held down), the line and the picture's
   program get a signal from the kernel when their parent dies, the line says goodbye to
-  the friend first, and `ferrix-securityd` shuts the port as soon as
+  the friend first, and `zirah-securityd` shuts the port as soon as
   the line doesn't listen on it any more.
 
 ## Pipes
@@ -235,39 +235,39 @@ near), `linked`, `said` (m), `key` (a whole picture is wanted), `rate` (kbps),
 `shaky`, `steady`, `over` (why: wrong, expired, blocked, lost, bye, nobody,
 used, refused, unreachable, rubbish, setup, end).
 
-**Window and desktop** (`ferrix-friend --asked`, a socket the desktop gives it):
+**Window and desktop** (`zirah-friend --asked`, a socket the desktop gives it):
 one JSON object a line. The desktop sends its whole state (`window/askedapp.h`);
 the window says what was clicked.
 
-**Desktop and Wayfire** (its IPC socket, the desktop only): `ferrix-friend/watch`,
-`ferrix-friend/area {"output"|"view"}` (x, y, w, h, covered [[x,y,w,h]…], locked,
-gone), `ferrix-friend/use {"seconds"}` (at most 600; 0 ends it),
-`ferrix-friend/input {move|button|wheel|key}`; it says `ferrix-friend/over`
+**Desktop and Wayfire** (its IPC socket, the desktop only): `zirah-friend/watch`,
+`zirah-friend/area {"output"|"view"}` (x, y, w, h, covered [[x,y,w,h]…], locked,
+gone), `zirah-friend/use {"seconds"}` (at most 600; 0 ends it),
+`zirah-friend/input {move|button|wheel|key}`; it says `zirah-friend/over`
 (why: mine, time, lock).
 
-**D-Bus** (org.ferrix.Shell, the session's own): `HelpFromAFriend()` opens the
+**D-Bus** (org.zirah.Shell, the session's own): `HelpFromAFriend()` opens the
 window; `HelpPutBack(visit, row)` changes a setting back, "" or why not.
 
 ## Files
 
-- `~/.config/ferrix/friend.json`: `{"apart": true, "meeting": "ws://…", "finder": "host:port", "name": "Anna", "page": "https://…"}`;
+- `~/.config/zirah/friend.json`: `{"apart": true, "meeting": "ws://…", "finder": "host:port", "name": "Anna", "page": "https://…"}`;
   what's missing has the default. `apart` is the switch "Help between two homes".
-- `~/.local/share/ferrix/friend/visits.json`: the visits of the last 30 days
+- `~/.local/share/zirah/friend/visits.json`: the visits of the last 30 days
   (who, when, what was opened, changed, sent), written by the desktop, read by
   Security Center. Never what was seen or typed. It's there before the friend sees
   anything, is written again every 10 seconds and at each lending or file, and a visit
   that has no end in it gets one when the desktop starts again: `crash`, at the time last written.
 - A file that was sent goes to Downloads under its own name, never over
   another, and isn't opened. It carries the marks of a download
-  (`user.ferrix.downloaded`, `via`, `from`), so that it's asked about when it's opened.
-  While it's coming it's a `.part` file with the mark `user.ferrix.arriving`; only files with
+  (`user.zirah.downloaded`, `via`, `from`), so that it's asked about when it's opened.
+  While it's coming it's a `.part` file with the mark `user.zirah.arriving`; only files with
   that mark are cleared away when the desktop starts again after a crash.
 
 ## What it's built with
 
 The line is Go, linked into one file, from Debian's
 packages of pion, gospake2, coder/websocket and x/crypto: nothing more in the
-image, but a security update of one of them reaches Ferrix only with a new
+image, but a security update of one of them reaches Zirah only with a new
 build. `go/go.mod` is there for the paths' versions; nothing is downloaded.
 Two of them, pion's dtls and stun, have security faults that Debian 13 hasn't
 fixed (19 Dec 2026), one of them serious: somebody on the way between the two
@@ -282,7 +282,7 @@ program really has, and leaves out the ones the patches name.
 The view and the picture use libvpx (already in the image), the spoken numbers
 ICU. Without Go, libvpx's or ICU's development files the build leaves that part
 out and says so in one line; the window then says that help can't be had. An
-image build (`FERRIX_WHOLE`) stops with an error instead.
+image build (`ZIRAH_WHOLE`) stops with an error instead.
 
 The page's proof is JavaScript (`website/help/proof.js` on Debian's build of TweetNaCl-js,
 `tweetnacl.js`, unchanged), 52 KB in place of a Go program of 3.7 MB, and gives the same

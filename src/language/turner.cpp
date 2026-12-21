@@ -13,7 +13,7 @@
 #include <QtQuick/private/qquicktextinput_p.h>
 #include <QtQuick/private/qquicktextinput_p_p.h>
 
-namespace ferrix::language
+namespace zirah::language
 {
 /** Mirrors an item about its own middle (the middle of its text, between the
  *  paddings), or, for a text inside a text box, puts it across from its place. */
@@ -67,7 +67,7 @@ bool isPicture(const QQuickItem *item)
     if (qobject_cast<const QQuickImageBase *>(item)) return true;
     if (is(item, "QQuickCanvasItem") || is(item, "QQuickPaintedItem") || is(item, "QQuickFramebufferObject") || is(item, "QQuickVideoOutput"))
         return true;
-    // Ferrix's own drawn items (the terminal, a picture, a film, a machine's screen)
+    // Zirah's own drawn items (the terminal, a picture, a film, a machine's screen)
     return item->flags().testFlag(QQuickItem::ItemHasContents) && !QByteArray(cppClass(item)->className()).startsWith("QQuick")
         && qstrcmp(cppClass(item)->className(), "QQuickItem") != 0;
 }

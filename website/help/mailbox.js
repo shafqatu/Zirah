@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The meeting point, seen from a visitor: Magic Wormhole's mailbox protocol, with
-// the promises Ferrix made to the people who run the public one (src/friend/CONTRACT.md,
+// the promises Zirah made to the people who run the public one (src/friend/CONTRACT.md,
 // "Good manners"; the same as src/friend/go/mailbox/client.go):
 //
 //   - one mailbox for one try, closed as soon as the two computers have each other,
@@ -15,7 +15,7 @@ const DIAL = 12000, ANSWER = 15000, CLOSING = 4000;
 
 const isHex = (s) => typeof s === "string" && s.length % 2 === 0 && /^[0-9a-f]*$/i.test(s);
 
-/** Is this the address with the number on it? Ferrix's own meeting point has places all over the
+/** Is this the address with the number on it? Zirah's own meeting point has places all over the
  *  world, and the number says which one has the mailbox; its address is a locked one (wss). */
 export const where = (address, number) => (address.startsWith("wss:") ? address + "?n=" + number : address);
 
@@ -232,7 +232,7 @@ export class Mailbox {
     l.welcomed = true;
     this.#answered(l);
     if (this.mood && !this.id) return this.#end("closed");
-    this.#send({ type: "bind", appid: this.app, side: this.side, client_version: ["ferrix-help", "1"] });
+    this.#send({ type: "bind", appid: this.app, side: this.side, client_version: ["zirah-help", "1"] });
     if (!this.id || !this.gaveBack) {
       l.claimed = true;
       this.#send({ type: "claim", nameplate: this.number });

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small heading over one of the print sheet's choices ("PAGES", "INK").
 Text {

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // The frame both windows of this program have: the desktop's look, the title
 // bar, the panel with the page on it, and a line that tells something.

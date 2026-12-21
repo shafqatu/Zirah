@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // The segmented level meter under the waveform: twenty steps of 3 dB from
 // −60 to 0 dBFS, green, then amber from −18, red from −6, with a scale.

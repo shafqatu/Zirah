@@ -1,11 +1,11 @@
 #pragma once
-// Ferrix Dictionary's window model: the search and the word list, the word
+// Zirah Dictionary's window model: the search and the word list, the word
 // shown with back and forward, recent words, the language (English, or a
 // FreeDict pair from an add-on), Wiktionary for words not found here (through
-// ferrix-dictionary-fetch, sealed), and speech (eSpeak NG, an add-on fetched
+// zirah-dictionary-fetch, sealed), and speech (eSpeak NG, an add-on fetched
 // on the first press of a speaker). The window itself never goes online.
 //
-// Settings and recent words: ~/.config/ferrix/dictionary/settings.json
+// Settings and recent words: ~/.config/zirah/dictionary/settings.json
 #include "engine.h"
 
 #include <QHash>
@@ -43,7 +43,7 @@ class DictApp : public QObject
     // Every language add-on: [{name, language, code, pairs, state, progress, size}]
     //   state: none, getting, on, restart, removing, failed
     Q_PROPERTY(QVariantList languageAddons READ languageAddons NOTIFY addonsChanged)
-    Q_PROPERTY(bool addonsHere READ addonsHere CONSTANT)   // add-ons can be fetched (an installed Ferrix)
+    Q_PROPERTY(bool addonsHere READ addonsHere CONSTANT)   // add-ons can be fetched (an installed Zirah)
     // Wiktionary: {state: "" | asking | done | notfound | offline | failed, word, url, entries, detail}
     Q_PROPERTY(bool online READ online WRITE setOnline NOTIFY settingsChanged)
     Q_PROPERTY(QVariantMap web READ web NOTIFY webChanged)
@@ -139,7 +139,7 @@ class DictApp : public QObject
     QProcess m_fetch, m_ipaProc, m_sayProc;
     QString m_fetchWord;
     bool m_fetchStopping = false;
-    // Add-ons: what ferrix-updated said, and the ones being fetched
+    // Add-ons: what zirah-updated said, and the ones being fetched
     QHash<QString, QVariantMap> m_addons;
     QHash<QString, qint64> m_getting;
     QTimer m_follow;

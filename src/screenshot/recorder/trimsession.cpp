@@ -152,7 +152,7 @@ void TrimSession::probe()
 void TrimSession::makeThumbnails()
 {
     stopThumbnails();
-    m_thumbDir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/ferrix-trim-XXXXXX"));
+    m_thumbDir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/zirah-trim-XXXXXX"));
     m_thumbs = QStringList(m_thumbCount, QString());
     m_thumbNext = 0;
     m_thumbRunning = 0;
@@ -274,7 +274,7 @@ void TrimSession::copy(const QVariantMap &o)
     }
     // The edited copy lives in the cache until something else replaces it.
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
-                           + QStringLiteral("/ferrix/screenshot/clips");
+                           + QStringLiteral("/zirah/screenshot/clips");
     QDir().mkpath(folder);
     runExport(o, folder + '/' + title() + '.' + extFor(o.value("format").toString()), QStringLiteral("copy"));
 }

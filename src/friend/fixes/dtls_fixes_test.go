@@ -28,7 +28,7 @@ import (
 	"github.com/pion/dtls/v2/pkg/protocol/recordlayer"
 )
 
-func ferrixCert(t *testing.T, key crypto.Signer) [][]byte {
+func zirahCert(t *testing.T, key crypto.Signer) [][]byte {
 	t.Helper()
 	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1)}
 	raw, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, key.Public(), key)
@@ -39,18 +39,18 @@ func ferrixCert(t *testing.T, key crypto.Signer) [][]byte {
 }
 
 // Both places where the other side proves that a certificate is its own
-func ferrixBoth(message, sig []byte, h hash.Algorithm, s signature.Algorithm, cert [][]byte) [2]error {
+func zirahBoth(message, sig []byte, h hash.Algorithm, s signature.Algorithm, cert [][]byte) [2]error {
 	return [2]error{verifyKeySignature(message, sig, h, s, cert), verifyCertificateVerify(message, h, s, sig, cert)}
 }
 
 // Somebody on the way has the friend's certificate, but not its key: for a
 // signature over nothing the certificate alone is enough (CVE-2026-135388)
-func TestFerrixForgedSignature(t *testing.T) {
+func TestZirahForgedSignature(t *testing.T) {
 	key, err := ecdsa.GenerateKey(stdelliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cert := ferrixCert(t, key)
+	cert := zirahCert(t, key)
 	public, curve := key.PublicKey, stdelliptic.P256()
 	v, err := rand.Int(rand.Reader, new(big.Int).Sub(curve.Params().N, big.NewInt(1)))
 	if err != nil {
@@ -70,7 +70,7 @@ func TestFerrixForgedSignature(t *testing.T) {
 	}
 	for h := 0; h < 256; h++ {
 		for _, sa := range []signature.Algorithm{0, signature.RSA, 2, signature.ECDSA, 4, 5, 6, signature.Ed25519, 8} {
-			for _, err := range ferrixBoth([]byte("the handshake"), forged, hash.Algorithm(h), sa, cert) {
+			for _, err := range zirahBoth([]byte("the handshake"), forged, hash.Algorithm(h), sa, cert) {
 				if err == nil {
 					t.Fatalf("a forged signature passed as scheme %d/%d", h, sa)
 				}
@@ -79,7 +79,7 @@ func TestFerrixForgedSignature(t *testing.T) {
 	}
 }
 
-func TestFerrixSignatureKinds(t *testing.T) {
+func TestZirahSignatureKinds(t *testing.T) {
 	ec, err := ecdsa.GenerateKey(stdelliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -124,8 +124,8 @@ func TestFerrixSignatureKinds(t *testing.T) {
 		if err != nil {
 			t.Fatal(c.name, err)
 		}
-		cert := ferrixCert(t, c.key)
-		for i, err := range ferrixBoth(message, sig, c.hash, c.sig, cert) {
+		cert := zirahCert(t, c.key)
+		for i, err := range zirahBoth(message, sig, c.hash, c.sig, cert) {
 			if c.good && err != nil {
 				t.Errorf("%s (%d): refused: %v", c.name, i, err)
 			}
@@ -133,7 +133,7 @@ func TestFerrixSignatureKinds(t *testing.T) {
 				t.Errorf("%s (%d): not refused for its kind: %v", c.name, i, err)
 			}
 		}
-		for i, err := range ferrixBoth([]byte("another handshake"), sig, c.hash, c.sig, cert) {
+		for i, err := range zirahBoth([]byte("another handshake"), sig, c.hash, c.sig, cert) {
 			if err == nil {
 				t.Errorf("%s (%d): passed for another handshake", c.name, i)
 			}
@@ -141,17 +141,17 @@ func TestFerrixSignatureKinds(t *testing.T) {
 	}
 }
 
-type ferrixConn struct{}
+type zirahConn struct{}
 
-func (ferrixConn) notify(context.Context, alert.Level, alert.Description) error { return nil }
-func (ferrixConn) writePackets(context.Context, []*packet) error                { return nil }
-func (ferrixConn) recvHandshake() <-chan chan struct{}                          { return nil }
-func (ferrixConn) setLocalEpoch(uint16)                                         {}
-func (ferrixConn) handleQueuedPackets(context.Context) error                    { return nil }
-func (ferrixConn) sessionKey() []byte                                           { return nil }
+func (zirahConn) notify(context.Context, alert.Level, alert.Description) error { return nil }
+func (zirahConn) writePackets(context.Context, []*packet) error                { return nil }
+func (zirahConn) recvHandshake() <-chan chan struct{}                          { return nil }
+func (zirahConn) setLocalEpoch(uint16)                                         {}
+func (zirahConn) handleQueuedPackets(context.Context) error                    { return nil }
+func (zirahConn) sessionKey() []byte                                           { return nil }
 
 // The client's last word has to fit the whole handshake
-func TestFerrixClientFinished(t *testing.T) {
+func TestZirahClientFinished(t *testing.T) {
 	for _, change := range []string{"", "one bit", "empty", "short", "long"} {
 		pair, err := elliptic.GenerateKeypair(elliptic.X25519)
 		if err != nil {
@@ -169,7 +169,7 @@ func TestFerrixClientFinished(t *testing.T) {
 		}
 		transcript := put(0, 0, &handshake.MessageClientKeyExchange{PublicKey: pair.PublicKey})
 		cfg := &handshakeConfig{clientAuth: NoClientCert}
-		if flight, _, err := flight4Parse(context.Background(), ferrixConn{}, state, cache, cfg); err != nil || flight != 0 {
+		if flight, _, err := flight4Parse(context.Background(), zirahConn{}, state, cache, cfg); err != nil || flight != 0 {
 			t.Fatal("before the last word:", flight, err)
 		}
 		good, err := prf.VerifyDataClient(state.masterSecret, transcript, state.cipherSuite.HashFunc())
@@ -188,7 +188,7 @@ func TestFerrixClientFinished(t *testing.T) {
 			word = append(word, 0)
 		}
 		put(1, 1, &handshake.MessageFinished{VerifyData: word})
-		flight, _, err := flight4Parse(context.Background(), ferrixConn{}, state, cache, cfg)
+		flight, _, err := flight4Parse(context.Background(), zirahConn{}, state, cache, cfg)
 		if change == "" && (err != nil || flight != flight6) {
 			t.Errorf("the right word was refused: %v", err)
 		}
@@ -199,7 +199,7 @@ func TestFerrixClientFinished(t *testing.T) {
 }
 
 // Each packet's nonce is its own number, so none can come twice (CVE-2026-26014)
-func TestFerrixNonces(t *testing.T) {
+func TestZirahNonces(t *testing.T) {
 	key, iv := make([]byte, 16), []byte{1, 2, 3, 4}
 	gcm, err := cryptosuite.NewGCM(key, iv, key, iv)
 	if err != nil {
@@ -236,7 +236,7 @@ func TestFerrixNonces(t *testing.T) {
 	}
 }
 
-func TestFerrixHugeKeys(t *testing.T) {
+func TestZirahHugeKeys(t *testing.T) {
 	// (a made-up public key is enough: it's refused before it's used)
 	n := new(big.Int).Lsh(big.NewInt(1), maxPeerRSAKeyBits)
 	n.Add(n, big.NewInt(1))
@@ -249,7 +249,7 @@ func TestFerrixHugeKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, err := range ferrixBoth([]byte("x"), []byte("x"), hash.SHA256, signature.RSA, [][]byte{raw}) {
+	for _, err := range zirahBoth([]byte("x"), []byte("x"), hash.SHA256, signature.RSA, [][]byte{raw}) {
 		if !errors.Is(err, errPeerRSAKeyTooLarge) {
 			t.Errorf("a huge key: %v", err)
 		}

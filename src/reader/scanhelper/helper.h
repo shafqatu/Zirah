@@ -14,19 +14,19 @@ class QNetworkAccessManager;
 class QProcess;
 class QSocketNotifier;
 
-// ferrix-reader-scanhelper: Ferrix Reader's way to the network. Ferrix Reader opens
+// zirah-reader-scanhelper: Zirah Reader's way to the network. Zirah Reader opens
 // documents from strangers, so AppArmor keeps it off the network entirely
-// (ferrix.reader); scanners (eSCL over HTTP through SANE's scanimage, USB ones
+// (zirah.reader); scanners (eSCL over HTTP through SANE's scanimage, USB ones
 // served by ipp-usb on localhost) and phones sending pages need the network,
-// so that part runs here, under its own profile (ferrix.reader-scanhelper).
+// so that part runs here, under its own profile (zirah.reader-scanhelper).
 //
-// Ferrix Reader starts it and talks JSON, one object per line: commands on
-// stdin, events on stdout. When stdin closes (Ferrix Reader quit), it closes
+// Zirah Reader starts it and talks JSON, one object per line: commands on
+// stdin, events on stdout. When stdin closes (Zirah Reader quit), it closes
 // everything, deletes what phones sent, and exits.
 //
 // Commands
 //   {"cmd":"run","id":N,"argv":["scanimage",…],"env":{"SANE_CONFIG_DIR":"…"}}
-//       /usr/bin/scanimage only, writing only under $XDG_RUNTIME_DIR/ferrix-reader/
+//       /usr/bin/scanimage only, writing only under $XDG_RUNTIME_DIR/zirah-reader/
 //       (its working folder); env: SANE_CONFIG_DIR (folders there, or
 //       /etc/sane.d), LC_ALL, LANG, LANGUAGE (scanargs.h)
 //   {"cmd":"kill","id":N}
@@ -45,8 +45,8 @@ class QSocketNotifier;
 //   {"event":"phone","state":"error","message":"…"}
 //   {"event":"phone","state":"closed","why":"stopped"|"time"|"network"}
 //   {"event":"phone-joined","agent":"Pixel 8"|"A phone"|"A tablet"}
-//   {"event":"phone-page","n":N,"file":"$XDG_RUNTIME_DIR/ferrix-reader/phone/page-N.locked"[,"again":M]}
-//       nonce (24 bytes) ‖ nacl.secretbox(photo): Ferrix Reader opens it and deletes it
+//   {"event":"phone-page","n":N,"file":"$XDG_RUNTIME_DIR/zirah-reader/phone/page-N.locked"[,"again":M]}
+//       nonce (24 bytes) ‖ nacl.secretbox(photo): Zirah Reader opens it and deletes it
 //   {"event":"phone-time","expires":EPOCH}               each page brings the door's time back to 10 minutes
 //   {"event":"error","message":"…"}                      a command it couldn't read
 class Helper : public QObject

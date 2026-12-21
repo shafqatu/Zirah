@@ -1,6 +1,6 @@
 [package]
-name = "ferrix-usb-core"
-description = "Ferrix USB Maker's engine: finds USB sticks, inspects Ferrix images, writes and verifies them"
+name = "zirah-usb-core"
+description = "Zirah USB Maker's engine: finds USB sticks, inspects Zirah images, writes and verifies them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,7 @@ default = ["compressed", "download"]
 # .zst and .xz images. Off only for quick cross-target `cargo check`s, since
 # both decoders build C code for the target.
 compressed = ["dep:zstd", "dep:liblzma"]
-# Downloading Ferrix releases from GitHub. Which repository: FERRIX_RELEASES_REPO
+# Downloading Zirah releases from GitHub. Which repository: ZIRAH_RELEASES_REPO
 # (owner/repo) when building; without it the window says none is published.
 download = ["dep:ureq", "dep:rustls"]
 
@@ -20,7 +20,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 crc32fast = "1"
-# Ferrix's two signatures: Ed25519 (its GnuPG release key) and ML-DSA-65
+# Zirah's two signatures: Ed25519 (its GnuPG release key) and ML-DSA-65
 ring = "0.17"
 fips204 = { version = "0.4", default-features = false, features = ["ml-dsa-65"] }
 # Where downloads go (the Downloads folder)

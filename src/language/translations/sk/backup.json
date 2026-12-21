@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 nenechal Ferrix prihlásiť sa. Zálohy potrebujú kľúč SSH, ktorý funguje bez zadávania hesla.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 nenechal Zirah prihlásiť sa. Zálohy potrebujú kľúč SSH, ktorý funguje bez zadávania hesla.",
  "A backup is running already.": "Záloha už beží.",
  "Backups aren’t set up yet.": "Zálohovanie ešte nie je nastavené.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Zálohovanie nie je nastavené: miesto zálohovania vyberte v Ovládacom paneli › Zálohovanie.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Záloha je zamknutá: používa ju niečo iné alebo sa záloha zastavila v polovici a nechala po sebe zámok. Ak ju nič iné nepoužíva, odomknite ju.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Záloha už nie je na jednotke. Bola jednotka vymazaná alebo bol presunutý jej priečinok „%1“?",
  "The backup password doesn’t open this backup.": "Heslo zálohy túto zálohu neotvorí.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Heslo zálohy nie je v kľúčenke, takže Ferrix nemôže zálohu otvoriť. Ak chcete pokračovať, zadajte ho znova.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Heslo zálohy nie je v kľúčenke, takže Zirah nemôže zálohu otvoriť. Ak chcete pokračovať, zadajte ho znova.",
  "The drive %1 isn’t plugged in.": "Jednotka %1 nie je pripojená.",
  "The drive can only be read, not written to.": "Jednotku možno iba čítať, nie zapisovať na ňu.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Jednotka mala chybu čítania alebo zápisu. Môže byť chybná alebo bola odpojená.",

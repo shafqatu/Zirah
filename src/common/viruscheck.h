@@ -4,7 +4,7 @@
 // program builds in: the person's settings, what a virus's name on ClamAV's
 // list says, the checker itself (Checker: it walks the folders and hands the
 // open files to the sealed engine) and the service that fetches the list and
-// keeps what's locked away (Service). Used by ferrix-viruscheck, the Installer
+// keeps what's locked away (Service). Used by zirah-viruscheck, the Installer
 // and Control Panel.
 //
 // It never says "safe" or "clean": a file has no known virus, or a name.
@@ -23,10 +23,10 @@
 
 class QThread;
 
-namespace ferrix::viruses
+namespace zirah::viruses
 {
-inline constexpr const char *kProgram = "/usr/bin/ferrix-viruscheck";
-inline constexpr const char *kEngine = "/usr/libexec/ferrix/ferrix-virus-engine";
+inline constexpr const char *kProgram = "/usr/bin/zirah-viruscheck";
+inline constexpr const char *kEngine = "/usr/libexec/zirah/zirah-virus-engine";
 inline constexpr const char *kAddon = "viruscheck";
 /** What the first time fetches: the checker and the whole list (measured 18 Dec 2026). */
 inline constexpr qint64 kFirstBytes = 118'000'000;
@@ -36,7 +36,7 @@ inline constexpr qint64 kMemory = 1'050'000'000;
 /** The checker is on this computer (its add-on). */
 bool engineHere();
 
-// ---- settings (~/.config/ferrix/viruscheck.json) ----------------------------------------
+// ---- settings (~/.config/zirah/viruscheck.json) ----------------------------------------
 
 struct Settings
 {
@@ -58,7 +58,7 @@ struct Threat
 /** "Win.Trojan.Agent-123" in words. The name is ClamAV's; nothing is added to it. */
 Threat threat(const QString &name);
 
-// ---- the last checks (~/.local/share/ferrix/viruscheck/checks.json) ------------------------
+// ---- the last checks (~/.local/share/zirah/viruscheck/checks.json) ------------------------
 
 struct Check
 {
@@ -182,4 +182,4 @@ private:
 
 /** Minutes and seconds as people say them: "3 min", "40 s". */
 QString lasted(qint64 seconds);
-}   // namespace ferrix::viruses
+}   // namespace zirah::viruses

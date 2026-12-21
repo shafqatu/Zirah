@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // How far: 0…1, or -1 while nobody can say (a piece that goes to and fro).
 Rectangle {

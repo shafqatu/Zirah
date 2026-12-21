@@ -2,17 +2,17 @@
 // Your browser (Control Panel › Browser, Welcome's "Your web browser", the
 // canvas board BrowserChoice): the browser links open in, and web apps too.
 // Firefox ESR is built in and always stays, as the fallback; Chrome, Edge,
-// Brave and Chromium come from Flathub through Ferrix Store's helper
-// (ferrix-store-helper browser ID) and are kept up to date with the other
+// Brave and Chromium come from Flathub through Zirah Store's helper
+// (zirah-store-helper browser ID) and are kept up to date with the other
 // store apps. Edge is made for Intel and AMD chips only.
 //
-// The person's choice is ~/.config/ferrix/browser.conf (QSettings, INI),
+// The person's choice is ~/.config/zirah/browser.conf (QSettings, INI),
 // which Welcome writes at the first start:
 //
 //   [Browser]
 //   Choice=firefox|chrome|edge|brave|chromium
 //   WebApps=true|false      web apps open in that browser too (false: Firefox)
-//   Pending=true            picked, not installed yet: ferrix-browser gets it
+//   Pending=true            picked, not installed yet: zirah-browser gets it
 //                           at login, and links open in Firefox until then
 //   [WebApps]
 //   <web app id>=<browser id>   one web app moved to another browser
@@ -21,7 +21,7 @@
 // x-scheme-handler/https (as Control Panel › Software › "Web pages and links"
 // sets it): yours() reads it, makeDefault() writes it.
 //
-// Qt Core only (ferrix-site and ferrix-browser use it too); the QML side is
+// Qt Core only (zirah-site and zirah-browser use it too); the QML side is
 // browserlist.h.
 #include <QHash>
 #include <QList>
@@ -29,7 +29,7 @@
 #include <QStringList>
 #include <QUrl>
 
-namespace ferrix::browsers
+namespace zirah::browsers
 {
 struct Browser
 {
@@ -57,11 +57,11 @@ const Browser *find(const QString &id);
 const Browser *byFlatpak(const QString &flatpakId);
 const Browser *byDesktop(const QString &desktopId);
 
-/** "x86_64" or "aarch64" (FERRIX_BROWSERS_ARCH in tests and pictures). */
+/** "x86_64" or "aarch64" (ZIRAH_BROWSERS_ARCH in tests and pictures). */
 QString arch();
 /** Made for this computer's kind of chip (Edge: Intel and AMD only). */
 bool availableHere(const Browser &b);
-/** "builtin" (Firefox), "system" (/var/lib/flatpak, Ferrix Store's), "user" (~/.local/share/flatpak) or "". */
+/** "builtin" (Firefox), "system" (/var/lib/flatpak, Zirah Store's), "user" (~/.local/share/flatpak) or "". */
 QString installedWhere(const Browser &b);
 bool installed(const Browser &b);
 /** Where Flatpak deploys it, or "" (for "flatpak info --show-size" and the like). */
@@ -69,7 +69,7 @@ QString deployDir(const Browser &b);
 /** The download of the parts apps from Flathub share that it needs and that aren't here yet (0: here). */
 qint64 sharedBytesNeeded(const Browser &b);
 
-// ---- ~/.config/ferrix/browser.conf
+// ---- ~/.config/zirah/browser.conf
 QString configPath();
 struct Choice
 {
@@ -103,24 +103,24 @@ bool canHost(const Browser &b, bool needsProtectedVideo);
 
 // ---- web apps in Chromium-type browsers
 /** The web app's own profile, inside the Flatpak's own data folder (its walls let it in):
- *  ~/.var/app/<flatpak id>/data/ferrix-sites/<site id>. */
+ *  ~/.var/app/<flatpak id>/data/zirah-sites/<site id>. */
 QString profileDir(const Browser &b, const QString &siteId);
 /** The Wayland app id the browser gives a window opened with --app=URL in a profile
  *  of its own (it pays no heed to --class there): Chromium's "chrome-web.whatsapp.com__-Default",
  *  Chrome's "com.google.Chrome.flextop.chrome-web.whatsapp.com__-Default" (both seen 16 Dec). */
 QString appWindowClass(const Browser &b, const QUrl &start);
 
-// ---- Ferrix's helpers in the browser (Passwords, Downloads; another program's)
-/** /usr/lib/ferrix/ferrix-browser-helpers when it's there (FERRIX_BROWSER_HELPERS in tests), or "". */
+// ---- Zirah's helpers in the browser (Passwords, Downloads; another program's)
+/** /usr/lib/zirah/zirah-browser-helpers when it's there (ZIRAH_BROWSER_HELPERS in tests), or "". */
 QString helpersProgram();
-/** "ferrix-browser-helpers setup <flatpak id>", when the program is there; quietly nothing otherwise. */
+/** "zirah-browser-helpers setup <flatpak id>", when the program is there; quietly nothing otherwise. */
 void setupHelpers(const Browser &b);
 
-// ---- getting a browser (ferrix-browser get), as Ferrix Store's other jobs
-/** $XDG_RUNTIME_DIR/ferrix/store-jobs: one JSON per app being installed outside the
- *  store's window, which Ferrix Store shows as its own jobs. */
+// ---- getting a browser (zirah-browser get), as Zirah Store's other jobs
+/** $XDG_RUNTIME_DIR/zirah/store-jobs: one JSON per app being installed outside the
+ *  store's window, which Zirah Store shows as its own jobs. */
 QString jobsDir();
 QString jobFile(const Browser &b);
-/** The transient user unit that gets it: ferrix-browser-get-<id>. */
+/** The transient user unit that gets it: zirah-browser-get-<id>. */
 QString jobUnit(const Browser &b);
 }

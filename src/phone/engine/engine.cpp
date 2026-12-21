@@ -38,8 +38,8 @@ bool laptop()
 
 QString defaultName()
 {
-    // "Alex’s Ferrix" (the typographic apostrophe: KDE Connect strips the plain one)
-    QString user = qEnvironmentVariable("FERRIX_PHONE_OWNER");
+    // "Alex’s Zirah" (the typographic apostrophe: KDE Connect strips the plain one)
+    QString user = qEnvironmentVariable("ZIRAH_PHONE_OWNER");
     if (user.isEmpty()) {
         QFile f(QStringLiteral("/etc/passwd"));
         const QByteArray me = qgetenv("USER");
@@ -48,7 +48,7 @@ QString defaultName()
                 if (l.startsWith(me + ':')) user = QString::fromUtf8(l.split(':').value(4)).section(u',', 0, 0).section(u' ', 0, 0);
         if (user.isEmpty()) user = QString::fromLocal8Bit(me);
     }
-    return user.isEmpty() ? QStringLiteral("Ferrix") : cleanName(user + QStringLiteral("’s Ferrix"));
+    return user.isEmpty() ? QStringLiteral("Zirah") : cleanName(user + QStringLiteral("’s Zirah"));
 }
 }
 
@@ -124,13 +124,13 @@ Engine::Phone *Engine::find(const QString &id)
 bool Engine::start()
 {
     if (!m_me.load(m_paths.data + QStringLiteral("/identity"))) {
-        qWarning("ferrix-phone-engine: %s", qPrintable(m_me.error()));
+        qWarning("zirah-phone-engine: %s", qPrintable(m_me.error()));
         return false;
     }
     QDir().mkpath(m_paths.run + QStringLiteral("/icons"));
     QDir().mkpath(m_paths.run + QStringLiteral("/obex"));
     loadSettings();
-    m_lan.name = QStringLiteral("Ferrix");   // outside TLS only a plain name; the real one goes inside
+    m_lan.name = QStringLiteral("Zirah");   // outside TLS only a plain name; the real one goes inside
     m_lan.start();
     m_tick.start();
     m_announce.start();
@@ -155,7 +155,7 @@ void Engine::setKey(QByteArray &key)
     m_changed.start();
 }
 
-// ---- Settings (~/.config/ferrix/phone.json: no messages, no keys) -------------
+// ---- Settings (~/.config/zirah/phone.json: no messages, no keys) -------------
 
 void Engine::loadSettings()
 {

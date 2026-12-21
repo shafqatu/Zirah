@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Icons.js" as Icons
 
 // The annotation colours: pale for highlights and notes, strong for lines

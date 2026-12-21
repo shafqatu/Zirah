@@ -21,7 +21,7 @@ struct App
     QString name, summary, developer, license, homepage;
     QStringList paragraphs; // the description
     QStringList categories, keywords;
-    QString section;        // Ferrix's: create, work, play, learn, develop, talk, media, tools
+    QString section;        // Zirah's: create, work, play, learn, develop, talk, media, tools
     QString icon;           // a file path, "" when none
     QStringList shots;      // screenshot pictures (URLs), large
     QStringList thumbs;     // the same, small
@@ -40,6 +40,6 @@ QString appstreamFile(const QString &remote, const QString &arch, const QString 
 /** Desktop and console apps in the file, with their icons under iconDir. */
 QList<App> readAppstream(const QString &file, const QString &remote);
 
-/** Ferrix's section for AppStream categories. */
+/** Zirah's section for AppStream categories. */
 QString sectionFor(const QStringList &categories);
 }

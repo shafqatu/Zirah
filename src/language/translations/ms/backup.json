@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 tidak membenarkan Ferrix log masuk. Sandaran memerlukan kunci SSH yang berfungsi tanpa menaip kata laluan.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 tidak membenarkan Zirah log masuk. Sandaran memerlukan kunci SSH yang berfungsi tanpa menaip kata laluan.",
  "A backup is running already.": "Satu sandaran sedang berjalan.",
  "Backups aren’t set up yet.": "Sandaran belum disediakan.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Sandaran belum disediakan: pilih tempat untuk menyandar dalam Panel Kawalan › Sandaran.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Sandaran dikunci: sesuatu yang lain sedang menggunakannya, atau sandaran terhenti separuh jalan dan meninggalkan kuncinya. Jika tiada apa-apa lagi yang menggunakannya, nyahkuncinya.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Sandaran tiada lagi pada pemacu. Adakah pemacu telah dihapuskan, atau folder “%1” nya dialihkan?",
  "The backup password doesn’t open this backup.": "Kata laluan sandaran tidak membuka sandaran ini.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Kata laluan sandaran tiada dalam rantai kunci anda, jadi Ferrix tidak dapat membuka sandaran. Taip semula untuk meneruskan.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Kata laluan sandaran tiada dalam rantai kunci anda, jadi Zirah tidak dapat membuka sandaran. Taip semula untuk meneruskan.",
  "The drive %1 isn’t plugged in.": "Pemacu %1 tidak dipalamkan.",
  "The drive can only be read, not written to.": "Pemacu hanya boleh dibaca, tidak boleh ditulis.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Pemacu mengalami ralat baca atau tulis. Ia mungkin rosak, atau telah dicabut.",

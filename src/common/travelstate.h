@@ -1,10 +1,10 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Travel mode, as the rest of Ferrix sees it (src/travel/CONTRACT.md): what
-// the top bar's suitcase, Control Panel, Ferrix Passwords and Ferrix Backup
-// read to say what's at home. Written by ferrix-travel-engine only, in one go:
+// Travel mode, as the rest of Zirah sees it (src/travel/CONTRACT.md): what
+// the top bar's suitcase, Control Panel, Zirah Passwords and Zirah Backup
+// read to say what's at home. Written by zirah-travel-engine only, in one go:
 //
-//   ~/.local/state/ferrix/travel/state.json   {"phase": "away", …}
+//   ~/.local/state/zirah/travel/state.json   {"phase": "away", …}
 //
 // It never names a file or a folder: while away, names would tell too.
 #include <QByteArray>
@@ -16,7 +16,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrix::travel
+namespace zirah::travel
 {
 struct State
 {
@@ -77,12 +77,12 @@ inline QString stateDir()
 {
     QString s = qEnvironmentVariable("XDG_STATE_HOME");
     if (s.isEmpty()) s = qEnvironmentVariable("HOME") + QStringLiteral("/.local/state");
-    return s + QStringLiteral("/ferrix/travel");
+    return s + QStringLiteral("/zirah/travel");
 }
-/** FERRIX_TRAVEL_STATE points elsewhere, for tests and pictures of the windows. */
+/** ZIRAH_TRAVEL_STATE points elsewhere, for tests and pictures of the windows. */
 inline QString statePath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_TRAVEL_STATE");
+    const QString env = qEnvironmentVariable("ZIRAH_TRAVEL_STATE");
     return env.isEmpty() ? stateDir() + QStringLiteral("/state.json") : env;
 }
 inline State readState()
@@ -92,7 +92,7 @@ inline State readState()
     return State::fromJson(QJsonDocument::fromJson(f.read(64 * 1024)).object());
 }
 
-inline constexpr char kService[] = "org.ferrix.Travel";
-inline constexpr char kPath[] = "/org/ferrix/Travel";
-inline constexpr char kInterface[] = "org.ferrix.Travel1";
+inline constexpr char kService[] = "org.zirah.Travel";
+inline constexpr char kPath[] = "/org/zirah/Travel";
+inline constexpr char kInterface[] = "org.zirah.Travel1";
 }

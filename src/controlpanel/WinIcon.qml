@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Effects
-import Ferrix.Ui
+import Zirah.Ui
 
 // A Windows app's own icon (the program's, 256 px where it has one), as
-// Software and its page show it; a Ferrix letter tile in a colour from its
+// Software and its page show it; a Zirah letter tile in a colour from its
 // name when the picture isn't there (yet). Mono shows it in black and white
 // and Unix Classic in muted colours, as AppIcon does.
 Item {
@@ -17,7 +17,7 @@ Item {
     readonly property bool drawn: picture.status === Image.Ready
     width: size; height: size
 
-    // Ferrix's hues, not the program's (as Web Apps' letter tiles)
+    // Zirah's hues, not the program's (as Web Apps' letter tiles)
     function hueOf(id) {
         const hues = ["#0F766E", "#B45309", "#6D28D9", "#BE185D", "#475569", "#047857", "#4F46E5", "#0369A1", "#C2410C", "#1D4ED8"]
         let h = 0

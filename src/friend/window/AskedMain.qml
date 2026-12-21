@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // "Get help from a friend", for the one who is helped (askedapp.h). While the
 // friend is in, the window is away: the desktop draws the bar then.

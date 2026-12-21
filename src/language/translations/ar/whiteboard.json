@@ -179,7 +179,7 @@
  "SRAM": "SRAM",
  "SSD / flash": "SSD / فلاش",
  "Saved": "محفوظ",
- "Say which of the organization's settings are in force (/etc/ferrix/whiteboard.conf)": "بيان إعدادات المؤسسة السارية (/etc/ferrix/whiteboard.conf)",
+ "Say which of the organization's settings are in force (/etc/zirah/whiteboard.conf)": "بيان إعدادات المؤسسة السارية (/etc/zirah/whiteboard.conf)",
  "Scheduler (bank-aware)": "المجدول (مدرك للبنوك)",
  "Search: nand3, mux8, cache…": "بحث: nand3، mux8، cache…",
  "Send this link to the people you want to join": "أرسل هذا الرابط إلى من تريد انضمامهم",

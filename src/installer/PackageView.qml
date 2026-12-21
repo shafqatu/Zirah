@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // The package's window: the app beside Applications, with an arrow between
 // them that says where it goes (the Debian apps box, or the Fedora box).
@@ -156,7 +156,7 @@ FocusScope {
                         DropArea {
                             id: dropTarget
                             anchors.fill: parent; anchors.margins: -16
-                            keys: ["application/x-ferrix-package"]
+                            keys: ["application/x-zirah-package"]
                         }
                     }
                     Text {
@@ -184,7 +184,7 @@ FocusScope {
             wrapMode: Text.Wrap
             text: (view.single ? [view.name + (view.info.version ? " " + view.info.version : ""), qsTr("single-file app"), view.info.sizeText || ""]
                                : [view.info.version ? qsTr("Version %1").arg(view.info.version) : "", view.info.sizeText || ""])
-                  .concat([qsTr("not from Ferrix Store")]).filter(s => s !== "").join(" · ")
+                  .concat([qsTr("not from Zirah Store")]).filter(s => s !== "").join(" · ")
             color: view.c.muted
             font.family: view.t.font; font.pixelSize: Theme.fs(12)
         }
@@ -217,8 +217,8 @@ FocusScope {
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: view.info.kind === "rpm"
-                          ? qsTr("Another Linux, %1, walled from Ferrix’s system. Apps in it see your visible folders, never hidden settings or other apps’ data.").arg(view.box.os || "Fedora")
-                          : qsTr("Another %1, walled from Ferrix’s system. Apps in it see your visible folders, never hidden settings or other apps’ data.").arg(view.box.os || "Debian 13")
+                          ? qsTr("Another Linux, %1, walled from Zirah’s system. Apps in it see your visible folders, never hidden settings or other apps’ data.").arg(view.box.os || "Fedora")
+                          : qsTr("Another %1, walled from Zirah’s system. Apps in it see your visible folders, never hidden settings or other apps’ data.").arg(view.box.os || "Debian 13")
                     color: view.c.mono ? Look.ink : view.boxHue.text
                     font.family: view.t.font; font.pixelSize: Theme.fs(12)
                 }
@@ -298,7 +298,7 @@ FocusScope {
         visible: grab.drag.active
         source: view.info.icon || ""
         Drag.active: grab.drag.active
-        Drag.keys: ["application/x-ferrix-package"]
+        Drag.keys: ["application/x-zirah-package"]
         Drag.hotSpot.x: width / 2
         Drag.hotSpot.y: height / 2
     }

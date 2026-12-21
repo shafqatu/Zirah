@@ -1,6 +1,6 @@
-// ferrix-clocks-agent: keeps and rings the person's alarms and timers (see
-// agent.h). Started with the session (ferrix-clocks-agent.service) and kept
-// running, so alarms ring while Ferrix Clocks is closed; behind ferrix-seal's
+// zirah-clocks-agent: keeps and rings the person's alarms and timers (see
+// agent.h). Started with the session (zirah-clocks-agent.service) and kept
+// running, so alarms ring while Zirah Clocks is closed; behind zirah-seal's
 // walls (spec "clocks": no network, no screen, no session or system bus; its
 // socket's folder and PipeWire's sockets only).
 #include "agent.h"
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cstring>
 
-// ferrix-clocks-agent --ask '{"op":"state"}': one request to the running
+// zirah-clocks-agent --ask '{"op":"state"}': one request to the running
 // agent, its answer on stdout (tests and the image's checks; not sealed: it
 // only talks to the socket)
 static int ask(const char *json)
@@ -44,13 +44,13 @@ int main(int argc, char *argv[])
         QCoreApplication app(argc, argv);
         return ask(argv[2]);
     }
-    ferrix::seal("clocks", argc, argv);
+    zirah::seal("clocks", argc, argv);
     QCoreApplication app(argc, argv);
-    app.setApplicationName("ferrix-clocks-agent");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-clocks-agent");
+    app.setOrganizationName("Zirah");
     Agent agent;
     if (!agent.listen()) {
-        std::fprintf(stderr, "ferrix-clocks-agent: another one runs already, or the socket can't be made\n");
+        std::fprintf(stderr, "zirah-clocks-agent: another one runs already, or the socket can't be made\n");
         return 0;
     }
     return app.exec();

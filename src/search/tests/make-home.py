@@ -21,7 +21,7 @@ w("Projects/site/node_modules/left/readme.txt", "this folder is left out of sear
 w("Projects/site/index.html", "<html><body><h1>Harbour Bank</h1><p>Opening hours</p></body></html>")
 # Hidden: search must never read these
 w(".ssh/id_secret_note", "never-searched-secret-words\n")
-w(".local/share/ferrix/mail/inbox.eml", "Subject: never-searched-mail-words\n")
+w(".local/share/zirah/mail/inbox.eml", "Subject: never-searched-mail-words\n")
 w(".mozilla/firefox/x.default/notes.txt", "never-searched-firefox-words\n")
 
 def docx(path, paras, title):

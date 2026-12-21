@@ -1,6 +1,0 @@
-# Post-quantum keys for WireGuard VPNs (Rosenpass, src/securityd/rosenpass.cpp):
-# ferrix-rosenpass@ID.service runs as this user, without admin rights. It
-# reads its secret key (/var/lib/ferrix-rosenpass, group ferrix-rosenpass) and
-# writes only the keys it makes (/run/ferrix-rosenpass/ID). Its packets carry
-# the tunnel's mark by this user's ID (nft table inet ferrix_rosenpass).
-u ferrix-rosenpass - "Ferrix VPN post-quantum keys" /var/lib/ferrix-rosenpass /usr/sbin/nologin

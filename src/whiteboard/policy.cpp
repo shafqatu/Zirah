@@ -34,7 +34,7 @@ QVariant fromCF(CFTypeRef v)
     return QStringLiteral("(a kind of value Whiteboard doesn't read)");
 }
 
-// What a configuration profile forces for org.ferrix.Whiteboard
+// What a configuration profile forces for org.zirah.Whiteboard
 QVariantMap readProfile()
 {
     QVariantMap out;

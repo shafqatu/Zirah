@@ -62,7 +62,7 @@ Keyring::~Keyring() { qDeleteAll(m_cols); }
 QString Keyring::defaultDir(const QString &home)
 {
     const QString h = home.isEmpty() ? QDir::homePath() : home;
-    return h + "/.local/share/ferrix/keyring";
+    return h + "/.local/share/zirah/keyring";
 }
 
 qint64 Keyring::now() const { return m_clock ? m_clock() : QDateTime::currentSecsSinceEpoch(); }
@@ -100,7 +100,7 @@ bool Keyring::load()
         QString why;
         std::unique_ptr<Collection> c = Collection::fromJson(f.read(64 * 1024 * 1024), &why);
         if (!c || c->id + ".keyring" != name) {
-            qWarning("ferrix-keyring: skipping %s: %s", qPrintable(name), qPrintable(why.isEmpty() ? "its id doesn't match" : why));
+            qWarning("zirah-keyring: skipping %s: %s", qPrintable(name), qPrintable(why.isEmpty() ? "its id doesn't match" : why));
             continue;
         }
         // The name in a line of its own: which argument is worked out first is the
@@ -130,7 +130,7 @@ bool Keyring::save(Collection *c, bool scrub)
     const auto closeOld = qScopeGuard([old] { if (old >= 0) ::close(old); });
     if (data.isEmpty() || !writeFileAtomically(m_dir + "/" + c->id + ".keyring", data)) {
         m_error = why.isEmpty() ? QStringLiteral("can't write %1").arg(c->id) : why;
-        qWarning("ferrix-keyring: saving %s failed: %s", qPrintable(c->id), qPrintable(m_error));
+        qWarning("zirah-keyring: saving %s failed: %s", qPrintable(c->id), qPrintable(m_error));
         return false;
     }
     if (old >= 0) {
@@ -195,12 +195,12 @@ bool Keyring::openOthers(const SecureBytes &loginMeta)
         SecureBytes meta, secret;
         QString why;
         if (c->metaBy != KeyBy::Login || !c->unwrapMeta(loginMeta, &meta) || !c->openMeta(std::move(meta), &why)) {
-            qWarning("ferrix-keyring: collection %s doesn't open: %s", qPrintable(c->id), qPrintable(why));
+            qWarning("zirah-keyring: collection %s doesn't open: %s", qPrintable(c->id), qPrintable(why));
             ok = false;
             continue;
         }
         if (c->secretBy == KeyBy::Login && (!c->unwrapSecret(loginMeta, &secret) || !c->openSecret(std::move(secret)))) {
-            qWarning("ferrix-keyring: collection %s's secret key doesn't open", qPrintable(c->id));
+            qWarning("zirah-keyring: collection %s's secret key doesn't open", qPrintable(c->id));
             ok = false;
         }
     }
@@ -354,7 +354,7 @@ Keyring::Result Keyring::changePassword(const SecureBytes &oldPassword, const Se
         openOthers(login->metaKey);
     }
     if (pw && pw->kdf && pw->isMetaOpen() && !pw->unwrapSecret(crypto::argon2id(oldPassword, *pw->kdf), &pwSecret))
-        qWarning("ferrix-keyring: the passwords collection didn't open with the old password; it keeps its own");
+        qWarning("zirah-keyring: the passwords collection didn't open with the old password; it keeps its own");
 
     login->kdf = crypto::defaultKdf();
     const SecureBytes newKek = crypto::argon2id(newPassword, *login->kdf);
@@ -557,7 +557,7 @@ bool Keyring::removeItem(const QString &cid, const QString &iid)
 QJsonObject Keyring::entryAttributes(const QJsonObject &meta)
 {
     QJsonObject a = meta.value("attributes").toObject();
-    a.insert("xdg:schema", "org.ferrix.Passwords");
+    a.insert("xdg:schema", "org.zirah.Passwords");
     a.insert("kind", meta.value("kind").toString());
     a.insert("title", meta.value("title").toString());
     const QString site = meta.value("sites").toArray().at(0).toString();
@@ -573,7 +573,7 @@ QString Keyring::passwordCheck(const QString &password) const
 {
     const Collection *pw = m_cols.value(kPasswords);
     if (!pw || !pw->isMetaOpen() || password.isEmpty()) return {};
-    const SecureBytes key = crypto::hkdfSha256(pw->metaKey, {}, QByteArray("ferrix-keyring/1 password-check"), 32);
+    const SecureBytes key = crypto::hkdfSha256(pw->metaKey, {}, QByteArray("zirah-keyring/1 password-check"), 32);
     return b64(crypto::hmacSha256(key, password.toUtf8()));
 }
 
@@ -853,16 +853,16 @@ QByteArray Keyring::exportFile(const SecureBytes &passphrase, int *count, const 
         cols.append(QJsonObject{{"id", c->id}, {"label", c->label}, {"created", c->created}, {"modified", c->modified},
                                 {"aliases", QJsonArray::fromStringList(aliasesOf(c->id))}, {"settings", c->extra}, {"items", items}});
     }
-    QByteArray plain = QJsonDocument(QJsonObject{{"format", "ferrix-keyring-export-data"}, {"version", 1},
+    QByteArray plain = QJsonDocument(QJsonObject{{"format", "zirah-keyring-export-data"}, {"version", 1},
                                                  {"exported", now()}, {"collections", cols}})
                            .toJson(QJsonDocument::Compact);
     const crypto::KdfParams kdf = crypto::exportKdf();
     const SecureBytes key = crypto::argon2id(passphrase, kdf);
-    const QByteArray sealed = crypto::seal(key, plain, ("ferrix-keyring-export/1|" + kdf.canonical()).toUtf8());
+    const QByteArray sealed = crypto::seal(key, plain, ("zirah-keyring-export/1|" + kdf.canonical()).toUtf8());
     wipe(plain);
     if (key.isEmpty() || sealed.isEmpty()) { m_error = QStringLiteral("encryption failed"); return {}; }
     if (count) *count = n;
-    return QJsonDocument(QJsonObject{{"format", "ferrix-keyring-export"}, {"version", 1}, {"kdf", kdf.toJson()}, {"data", b64(sealed)}})
+    return QJsonDocument(QJsonObject{{"format", "zirah-keyring-export"}, {"version", 1}, {"kdf", kdf.toJson()}, {"data", b64(sealed)}})
         .toJson(QJsonDocument::Indented);
 }
 
@@ -870,20 +870,20 @@ Keyring::Result Keyring::importFile(const QByteArray &file, const SecureBytes &p
 {
     if (!isPasswordsOpen()) return fail(Result::Failed, QStringLiteral("the passwords are locked"));
     const QJsonObject envelope = QJsonDocument::fromJson(file).object();
-    if (envelope.value("format").toString() != "ferrix-keyring-export")
-        return fail(Result::Damaged, QStringLiteral("This isn't a Ferrix passwords export."));
+    if (envelope.value("format").toString() != "zirah-keyring-export")
+        return fail(Result::Damaged, QStringLiteral("This isn't a Zirah passwords export."));
     if (envelope.value("version").toInt() != 1)
-        return fail(Result::Damaged, QStringLiteral("This export was made by a newer Ferrix."));
+        return fail(Result::Damaged, QStringLiteral("This export was made by a newer Zirah."));
     const std::optional<crypto::KdfParams> kdf = crypto::KdfParams::fromJson(envelope.value("kdf").toObject());
     if (!kdf) return fail(Result::Damaged, QStringLiteral("This export is damaged."));
     SecureBytes plain;
     if (!crypto::open(crypto::argon2id(passphrase, *kdf), unb64(envelope.value("data").toString()),
-                      ("ferrix-keyring-export/1|" + kdf->canonical()).toUtf8(), &plain))
+                      ("zirah-keyring-export/1|" + kdf->canonical()).toUtf8(), &plain))
         return fail(Result::WrongPassword, QStringLiteral("wrong passphrase, or the file was changed"));
     QByteArray text = plain.toByteArray();
     const QJsonObject data = QJsonDocument::fromJson(text).object();
     wipe(text);
-    if (data.value("format").toString() != "ferrix-keyring-export-data") return fail(Result::Damaged, QStringLiteral("damaged export"));
+    if (data.value("format").toString() != "zirah-keyring-export-data") return fail(Result::Damaged, QStringLiteral("damaged export"));
 
     int a = 0, s = 0;
     QSet<Collection *> touched;

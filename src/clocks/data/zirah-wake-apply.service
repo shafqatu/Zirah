@@ -1,0 +1,14 @@
+# At start: the wake timer's time again from the kept alarm times (its
+# drop-in lives in /run, so it's gone after a restart).
+[Unit]
+Description=Zirah Clocks: wake times after a start
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah-wake-helper --apply
+StateDirectory=zirah/wake
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

@@ -1,19 +1,19 @@
 #pragma once
-// SQLite's full-text search (FTS5) comparing text as Ferrix's search does
-// (textfold.h): a tokenizer "ferrix" that folds the text (no capitals or
+// SQLite's full-text search (FTS5) comparing text as Zirah's search does
+// (textfold.h): a tokenizer "zirah" that folds the text (no capitals or
 // accents, Arabic and Urdu letter forms alike, vowel marks and joiners left
 // out, Urdu digits as digits) and hands it to one of SQLite's own tokenizers,
 // named first:
 //
-//   CREATE VIRTUAL TABLE body USING fts5(text, tokenize='ferrix unicode61 remove_diacritics 2')
-//   CREATE VIRTUAL TABLE names USING fts5(name, tokenize='ferrix trigram')
+//   CREATE VIRTUAL TABLE body USING fts5(text, tokenize='zirah unicode61 remove_diacritics 2')
+//   CREATE VIRTUAL TABLE names USING fts5(name, tokenize='zirah trigram')
 //
 // Words keep their places in the original text, so snippet() and highlight()
 // mark the words as they were written (with their vowel marks). The query is
 // folded the same way, so كتاب finds کتاب and كِتَاب. Also a function
-// ferrix_fold(text) for plain SQL (instr(ferrix_fold(name), ?)).
+// zirah_fold(text) for plain SQL (instr(zirah_fold(name), ?)).
 //
-//   ferrix::fts::install(db)     once per connection, before the tables are used
+//   zirah::fts::install(db)     once per connection, before the tables are used
 #include "textfold.h"
 
 #include <QByteArray>
@@ -23,7 +23,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace ferrix::fts
+namespace zirah::fts
 {
 namespace detail
 {
@@ -99,7 +99,7 @@ inline int tokenize(Fts5Tokenizer *p, void *ctx, int flags, const char *text, in
         }
     }
     QList<int> from;
-    const QString folded = ferrix::fold(original, &from);
+    const QString folded = zirah::fold(original, &from);
     const QByteArray utf8 = folded.toUtf8();
     // Each folded byte → where its character began in the original
     std::vector<int> map(size_t(utf8.size()) + 1, nText);
@@ -126,7 +126,7 @@ inline void foldFunction(sqlite3_context *ctx, int, sqlite3_value **argv)
         sqlite3_result_null(ctx);
         return;
     }
-    const QByteArray out = ferrix::fold(QString::fromUtf8(text, sqlite3_value_bytes(argv[0]))).toUtf8();
+    const QByteArray out = zirah::fold(QString::fromUtf8(text, sqlite3_value_bytes(argv[0]))).toUtf8();
     sqlite3_result_text(ctx, out.constData(), int(out.size()), SQLITE_TRANSIENT);
 }
 }   // namespace detail
@@ -136,9 +136,9 @@ inline bool install(sqlite3 *db)
     fts5_api *fts = detail::api(db);
     if (!fts || fts->iVersion < 2) return false;
     fts5_tokenizer tokenizer{detail::create, detail::destroy, detail::tokenize};
-    if (fts->xCreateTokenizer(fts, "ferrix", fts, &tokenizer, nullptr) != SQLITE_OK) return false;
-    return sqlite3_create_function(db, "ferrix_fold", 1, SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS, nullptr,
+    if (fts->xCreateTokenizer(fts, "zirah", fts, &tokenizer, nullptr) != SQLITE_OK) return false;
+    return sqlite3_create_function(db, "zirah_fold", 1, SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS, nullptr,
                                    detail::foldFunction, nullptr, nullptr)
         == SQLITE_OK;
 }
-}   // namespace ferrix::fts
+}   // namespace zirah::fts

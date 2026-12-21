@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "Ferrix Passwords",
+  "name": "Zirah Passwords",
   "version": "1.2",
-  "description": "Fills, saves and makes passwords and passkeys with Ferrix Passwords. Nothing leaves this computer.",
-  "author": "Ferrix",
+  "description": "Fills, saves and makes passwords and passkeys with Zirah Passwords. Nothing leaves this computer.",
+  "author": "Zirah",
   "browser_specific_settings": {
     "gecko": {
-      "id": "passwords@ferrix",
+      "id": "passwords@zirah",
       "strict_min_version": "128.0"
     }
   },
@@ -43,7 +43,7 @@
     }
   ],
   "browser_action": {
-    "default_title": "Ferrix Passwords",
+    "default_title": "Zirah Passwords",
     "default_icon": "icons/passwords.svg",
     "default_area": "navbar"
   },

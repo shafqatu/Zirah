@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Network Monitor's colours in each theme, from the design's board: the map,
 // its lines and labels, the switches and the app tiles. The window's content

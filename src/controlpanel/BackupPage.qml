@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Backup (the canvas board "System: printers, updates,
@@ -12,7 +12,7 @@ import "Paint.js" as Paint
 // backup you can go back to by that rule; the tiles say where, what, when
 // and what's kept; a card about the password, and one for the older versions
 // kept on this computer itself (VersionsCard.qml). The backups are made
-// by ferrix-backup from a user timer (src/backup): this page sets it up,
+// by zirah-backup from a user timer (src/backup): this page sets it up,
 // starts and stops it, and shows what it wrote. Restore a file is its own
 // dialog (RestoreDialog.qml).
 Column {
@@ -124,7 +124,7 @@ Column {
         const facts = [Backup.bytes(d.size), qsTr("%1 free").arg(Backup.bytes(d.free))]
         if (d.fsType) facts.push(d.fsType)
         if (d.readOnly) facts.push(qsTr("can only be read"))
-        else if (!d.uuid) facts.push(qsTr("Ferrix can’t tell it apart from other drives"))
+        else if (!d.uuid) facts.push(qsTr("Zirah can’t tell it apart from other drives"))
         if (d.current) facts.push(qsTr("backing up here now"))
         else if (d.hasMine) facts.push(qsTr("has this computer’s backup"))
         else if (d.backups.length === 1) facts.push(qsTr("has a backup from %1").arg(d.backups[0].name))
@@ -179,7 +179,7 @@ Column {
         case "trip":
             return qsTr("You’re travelling, and the backup’s password waits at home too. After you’ve unpacked, the next backup comes by itself.")
         case "away": {
-            const plug = Backup.enabled ? qsTr("Plug in “%1” and Ferrix backs up by itself, if one is due.").arg(where.label)
+            const plug = Backup.enabled ? qsTr("Plug in “%1” and Zirah backs up by itself, if one is due.").arg(where.label)
                                         : qsTr("Plug in “%1”, then click Back up now.").arg(where.label)
             return st.lastSuccess > 0 ? qsTr("Last backed up %1. %2").arg(ago(st.lastSuccess)).arg(plug) : plug
         }
@@ -268,7 +268,7 @@ Column {
     function chooseDrive(d) {
         if (!host) return
         host.confirm.ask(qsTr("Back up to “%1”?").arg(d.label),
-                         qsTr("Ferrix makes a folder “Ferrix Backup” on it and keeps your backups there, encrypted. Nothing else on the drive changes.")
+                         qsTr("Zirah makes a folder “Zirah Backup” on it and keeps your backups there, encrypted. Nothing else on the drive changes.")
                          + (Backup.setUp ? " " + qsTr("The backups made so far stay where they are; this starts afresh.") : ""),
                          qsTr("Back up here"), () => { page.dialog = ""; Backup.setUpDrive(d.uuid) }, { danger: false })
     }
@@ -569,7 +569,7 @@ Column {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("Plug in a USB drive or a disk, and choose it below. Ferrix copies your home folder to it every hour while it’s plugged in, and keeps older versions too: hourly ones for a day, daily ones for a month, then weekly ones.")
+                        text: qsTr("Plug in a USB drive or a disk, and choose it below. Zirah copies your home folder to it every hour while it’s plugged in, and keeps older versions too: hourly ones for a day, daily ones for a month, then weekly ones.")
                         color: page.c.muted
                         font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     }
@@ -579,7 +579,7 @@ Column {
             Repeater {
                 model: [
                     { icon: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2",
-                      text: qsTr("Encrypted. Ferrix makes a strong password and shows it to you once, to write down; your keyring keeps it, so backups run by themselves.") },
+                      text: qsTr("Encrypted. Zirah makes a strong password and shows it to you once, to write down; your keyring keeps it, so backups run by themselves.") },
                     { icon: "M3 7h7l2 2h9v10H3z",
                       text: qsTr("Your home folder, without Downloads, the Trash and apps’ caches. You can change what’s left out.") },
                     { icon: "M3 12a9 9 0 1 0 3-6.7 M3 4v5h5",
@@ -1156,7 +1156,7 @@ Column {
         }
         DialogText {
             text: existingDialog.fresh ? qsTr("A backup of its own for this computer, beside the others on the drive; theirs stay as they are.")
-                                       : qsTr("Type its backup password: the one Ferrix showed when the backup was made. Your keyring keeps it from now on, and new backups go there too.")
+                                       : qsTr("Type its backup password: the one Zirah showed when the backup was made. Your keyring keeps it from now on, and new backups go there too.")
         }
         Column {
             visible: existingDialog.backups.length > 1 || page.existing.canStartNew === true
@@ -1242,7 +1242,7 @@ Column {
         Column {
             width: parent.width
             spacing: 8
-            Choice { label: qsTr("A new backup"); hint: qsTr("Ferrix makes its password and shows it to you once."); checked: !serverDialog.there; onPicked: serverDialog.there = false }
+            Choice { label: qsTr("A new backup"); hint: qsTr("Zirah makes its password and shows it to you once."); checked: !serverDialog.there; onPicked: serverDialog.there = false }
             Choice { label: qsTr("One that’s there already"); hint: qsTr("Type its password."); checked: serverDialog.there; onPicked: serverDialog.there = true }
         }
         DialogField {
@@ -1365,7 +1365,7 @@ Column {
         cardWidth: 500
         DialogText {
             text: page.passwordFresh
-                  ? qsTr("Ferrix shows it this once. Keep it somewhere safe, away from this computer: on another computer, or if this one’s keyring is ever lost, nobody can read your backups without it, not even you.")
+                  ? qsTr("Zirah shows it this once. Keep it somewhere safe, away from this computer: on another computer, or if this one’s keyring is ever lost, nobody can read your backups without it, not even you.")
                   : qsTr("Keep it somewhere safe, away from this computer: on another computer nobody can read your backups without it, not even you.")
         }
         Rectangle {
@@ -1418,7 +1418,7 @@ Column {
         }
         function go() { if (retypePassword.text !== "" && Backup.busy === "") Backup.retypePassword(retypePassword.text) }
         DialogText {
-            text: qsTr("Your keyring hasn’t got it, or it doesn’t open the backup. Type the password Ferrix showed when the backup was made: your keyring keeps it again.")
+            text: qsTr("Your keyring hasn’t got it, or it doesn’t open the backup. Type the password Zirah showed when the backup was made: your keyring keeps it again.")
         }
         DialogField {
             id: retypePassword

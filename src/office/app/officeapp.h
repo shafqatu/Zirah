@@ -1,12 +1,12 @@
 #pragma once
-// Ferrix Office's side in C++ (QML: the singleton "Office"): the office files
+// Zirah Office's side in C++ (QML: the singleton "Office"): the office files
 // on this computer (the visible folders, Mail's opened attachments, what was
 // opened here), where each came from, the templates, the editor add-on
 // (LibreOffice: here, being fetched, or not yet), and the safe viewer's pages.
 // Nothing here parses an office file: facts, pages, thumbnails and copies
 // without macros come from the sealed reader (officepeek.h), exact pages from
-// LibreOffice in its own walls (ferrix-office-render), and the editor starts
-// behind its walls (ferrix-office-edit).
+// LibreOffice in its own walls (zirah-office-render), and the editor starts
+// behind its walls (zirah-office-edit).
 #include <QHash>
 #include <QImage>
 #include <QJsonObject>
@@ -29,7 +29,7 @@ class OfficeApp : public QObject
     Q_PROPERTY(QString pending READ pending NOTIFY editorChanged)          // what waits for the editor: "edit:PATH", "new:writer", "template:PATH"
     Q_PROPERTY(bool scanning READ scanning NOTIFY filesChanged)
     Q_PROPERTY(QString demo READ demo CONSTANT)
-    // Ferrix AI inside the editor (its card on Home): {show, on, officeOn}
+    // Zirah AI inside the editor (its card on Home): {show, on, officeOn}
     Q_PROPERTY(QVariantMap ai READ ai NOTIFY aiChanged)
 
   public:
@@ -72,7 +72,7 @@ class OfficeApp : public QObject
     Q_INVOKABLE QString today() const;
     /** --demo only: the editor in a state (none, asking, installing:61, on) for pictures */
     Q_INVOKABLE void demoEditor(const QString &state);
-    // The Ferrix AI card: "hide" (for good), "off" (Ferrix AI off for Ferrix
+    // The Zirah AI card: "hide" (for good), "off" (Zirah AI off for Zirah
     // Office, Control Panel's switch), "how" (Control Panel › AI Assistant)
     Q_INVOKABLE void aiCard(const QString &what);
     QVariantMap ai() const { return m_ai; }

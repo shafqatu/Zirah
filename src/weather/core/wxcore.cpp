@@ -48,13 +48,13 @@ QString home() { return QDir::homePath(); }
 QString configDir()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : home() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/weather");
+    return base + QStringLiteral("/zirah/weather");
 }
 
 QString cacheDir()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CACHE_HOME") ? qEnvironmentVariable("XDG_CACHE_HOME") : home() + QStringLiteral("/.cache");
-    return base + QStringLiteral("/ferrix/weather");
+    return base + QStringLiteral("/zirah/weather");
 }
 
 QString placesPath() { return configDir() + QStringLiteral("/places.json"); }
@@ -145,7 +145,7 @@ bool saveSettings(const Settings &s)
 QString regionLocale()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : home() + QStringLiteral("/.config");
-    QString formats = readJson(base + QStringLiteral("/ferrix/shell.json")).value("prefs").toObject().value("region.formats").toString();
+    QString formats = readJson(base + QStringLiteral("/zirah/shell.json")).value("prefs").toObject().value("region.formats").toString();
     if (formats.isEmpty()) formats = qEnvironmentVariable("LC_MEASUREMENT", qEnvironmentVariable("LANG"));
     return formats.section(u'.', 0, 0);
 }
@@ -354,13 +354,13 @@ QByteArray userAgent()
             if (eq <= 0) continue;
             const QByteArray key = line.left(eq);
             const QString value = QString::fromUtf8(line.mid(eq + 1)).remove(u'"').trimmed();
-            // Ferrix's own version (mkosi's ImageVersion), never Debian's VERSION_ID
+            // Zirah's own version (mkosi's ImageVersion), never Debian's VERSION_ID
             if (key == "IMAGE_VERSION" && !value.isEmpty()) { version = value; break; }
         }
     }
     static const QRegularExpression plain(QStringLiteral("^[0-9A-Za-z.~+-]{1,24}$"));
     if (!plain.match(version).hasMatch()) version = QStringLiteral(WX_VERSION);
-    ua = "Ferrix-Weather/" + version.toLatin1() + " https://github.com/shafqatu/Ferrix";
+    ua = "Zirah-Weather/" + version.toLatin1() + " https://github.com/shafqatu/Zirah";
     return ua;
 }
 

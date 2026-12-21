@@ -1,19 +1,19 @@
 # Nearby Share: files, links and text to phones and computers nearby, with
 # LocalSend's open protocol (the canvas board NearbyShare). See README.md.
 #
-#   ferrix-nearby                    /usr/bin; the window, and (--service) the background service
-#   org.ferrix.Nearby.desktop        the app (launcher, dock)
-#   ferrix-nearby.service            user unit, started by D-Bus activation or at login
-#                                    while anyone may send (ferrix-nearby --login)
-#   org.ferrix.Nearby.service        D-Bus activation file for the session bus
+#   zirah-nearby                    /usr/bin; the window, and (--service) the background service
+#   org.zirah.Nearby.desktop        the app (launcher, dock)
+#   zirah-nearby.service            user unit, started by D-Bus activation or at login
+#                                    while anyone may send (zirah-nearby --login)
+#   org.zirah.Nearby.service        D-Bus activation file for the session bus
 find_package(Qt6 6.8 REQUIRED COMPONENTS Network DBus)
 find_package(OpenSSL 3 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(QRENCODE REQUIRED IMPORTED_TARGET libqrencode)
-option(FERRIX_NEARBY_TESTING "Let any program use the service (tests only; never for an image)" OFF)
+option(ZIRAH_NEARBY_TESTING "Let any program use the service (tests only; never for an image)" OFF)
 
-qt_add_library(ferrix-nearby-engine STATIC
+qt_add_library(zirah-nearby-engine STATIC
     engine.cpp engine-send.cpp engine.h
     httpserver.cpp httpserver.h
     identity.cpp identity.h
@@ -24,36 +24,36 @@ qt_add_library(ferrix-nearby-engine STATIC
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
     ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
 )
-# Share by link: the phone's page (link/), with Ferrix Reader's copy of TweetNaCl and the mark
+# Share by link: the phone's page (link/), with Zirah Reader's copy of TweetNaCl and the mark
 set_source_files_properties(${CMAKE_SOURCE_DIR}/reader/phone/nacl-fast.min.js PROPERTIES QT_RESOURCE_ALIAS nacl-fast.min.js)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/reader/phone/mark.svg PROPERTIES QT_RESOURCE_ALIAS mark.svg)
-qt_add_resources(ferrix-nearby-engine "nearby-link" PREFIX "/nearby-link" BASE link
+qt_add_resources(zirah-nearby-engine "nearby-link" PREFIX "/nearby-link" BASE link
     FILES link/index.html link/page.css link/page.js ${CMAKE_SOURCE_DIR}/reader/phone/nacl-fast.min.js ${CMAKE_SOURCE_DIR}/reader/phone/mark.svg)
-target_include_directories(ferrix-nearby-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
-target_link_libraries(ferrix-nearby-engine PUBLIC Qt6::Core Qt6::Network Qt6::DBus OpenSSL::Crypto PkgConfig::SODIUM PkgConfig::QRENCODE)
-target_compile_options(ferrix-nearby-engine PRIVATE -Wall -Wextra)
-if(FERRIX_NEARBY_TESTING)
-    target_compile_definitions(ferrix-nearby-engine PUBLIC FERRIX_NEARBY_TESTING)
+target_include_directories(zirah-nearby-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
+target_link_libraries(zirah-nearby-engine PUBLIC Qt6::Core Qt6::Network Qt6::DBus OpenSSL::Crypto PkgConfig::SODIUM PkgConfig::QRENCODE)
+target_compile_options(zirah-nearby-engine PRIVATE -Wall -Wextra)
+if(ZIRAH_NEARBY_TESTING)
+    target_compile_definitions(zirah-nearby-engine PUBLIC ZIRAH_NEARBY_TESTING)
 endif()
 
 # The service on its own (tests; not installed)
-qt_add_executable(ferrix-nearby-service tests/service-main.cpp)
-target_link_libraries(ferrix-nearby-service PRIVATE ferrix-nearby-engine)
-if(FERRIX_NEARBY_ENGINE_ONLY)
+qt_add_executable(zirah-nearby-service tests/service-main.cpp)
+target_link_libraries(zirah-nearby-service PRIVATE zirah-nearby-engine)
+if(ZIRAH_NEARBY_ENGINE_ONLY)
     return()
 endif()
 
-qt_add_executable(ferrix-nearby
+qt_add_executable(zirah-nearby
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
     ${CMAKE_SOURCE_DIR}/common/activation.cpp ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h
     # Names for devices from Contacts (Calendar and Contacts' service, src/pim)
     ${CMAKE_SOURCE_DIR}/pim/client/pimclient.cpp ${CMAKE_SOURCE_DIR}/pim/client/pimclient.h
 )
-qt_add_qml_module(ferrix-nearby
-    URI Ferrix.Nearby
+qt_add_qml_module(zirah-nearby
+    URI Zirah.Nearby
     VERSION 1.0
     QML_FILES
         Main.qml
@@ -76,17 +76,17 @@ qt_add_qml_module(ferrix-nearby
     SOURCES
         client.cpp client.h
 )
-target_include_directories(ferrix-nearby PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(zirah-nearby PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR}
                            ${CMAKE_SOURCE_DIR}/pim/client ${CMAKE_SOURCE_DIR}/pim/core)
-target_link_libraries(ferrix-nearby PRIVATE
+target_link_libraries(zirah-nearby PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network
-    ferrix-nearby-engine ferrixuiplugin
+    zirah-nearby-engine zirahuiplugin
 )
-target_compile_options(ferrix-nearby PRIVATE -Wall -Wextra)
-install(TARGETS ferrix-nearby RUNTIME DESTINATION bin)
-install(FILES org.ferrix.Nearby.desktop DESTINATION share/applications)
-install(FILES ferrix-nearby.service DESTINATION lib/systemd/user)
-install(FILES org.ferrix.Nearby.service DESTINATION share/dbus-1/services)
+target_compile_options(zirah-nearby PRIVATE -Wall -Wextra)
+install(TARGETS zirah-nearby RUNTIME DESTINATION bin)
+install(FILES org.zirah.Nearby.desktop DESTINATION share/applications)
+install(FILES zirah-nearby.service DESTINATION lib/systemd/user)
+install(FILES org.zirah.Nearby.service DESTINATION share/dbus-1/services)
 
 # Tests (not installed): the engine against a LocalSend peer in Python
 #   tests/run-tests.sh (in the build VM)

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Written down? Nobody can find this password out again, so it's typed once
 // from the paper before anything is sealed with it.
@@ -26,7 +26,7 @@ FocusScope {
             x: 20; y: 20; width: parent.width - 40
             spacing: 12
             Line { width: parent.width; text: qsTr("Is it on paper?"); size: 16; strong: true; color: Theme.t.text }
-            Line { width: parent.width; text: qsTr("Type the trip password once from what you wrote down. Without it, nobody can open what’s at home: not you, and not Ferrix."); color: Theme.t.muted }
+            Line { width: parent.width; text: qsTr("Type the trip password once from what you wrote down. Without it, nobody can open what’s at home: not you, and not Zirah."); color: Theme.t.muted }
             Field { id: typed; width: parent.width; height: 36; mono: true; warn: text !== "" && !sheet.same && text.length >= (sheet.plan ? sheet.plan.password.length : 0); name: qsTr("Trip password"); placeholder: qsTr("From the paper"); input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase; onAccepted: sheet.go() }
             Row {
                 anchors.right: parent.right

@@ -82,8 +82,8 @@
  "Take back %1": "Vziať späť %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Text v súbore sa môže pokúsiť dávať asistentovi príkazy. Tu to nemôže uškodiť: jeho odpovede sú iba slová a návrhy a o kliknutí rozhodujete vy.",
  "That couldn’t be opened.": "Toto sa nepodarilo otvoriť.",
- "That isn’t one of Ferrix’s themes.": "Toto nie je žiadna z tém systému Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Plocha systému Ferrix tu nebeží, takže nastavenie sa teraz nedá zmeniť. Ovládací panel ho tiež obsahuje.",
+ "That isn’t one of Zirah’s themes.": "Toto nie je žiadna z tém systému Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Plocha systému Zirah tu nebeží, takže nastavenie sa teraz nedá zmeniť. Ovládací panel ho tiež obsahuje.",
  "The answer is on the clipboard.": "Odpoveď je v schránke.",
  "The app the selected text comes from": "Aplikácia, z ktorej vybratý text pochádza",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asistent odpovedá priamo na tomto počítači. Nič z toho, čo sa opýtate, ho neopustí.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Nie je miesto na viac. Najprv niečo vezmite späť.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Nie je miesto na viac: asistent dokáže naraz prečítať približne %1 znakov. Najprv niečo vezmite späť.",
  "Things people ask": "Na čo sa ľudia pýtajú",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Táto kópia systému Ferrix prišla bez služby AI, takže nie je koho sa pýtať. Predošlé odpovede zostávajú čitateľné v Histórii.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Táto kópia systému Zirah prišla bez služby AI, takže nie je koho sa pýtať. Predošlé odpovede zostávajú čitateľné v Histórii.",
  "What to ask": "Na čo sa opýtať",
  "What would you like to know?": "Čo by ste chceli vedieť?",
  "What you type, select or drop here. Nothing else.": "To, čo tu napíšete, vyberiete alebo pustíte. Nič iné.",
  "Why does my laptop get warm?": "Prečo sa môj notebook zahrieva?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "S FERRIX_AI_SAMPLE: krok návrhu, pre obrázky",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "S ZIRAH_AI_SAMPLE: krok návrhu, pre obrázky",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Rozhodli ste sa odpovede neuchovávať. Nastavenia histórie ich môžu uchovať jeden deň, týždeň alebo 30 dní.",
  "You stopped it after %1 s · not kept": "Zastavili ste ho po %1 s · neuchované",
  "You used: %1. Suggestions aren’t offered again from history.": "Použili ste: %1. Návrhy sa z histórie už nebudú ponúkať.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "uchované v histórii %1 dní",
  "kept in your history for a day": "uchované v histórii jeden deň",
  "kept in your history for a week": "uchované v histórii jeden týždeň",
- "not kept: your keyring is locked": "neuchované: kľúčenka je zamknutá"
+ "not kept: your keyring is locked": "neuchované: kľúčenka je zamknutá",
+ "Made by AI": "Vytvorila AI"
 }

@@ -4,7 +4,7 @@
 # broker allows a finger only on the card of the shell of a local session at
 # the computer, at Standard, and never while it asked the question itself
 # (adding or removing fingers takes the password).
-@include ferrix-finger-auth
+@include zirah-finger-auth
 @include common-account
 @include common-password
 @include common-session-noninteractive

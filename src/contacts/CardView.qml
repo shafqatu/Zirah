@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.App
+import Zirah.Contacts
 
 // A person, as on the board: a washed top card with their picture, name,
 // star, job and the address books they're in, and Write, Send files and
@@ -210,12 +210,12 @@ Item {
                         }
                         IconBtn {
                             icon: "nearby"; text: qsTr("Send files"); height: 28
-                            onClicked: if (!Contacts.launch("ferrix-nearby", ["--page", "send"])) view.toast(qsTr("Nearby Share isn’t here."))
+                            onClicked: if (!Contacts.launch("zirah-nearby", ["--page", "send"])) view.toast(qsTr("Nearby Share isn’t here."))
                         }
                         IconBtn {
                             visible: view.firstEmail !== ""
                             icon: "calendar"; text: qsTr("Invite"); height: 28
-                            onClicked: if (!Contacts.launch("ferrix-calendar", ["--new", "--with", view.firstEmail])) view.toast(qsTr("Calendar isn’t here."))
+                            onClicked: if (!Contacts.launch("zirah-calendar", ["--new", "--with", view.firstEmail])) view.toast(qsTr("Calendar isn’t here."))
                         }
                     }
                 }
@@ -356,8 +356,8 @@ Item {
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: {
                                     const a = sc.modelData.act
-                                    if (a === "calendar") Contacts.launch("ferrix-calendar", [])
-                                    else if (a === "nearby") Contacts.launch("ferrix-nearby", ["--page", "send"])
+                                    if (a === "calendar") Contacts.launch("zirah-calendar", [])
+                                    else if (a === "nearby") Contacts.launch("zirah-nearby", ["--page", "send"])
                                     else if (a === "mail") Qt.openUrlExternally("mailto:" + view.firstEmail)
                                 }
                             }

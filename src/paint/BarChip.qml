@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The tool bar's first item: the tool (or its brush) and a menu of choices
 Item {

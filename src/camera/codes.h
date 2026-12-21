@@ -7,7 +7,7 @@
 //   wifi     WIFI:S:…;T:WPA;P:…;;        the top bar asks to join (password never shown)
 //   url      https://…, http://…         the whole address first, with checks; Firefox on yes
 //   contact  BEGIN:VCARD, MECARD:        Contacts opens with the card to check
-//   event    BEGIN:VEVENT / VCALENDAR    Ferrix Calendar opens with the event to check
+//   event    BEGIN:VEVENT / VCALENDAR    Zirah Calendar opens with the event to check
 //   phone    tel:   sms  sms:/SMSTO:   email  mailto:/MATMSG:
 //   place    geo:lat,lon                 shown as a place; a map in Firefox on yes
 //   secret   otpauth://                  hidden; copy only, never kept in clipboard history

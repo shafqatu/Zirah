@@ -1,6 +1,6 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Search by meaning, inside ferrix-search (docs/design.md, "Search by
+// Search by meaning, inside zirah-search (docs/design.md, "Search by
 // meaning"): reads the person's files once, quietly, through the model
 // (embedder.h), and finds them again by what was meant.
 //
@@ -26,7 +26,7 @@
 
 #include <functional>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 class Meaning : public QObject
 {

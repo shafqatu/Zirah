@@ -24,7 +24,7 @@ inline QString takeTurns()
         "}\n"
         "turn() { if command -v flock >/dev/null; then flock -n 9; fi; }\n"
         "begin() {\n"
-        "  exec 9>/run/ferrix-install.lock; bn=0\n"
+        "  exec 9>/run/zirah-install.lock; bn=0\n"
         "  until turn && ! others; do\n"
         "    [ \"$bn\" != 0 ] || echo 'Something else is being installed in this box. Waiting for it to finish...'\n"
         "    bn=$((bn+1)); [ \"$bn\" -lt 300 ] || break; sleep 2\n"

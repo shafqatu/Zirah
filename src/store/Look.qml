@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Store's colours in each theme, from the design's board (the same
+// Zirah Store's colours in each theme, from the design's board (the same
 // rules as Lockers'): the coloured top cards (a light wash, or a deep colour
 // with white text), the category tiles, the status colours and the lines
 // between rows. Mono stays one bit: black and white, patterns, no colours.

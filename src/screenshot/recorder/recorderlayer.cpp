@@ -46,9 +46,9 @@ void RecorderLayer::paintWhole(QObject *window)
 {
     // Same guard as the app's ScreenshotApp::paintWhole, so the two never both hook a window.
     auto *w = qobject_cast<QQuickWindow *>(window);
-    if (!w || w->property("_ferrixWhole").toBool()) return;
-    w->setProperty("_ferrixWhole", true);
-    ferrix::paintWholeFrames(w);
+    if (!w || w->property("_zirahWhole").toBool()) return;
+    w->setProperty("_zirahWhole", true);
+    zirah::paintWholeFrames(w);
 }
 
 void RecorderLayer::moveTo(QObject *window, int x, int y)

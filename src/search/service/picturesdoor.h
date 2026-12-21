@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// Ferrix Pictures' narrow door to search by meaning. Pictures is sealed
+// Zirah Pictures' narrow door to search by meaning. Pictures is sealed
 // (src/seal): it has no session bus, as a picture can be built to attack the
 // program showing it. So this service listens on a socket in a folder of its
-// own (/run/user/<uid>/ferrix-search-pictures/socket), the one thing of it
+// own (/run/user/<uid>/zirah-search-pictures/socket), the one thing of it
 // Pictures sees, and answers four questions there, one per connection, a line
 // of JSON each way:
 //
@@ -28,13 +28,13 @@ class PicturesDoor : public QObject
 
   public:
     /** shown: turns the service's own paths into the ones the person sees (cloud drives) */
-    PicturesDoor(ferrix::meaning::Meaning *meaning, std::function<QJsonObject(QJsonObject)> shown, QObject *parent);
-    /** `folder`: tests; otherwise /run/user/<uid>/ferrix-search-pictures */
+    PicturesDoor(zirah::meaning::Meaning *meaning, std::function<QJsonObject(QJsonObject)> shown, QObject *parent);
+    /** `folder`: tests; otherwise /run/user/<uid>/zirah-search-pictures */
     bool listen(const QString &folder = {});
 
   private:
     void serve(QLocalSocket *s, const QJsonObject &question);
-    ferrix::meaning::Meaning *m_meaning;
+    zirah::meaning::Meaning *m_meaning;
     std::function<QJsonObject(QJsonObject)> m_shown;
     QLocalServer m_server;
     int m_open = 0;

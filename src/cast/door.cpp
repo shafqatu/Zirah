@@ -9,8 +9,8 @@ namespace
 {
 QDBusMessage call(quint16 port, const QHostAddress &peer, bool open)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                    QStringLiteral("org.ferrix.Security1"), QStringLiteral("CastDoor"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                    QStringLiteral("org.zirah.Security1"), QStringLiteral("CastDoor"));
     m << uint(port) << peer.toString() << open;
     return m;
 }

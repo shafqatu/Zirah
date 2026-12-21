@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 
 // Retouch on the picture (board step Retouch): a brush ring that follows the
 // pointer; Heal and Clone paint a stroke, Red eye takes a click per eye;

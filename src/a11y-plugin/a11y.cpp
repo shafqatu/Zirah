@@ -1,8 +1,8 @@
-// Ferrix's accessibility plugin for Wayfire ("ferrix-a11y"): sticky, slow and
+// Zirah's accessibility plugin for Wayfire ("zirah-a11y"): sticky, slow and
 // bounce keys (Control Panel › Accessibility › Typing help), and the key
 // monitor a screen reader needs on Wayland. Wayfire has neither. The shell
 // switches the keys on and off over IPC (wayfire/set-config-options,
-// [ferrix-a11y]) and is the only program that can call the methods below
+// [zirah-a11y]) and is the only program that can call the methods below
 // (src/capture/ipc-server.cpp gives other programs none of them).
 //
 // Only real keyboards are changed. Virtual keyboards (Fcitx typing for an
@@ -36,13 +36,13 @@
 //   sticky or slow keys on (or off). Nothing changes here by itself.
 //
 // IPC
-//   ferrix-a11y/watch      events on this client: {"event":"ferrix-a11y",
+//   zirah-a11y/watch      events on this client: {"event":"zirah-a11y",
 //                          "kind":"mods","latched":[names],"locked":[names]}
 //                          whenever sticky keys change, and {"kind":"ask",
 //                          "what":"sticky"|"slow","on":bool}. Replies with
 //                          the state now.
-//   ferrix-a11y/state      the state now: {"latched","locked","sticky","slow","bounce"}
-//   ferrix-a11y/key-monitor   the screen reader's key monitor, the same as
+//   zirah-a11y/state      the state now: {"latched","locked","sticky","slow","bounce"}
+//   zirah-a11y/key-monitor   the screen reader's key monitor, the same as
 //                          GNOME Mutter 48's org.freedesktop.a11y.KeyboardMonitor
 //                          (src/backends/meta-a11y-manager.c and
 //                          native/meta-seat-impl.c), one per {client, "id"}
@@ -54,7 +54,7 @@
 //                          (SetKeyGrabs, both replaced together), "remove":
 //                          true drops it. Dropped too when the client goes.
 //     Events, to the client that set the monitor, for each monitor that
-//     wants the key: {"event":"ferrix-a11y-key","id":id,"released":bool,
+//     wants the key: {"event":"zirah-a11y-key","id":id,"released":bool,
 //     "state":mods,"keysym":keysym,"unichar":u32,"keycode":xkb keycode}.
 //     "state" is xkb's effective modifier mask before the key (the X11 bits:
 //     Shift 1, Lock 2, Control 4, Mod1/Alt 8, Mod2/NumLock 16, Mod4/Super 64),
@@ -71,7 +71,7 @@
 //     Lock doesn't toggle; pressed a second time within the keyboard's repeat
 //     delay of that first press (input/kb_repeat_delay), that second press
 //     and its release go through as normal (Caps Lock toggles).
-//   ferrix-a11y/refocus    the window with the keyboard loses it for a moment
+//   zirah-a11y/refocus    the window with the keyboard loses it for a moment
 //                          and gets it back (an input grab of 60 ms, as a
 //                          click away and back would). The shell asks after
 //                          Fcitx started again: Wayfire hands the new input
@@ -102,7 +102,7 @@
 #include <string>
 #include <vector>
 
-namespace ferrix_a11y
+namespace zirah_a11y
 {
 namespace
 {
@@ -212,12 +212,12 @@ uint32_t now_ms()
 
 class plugin_t : public wf::plugin_interface_t
 {
-    wf::option_wrapper_t<bool> sticky{"ferrix-a11y/sticky"};
-    wf::option_wrapper_t<bool> slow{"ferrix-a11y/slow"};
-    wf::option_wrapper_t<int> slow_delay{"ferrix-a11y/slow_delay"};
-    wf::option_wrapper_t<bool> bounce{"ferrix-a11y/bounce"};
-    wf::option_wrapper_t<int> bounce_delay{"ferrix-a11y/bounce_delay"};
-    wf::option_wrapper_t<bool> keyboard_shortcut{"ferrix-a11y/keyboard_shortcut"};
+    wf::option_wrapper_t<bool> sticky{"zirah-a11y/sticky"};
+    wf::option_wrapper_t<bool> slow{"zirah-a11y/slow"};
+    wf::option_wrapper_t<int> slow_delay{"zirah-a11y/slow_delay"};
+    wf::option_wrapper_t<bool> bounce{"zirah-a11y/bounce"};
+    wf::option_wrapper_t<int> bounce_delay{"zirah-a11y/bounce_delay"};
+    wf::option_wrapper_t<bool> keyboard_shortcut{"zirah-a11y/keyboard_shortcut"};
     wf::option_wrapper_t<int> repeat_delay{"input/kb_repeat_delay"};
 
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc;
@@ -273,10 +273,10 @@ class plugin_t : public wf::plugin_interface_t
         wf::get_core().connect(&on_key);
         wf::get_core().connect(&on_button);
         wf::get_core().connect(&on_device_removed);
-        ipc->register_method("ferrix-a11y/watch", ipc_watch);
-        ipc->register_method("ferrix-a11y/state", ipc_state);
-        ipc->register_method("ferrix-a11y/key-monitor", ipc_key_monitor);
-        ipc->register_method("ferrix-a11y/refocus", ipc_refocus);
+        ipc->register_method("zirah-a11y/watch", ipc_watch);
+        ipc->register_method("zirah-a11y/state", ipc_state);
+        ipc->register_method("zirah-a11y/key-monitor", ipc_key_monitor);
+        ipc->register_method("zirah-a11y/refocus", ipc_refocus);
         ipc->connect(&on_client_disconnected);
         sticky.set_callback([this]
         {
@@ -292,10 +292,10 @@ class plugin_t : public wf::plugin_interface_t
 
     void fini() override
     {
-        ipc->unregister_method("ferrix-a11y/watch");
-        ipc->unregister_method("ferrix-a11y/state");
-        ipc->unregister_method("ferrix-a11y/key-monitor");
-        ipc->unregister_method("ferrix-a11y/refocus");
+        ipc->unregister_method("zirah-a11y/watch");
+        ipc->unregister_method("zirah-a11y/state");
+        ipc->unregister_method("zirah-a11y/key-monitor");
+        ipc->unregister_method("zirah-a11y/refocus");
         refocus_timer.disconnect();
         if (refocus_grab)
         {
@@ -322,7 +322,7 @@ class plugin_t : public wf::plugin_interface_t
 
     void tell(nlohmann::json ev)
     {
-        ev["event"] = "ferrix-a11y";
+        ev["event"] = "zirah-a11y";
         for (auto client : watchers)
         {
             client->send_json(ev);
@@ -531,7 +531,7 @@ class plugin_t : public wf::plugin_interface_t
         {
             if (m.watch || should_grab(m, keysym, state))
             {
-                m.client->send_json({{"event", "ferrix-a11y-key"}, {"id", m.id}, {"released", released},
+                m.client->send_json({{"event", "zirah-a11y-key"}, {"id", m.id}, {"released", released},
                     {"state", state}, {"keysym", keysym}, {"unichar", unichar}, {"keycode", kc}});
             }
         }
@@ -777,7 +777,7 @@ class plugin_t : public wf::plugin_interface_t
         return out;
     };
 
-    // Focus taken away and given back (see "ferrix-a11y/refocus" above)
+    // Focus taken away and given back (see "zirah-a11y/refocus" above)
     std::unique_ptr<wf::input_grab_t> refocus_grab;
     wf::wl_timer<false> refocus_timer;
     wf::ipc::method_callback ipc_refocus = [this] (nlohmann::json) -> nlohmann::json
@@ -788,7 +788,7 @@ class plugin_t : public wf::plugin_interface_t
             return wf::ipc::json_ok();
         }
 
-        refocus_grab = std::make_unique<wf::input_grab_t>("ferrix-a11y-refocus", output);
+        refocus_grab = std::make_unique<wf::input_grab_t>("zirah-a11y-refocus", output);
         refocus_grab->grab_input(wf::scene::layer::OVERLAY);
         refocus_timer.set_timeout(60, [this]
         {
@@ -888,4 +888,4 @@ class plugin_t : public wf::plugin_interface_t
 };
 }
 
-DECLARE_WAYFIRE_PLUGIN(ferrix_a11y::plugin_t);
+DECLARE_WAYFIRE_PLUGIN(zirah_a11y::plugin_t);

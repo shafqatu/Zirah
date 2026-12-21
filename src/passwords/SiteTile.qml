@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A website's tile: its first letter on a colour from its name. Passwords
 // never fetches icons from websites, so nothing is asked of them.

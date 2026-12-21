@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Camera's colours on top of the theme, as the canvas board "Ferrix
+// Zirah Camera's colours on top of the theme, as the canvas board "Zirah
 // Camera" draws them: the picture on its own content panel with the controls
 // under it, today's shots on the side panel beside it. What lies on the
 // picture (chips, the timer, the code's frame) is dark glass with white

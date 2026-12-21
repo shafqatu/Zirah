@@ -13,7 +13,7 @@
 // What each app sent and received, and where: from OpenSnitch's connection
 // events (which app, which site) and the kernel's byte counts for each
 // connection (/proc/net/nf_conntrack). Kept per day for 30 days, on this
-// computer only, readable only by root (/var/lib/ferrix-security/traffic).
+// computer only, readable only by root (/var/lib/zirah-security/traffic).
 class Traffic
 {
 public:

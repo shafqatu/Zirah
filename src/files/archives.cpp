@@ -7,7 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStorageInfo>
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
 #include <archive.h>
 #include <archive_entry.h>
 #include <sys/stat.h>
@@ -47,7 +47,7 @@ namespace archives
 {
 bool available()
 {
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
     return true;
 #else
     return false;
@@ -65,7 +65,7 @@ bool unpacksOnOpen(const QString &path)
     return isArchive(path) && suffixOf(path) != QLatin1String(".iso");
 }
 
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
 namespace
 {
 struct Reader {
@@ -113,7 +113,7 @@ QString insidePath(const QString &name)
 }
 #endif
 
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
 namespace
 {
 // One compressed file (.gz, .xz, …): the file inside, beside it
@@ -174,7 +174,7 @@ JobResult extractSingle(const QString &archivePath, JobState *s)
 JobResult extract(const QString &archivePath, JobState *s)
 {
     JobResult result;
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
     if (isSingle(archivePath)) return extractSingle(archivePath, s);
     const QFileInfo info(archivePath);
     const QString dir = info.absolutePath();
@@ -296,7 +296,7 @@ JobResult extract(const QString &archivePath, JobState *s)
 JobResult compress(const QStringList &paths, const QString &zipPath, JobState *s)
 {
     JobResult result;
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
     qint64 total = 0;
     for (const QString &p : paths) total += jobs::sizeOf(p);
     s->total = total;
@@ -374,7 +374,7 @@ QVariantMap list(const QString &archivePath, int max)
     int count = 0;
     qint64 size = 0;
     bool encrypted = false, cut = false;
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
     if (isSingle(archivePath)) {
         const QFileInfo info(archivePath);
         entries << QVariantMap{{"name", info.fileName().left(info.fileName().size() - suffixOf(archivePath).size())}, {"size", -1.0}, {"dir", false}};

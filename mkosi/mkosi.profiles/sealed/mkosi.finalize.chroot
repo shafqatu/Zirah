@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sealed Ferrix (this profile): runs inside the image after everything else
+# Sealed Zirah (this profile): runs inside the image after everything else
 # has changed /etc and /var, just before /usr is packed into its verified,
 # read-only partition. Only /usr ships, so what the system needs from /etc,
 # /var and the home folders is put into /usr here:
@@ -12,7 +12,7 @@
 #     after /etc/passwd was changed;
 #   - state that /var and the home folders start with is kept in
 #     /usr/share/factory and copied or linked at start-up
-#     (usr/lib/tmpfiles.d/ferrix-sealed.conf).
+#     (usr/lib/tmpfiles.d/zirah-sealed.conf).
 set -eu
 
 FACTORY=/usr/share/factory
@@ -20,7 +20,7 @@ FACTORY=/usr/share/factory
 # Secure Boot's chain on the ESP (mkosi.conf, ShimBootloader=signed): mkosi
 # 25.3 copies Debian's MokManager under its package name, mm<arch>.efi.signed,
 # but shim starts it as mm<arch>.efi from its own folder. Without this the
-# key Install Ferrix queues would never be asked about.
+# key Install Zirah queues would never be asked about.
 for mm in /efi/EFI/BOOT/mm*.efi.signed; do
     [ -e "$mm" ] && mv "$mm" "${mm%.signed}"
 done
@@ -44,116 +44,116 @@ for f in /boot/vmlinuz-* /boot/System.map-* /boot/config-*; do
     rm -f "$f"
 done
 
-# The install stick on a PC with Secure Boot that doesn't know Ferrix's key
+# The install stick on a PC with Secure Boot that doesn't know Zirah's key
 # yet: shim opens MokManager by itself, and "Enroll key from disk" finds
-# Ferrix's certificate at the top of the stick's ESP (the guide in USB Maker
-# and the README). The certificate only, never the key; Install Ferrix puts
-# the same file in \EFI\ferrix\ on the disks it sets up.
-MOKDER=/usr/share/ferrix/secureboot/ferrix-mok.der
+# Zirah's certificate at the top of the stick's ESP (the guide in USB Maker
+# and the README). The certificate only, never the key; Install Zirah puts
+# the same file in \EFI\zirah\ on the disks it sets up.
+MOKDER=/usr/share/zirah/secureboot/zirah-mok.der
 if [ -s "$MOKDER" ]; then
-    cp "$MOKDER" /efi/ferrix-mok.der
+    cp "$MOKDER" /efi/zirah-mok.der
 else
     echo "mkosi.finalize.chroot (sealed): $MOKDER is missing (scripts/build.sh makes it)" >&2
     exit 1
 fi
 
 # The install stick's start menu: hidden, as on an installed disk (since
-# 17 Dec 2026; it showed for 5 seconds before, a black text list): Ferrix
+# 17 Dec 2026; it showed for 5 seconds before, a black text list): Zirah
 # starts at once, behind the boot file's picture, and holding Space while the
-# computer starts shows the menu with "Repair Ferrix". The stick's first
+# computer starts shows the menu with "Repair Zirah". The stick's first
 # screen has "Repair it…" too. Any profile's own timeout gives way to this
 # (the hardware one's 4 seconds are for its safe-graphics entry, which sealed
-# builds leave out). Ferrix itself is the default. "Repair Ferrix" starts the
+# builds leave out). Zirah itself is the default. "Repair Zirah" starts the
 # same signed UKI through an entry of its own, so Secure Boot accepts it as
 # it is (systemd-boot 257 has no "uki" key; "efi" starts it as an EFI
 # program, checked by shim like any other); the started system knows it by
-# the entry's name in LoaderEntrySelected and opens Install Ferrix's Repair
-# page after login (/usr/lib/ferrix/ferrix-repair-start). Only the stick
-# has it: Install Ferrix writes an installed disk's start menu itself.
+# the entry's name in LoaderEntrySelected and opens Install Zirah's Repair
+# page after login (/usr/lib/zirah/zirah-repair-start). Only the stick
+# has it: Install Zirah writes an installed disk's start menu itself.
 LOADER=/efi/loader/loader.conf
 mkdir -p /efi/loader/entries
 {
     echo "# The install stick's start menu (mkosi.profiles/sealed/mkosi.finalize.chroot):"
-    echo "# Ferrix starts at once; hold Space while the computer starts for the menu"
-    echo "# (\"Repair Ferrix\" opens Install Ferrix's Repair page)."
+    echo "# Zirah starts at once; hold Space while the computer starts for the menu"
+    echo "# (\"Repair Zirah\" opens Install Zirah's Repair page)."
     echo "timeout 0"
 } > "$LOADER.new"
 grep -v '^#' "$LOADER" 2>/dev/null | grep -v '^[[:space:]]*$' | grep -v '^timeout' >> "$LOADER.new" || true
 mv "$LOADER.new" "$LOADER"
-grep -q '^default' "$LOADER" || echo "default ferrix_*" >> "$LOADER"
+grep -q '^default' "$LOADER" || echo "default zirah_*" >> "$LOADER"
 if [ -n "${IMAGE_VERSION:-}" ]; then
-    cat > /efi/loader/entries/ferrix-repair.conf <<EOF
-title Repair Ferrix
-sort-key ferrix-repair
-efi /EFI/Linux/ferrix_$IMAGE_VERSION.efi
+    cat > /efi/loader/entries/zirah-repair.conf <<EOF
+title Repair Zirah
+sort-key zirah-repair
+efi /EFI/Linux/zirah_$IMAGE_VERSION.efi
 EOF
 else
-    echo "mkosi.finalize.chroot (sealed): no IMAGE_VERSION, so no Repair Ferrix entry" >&2
+    echo "mkosi.finalize.chroot (sealed): no IMAGE_VERSION, so no Repair Zirah entry" >&2
 fi
 
 # The version everywhere: mkosi wrote IMAGE_VERSION into os-release; the
 # branding's VERSION, VERSION_ID and PRETTY_NAME follow it. (A release build's
-# are written by scripts/build.sh, with its stage: "Ferrix 0.9 Beta".)
+# are written by scripts/build.sh, with its stage: "Zirah 0.9 Beta".)
 if [ -n "${IMAGE_VERSION:-}" ] && grep -q '(development)' /usr/lib/os-release; then
     sed -i -E \
         -e "s/^VERSION_ID=.*/VERSION_ID=$IMAGE_VERSION/" \
         -e "s/^VERSION=\"[0-9.]+/VERSION=\"$IMAGE_VERSION/" \
-        -e "s/^PRETTY_NAME=\"Ferrix [0-9.]+/PRETTY_NAME=\"Ferrix $IMAGE_VERSION/" \
+        -e "s/^PRETTY_NAME=\"Zirah [0-9.]+/PRETTY_NAME=\"Zirah $IMAGE_VERSION/" \
         /usr/lib/os-release
     # and the console's login line (mkosi.extra/etc/issue said 0.0.1)
-    [ ! -f /etc/issue ] || sed -i -E "s/^Ferrix [0-9.]+ /Ferrix $IMAGE_VERSION /" /etc/issue
+    [ ! -f /etc/issue ] || sed -i -E "s/^Zirah [0-9.]+ /Zirah $IMAGE_VERSION /" /etc/issue
 fi
 
 # Updates (systemd-sysupdate, /usr/lib/sysupdate.d): where they come from,
-# BaseURL + Channel in /usr/lib/ferrix/updates.conf, written into the
+# BaseURL + Channel in /usr/lib/zirah/updates.conf, written into the
 # transfer files. (The key their list of files must be signed with, the
-# public part of Ferrix's update key, is mkosi.extra/usr/lib/systemd/
+# public part of Zirah's update key, is mkosi.extra/usr/lib/systemd/
 # import-pubring.gpg: for now the development key scripts/build.sh made. It
-# replaces the keyring systemd-container ships, so only Ferrix's updates are
+# replaces the keyring systemd-container ships, so only Zirah's updates are
 # trusted.)
-# The address is one build setting, FERRIX_UPDATE_URL (scripts/build.sh,
+# The address is one build setting, ZIRAH_UPDATE_URL (scripts/build.sh,
 # docs/design.md "Release builds, keys and publishing": the published
 # folder's address plus the architecture's folder, or an address with
 # {channel} in it, such as a GitHub release's
 # https://github.com/OWNER/REPO/releases/download/x86-64-{channel}); without
 # it the development default in updates.conf stays.
-if [ -n "${FERRIX_UPDATE_URL:-}" ]; then
-    case "$FERRIX_UPDATE_URL" in
+if [ -n "${ZIRAH_UPDATE_URL:-}" ]; then
+    case "$ZIRAH_UPDATE_URL" in
         http://*|https://*) ;;
-        *) echo "mkosi.finalize.chroot (sealed): FERRIX_UPDATE_URL must be an http(s) address" >&2; exit 1 ;;
+        *) echo "mkosi.finalize.chroot (sealed): ZIRAH_UPDATE_URL must be an http(s) address" >&2; exit 1 ;;
     esac
-    case "$FERRIX_UPDATE_URL" in *'|'*|*'&'*|*' '*|*'"'*|*"'"*|*'\'*) echo "mkosi.finalize.chroot (sealed): odd characters in FERRIX_UPDATE_URL" >&2; exit 1 ;; esac
-    sed -i "s|^BaseURL=.*|BaseURL=$FERRIX_UPDATE_URL|" /usr/lib/ferrix/updates.conf
+    case "$ZIRAH_UPDATE_URL" in *'|'*|*'&'*|*' '*|*'"'*|*"'"*|*'\'*) echo "mkosi.finalize.chroot (sealed): odd characters in ZIRAH_UPDATE_URL" >&2; exit 1 ;; esac
+    sed -i "s|^BaseURL=.*|BaseURL=$ZIRAH_UPDATE_URL|" /usr/lib/zirah/updates.conf
 fi
 # The channel a new computer follows: a release's comes from scripts/
 # release.conf (a beta follows beta). It is this /usr's, so an update that
 # says stable moves the computers that didn't pick a channel themselves.
-if [ -n "${FERRIX_CHANNEL:-}" ]; then
-    case "$FERRIX_CHANNEL" in
-        beta|stable) sed -i "s|^Channel=.*|Channel=$FERRIX_CHANNEL|" /usr/lib/ferrix/updates.conf ;;
-        *) echo "mkosi.finalize.chroot (sealed): FERRIX_CHANNEL is beta or stable" >&2; exit 1 ;;
+if [ -n "${ZIRAH_CHANNEL:-}" ]; then
+    case "$ZIRAH_CHANNEL" in
+        beta|stable) sed -i "s|^Channel=.*|Channel=$ZIRAH_CHANNEL|" /usr/lib/zirah/updates.conf ;;
+        *) echo "mkosi.finalize.chroot (sealed): ZIRAH_CHANNEL is beta or stable" >&2; exit 1 ;;
     esac
 fi
-# Every add-on in the catalog (/usr/share/ferrix/addons/NAME.conf) is its own
+# Every add-on in the catalog (/usr/share/zirah/addons/NAME.conf) is its own
 # sysupdate component, addon-NAME. The ones made by scripts (language packs,
 # Dictionary's languages, speech, Tailscale…) get the same transfer file as
-# the hand-written ones (sysupdate.addon-orca.d): without it ferrix-updated
+# the hand-written ones (sysupdate.addon-orca.d): without it zirah-updated
 # has nothing to fetch them with.
-for c in /usr/share/ferrix/addons/*.conf; do
+for c in /usr/share/zirah/addons/*.conf; do
     [ -f "$c" ] || continue
     n=$(basename "$c" .conf)
     case "$n" in ''|*[!a-z0-9-]*) echo "mkosi.finalize.chroot (sealed): add-on name '$n' isn't a-z, 0-9 and -" >&2; exit 1 ;; esac
     [ -e "/usr/lib/sysupdate.addon-$n.d" ] && continue
     mkdir -p "/usr/lib/sysupdate.addon-$n.d"
     cat > "/usr/lib/sysupdate.addon-$n.d/50-addon.transfer" <<TRANSFER
-# Sealed Ferrix: the system add-on "$n" (written by mkosi.finalize.chroot from
-# its catalog entry, /usr/share/ferrix/addons/$n.conf; docs/design.md, "System
-# add-ons"), a signed sysext image built for each Ferrix version
-# (scripts/build-addon.sh), fetched by ferrix-updated with
+# Sealed Zirah: the system add-on "$n" (written by mkosi.finalize.chroot from
+# its catalog entry, /usr/share/zirah/addons/$n.conf; docs/design.md, "System
+# add-ons"), a signed sysext image built for each Zirah version
+# (scripts/build-addon.sh), fetched by zirah-updated with
 #   systemd-sysupdate --component=addon-$n update VERSION
 [Transfer]
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key; the image's
+# Only files listed in SHA256SUMS, signed with Zirah's key; the image's
 # dm-verity signature is checked again before systemd-sysext merges it
 Verify=yes
 
@@ -164,19 +164,19 @@ MatchPattern=addon-${n}_@v.raw.xz
 
 [Target]
 Type=regular-file
-Path=/var/lib/ferrix/addons/$n
+Path=/var/lib/zirah/addons/$n
 MatchPattern=${n}_@v.raw
 Mode=0444
 InstancesMax=3
 TRANSFER
 done
 
-base=$(sed -n 's/^BaseURL=//p' /usr/lib/ferrix/updates.conf)
-channel=$(sed -n 's/^Channel=//p' /usr/lib/ferrix/updates.conf)
+base=$(sed -n 's/^BaseURL=//p' /usr/lib/zirah/updates.conf)
+channel=$(sed -n 's/^Channel=//p' /usr/lib/zirah/updates.conf)
 # (also the system add-ons' own transfer files, one sysupdate component each:
 # /usr/lib/sysupdate.addon-NAME.d, docs/design.md "System add-ons")
 # The channel's address: BaseURL/CHANNEL/, or BaseURL with {channel} filled
-# in (ferrix-updated works it out the same way when the channel changes)
+# in (zirah-updated works it out the same way when the channel changes)
 case "$base" in
     *'{channel}'*) chanurl=$(printf '%s' "$base" | sed "s|{channel}|$channel|g"); chanurl="${chanurl%/}/" ;;
     *) chanurl="${base%/}/$channel/" ;;
@@ -187,22 +187,22 @@ for t in /usr/lib/sysupdate.d/*.transfer /usr/lib/sysupdate.addon-*.d/*.transfer
 done
 
 # What kind of build this is (scripts/build.sh): "development" (the dev
-# account, development keys), or "release" / "release-test" (FERRIX_DEV=0,
-# the release keys). ferrix-addons-link reads it: only a development build
+# account, development keys), or "release" / "release-test" (ZIRAH_DEV=0,
+# the release keys). zirah-addons-link reads it: only a development build
 # takes an add-on without its ML-DSA signature.
-kind=${FERRIX_BUILD_KIND:-}
-[ -n "$kind" ] || { [ "${FERRIX_DEV:-0}" = 1 ] && kind=development || kind=release; }
-echo "$kind" > /usr/lib/ferrix/build-kind
+kind=${ZIRAH_BUILD_KIND:-}
+[ -n "$kind" ] || { [ "${ZIRAH_DEV:-0}" = 1 ] && kind=development || kind=release; }
+echo "$kind" > /usr/lib/zirah/build-kind
 
-if [ "${FERRIX_TEST_BROKEN_DESKTOP:-0}" = 1 ]; then
-    # TEST BUILDS ONLY (FERRIX_TEST_BROKEN_DESKTOP=1 scripts/build.sh … sealed
+if [ "${ZIRAH_TEST_BROKEN_DESKTOP:-0}" = 1 ]; then
+    # TEST BUILDS ONLY (ZIRAH_TEST_BROKEN_DESKTOP=1 scripts/build.sh … sealed
     # VERSION): a version whose login screen quits at once, to test that an
     # update which doesn't start goes back to the previous version by itself.
-    cat > /usr/bin/ferrix-greeter-session <<'BROKEN'
+    cat > /usr/bin/zirah-greeter-session <<'BROKEN'
 #!/bin/sh
 # TEST BUILD: this version's login screen is broken on purpose
-# (FERRIX_TEST_BROKEN_DESKTOP, mkosi.profiles/sealed/mkosi.finalize.chroot).
-echo "ferrix-greeter-session: broken on purpose (test build)" >&2
+# (ZIRAH_TEST_BROKEN_DESKTOP, mkosi.profiles/sealed/mkosi.finalize.chroot).
+echo "zirah-greeter-session: broken on purpose (test build)" >&2
 exit 1
 BROKEN
     sed -i -E 's/^PRETTY_NAME="([^"]*)"/PRETTY_NAME="\1 (broken test build)"/' /usr/lib/os-release
@@ -233,11 +233,11 @@ for scope in system user; do
     done
     find "$etc" -mindepth 1 -type d -empty -delete
 done
-# The ESP's boot loader files are ferrix-boot-files.service's to keep current:
+# The ESP's boot loader files are zirah-boot-files.service's to keep current:
 # systemd's own systemd-boot-update.service (bootctl --graceful update, at
 # every start) also copies a newer systemd-boot into \EFI\BOOT\grub<arch>.efi
 # and \EFI\systemd, on the start that switches to a new version too (seen
-# testing an update on 3 December 2026), and doesn't know \EFI\ferrix.
+# testing an update on 3 December 2026), and doesn't know \EFI\zirah.
 rm -f /usr/lib/systemd/system/sysinit.target.wants/systemd-boot-update.service
 # ... and presets never apply again. mkosi applied them above, before this
 # script; at first start systemd would apply them once more ("first boot":
@@ -245,8 +245,8 @@ rm -f /usr/lib/systemd/system/sysinit.target.wants/systemd-boot-update.service
 # where they would outlive the version that made them.
 for scope in system user; do
     mkdir -p "/usr/lib/systemd/$scope-preset"
-    cat > "/usr/lib/systemd/$scope-preset/00-ferrix-sealed.preset" <<'EOF'
-# Sealed Ferrix: what starts is decided when the image is built (links in
+    cat > "/usr/lib/systemd/$scope-preset/00-zirah-sealed.preset" <<'EOF'
+# Sealed Zirah: what starts is decided when the image is built (links in
 # /usr/lib/systemd/*/*.wants, mkosi.profiles/sealed/mkosi.finalize.chroot);
 # presets never enable anything on a running system, first start included.
 disable *
@@ -255,7 +255,7 @@ done
 
 # System accounts and groups that package scripts made (adduser, groupadd),
 # i.e. those no sysusers.d file defines, with the IDs they got here.
-SYSUSERS=/usr/lib/sysusers.d/ferrix-image.conf
+SYSUSERS=/usr/lib/sysusers.d/zirah-image.conf
 known=$(mktemp)
 cat /usr/lib/sysusers.d/*.conf | awk '$1 == "u" || $1 == "u!" || $1 == "g" { print $2 }' | sort -u > "$known"
 {
@@ -274,7 +274,7 @@ cat /usr/lib/sysusers.d/*.conf | awk '$1 == "u" || $1 == "u!" || $1 == "g" { pri
 } > "$SYSUSERS"
 rm -f "$known"
 
-# State /var and the home folders start with (see ferrix-sealed.conf)
+# State /var and the home folders start with (see zirah-sealed.conf)
 rm -rf "$FACTORY/etc" "$FACTORY/var" "$FACTORY/root" "$FACTORY/home"
 mkdir -p "$FACTORY/var/lib" "$FACTORY/var/cache" "$FACTORY/root"
 cp -a /var/lib/dpkg "$FACTORY/var/lib/"
@@ -282,12 +282,12 @@ cp -a /var/cache/fontconfig "$FACTORY/var/cache/"
 cp -a /var/lib/ghostscript "$FACTORY/var/lib/"
 cp -a /root/.bashrc /root/.profile "$FACTORY/root/"
 
-if [ "${FERRIX_DEV:-0}" = 1 ]; then
+if [ "${ZIRAH_DEV:-0}" = 1 ]; then
     # DEVELOPMENT BUILDS ONLY: the dev account (mkosi.postinst.chroot) is in
     # /etc's defaults; its home folder is made from this copy at first start.
     mkdir -p "$FACTORY/home"
     cp -a /home/dev "$FACTORY/home/"
-    cat > /usr/lib/tmpfiles.d/ferrix-dev-home.conf <<EOF
+    cat > /usr/lib/tmpfiles.d/zirah-dev-home.conf <<EOF
 # DEVELOPMENT BUILDS ONLY: the dev account's home folder, at first start
 # (mkosi.profiles/sealed/mkosi.finalize.chroot)
 C /home/dev 0700 dev dev - $FACTORY/home/dev

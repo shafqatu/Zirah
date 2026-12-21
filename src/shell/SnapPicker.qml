@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Snap layouts: halves, quarters, or fill the screen.
 // (upright: the left half of the screen is on the left in every language.)

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The line above a list or a page: Back (it says where to), the place's name,
 // and All topics.

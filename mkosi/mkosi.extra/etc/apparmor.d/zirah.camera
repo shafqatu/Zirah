@@ -1,0 +1,91 @@
+# Zirah: Zirah Camera (src/camera) reads codes from anyone (a sticker on a
+# wall) and decodes the camera's pictures, so it runs behind walls, as Zirah
+# Reader and Pictures do: zirah-seal starts it in namespaces of its own (no
+# network at all, no session bus; PipeWire's socket is the one thing it can
+# reach), and this profile keeps it to the cameras and microphones through
+# PipeWire (it never opens /dev/video* itself), its two folders
+# (Pictures/Camera and Videos/Camera, or the same in translated folder
+# names), its settings and small pictures, and reading pictures you drop on
+# it for their codes. Links, Wi-Fi codes, contact cards and events leave only
+# through zirah-open, after you click.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-camera /usr/bin/zirah-camera {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/vulkan>
+  include <abstractions/private-files-strict>
+
+  # No network: only local sockets (Wayland, PipeWire, zirah-open's)
+  network unix,
+  network netlink raw,
+  unix,
+  deny network inet,
+  deny network inet6,
+
+  /usr/bin/zirah-camera mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  # The camera only through PipeWire
+  deny /dev/video* rw,
+  deny /dev/media* rw,
+  deny /dev/v4l-subdev* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{sys}/bus/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{PROC}/sys/kernel/** r,
+
+  # PipeWire (the seal shows only pipewire-0, not the manager socket)
+  owner @{run}/user/@{uid}/pipewire-0 rw,
+  deny @{run}/user/@{uid}/pipewire-0-manager rw,
+
+  # The home folder: reading visible files (a picture dropped for its code);
+  # writing only the Camera folders
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** r,
+  owner @{HOME}/[^.]*/ r,
+  owner @{HOME}/[^.]*/Camera/ rw,
+  owner @{HOME}/[^.]*/Camera/[^.]* rwk,
+  owner /media/*/** r,
+  owner /run/media/*/** r,
+  # Settings (QSettings: Zirah/camera.conf) and the films' small pictures
+  owner @{HOME}/.config/ r,
+  owner @{HOME}/.config/Zirah/ rw,
+  owner @{HOME}/.config/Zirah/camera.conf* rwkl,
+  owner @{HOME}/.config/user-dirs.dirs r,
+  owner @{HOME}/.config/zirah/{,**} r,
+  owner @{HOME}/.cache/ w,
+  owner @{HOME}/.cache/zirah-camera/{,**} rwk,
+
+  # Its own runtime folder (the seal's): one window's socket, Contacts' picture
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner @{run}/user/@{uid}/zirah-camera.instance rw,
+  owner @{run}/user/@{uid}/zirah-camera.instance.lock* rwk,
+  owner @{run}/user/@{uid}/take-*.jpg rw,
+
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf,zirah-keyring,bus}{,/**} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
+
+  # Its walls (src/seal): it starts again through zirah-seal, which gives it
+  # its own namespaces and starts it under this profile again
+  /usr/libexec/zirah-seal Px,
+
+  # Out only through zirah-open, after a click
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+  include if exists <local/zirah.camera>
+}

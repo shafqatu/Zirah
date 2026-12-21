@@ -10,13 +10,13 @@
 
 #include <cstring>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {
 QDBusMessage call(const char *method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.AI"), QStringLiteral("/org/ferrix/AI/Meaning"), QStringLiteral("org.ferrix.AI.Meaning1"), QLatin1String(method));
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.AI"), QStringLiteral("/org/zirah/AI/Meaning"), QStringLiteral("org.zirah.AI.Meaning1"), QLatin1String(method));
 }
 }
 
@@ -38,7 +38,7 @@ QJsonObject pictureItem(const QByteArray &jpeg, const QString &words)
 
 BusEmbedder::BusEmbedder(QObject *parent) : Embedder(parent)
 {
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.AI"), QStringLiteral("/org/ferrix/AI/Meaning"), QStringLiteral("org.ferrix.AI.Meaning1"),
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.AI"), QStringLiteral("/org/zirah/AI/Meaning"), QStringLiteral("org.zirah.AI.Meaning1"),
                                          QStringLiteral("Changed"), this, SLOT(remoteChanged()));
 }
 

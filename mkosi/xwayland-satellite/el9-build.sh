@@ -10,7 +10,7 @@
 # scripts/build-xwayland-satellite.sh runs it with bubblewrap, the root at /
 # and its work folder at /build: the source unpacked in /build/xws (checked
 # there), the program left in /build/out/xwayland-satellite-el9 for the
-# Debian package (/usr/libexec/ferrix/xwayland-satellite-el9). (13 Dec 2026)
+# Debian package (/usr/libexec/zirah/xwayland-satellite-el9). (13 Dec 2026)
 set -euo pipefail
 if ! rpm -q rust-toolset clang-devel libxcb-devel xcb-util-cursor-devel gcc >/dev/null 2>&1; then
     dnf -y -q install dnf-plugins-core >/dev/null

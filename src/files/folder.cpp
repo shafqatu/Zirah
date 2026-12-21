@@ -1,10 +1,10 @@
 #include "folder.h"
 #include "netmounts.h"
-// Cloud drives (src/clouds): Files builds this with FERRIX_FILES_CLOUDS and
+// Cloud drives (src/clouds): Files builds this with ZIRAH_FILES_CLOUDS and
 // links their client; other programs that build this model (the file picker
 // portal, Pictures) don't, and treat everything under ~/Clouds as not on
 // this computer (no previews, no states)
-#ifdef FERRIX_FILES_CLOUDS
+#ifdef ZIRAH_FILES_CLOUDS
 #include "cloudsclient.h"
 #include "cloudswire.h"
 #endif
@@ -83,10 +83,10 @@ bool previewable(const QString &mime, qint64 size)
         }
         return set;
     }();
-    // PDFs: drawn by Ferrix's safe reader (pdfpreview.h)
+    // PDFs: drawn by Zirah's safe reader (pdfpreview.h)
     if (mime == QLatin1String("application/pdf")) return size > 0 && size <= 4 * kMaxPictureBytes;
     // Word, Excel, PowerPoint and OpenDocument files: their first page, from
-    // Ferrix Office's sealed reader (src/common/officepeek.h)
+    // Zirah Office's sealed reader (src/common/officepeek.h)
     static const QSet<QString> office{
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-word.document.macroEnabled.12",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.template", "application/msword", "application/rtf", "text/rtf",
@@ -98,7 +98,7 @@ bool previewable(const QString &mime, qint64 size)
         "application/vnd.openxmlformats-officedocument.presentationml.slideshow", "application/vnd.openxmlformats-officedocument.presentationml.template",
         "application/vnd.ms-powerpoint", "application/vnd.oasis.opendocument.presentation", "application/vnd.oasis.opendocument.presentation-template"};
     if (office.contains(mime)) return size > 0 && size <= (qint64(300) << 20);
-    // Videos: a picture from inside, by Ferrix Video's walled thumbnailer
+    // Videos: a picture from inside, by Zirah Video's walled thumbnailer
     if (mime.startsWith(QLatin1String("video/"))) return size > 0;
     return size > 0 && size <= kMaxPictureBytes && pictures.contains(mime);
 }
@@ -152,12 +152,12 @@ QString localized(const QHash<QString, QString> &kv, const QString &key)
     return {};
 }
 
-// What Ferrix keeps out of the launcher (as the shell does)
+// What Zirah keeps out of the launcher (as the shell does)
 QSet<QString> hiddenApps()
 {
     QSet<QString> ids;
-    for (const QString &path : {QString("/usr/share/ferrix/hidden-apps"),
-                                QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix/hidden-apps"}) {
+    for (const QString &path : {QString("/usr/share/zirah/hidden-apps"),
+                                QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah/hidden-apps"}) {
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
         for (const QString &line : QString::fromUtf8(f.readAll()).split('\n'))
@@ -179,13 +179,13 @@ QString themeIcon(const QString &icon)
 // left out (src/common/textfold.h)
 bool nameMatches(const QString &name, const QString &filter)
 {
-    return ferrix::fold(name).contains(ferrix::fold(filter));
+    return zirah::fold(name).contains(zirah::fold(filter));
 }
 
 QStringList searchTree(const QString &root, const QString &needle, bool hidden, std::shared_ptr<std::atomic_bool> cancel)
 {
     static const QSet<QString> pseudo{"/proc", "/sys", "/dev", "/run"};
-    const QString folded = ferrix::fold(needle);   // as search compares names (textfold.h)
+    const QString folded = zirah::fold(needle);   // as search compares names (textfold.h)
     QStringList found, queue{root};
     QElapsedTimer clock;
     clock.start();
@@ -197,7 +197,7 @@ QStringList searchTree(const QString &root, const QString &needle, bool hidden, 
         while (it.hasNext()) {
             const QString p = it.next();
             const QFileInfo fi = it.fileInfo();
-            if (head > 0 && ferrix::fold(fi.fileName()).contains(folded)) {
+            if (head > 0 && zirah::fold(fi.fileName()).contains(folded)) {
                 found << p;
                 if (found.size() >= kMaxResults) break;
             }
@@ -219,7 +219,7 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     // seen by the folder watcher, so the folder is listed again now and then
     m_cloudTimer.setInterval(15000);
     connect(&m_cloudTimer, &QTimer::timeout, this, &FolderModel::refresh);
-#ifdef FERRIX_FILES_CLOUDS
+#ifdef ZIRAH_FILES_CLOUDS
     if (CloudsClient *c = CloudsClient::instance())
         connect(c, &CloudsClient::changed, this, [this] { if (m_inCloud) updateCloudStates(); });
 #endif
@@ -386,7 +386,7 @@ bool FolderModel::go(const QString &path, bool record)
     m_inCloud = m_path.startsWith(QDir::homePath() + QStringLiteral("/Clouds/"));
     if (m_inCloud) {
         m_cloudTimer.start();
-#ifdef FERRIX_FILES_CLOUDS
+#ifdef ZIRAH_FILES_CLOUDS
         // The service looks at the folder again now (and while Files shows it)
         if (CloudsClient *c = CloudsClient::instance()) c->ask(QStringLiteral("refresh"), QJsonObject{{"path", m_path}}, [](const QJsonObject &) {});
 #endif
@@ -579,14 +579,14 @@ FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted,
     // without an extension is still a package
     if (!it.isDir && info.size() > 64 && !(view.inCloud && it.kind == "pkg")
         && (it.kind == "pkg" || (info.suffix().isEmpty() && info.isExecutable()))) {
-        const QString pkg = ferrix::packageKind(it.path);
+        const QString pkg = zirah::packageKind(it.path);
         if (pkg.isEmpty()) {
             if (it.kind == "pkg") it.kind = "doc";
         } else if (view.model) {
             view.model->describePackage(it, it.path);
         } else {
             it.kind = "pkg";   // (readAway() has the rest; it's read here, for then)
-            if (pkg != "deb" && !ferrix::cachedPackageInfo(it.path).complete) ferrix::readPackageInfo(it.path);
+            if (pkg != "deb" && !zirah::cachedPackageInfo(it.path).complete) zirah::readPackageInfo(it.path);
         }
     } else if (it.kind == "pkg") {
         it.kind = "doc";
@@ -596,7 +596,7 @@ FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted,
     // no preview (that would fetch it), and folders aren't counted (each
     // would be a question to the service)
     if (view.inCloud) {
-#ifdef FERRIX_FILES_CLOUDS
+#ifdef ZIRAH_FILES_CLOUDS
         if (CloudsClient *c = CloudsClient::instance()) it.cloud = c->stateOf(it.path, it.size, it.isDir);
         else it.cloud = QStringLiteral("online");
         // "Changed in two places": bisync's two copies say whose they are
@@ -1011,15 +1011,15 @@ void FolderModel::describePackage(Item &it, const QString &path)
     const QFileInfo fi(path);
     // Only Debian packages take long to read (their files are unpacked to
     // find the app); the others are read here and now
-    ferrix::PackageInfo p = ferrix::cachedPackageInfo(path);
-    if (!p.complete && p.kind != "deb") p = ferrix::readPackageInfo(path);
+    zirah::PackageInfo p = zirah::cachedPackageInfo(path);
+    if (!p.complete && p.kind != "deb") p = zirah::readPackageInfo(path);
     it.kind = "pkg";
     it.badge = true;
     it.thumb = false;
     it.kindLabel = tr("Software package");
-    it.name = p.name.isEmpty() ? ferrix::guessAppName(fi.fileName()) : p.name;
+    it.name = p.name.isEmpty() ? zirah::guessAppName(fi.fileName()) : p.name;
     it.icon = p.iconPath.isEmpty() ? themeIcon({}) : QUrl::fromLocalFile(p.iconPath).toString();
-    it.sub = tr("Software package · %1").arg(ferrix::packageSizeText(fi.size()));
+    it.sub = tr("Software package · %1").arg(zirah::packageSizeText(fi.size()));
     // Windows programs say which they are: a program, an installer, a shortcut
     if (p.kind == "windows") {
         const QString kind = p.windows.value("kind").toString(), installer = p.windows.value("installer").toString();
@@ -1028,13 +1028,13 @@ void FolderModel::describePackage(Item &it, const QString &path)
                      : kind == "msix" ? tr("Microsoft Store package")
                      : engines.contains(installer) || (installer == "unknown" && p.windows.value("setupLike").toBool()) ? tr("Windows installer")
                      : tr("Windows program");
-        it.sub = tr("%1 · %2").arg(it.kindLabel, ferrix::packageSizeText(fi.size()));
+        it.sub = tr("%1 · %2").arg(it.kindLabel, zirah::packageSizeText(fi.size()));
     }
-    // Installed already: shown faded, no longer needed (Ferrix offers to Trash it a day later)
-    if (ferrix::wasInstalled(path)) {
+    // Installed already: shown faded, no longer needed (Zirah offers to Trash it a day later)
+    if (zirah::wasInstalled(path)) {
         it.faded = true;
-        it.sub = p.kind == "windows" ? tr("Installed · %1 · %2").arg(it.kindLabel, ferrix::packageSizeText(fi.size()))
-                                     : tr("Installed · software package · %1").arg(ferrix::packageSizeText(fi.size()));
+        it.sub = p.kind == "windows" ? tr("Installed · %1 · %2").arg(it.kindLabel, zirah::packageSizeText(fi.size()))
+                                     : tr("Installed · software package · %1").arg(zirah::packageSizeText(fi.size()));
     }
     if (p.complete || p.kind != "deb") return;
     // Read what's inside once per version of the file; a download still
@@ -1042,8 +1042,8 @@ void FolderModel::describePackage(Item &it, const QString &path)
     const QString key = path + '|' + QString::number(fi.lastModified().toMSecsSinceEpoch()) + '|' + QString::number(fi.size());
     if (m_reading.contains(key)) return;
     m_reading.insert(key);
-    auto *watcher = new QFutureWatcher<ferrix::PackageInfo>(this);
-    connect(watcher, &QFutureWatcher<ferrix::PackageInfo>::finished, this, [this, watcher, path] {
+    auto *watcher = new QFutureWatcher<zirah::PackageInfo>(this);
+    connect(watcher, &QFutureWatcher<zirah::PackageInfo>::finished, this, [this, watcher, path] {
         watcher->deleteLater();
         const int row = m_rowOf.value(path, -1);
         if (row < 0 || row >= m_items.size() || m_items.at(row).path != path) return;
@@ -1056,7 +1056,7 @@ void FolderModel::describePackage(Item &it, const QString &path)
             emit dataChanged(index(row), index(row));
         }
     });
-    watcher->setFuture(QtConcurrent::run(readers(), ferrix::readPackageInfo, path));
+    watcher->setFuture(QtConcurrent::run(readers(), zirah::readPackageInfo, path));
 }
 
 // ---- Applications ----------------------------------------------------------------------
@@ -1071,7 +1071,7 @@ QList<FolderModel::Item> FolderModel::installedApps() const
     static const QSet<QString> hidden = hiddenApps();
     // Apps added after the system was put together show "installed today"
     // (status-change times: copying the system to a disk renews them all alike)
-    const QDateTime built = QFileInfo("/usr/share/ferrix/base-packages").metadataChangeTime();
+    const QDateTime built = QFileInfo("/usr/share/zirah/base-packages").metadataChangeTime();
     const QDate today = QDate::currentDate();
     QHash<QString, Item> byId;
     std::function<void(const QString &, const QString &)> scan = [&](const QString &dir, const QString &prefix) {
@@ -1089,8 +1089,8 @@ QList<FolderModel::Item> FolderModel::installedApps() const
             if (kv.value("Type", "Application") != "Application" || kv.value("NoDisplay") == "true" || kv.value("Hidden") == "true"
                 || hidden.contains(id))
                 continue;
-            if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Ferrix")) continue;
-            if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Ferrix")) continue;
+            if (kv.contains("OnlyShowIn") && !kv.value("OnlyShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
+            if (kv.value("NotShowIn").split(';', Qt::SkipEmptyParts).contains("Zirah")) continue;
             if (kv.contains("TryExec")) {
                 const QString t = kv.value("TryExec");
                 if (QStandardPaths::findExecutable(t).isEmpty() && !QFileInfo::exists(t)) continue;
@@ -1118,7 +1118,7 @@ QList<FolderModel::Item> FolderModel::installedApps() const
 
 void FolderModel::updateCloudStates()
 {
-#ifndef FERRIX_FILES_CLOUDS
+#ifndef ZIRAH_FILES_CLOUDS
     return;
 #else
     CloudsClient *c = CloudsClient::instance();

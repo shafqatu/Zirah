@@ -1,4 +1,4 @@
-# Ferrix wallpaper renderer
+# Zirah wallpaper renderer
 
 The 3D wallpapers in `../renders/` are made by this small offline renderer.
 Nothing is downloaded: every picture comes from the scene code in
@@ -25,7 +25,7 @@ converts both to WebP.
 
 Needs a C++17 compiler, CMake and Qt 6 Gui (PNG/JPEG through QImage). The
 styler also links the system `libwebp` when present, to read WebP input. In
-the Ferrix build VM:
+the Zirah build VM:
 
 ```sh
 limactl shell ferrix-build -- bash -c '

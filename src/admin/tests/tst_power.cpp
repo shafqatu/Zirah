@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-power-helper on a made-up laptop (a folder with its /sys, /var and
+// zirah-power-helper on a made-up laptop (a folder with its /sys, /var and
 // /run): which mode is in force plugged in, on battery and when it runs low,
 // what the processor is told, and src/common/powerstate.h reading the same
 // battery the same way.
@@ -33,7 +33,7 @@ class TestPower : public QObject
     {
         QProcess p;
         p.setProcessChannelMode(QProcess::ForwardedChannels);
-        p.start(QStringLiteral(FERRIX_POWER_HELPER), args);
+        p.start(QStringLiteral(ZIRAH_POWER_HELPER), args);
         return p.waitForFinished(10000) ? p.exitCode() : -1;
     }
     void battery(int percent, bool plugged, const QByteArray &status = {})
@@ -48,7 +48,7 @@ class TestPower : public QObject
     QByteArray profile() const { return get("/sys/firmware/acpi/platform_profile"); }
     QByteArray now(const QByteArray &key) const
     {
-        for (const QByteArray &line : get("/run/ferrix/power").split('\n'))
+        for (const QByteArray &line : get("/run/zirah/power").split('\n'))
             if (line.startsWith(key + '=')) return line.mid(key.size() + 1);
         return {};
     }
@@ -56,7 +56,7 @@ class TestPower : public QObject
   private slots:
     void init()
     {
-        qputenv("FERRIX_POWER_TEST_ROOT", m_dir.path().toUtf8());
+        qputenv("ZIRAH_POWER_TEST_ROOT", m_dir.path().toUtf8());
         for (const char *d : {"/sys", "/var", "/run"}) QDir(at(d)).removeRecursively();
         QDir().mkpath(at("/var/lib"));
         QDir().mkpath(at("/run"));
@@ -159,7 +159,7 @@ class TestPower : public QObject
     // Whoever chose Power saver before there were two modes keeps it on battery too
     void saverFromBefore()
     {
-        put("/var/lib/ferrix/power.conf", "# Ferrix's power settings\nmode=power-saver");
+        put("/var/lib/zirah/power.conf", "# Zirah's power settings\nmode=power-saver");
         battery(90, false);
         helper({"apply"});
         QCOMPARE(now("mode"), "power-saver");
@@ -184,7 +184,7 @@ class TestPower : public QObject
         QCOMPARE(helper({"apply"}), 0);
         QCOMPARE(epp(), "performance");
         QCOMPARE(now("on-battery"), "0");
-        QVERIFY(!ferrix::power::read().hasBattery);
+        QVERIFY(!zirah::power::read().hasBattery);
         QCOMPARE(helper({"mode", "power-saver"}), 0);
         QCOMPARE(epp(), "power");
     }
@@ -192,17 +192,17 @@ class TestPower : public QObject
     void theBatteryAsRead()
     {
         battery(43, false);
-        QVERIFY(ferrix::power::read().onBattery);
-        QCOMPARE(ferrix::power::read().percent, 43);
+        QVERIFY(zirah::power::read().onBattery);
+        QCOMPARE(zirah::power::read().percent, 43);
         battery(80, true, "Not charging");     // held at 80% by the charge limit
-        QVERIFY(!ferrix::power::read().onBattery);
+        QVERIFY(!zirah::power::read().onBattery);
         helper({"apply"});
         QCOMPARE(now("on-battery"), "0");
         // Charged through USB-C: the mains port says no, the USB one yes
         battery(50, false, "Not charging");
         put("/sys/class/power_supply/ucsi0/type", "USB");
         put("/sys/class/power_supply/ucsi0/online", "1");
-        QVERIFY(!ferrix::power::read().onBattery);
+        QVERIFY(!zirah::power::read().onBattery);
         helper({"apply"});
         QCOMPARE(now("on-battery"), "0");
     }
@@ -210,13 +210,13 @@ class TestPower : public QObject
     // App updates put off are asked for once, when the power is back
     void theStoresMark()
     {
-        put("/run/ferrix/store-waits-for-power", "");
+        put("/run/zirah/store-waits-for-power", "");
         battery(70, false);
         helper({"apply"});
-        QVERIFY(QFile::exists(at("/run/ferrix/store-waits-for-power")));
+        QVERIFY(QFile::exists(at("/run/zirah/store-waits-for-power")));
         battery(70, true);
         helper({"apply"});
-        QVERIFY(!QFile::exists(at("/run/ferrix/store-waits-for-power")));
+        QVERIFY(!QFile::exists(at("/run/zirah/store-waits-for-power")));
     }
 };
 

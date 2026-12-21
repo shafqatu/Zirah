@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // What a virtual machine can reach, as on the board: six walls around it
 // (what it has, left; what it can't have, right) read from its settings, and
@@ -124,7 +124,7 @@ Column {
         clip: true
         readonly property real colW: (width - 28 - 170) / 3
         readonly property var rows: [
-            [qsTr("Its own kernel"), qsTr("No, Ferrix’s"), qsTr("No, Ferrix’s"), qsTr("Yes: any system, Windows too")],
+            [qsTr("Its own kernel"), qsTr("No, Zirah’s"), qsTr("No, Zirah’s"), qsTr("Yes: any system, Windows too")],
             [qsTr("Your home folder"), qsTr("Folders you share"), qsTr("Its own home + folders you share"), qsTr("Folders you share")],
             [qsTr("Windows and sound"), qsTr("No"), qsTr("Yes, like any app"), qsTr("In its own window")],
             [qsTr("Going online"), qsTr("App firewall, by name"), qsTr("App firewall, by name"), qsTr("App firewall, by name")],

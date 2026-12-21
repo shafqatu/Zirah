@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ferrix Office's own templates (bd-off, 6 Dec 2026): made here as OpenDocument
+# Zirah Office's own templates (bd-off, 6 Dec 2026): made here as OpenDocument
 # files, then turned into Word/Excel/PowerPoint copies by LibreOffice (lo-chroot.sh).
 # No macros, no outside pictures, made-up names (Alex Moreno, example.com).
 #   mktemplates.py OUTDIR
@@ -32,7 +32,7 @@ def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&g
 
 def write(name, mime, content, styles, title, pictures=()):
     meta = (f'<?xml version="1.0" encoding="UTF-8"?><office:document-meta {NS}><office:meta><dc:title>{esc(title)}</dc:title>'
-            '<meta:generator>Ferrix Office templates</meta:generator><meta:initial-creator>Ferrix</meta:initial-creator></office:meta></office:document-meta>')
+            '<meta:generator>Zirah Office templates</meta:generator><meta:initial-creator>Zirah</meta:initial-creator></office:meta></office:document-meta>')
     files = [('content.xml', content), ('styles.xml', styles), ('meta.xml', meta)] + list(pictures)
     man = ('<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">'
            f'<manifest:file-entry manifest:full-path="/" manifest:media-type="{mime}"/>' +

@@ -75,10 +75,10 @@ QString cutTo(const QString &text, int room, bool *cut)
 QString shellCall(const QString &method, const QVariantList &args)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell")))
-        return QObject::tr("The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.");
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                    QStringLiteral("org.ferrix.Shell"), method);
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell")))
+        return QObject::tr("The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.");
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), method);
     m.setArguments(args);
     const QDBusMessage r = bus.call(m, QDBus::Block, 4000);
     if (r.type() == QDBusMessage::ErrorMessage) return QObject::tr("The desktop didn’t take the change: %1").arg(r.errorMessage());
@@ -227,13 +227,13 @@ bool AskApp::openPage(const QString &id) const
 {
     static const QRegularExpression ok(QStringLiteral("^[a-z][a-z0-9-]{0,30}$"));
     if (!ok.match(id).hasMatch()) return false;
-    return ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), id});
+    return zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), id});
 }
 
 bool AskApp::openApp(const QString &id) const
 {
     if (id.isEmpty() || id.contains(u'/')) return false;
-    return ferrix::launchApp(id);
+    return zirah::launchApp(id);
 }
 
 // ---- the professor's pictures -----------------------------------------------------------------
@@ -243,7 +243,7 @@ namespace {
 QString keptPicture(const QString &url)
 {
     const QString path = QUrl(url).isLocalFile() ? QUrl(url).toLocalFile() : url;
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-pictures/");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-pictures/");
     const QFileInfo fi(path);
     if (!fi.isFile() || fi.isSymLink() || !fi.canonicalFilePath().startsWith(QFileInfo(dir).canonicalFilePath() + QLatin1Char('/'))) return {};
     return fi.canonicalFilePath();
@@ -276,7 +276,7 @@ QString AskApp::savePicture(const QString &url, const QString &subject) const
 bool AskApp::openInPaint(const QString &path) const
 {
     if (!QFileInfo(path).isFile()) return false;
-    return ferrix::launchApp(QStringLiteral("org.ferrix.Paint"), {path});
+    return zirah::launchApp(QStringLiteral("org.zirah.Paint"), {path});
 }
 
 bool AskApp::copyPicture(const QString &url) const
@@ -290,7 +290,7 @@ bool AskApp::copyPicture(const QString &url) const
 
 void AskApp::showInFiles(const QString &path) const
 {
-    if (QFileInfo(path).isFile()) ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {QFileInfo(path).absolutePath()});
+    if (QFileInfo(path).isFile()) zirah::launchApp(QStringLiteral("org.zirah.Files"), {QFileInfo(path).absolutePath()});
 }
 
 QString AskApp::professorDo(const QVariantMap &action)
@@ -300,12 +300,12 @@ QString AskApp::professorDo(const QVariantMap &action)
     auto fail = [this, ticket](const QString &why) {
         QTimer::singleShot(0, this, [this, ticket, why] { emit professorDone(ticket, {{"ok", false}, {"why", why}}); });
     };
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) {
-        fail(tr("The Ferrix desktop isn’t running here, so the professor can’t do it now."));
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) {
+        fail(tr("The Zirah desktop isn’t running here, so the professor can’t do it now."));
         return ticket;
     }
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                    QStringLiteral("org.ferrix.Shell"), QStringLiteral("ProfessorDo"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("ProfessorDo"));
     m.setArguments({QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(action)).toJson(QJsonDocument::Compact))});
     auto *w = new QDBusPendingCallWatcher(bus.asyncCall(m, 20 * 1000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, ticket](QDBusPendingCallWatcher *w) {
@@ -323,7 +323,7 @@ void AskApp::saveConversation(const QVariantMap &c) const { professorchat::save(
 void AskApp::openHelp(const QString &page) const
 {
     const QString why = shellCall(QStringLiteral("OpenHelp"), {page});
-    if (!why.isEmpty()) ferrix::launchApp(QStringLiteral("org.ferrix.Help"));
+    if (!why.isEmpty()) zirah::launchApp(QStringLiteral("org.zirah.Help"));
 }
 
 void AskApp::showMe(const QString &page) const { shellCall(QStringLiteral("ShowMe"), {page, 0}); }

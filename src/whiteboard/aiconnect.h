@@ -18,7 +18,7 @@
 // Other app…: the lines to paste, and `Whiteboard --ai-schema` for function calling.
 // ChatGPT's app reaches only servers on the internet, which would put the board
 // online: Whiteboard doesn't, and points to Codex, OpenAI's app on this computer.
-// On Ferrix, only apps there are for Linux.
+// On Zirah, only apps there are for Linux.
 #include <QObject>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>

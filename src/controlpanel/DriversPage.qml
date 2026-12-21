@@ -1,20 +1,20 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Drivers (the canvas board "Drivers as signed add-ons").
-// A graphics card that needs its maker's driver (NVIDIA) is drawn as Ferrix
+// A graphics card that needs its maker's driver (NVIDIA) is drawn as Zirah
 // found it, in a top card whose colour says how things stand: found (with
 // the free driver), ready at the next restart, in use, waiting for the next
 // version, or didn't load (safe graphics). Below it NVIDIA's driver is drawn
-// as an add-on: a piece that joins the sealed system, signed by Ferrix for
+// as an add-on: a piece that joins the sealed system, signed by Zirah for
 // this version, with Install (an administrator's password) or Remove. An
 // update that waits for the add-on and an add-on that didn't load get a card
 // of their own. Last, the rest of this computer, which needs nothing.
 //
-// Add-ons come from ferrix-updated (the Addons singleton, src/updated's
+// Add-ons come from zirah-updated (the Addons singleton, src/updated's
 // Addons()). A computer with nothing to add shows what runs now instead.
 Column {
     id: page
@@ -82,7 +82,7 @@ Column {
             const g = gpus[i]
             if (g.vendorId === "10de" || g.vendorId === "1af4" || g.vendorId === "1b36" || g.vendorId === "1234") continue
             const m = /\[([^\]]+)\]/.exec(g.model || "")
-            return qsTr("%1: free driver, in Ferrix").arg((g.maker || "") + " " + (m ? m[1] : g.model || ""))
+            return qsTr("%1: free driver, in Zirah").arg((g.maker || "") + " " + (m ? m[1] : g.model || ""))
         }
         return ""
     }
@@ -166,7 +166,7 @@ Column {
         }
         return d
     }
-    function fx(v) { return qsTr("Ferrix %1").arg(v) }
+    function fx(v) { return qsTr("Zirah %1").arg(v) }
     function clock(sec) { return new Date(sec * 1000).toLocaleTimeString(Qt.locale(), "HH:mm") }
     function shortDate(sec) { return new Date(sec * 1000).toLocaleDateString(Qt.locale(), "ddd d MMM") }
     function days(sec) {
@@ -322,7 +322,7 @@ Column {
         font.family: page.t.font; font.pixelSize: Theme.fs(13)
     }
 
-    // ================= the graphics card, as Ferrix found it =================
+    // ================= the graphics card, as Zirah found it =================
     PageHero {
         id: hero
         visible: page.hasCard
@@ -380,7 +380,7 @@ Column {
                             : qsTr("Running NVIDIA %1 from its add-on: games, 3D and CUDA use the card at full speed.").arg(page.shortDriver),
                         holding: qsTr("Running NVIDIA %1 from its add-on, on %2.").arg(page.shortDriver).arg(page.fx(page.current)),
                         simple: qsTr("%1 went in for a security fix before its NVIDIA add-on was ready, so the free driver keeps the screen going. The add-on comes by itself once it’s ready.").arg(page.fx(page.current)),
-                        bad: qsTr("So Ferrix started with the free driver. Your files and apps are fine; games and 3D are slow until it loads."),
+                        bad: qsTr("So Zirah started with the free driver. Your files and apps are fine; games and 3D are slow until it loads."),
                         removing: qsTr("The free driver takes over when the computer starts again. Until then NVIDIA’s driver keeps running.")
                     })[page.view] || ""
                     color: hero.muted
@@ -577,7 +577,7 @@ Column {
                     Glyph { anchors.verticalCenter: parent.verticalCenter; px: 13; stroke: 2.2; d: page.checkedD; ink: page.toneInk("ok") }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Both signed by Ferrix · %1").arg(({ none: page.view === "simple" ? qsTr("joins once it’s ready") : qsTr("joins when you install it"),
+                        text: qsTr("Both signed by Zirah · %1").arg(({ none: page.view === "simple" ? qsTr("joins once it’s ready") : qsTr("joins when you install it"),
                                                                        ready: qsTr("joins at the next start"),
                                                                        on: qsTr("joined at start-up"), bad: qsTr("left out this start") })[addonCard.ao])
                         color: page.c.muted
@@ -592,7 +592,7 @@ Column {
                 Flow {
                     width: parent.width
                     spacing: 8
-                    Text { height: 22; verticalAlignment: Text.AlignVCenter; text: qsTr("NVIDIA’s driver, as a Ferrix add-on"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
+                    Text { height: 22; verticalAlignment: Text.AlignVCenter; text: qsTr("NVIDIA’s driver, as a Zirah add-on"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
                     Pill {
                         dot: false
                         kind: ({ found: "none", installing: "info", ready: "info", on: "ok", holding: "warn", simple: "warn", bad: "bad", removing: "info" })[page.view] || "none"
@@ -603,7 +603,7 @@ Column {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("An add-on is a sealed piece of the system that Ferrix builds and signs for each version. It switches on when the computer starts, and you can remove it at any time.")
+                    text: qsTr("An add-on is a sealed piece of the system that Zirah builds and signs for each version. It switches on when the computer starts, and you can remove it at any time.")
                     color: page.c.text
                     font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                     lineHeight: 1.1
@@ -613,8 +613,8 @@ Column {
                     text: (page.gx && page.gx.variant ? page.gx.variant + "\n" : "")
                           + [qsTr("Non-free, from Debian 13"), page.sizeBytes > 0 ? qsTr("about %1").arg(Addons.bytes(page.sizeBytes)) : "",
                            qsTr("signed for %1").arg(page.fx(page.current))].filter(x => x).join(" · ")
-                          + "\n" + (Hardware.facts.secureBoot === 1 ? qsTr("Secure Boot: its parts are signed with Ferrix’s key, which this computer already trusts.")
-                                                                  : qsTr("Its parts are signed with Ferrix’s key, so they work with Secure Boot on as well."))
+                          + "\n" + (Hardware.facts.secureBoot === 1 ? qsTr("Secure Boot: its parts are signed with Zirah’s key, which this computer already trusts.")
+                                                                  : qsTr("Its parts are signed with Zirah’s key, so they work with Secure Boot on as well."))
                     color: page.c.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     lineHeight: 1.15
@@ -623,7 +623,7 @@ Column {
                 Text {
                     visible: page.view === "on" && page.gx.sleeps === false
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("On battery the card can’t switch itself off with this version of the driver. Remove it, restart and install it again: Ferrix then takes the version that can, and the battery lasts longer.")
+                    text: qsTr("On battery the card can’t switch itself off with this version of the driver. Remove it, restart and install it again: Zirah then takes the version that can, and the battery lasts longer.")
                     color: page.toneInk("warn")
                     font.family: page.t.font; font.pixelSize: Theme.fs(12)
                 }
@@ -653,8 +653,8 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Addons.pending.startsWith("install:") ? qsTr("Waiting for the administrator’s password…")
                             : Addons.pending.startsWith("remove:") ? qsTr("Waiting for the administrator’s password…")
-                            : page.gx && page.gx.noService ? qsTr("Add-ons come with the sealed Ferrix; this build can’t install them.")
-                            : page.view === "found" && page.cardUnsupported ? qsTr("This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.")
+                            : page.gx && page.gx.noService ? qsTr("Add-ons come with the sealed Zirah; this build can’t install them.")
+                            : page.view === "found" && page.cardUnsupported ? qsTr("This card needs an older NVIDIA driver than Zirah has (550); nouveau keeps it working.")
                             : page.view === "found" && page.suits === "unknown" ? qsTr("Looking up which of NVIDIA’s drivers this card needs…")
                             : ({ found: qsTr("Asks for the administrator’s password"),
                                  installing: qsTr("%1% downloaded; it’s checked before it goes in").arg(page.gx ? page.gx.progress || 0 : 0),
@@ -700,8 +700,8 @@ Column {
                 Repeater {
                     model: [[page.checkD, qsTr("%1 downloaded").arg(page.fx(page.holding)),
                              [page.held.since ? page.shortDate(page.held.since) : "", page.held.size ? Addons.bytes(page.held.size) : ""].filter(x => x).join(" · "), "ok"],
-                            [page.clockD, qsTr("NVIDIA add-on for %1").arg(page.holding), qsTr("Not ready yet; Ferrix checks every day"), "warn"],
-                            [page.restartD, qsTr("You switch at a restart"), qsTr("When both are here; Ferrix tells you"), "none"]]
+                            [page.clockD, qsTr("NVIDIA add-on for %1").arg(page.holding), qsTr("Not ready yet; Zirah checks every day"), "warn"],
+                            [page.restartD, qsTr("You switch at a restart"), qsTr("When both are here; Zirah tells you"), "none"]]
                     delegate: Row {
                         required property var modelData
                         width: parent.width / 3
@@ -744,7 +744,7 @@ Column {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: (page.gx ? page.gx.reason || "" : "") + " "
-                      + (badCard.heldOut ? qsTr("Ferrix left it out so the computer starts; it tries again only when you say so.")
+                      + (badCard.heldOut ? qsTr("Zirah left it out so the computer starts; it tries again only when you say so.")
                                                : qsTr("This happened at this start; the next start tries again."))
                 color: page.c.text
                 font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
@@ -846,7 +846,7 @@ Column {
                             Glyph { anchors.centerIn: parent; px: 18; stroke: 2.6; d: page.checkD; ink: page.mono ? page.c.text : page.c.ok }
                         }
                         Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Nothing to add"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Every device in this computer works with Ferrix’s free drivers. A card that needs its maker’s driver, such as NVIDIA’s, is offered here as a signed add-on."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Every device in this computer works with Zirah’s free drivers. A card that needs its maker’s driver, such as NVIDIA’s, is offered here as a signed add-on."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                     }
                 }
             }
@@ -921,9 +921,9 @@ Column {
                         if (groups[i].key !== "Network") continue
                         const r = (groups[i].rows || [])[0]
                         if (r) out.push(["network", (r.detail.indexOf("Wi-Fi") >= 0 ? qsTr("Wi-Fi") : qsTr("Network")) + " · " + r.name,
-                                         r.kind === "ok" ? qsTr("Free driver, in Ferrix") : r.driver])
+                                         r.kind === "ok" ? qsTr("Free driver, in Zirah") : r.driver])
                     }
-                    out.push(["hardware", qsTr("Firmware for every part"), qsTr("In the system image, updated with Ferrix")])
+                    out.push(["hardware", qsTr("Firmware for every part"), qsTr("In the system image, updated with Zirah")])
                     out.push(["printers", qsTr("Printers"), qsTr("Driverless printing: no driver needed")])
                     return out
                 }

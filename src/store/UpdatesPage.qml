@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // Updates, and going back, as on the board: the week's updates on a deep
 // card with the switch for updating by themselves, what waits (a metered
@@ -15,7 +15,7 @@ Item {
 
     function askGoBack(row) {
         win.ask(qsTr("Go back to %1 %2?").arg(row.name).arg(row.from),
-                qsTr("Ferrix gets %1 again from Flathub and keeps %2 at %1 until you let it update. Its data stays where it is; if %3 saved it in a new way, %1 may not open the newest.").arg(row.from).arg(row.name).arg(row.to),
+                qsTr("Zirah gets %1 again from Flathub and keeps %2 at %1 until you let it update. Its data stays where it is; if %3 saved it in a new way, %1 may not open the newest.").arg(row.from).arg(row.name).arg(row.to),
                 qsTr("Go back"), () => Store.goBack(row.id), { danger: false })
     }
 
@@ -107,7 +107,7 @@ Item {
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         text: page.info.autoUpdate ? qsTr("Next look: %1. Each app keeps its own pace.").arg(page.info.next || qsTr("soon"))
-                                                   : qsTr("Off: Ferrix still looks for updates, and lists them here.")
+                                                   : qsTr("Off: Zirah still looks for updates, and lists them here.")
                         color: page.deep.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }

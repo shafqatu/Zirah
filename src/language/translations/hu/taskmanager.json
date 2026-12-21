@@ -12,7 +12,7 @@
  "100% busy": "100%-ban foglalt",
  "90 seconds": "90 másodperc",
  "Accessibility bus": "Akadálymentesítési busz",
- "Apps, background tasks and Ferrix itself": "Alkalmazások, háttérfeladatok és maga a Ferrix",
+ "Apps, background tasks and Zirah itself": "Alkalmazások, háttérfeladatok és maga a Zirah",
  "Asked %1 to close.": "Bezárási kérés elküldve: %1.",
  "At start": "Indításkor",
  "Available": "Elérhető",
@@ -58,11 +58,11 @@
  "Sound devices": "Hangeszközök",
  "Sound for older apps": "Hang a régebbi alkalmazásokhoz",
  "Sound server": "Hangkiszolgáló",
- "Started by Ferrix": "A Ferrix indította",
+ "Started by Zirah": "A Zirah indította",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "A rendszerszolgáltatások indításához és leállításához rendszergazda kell, ez később érkezik; addig használja a „systemctl” parancsot a Terminálban. A megnyitott alkalmazások a Folyamatok lapon vannak.",
  "Starts": "Indítás",
  "Swap used": "Használt swap",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "A Ferrix vagy a rendszer része, ezért innen nem fejezhető be.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "A Zirah vagy a rendszer része, ezért innen nem fejezhető be.",
  "Threads": "Szálak",
  "Up for": "Üzemidő",
  "Used": "Használt",
@@ -74,5 +74,5 @@
  "When needed": "Szükség esetén",
  "Window manager": "Ablakkezelő",
  "Yours: started for your login": "Az Öné: a bejelentkezéskor indul",
- "part of Ferrix or the system": "a Ferrix vagy a rendszer része"
+ "part of Zirah or the system": "a Zirah vagy a rendszer része"
 }

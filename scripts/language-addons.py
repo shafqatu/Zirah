@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# Makes Ferrix's language packs (docs/design.md, "Many languages"; decided
+# Makes Zirah's language packs (docs/design.md, "Many languages"; decided
 # 14 Dec 2026: "Firefox and Office packs download only when someone adds that
-# language"): one system add-on per language Ferrix speaks with Firefox's
-# language pack and LibreOffice's (Ferrix Office's editor) words in it, fetched
-# when the language is added in Control Panel › Language & Region. Ferrix's own
+# language"): one system add-on per language Zirah speaks with Firefox's
+# language pack and LibreOffice's (Zirah Office's editor) words in it, fetched
+# when the language is added in Control Panel › Language & Region. Zirah's own
 # words are in the image (src/language/translations); these are the other two.
 # For each language this writes
 #
 #   mkosi/addons/lang-<code>/addon.conf, build.sh    (read by scripts/build-addon.sh)
-#   mkosi/mkosi.profiles/sealed/mkosi.extra/usr/share/ferrix/addons/lang-<code>.conf
+#   mkosi/mkosi.profiles/sealed/mkosi.extra/usr/share/zirah/addons/lang-<code>.conf
 #                                                     (the catalog: hidden from Software)
 #
 # build.sh copies only the files of Debian's firefox-esr-l10n-* and
@@ -18,7 +18,7 @@
 # the language (about 33 MB more) stays out.
 # Run again after changing the table:   python3 scripts/language-addons.py
 #
-# The table: Ferrix's code (src/language/words.py), name, Debian's
+# The table: Zirah's code (src/language/words.py), name, Debian's
 # firefox-esr-l10n-<x> and libreoffice-l10n-<x> (None: there is none), and
 # their installed KB as apt-cache showed them on 14 December 2026.
 import os
@@ -55,12 +55,12 @@ LANGS = [
     ("zh_CN", "Chinese (Simplified)", "zh-cn", "zh-cn", 552, 4130),
     ("ar", "Arabic", "ar", "ar", 574, 3061),
     ("hi", "Hindi", "hi-in", "hi", 485, 2209),
-    # Swahili: Debian has neither (Ferrix's own words only)
+    # Swahili: Debian has neither (Zirah's own words only)
 ]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = os.path.join(ROOT, "mkosi", "addons")
-CATALOG = os.path.join(ROOT, "mkosi", "mkosi.profiles", "sealed", "mkosi.extra", "usr", "share", "ferrix", "addons")
+CATALOG = os.path.join(ROOT, "mkosi", "mkosi.profiles", "sealed", "mkosi.extra", "usr", "share", "zirah", "addons")
 
 
 def write(path, text, mode=0o644):
@@ -71,12 +71,12 @@ def write(path, text, mode=0o644):
 
 
 for code, name, ff, lo, ff_kb, lo_kb in LANGS:
-    # Add-on names are a-z, 0-9 and - only (build-addon.sh, ferrix-updated):
+    # Add-on names are a-z, 0-9 and - only (build-addon.sh, zirah-updated):
     # pt_BR's pack is lang-pt-br, zh_CN's lang-zh-cn (Control Panel asks for
     # it the same way, TypingSettings::getLanguagePack)
     code = code.lower().replace("_", "-")
     packages = [f"firefox-esr-l10n-{ff}"] + ([f"libreoffice-l10n-{lo}"] if lo else [])
-    which = "Firefox and Ferrix Office" if lo else "Firefox"
+    which = "Firefox and Zirah Office" if lo else "Firefox"
     mb = round((ff_kb + lo_kb) / 1000, 1)
     folder = os.path.join(ADDONS, f"lang-{code}")
     write(os.path.join(folder, "addon.conf"), f"""# {name} for {which} (made by scripts/language-addons.py; change the
@@ -97,7 +97,7 @@ MODULE=""
 """)
     write(os.path.join(folder, "build.sh"), f"""#!/bin/sh
 # {name} for {which} (made by scripts/language-addons.py): the files of
-# {' and '.join(packages)} from the build root, nothing else.
+# {' and '.join(packages)} from the build root and their copyright files, nothing else.
 set -eu
 for p in {' '.join(packages)}; do
     dpkg-query -L "$p" | while IFS= read -r f; do
@@ -108,17 +108,19 @@ for p in {' '.join(packages)}; do
         fi
     done
 done
+# Their licences (Debian's copyright files) go with them
+sh /src/scripts/addon-copyright.sh {' '.join(packages)}
 """, 0o755)
-    write(os.path.join(CATALOG, f"lang-{code}.conf"), f"""# Ferrix's system add-ons (docs/design.md, "System add-ons"): what
-# Control Panel and ferrix-updated know about each one before it's
+    write(os.path.join(CATALOG, f"lang-{code}.conf"), f"""# Zirah's system add-ons (docs/design.md, "System add-ons"): what
+# Control Panel and zirah-updated know about each one before it's
 # installed. Made by scripts/language-addons.py; built by
-# scripts/build-addon.sh from mkosi/addons/lang-{code}/ for each Ferrix version.
+# scripts/build-addon.sh from mkosi/addons/lang-{code}/ for each Zirah version.
 #
 # {name} for {which}. Fetched when {name} is added in Control Panel ›
 # Language & Region; hidden from Software. Live=yes: it joins /usr at once.
 [Addon]
 Title={name} for {which}
-Description={which} in {name}: their menus and words. Ferrix's own apps speak it already.
+Description={which} in {name}: their menus and words. Zirah's own apps speak it already.
 Kind=other
 NonFree=no
 Driver=1

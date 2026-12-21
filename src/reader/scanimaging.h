@@ -1,5 +1,5 @@
 #pragma once
-// The pictures of scanning in Ferrix Reader: a page straightened by its lines of
+// The pictures of scanning in Zirah Reader: a page straightened by its lines of
 // text, the items laid on a scanner's glass found and cut out, the sheet on
 // the glass found for auto-crop, the page in a phone photo found and lifted
 // out square-on, a bowed page unbent by its lines, the looks a scan is kept
@@ -19,7 +19,7 @@
 // in, origin at the top left, a pixel covering [x, x+1) x [y, y+1). Angles are
 // the reader's: degrees ANTICLOCKWISE as the picture is shown.
 //
-// FERRIX_SCAN_TRACE=1 in the environment prints what each analysis measured
+// ZIRAH_SCAN_TRACE=1 in the environment prints what each analysis measured
 // and why it decided as it did (qDebug).
 #include <QColor>
 #include <QImage>

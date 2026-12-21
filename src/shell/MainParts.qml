@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // What only the main screen has, each a layer-shell window of its own on the
 // host's screen: the top bar, the dock, the launcher, the top bar's panels,
@@ -30,7 +30,7 @@ Item {
     Popup { id: p11; name: "casting"; edge: "right"; margin: 240; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p11); CastingPanel {} }
     // Now playing: the card under the top bar's capsule (NowPlayingPanel.qml)
     Popup { id: p12; name: "media";   edge: "right"; margin: 240; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p12); NowPlayingPanel {} }
-    // Ferrix Phone: the panel under the top bar's phone (PhonePanel.qml), and the
+    // Zirah Phone: the panel under the top bar's phone (PhonePanel.qml), and the
     // reply box for its cards, which takes the keyboard only once Reply is clicked
     Popup { id: p30; name: "phone";   edge: "right"; margin: 160; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p30); PhonePanel {} }
     Lazy { when: PhoneLink.replying !== ""; sourceComponent: Component { PhoneReply { id: phoneReply; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(phoneReply) } } }
@@ -46,13 +46,13 @@ Item {
     Popup { id: p42; name: "travel";  edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p42)
         onOpenChanged: if (open && TravelGuard.pill.width > 0) Layer.setMargins(p42, 4, Math.max(6, Math.min(Math.round(bar.width - TravelGuard.pill.x - TravelGuard.pill.width - 275), bar.width - width - 6)), 0, 0)
         TravelPanel {} }
-    // Ferrix Clocks: the timers' panel under the bar's pill (TimersPanel.qml), a timer
+    // Zirah Clocks: the timers' panel under the bar's pill (TimersPanel.qml), a timer
     // that's done (TimerBanner.qml), and an alarm ringing, over everything (AlarmCard.qml)
     Popup { id: p32; name: "timers";  edge: "right"; margin: 220; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p32); TimersPanel {} }
     Lazy { when: Clocks.timerRings.length > 0; sourceComponent: Component { TimerBanner { id: timerBanner; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(timerBanner) } } }
     Lazy { when: Clocks.alarmRing.key !== undefined; sourceComponent: Component { AlarmCard { id: alarmCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(alarmCard) } } }
     // The professor's card under his face in the top bar (ProfessorPanel.qml): the
-    // one door to Ferrix Help and the AI on this computer
+    // one door to Zirah Help and the AI on this computer
     Popup { id: p50; name: "professor"; edge: "right"; margin: 14; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p50); ProfessorPanel {} }
     Popup { id: p9; name: "appmenu";  edge: "left";  margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); AppMenu {} }
     // Security questions (apps going online, USB devices), top right; they never take the keyboard
@@ -73,7 +73,7 @@ Item {
     Connections { target: Shell; function onEmojiRequested() { Emoji.toggle() } }
     Lazy { when: Clipboard.open; sourceComponent: Component { ClipboardPanel { id: clipPanel; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(clipPanel) } } }
     Lazy { when: Emoji.open; sourceComponent: Component { EmojiPicker { id: emojiPicker; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(emojiPicker) } } }
-    // Ferrix Dictionary's Look up card (Super+Shift+D, lookup.h): takes the keyboard while open
+    // Zirah Dictionary's Look up card (Super+Shift+D, lookup.h): takes the keyboard while open
     Lazy { when: LookUp.open; sourceComponent: Component { LookUpCard { id: lookUpCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(lookUpCard) } } }
     // The shortcut sheet (hold Super; Super+/ keeps it open, keysheet.h)
     Lazy { when: KeySheet.up !== ""; sourceComponent: Component { ShortcutSheet { id: shortcutSheet; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(shortcutSheet) } } }

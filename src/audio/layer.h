@@ -1,7 +1,7 @@
 #pragma once
 // Puts a QML Window on the compositor's layer shell instead of making it an
 // ordinary app window: the mini player, which stays above the other windows.
-// A copy of Ferrix Video's (src/video/layer.h, itself Screenshot's).
+// A copy of Zirah Video's (src/video/layer.h, itself Screenshot's).
 // LayerShellQt::Window::get() switches just that one window.
 #include <QObject>
 #include <QQmlEngine>

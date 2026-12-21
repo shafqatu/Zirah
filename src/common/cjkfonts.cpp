@@ -5,7 +5,7 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 
-namespace ferrix::cjk {
+namespace zirah::cjk {
 
 QString fontDir() { return QStringLiteral("/usr/share/fonts/opentype/noto"); }
 
@@ -31,4 +31,4 @@ bool registerInProcess()
     return added;
 }
 
-}   // namespace ferrix::cjk
+}   // namespace zirah::cjk

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Control Panel › Screenshot & Recording (the canvas board "Screen
 // recording", step Settings): where pictures go and how they're saved, how
@@ -136,7 +136,7 @@ Column {
             width: leftCol.width
             spacing: 14
 
-            // ---- Shortcuts (fixed for now: /etc/ferrix/wayfire.ini) ----
+            // ---- Shortcuts (fixed for now: /etc/zirah/wayfire.ini) ----
             Card {
                 width: parent.width
                 CardTitle { text: qsTr("Shortcuts") }

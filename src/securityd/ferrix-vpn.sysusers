@@ -1,3 +1,0 @@
-# Ferrix's VPNs (src/securityd/vpnrun): the half that talks to a company's
-# gateway runs as this user, without rights of any kind.
-u ferrix-vpn - "Ferrix VPN" /run/ferrix-vpn /usr/sbin/nologin

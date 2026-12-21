@@ -1,9 +1,9 @@
 #pragma once
-// What ferrix-office-peek finds in an office file (Word, Excel, PowerPoint,
+// What zirah-office-peek finds in an office file (Word, Excel, PowerPoint,
 // OpenDocument), read from its bytes in the sealed process: the words in
 // their order with the little that shapes a page (headings, lists, bold,
 // tables, pictures), a spreadsheet's cells, a deck's slides, the picture the
-// file carries of itself, and the facts Ferrix Office shows before anything
+// file carries of itself, and the facts Zirah Office shows before anything
 // else: macros, pictures and data it would fetch from outside, web links,
 // a password lock. Nothing here runs, fetches or writes anything.
 #include <QByteArray>
@@ -58,7 +58,7 @@ struct Doc
     QString format;                 // docx, xlsx, pptx, odt, ods, odp, doc, xls, ppt, rtf …
     QString kind;                   // document, sheet, slides
     QString title;
-    QString font;                   // the body font, as Ferrix has it (Calibri → Carlito …)
+    QString font;                   // the body font, as Zirah has it (Calibri → Carlito …)
     QList<Block> blocks;            // a document's
     QList<Slide> slides;            // a deck's
     QList<Sheet> sheets;            // a workbook's
@@ -79,7 +79,7 @@ struct Doc
 /** Read a file's bytes; `name` only helps tell the kind (the bytes decide). */
 Doc read(const QByteArray &bytes, const QString &name);
 
-/** The facts, as JSON for Ferrix Office and Files. */
+/** The facts, as JSON for Zirah Office and Files. */
 QJsonObject facts(const Doc &doc);
 
 /** Read far more of a file than the first pages (whole long documents, big sheets); before read(). */

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // The sidebar, as on the board: the app, its four pages with a count each,
 // and at the bottom "Will this computer wake for an alarm?" in three plain
@@ -42,7 +42,7 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: qsTr("Ferrix Clocks"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Clocks"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
                 Text { text: qsTr("Alarms, timers, the world"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
             }
         }
@@ -104,7 +104,7 @@ Item {
                   : can.testFailed ? qsTr("Didn’t wake by itself in the test. Clocks says so at bedtime.")
                   : qsTr("Wakes it a minute early, then rings.") },
             { kind: "ok", title: qsTr("Lid closed"), text: qsTr("Wakes and rings, a little quieter."), laptop: true },
-            { kind: "warn", title: qsTr("Shut down"), text: qsTr("Can’t ring. Ferrix offers Sleep instead.") }
+            { kind: "warn", title: qsTr("Shut down"), text: qsTr("Can’t ring. Zirah offers Sleep instead.") }
         ].filter(r => !r.laptop || ClocksApp.hasBattery)
         Column {
             id: canCol

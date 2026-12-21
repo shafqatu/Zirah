@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A slider in the right panel: name and value above, a note below. With
 // `stops` the track is a gradient (Brightness, Colour…) and shows no fill.

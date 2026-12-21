@@ -20,7 +20,7 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
@@ -44,12 +44,12 @@ Reference<uno::XInterface> SAL_CALL PanelFactory_create(const Reference<uno::XCo
     return static_cast<cppu::OWeakObject *>(new PanelFactory(ctx));
 }
 
-OUString SAL_CALL PanelFactory_name() { return S("org.ferrix.ai.PanelFactory"); }
+OUString SAL_CALL PanelFactory_name() { return S("org.zirah.ai.PanelFactory"); }
 
 Sequence<OUString> SAL_CALL PanelFactory_services()
 {
     Sequence<OUString> s(1);
-    s.getArray()[0] = S("org.ferrix.ai.PanelFactory");
+    s.getArray()[0] = S("org.zirah.ai.PanelFactory");
     return s;
 }
 
@@ -142,7 +142,7 @@ void Panel::relayout()
 const Json &Panel::status(bool fresh)
 {
     if (fresh || !m_haveStatus) {
-        m_status = ferrixai::status();
+        m_status = zirahai::status();
         m_haveStatus = true;
     }
     return m_status;
@@ -302,19 +302,19 @@ bool StateCard::show(Ui &ui, const Json &s, const char *what)
     OUString btn = S("Open the professor’s settings");
     if (b == "unreachable") {
         t = S("The professor can't be reached");
-        w = s["why"].str().isEmpty() ? S("The AI service didn't answer from Ferrix Office.") : s["why"].str();
+        w = s["why"].str().isEmpty() ? S("The AI service didn't answer from Zirah Office.") : s["why"].str();
         btn = S("Try again");
     } else if (b == "off") {
         t = S("The professor is off");
         w = S("It stays off until someone at this computer turns it on in Control Panel › Professor. It can also be turned off "
-              "for Ferrix Office alone.");
+              "for Zirah Office alone.");
     } else if (b == "admin") {
         t = S("Waiting for an administrator");
-        w = S("At the Strict level, the professor works in Ferrix Office only after an administrator turns it on in Control Panel › "
-              "Professor (In Ferrix Office).");
+        w = S("At the Strict level, the professor works in Zirah Office only after an administrator turns it on in Control Panel › "
+              "Professor (In Zirah Office).");
     } else if (b == "officeoff") {
-        t = S("Off for Ferrix Office");
-        w = S("The professor is on, but switched off for Ferrix Office in Control Panel › Professor.");
+        t = S("Off for Zirah Office");
+        w = S("The professor is on, but switched off for Zirah Office in Control Panel › Professor.");
     } else if (b == "nomodel") {
         t = S("No model yet");
         const Json &rec = s["recommended"];

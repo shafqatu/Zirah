@@ -1,10 +1,10 @@
 #pragma once
-// The client of Ferrix's safe PDF reader (ferrix-pdf-render, src/reader/render).
-// Ferrix Reader and Files never parse a PDF themselves: they start a reader with
+// The client of Zirah's safe PDF reader (zirah-pdf-render, src/reader/render).
+// Zirah Reader and Files never parse a PDF themselves: they start a reader with
 // a socket as its fd 3 and nothing else, send it the document's bytes and ask
 // it for pages, text, annotations, forms and changed bytes (wire.h has the
 // protocol). The reader seals itself (seccomp, Landlock, limits; AppArmor's
-// ferrix-pdf-render profile) before it reads a PDF, so a PDF that takes it
+// zirah-pdf-render profile) before it reads a PDF, so a PDF that takes it
 // over finds no files, no network and no programs to run.
 //
 // A Client is one reader process. It is thread-safe: calls take turns, as
@@ -92,11 +92,11 @@ class Client
     /** For tests: start readers with their test requests (sleep, alloc, stats, crash). */
     void setTestOps(bool on);
 
-    /** The reader's program: $FERRIX_PDF_RENDER, /usr/libexec/ferrix-pdf-render, or the build tree's. */
+    /** The reader's program: $ZIRAH_PDF_RENDER, /usr/libexec/zirah-pdf-render, or the build tree's. */
     static QString program();
     /**
-     * Another safe reader that speaks the same wire (Ferrix Reader's book
-     * reader, /usr/libexec/ferrix-reader-book): started instead of program()
+     * Another safe reader that speaks the same wire (Zirah Reader's book
+     * reader, /usr/libexec/zirah-reader-book): started instead of program()
      * from the next ensure() on. Empty: program() again.
      */
     void setProgram(const QString &path);

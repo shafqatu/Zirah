@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// The window "Help a friend", for the one who helps (ferrix-friend --give): the
+// The window "Help a friend", for the one who helps (zirah-friend --give): the
 // code they typed, the line to the other computer (../line.h), and their
 // screen. The picture itself is the item FriendPicture (friendpicture.h). In
 // QML: the singleton "Give".

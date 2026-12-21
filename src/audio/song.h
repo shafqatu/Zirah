@@ -1,5 +1,5 @@
 #pragma once
-// A song as Ferrix Audio knows it: a row of the library's songs table, or
+// A song as Zirah Audio knows it: a row of the library's songs table, or
 // what the sealed scanner said about a file opened from elsewhere (which the
 // library never stores).
 #include <QJsonObject>

@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.App
+import Zirah.Welcome
 
 // Step 2, Language & region: the language (said in its own words, with the
 // formats it brings written out), the keyboard (drawn with its letters) and
@@ -84,7 +84,7 @@ Item {
                 }
                 Small {
                     width: parent.width
-                    text: (/\((.*)\)$/.exec(parent.label) || ["", ""])[1] + qsTr(" · Ferrix itself speaks English for now")
+                    text: (/\((.*)\)$/.exec(parent.label) || ["", ""])[1] + qsTr(" · Zirah itself speaks English for now")
                 }
             }
             // The formats: the real thing

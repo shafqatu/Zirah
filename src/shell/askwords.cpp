@@ -74,7 +74,7 @@ QString withDisk(const QString &text, const QString &message)
     return own.isEmpty() ? text : text + u'\n' + own.left(200);
 }
 
-// The actions of the system's own parts that people meet in Ferrix. The rest
+// The actions of the system's own parts that people meet in Zirah. The rest
 // keep their own message: better a dry one than a wrong one.
 QString known(const QString &action, const QString &message)
 {

@@ -1,4 +1,4 @@
-Ferrix: Chromium programs start as they do on Windows
+Zirah: Chromium programs start as they do on Windows
 
 Electron programs (VS Code, Slack, Discord, Obsidian…) and CEF ones
 (Spotify…) are Chromium. Here its sandbox can't start the helper
@@ -12,7 +12,7 @@ program starts and those Windows programs start (an installer's "Launch",
 Squirrel's Update.exe, a double-click), so this is the one place that sees
 them all. A Chromium browser process gets "--no-sandbox --in-process-gpu
 --disable-gpu" after its name, as Proton starts Chromium-based launchers:
-no sandbox (the program's own walls are Ferrix's), its GPU work in its own
+no sandbox (the program's own walls are Zirah's), its GPU work in its own
 process, drawn in software. Known by Chromium's files beside the program
 (icudtl.dat with a V8 snapshot, or libcef.dll), or in a version folder
 under it that holds no program of its own (Chrome's layout, VS Code's
@@ -34,19 +34,19 @@ what they need, and crashpad's handler refuses switches it doesn't know.
  }
  
  
-+/* Ferrix: Chromium programs (Electron: VS Code, Slack, Discord, Obsidian…; CEF:
++/* Zirah: Chromium programs (Electron: VS Code, Slack, Discord, Obsidian…; CEF:
 + * Spotify…) start as they do on Windows. Here Chromium's sandbox can't start its
 + * helpers ("GPU process launch failed: error_code=40", then "Goodbye"), and what
 + * a GPU process draws into the browser's window, another process's, never shows
 + * (a white window). So the browser process starts with its sandbox off (the
-+ * program's own walls are Ferrix's sandbox) and its GPU work in its own process,
++ * program's own walls are Zirah's sandbox) and its GPU work in its own process,
 + * drawn in software, as Proton starts Chromium-based launchers. Known by
 + * Chromium's files beside the program, or in a version folder under it that
 + * holds no program of its own (Chrome's layout, VS Code's since 1.150; Squirrel's
 + * Update.exe starts the app-<version> folder's program, which is then the one).
 + * Helpers ("--type=…") get what they need from the browser, and some (crashpad)
 + * refuse switches they don't know. */
-+static BOOL ferrix_has_switch( const WCHAR *s, SIZE_T len, const char *sw )
++static BOOL zirah_has_switch( const WCHAR *s, SIZE_T len, const char *sw )
 +{
 +    SIZE_T n = strlen( sw ), i, j;
 +    BOOL open_end = n && sw[n - 1] == '=';
@@ -62,7 +62,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +    return FALSE;
 +}
 +
-+static BOOL ferrix_is_chromium_dir( const char *dir, BOOL version_folder )
++static BOOL zirah_is_chromium_dir( const char *dir, BOOL version_folder )
 +{
 +    static const char * const names[] = { "libcef.dll", "icudtl.dat", "v8_context_snapshot.bin", "snapshot_blob.bin" };
 +    BOOL found[ARRAY_SIZE(names)];
@@ -98,7 +98,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +    return TRUE;
 +}
 +
-+static BOOL ferrix_is_chromium( const WCHAR *image )
++static BOOL zirah_is_chromium( const WCHAR *image )
 +{
 +    static const char windir[] = "c:\\windows\\";
 +    char *unix_name = NULL, *slash;
@@ -118,7 +118,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +    if (ntdll_get_unix_file_name( image, &unix_name, FILE_OPEN ) || !unix_name) goto done;
 +    if (!(slash = strrchr( unix_name, '/' ))) goto done;
 +    *slash = 0;
-+    if ((ret = ferrix_is_chromium_dir( unix_name, FALSE ))) goto done;
++    if ((ret = zirah_is_chromium_dir( unix_name, FALSE ))) goto done;
 +    if ((dir = opendir( unix_name )))
 +    {
 +        size_t len = strlen( unix_name );
@@ -133,7 +133,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +            if (de->d_name[0] == '.') continue;
 +            if (!(sub = malloc( len + strlen( de->d_name ) + 2 ))) break;
 +            sprintf( sub, "%s/%s", unix_name, de->d_name );
-+            if (!stat( sub, &st ) && S_ISDIR( st.st_mode )) ret = ferrix_is_chromium_dir( sub, TRUE );
++            if (!stat( sub, &st ) && S_ISDIR( st.st_mode )) ret = zirah_is_chromium_dir( sub, TRUE );
 +            free( sub );
 +        }
 +        closedir( dir );
@@ -145,7 +145,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +
 +/* The command line with the switches Chromium needs here, right after the
 + * program's name (before a "--" that ends the switches); NULL when unchanged */
-+static WCHAR *ferrix_chromium_cmdline( const WCHAR *image, const WCHAR *cmdline, SIZE_T len )
++static WCHAR *zirah_chromium_cmdline( const WCHAR *image, const WCHAR *cmdline, SIZE_T len )
 +{
 +    static const char * const switches[] = { "--no-sandbox", "--in-process-gpu", "--disable-gpu" };
 +    BOOL need[ARRAY_SIZE(switches)];
@@ -153,10 +153,10 @@ what they need, and crashpad's handler refuses switches it doesn't know.
 +    unsigned int i, j;
 +    WCHAR *ret, *p;
 +
-+    if (!image || !cmdline || ferrix_has_switch( cmdline, len, "--type=" )) return NULL;
++    if (!image || !cmdline || zirah_has_switch( cmdline, len, "--type=" )) return NULL;
 +    for (i = 0; i < ARRAY_SIZE(switches); i++)
-+        if ((need[i] = !ferrix_has_switch( cmdline, len, switches[i] ))) extra += strlen( switches[i] ) + 1;
-+    if (!extra || !ferrix_is_chromium( image )) return NULL;
++        if ((need[i] = !zirah_has_switch( cmdline, len, switches[i] ))) extra += strlen( switches[i] ) + 1;
++    if (!extra || !zirah_is_chromium( image )) return NULL;
 +
 +    if (len && cmdline[0] == '"')
 +    {
@@ -189,7 +189,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
      main_wargv = build_wargv( get_dos_path( nt_name.Buffer ));
      cmdline = build_command_line( main_wargv );
 +    {
-+        WCHAR *chromium = ferrix_chromium_cmdline( main_wargv[0], cmdline, wcslen( cmdline ));
++        WCHAR *chromium = zirah_chromium_cmdline( main_wargv[0], cmdline, wcslen( cmdline ));
 +        if (chromium)
 +        {
 +            free( cmdline );
@@ -204,7 +204,7 @@ what they need, and crashpad's handler refuses switches it doesn't know.
      main_wargv = build_wargv( params->ImagePathName.Buffer );
      free( nt_name.Buffer );
 +    {
-+        WCHAR *chromium = ferrix_chromium_cmdline( params->ImagePathName.Buffer, params->CommandLine.Buffer,
++        WCHAR *chromium = zirah_chromium_cmdline( params->ImagePathName.Buffer, params->CommandLine.Buffer,
 +                                                   params->CommandLine.Length / sizeof(WCHAR) );
 +        if (chromium)
 +        {

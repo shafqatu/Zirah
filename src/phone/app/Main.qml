@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.App
+import Zirah.Phone
 import "Glyphs.js" as G
 
-// Ferrix Phone's window "Phone" (canvas boards PhoneAnswer and PhoneMessages),
+// Zirah Phone's window "Phone" (canvas boards PhoneAnswer and PhoneMessages),
 // in the window USB Maker draws: the theme's backdrop with the sidebar and the
 // page floating on it. With no phone linked it starts on "Can I see my
 // phone's messages?"; linking has its own steps in the sidebar.
@@ -207,7 +207,7 @@ Window {
                 spacing: 2
                 Item {
                     width: parent.width; height: 52
-                    AppIcon { id: mark; x: 4; anchors.verticalCenter: parent.verticalCenter; appId: "org.ferrix.Phone"; size: 38 }
+                    AppIcon { id: mark; x: 4; anchors.verticalCenter: parent.verticalCenter; appId: "org.zirah.Phone"; size: 38 }
                     Column {
                         anchors.left: mark.right; anchors.leftMargin: 10; anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -347,7 +347,7 @@ Window {
                         width: parent.width; wrapMode: Text.Wrap
                         color: win.t.sideMuted; font.family: win.t.font; font.pixelSize: Theme.fs(10.5)
                         text: win.before || win.linking
-                              ? qsTr("Messages and notifications go only between your phone and this computer: no account, no Ferrix server, nothing through the internet.")
+                              ? qsTr("Messages and notifications go only between your phone and this computer: no account, no Zirah server, nothing through the internet.")
                               : win.iphone ? qsTr("Over Bluetooth. Only what arrives while it’s linked and near shows here.")
                               : qsTr("Over Wi-Fi with KDE Connect. The phone keeps the real copies.")
                     }

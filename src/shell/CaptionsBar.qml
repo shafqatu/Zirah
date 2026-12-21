@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Live captions' bar (canvas board AccessibilityMore, step "Captions";
 // captions.h): what is being said, worked out on this computer, dark in
@@ -39,7 +39,7 @@ Window {
     readonly property color teal: "#0D9488"
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom | Layer.AnchorLeft, -1, Layer.KeyboardNone, "ferrix-captions",
+        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom | Layer.AnchorLeft, -1, Layer.KeyboardNone, "zirah-captions",
                     0, 0, Math.max(0, barY - pad), leftMargin)
         updateInput()
         presence.ready = true

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 
 // Finalize for sharing (the design's sheet): a separate copy with the
 // redactions burned in, comments and drawings made part of the pages,

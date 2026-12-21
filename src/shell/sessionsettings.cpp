@@ -21,7 +21,7 @@
 namespace {
 // Screenshot's keys (Print Screen and the others): the shell answers them
 // itself and asks Screenshot over D-Bus, instead of letting Wayfire run
-// `ferrix-screenshot --window`. Screenshot takes a picture at once (Window,
+// `zirah-screenshot --window`. Screenshot takes a picture at once (Window,
 // Screen) only for the shell, so a command line any app could run has to
 // ask the person first (src/screenshot/callers.h). The command in
 // shortcuts.h says what the key stands for.
@@ -31,17 +31,17 @@ struct ScreenshotCall {
     bool valid() const { return !method.isEmpty(); }
 };
 
-// "ferrix-shell --input-action NAME": NAME, else ""
+// "zirah-shell --input-action NAME": NAME, else ""
 QString shellAction(const QString &command)
 {
-    static const QString prefix = QStringLiteral("ferrix-shell --input-action ");
+    static const QString prefix = QStringLiteral("zirah-shell --input-action ");
     return command.startsWith(prefix) ? command.mid(prefix.size()).trimmed() : QString();
 }
 
 ScreenshotCall screenshotCall(const QString &command)
 {
     const QStringList words = QProcess::splitCommand(command);
-    const int at = words.lastIndexOf(QStringLiteral("ferrix-screenshot"));
+    const int at = words.lastIndexOf(QStringLiteral("zirah-screenshot"));
     if (at < 0) return {};
     const QStringList flags = words.mid(at + 1);
     const bool copy = flags.contains(QStringLiteral("--copy"));
@@ -60,26 +60,26 @@ ScreenshotCall screenshotCall(const QString &command)
 
 void callScreenshot(const ScreenshotCall &call)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Screenshot"), QStringLiteral("/org/ferrix/Screenshot"),
-                                                    QStringLiteral("org.ferrix.Screenshot"), call.method);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Screenshot"), QStringLiteral("/org/zirah/Screenshot"),
+                                                    QStringLiteral("org.zirah.Screenshot"), call.method);
     m.setArguments(call.args);
     // D-Bus starts Screenshot if it isn't running; it answers before it reads the screen
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 10000));
     QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [watcher, method = call.method] {
         if (watcher->isError())
-            qWarning() << "ferrix-shell: Screenshot" << method << ":" << watcher->error().message();
+            qWarning() << "zirah-shell: Screenshot" << method << ":" << watcher->error().message();
         watcher->deleteLater();
     });
 }
 
 // The power button's choice (Control Panel › Power & Battery, written by
-// ferrix-power-helper): menu (the default), sleep or shutdown
+// zirah-power-helper): menu (the default), sleep or shutdown
 QString powerButtonChoice()
 {
-    QFile f(QStringLiteral("/etc/systemd/logind.conf.d/60-ferrix-power.conf"));
+    QFile f(QStringLiteral("/etc/systemd/logind.conf.d/60-zirah-power.conf"));
     if (f.open(QIODevice::ReadOnly | QIODevice::Text))
         for (const QByteArray &line : f.readAll().split('\n'))
-            if (line.startsWith("# ferrix-power-button: ")) return QString::fromUtf8(line.mid(23)).trimmed();
+            if (line.startsWith("# zirah-power-button: ")) return QString::fromUtf8(line.mid(23)).trimmed();
     return QStringLiteral("menu");
 }
 }   // namespace
@@ -115,7 +115,7 @@ SessionSettings::~SessionSettings()
 
 QString SessionSettings::path()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/session.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/session.json");
 }
 
 void SessionSettings::load()
@@ -160,13 +160,13 @@ void SessionSettings::applyOption(const QString &key, const QString &value)
     if (m_sent.contains(key) && m_sent.value(key) == value) return;
     m_sent.insert(key, value);
     m_ipc->call(QStringLiteral("wayfire/set-config-options"), QJsonObject{{key, value}}, [key](const QJsonObject &r) {
-        if (r.contains(QLatin1String("error"))) qWarning() << "ferrix-shell: compositor option" << key << ":" << r;
+        if (r.contains(QLatin1String("error"))) qWarning() << "zirah-shell: compositor option" << key << ":" << r;
     });
 }
 
 void SessionSettings::applyAll()
 {
-    qInfo("ferrix-shell: applying this person's session settings (%d options)", int(m_options.size()));
+    qInfo("zirah-shell: applying this person's session settings (%d options)", int(m_options.size()));
     if (!m_ipc->connected()) return;
     m_sent.clear();   // a new connection may be a new Wayfire: send everything again
     // A new connection: whatever was registered before is unregistered first
@@ -247,7 +247,7 @@ void SessionSettings::registerOne(const QString &id, const QString &keys, const 
                         m_bindingIds.insert(id, bindingId);
                         return;
                     }
-                    qWarning() << "ferrix-shell: binding" << id << ":" << r;
+                    qWarning() << "zirah-shell: binding" << id << ":" << r;
                     if (round == m_round) retryLater();
                 });
 }
@@ -367,10 +367,10 @@ void SessionSettings::applyPowerButton()
         // logind leaves the key to this session while the lock is held
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1"),
                                                         QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("Inhibit"));
-        m << QStringLiteral("handle-power-key") << QStringLiteral("Ferrix") << QStringLiteral("The power button shows the power menu") << QStringLiteral("block");
+        m << QStringLiteral("handle-power-key") << QStringLiteral("Zirah") << QStringLiteral("The power button shows the power menu") << QStringLiteral("block");
         const QDBusReply<QDBusUnixFileDescriptor> r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
         if (r.isValid() && r.value().isValid()) m_powerKeyLock = r.value();
-        else qWarning() << "ferrix-shell: no power key lock:" << (r.isValid() ? QStringLiteral("no file descriptor") : r.error().message());
+        else qWarning() << "zirah-shell: no power key lock:" << (r.isValid() ? QStringLiteral("no file descriptor") : r.error().message());
     } else if (!menu && m_powerKeyLock.isValid()) {
         m_powerKeyLock = QDBusUnixFileDescriptor();   // closes it: logind handles the key again
     }
@@ -379,7 +379,7 @@ void SessionSettings::applyPowerButton()
         m_powerPending = true;
         const quint64 round = ++m_powerRound;
         m_ipc->call(QStringLiteral("command/register-binding"),
-                    QJsonObject{{"binding", "KEY_POWER"}, {"command", "ferrix-shell --power-menu"}, {"exec-always", false}},
+                    QJsonObject{{"binding", "KEY_POWER"}, {"command", "zirah-shell --power-menu"}, {"exec-always", false}},
                     [this, round](const QJsonObject &r) {
                         if (round != m_powerRound) return;   // a newer round's reply decides
                         m_powerPending = false;

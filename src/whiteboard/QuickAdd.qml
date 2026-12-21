@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Quick add (board Whiteboard › Shapes): "/" or Ctrl+K opens a box where the
 // pointer is; type a part's name ("nand3", "mux8", "reg16", "soc"), Return

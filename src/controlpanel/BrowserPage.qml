@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Browser (the canvas board BrowserChoice): the browser links
 // open in, and web apps too. Firefox is built in and stays, whatever is
-// picked; Chrome, Edge, Brave and Chromium come from Flathub through Ferrix
-// Store's helper (ferrix-browser get) and are kept up to date with the other
+// picked; Chrome, Edge, Brave and Chromium come from Flathub through Zirah
+// Store's helper (zirah-browser get) and are kept up to date with the other
 // apps. Each web app can be moved to another browser on its own; each
 // browser keeps its own sign-in. The registry is src/common/browsers.h, the
 // model browserlist.h (Browsers). Tiles are made-up letters, never logos.
@@ -150,8 +150,8 @@ Column {
                     topPadding: 4
                     readonly property bool firefox: page.shownB !== null && page.shownB.id === "firefox"
                     visible: firefox || page.chromiumType
-                    HeroChip { visible: parent.firefox || page.helpers.passwords === true; text: qsTr("Ferrix Passwords fills in") }
-                    HeroChip { visible: parent.firefox || page.helpers.downloads === true; text: qsTr("Big downloads go to Ferrix Downloads") }
+                    HeroChip { visible: parent.firefox || page.helpers.passwords === true; text: qsTr("Zirah Passwords fills in") }
+                    HeroChip { visible: parent.firefox || page.helpers.downloads === true; text: qsTr("Big downloads go to Zirah Downloads") }
                 }
             }
             // A browser window, and which browser it is (Mono: with a hard shadow)
@@ -247,7 +247,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight
-                    text: qsTr("From Flathub, kept up to date by Ferrix Store")
+                    text: qsTr("From Flathub, kept up to date by Zirah Store")
                     color: page.c.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
@@ -475,7 +475,7 @@ Column {
         }
     }
 
-    // ---- Ferrix's helpers in a browser from Flathub (ferrix-browser-helpers)
+    // ---- Zirah's helpers in a browser from Flathub (zirah-browser-helpers)
     Card {
         visible: page.helpersShown
         width: parent.width
@@ -485,7 +485,7 @@ Column {
             Text {
                 id: helpersHead
                 x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
-                text: page.yoursB ? qsTr("Ferrix helpers in %1").arg(page.yoursB.name) : ""
+                text: page.yoursB ? qsTr("Zirah helpers in %1").arg(page.yoursB.name) : ""
                 color: page.c.text
                 font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
             }
@@ -512,7 +512,7 @@ Column {
                 Helper {
                     width: (parent.width - 24) / 2
                     icon: page.icons.key
-                    name: qsTr("Ferrix Passwords"); detail: qsTr("Fills sign-ins and passkeys")
+                    name: qsTr("Zirah Passwords"); detail: qsTr("Fills sign-ins and passkeys")
                     on: page.helpers.passwords === true
                     enabled: parent.parent.ready
                     onToggled: (v) => Browsers.setHelper("passwords", v)
@@ -520,7 +520,7 @@ Column {
                 Helper {
                     width: (parent.width - 24) / 2
                     icon: page.icons.dl
-                    name: qsTr("Ferrix Downloads"); detail: qsTr("Takes over files over 20 MB")
+                    name: qsTr("Zirah Downloads"); detail: qsTr("Takes over files over 20 MB")
                     on: page.helpers.downloads === true
                     enabled: parent.parent.ready
                     onToggled: (v) => Browsers.setHelper("downloads", v)
@@ -623,7 +623,7 @@ Column {
             if (!b) return ""
             if (b.packaging === "maker") return qsTr("Packaged and checked by %1 itself on Flathub; %1’s terms apply.").arg(b.maker)
             if (b.packaging === "open") return qsTr("The open-source browser Chrome is built on, packaged by volunteers on Flathub. It can’t play protected video, so Netflix and the like stay in Firefox.")
-            return qsTr("Packaged by volunteers on Flathub. It fetches %1 from %2, whose terms apply; Ferrix doesn’t check what %1 sends.").arg(b.name).arg(b.maker)
+            return qsTr("Packaged by volunteers on Flathub. It fetches %1 from %2, whose terms apply; Zirah doesn’t check what %1 sends.").arg(b.name).arg(b.maker)
         }
 
         Row {
@@ -639,7 +639,7 @@ Column {
                     font.pixelSize: Theme.fs(18); font.weight: Font.Bold
                 }
                 Text {
-                    text: qsTr("From Flathub, into Ferrix Store’s apps")
+                    text: qsTr("From Flathub, into Zirah Store’s apps")
                     color: page.c.muted
                     font.family: page.t.font; font.pixelSize: Theme.fs(13)
                 }
@@ -655,7 +655,7 @@ Column {
                     : qsTr("<b>%1 MB</b> to download, %2 MB on the disk").arg(sheet.b.downloadMB).arg(sheet.b.diskMB)
             }
             SheetLine { icon: page.icons.info; text: sheet.infoLine }
-            SheetLine { icon: page.icons.refresh; text: qsTr("Kept up to date with your other apps, in Ferrix Store.") }
+            SheetLine { icon: page.icons.refresh; text: qsTr("Kept up to date with your other apps, in Zirah Store.") }
         }
         Row {
             spacing: 10

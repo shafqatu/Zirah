@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A labelled field in a sheet, 34 px high like the design's; optionally a
 // chip after it (Strong), buttons after that, and a problem under it. With

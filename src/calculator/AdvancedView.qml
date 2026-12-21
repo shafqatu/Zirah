@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.Calculator
 
 // The calculator opened up, as two floating panels: the worksheet on the
 // left, and Graph, Solve, Units and Programmer on the right, with radians or

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // The stopwatch and its laps (board "Stopwatch"): big digits on the wine
 // card, a dial with a mark where each lap ended, and the laps as bars so the

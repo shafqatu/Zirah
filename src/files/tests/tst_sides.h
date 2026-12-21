@@ -191,21 +191,21 @@ class TestSides : public QObject
     {
         const QByteArray table =
             "36 1 8:2 / / rw shared:1 - ext4 /dev/sda2 rw\n"
-            "90 36 0:50 / /run/user/1000/ferrix-net/studio-server-www rw,nosuid - fuse.sshfs web@studio-server:/srv/www rw\n"
-            "91 36 0:51 / /run/user/1000/ferrix-net/home\\040nas rw shared:9 - fuse.sshfs mia@home-nas: rw\n"
-            "92 36 0:52 / /run/ferrix-net/1000/nas-photos rw - cifs //nas/photos rw\n"
+            "90 36 0:50 / /run/user/1000/zirah-net/studio-server-www rw,nosuid - fuse.sshfs web@studio-server:/srv/www rw\n"
+            "91 36 0:51 / /run/user/1000/zirah-net/home\\040nas rw shared:9 - fuse.sshfs mia@home-nas: rw\n"
+            "92 36 0:52 / /run/zirah-net/1000/nas-photos rw - cifs //nas/photos rw\n"
             "93 36 0:53 / /run/user/1000/doc rw - fuse.portal portal rw\n"
-            "94 36 0:54 / /run/user/1000/ferrix-net/six rw - fuse.sshfs mia@work@[fd00::7]:/a@b:c rw\n";
-        QCOMPARE(ferrix::mountsBelow(table, {"/run/user/1000/ferrix-net"}).size(), 3);
-        QCOMPARE(ferrix::mountsBelow(table, {"/run/user/1000/ferrix"}).size(), 0);
-        QCOMPARE(ferrix::mountsBelow(table, {"/media/mia", "/run/ferrix-net/1000"}), QStringList({"/run/ferrix-net/1000/nas-photos"}));
-        const QList<NetMount> m = netmounts::read(table, "/run/user/1000/ferrix-net", "/run/ferrix-net/1000");
+            "94 36 0:54 / /run/user/1000/zirah-net/six rw - fuse.sshfs mia@work@[fd00::7]:/a@b:c rw\n";
+        QCOMPARE(zirah::mountsBelow(table, {"/run/user/1000/zirah-net"}).size(), 3);
+        QCOMPARE(zirah::mountsBelow(table, {"/run/user/1000/zirah"}).size(), 0);
+        QCOMPARE(zirah::mountsBelow(table, {"/media/mia", "/run/zirah-net/1000"}), QStringList({"/run/zirah-net/1000/nas-photos"}));
+        const QList<NetMount> m = netmounts::read(table, "/run/user/1000/zirah-net", "/run/zirah-net/1000");
         QCOMPARE(m.size(), 4);
         QCOMPARE(m[0].kind, QString("sftp"));
         QCOMPARE(m[0].host, QString("studio-server"));
         QCOMPARE(m[0].remote, QString("/srv/www"));
         QCOMPARE(netmounts::folderName(m[0]), QString("www"));
-        QCOMPARE(m[1].point, QString("/run/user/1000/ferrix-net/home nas"));
+        QCOMPARE(m[1].point, QString("/run/user/1000/zirah-net/home nas"));
         QCOMPARE(m[1].host, QString("home-nas"));
         QCOMPARE(m[1].remote, QString());
         QCOMPARE(netmounts::folderName(m[1]), QString("home-nas"));

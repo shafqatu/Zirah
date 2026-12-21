@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-captions-fetch MODEL: downloads one of live captions' speech models
-// (models.json) into /var/lib/ferrix-captions, run by
-// ferrix-captions-fetch@MODEL.service as the system user ferrix-captions
+// zirah-captions-fetch MODEL: downloads one of live captions' speech models
+// (models.json) into /var/lib/zirah-captions, run by
+// zirah-captions-fetch@MODEL.service as the system user zirah-captions
 // (docs/design.md, "Live captions"). The person at the computer starts it
 // from Control Panel › Accessibility › Hearing without a password
-// (60-ferrix-captions.rules); removing a model asks an administrator.
+// (60-zirah-captions.rules); removing a model asks an administrator.
 //
-// Like the AI's models (src/ai/aid, ferrix-aid):
+// Like the AI's models (src/ai/aid, zirah-aid):
 //   - only after the person turned captions on and said yes to the download
 //     (nothing here runs by itself);
-//   - while the network is metered (/run/ferrix-net/network.json) it waits,
+//   - while the network is metered (/run/zirah-net/network.json) it waits,
 //     and stops a download that has started, keeping what came;
 //   - it goes on from where it stopped (an HTTP Range request), the part
 //     already here going through the SHA-256 first;
@@ -40,8 +40,8 @@
 
 namespace {
 
-const char *kList = "/usr/share/ferrix/captions/models.json";
-const char *kDir = "/var/lib/ferrix-captions";
+const char *kList = "/usr/share/zirah/captions/models.json";
+const char *kDir = "/var/lib/zirah-captions";
 
 // sd_notify(3), without libsystemd: one datagram to $NOTIFY_SOCKET
 void notify(const QByteArray &what)
@@ -61,7 +61,7 @@ void notify(const QByteArray &what)
 
 int stop(const QString &why)
 {
-    fprintf(stderr, "ferrix-captions-fetch: %s\n", qPrintable(why));
+    fprintf(stderr, "zirah-captions-fetch: %s\n", qPrintable(why));
     notify("STATUS=failed: " + why.toUtf8());
     return 1;
 }
@@ -78,7 +78,7 @@ bool sameHash(const QString &path, const QByteArray &sha)
 
 bool metered()
 {
-    QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+    QFile f(QStringLiteral("/run/zirah-net/network.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("metered")).toBool();
 }
@@ -90,7 +90,7 @@ QString download(QCoreApplication &app, const QUrl &url, QFile &out, QCryptograp
     QNetworkAccessManager net;
     QNetworkRequest req(url);
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah"));
     req.setTransferTimeout(60000);
     if (got > 0) req.setRawHeader("Range", "bytes=" + QByteArray::number(got) + '-');
     QNetworkReply *reply = net.get(req);
@@ -114,7 +114,7 @@ QString download(QCoreApplication &app, const QUrl &url, QFile &out, QCryptograp
             }
         }
         const QByteArray chunk = reply->readAll();
-        if (got + chunk.size() > bytes) { why = QStringLiteral("the file is bigger than Ferrix's list says"); reply->abort(); return; }
+        if (got + chunk.size() > bytes) { why = QStringLiteral("the file is bigger than Zirah's list says"); reply->abort(); return; }
         hash.addData(chunk);
         if (out.write(chunk) != chunk.size()) { why = QStringLiteral("the disk is full"); reply->abort(); return; }
         got += chunk.size();
@@ -139,7 +139,7 @@ QString download(QCoreApplication &app, const QUrl &url, QFile &out, QCryptograp
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    if (argc != 2) return stop(QStringLiteral("usage: ferrix-captions-fetch MODEL"));
+    if (argc != 2) return stop(QStringLiteral("usage: zirah-captions-fetch MODEL"));
     const QString id = QString::fromUtf8(argv[1]);
 
     QFile listFile(QString::fromLatin1(kList));
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
     QJsonObject model;
     for (const QJsonValue &v : list.value(QLatin1String("models")).toArray())
         if (v.toObject().value(QLatin1String("id")).toString() == id) model = v.toObject();
-    if (model.isEmpty()) return stop(QStringLiteral("%1 isn't one of Ferrix's speech models").arg(id));
+    if (model.isEmpty()) return stop(QStringLiteral("%1 isn't one of Zirah's speech models").arg(id));
 
     const QString file = model.value(QLatin1String("file")).toString();
     const qint64 bytes = qint64(model.value(QLatin1String("bytes")).toDouble());
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
     if (why.isEmpty() && got != bytes) why = QStringLiteral("the download stopped at %1 of %2 bytes; it goes on from there next time").arg(got).arg(bytes);
     if (why.isEmpty() && hash.result().toHex() != sha) {
         QFile::remove(partial);
-        why = QStringLiteral("the file isn't the one Ferrix expects (SHA-256 differs), so it was deleted");
+        why = QStringLiteral("the file isn't the one Zirah expects (SHA-256 differs), so it was deleted");
     }
     if (!why.isEmpty()) return stop(why);
     out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);

@@ -22,12 +22,12 @@
 
 namespace
 {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-firmware-helper");
-const QString kConfig = QStringLiteral("/etc/ferrix/firmware.conf");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-firmware-helper");
+const QString kConfig = QStringLiteral("/etc/zirah/firmware.conf");
 
 QString dismissedPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/firmware-dismissed");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/firmware-dismissed");
 }
 
 // What kind of part, for the drawing and the words
@@ -113,7 +113,7 @@ Firmware::Firmware(QObject *parent) : QObject(parent)
     m_dismissed = QSet<QString>(dismissed.begin(), dismissed.end());
     m_watch = new QFileSystemWatcher(this);
     if (QFile::exists(kConfig)) m_watch->addPath(kConfig);
-    else if (QFile::exists(QStringLiteral("/etc/ferrix"))) m_watch->addPath(QStringLiteral("/etc/ferrix"));
+    else if (QFile::exists(QStringLiteral("/etc/zirah"))) m_watch->addPath(QStringLiteral("/etc/zirah"));
     connect(m_watch, &QFileSystemWatcher::fileChanged, this, [this] { readCheck(); emit changed(); });
     connect(m_watch, &QFileSystemWatcher::directoryChanged, this, [this] {
         if (QFile::exists(kConfig) && !m_watch->files().contains(kConfig)) m_watch->addPath(kConfig);
@@ -132,7 +132,7 @@ Firmware::Firmware(QObject *parent) : QObject(parent)
 // Pictures: everything from the sample file instead of fwupd (see firmware.h)
 bool Firmware::readSample()
 {
-    const QString path = qEnvironmentVariable("FERRIX_FIRMWARE_SAMPLE");
+    const QString path = qEnvironmentVariable("ZIRAH_FIRMWARE_SAMPLE");
     if (path.isEmpty()) return false;
     QFile f(path);
     const QVariantMap s = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().toVariantMap() : QVariantMap();
@@ -174,7 +174,7 @@ void Firmware::readCheck()
 
 void Firmware::refresh()
 {
-    if (qEnvironmentVariableIsSet("FERRIX_FIRMWARE_SAMPLE")) {
+    if (qEnvironmentVariableIsSet("ZIRAH_FIRMWARE_SAMPLE")) {
         emit changed();
         return;
     }
@@ -261,7 +261,7 @@ void Firmware::refresh()
         parts << p;
     }
     // Every part with a firmware version, for Hardware's list (the processor's microcode comes
-    // with Ferrix's packages; parts no maker publishes for say so)
+    // with Zirah's packages; parts no maker publishes for say so)
     QList<QVariantMap> listed;
     for (const QVariantMap &d : devices) {
         const QString version = d.value(QStringLiteral("Version")).toString();
@@ -271,7 +271,7 @@ void Firmware::refresh()
         const QString plugin = d.value(QStringLiteral("Plugin")).toString();
         QString source = QStringLiteral("none");
         if (f & (fwupd::Updatable | fwupd::UpdatableHidden)) source = QStringLiteral("lvfs");
-        else if (plugin == QLatin1String("cpu") || plugin == QLatin1String("msr") || plugin == QLatin1String("linux_display")) source = QStringLiteral("ferrix");
+        else if (plugin == QLatin1String("cpu") || plugin == QLatin1String("msr") || plugin == QLatin1String("linux_display")) source = QStringLiteral("zirah");
         const QVariantMap r = m_releases.value(id);
         listed << QVariantMap{{QStringLiteral("id"), id},
                               {QStringLiteral("name"), d.value(QStringLiteral("Name")).toString()},
@@ -283,7 +283,7 @@ void Firmware::refresh()
     std::stable_sort(listed.begin(), listed.end(), [](const QVariantMap &a, const QVariantMap &b) {
         auto rank = [](const QVariantMap &m) {
             const QString s = m.value(QStringLiteral("source")).toString();
-            return s == QLatin1String("lvfs") ? kindRank(m.value(QStringLiteral("kind")).toString()) : s == QLatin1String("ferrix") ? 10 : 20;
+            return s == QLatin1String("lvfs") ? kindRank(m.value(QStringLiteral("kind")).toString()) : s == QLatin1String("zirah") ? 10 : 20;
         };
         return rank(a) < rank(b);
     });
@@ -398,7 +398,7 @@ void Firmware::setJob(const QVariantMap &job)
 
 void Firmware::clearJob()
 {
-    if (qEnvironmentVariableIsSet("FERRIX_FIRMWARE_SAMPLE")) return;
+    if (qEnvironmentVariableIsSet("ZIRAH_FIRMWARE_SAMPLE")) return;
     m_job.clear();
     emit jobChanged();
     refresh();
@@ -468,7 +468,7 @@ void Firmware::download(const QString &id, const std::function<void(const QByteA
     }
     setJob({{QStringLiteral("id"), id}, {QStringLiteral("kind"), QStringLiteral("download")}, {QStringLiteral("percent"), 0}});
     QNetworkRequest req{QUrl(url)};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix firmware updates"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah firmware updates"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply *reply = m_net.get(req);
     connect(reply, &QNetworkReply::downloadProgress, this, [this, id](qint64 got, qint64 total) {
@@ -567,7 +567,7 @@ void Firmware::runHelper(const QStringList &args, const QByteArray &input, const
 QString Firmware::reportText(const QString &id) const
 {
     QStringList lines;
-    lines << tr("Firmware update report (Ferrix)") << QString();
+    lines << tr("Firmware update report (Zirah)") << QString();
     const QVariantMap d = m_devices.value(id);
     for (const QVariant &v : m_history) {
         const QVariantMap h = v.toMap();

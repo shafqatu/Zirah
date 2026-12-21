@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Privacy › Camera (canvas board "Camera in Privacy"): every app that asked
-// for the camera, with Yes / Ask / No; Ferrix's own parts and Linux boxes as
+// for the camera, with Yes / Ask / No; Zirah's own parts and Linux boxes as
 // they work; what Strict changes. The off switch above is still the one that
 // unloads the camera's driver.
 Card {
@@ -59,8 +59,8 @@ Card {
         Text {
             id: levelText
             x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap
-            text: cam.strict ? qsTr("Strict: every camera use asks, Ferrix's own included. Programs must ask through Ferrix: one that opens the camera itself is refused, and so are Linux boxes.")
-                             : qsTr("Standard: Ferrix's own camera parts don't ask; Firefox and programs ask once; Store apps ask through the camera portal. Programs that open the camera themselves work, and the top bar's light names them.")
+            text: cam.strict ? qsTr("Strict: every camera use asks, Zirah's own included. Programs must ask through Zirah: one that opens the camera itself is refused, and so are Linux boxes.")
+                             : qsTr("Standard: Zirah's own camera parts don't ask; Firefox and programs ask once; Store apps ask through the camera portal. Programs that open the camera themselves work, and the top bar's light names them.")
             color: cam.c.text; font.family: cam.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }
@@ -87,16 +87,16 @@ Card {
                 onPicked: (v) => CameraAccess.setAnswer(modelData.key, modelData.kind, v)
             }
             Rectangle {
-                visible: modelData.kind === "ferrix" || modelData.kind === "box"
+                visible: modelData.kind === "zirah" || modelData.kind === "box"
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 height: 22; width: chip.implicitWidth + 18; radius: cam.c.square ? 0 : 11
-                color: cam.c.mono ? cam.c.bg : modelData.kind === "ferrix" ? Paint.mix("#16A34A", cam.c.card, 0.85) : Paint.mix("#2563EB", cam.c.card, 0.88)
+                color: cam.c.mono ? cam.c.bg : modelData.kind === "zirah" ? Paint.mix("#16A34A", cam.c.card, 0.85) : Paint.mix("#2563EB", cam.c.card, 0.88)
                 border.width: cam.c.mono ? 1 : 0; border.color: cam.c.text
                 Text {
                     id: chip
                     anchors.centerIn: parent
-                    text: modelData.kind === "ferrix" ? (cam.strict ? qsTr("Asks every time") : qsTr("Came with Ferrix")) : (cam.strict ? qsTr("Refused at Strict") : qsTr("Lockers decides"))
-                    color: cam.c.mono ? cam.c.text : modelData.kind === "ferrix" ? "#15803D" : "#1D4ED8"
+                    text: modelData.kind === "zirah" ? (cam.strict ? qsTr("Asks every time") : qsTr("Came with Zirah")) : (cam.strict ? qsTr("Refused at Strict") : qsTr("Lockers decides"))
+                    color: cam.c.mono ? cam.c.text : modelData.kind === "zirah" ? "#15803D" : "#1D4ED8"
                     font.family: cam.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                 }
             }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// ferrix-virusd: org.ferrix.Viruses on the system bus (../CONTRACT.md). It
+// zirah-virusd: org.zirah.Viruses on the system bus (../CONTRACT.md). It
 // starts the fetch of ClamAV's list and follows it, and keeps what people lock
 // away (store.h). It never looks into a file, has no network, and ends after a
 // minute with nothing to do.
@@ -16,7 +16,7 @@
 class Viruses : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Viruses1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Viruses1")
 
 public:
     explicit Viruses(QObject *parent = nullptr);

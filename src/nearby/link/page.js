@@ -34,7 +34,7 @@
     if (!plain) throw new Error('locked');
     return plain;
   }
-  // As Ferrix's Files words sizes: SI units, one decimal under 10
+  // As Zirah's Files words sizes: SI units, one decimal under 10
   function sizeWords(b) {
     if (b < 1000) return b === 1 ? '1 byte' : b + ' bytes';
     const units = ['kB', 'MB', 'GB', 'TB'];

@@ -9,7 +9,7 @@
 // files (the document portal), nothing else of the folder.
 //
 // Each app starts in the folder it was last in (or the one it names); that is
-// kept in ~/.config/Ferrix/file-picker.conf.
+// kept in ~/.config/Zirah/file-picker.conf.
 #include "appsportal.h"
 
 #include <QObject>

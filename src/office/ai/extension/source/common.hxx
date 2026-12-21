@@ -1,4 +1,4 @@
-// Ferrix AI inside Ferrix Office: small pieces every part uses (strings,
+// Zirah AI inside Zirah Office: small pieces every part uses (strings,
 // properties, a little JSON for the helper's lines).
 #pragma once
 
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace ferrixai
+namespace zirahai
 {
 namespace css = ::com::sun::star;
 using ::rtl::OString;
@@ -102,7 +102,7 @@ struct Json
 std::string jsonQuote(const std::string &utf8);
 inline std::string jsonQuote(const OUString &s) { return jsonQuote(U8(s)); }
 
-// One request to ferrix-office-ai, as its JSON line
+// One request to zirah-office-ai, as its JSON line
 struct Handed
 {
     std::string kind, label;

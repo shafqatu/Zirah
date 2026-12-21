@@ -1,6 +1,6 @@
 #pragma once
 // Apple Notification Center Service (ANCS): an iPhone's notifications over
-// Bluetooth LE, read by Ferrix's own client (BlueZ 5.82 has none). Only the
+// Bluetooth LE, read by Zirah's own client (BlueZ 5.82 has none). Only the
 // bytes are here, so they can be checked without a phone; the bridge
 // (bridge/bluez.cpp) only carries them to and from the iPhone, and all of
 // this runs inside the sealed engine.

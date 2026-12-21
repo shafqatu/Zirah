@@ -3,8 +3,8 @@
 // Package proof is how two computers show each other that they know the same
 // code without telling it to anyone in between: SPAKE2 as Magic Wormhole does
 // it (its symmetric form on Ed25519, the same keys for each message, the same
-// sealed boxes), so nothing here is of Ferrix's own making. The help page on
-// Ferrix's website runs this very code in the browser.
+// sealed boxes), so nothing here is of Zirah's own making. The help page on
+// Zirah's website runs this very code in the browser.
 //
 // One Exchange is one try. It can be finished once: a code that met a wrong
 // one is dead, whoever sent it.
@@ -23,9 +23,9 @@ import (
 	"salsa.debian.org/vasudev/gospake2"
 )
 
-// AppID names Ferrix's help to the meeting point: only programs with the same
+// AppID names Zirah's help to the meeting point: only programs with the same
 // one meet there. It is part of the proof too.
-const AppID = "shafqatu.github.io/Ferrix/help-v1"
+const AppID = "shafqatu.github.io/Zirah/help-v1"
 
 // The largest sealed note that is opened (a connection's details are 2 to 6 KB)
 const MaxNote = 24 * 1024

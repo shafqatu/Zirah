@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
 // Step 5, Recovery key: made here (it replaces any earlier one) and shown
 // once, in systemd's format, eight groups of eight letters, on a deep card;
@@ -13,7 +13,7 @@ Item {
     readonly property var k: Look.k
     readonly property var h: host || ({})
     readonly property bool encrypted: Welcome.disk.encrypted === true
-    // Ferrix for Mac (Apple's Virtualization framework): FileVault locks the disk file (17 Dec 2026)
+    // Zirah for Mac (Apple's Virtualization framework): FileVault locks the disk file (17 Dec 2026)
     readonly property bool onMac: Welcome.facts.mac === true
     readonly property bool chip: Welcome.disk.chip === true      // else a start-up password unlocks it
     readonly property var groups: Welcome.recoveryKey !== "" ? Welcome.recoveryKey.split("-") : []
@@ -28,7 +28,7 @@ Item {
         title: page.encrypted ? qsTr("Save your recovery key") : qsTr("Recovery key")
         sub: !page.encrypted ? qsTr("The key that opens an encrypted disk when the security chip can’t.")
            : page.chip ? qsTr("Your disk is encrypted. If this computer’s security chip ever can’t unlock it, after a repair for example, you’ll need this key. We don’t keep a copy, so store it somewhere other than this computer.")
-           : qsTr("Your disk is encrypted. If you ever forget your start-up password, or Ferrix is repaired from the USB stick, you’ll need this key. We don’t keep a copy, so store it somewhere other than this computer.")
+           : qsTr("Your disk is encrypted. If you ever forget your start-up password, or Zirah is repaired from the USB stick, you’ll need this key. We don’t keep a copy, so store it somewhere other than this computer.")
     }
 
     // ================= an encrypted disk: the key =================
@@ -211,7 +211,7 @@ Item {
             Repeater {
                 model: [page.chip ? ["M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4", qsTr("The security chip is reset or replaced")]
                                   : ["M4 6h16v10H4z M2 19h20", qsTr("The disk is moved to another computer")],
-                        ["M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z", qsTr("Ferrix is repaired, or your files copied off, from the USB stick")],
+                        ["M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z", qsTr("Zirah is repaired, or your files copied off, from the USB stick")],
                         page.chip ? ["M5 4h14v16H5z M8.5 8h.01 M12 8h.01 M15.5 8h.01 M8.5 12h.01 M12 12h.01 M15.5 12h.01", qsTr("You forget the start-up PIN (Strict)")]
                                   : ["M15 7a4 4 0 1 0-3.7 5.5L4 19.8V21h3v-2h2v-2h2l1.5-1.5A4 4 0 0 0 15 7z", qsTr("You forget your start-up password")]]
                 delegate: Tile {
@@ -299,11 +299,11 @@ Item {
                 wrapMode: Text.Wrap
                 lineHeight: 1.25
                 text: page.onMac
-                      ? qsTr("Ferrix’s disk is a file on your Mac, and FileVault locks it with your Mac’s password. If that’s ever forgotten, your Mac’s own recovery key opens it.")
+                      ? qsTr("Zirah’s disk is a file on your Mac, and FileVault locks it with your Mac’s password. If that’s ever forgotten, your Mac’s own recovery key opens it.")
                       : Welcome.disk.known
                       ? (Welcome.facts.development
-                         ? qsTr("This disk isn’t encrypted (Ferrix is running from the USB stick, or a development build), so there’s nothing to unlock and no key to keep.")
-                         : qsTr("This disk isn’t encrypted (Ferrix is running from the USB stick), so there’s nothing to unlock and no key to keep."))
+                         ? qsTr("This disk isn’t encrypted (Zirah is running from the USB stick, or a development build), so there’s nothing to unlock and no key to keep.")
+                         : qsTr("This disk isn’t encrypted (Zirah is running from the USB stick), so there’s nothing to unlock and no key to keep."))
                       : qsTr("Welcome couldn’t ask about the disk: %1. It goes on as for a disk without encryption.").arg(Welcome.disk.error || "")
                 color: page.k.muted
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
@@ -313,7 +313,7 @@ Item {
                 wrapMode: Text.Wrap
                 lineHeight: 1.25
                 visible: !page.onMac
-                text: qsTr("On a computer Install Ferrix set up, the disk is encrypted at the first start, and its key shows here.")
+                text: qsTr("On a computer Install Zirah set up, the disk is encrypted at the first start, and its key shows here.")
                 color: page.k.muted
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
             }

@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-18T00:00:00Z",
+  "updated": "2026-12-18T00:00:00Z",
+  "name": "040-zirah-viruses-hosts",
+  "description": "Zirah's virus check: ClamAV's own program that fetches the list of known viruses (freshclam) may reach ClamAV's server, and nothing else (060-zirah-viruses-others)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "[{\"type\":\"simple\",\"operand\":\"process.path\",\"sensitive\":false,\"data\":\"/usr/libexec/zirah/freshclam\",\"list\":null},{\"type\":\"regexp\",\"operand\":\"dest.host\",\"sensitive\":false,\"data\":\"^database\\\\.clamav\\\\.net$\",\"list\":null}]",
+    "list": [
+      {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "/usr/libexec/zirah/freshclam",
+        "list": null
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^database\\.clamav\\.net$",
+        "list": null
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // The top of the diary's pages: the way back, an app's icon beside its name
 // (or the page's own), what the page is, and its buttons on the right.

@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace ferrix::browsers
+namespace zirah::browsers
 {
 namespace
 {
@@ -148,7 +148,7 @@ const Browser *byDesktop(const QString &desktopId)
 
 QString arch()
 {
-    const QByteArray env = qgetenv("FERRIX_BROWSERS_ARCH");
+    const QByteArray env = qgetenv("ZIRAH_BROWSERS_ARCH");
     if (!env.isEmpty()) return QString::fromLatin1(env);
     const QString cpu = QSysInfo::currentCpuArchitecture();
     if (cpu == QLatin1String("arm64")) return QStringLiteral("aarch64");
@@ -187,7 +187,7 @@ qint64 sharedBytesNeeded(const Browser &b)
 
 QString configPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/browser.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/browser.conf");
 }
 
 Choice readChoice()
@@ -254,7 +254,7 @@ void setMoved(const QString &siteId, const QString &browserId)
 
 // ---- where links and web apps open -------------------------------------------------
 
-QString linksDefault() { return ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https")); }
+QString linksDefault() { return zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https")); }
 
 QString yours()
 {
@@ -272,7 +272,7 @@ bool makeDefault(const Browser &b, QString *error)
         return false;
     }
     for (const QString &type : kLinkTypes)
-        if (!ferrix::setDefaultApp(type, b.desktopId)) {
+        if (!zirah::setDefaultApp(type, b.desktopId)) {
             if (error) *error = QStringLiteral("Couldn’t save the change to ~/.config/mimeapps.list");
             return false;
         }
@@ -314,15 +314,15 @@ QString appWindowClass(const Browser &b, const QUrl &start)
 QString profileDir(const Browser &b, const QString &siteId)
 {
     if (b.builtIn()) return {};
-    return QDir::homePath() + QStringLiteral("/.var/app/") + b.flatpakId + QStringLiteral("/data/ferrix-sites/") + siteId;
+    return QDir::homePath() + QStringLiteral("/.var/app/") + b.flatpakId + QStringLiteral("/data/zirah-sites/") + siteId;
 }
 
 // ---- helpers ----------------------------------------------------------------------
 
 QString helpersProgram()
 {
-    const QByteArray env = qgetenv("FERRIX_BROWSER_HELPERS");
-    const QString path = env.isEmpty() ? QStringLiteral("/usr/lib/ferrix/ferrix-browser-helpers") : QString::fromLocal8Bit(env);
+    const QByteArray env = qgetenv("ZIRAH_BROWSER_HELPERS");
+    const QString path = env.isEmpty() ? QStringLiteral("/usr/lib/zirah/zirah-browser-helpers") : QString::fromLocal8Bit(env);
     const QFileInfo fi(path);
     return fi.isFile() && fi.isExecutable() ? path : QString();
 }
@@ -344,10 +344,10 @@ QString jobsDir()
 {
     QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (run.isEmpty()) run = QDir::tempPath();
-    return run + QStringLiteral("/ferrix/store-jobs");
+    return run + QStringLiteral("/zirah/store-jobs");
 }
 
 QString jobFile(const Browser &b) { return jobsDir() + QLatin1Char('/') + b.flatpakId + QStringLiteral(".json"); }
 
-QString jobUnit(const Browser &b) { return QStringLiteral("ferrix-browser-get-") + b.id; }
+QString jobUnit(const Browser &b) { return QStringLiteral("zirah-browser-get-") + b.id; }
 }

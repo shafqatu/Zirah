@@ -3,7 +3,7 @@
 // (xdg-activation-v1). Wayfire raises and focuses a window only with a token
 // that the compositor made for a click, tap or key press the person just did;
 // a program can't come forward by itself. So whoever starts an app (the shell's
-// launcher, dock and desktop, Files' Open and Open with, ferrix-open) asks for
+// launcher, dock and desktop, Files' Open and Open with, zirah-open) asks for
 // a token at the click and hands it over:
 //
 //   a new process      XDG_ACTIVATION_TOKEN in its environment; Qt uses it
@@ -23,7 +23,7 @@
 #include <QVariantMap>
 #include <QWindow>
 
-namespace ferrix
+namespace zirah
 {
 /** A second copy: the token this process was started with, taken out of its
  *  environment (it's used once, by the copy that has the window). "" when none. */

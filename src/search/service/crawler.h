@@ -1,7 +1,7 @@
 #pragma once
 // Finding the person's files and noticing changes: a walk through the home
 // folder (a little at a time, so the service keeps answering), then inotify.
-// Hidden folders (.cache, .config, .ssh, .mozilla…), Ferrix Passwords' and
+// Hidden folders (.cache, .config, .ssh, .mozilla…), Zirah Passwords' and
 // the keyring's files, Mail's messages, the Trash and Lockers' boxes and
 // machines all live under hidden folders and are never looked at; nor are
 // folders on another computer or online (cloud drives, network shares: FUSE,
@@ -36,7 +36,7 @@ class Crawler : public QObject
     void setPaused(bool on);
     /** Should files in `dir` be looked at at all? */
     bool leftOut(const QString &dir) const;
-    /** Walk one folder now and wait (tests: ferrix-search --index-once) */
+    /** Walk one folder now and wait (tests: zirah-search --index-once) */
     void walkAllNow();
     /** Folders walked besides the home folder: cloud drives' kept copies (Service::keptFolders) */
     void setExtraRoots(const QStringList &roots) { m_extraRoots = roots; }

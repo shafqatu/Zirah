@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // What's being copied, and what waits for it, along the foot of both folders
 // (side by side). The same job as JobPanel.qml shows in a corner of one

@@ -1,16 +1,16 @@
-// ferrix-workflows: Ferrix Workflows, workflows drawn as diagrams.
-//   ferrix-workflows                          the window: your workflows
-//   ferrix-workflows --open ID                one workflow, in its diagram
-//   ferrix-workflows --new [--files FILE…]    a new one (from Files' "New workflow from these…")
-//   ferrix-workflows FILE.fxflow              a workflow someone sent: brought in, view only
-//   ferrix-workflows --run ID [--by STARTER] [FILE…]
-//                                             runs it (hands over to /usr/libexec/ferrix-workflow-run;
-//                                             the desktop, Files and Ferrix Jobs start it so)
-//   ferrix-workflows --screenshot OUT.png --theme NAME [--dark] --step STEP
+// zirah-workflows: Zirah Workflows, workflows drawn as diagrams.
+//   zirah-workflows                          the window: your workflows
+//   zirah-workflows --open ID                one workflow, in its diagram
+//   zirah-workflows --new [--files FILE…]    a new one (from Files' "New workflow from these…")
+//   zirah-workflows FILE.fxflow              a workflow someone sent: brought in, view only
+//   zirah-workflows --run ID [--by STARTER] [FILE…]
+//                                             runs it (hands over to /usr/libexec/zirah-workflow-run;
+//                                             the desktop, Files and Zirah Jobs start it so)
+//   zirah-workflows --screenshot OUT.png --theme NAME [--dark] --step STEP
 //                                             the window as a step of the design shows it
 #include "activation.h"
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "workflowsapp.h"
 
@@ -39,7 +39,7 @@ int handOverToRunner(int argc, char *argv[])
         rest.emplace_back(argv[i]);
     }
     std::vector<char *> args;
-    static char runner[] = "/usr/libexec/ferrix-workflow-run";
+    static char runner[] = "/usr/libexec/zirah-workflow-run";
     args.push_back(runner);
     for (auto &s : by) args.push_back(s.data());
     if (!rest.empty() && rest.front().rfind("--", 0) != 0) args.push_back(const_cast<char *>("--"));
@@ -47,22 +47,22 @@ int handOverToRunner(int argc, char *argv[])
     args.push_back(nullptr);
     // "--" keeps file names that start with "--" from being read as options; the runner takes the id after it
     execv(runner, args.data());
-    std::perror("ferrix-workflows: the runner didn't start");
+    std::perror("zirah-workflows: the runner didn't start");
     return 127;
 }
 
-// A start, said as org.freedesktop.Application's Open: "ferrix-workflows:open/ID",
-// "ferrix-workflows:new" (then the files, as file:// links), a .fxflow's file:// link
-const char kService[] = "org.ferrix.Workflows";
-const char kPath[] = "/org/ferrix/Workflows";
+// A start, said as org.freedesktop.Application's Open: "zirah-workflows:open/ID",
+// "zirah-workflows:new" (then the files, as file:// links), a .fxflow's file:// link
+const char kService[] = "org.zirah.Workflows";
+const char kPath[] = "/org/zirah/Workflows";
 
 QStringList startAsUris(const QVariantMap &start)
 {
     QStringList uris;
-    if (start.contains("open")) uris << QStringLiteral("ferrix-workflows:open/") + start.value("open").toString();
+    if (start.contains("open")) uris << QStringLiteral("zirah-workflows:open/") + start.value("open").toString();
     if (start.contains("file")) uris << QUrl::fromLocalFile(start.value("file").toString()).toString();
     if (start.value("new").toBool()) {
-        uris << QStringLiteral("ferrix-workflows:new");
+        uris << QStringLiteral("zirah-workflows:new");
         for (const QString &f : start.value("files").toStringList()) uris << QUrl::fromLocalFile(QFileInfo(f).absoluteFilePath()).toString();
     }
     return uris;
@@ -73,8 +73,8 @@ QVariantMap startFromUris(const QStringList &uris)
     QVariantMap start;
     QStringList files;
     for (const QString &u : uris) {
-        if (u.startsWith(QLatin1String("ferrix-workflows:open/"))) start.insert("open", u.mid(22));
-        else if (u == QLatin1String("ferrix-workflows:new")) start.insert("new", true);
+        if (u.startsWith(QLatin1String("zirah-workflows:open/"))) start.insert("open", u.mid(22));
+        else if (u == QLatin1String("zirah-workflows:new")) start.insert("new", true);
         else if (const QUrl url(u); url.isLocalFile()) files << url.toLocalFile();
     }
     if (start.value("new").toBool()) start.insert("files", files);
@@ -82,14 +82,14 @@ QVariantMap startFromUris(const QStringList &uris)
     return start;
 }
 
-// True when this copy is the window (it now answers at org.ferrix.Workflows);
+// True when this copy is the window (it now answers at org.zirah.Workflows);
 // false when the window that's open took the start over (quit then)
 bool handedOver(const QVariantMap &start)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return true;
     auto *object = new QObject(QCoreApplication::instance());
-    auto *activation = new ferrix::AppActivation(object);
+    auto *activation = new zirah::AppActivation(object);
     activation->onOpen = [](const QStringList &uris) {
         if (WorkflowsApp *shown = WorkflowsApp::windowApp()) shown->startWith(startFromUris(uris));
     };
@@ -98,10 +98,10 @@ bool handedOver(const QVariantMap &start)
     bus.unregisterObject(QString::fromLatin1(kPath));
     delete object;
     const QStringList uris = startAsUris(start);
-    if (uris.isEmpty()) return !ferrix::activateRunning(QString::fromLatin1(kService), QString::fromLatin1(kPath));
+    if (uris.isEmpty()) return !zirah::activateRunning(QString::fromLatin1(kService), QString::fromLatin1(kPath));
     QDBusMessage call = QDBusMessage::createMethodCall(QString::fromLatin1(kService), QString::fromLatin1(kPath),
                                                       QStringLiteral("org.freedesktop.Application"), QStringLiteral("Open"));
-    call << uris << ferrix::activationPlatformData(ferrix::takeActivationToken());
+    call << uris << zirah::activationPlatformData(zirah::takeActivationToken());
     const QDBusMessage reply = bus.call(call, QDBus::Block, 5000);
     return reply.type() != QDBusMessage::ReplyMessage;   // no answer: be the window ourselves
 }
@@ -112,12 +112,12 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i)
         if (std::strcmp(argv[i], "--run") == 0) return handOverToRunner(argc, argv);
 
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-workflows");
-    app.setOrganizationName("Ferrix");
-    app.setApplicationDisplayName(QObject::tr("Ferrix Workflows"));
-    app.setDesktopFileName("org.ferrix.Workflows");
+    app.setApplicationName("zirah-workflows");
+    app.setOrganizationName("Zirah");
+    app.setApplicationDisplayName(QObject::tr("Zirah Workflows"));
+    app.setDesktopFileName("org.zirah.Workflows");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -129,7 +129,7 @@ int main(int argc, char *argv[])
         if (a == QLatin1String("--open") && i + 1 < args.size()) start.insert("open", args.at(++i));
         else if (a == QLatin1String("--new")) start.insert("new", true);
         else if (a == QLatin1String("--files")) { start.insert("files", args.mid(i + 1)); break; }
-        else if (a == QLatin1String("--screenshot") && i + 1 < args.size()) qputenv("FERRIX_SNAPSHOT", args.at(++i).toLocal8Bit());
+        else if (a == QLatin1String("--screenshot") && i + 1 < args.size()) qputenv("ZIRAH_SNAPSHOT", args.at(++i).toLocal8Bit());
         else if (a == QLatin1String("--theme") && i + 1 < args.size()) demo.insert("theme", args.at(++i));
         else if (a == QLatin1String("--step") && i + 1 < args.size()) demo.insert("step", args.at(++i));
         else if (a == QLatin1String("--dark")) demo.insert("dark", true);
@@ -144,16 +144,16 @@ int main(int argc, char *argv[])
     }
 
     // One window: a start with a window already open hands it what was asked
-    // (Ferrix Jobs' "Open in Ferrix Workflows", Files' "New workflow from
+    // (Zirah Jobs' "Open in Zirah Workflows", Files' "New workflow from
     // these…", a .fxflow opened) and that window comes forward
-    if (!start.contains("demo") && qEnvironmentVariableIsEmpty("FERRIX_SNAPSHOT") && !handedOver(start)) return 0;
+    if (!start.contains("demo") && qEnvironmentVariableIsEmpty("ZIRAH_SNAPSHOT") && !handedOver(start)) return 0;
 
     WorkflowsApp::setStart(start);
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.loadFromModule("Ferrix.Workflows", "Main");
+    zirah::registerAppTypes(engine);
+    engine.loadFromModule("Zirah.Workflows", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

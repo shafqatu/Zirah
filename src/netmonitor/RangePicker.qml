@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Now / Today / This month, as a segmented control that also works from the
 // keyboard: Tab to it, Left and Right to choose.

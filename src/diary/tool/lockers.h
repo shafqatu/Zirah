@@ -5,7 +5,7 @@
 //
 //   A Windows app   its drive, over the account's empty one (src/windows)
 //   A Store app     ~/.var/app/<id>; its program comes from Flathub, at the
-//                   version of that day (ferrix-store-helper backto)
+//                   version of that day (zirah-store-helper backto)
 //   A Linux box     the box's own layer, its apps' hidden settings folders in
 //                   "Linux files/<box>" and Lockers' notes about its apps. The
 //                   whole box goes back, with every app in it. Its files belong
@@ -62,12 +62,12 @@ class Hold
     void letGo();
   private:
     int m_fd = -1;
-    QString m_busy;          // a box: told to ferrix-box while it lasts
+    QString m_busy;          // a box: told to zirah-box while it lasts
 };
 /** Starts it as the dock would and sees whether it stays up. */
 bool startsWell(const Key &key, QString *why);
 
 QString waysRoot();
-/** A program's output, with Ferrix's own search path; `ok` when it ended well. */
+/** A program's output, with Zirah's own search path; `ok` when it ended well. */
 QByteArray output(const QStringList &command, bool *ok = nullptr, int ms = 30000, const QByteArray &in = {});
 }

@@ -39,7 +39,7 @@ Q_DECLARE_METATYPE(Interfaces)
 Q_DECLARE_METATYPE(ManagedObjects)
 
 namespace {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-welcome-helper");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-welcome-helper");
 const QString kUDisks = QStringLiteral("org.freedesktop.UDisks2");
 // systemd's recovery keys are made of these letters (they read the same on every keyboard layout)
 const QString kKeyLetters = QStringLiteral("cbdefghijklnrtuv");
@@ -48,14 +48,14 @@ QString s_step, s_disk;
 QSize s_size;
 bool s_stick = false, s_carriedDemo = false;
 QString s_arch;
-const QString kStickMark = QStringLiteral("/run/ferrix/install-stick");
-const QString kGuestMark = QStringLiteral("/run/ferrix/guest");
-const QString kCarried = QStringLiteral("/run/ferrix/carried");
+const QString kStickMark = QStringLiteral("/run/zirah/install-stick");
+const QString kGuestMark = QStringLiteral("/run/zirah/guest");
+const QString kCarried = QStringLiteral("/run/zirah/carried");
 
 QString stateDir()
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return (run.isEmpty() ? QDir::tempPath() : run) + QStringLiteral("/ferrix-welcome");
+    return (run.isEmpty() ? QDir::tempPath() : run) + QStringLiteral("/zirah-welcome");
 }
 
 QString readFile(const QString &path)
@@ -115,7 +115,7 @@ Welcome::Welcome(QObject *parent) : QObject(parent)
     qDBusRegisterMetaType<Interfaces>();
     qDBusRegisterMetaType<ManagedObjects>();
     readFacts();
-    // What the install stick carried to this computer (ferrix-carried.service)
+    // What the install stick carried to this computer (zirah-carried.service)
     if (s_carriedDemo) {
         m_carried = {{"language", "en_US"}, {"keyboard", "us"}, {"variant", ""}, {"timezone", "Europe/Berlin"}, {"wifi", "Home"}};
     } else if (!s_demo) {
@@ -127,9 +127,9 @@ Welcome::Welcome(QObject *parent) : QObject(parent)
             else if (QStringList{"language", "keyboard", "variant", "timezone"}.contains(key)) m_carried.insert(key, value);
         }
     }
-    // Ferrix for Mac: the Mac's language, keyboard and time zone, to start from
-    if (QFileInfo::exists(QStringLiteral("/run/ferrix-mac"))) {
-        m_macWatch = new QFileSystemWatcher({QStringLiteral("/run/ferrix-mac")}, this);
+    // Zirah for Mac: the Mac's language, keyboard and time zone, to start from
+    if (QFileInfo::exists(QStringLiteral("/run/zirah-mac"))) {
+        m_macWatch = new QFileSystemWatcher({QStringLiteral("/run/zirah-mac")}, this);
         connect(m_macWatch, &QFileSystemWatcher::directoryChanged, this, &Welcome::readMac);
         readMac();
     }
@@ -160,7 +160,7 @@ QVariantMap Welcome::keyboardNow() const
 
 void Welcome::readMac()
 {
-    const QVariantMap m = QJsonDocument::fromJson(readFile(QStringLiteral("/run/ferrix-mac/host.json")).toUtf8()).object().toVariantMap();
+    const QVariantMap m = QJsonDocument::fromJson(readFile(QStringLiteral("/run/zirah-mac/host.json")).toUtf8()).object().toVariantMap();
     if (m == m_mac) return;
     m_mac = m;
     emit macChanged();
@@ -185,7 +185,7 @@ void Welcome::readFacts()
     const bool development = !s_demo && QFileInfo::exists(QStringLiteral("/home/dev"));
     // The processor's kind: Edge isn't made for ARM computers (the browser step)
     const QString arch = !s_arch.isEmpty() ? s_arch : QSysInfo::currentCpuArchitecture();
-    // Ferrix for Mac (Apple's Virtualization framework): the disk is a file on
+    // Zirah for Mac (Apple's Virtualization framework): the disk is a file on
     // the Mac, which FileVault keeps, not a USB stick
     const bool mac = !s_demo && readFile(QStringLiteral("/sys/class/dmi/id/product_name")).startsWith(QLatin1String("Apple Virtualization"));
     m_facts = {{"computer", computer}, {"version", version}, {"development", development}, {"arch", arch}, {"mac", mac}};
@@ -198,7 +198,7 @@ QProcess *Welcome::helper(const QStringList &args)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("SHELL"));   // pkexec refuses a SHELL that isn't in /etc/shells
     p->setProcessEnvironment(env);
-    const QString custom = qEnvironmentVariable("FERRIX_WELCOME_HELPER");
+    const QString custom = qEnvironmentVariable("ZIRAH_WELCOME_HELPER");
     if (!custom.isEmpty()) { p->setProgram(custom); p->setArguments(args); }
     else { p->setProgram(QStringLiteral("pkexec")); p->setArguments(QStringList{kHelper} + args); }
     return p;
@@ -335,7 +335,7 @@ void Welcome::saveKeyToStick(const QString &id)
     if (s_demo) {
         QTimer::singleShot(700, this, [this] {
             m_stickState = QStringLiteral("saved");
-            m_stickMessage = tr("Saved on SanDisk Ultra as “Ferrix recovery key.txt”. You can take the stick out.");
+            m_stickMessage = tr("Saved on SanDisk Ultra as “Zirah recovery key.txt”. You can take the stick out.");
             emit sticksChanged();
         });
         return;
@@ -359,11 +359,11 @@ void Welcome::saveKeyToStick(const QString &id)
 
     auto write = [this, id, label, mountedHere, fail](const QString &where) {
         const QDate today = QDate::currentDate();
-        QString name = QStringLiteral("Ferrix recovery key.txt");
-        for (int n = 2; QFile::exists(where + '/' + name) && n < 100; ++n) name = QStringLiteral("Ferrix recovery key (%1).txt").arg(n);
+        QString name = QStringLiteral("Zirah recovery key.txt");
+        for (int n = 2; QFile::exists(where + '/' + name) && n < 100; ++n) name = QStringLiteral("Zirah recovery key (%1).txt").arg(n);
         const QString computer = m_facts.value("computer").toString();
-        const QString text = tr("Ferrix recovery key\n%1, made on %2\n\n%3\n\n"
-                                "Type it when Ferrix asks for the recovery key: after a repair, when the security chip\n"
+        const QString text = tr("Zirah recovery key\n%1, made on %2\n\n%3\n\n"
+                                "Type it when Zirah asks for the recovery key: after a repair, when the security chip\n"
                                 "can't unlock the disk, or to copy your files off with the USB stick's Repair.\n"
                                 "Keep it away from the computer itself.\n")
                                  .arg(computer.isEmpty() ? tr("This computer") : computer, QLocale().toString(today, QLocale::LongFormat), m_key);
@@ -447,7 +447,7 @@ void Welcome::restartWith(const QString &layout, const QString &variant, const Q
     }
     QSaveFile kb(stateDir() + QStringLiteral("/keyboard"));
     if (kb.open(QIODevice::WriteOnly)) { kb.write((layout + ' ' + variant).trimmed().toUtf8() + '\n'); kb.commit(); }
-    // The stick's language: Welcome, Install Ferrix and the rest speak it from now on
+    // The stick's language: Welcome, Install Zirah and the rest speak it from now on
     if (!language.isEmpty()) {
         QSaveFile lang(stateDir() + QStringLiteral("/language"));
         if (lang.open(QIODevice::WriteOnly)) { lang.write(language.toUtf8() + '\n'); lang.commit(); }
@@ -455,7 +455,7 @@ void Welcome::restartWith(const QString &layout, const QString &variant, const Q
     QFile restart(stateDir() + QStringLiteral("/restart"));
     restart.open(QIODevice::WriteOnly);
     restart.close();
-    // ferrix-welcome-session sees "restart" and starts cage and Welcome again
+    // zirah-welcome-session sees "restart" and starts cage and Welcome again
     QCoreApplication::exit(0);
 }
 
@@ -479,9 +479,9 @@ QString Welcome::speaksFor(const QString &locale) const
     if (code.isEmpty() || code == u"en") return QStringLiteral("en");
     // The languages Welcome speaks (all its words there): src/language/translations/programs.txt
     static const QStringList spoken = [] {
-        const QStringList lines = readFile(QStringLiteral("/usr/share/ferrix/translations/programs.txt")).split(u'\n');
+        const QStringList lines = readFile(QStringLiteral("/usr/share/zirah/translations/programs.txt")).split(u'\n');
         for (const QString &line : lines)
-            if (const QStringList w = line.simplified().split(u' '); w.first() == u"ferrix-welcome") return w.mid(1);
+            if (const QStringList w = line.simplified().split(u' '); w.first() == u"zirah-welcome") return w.mid(1);
         return QStringList();
     }();
     for (const QString &c : {full, code})
@@ -565,9 +565,9 @@ void Welcome::finishAccount(const QVariantMap &choices, const QString &password)
     input += line("accent", choices.value("accent"));
     input += line("camera", choices.value("camera").toBool() ? "on" : "off");
     input += line("mic", choices.value("mic").toBool() ? "on" : "off");
-    // Firmware updates: daily (picked), manual or never (ferrix-firmware-helper set-check)
+    // Firmware updates: daily (picked), manual or never (zirah-firmware-helper set-check)
     input += line("firmware", choices.value("firmware").toString().isEmpty() ? QStringLiteral("daily") : choices.value("firmware").toString());
-    // The assistant: on, and its model downloads after setup (Ferrix's AI service)
+    // The assistant: on, and its model downloads after setup (Zirah's AI service)
     input += line("ai", choices.value("ai").toBool() ? "on" : "off");
     if (choices.value("ai").toBool()) input += line("aimodel", choices.value("aiModel"));
     input += line("picture", picture);
@@ -597,7 +597,7 @@ void Welcome::finishAccount(const QVariantMap &choices, const QString &password)
 }
 
 // The picture on the login screen: the initials on the chosen colour, round,
-// 256 px, as Control Panel › Users keeps pictures (/var/lib/ferrix/users)
+// 256 px, as Control Panel › Users keeps pictures (/var/lib/zirah/users)
 QString Welcome::drawPicture(const QVariantMap &choices) const
 {
     const QString initials = choices.value("initials").toString();
@@ -634,17 +634,17 @@ void Welcome::powerOff()
 
 // ---- starting from the install stick ------------------------------------------------
 
-void Welcome::findFerrix()
+void Welcome::findZirah()
 {
     if (s_demo) {
         if (s_stick) {
-            m_ferrixFound = {{"found", true}, {"disk", 1}, {"model", "Samsung SSD 980"}, {"version", "0.9.0"}, {"beside", true}};
-            emit ferrixFoundChanged();
+            m_zirahFound = {{"found", true}, {"disk", 1}, {"model", "Samsung SSD 980"}, {"version", "0.9.0"}, {"beside", true}};
+            emit zirahFoundChanged();
         }
         return;
     }
     if (!stick()) return;
-    // Install Ferrix's helper says what each disk has (its polkit rule lets the stick's person ask)
+    // Install Zirah's helper says what each disk has (its polkit rule lets the stick's person ask)
     auto *p = new QProcess(this);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("SHELL"));
@@ -658,19 +658,19 @@ void Welcome::findFerrix()
             const QJsonObject d = v.toObject();
             if (d.value("isBootDisk").toBool()) continue;
             ++n;
-            const QJsonObject f = d.value("ferrix").toObject();
+            const QJsonObject f = d.value("zirah").toObject();
             if (!f.value("found").toBool()) continue;
             const QJsonArray versions = f.value("versions").toArray();
-            m_ferrixFound = {{"found", true}, {"disk", n}, {"model", d.value("model").toString()},
+            m_zirahFound = {{"found", true}, {"disk", n}, {"model", d.value("model").toString()},
                              {"version", versions.isEmpty() ? QString() : versions.first().toString()},
                              {"beside", d.value("windows").toObject().value("found").toBool()}};
-            emit ferrixFoundChanged();
+            emit zirahFoundChanged();
             return;
         }
     });
-    const QString custom = qEnvironmentVariable("FERRIX_INSTALL_HELPER");
+    const QString custom = qEnvironmentVariable("ZIRAH_INSTALL_HELPER");
     if (!custom.isEmpty()) p->start(custom, {QStringLiteral("list-disks")});
-    else p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-install-helper"), QStringLiteral("list-disks")});
+    else p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-install-helper"), QStringLiteral("list-disks")});
 }
 
 void Welcome::runInstaller(const QVariantMap &carry, bool repair)
@@ -703,14 +703,14 @@ void Welcome::runInstaller(const QVariantMap &carry, bool repair)
         m_installer->deleteLater();
         m_installer = nullptr;
         emit installerChanged();
-        setState({}, tr("Install Ferrix couldn’t start."));
+        setState({}, tr("Install Zirah couldn’t start."));
         emit installerEnded(11);
     });
-    m_installer->start(QStringLiteral("ferrix-install-system"), args);
+    m_installer->start(QStringLiteral("zirah-install-system"), args);
     emit installerChanged();
 }
 
-void Welcome::tryFerrix(const QVariantMap &choices)
+void Welcome::tryZirah(const QVariantMap &choices)
 {
     if (!m_state.isEmpty()) return;
     if (s_demo) { setState(QStringLiteral("guest")); QTimer::singleShot(800, this, [this] { setState({}); emit guestReady(); }); return; }
@@ -724,7 +724,7 @@ void Welcome::tryFerrix(const QVariantMap &choices)
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus st) {
         const QString reason = why(p, st == QProcess::NormalExit ? code : -1);
         p->deleteLater();
-        if (st != QProcess::NormalExit || code != 0) { setState({}, tr("Try Ferrix couldn’t start: %1").arg(reason)); return; }
+        if (st != QProcess::NormalExit || code != 0) { setState({}, tr("Try Zirah couldn’t start: %1").arg(reason)); return; }
         setState({});
         emit guestReady();
     });

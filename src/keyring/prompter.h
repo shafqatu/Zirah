@@ -1,6 +1,6 @@
 #pragma once
 // Shows the keyring's prompts. Each prompt is a small program of ours
-// (ferrix-keyring-prompt: a layer-shell overlay in the desktop's theme)
+// (zirah-keyring-prompt: a layer-shell overlay in the desktop's theme)
 // started by the daemon with one end of a private socket pair; the typed
 // password comes back over that socket, never over the session bus, and the
 // prompt process is not dumpable either.

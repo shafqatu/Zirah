@@ -1,6 +1,6 @@
 #!/bin/sh
-# Portuguese (Portugal) for Firefox and Ferrix Office (made by scripts/language-addons.py): the files of
-# firefox-esr-l10n-pt-pt and libreoffice-l10n-pt from the build root, nothing else.
+# Portuguese (Portugal) for Firefox and Zirah Office (made by scripts/language-addons.py): the files of
+# firefox-esr-l10n-pt-pt and libreoffice-l10n-pt from the build root and their copyright files, nothing else.
 set -eu
 for p in firefox-esr-l10n-pt-pt libreoffice-l10n-pt; do
     dpkg-query -L "$p" | while IFS= read -r f; do
@@ -11,3 +11,5 @@ for p in firefox-esr-l10n-pt-pt libreoffice-l10n-pt; do
         fi
     done
 done
+# Their licences (Debian's copyright files) go with them
+sh /src/scripts/addon-copyright.sh firefox-esr-l10n-pt-pt libreoffice-l10n-pt

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // The code was right: who it says it is, and how much they may do. Nothing is
 // shown until "Let … in".

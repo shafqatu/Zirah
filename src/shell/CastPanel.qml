@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Cast, from Quick settings and the top bar (canvas board Cast, steps "Pick a
 // screen" and "One window"): what to show as small pictures, every TV and
@@ -392,7 +392,7 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.Wrap
                 text: Cast.recent.length === 0 ? qsTr("No videos or photos in Videos, Pictures or Downloads yet.")
-                                              : qsTr("The TV plays the file itself, as sharp as it is. Ferrix Video and Ferrix Pictures have a TV button too.")
+                                              : qsTr("The TV plays the file itself, as sharp as it is. Zirah Video and Zirah Pictures have a TV button too.")
                 color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
             }
         }

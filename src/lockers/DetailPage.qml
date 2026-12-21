@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // One container: Overview (live processor and memory, where it is reached,
 // what it was made from), Logs (live, searchable, errors picked out) and
-// Walls (what it can reach). Terminal opens a shell inside it in Ferrix Terminal.
+// Walls (what it can reach). Terminal opens a shell inside it in Zirah Terminal.
 Item {
     id: page
     property string name: ""
@@ -256,7 +256,7 @@ Item {
             }
         }
 
-        // ---- copies (Ferrix Backup) ----
+        // ---- copies (Zirah Backup) ----
         Flickable {
             id: copyFlick
             anchors.fill: parent

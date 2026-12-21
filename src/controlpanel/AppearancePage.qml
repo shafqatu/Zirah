@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Items.js" as Items
 import "Paint.js" as Paint
 
@@ -9,7 +9,7 @@ import "Paint.js" as Paint
 // wallpaper, top bar, a window and the dock), with the light and dark
 // versions and the accent beside it; then every theme as a picture; the top
 // bar; effects, the dock and motion, each shown. The shell keeps these;
-// every Ferrix app follows within a second.
+// every Zirah app follows within a second.
 Column {
     id: page
     property var host
@@ -20,11 +20,11 @@ Column {
     readonly property var hue: Paint.hue(hueColor, t, c)
     readonly property string dock: Appearance.dockPosition || "bottom"
     readonly property var apps: ControlPanel.dockApps()
-    // The wallpaper of the theme in use (Wallpaper's rules: yours, Ferrix's, or the pattern)
+    // The wallpaper of the theme in use (Wallpaper's rules: yours, Zirah's, or the pattern)
     readonly property string liveWall: {
         const v = (Appearance.wallpapers || {})[Appearance.theme] || Theme.defaultWallpaper(Appearance.theme) || ""
         if (v === "" || v === "pattern") return ""
-        return v.startsWith("/") ? "file://" + v : "file:///usr/share/ferrix/wallpapers/" + v + ".webp"
+        return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
     readonly property var themeInfo: Theme.themeList.find((x) => x.name === Appearance.theme) || ({ name: Appearance.theme, desc: "" })
     // "appearance/topbar" (the top bar's » menu) opens the page at the Top bar card

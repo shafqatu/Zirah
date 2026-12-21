@@ -2,9 +2,9 @@
 // Changes to a whole PDF file: pages (rotate, reorder, duplicate, delete,
 // insert, extract, combine, straighten), drawn appearances for annotations,
 // and the steps of Finalize for sharing (flatten, remove hidden data,
-// password). qpdf makes them inside Ferrix's safe reader
+// password). qpdf makes them inside Zirah's safe reader
 // (src/reader/render/qpdfops.h): each function here asks a reader and puts its
-// answer in Ferrix Reader's words. Without a reader of the caller's, each starts
+// answer in Zirah Reader's words. Without a reader of the caller's, each starts
 // one for the job and lets it go after, so one PDF's bytes are never parsed
 // where another's were.
 //

@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Weather's colours in each theme, from the design's board "Weather"
+// Zirah Weather's colours in each theme, from the design's board "Weather"
 // (canvas v178): the sky-coloured card, chart colours that hold up in every
 // theme, the weather pictures' paints, the warning levels. Mono stays one
 // bit: black and white, patterns, no colours.

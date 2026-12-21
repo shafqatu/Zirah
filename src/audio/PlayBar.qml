@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
-// The playing bar, dark glass floating over the panel (as Ferrix Video's
+// The playing bar, dark glass floating over the panel (as Zirah Video's
 // control bar): the song with its cover, the transport and the seek bar, and
 // the buttons for the words, the queue, the sound, the output and the mini
 // player. On the Now playing stage the seek bar runs along its top.

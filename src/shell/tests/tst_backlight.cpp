@@ -5,7 +5,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-using namespace ferrix::backlight;
+using namespace zirah::backlight;
 
 class TestBacklight : public QObject
 {

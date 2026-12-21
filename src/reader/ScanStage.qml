@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// The middle of the scan view (the board "Ferrix Reader: scanning"):
+// The middle of the scan view (the board "Zirah Reader: scanning"):
 //   glass  — the scanner's quick look at the glass, with the page or the
 //            separate items it found outlined, and Scan;
 //   feeder — pages coming through the feeder, one side or both;

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
-// Step 8, Done: "You're all set" on a deep card, what Ferrix sets up (each
+// Step 8, Done: "You're all set" on a deep card, what Zirah sets up (each
 // row opens its step again), and the board's tip. "Start using your
 // computer" sets the PIN, makes the account and sets everything, then logs
 // you in; the card says how far it got, and why if it stopped.
@@ -105,7 +105,7 @@ Item {
                                                                   : qsTr("The security chip is learning your start-up PIN."))
                     : page.phase === "account" ? qsTr("Making your account, then your language, keyboard, time zone and security level.")
                     : page.phase === "ready" ? qsTr("Your desktop opens in a moment, in the look you chose.")
-                    : qsTr("Here’s what Ferrix sets up when you start. Something to change? Click it.")
+                    : qsTr("Here’s what Zirah sets up when you start. Something to change? Click it.")
                 color: page.d.muted
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
             }

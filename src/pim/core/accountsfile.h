@@ -1,6 +1,6 @@
 #pragma once
 // One list of accounts for Mail, Calendar and Contacts (Control Panel ›
-// Accounts): ~/.config/ferrix/accounts.json. Passwords and sign-in tokens are
+// Accounts): ~/.config/zirah/accounts.json. Passwords and sign-in tokens are
 // never here; each program keeps its own in the keyring.
 //
 //   {"version": 2, "accounts": [{

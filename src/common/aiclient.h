@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix's AI service (org.ferrix.AI on the system bus, src/ai/aid) for QML,
+// Zirah's AI service (org.zirah.AI on the system bus, src/ai/aid) for QML,
 // as the singleton Ai: Control Panel › AI Assistant, Security Center, Welcome,
 // the shell's AI light, panel and Explain this request, and Ask Professor.
 //
@@ -31,7 +31,7 @@
 // height, gpu, words}) with the PNG kept in the person's runtime folder
 // (gone at log-out; Save keeps it), or paintFailed(id, why; "" if stopped).
 //
-// FERRIX_AI_SAMPLE=file.json (ai-sample.json) shows that status instead of
+// ZIRAH_AI_SAMPLE=file.json (ai-sample.json) shows that status instead of
 // asking the service, and answers with a made-up reply, for pictures.
 #include <QHash>
 #include <QObject>
@@ -57,8 +57,8 @@ class AiClient : public QObject
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)        // what is being done now, "" if nothing
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)     // the last refusal or failure, plain words
     Q_PROPERTY(bool sample READ sample CONSTANT)
-    // The pictures add-on ("ai-pictures") as Ferrix's updates see it:
-    // {system (this Ferrix takes add-ons), available (offered for this
+    // The pictures add-on ("ai-pictures") as Zirah's updates see it:
+    // {system (this Zirah takes add-ons), available (offered for this
     // version, or here), state, progress, size, error}; read by
     // refreshPicturesAddon(), and every few seconds while it comes
     Q_PROPERTY(QVariantMap picturesAddon READ picturesAddon NOTIFY picturesAddonChanged)
@@ -85,7 +85,7 @@ public:
     Q_INVOKABLE void remove(const QString &id);
     Q_INVOKABLE void setIdle(int minutes);
     Q_INVOKABLE void setSee(const QString &key, bool on);
-    // Ferrix AI in Ferrix Office: draftFirst, calc, impress (its on switch is setSee("office", on))
+    // Zirah AI in Zirah Office: draftFirst, calc, impress (its on switch is setSee("office", on))
     Q_INVOKABLE void setOffice(const QString &key, bool on);
     Q_INVOKABLE void setGpu(const QString &mode);
     Q_INVOKABLE void pause(int minutes);
@@ -101,7 +101,7 @@ public:
     Q_INVOKABLE void loadLog(bool everyone);
 
     // The professor's pictures: fetch their files (the add-on itself comes
-    // through Ferrix's updates, Addons.install), remove them, paint, stop
+    // through Zirah's updates, Addons.install), remove them, paint, stop
     Q_INVOKABLE void getPictures();
     // The add-on itself (an administrator's password, as for every add-on)
     Q_INVOKABLE void installPicturesAddon();

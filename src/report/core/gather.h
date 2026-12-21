@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// Reads what the weekly report is counted from: the five records Ferrix keeps
+// Reads what the weekly report is counted from: the five records Zirah keeps
 // anyway, and the locker diary for Windows apps that fell over (../CONTRACT.md).
 // Nothing is watched for it.
 //
-// FERRIX_WEEKLY_SOURCES names a folder to read instead (tests and pictures):
+// ZIRAH_WEEKLY_SOURCES names a folder to read instead (tests and pictures):
 // net-2026-12-22.json, privacy-log.json, updates.json, backup-status.json,
 // now.json {now, used, total, health, versions, starts…}, coredump/ (crash files)
 // and diary.json (the diary's Week(), with its Settings() as "settings"; not there:
@@ -37,7 +37,7 @@ public:
     QJsonArray updates();
     /** Store apps whose program came on this day, or -1. */
     int appsUpdated(const QDate &day) const;
-    /** {on, times, missed} from Ferrix Backup's status. */
+    /** {on, times, missed} from Zirah Backup's status. */
     QJsonObject backup() const;
     int versions();
     void disk(qint64 *used, qint64 *total) const;
@@ -47,7 +47,7 @@ public:
      *  leaves no file; Store apps and those of Linux boxes do, and the diary has their
      *  crashes from those very files, so what it says of them isn't counted again. */
     QHash<QString, Crash> crashes(const QDate &day);
-    /** The crash files of `folder`, without those of Ferrix's own support for Windows apps. */
+    /** The crash files of `folder`, without those of Zirah's own support for Windows apps. */
     static QHash<QString, Crash> crashFiles(const QString &folder, uint uid, const QDate &day);
     /** The diary answered, and its days go back that far. */
     bool diaryHas(const QDate &day) const { return m_diary == Answered && day.daysTo(m_now.date()) < m_diaryDays; }

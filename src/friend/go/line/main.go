@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// ferrix-friend-line: the line between two computers while a friend helps
+// zirah-friend-line: the line between two computers while a friend helps
 // ("Get help from a friend", ../../CONTRACT.md). One visit, then it ends.
 //
-// Started behind ferrix-seal's walls (spec "friend") by the desktop or by the
+// Started behind zirah-seal's walls (spec "friend") by the desktop or by the
 // window "Help a friend", which talk to it over its standard input and output:
 // it has the network, and nothing else of the person's.
 package main
@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"ferrix.local/friend/visit"
+	"zirah.local/friend/visit"
 )
 
 func main() {
@@ -38,6 +38,6 @@ func main() {
 		os.Exit(0)
 	}()
 	visit.Run(pipe, func(f string, v ...any) {
-		fmt.Fprintf(os.Stderr, "ferrix-friend-line: "+f+"\n", v...)
+		fmt.Fprintf(os.Stderr, "zirah-friend-line: "+f+"\n", v...)
 	})
 }

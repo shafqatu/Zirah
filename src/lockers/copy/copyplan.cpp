@@ -68,7 +68,7 @@ QList<Part> parseSnapshots(const QByteArray &json)
         bool ours = false;
         for (const QJsonValue &t : o.value(QLatin1String("tags")).toArray()) {
             const QString tag = t.toString();
-            if (tag == QLatin1String("ferrix-locker")) ours = true;
+            if (tag == QLatin1String("zirah-locker")) ours = true;
             else if (tag.startsWith(QLatin1String("locker="))) p.locker = tag.mid(7);
             else if (tag.startsWith(QLatin1String("part="))) p.part = tag.mid(5);
             else if (tag.startsWith(QLatin1String("copy="))) p.copy = tag.mid(5);

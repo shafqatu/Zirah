@@ -23,7 +23,7 @@ QQmlApplicationEngine *s_engine = nullptr;
 
 TerminalApp::TerminalApp(QObject *parent)
     : QObject(parent),
-      m_settings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/terminal.conf",
+      m_settings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/terminal.conf",
                  QSettings::IniFormat)
 {
 }
@@ -151,7 +151,7 @@ void TerminalApp::removeCommand(int index)
 
 QString TerminalApp::lastCommand() const
 {
-    // zsh writes each command as it's run (INC_APPEND_HISTORY in Ferrix's
+    // zsh writes each command as it's run (INC_APPEND_HISTORY in Zirah's
     // zshrc), as ": <time>:<seconds>;command" with non-ASCII bytes "metafied"
     for (const QString &name : {QStringLiteral(".zsh_history"), QStringLiteral(".bash_history")}) {
         QFile f(QDir::homePath() + "/" + name);
@@ -236,7 +236,7 @@ QVariantList TerminalApp::sshHosts() const
 void TerminalApp::openInFiles(const QString &folder) const
 {
     const QString dir = QFileInfo(folder).isDir() ? folder : QDir::homePath();
-    const QString files = QStandardPaths::findExecutable(QStringLiteral("ferrix-files"));
+    const QString files = QStandardPaths::findExecutable(QStringLiteral("zirah-files"));
     if (!files.isEmpty()) QProcess::startDetached(files, {dir});
 }
 
@@ -254,11 +254,11 @@ void TerminalApp::newWindow(const QString &directory, const QStringList &command
 {
     if (!s_engine) return;
     s_engine->setInitialProperties({{"startDirectory", directory}, {"startCommand", command}});
-    s_engine->loadFromModule("Ferrix.Terminal", "Main");
+    s_engine->loadFromModule("Zirah.Terminal", "Main");
     if (s_engine->rootObjects().isEmpty()) return;
     auto *w = qobject_cast<QQuickWindow *>(s_engine->rootObjects().constLast());
     if (!w) return;
-    ferrix::paintWholeFrames(w);
+    zirah::paintWholeFrames(w);
     // A closed window is gone for good (its tabs' programs have stopped)
     connect(w, &QWindow::visibleChanged, w, [w](bool visible) { if (!visible) w->deleteLater(); });
 }
@@ -272,5 +272,5 @@ QString TerminalApp::displayPath(const QString &path) const
 }
 
 QString TerminalApp::homePath() const { return QDir::homePath(); }
-QString TerminalApp::lookUpWord(const QString &selection) const { return ferrix::lookUpWord(selection); }
-void TerminalApp::lookUp(const QString &selection) const { ferrix::lookUp(selection); }
+QString TerminalApp::lookUpWord(const QString &selection) const { return zirah::lookUpWord(selection); }
+void TerminalApp::lookUp(const QString &selection) const { zirah::lookUp(selection); }

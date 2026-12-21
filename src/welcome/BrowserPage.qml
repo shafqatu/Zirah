@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 
 // Step 7, Your web browser (new in 0.9.2): Firefox, built in and picked, or
 // Chrome, Edge, Brave or Chromium, downloaded from Flathub after setup
 // (Firefox stays). Edge isn't made for ARM computers. Whether web apps open
 // in it too. Welcome's finish writes the choice into the new account's
-// ~/.config/ferrix/browser.conf, which the rest of Ferrix reads.
+// ~/.config/zirah/browser.conf, which the rest of Zirah reads.
 Item {
     id: page
     property var host
@@ -77,7 +77,7 @@ Item {
             width: parent.width
             eyebrow: page.host ? page.host.stepText("browser") + qsTr(" · NEW") : ""
             title: qsTr("Your web browser")
-            sub: qsTr("Links open in it, and so do your web apps. Firefox is built in; the others are downloaded when you pick them, and kept up to date by Ferrix Store.")
+            sub: qsTr("Links open in it, and so do your web apps. Firefox is built in; the others are downloaded when you pick them, and kept up to date by Zirah Store.")
         }
 
         Column {
@@ -146,7 +146,7 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: qsTr("Each still has its own window, Ferrix’s title bar and its own sign-in. One app can be moved to another browser later.")
+                    text: qsTr("Each still has its own window, Zirah’s title bar and its own sign-in. One app can be moved to another browser later.")
                     color: page.k.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }

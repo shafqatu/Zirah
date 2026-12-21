@@ -1,7 +1,7 @@
 # Google Cast root certificates
 
 The two certificates every genuine Google Cast device's certificate leads back
-to. Ferrix checks a TV against them before it sends anything (src/cast/deviceauth.cpp).
+to. Zirah checks a TV against them before it sends anything (src/cast/deviceauth.cpp).
 
 Taken on 2026-12-03 from Chromium's Open Screen library (BSD-3-Clause, see
 LICENSE.openscreen), https://chromium.googlesource.com/openscreen, files

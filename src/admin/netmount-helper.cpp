@@ -1,11 +1,11 @@
-// ferrix-netmount-helper: opens a Windows/Samba shared folder (SMB) as a
+// zirah-netmount-helper: opens a Windows/Samba shared folder (SMB) as a
 // folder, for Files > Network, run through pkexec (the person at the computer
 // needs no password for it, as with plugging in a stick).
 //
-//   ferrix-netmount-helper mount SERVER SHARE NAME     (stdin: user, password, domain; a line each)
-//   ferrix-netmount-helper unmount NAME
+//   zirah-netmount-helper mount SERVER SHARE NAME     (stdin: user, password, domain; a line each)
+//   zirah-netmount-helper unmount NAME
 //
-// It mounts //SERVER/SHARE at /run/ferrix-net/UID/NAME for the person who
+// It mounts //SERVER/SHARE at /run/zirah-net/UID/NAME for the person who
 // asked (PKEXEC_UID) and nobody else: SMB 3 or later only (never the old
 // SMB 1), nothing on it can run (noexec, nosuid, nodev), owned by them,
 // readable by nobody else. Every argument is checked character by
@@ -23,7 +23,7 @@
 
 namespace {
 
-const char *kBase = "/run/ferrix-net";
+const char *kBase = "/run/zirah-net";
 
 bool hostOk(const std::string &s)
 {
@@ -57,7 +57,7 @@ bool credentialOk(const std::string &s, bool password)
     return true;
 }
 
-// /run/ferrix-net/UID, root's (so nobody can swap a mount point for a link)
+// /run/zirah-net/UID, root's (so nobody can swap a mount point for a link)
 std::string userDir(uid_t uid)
 {
     mkdir(kBase, 0755);
@@ -96,7 +96,7 @@ int mountShare(const std::string &server, const std::string &share, const std::s
     if (lstat(point.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != 0) return helper::refuse("The folder for the share isn't right.");
 
     // The credentials: a root-only file, gone once mounted
-    char creds[] = "/run/ferrix-net/.creds-XXXXXX";
+    char creds[] = "/run/zirah-net/.creds-XXXXXX";
     const int fd = mkstemp(creds);
     if (fd < 0) return helper::refuse("Couldn't keep the password for a moment.");
     fchmod(fd, 0600);
@@ -137,5 +137,5 @@ int main(int argc, char **argv)
 {
     if (argc == 5 && std::string(argv[1]) == "mount") return mountShare(argv[2], argv[3], argv[4]);
     if (argc == 3 && std::string(argv[1]) == "unmount") return unmountShare(argv[2]);
-    return helper::refuse("Usage: ferrix-netmount-helper mount SERVER SHARE NAME | unmount NAME", 2);
+    return helper::refuse("Usage: zirah-netmount-helper mount SERVER SHARE NAME | unmount NAME", 2);
 }

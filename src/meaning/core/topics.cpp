@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {

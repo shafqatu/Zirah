@@ -20,10 +20,10 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Nearby");
-const QString kPath = QStringLiteral("/org/ferrix/Nearby");
-const QString kInterface = QStringLiteral("org.ferrix.Nearby1");
-const char *kProgram = "/usr/bin/ferrix-nearby";
+const QString kService = QStringLiteral("org.zirah.Nearby");
+const QString kPath = QStringLiteral("/org/zirah/Nearby");
+const QString kInterface = QStringLiteral("org.zirah.Nearby1");
+const char *kProgram = "/usr/bin/zirah-nearby";
 
 QVariantMap parse(const QString &json) { return QJsonDocument::fromJson(json.toUtf8()).toVariant().toMap(); }
 }
@@ -47,16 +47,16 @@ NearbyAgent::NearbyAgent(QObject *parent) : QObject(parent)
 // The real Nearby Share owns the name: its file, unsteered
 bool NearbyAgent::genuine()
 {
-#ifdef FERRIX_NEARBY_TESTING
+#ifdef ZIRAH_NEARBY_TESTING
     return true;
 #else
     QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
     if (!bus) return false;
     const QDBusReply<uint> pid = bus->servicePid(kService);
-    if (!pid.isValid() || pid.value() == 0) { qWarning("ferrix-shell: Nearby Share's service has no process: %s", qPrintable(pid.error().message())); return false; }
-    if (!ferrix_trust::runs(pid_t(pid.value()), kProgram)) { qWarning("ferrix-shell: org.ferrix.Nearby (pid %u) isn't %s", pid.value(), kProgram); return false; }
-    const std::string why = ferrix_trust::distrust(pid_t(pid.value()), kProgram);
-    if (!why.empty()) qWarning("ferrix-shell: not showing Nearby Share's cards: its service %s", why.c_str());
+    if (!pid.isValid() || pid.value() == 0) { qWarning("zirah-shell: Nearby Share's service has no process: %s", qPrintable(pid.error().message())); return false; }
+    if (!zirah_trust::runs(pid_t(pid.value()), kProgram)) { qWarning("zirah-shell: org.zirah.Nearby (pid %u) isn't %s", pid.value(), kProgram); return false; }
+    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kProgram);
+    if (!why.empty()) qWarning("zirah-shell: not showing Nearby Share's cards: its service %s", why.c_str());
     return why.empty();
 #endif
 }
@@ -191,17 +191,17 @@ void NearbyAgent::openLink(const QString &url)
 {
     const QUrl u(url, QUrl::StrictMode);
     if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return;
-    QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+    QString app = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
     if (app.isEmpty()) app = QStringLiteral("firefox-esr");
-    const QStringList argv = ferrix::appCommand(app, u.toString(QUrl::FullyEncoded));
-    if (!argv.isEmpty()) ferrix::launchDetached(argv, app);
+    const QStringList argv = zirah::appCommand(app, u.toString(QUrl::FullyEncoded));
+    if (!argv.isEmpty()) zirah::launchDetached(argv, app);
 }
 
 void NearbyAgent::showFiles(const QString &path)
 {
     // Files opens the folder with the file chosen
     const QFileInfo fi(path);
-    ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
+    zirah::launchApp(QStringLiteral("org.zirah.Files"), {fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()});
 }
 
 void NearbyAgent::setMode(const QString &mode)
@@ -212,5 +212,5 @@ void NearbyAgent::setMode(const QString &mode)
 
 void NearbyAgent::openApp(const QString &page)
 {
-    ferrix::launchApp(QStringLiteral("org.ferrix.Nearby"), page.isEmpty() ? QStringList{} : QStringList{QStringLiteral("--page"), page});
+    zirah::launchApp(QStringLiteral("org.zirah.Nearby"), page.isEmpty() ? QStringList{} : QStringList{QStringLiteral("--page"), page});
 }

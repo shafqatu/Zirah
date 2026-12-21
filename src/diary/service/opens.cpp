@@ -14,7 +14,7 @@
 #include <sys/statfs.h>
 #include <unistd.h>
 
-Q_LOGGING_CATEGORY(lcDiary, "ferrix.diary", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcDiary, "zirah.diary", QtInfoMsg)
 
 namespace diary
 {

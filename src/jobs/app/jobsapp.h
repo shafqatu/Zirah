@@ -1,16 +1,16 @@
 #pragma once
-// Ferrix Jobs' side for QML (the singleton Jobs): every job on this computer
+// Zirah Jobs' side for QML (the singleton Jobs): every job on this computer
 // with its state, the schedule parser, saving and changing jobs (yours with
 // your own systemd, system jobs through the root helper), logs from the
 // journal, importing a crontab, and "Run while logged out".
 //
 // Kinds of job in the list:
-//   yours   made in Ferrix Jobs or with crontab (~/.config/ferrix/jobs)
-//   system  made in Ferrix Jobs as the system (/etc/ferrix/jobs)
-//   own     Ferrix's and Debian's own timers (in /usr): see, run, log
+//   yours   made in Zirah Jobs or with crontab (~/.config/zirah/jobs)
+//   system  made in Zirah Jobs as the system (/etc/zirah/jobs)
+//   own     Zirah's and Debian's own timers (in /usr): see, run, log
 //   hand    timers you made by hand in ~/.config/systemd/user: run, pause, log
 //
-// FERRIX_JOBS_SAMPLE=src/jobs/app/sample.json shows made-up jobs at a fixed
+// ZIRAH_JOBS_SAMPLE=src/jobs/app/sample.json shows made-up jobs at a fixed
 // time (Friday 4 December 2026, 16:40), for pictures.
 //
 // Nothing here asks systemd on a timer. The list is read again when systemd
@@ -109,10 +109,10 @@ class JobsApp : public QObject
     Q_INVOKABLE void openConsole() const;
     Q_INVOKABLE void openWorkflow(const QString &workflowId) const;
     // A "Back up lockers" job: Lockers' last run, locker by locker
-    // (~/.local/state/ferrix/lockers-copies.json lastRun), and its Copies page
+    // (~/.local/state/zirah/lockers-copies.json lastRun), and its Copies page
     Q_INVOKABLE QVariantMap lockersRun() const;
     Q_INVOKABLE void openLockersCopies() const;
-    // Ferrix's file picker (the desktop portal) → fileChosen(purpose, path)
+    // Zirah's file picker (the desktop portal) → fileChosen(purpose, path)
     Q_INVOKABLE void chooseFile(const QString &purpose, const QString &title);
     void setBusy(const QString &key, bool on);
 

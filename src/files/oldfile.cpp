@@ -43,7 +43,7 @@ constexpr qint64 kTextMost = 3 * 1024 * 1024;   // of a long text; past it only 
 
 QString tr(const char *text) { return QCoreApplication::translate("OlderVersions", text); }
 
-QString root() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QLatin1String("/ferrix/versions"); }
+QString root() { return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QLatin1String("/zirah/versions"); }
 QString mine() { return root() + u'/' + QString::number(QCoreApplication::applicationPid()); }
 
 /** One thread makes a thing, others that want it too wait for it. */
@@ -195,8 +195,8 @@ Content read(const Source &source)
         c.pixels = QImageReader(path).size();   // (the size alone; not valid for the kinds Files doesn't read)
         return c;
     }
-    // Ferrix's own files (a board, a workflow) are text only to a program
-    if (mime.name().startsWith(QLatin1String("application/x-ferrix-"))) return c;
+    // Zirah's own files (a board, a workflow) are text only to a program
+    if (mime.name().startsWith(QLatin1String("application/x-zirah-"))) return c;
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) return c;
     const QByteArray bytes = f.read(kTextMost);
@@ -395,7 +395,7 @@ QString bytesOf(const Source &source)
         path = make(folder, name, [&](int to) {
             QProcess p;
             p.setStandardErrorFile(QProcess::nullDevice());
-            p.start(QStringLiteral("ferrix-backup"), {QStringLiteral("restic"), QStringLiteral("dump"), source.key.mid(1), source.path});
+            p.start(QStringLiteral("zirah-backup"), {QStringLiteral("restic"), QStringLiteral("dump"), source.key.mid(1), source.path});
             if (!p.waitForStarted(5000)) return false;
             while (p.waitForReadyRead(120000)) {
                 const QByteArray part = p.readAll();
@@ -534,7 +534,7 @@ int written(const QString &from, const QByteArray &folder, QByteArray *name)
 {
     const int source = ::open(QFile::encodeName(from).constData(), O_RDONLY | O_CLOEXEC);
     if (source < 0) return -1;
-    *name = folder + "/.ferrix-put-back-XXXXXX";
+    *name = folder + "/.zirah-put-back-XXXXXX";
     const int fd = ::mkostemp(name->data(), O_CLOEXEC);
     if (fd >= 0 && !copyAll(source, fd)) {
         const int error = errno ? errno : EIO;

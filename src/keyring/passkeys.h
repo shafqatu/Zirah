@@ -1,6 +1,6 @@
 #pragma once
 // Passkeys in the keyring: saving one for a site, signing in with one, and
-// the Ferrix-drawn sheets that ask (they are cards of ferrix-keyring-prompt,
+// the Zirah-drawn sheets that ask (they are cards of zirah-keyring-prompt,
 // a process of its own, like every other keyring question).
 //
 // The rules:
@@ -37,7 +37,7 @@ class Passkeys : public QObject
     Q_OBJECT
 
   public:
-    /** error: "" or the org.ferrix.Keyring.Error suffix (Cancelled, UseBrowser…); result: what the add-on needs. */
+    /** error: "" or the org.zirah.Keyring.Error suffix (Cancelled, UseBrowser…); result: what the add-on needs. */
     struct Outcome
     {
         QString error, message;

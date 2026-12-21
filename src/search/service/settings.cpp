@@ -41,7 +41,7 @@ Settings::Settings() { load(); }
 
 QString Settings::path()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/search.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/search.json");
 }
 
 void Settings::load()

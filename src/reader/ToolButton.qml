@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button of the document toolbar: an icon over a short label (the
 // design's toolbar), or an icon alone (the tool rail, small actions).

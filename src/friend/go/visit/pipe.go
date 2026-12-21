@@ -2,7 +2,7 @@
 
 // Package visit is one visit, from either side: the code proved over a mailbox,
 // then a direct, locked connection between the two computers, with the screen
-// one way and short messages both ways. ferrix-friend-line runs it, with the
+// one way and short messages both ways. zirah-friend-line runs it, with the
 // internet but without the person's files or their screen; its parent (the
 // desktop, or the window "Help a friend") talks to it over a pipe and takes
 // what it says as a stranger's.

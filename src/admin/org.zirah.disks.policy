@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Disks (src/diskusage) and its helper, zirah-parts-helper (src/admin/parts-helper.cpp). Looking at
+     the disks' parts needs no password for the person at the computer (sizes and names, nothing
+     inside); every change asks for an administrator's, each time. One action per command, each with
+     its argv1 (pkexec takes the first action whose program matches). open-places, which runs at
+     start-up, has none: pkexec refuses it. -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.disks.look">
+    <description>See the disks and their parts</description>
+    <message>Looking at the disks’ parts.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">look</annotate>
+  </action>
+  <action id="org.zirah.disks.shrink-windows">
+    <description>Make Windows smaller</description>
+    <message>Making Windows smaller needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">shrink-windows</annotate>
+  </action>
+  <action id="org.zirah.disks.make-place">
+    <description>Make a place for files</description>
+    <message>Making a new place for files changes the disk and needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">make-place</annotate>
+  </action>
+  <action id="org.zirah.disks.set-up">
+    <description>Set up a disk</description>
+    <message>Setting up a disk needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">set-up</annotate>
+  </action>
+  <action id="org.zirah.disks.erase">
+    <description>Erase a disk</description>
+    <message>Erasing a disk needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">erase</annotate>
+  </action>
+  <action id="org.zirah.disks.grow-files">
+    <description>Grow Your files</description>
+    <message>Growing Your files changes the disk and needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">grow-files</annotate>
+  </action>
+  <action id="org.zirah.disks.restart-to-stick">
+    <description>Start from the Zirah USB stick next</description>
+    <message>Starting from the USB stick next changes the computer’s start list and needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">restart-to-stick</annotate>
+  </action>
+</policyconfig>

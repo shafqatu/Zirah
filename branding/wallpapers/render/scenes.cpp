@@ -1,4 +1,4 @@
-// The nine Ferrix wallpapers. Units are arbitrary; with the default camera
+// The nine Zirah wallpapers. Units are arbitrary; with the default camera
 // (z = 16, 30 degree fov) the frame spans about x -6.9..6.9 and y -4.3..4.3
 // at z = 0. Busy detail stays out of the top strip (bar), the bottom centre
 // (dock) and the right edge (desktop icons).

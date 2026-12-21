@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-securityd: Ferrix's security service (see service.h). Runs as root,
-// started by systemd (ferrix-securityd.service).
+// zirah-securityd: Zirah's security service (see service.h). Runs as root,
+// started by systemd (zirah-securityd.service).
 #include "downloadwatch.h"
 #include "fingerbroker.h"
 #include "service.h"
@@ -21,7 +21,7 @@ void onSignal(int) { const char c = 1; (void)!::write(g_signalFd[0], &c, 1); }
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-securityd"));
+    app.setApplicationName(QStringLiteral("zirah-securityd"));
 
     // Stop cleanly on SIGTERM: answer open questions and save the day's counts
     ::socketpair(AF_UNIX, SOCK_STREAM, 0, g_signalFd);
@@ -45,7 +45,7 @@ int main(int argc, char **argv)
         fingers.start();
     }
     // Big downloads apps in Linux boxes and store apps save into Downloads,
-    // for Ferrix Downloads to list and check (downloadwatch.h)
+    // for Zirah Downloads to list and check (downloadwatch.h)
     DownloadWatch downloads;
     downloads.start();
     const int rc = app.exec();

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 import "PaintIcons.js" as Icons
 
 // The tools down the left: painting, then selecting, then Adjust and Filters;

@@ -216,7 +216,7 @@ Result finalize(const QString &part, const QString &finalPath, const Preset &pre
     QString why;
     if (!dress(tmp, tags, markers, &why)) {
         // The sound is safe; the tags missing isn't worth losing it over
-        qWarning("ferrix-recorder: %s", qPrintable(why));
+        qWarning("zirah-recorder: %s", qPrintable(why));
     }
     QString target = finalPath;
     if (QFileInfo::exists(target)) {

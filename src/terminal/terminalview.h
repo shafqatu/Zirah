@@ -1,6 +1,6 @@
 #pragma once
 // One terminal: a shell (or a command) on a pseudo-terminal, emulated by
-// libvterm (the xterm-compatible engine Neovim uses), drawn by Ferrix in the
+// libvterm (the xterm-compatible engine Neovim uses), drawn by Zirah in the
 // theme's colours and font. Scrollback, selection, copy and paste, mouse
 // reporting for programs that ask for it, and the title and folder that the
 // shell reports.

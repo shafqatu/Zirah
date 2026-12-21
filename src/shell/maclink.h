@@ -1,14 +1,14 @@
 #pragma once
-// Ferrix for Mac, the desktop's side (src/mac/macd.h is the system's side):
-// in Apple's virtual machine the shell connects to ferrix-mac's
-// /run/ferrix-mac/session.sock, which lets in only the protected shell, and
+// Zirah for Mac, the desktop's side (src/mac/macd.h is the system's side):
+// in Apple's virtual machine the shell connects to zirah-mac's
+// /run/zirah-mac/session.sock, which lets in only the protected shell, and
 //  - keeps the clipboard in step with the Mac's (text and pictures, both
 //    ways; a copy marked secret never leaves: ClipboardWatch doesn't read it);
 //  - copies files dropped onto the window from Finder into Downloads;
 //  - sizes the screens again when the Mac's sharpness for the window changes,
 //    and follows its light or dark when the Mac app is set to;
-//  - tells the Mac app Ferrix's look (its own windows wear it) and passes the
-//    power menu's "Leave full screen" and "Pause Ferrix".
+//  - tells the Mac app Zirah's look (its own windows wear it) and passes the
+//    power menu's "Leave full screen" and "Pause Zirah".
 // Elsewhere it does nothing: onMac stays false.
 #include <QByteArray>
 #include <QHash>
@@ -27,9 +27,9 @@ class MacLink : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(MacLink)
     QML_SINGLETON
-    /** Running in Ferrix for Mac (Apple's virtual machine) */
+    /** Running in Zirah for Mac (Apple's virtual machine) */
     Q_PROPERTY(bool onMac READ onMac CONSTANT)
-    /** The Mac app answers (it may be an older Ferrix for Mac, or still starting) */
+    /** The Mac app answers (it may be an older Zirah for Mac, or still starting) */
     Q_PROPERTY(bool connected READ connected NOTIFY changed)
     /** The Mac window fills its screen */
     Q_PROPERTY(bool fullScreen READ fullScreen NOTIFY changed)

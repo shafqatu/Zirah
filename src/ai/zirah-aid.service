@@ -1,0 +1,35 @@
+[Unit]
+Description=Zirah AI service
+Documentation=file:///usr/share/doc/zirah/design.md
+After=network.target
+
+[Service]
+Type=dbus
+BusName=org.zirah.AI
+ExecStart=/usr/libexec/zirah/zirah-aid
+Restart=on-failure
+RuntimeDirectory=zirah-ai
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=zirah-ai
+StateDirectoryMode=0755
+UMask=0022
+# It downloads models (from their publishers, checked against Zirah's list),
+# keeps them and its log in /var/lib/zirah-ai, starts and stops the engine
+# through systemd, and asks polkit. It never runs a model itself.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

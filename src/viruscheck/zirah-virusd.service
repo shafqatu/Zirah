@@ -1,0 +1,42 @@
+# Behind "Check for viruses" (src/viruscheck/CONTRACT.md): starts the fetch of
+# the list, and keeps the files people lock away. D-Bus starts it; it ends
+# after a minute with nothing to do. It never looks into a file: it copies and
+# scrambles what it's handed, already open.
+[Unit]
+Description=Zirah: locked-away files and the list of known viruses
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=dbus
+BusName=org.zirah.Viruses
+ExecStart=/usr/libexec/zirah/zirah-virusd
+StateDirectory=zirah-viruses
+StateDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+Nice=5
+ProtectHome=yes
+ProtectSystem=strict
+# (the list, to take it away when the add-on is removed)
+ReadWritePaths=-/var/lib/zirah-viruslist
+InaccessiblePaths=-/media -/mnt -/srv -/boot -/efi
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

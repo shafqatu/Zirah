@@ -1,16 +1,16 @@
 comment_char %
 escape_char /
 
-% Pashto as written in Pakistan, for Ferrix (src/language, docs/design.md
+% Pashto as written in Pakistan, for Zirah (src/language, docs/design.md
 % "Urdu and Pashto"). Its days are the ones people in Peshawar and Mardan say,
 % its months those of Pakistan's calendar; numbers and money are Pakistan's
 % as in ur_PK, with "." and "," (the digits a person reads, 123 or ۱۲۳, are
-% Ferrix's own choice, in Control Panel › Language & Region). The rest is
+% Zirah's own choice, in Control Panel › Language & Region). The rest is
 % glibc's ps_AF. In the public domain, like glibc's locale data.
 
 LC_IDENTIFICATION
 title      "Pashto locale for Pakistan"
-source     "Ferrix"
+source     "Zirah"
 address    ""
 contact    ""
 email      ""

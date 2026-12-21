@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the two lists of putting back: what goes back, what stays (DiaryBack.qml)
 Card {

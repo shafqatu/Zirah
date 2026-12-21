@@ -121,7 +121,7 @@ std::unique_ptr<Exiv2::Image> openImage(const QString &path, QString *error)
     initExiv2();
     try {
         auto img = Exiv2::ImageFactory::open(QFile::encodeName(path).toStdString());
-        if (!img) { if (error) *error = QObject::tr("This kind of picture has no details Ferrix can read."); return nullptr; }
+        if (!img) { if (error) *error = QObject::tr("This kind of picture has no details Zirah can read."); return nullptr; }
         img->readMetadata();
         return img;
     } catch (const Exiv2::Error &e) {

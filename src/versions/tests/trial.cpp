@@ -1,5 +1,5 @@
 // The watching itself, tried on a folder (as root, in the build VM; never
-// installed): ferrix-versions-trial HOME STORE UID. Prints what's on every
+// installed): zirah-versions-trial HOME STORE UID. Prints what's on every
 // file's shelf for each line read from stdin (a path), until stdin ends.
 #include "../service/watch.h"
 

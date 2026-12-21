@@ -1,0 +1,22 @@
+# Flathub for every account, limited to checked publishers (Flathub's
+# "verified" subset): Flatpak itself then sees only those apps, from the store,
+# the command line or anything else. Community apps are a second remote
+# (flathub-community) that only the administrator turns on (Zirah Store's
+# settings). Store apps live in /var/lib/flatpak on the data partition, so
+# they work on sealed Zirah (read-only /usr) and survive its updates.
+# Runs at every start: adds the remote once, and refreshes Flathub's signing
+# key from the image (the key in the image is newer after an update).
+[Unit]
+Description=Flathub for Zirah Store (checked publishers)
+After=local-fs.target
+Before=zirah-store-update.timer
+ConditionPathExists=/usr/bin/flatpak
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/flatpak remote-add --system --if-not-exists --subset=verified --title=Flathub flathub /usr/share/zirah/store/flathub.flatpakrepo
+ExecStart=-/usr/libexec/zirah-store-keys
+
+[Install]
+WantedBy=multi-user.target

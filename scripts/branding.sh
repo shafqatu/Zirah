@@ -6,20 +6,20 @@ set -euo pipefail
 
 VM=ferrix-build
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-THEME="$ROOT/mkosi/mkosi.branding/usr/share/plymouth/themes/ferrix"
-SHARE="$ROOT/mkosi/mkosi.extra/usr/share/ferrix"
+THEME="$ROOT/mkosi/mkosi.branding/usr/share/plymouth/themes/zirah"
+SHARE="$ROOT/mkosi/mkosi.extra/usr/share/zirah"
 
 limactl shell "$VM" -- bash -euo pipefail -c "
   cd '$ROOT/branding'
   rsvg-convert -o '$THEME/splash.png' splash.svg
   # The door in the dark: the boot file's picture (ukify Splash=, scripts/
   # build.sh) and the pieces the start-up screen starts from (boot-splash.py)
-  mkdir -p '$ROOT/mkosi/mkosi.sandbox/etc/ferrix'
+  mkdir -p '$ROOT/mkosi/mkosi.sandbox/etc/zirah'
   # The progress bar: its trough and one of its 24 blocks
   rsvg-convert -o '$THEME/bar-trough.png' bar-trough.svg
   rsvg-convert -o '$THEME/bar-block.png' bar-block.svg
   rsvg-convert -o '$THEME/background.png' startup-bg.svg
-  python3 -I boot-splash.py '$THEME' '$ROOT/mkosi/mkosi.sandbox/etc/ferrix/boot-splash.bmp'
+  python3 -I boot-splash.py '$THEME' '$ROOT/mkosi/mkosi.sandbox/etc/zirah/boot-splash.bmp'
   rsvg-convert -o '$THEME/entry.png' entry.svg
   rsvg-convert -o '$THEME/bullet.png' bullet.svg
   rsvg-convert -o '$THEME/prompt.png' pin-prompt.svg

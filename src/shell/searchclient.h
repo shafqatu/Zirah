@@ -1,6 +1,6 @@
 #pragma once
-// The launcher's side of Search: asks Ferrix's search service
-// (ferrix-search, org.ferrix.Search on the session bus) while you type, and
+// The launcher's side of Search: asks Zirah's search service
+// (zirah-search, org.zirah.Search on the session bus) while you type, and
 // opens what you pick. Every call is asynchronous, and an answer to words
 // typed before the last ones is dropped. The service is started by D-Bus
 // activation the first time it's asked (a few seconds after logging in).
@@ -68,7 +68,7 @@ class SearchClient : public QObject
     Q_INVOKABLE void loadStatus();
     /** Open a file found (a PDF at the words found); Ctrl+Enter shows it in Files instead */
     Q_INVOKABLE void openFile(const QString &path, const QString &text);
-    /** A PDF in Ferrix Reader at a page (found by meaning: there are no words to look for); anything else as openFile */
+    /** A PDF in Zirah Reader at a page (found by meaning: there are no words to look for); anything else as openFile */
     Q_INVOKABLE void openAt(const QString &path, int page);
     Q_INVOKABLE void showInFiles(const QString &path);
     Q_INVOKABLE void searchMail(const QString &text);

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // The long job's card (copying, moving, unpacking, zipping), at the foot of
 // the folder panel: what and where, a bar, how much of how much, the speed

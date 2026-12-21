@@ -177,17 +177,17 @@ std::vector<int> run(pid_t conmonPid, pid_t boxPid, const std::vector<Op> &ops, 
     std::vector<Step> steps(ops.size());
     for (size_t i = 0; i < ops.size(); ++i) {
         const Op &o = ops[i];
-        // Only paths Ferrix manages, and links only under /dev/serial
+        // Only paths Zirah manages, and links only under /dev/serial
         const bool linkOk = (o.kind == Op::Link || o.kind == Op::Unlink) && o.path.rfind("/dev/serial/", 0) == 0
                             && o.path.find("/..") == std::string::npos;
-        // Ferrix's X server for boxes, and nothing else, at its one place
+        // Zirah's X server for boxes, and nothing else, at its one place
         const bool x11Ok = o.kind == Op::BindFile && o.path == kX11InBox && (o.target == kX11Program || o.target == kX11ProgramEl9);
         if (o.kind == Op::BindFile && !x11Ok) {
-            if (error) *error = "not a file Ferrix puts in boxes: " + o.target;
+            if (error) *error = "not a file Zirah puts in boxes: " + o.target;
             return results;
         }
         if ((!managedPath(o.path) && !linkOk && !x11Ok) || o.path.size() >= kPath || o.target.size() >= kPath) {
-            if (error) *error = "not a path Ferrix passes: " + o.path;
+            if (error) *error = "not a path Zirah passes: " + o.path;
             return results;
         }
         steps[i].kind = o.kind;

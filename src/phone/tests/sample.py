@@ -44,7 +44,7 @@ bluetooth = {"iphone-pair-texts": {"present": True, "on": True, "visible": True,
              "iphone-pair-off": {"present": True, "on": False, "visible": False, "notes": True},
              "iphone-pair-none": {"present": False, "on": False, "visible": False, "notes": False},
              "iphone-pair-asking": {}}.get(page, {"present": True, "on": True, "visible": pairing, "notes": True})
-status = {"name": "Alex’s Ferrix", "btName": "Alex’s Ferrix", "id": "c04d1e77a9f02b637f3a91c24b0ed512", "port": 1716, "keep": "30days", "store": "keyring",
+status = {"name": "Alex’s Zirah", "btName": "Alex’s Zirah", "id": "c04d1e77a9f02b637f3a91c24b0ed512", "port": 1716, "keep": "30days", "store": "keyring",
           "kept": {"messages": 412, "pictures": 24, "names": 212, "bytes": 3_100_000, "pictureBytes": 1_400_000, "oldest": now - 29 * D},
           "looking": page.startswith("android"), "bluetooth": bluetooth, "visibleUntil": now + 112_000 if bluetooth.get("visible") else 0,
           "heard": [{"id": "e6cfbf7960d240a68c074cf5f3cd0f00", "name": "Alex’s phone", "address": "192.168.1.24", "connected": True}] if page == "android-app" else [],

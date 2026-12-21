@@ -1,6 +1,6 @@
-// ferrix-phone-unit: the phone link's logic without a phone (QEMU has no
+// zirah-phone-unit: the phone link's logic without a phone (QEMU has no
 // Bluetooth): ANCS bytes, bMessages and vCards, the pairing key, the vault,
-// packets. Run: ferrix-phone-unit (prints each check; exit 0 when all pass).
+// packets. Run: zirah-phone-unit (prints each check; exit 0 when all pass).
 #include "ancs.h"
 #include "bmessage.h"
 #include "identity.h"
@@ -42,7 +42,7 @@ void packets()
     check(phone::validDeviceId("740bd4b9b4184ee497d6caf1da8151be") && phone::validDeviceId("740bd4b9_b418_4ee4_97d6_caf1da8151be"), "device ids of 32–38 are good");
     check(!phone::validDeviceId("short") && !phone::validDeviceId("740bd4b9b4184ee497d6caf1da8151be/../x"), "other device ids are refused");
     check(phone::cleanName("Sam's (work) phone!") == "Sams work phone" && phone::cleanName(QString(50, u'x')).size() == 32, "names lose \"',;:.!?()[]<> and keep 32");
-    check(phone::cleanName(QStringLiteral("Alex’s Ferrix")) == QStringLiteral("Alex’s Ferrix"), "the typographic apostrophe stays");
+    check(phone::cleanName(QStringLiteral("Alex’s Zirah")) == QStringLiteral("Alex’s Zirah"), "the typographic apostrophe stays");
 }
 
 void pairing()

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // What an app in a box can reach, as a picture: the box in the middle with
 // the app in it, what it reaches on the left (ticked, joined to it) and

@@ -44,7 +44,7 @@ void warmUp()
     // with its own fonts)
     QDateTime::currentDateTime().toString(Qt::ISODate);
 
-    const QByteArray pdf = tinyPdf("Helvetica", "Ferrix");
+    const QByteArray pdf = tinyPdf("Helvetica", "Zirah");
     if (std::unique_ptr<Poppler::Document> d = Poppler::Document::loadFromData(pdf)) {
         d->setRenderHint(Poppler::Document::Antialiasing);
         d->setRenderHint(Poppler::Document::TextAntialiasing);
@@ -59,7 +59,7 @@ void warmUp()
             f.setPointSizeF(12);
             box.setTextFont(f);
             box.setBoundary(QRectF(0.1, 0.1, 0.5, 0.5));
-            box.setContents(QStringLiteral("Ferrix"));
+            box.setContents(QStringLiteral("Zirah"));
             p->addAnnotation(&box);
             p->renderToImage(36, 36);
         }
@@ -72,14 +72,14 @@ void warmUp()
     }
     // qpdf, encrypting (its random numbers)
     qpdfops::FinalizeOptions o;
-    o.newPassword = QStringLiteral("ferrix");
+    o.newPassword = QStringLiteral("zirah");
     qpdfops::finalize(pdf, {}, o);
 }
 
 bool drawsText()
 {
     for (const char *font : {"Times-Roman", "Courier"}) {
-        std::unique_ptr<Poppler::Document> d = Poppler::Document::loadFromData(tinyPdf(font, "Ferrix"));
+        std::unique_ptr<Poppler::Document> d = Poppler::Document::loadFromData(tinyPdf(font, "Zirah"));
         if (!d) return false;
         d->setPaperColor(Qt::white);
         std::unique_ptr<Poppler::Page> p = d->page(0);

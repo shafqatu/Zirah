@@ -20,13 +20,13 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace ferrix::keyring
+namespace zirah::keyring
 {
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Keyring");
-const QString kPath = QStringLiteral("/org/ferrix/Keyring");
-const QString kInterface = QStringLiteral("org.ferrix.Keyring");
+const QString kService = QStringLiteral("org.zirah.Keyring");
+const QString kPath = QStringLiteral("/org/zirah/Keyring");
+const QString kInterface = QStringLiteral("org.zirah.Keyring");
 constexpr int kPromptTimeout = 200 * 1000;   // the prompt itself gives up after 180 s
 constexpr int kTimeout = 25 * 1000;
 
@@ -69,10 +69,10 @@ QJsonObject toJson(SecretChanges &s)
 
 bool Error::locked() const
 {
-    return name == "org.ferrix.Keyring.Error.Locked" || name == "org.ferrix.Keyring.Error.KeyringLocked";
+    return name == "org.zirah.Keyring.Error.Locked" || name == "org.zirah.Keyring.Error.KeyringLocked";
 }
 
-bool Error::cancelled() const { return name == "org.ferrix.Keyring.Error.Cancelled"; }
+bool Error::cancelled() const { return name == "org.zirah.Keyring.Error.Cancelled"; }
 
 Entry Entry::fromMap(const QVariantMap &m)
 {
@@ -181,7 +181,7 @@ void Client::withSession(std::function<void(Error)> then)
             const QString path = qdbus_cast<QDBusObjectPath>(r.arguments().at(0)).path();
             const QByteArray theirs = r.arguments().at(1).toByteArray();
             if (d->session.finish(theirs, mine, theirs)) d->session.path = path;
-            else e = {"org.ferrix.Keyring.Error.NoSession", tr("The session couldn’t be set up")};
+            else e = {"org.zirah.Keyring.Error.NoSession", tr("The session couldn’t be set up")};
         }
         const auto waiting = std::move(d->waiting);
         d->waiting.clear();
@@ -199,7 +199,7 @@ void Client::callWithSession(const QString &method, std::function<QVariantList(c
         }
         call(method, args(d->session.path), mayPrompt, [this, method, args, mayPrompt, reply, retried](const QDBusMessage &r, Error e) {
             // The daemon restarted (it forgets sessions): open a new one, once.
-            if (e.name == "org.ferrix.Keyring.Error.NoSession" && !retried) {
+            if (e.name == "org.zirah.Keyring.Error.NoSession" && !retried) {
                 d->session.reset();
                 callWithSession(method, args, mayPrompt, reply, true);
                 return;
@@ -281,7 +281,7 @@ void Client::secrets(const QString &id, const QString &purpose, Callback<Secrets
             Secrets s;
             QJsonObject o;
             if (e.ok() && !openSealed(first(r).toByteArray(), "GetSecrets", &o))
-                e = {"org.ferrix.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
+                e = {"org.zirah.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
             s.password = o.value("password").toString();
             s.notes = o.value("notes").toString();
             s.otpauth = o.value("otpauth").toString();
@@ -298,7 +298,7 @@ void Client::code(const QString &id, Callback<Code> done)
             Code c;
             QJsonObject o;
             if (e.ok() && !openSealed(first(r).toByteArray(), "GetCode", &o))
-                e = {"org.ferrix.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
+                e = {"org.zirah.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
             c.code = o.value("code").toString();
             c.secondsLeft = o.value("secondsLeft").toInt();
             c.period = o.value("period").toInt(30);
@@ -402,7 +402,7 @@ void Client::generate(const GeneratorOptions &o, Callback<QString> done)
         [this, done](const QDBusMessage &r, Error e) {
             QJsonObject o;
             if (e.ok() && !openSealed(first(r).toByteArray(), "GeneratePassword", &o))
-                e = {"org.ferrix.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
+                e = {"org.zirah.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
             const QString password = o.value("password").toString();
             wipeJson(o);
             done(password, e);
@@ -428,7 +428,7 @@ void Client::exportTo(const QString &path, QString passphrase, Callback<int> don
     const int fd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
     if (fd < 0) {
         wipeString(passphrase);
-        done(0, {"org.ferrix.Keyring.Error.Failed", tr("Can’t write %1").arg(path)});
+        done(0, {"org.zirah.Keyring.Error.Failed", tr("Can’t write %1").arg(path)});
         return;
     }
     QDBusUnixFileDescriptor file(fd);
@@ -456,7 +456,7 @@ void Client::importFrom(const QString &path, QString passphrase, Callback<Import
     const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         wipeString(passphrase);
-        done({}, {"org.ferrix.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
+        done({}, {"org.zirah.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
         return;
     }
     QDBusUnixFileDescriptor file(fd);
@@ -485,7 +485,7 @@ void Client::travelOut(const QString &path, QString passphrase, const QStringLis
     const int fd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (fd < 0) {
         wipeString(passphrase);
-        done({}, {"org.ferrix.Keyring.Error.Failed", tr("Can’t write %1").arg(path)});
+        done({}, {"org.zirah.Keyring.Error.Failed", tr("Can’t write %1").arg(path)});
         return;
     }
     QDBusUnixFileDescriptor file(fd);
@@ -521,7 +521,7 @@ void Client::travelBack(const QString &path, QString passphrase, Callback<Import
     const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         wipeString(passphrase);
-        done({}, {"org.ferrix.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
+        done({}, {"org.zirah.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
         return;
     }
     QDBusUnixFileDescriptor file(fd);
@@ -547,7 +547,7 @@ void Client::importCsv(const QString &path, Callback<ImportResult> done)
 {
     const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
-        done({}, {"org.ferrix.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
+        done({}, {"org.zirah.Keyring.Error.Failed", tr("Can’t read %1").arg(path)});
         return;
     }
     QDBusUnixFileDescriptor file(fd);
@@ -583,7 +583,7 @@ void Client::passkeyCreate(const QJsonObject &request, Callback<QJsonObject> don
         true, [this, done](const QDBusMessage &r, Error e) {
             QJsonObject o;
             if (e.ok() && !openSealed(first(r).toByteArray(), "PasskeyCreate", &o))
-                e = {"org.ferrix.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
+                e = {"org.zirah.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
             done(o, e);
         });
 }
@@ -596,7 +596,7 @@ void Client::passkeyGet(const QJsonObject &request, Callback<QJsonObject> done)
         true, [this, done](const QDBusMessage &r, Error e) {
             QJsonObject o;
             if (e.ok() && !openSealed(first(r).toByteArray(), "PasskeyGet", &o))
-                e = {"org.ferrix.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
+                e = {"org.zirah.Keyring.Error.Failed", tr("The reply couldn’t be opened")};
             done(o, e);
         });
 }

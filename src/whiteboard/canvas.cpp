@@ -1,9 +1,9 @@
 #include "canvas.h"
 #include "mermaidboard.h"
 
-#include "mark.h"     // Ferrix.Draw
+#include "mark.h"     // Zirah.Draw
 #include "parts.h"
-#include "shapes.h"   // Ferrix.Draw: shape detection
+#include "shapes.h"   // Zirah.Draw: shape detection
 #include "roughpen.h"
 
 #include <QCursor>
@@ -1746,9 +1746,9 @@ void Canvas::finishStroke(Qt::KeyboardModifiers mods)
     if (e.type != Type::Pen || !m_detect) return;
     // A head drawn at the end of the line just made: an arrow
     if (mergeHead(raw, rawId)) return;
-    FerrixDraw::Shapes::Options options;
+    ZirahDraw::Shapes::Options options;
     options.elbows = options.curves = true;
-    const FerrixDraw::Shapes::Result r = FerrixDraw::Shapes::recognize(raw, options);
+    const ZirahDraw::Shapes::Result r = ZirahDraw::Shapes::recognize(raw, options);
     if (!r.recognized || r.points.size() < 2) return;
     const bool perfect = mods & Qt::ShiftModifier;
     const QString pw = m_defaults.value("penWidth").toString();
@@ -1756,9 +1756,9 @@ void Canvas::finishStroke(Qt::KeyboardModifiers mods)
     Element s;
     QString name = r.name;
     switch (r.kind) {
-    case FerrixDraw::Kind::Line:
-    case FerrixDraw::Kind::Arrow: {
-        s = styled(r.kind == FerrixDraw::Kind::Arrow ? Type::Arrow : Type::Line);
+    case ZirahDraw::Kind::Line:
+    case ZirahDraw::Kind::Arrow: {
+        s = styled(r.kind == ZirahDraw::Kind::Arrow ? Type::Arrow : Type::Line);
         const bool elbow = r.name == QLatin1String("elbow");
         const QList<QPointF> &c = r.points;
         QPointF a = c.first(), b = elbow ? c.last() : c[1];
@@ -1795,22 +1795,22 @@ void Canvas::finishStroke(Qt::KeyboardModifiers mods)
         if (te.id && te.id != ts.id) { s.points.last() = te.point; s.end = Bind{te.id, te.at}; }
         break;
     }
-    case FerrixDraw::Kind::Rect:
-    case FerrixDraw::Kind::Ellipse: {
-        s = styled(r.kind == FerrixDraw::Kind::Rect ? Type::Rect : Type::Ellipse);
+    case ZirahDraw::Kind::Rect:
+    case ZirahDraw::Kind::Ellipse: {
+        s = styled(r.kind == ZirahDraw::Kind::Rect ? Type::Rect : Type::Ellipse);
         QRectF box = QRectF(r.points[0], r.points[1]).normalized();
         if (perfect) {
             const qreal side = std::max(box.width(), box.height());
             box = QRectF(box.center() - QPointF(side, side) / 2, QSizeF(side, side));
-            name = r.kind == FerrixDraw::Kind::Rect ? QStringLiteral("square") : QStringLiteral("circle");
+            name = r.kind == ZirahDraw::Kind::Rect ? QStringLiteral("square") : QStringLiteral("circle");
         }
         s.box = box;
         s.angle = perfect ? 0 : r.rotation;
         break;
     }
-    case FerrixDraw::Kind::Triangle:
-    case FerrixDraw::Kind::Diamond: {
-        s = styled(r.kind == FerrixDraw::Kind::Triangle ? Type::Triangle : Type::Diamond);
+    case ZirahDraw::Kind::Triangle:
+    case ZirahDraw::Kind::Diamond: {
+        s = styled(r.kind == ZirahDraw::Kind::Triangle ? Type::Triangle : Type::Diamond);
         QPolygonF poly(r.points);
         if (r.rotation != 0) {
             QTransform t;
@@ -1881,7 +1881,7 @@ bool Canvas::mergeHead(const QList<QPointF> &stroke, int strokeId)
         if (end == 1 ? arrow : (arrow && line->ends == Ends::Both)) continue;      // has a head there
         const QPointF tip = end ? path.last() : path.first();
         int side = 0;
-        const int got = FerrixDraw::Shapes::headAt(stroke, tip, behind(end == 1), near, &side);
+        const int got = ZirahDraw::Shapes::headAt(stroke, tip, behind(end == 1), near, &side);
         const bool pair = got == 1 && r.wing && r.wingEnd == end && r.wingSide == -side && m_board->find(r.wing);
         if (got == 2 || pair) {
             const int lineId = r.id;

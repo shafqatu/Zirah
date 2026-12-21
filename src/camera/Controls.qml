@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 import "CamIcons.js" as Icons
 
 // Under the picture: the four modes; the last shot (or the microphone's

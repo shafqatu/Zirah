@@ -1,14 +1,14 @@
 #pragma once
-// What ferrix-open agrees to open, apart from starting anything (so the tests
+// What zirah-open agrees to open, apart from starting anything (so the tests
 // can ask it): which links, and which files and folders from where.
 //
-// Ferrix Reader and Mail read files from anyone, so they run confined (AppArmor)
-// and ask ferrix-open to start other apps for them. Whatever they ask is
+// Zirah Reader and Mail read files from anyone, so they run confined (AppArmor)
+// and ask zirah-open to start other apps for them. Whatever they ask is
 // checked here as if a stranger had asked: a taken-over app may ask for
 // anything.
 #include <QString>
 
-namespace ferrixopen
+namespace zirahopen
 {
 /** Where files may come from. Built from the password database and the user's
  *  number, never from the environment (the caller chooses that). */
@@ -16,7 +16,7 @@ struct Places
 {
     QString home;      // the home folder (its visible folders and files)
     QString media;     // /media/<user>: removable drives
-    QString mailRun;   // /run/user/<uid>/ferrix-mail: attachments Mail opened
+    QString mailRun;   // /run/user/<uid>/zirah-mail: attachments Mail opened
     static Places forUser();
 };
 

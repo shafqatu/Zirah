@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // Opening a video or some music: the usual places on the left, the folder's

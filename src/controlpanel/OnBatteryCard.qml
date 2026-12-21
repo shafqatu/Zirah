@@ -1,15 +1,15 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
-// Power & Battery › On battery: what Ferrix does by itself while a laptop
+// Power & Battery › On battery: what Zirah does by itself while a laptop
 // runs on its battery. The laptop drawn twice, plugged in and on battery,
 // with your wallpaper: each switch below changes the second picture at once.
 // Under them the battery itself, with the part where Power saver comes on.
 // The screen's three are yours (session.json, done by src/shell/onbattery.h);
-// Power saver and the waiting are the computer's (ferrix-power-helper).
+// Power saver and the waiting are the computer's (zirah-power-helper).
 Card {
     id: card
     property var page                       // PowerPage: hue, host
@@ -46,7 +46,7 @@ Card {
     readonly property url wallpaper: {
         const v = (Appearance.wallpapers || {})[Appearance.theme] || Theme.defaultWallpaper(Appearance.theme) || ""
         if (v === "" || v === "pattern") return ""
-        return v.startsWith("/") ? "file://" + v : "file:///usr/share/ferrix/wallpapers/" + v + ".webp"
+        return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
 
     padding: 16

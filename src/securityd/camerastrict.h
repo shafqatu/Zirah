@@ -7,21 +7,21 @@
 //             usual; programs that open them themselves work, and the top bar's
 //             light names them.
 //   Strict:   the camera devices (video4linux, media) belong to the group
-//             ferrix-camera with no ACL for anyone, and only PipeWire and
+//             zirah-camera with no ACL for anyone, and only PipeWire and
 //             WirePlumber run with that group (setgid, mkosi.postinst.chroot).
 //             Every camera use then goes through PipeWire, where WirePlumber's
-//             Ferrix hook asks (the second door); direct opens (ffmpeg, a Linux
+//             Zirah hook asks (the second door); direct opens (ffmpeg, a Linux
 //             box's program) are refused.
 //
-// Applied live: a udev rule in /run (71-ferrix-camera-strict.rules, after
+// Applied live: a udev rule in /run (71-zirah-camera-strict.rules, after
 // systemd's 70-uaccess and before 73-seat-late, which hands out the ACL), the
 // ACLs taken off, and the devices re-triggered. No restart.
 //
 // Which PipeWire: setgid PipeWire would hand the group to any copy the person
 // starts (with their own config, or none of WirePlumber's checks), so at Strict
 // every signed-in person's PipeWire and WirePlumber run instead as the
-// system-started ferrix-pipewire@UID / ferrix-wireplumber@UID services: as the
-// person, but with ferrix-camera as primary group, a fixed environment and no
+// system-started zirah-pipewire@UID / zirah-wireplumber@UID services: as the
+// person, but with zirah-camera as primary group, a fixed environment and no
 // configuration from their home. Their own user units are masked meanwhile
 // (/run/systemd/user), and user@.service wants the Strict ones for anyone who
 // signs in later. Switching costs one short gap in sound.

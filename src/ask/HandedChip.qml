@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One thing handed to the assistant, as a chip: its sign (text or a file),
 // its name and size, and an × to take it back before asking.

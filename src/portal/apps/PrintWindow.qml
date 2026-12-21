@@ -1,15 +1,15 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Print
-import Ferrix.PortalApps
+import Zirah.Ui
+import Zirah.App
+import Zirah.Print
+import Zirah.PortalApps
 
-// Print for store apps (the Print portal, print.h): Ferrix's one print sheet
-// in a window of its own, drawn as Ferrix apps draw theirs: the theme's
+// Print for store apps (the Print portal, print.h): Zirah's one print sheet
+// in a window of its own, drawn as Zirah apps draw theirs: the theme's
 // backdrop with the pages and the choices floating on it as two panels.
 // "settings": the app asked first (GTK's PreparePrint) and makes its pages
-// after Print; "document": the app's finished pages, drawn by Ferrix's safe
+// after Print; "document": the app's finished pages, drawn by Zirah's safe
 // PDF reader.
 Window {
     id: win

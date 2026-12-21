@@ -82,8 +82,8 @@
  "Take back %1": "Tarik kembali %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Teks di dalam file dapat mencoba memberi perintah kepada asisten. Itu tidak berbahaya di sini: jawabannya hanya kata-kata dan saran, dan Anda yang memutuskan apa yang diklik.",
  "That couldn’t be opened.": "Itu tidak dapat dibuka.",
- "That isn’t one of Ferrix’s themes.": "Itu bukan salah satu tema Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktop Ferrix tidak berjalan di sini, jadi pengaturan tidak dapat diubah sekarang. Panel Kontrol juga memilikinya.",
+ "That isn’t one of Zirah’s themes.": "Itu bukan salah satu tema Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktop Zirah tidak berjalan di sini, jadi pengaturan tidak dapat diubah sekarang. Panel Kontrol juga memilikinya.",
  "The answer is on the clipboard.": "Jawaban ada di papan klip.",
  "The app the selected text comes from": "Aplikasi asal teks yang dipilih",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asisten menjawab di sini, di komputer ini. Tidak ada pertanyaan Anda yang keluar dari sini.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Tidak ada ruang lagi. Tarik kembali sesuatu terlebih dahulu.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Tidak ada ruang lagi: asisten dapat membaca sekitar %1 karakter sekaligus. Tarik kembali sesuatu terlebih dahulu.",
  "Things people ask": "Yang sering ditanyakan",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Salinan Ferrix ini tidak disertai layanan AI, jadi tidak ada yang dapat ditanyai. Jawaban sebelumnya tetap dapat dibaca di Riwayat.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Salinan Zirah ini tidak disertai layanan AI, jadi tidak ada yang dapat ditanyai. Jawaban sebelumnya tetap dapat dibaca di Riwayat.",
  "What to ask": "Yang ditanyakan",
  "What would you like to know?": "Apa yang ingin Anda ketahui?",
  "What you type, select or drop here. Nothing else.": "Yang Anda ketik, pilih, atau jatuhkan di sini. Tidak ada yang lain.",
  "Why does my laptop get warm?": "Mengapa laptop saya menjadi hangat?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Dengan FERRIX_AI_SAMPLE: satu langkah desain, untuk gambar",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Dengan ZIRAH_AI_SAMPLE: satu langkah desain, untuk gambar",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Anda memilih untuk tidak menyimpan jawaban. Pengaturan riwayat dapat menyimpannya selama sehari, seminggu, atau 30 hari.",
  "You stopped it after %1 s · not kept": "Anda menghentikannya setelah %1 dtk · tidak disimpan",
  "You used: %1. Suggestions aren’t offered again from history.": "Anda menggunakan: %1. Saran tidak ditawarkan lagi dari riwayat.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "disimpan di riwayat Anda selama %1 hari",
  "kept in your history for a day": "disimpan di riwayat Anda selama sehari",
  "kept in your history for a week": "disimpan di riwayat Anda selama seminggu",
- "not kept: your keyring is locked": "tidak disimpan: gantungan kunci Anda terkunci"
+ "not kept: your keyring is locked": "tidak disimpan: gantungan kunci Anda terkunci",
+ "Made by AI": "Dibuat oleh AI"
 }

@@ -34,7 +34,7 @@ struct Item {
 using Layer = QHash<QString, Item>;   // key ("KEY_T") → what it does
 using Layers = QMap<int, Layer>;      // modifiers held → its layer
 
-// The keyboard used, as ferrix-input/keyboard tells it
+// The keyboard used, as zirah-input/keyboard tells it
 struct Keyboard {
     bool mac = false;                 // ⌘ as on a Mac
     bool iso = false;

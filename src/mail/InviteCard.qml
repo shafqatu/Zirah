@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.Mail
 import "Icons.js" as Icons
 
 // An invitation in Mail (the design's boards "Invitation", "Changed" and
@@ -323,7 +323,7 @@ Rectangle {
         Text {
             visible: card.stranger && card.method === "REQUEST"
             width: parent.width; wrapMode: Text.Wrap
-            text: qsTr("Declining quietly sends nothing back, so the sender can’t tell your address works. Google accounts add such invitations by themselves unless Google Calendar’s “Only if the sender is known” setting is on; Ferrix links there.")
+            text: qsTr("Declining quietly sends nothing back, so the sender can’t tell your address works. Google accounts add such invitations by themselves unless Google Calendar’s “Only if the sender is known” setting is on; Zirah links there.")
             color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }

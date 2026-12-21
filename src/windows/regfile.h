@@ -16,7 +16,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrixwindows
+namespace zirahwindows
 {
 class RegFile
 {

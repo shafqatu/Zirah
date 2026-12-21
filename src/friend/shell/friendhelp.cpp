@@ -46,11 +46,11 @@ constexpr quint32 kMaxFrame = 4 << 20;
 // password in plain letters, and the names of all passwords), and the on-screen keyboard
 // (a password can be typed with it). The top bar's panels are too,
 // but for the ones that say nothing about the person (the clock's has the notifications).
-const QStringList kCovered{u"ferrix-security"_s, u"ferrix-clipboard"_s, u"ferrix-phone-reply"_s, u"ferrix-keyboard"_s, u"org.ferrix.Travel"_s};
-const QString kPanels = u"ferrix-panel"_s;
+const QStringList kCovered{u"zirah-security"_s, u"zirah-clipboard"_s, u"zirah-phone-reply"_s, u"zirah-keyboard"_s, u"org.zirah.Travel"_s};
+const QString kPanels = u"zirah-panel"_s;
 const QSet<QString> kOpenPanels{u"quick"_s, u"look"_s, u"appmenu"_s, u"capture"_s, u"cast"_s, u"casting"_s, u"media"_s, u"typing"_s, u"timers"_s};
 // Always black: what capture/plugin.cpp keeps out by itself
-const QSet<QString> kSecretApps{u"org.ferrix.Passwords"_s, u"ferrix-keyring"_s, u"ferrix-keyring-prompt"_s, u"org.ferrix.KeyringPrompt"_s, u"org.ferrix.Travel"_s};
+const QSet<QString> kSecretApps{u"org.zirah.Passwords"_s, u"zirah-keyring"_s, u"zirah-keyring-prompt"_s, u"org.zirah.KeyringPrompt"_s, u"org.zirah.Travel"_s};
 
 QString program(const char *own, const QString &installed)
 {
@@ -104,7 +104,7 @@ QString freeName(const QString &dir, const QString &name)
     return path;
 }
 
-constexpr char kArriving[] = "user.ferrix.arriving";   // on a file that isn't whole yet
+constexpr char kArriving[] = "user.zirah.arriving";   // on a file that isn't whole yet
 void note(const QString &path, const char *key, const QString &value)
 {
     const QByteArray v = value.toUtf8();
@@ -121,12 +121,12 @@ FriendHelp::FriendHelp(QObject *parent) : QObject(parent), m_ipc(new WayfireIpc(
             m_bindingId = 0;
             return;
         }
-        m_ipc->call(u"ferrix-friend/watch"_s);
+        m_ipc->call(u"zirah-friend/watch"_s);
         cover(live());   // (a desktop that crashed during a visit leaves nothing covered)
         bindKey(m_wantKey);
     });
     connect(m_ipc, &WayfireIpc::event, this, [this](const QString &name, const QJsonObject &data) {
-        if (name == u"ferrix-friend/over") endUse(data[u"why"].toString());
+        if (name == u"zirah-friend/over") endUse(data[u"why"].toString());
         else if (name == u"command-binding" && m_bindingId && qint64(data[u"binding-id"].toDouble()) == m_bindingId) stop();
     });
     m_tick.setInterval(1000);
@@ -217,11 +217,11 @@ void FriendHelp::showWindow()
     auto *p = new QProcess(this);
     m_window = p;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(u"FERRIX_FRIEND_FD"_s, QString::number(theirs));
+    env.insert(u"ZIRAH_FRIEND_FD"_s, QString::number(theirs));
     env.remove(u"XDG_ACTIVATION_TOKEN"_s);
     // (what the desktop set for itself, main.cpp: its surfaces are layers, and drawn without a graphics card; this is a window)
     for (const char *own : {"QT_WAYLAND_SHELL_INTEGRATION", "QT_QUICK_BACKEND"}) env.remove(QString::fromLatin1(own));
-    if (const QString token = ferrix::launchToken(); !token.isEmpty()) env.insert(u"XDG_ACTIVATION_TOKEN"_s, token);
+    if (const QString token = zirah::launchToken(); !token.isEmpty()) env.insert(u"XDG_ACTIVATION_TOKEN"_s, token);
     p->setProcessEnvironment(env);
     p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
     p->setStandardOutputFile(QProcess::nullDevice());
@@ -237,7 +237,7 @@ void FriendHelp::showWindow()
             setState(QString());
         }
     });
-    p->start(program("FERRIX_FRIEND_WINDOW", u"/usr/bin/ferrix-friend"_s), {u"--asked"_s});
+    p->start(program("ZIRAH_FRIEND_WINDOW", u"/usr/bin/zirah-friend"_s), {u"--asked"_s});
     ::close(theirs);
     m_heard = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
     connect(m_heard, &QSocketNotifier::activated, this, &FriendHelp::readWindow);
@@ -298,7 +298,7 @@ void FriendHelp::pushState()
         o.insert(u"far"_s, m_far);
         o.insert(u"near"_s, m_near);
         o.insert(u"farWhy"_s, m_farWhy);
-        // A friend without Ferrix helps in a browser, when the code works from another home
+        // A friend without Zirah helps in a browser, when the code works from another home
         if (m_far && !s.page.isEmpty()) o.insert(u"site"_s, s.page);
     }
     if (m_state == u"door") o.insert(u"windows"_s, m_windowsList);
@@ -322,7 +322,7 @@ void FriendHelp::fromWindow(const QVariantMap &o)
         dropLine();
         setState(what == u"send-away" ? u"ask"_s : QString());
         if (what == u"send-away") return;
-        QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/ferrix-friend-windows"_s).removeRecursively();
+        QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/zirah-friend-windows"_s).removeRecursively();
         closeWindow();
     }
 }
@@ -338,14 +338,14 @@ void FriendHelp::sendWindows(bool withPictures)
     for (const QVariant &v : c->windows()) {
         const QVariantMap w = v.toMap();
         const QString app = w.value(u"appId"_s).toString();
-        if (app == u"org.ferrix.Friend" || kSecretApps.contains(app) || w.value(u"minimized"_s).toBool() || list.size() >= 24) continue;
+        if (app == u"org.zirah.Friend" || kSecretApps.contains(app) || w.value(u"minimized"_s).toBool() || list.size() >= 24) continue;
         list << QVariantMap{{"id", w.value(u"id"_s)}, {"title", w.value(u"title"_s)}, {"app", w.value(u"name"_s)}, {"icon", w.value(u"icon"_s)}, {"thumb", QString()}};
         ids << w.value(u"id"_s).toString();
     }
     m_windowsList = list;
     pushState();
     if (!withPictures || ids.isEmpty()) return;
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/ferrix-friend-windows"_s;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/zirah-friend-windows"_s;
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     auto *p = new QProcess(this);
@@ -363,7 +363,7 @@ void FriendHelp::sendWindows(bool withPictures)
         }
         pushState();
     });
-    p->start(program("FERRIX_CAST_MIRROR", u"/usr/libexec/ferrix-cast-mirror"_s), {u"--thumbnails"_s, ids.join(u','), u"--dir"_s, dir});
+    p->start(program("ZIRAH_CAST_MIRROR", u"/usr/libexec/zirah-cast-mirror"_s), {u"--thumbnails"_s, ids.join(u','), u"--dir"_s, dir});
 }
 
 // ---- the code and the line ----------------------------------------------------------
@@ -484,7 +484,7 @@ void FriendHelp::letIn(const QString &may, int view)
     cover(true, [this, line, may](bool done) {
         if (!live() || m_line != line) return;
         if (!done) {
-            qWarning("ferrix-shell: the private windows can't be covered: the friend isn't let in");
+            qWarning("zirah-shell: the private windows can't be covered: the friend isn't let in");
             endVisit(u"setup"_s);
             return;
         }
@@ -587,7 +587,7 @@ void FriendHelp::said(const QJsonObject &m)
             m_pointing = false;
             emit pointerMoved();
         }
-        m_ipc->call(u"ferrix-friend/input"_s, m);
+        m_ipc->call(u"zirah-friend/input"_s, m);
     }
 }
 
@@ -683,11 +683,11 @@ void FriendHelp::fileEnded(bool whole)
         if (whole && written && f.got == f.size) {
             // Where it came from, as Files, Office and "Open it just this once" read it
             // (before it has its name: nobody sees it without)
-            note(f.path, "user.ferrix.via", u"friend"_s);
-            note(f.path, "user.ferrix.from", m_visit.name);
-            note(f.path, "user.ferrix.saved-by", u"Help from a friend"_s);
+            note(f.path, "user.zirah.via", u"friend"_s);
+            note(f.path, "user.zirah.from", m_visit.name);
+            note(f.path, "user.zirah.saved-by", u"Help from a friend"_s);
             ::removexattr(QFile::encodeName(f.path).constData(), kArriving);
-            note(f.path, "user.ferrix.downloaded", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            note(f.path, "user.zirah.downloaded", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
         }
         if (whole && written && f.got == f.size && QFile::rename(f.path, path)) {
             if (m_line) m_line->say({{"t", "file-done"}, {"id", f.id}});
@@ -779,7 +779,7 @@ void FriendHelp::startMirror()
     QStringList args{u"--format"_s, u"vp8"_s, u"--fps"_s, u"15"_s, u"--label"_s, m_visit.name};
     if (m_view) args << u"--view"_s << QString::number(m_view);
     else args << u"--output"_s << c->mainScreen();
-    p->start(program("FERRIX_CAST_MIRROR", u"/usr/libexec/ferrix-cast-mirror"_s), args);
+    p->start(program("ZIRAH_CAST_MIRROR", u"/usr/libexec/zirah-cast-mirror"_s), args);
     applyPause();
 }
 
@@ -848,7 +848,7 @@ void FriendHelp::askArea()
     ShellController *c = ShellController::instance();
     if (!live() || m_areaAsked || !c || !m_ipc->connected()) return;
     m_areaAsked = true;
-    m_ipc->call(u"ferrix-friend/area"_s, m_view ? QJsonObject{{"view", m_view}} : QJsonObject{{"output", c->mainScreen()}}, [this](const QJsonObject &r) {
+    m_ipc->call(u"zirah-friend/area"_s, m_view ? QJsonObject{{"view", m_view}} : QJsonObject{{"output", c->mainScreen()}}, [this](const QJsonObject &r) {
         m_areaAsked = false;
         if (live()) readArea(r[u"result"].toObject());
     });
@@ -932,11 +932,11 @@ void FriendHelp::lendMouse()
         m_askTimer.stop();
     }
     m_backNow = false;
-    m_ipc->call(u"ferrix-friend/use"_s, {{"seconds", kUseSeconds}}, [this](const QJsonObject &r) {
+    m_ipc->call(u"zirah-friend/use"_s, {{"seconds", kUseSeconds}}, [this](const QJsonObject &r) {
         if (!live()) return;
         if (r.contains(u"error") || m_paused || m_gone) {
             if (m_line) m_line->say({{"t", "may"}, {"may", "no"}});
-            m_ipc->call(u"ferrix-friend/use"_s, {{"seconds", 0}});
+            m_ipc->call(u"zirah-friend/use"_s, {{"seconds", 0}});
             return;
         }
         m_useSince.start();
@@ -951,7 +951,7 @@ void FriendHelp::takeBack() { endUse(u"button"_s); }
 void FriendHelp::endUse(const QString &why)
 {
     if (m_may != u"use") return;
-    m_ipc->call(u"ferrix-friend/use"_s, {{"seconds", 0}});
+    m_ipc->call(u"zirah-friend/use"_s, {{"seconds", 0}});
     m_useSince.invalidate();
     m_visit.mark(u"mine"_s, now());
     if (why == u"mine") {
@@ -965,7 +965,7 @@ void FriendHelp::endUse(const QString &why)
 
 void FriendHelp::protect(const QString &appId, bool on, const std::function<void(bool)> &then)
 {
-    m_ipc->call(u"ferrix-capture/protect"_s, {{"app-id", appId}, {"on", on}}, [then](const QJsonObject &r) { if (then) then(!r.contains(u"error")); });
+    m_ipc->call(u"zirah-capture/protect"_s, {{"app-id", appId}, {"on", on}}, [then](const QJsonObject &r) { if (then) then(!r.contains(u"error")); });
 }
 
 void FriendHelp::cover(bool on, const std::function<void(bool)> &then)
@@ -1004,7 +1004,7 @@ void FriendHelp::bindKey(bool on)
     m_ipc->call(u"command/register-binding"_s, {{"binding", "<super> KEY_ESC"}, {"exec-always", false}}, [this](const QJsonObject &r) {
         const QJsonObject res = r[u"result"].toObject();
         if (!res.contains(u"binding-id")) {
-            qWarning("ferrix-shell: the key that stops a friend's visit isn't there");
+            qWarning("zirah-shell: the key that stops a friend's visit isn't there");
             return;
         }
         m_bindingId = qint64(res[u"binding-id"].toDouble());
@@ -1068,7 +1068,7 @@ void FriendHelp::lookForWindows()
         if (m_seenWindows.contains(id)) continue;
         m_seenWindows << id;
         const QString app = w.value(u"appId"_s).toString(), name = w.value(u"name"_s).toString().simplified().left(60);
-        if (app == u"org.ferrix.Friend" || name.isEmpty()) continue;
+        if (app == u"org.zirah.Friend" || name.isEmpty()) continue;
         const bool again = std::any_of(m_visit.rows.begin(), m_visit.rows.end(), [&](const friendhelp::VisitRow &r) {
             return r.what == u"opened" && r.words.value(0) == name && now() - r.at < 120;
         });

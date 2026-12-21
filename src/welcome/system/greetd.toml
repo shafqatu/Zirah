@@ -1,5 +1,5 @@
-# greetd at the first start (ferrix-greetd-start uses this while nobody has
-# an account here): Welcome is the greeter, run as the ferrix-welcome user
+# greetd at the first start (zirah-greetd-start uses this while nobody has
+# an account here): Welcome is the greeter, run as the zirah-welcome user
 # inside cage. It makes the first account, then logs that person in.
 # Otherwise as /etc/greetd/config.toml.
 [terminal]
@@ -10,5 +10,5 @@ vt = 1
 source_profile = false
 
 [default_session]
-command = "ferrix-welcome-session"
-user = "ferrix-welcome"
+command = "zirah-welcome-session"
+user = "zirah-welcome"

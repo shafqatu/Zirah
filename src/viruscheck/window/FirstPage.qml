@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // The first time: what it fetches, what it's good for and what it can't do.
 // Once asked for, the two downloads show here, and the check starts by itself.
@@ -18,7 +18,7 @@ PageBody {
         title: page.getting ? qsTr("Fetching it now") : page.f.onlyList ? qsTr("The list of known viruses isn’t here yet") : qsTr("I need the list of known viruses first")
         titleSize: 25
         text: page.getting ? qsTr("You can go on working. It takes about a minute on a fast connection.")
-                           : qsTr("Ferrix doesn’t come with one, because most people never need it. The checker and its list are ClamAV, which is open source.")
+                           : qsTr("Zirah doesn’t come with one, because most people never need it. The checker and its list are ClamAV, which is open source.")
     }
     // What it costs
     RowLayout {

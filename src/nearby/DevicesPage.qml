@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // Devices you know: kept by their key, not their name. Accept without asking

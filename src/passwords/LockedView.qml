@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 import "Icons.js" as Icons
 
 // Nothing shows until the login password is typed again, in the keyring's

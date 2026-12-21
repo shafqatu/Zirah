@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Store
-Exec=/usr/bin/ferrix-store --background

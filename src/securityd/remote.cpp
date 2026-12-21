@@ -14,7 +14,7 @@
 #include <algorithm>
 
 namespace {
-const QString kSshChoices = QStringLiteral("/etc/ssh/sshd_config.d/50-ferrix-choices.conf");
+const QString kSshChoices = QStringLiteral("/etc/ssh/sshd_config.d/50-zirah-choices.conf");
 constexpr quint16 kSshPort = 22;
 constexpr quint16 kVncPort = 5900;
 
@@ -200,8 +200,8 @@ void RemoteAccess::writeSshChoices()
     const QJsonObject c = m_login.choices;
     const bool keysOnly = c.value(QLatin1String("keys")).toBool(true);
     const bool admins = c.value(QLatin1String("who")).toString() == QLatin1String("admins");
-    QByteArray conf = "# Written by Ferrix's security service: the choices made in Control Panel >\n"
-                      "# Sharing when remote login was turned on. 40-ferrix-base.conf has the rest.\n";
+    QByteArray conf = "# Written by Zirah's security service: the choices made in Control Panel >\n"
+                      "# Sharing when remote login was turned on. 40-zirah-base.conf has the rest.\n";
     conf += keysOnly ? "PasswordAuthentication no\n" : "PasswordAuthentication yes\n";
     conf += "PubkeyAuthentication yes\n";
     conf += admins ? QByteArray("AllowGroups sudo\n") : "AllowUsers " + userName(m_login.owner).toLocal8Bit() + '\n';

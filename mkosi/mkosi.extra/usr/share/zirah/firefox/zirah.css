@@ -1,0 +1,220 @@
+/* Zirah: Firefox's own window in each Zirah theme.
+ *
+ * Loaded by /usr/lib/firefox-esr/zirah.cfg as a user sheet. Everything is
+ * inside @-moz-document for browser.xhtml, so web pages are never touched.
+ * zirah.cfg sets zirah-theme="frosted|glass|gel|unix|gray|mono" on the
+ * window and follows theme changes live. The colours are the design's tokens
+ * (src/ui/Theme.qml): the tab strip in the sidebar colour, the toolbar in
+ * the toolbar colour, the address bar like the theme's search fields.
+ */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+
+  /* ---- shared ------------------------------------------------------------- */
+  :root[zirah-theme] {
+    font-family: var(--zirah-font), sans-serif !important;
+    --toolbox-background-color: var(--zirah-strip) !important;
+    --toolbox-background-color-inactive: var(--zirah-strip) !important;
+    --toolbox-text-color: var(--zirah-strip-text) !important;
+    --toolbox-text-color-inactive: var(--zirah-strip-text) !important;
+    --toolbar-background-color: var(--zirah-bar) !important;
+    --toolbar-text-color: var(--zirah-text) !important;
+    --toolbar-field-background-color: var(--zirah-field) !important;
+    --toolbar-field-text-color: var(--zirah-field-text) !important;
+    --toolbar-field-border-color: var(--zirah-field-border) !important;
+    --toolbar-field-background-color-focus: var(--zirah-field-focus, var(--zirah-field)) !important;
+    --toolbar-field-text-color-focus: var(--zirah-field-text) !important;
+    --toolbar-field-border-color-focus: var(--zirah-accent-color) !important;
+    --toolbar-field-focus-color: var(--zirah-field-text) !important;
+    --tab-background-color-selected: var(--zirah-tab) !important;
+    --tab-selected-textcolor: var(--zirah-tab-text) !important;
+    --tab-background-color-hover: var(--zirah-tab-hover) !important;
+    --tab-border-radius: var(--zirah-radius) !important;
+    --tab-selected-shadow: var(--zirah-tab-shadow, none) !important;
+    --tab-selected-outline-color: var(--zirah-tab-outline, transparent) !important;
+    --toolbarbutton-border-radius: var(--zirah-radius) !important;
+    --toolbarbutton-background-color-hover: var(--zirah-hover) !important;
+    --toolbarbutton-background-color-active: var(--zirah-press) !important;
+    --urlbar-background-border-radius: var(--zirah-field-radius) !important;
+    --urlbar-inner-border-radius: var(--zirah-field-radius) !important;
+    --panel-background-color: var(--zirah-menu) !important;
+    --panel-border-color: var(--zirah-menu-border) !important;
+    --panel-border-radius: var(--zirah-menu-radius) !important;
+    --panel-menuitem-border-radius: var(--zirah-radius) !important;
+    --chrome-content-separator-color: var(--zirah-line) !important;
+    --focus-outline-color: var(--zirah-accent-color) !important;
+    --zirah-accent-color: var(--zirah-accent, var(--zirah-theme-accent));
+  }
+  :root[zirah-theme] #navigator-toolbox {
+    background: var(--zirah-strip-image, var(--zirah-strip)) !important;
+    color: var(--zirah-strip-text) !important;
+    border-bottom: 1px solid var(--zirah-line) !important;
+  }
+  :root[zirah-theme] #nav-bar,
+  :root[zirah-theme] #PersonalToolbar {
+    background: var(--zirah-bar-image, var(--zirah-bar)) !important;
+    color: var(--zirah-text) !important;
+    box-shadow: none !important;
+  }
+  :root[zirah-theme] #nav-bar {
+    border-top: 1px solid var(--zirah-line) !important;
+  }
+  :root[zirah-theme] menupopup,
+  :root[zirah-theme] panel {
+    --panel-color: var(--zirah-menu-text) !important;
+    color: var(--zirah-menu-text) !important;
+  }
+  :root[zirah-theme] menupopup menuitem[_moz-menuactive],
+  :root[zirah-theme] menupopup menu[_moz-menuactive] {
+    background-color: var(--zirah-menu-active) !important;
+    color: var(--zirah-menu-active-text) !important;
+  }
+  /* Corners: Firefox's own radii, made the theme's. The address bar sets its
+     radii on itself, so they are set there too. */
+  :root[zirah-theme] {
+    --button-border-radius: var(--zirah-radius) !important;
+  }
+  :root[zirah-theme] :is(.urlbar, #urlbar, #searchbar) {
+    --urlbar-background-border-radius: var(--zirah-field-radius) !important;
+    --urlbar-border-radius: var(--zirah-field-radius) !important;
+    --urlbarview-border-radius: var(--zirah-field-radius) !important;
+    --urlbar-inner-border-radius: var(--zirah-radius) !important;
+  }
+  :root[zirah-theme] :is(.urlbar-background, #urlbar-background, .urlbar-input-container, #searchbar) {
+    border-radius: var(--zirah-field-radius) !important;
+  }
+  :root[zirah-theme] #urlbar-searchmode-switcher,
+  :root[zirah-theme] .urlbar-page-action,
+  :root[zirah-theme] #identity-box > box,
+  :root[zirah-theme] .tab-background,
+  :root[zirah-theme] toolbarbutton > .toolbarbutton-icon,
+  :root[zirah-theme] toolbarbutton > .toolbarbutton-text,
+  :root[zirah-theme] toolbarbutton > .toolbarbutton-badge-stack,
+  :root[zirah-theme] #tabs-newtab-button > .toolbarbutton-icon {
+    border-radius: var(--zirah-radius) !important;
+  }
+  :root[zirah-theme] menupopup,
+  :root[zirah-theme] panel {
+    --panel-border-radius: var(--zirah-menu-radius) !important;
+  }
+  :root[zirah-theme] .urlbarView-row[selected] {
+    background-color: var(--zirah-menu-active) !important;
+    color: var(--zirah-menu-active-text) !important;
+  }
+
+  /* ---- Frosted: light, soft corners, Inter ---------------------------------- */
+  :root[zirah-theme="frosted"] {
+    --zirah-font: "Inter";
+    --zirah-theme-accent: #2563EB;
+    --zirah-strip: #F1F5F9;  --zirah-strip-text: #0F172A;
+    --zirah-bar: #FFFFFF;    --zirah-text: #0F172A;
+    --zirah-tab: #FFFFFF;    --zirah-tab-text: #0F172A;  --zirah-tab-hover: rgba(15, 23, 42, 0.06);
+    --zirah-tab-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.10);
+    --zirah-field: rgba(15, 23, 42, 0.05);  --zirah-field-focus: #FFFFFF;
+    --zirah-field-text: #0F172A;  --zirah-field-border: transparent;
+    --zirah-hover: rgba(15, 23, 42, 0.06);  --zirah-press: rgba(15, 23, 42, 0.12);
+    --zirah-line: rgba(15, 23, 42, 0.08);
+    --zirah-menu: #FFFFFF;  --zirah-menu-text: #0F172A;  --zirah-menu-border: rgba(15, 23, 42, 0.14);
+    --zirah-menu-active: rgba(37, 99, 235, 0.12);  --zirah-menu-active-text: #0F172A;
+    --zirah-radius: 6px;  --zirah-field-radius: 8px;  --zirah-menu-radius: 10px;
+  }
+
+  /* ---- Glass: deep blue tinted strip, glossy --------------------------------- */
+  :root[zirah-theme="glass"] {
+    --zirah-font: "Inter";
+    --zirah-theme-accent: #60A5FA;
+    --zirah-strip: #1E3A5F;  --zirah-strip-text: #FFFFFF;
+    --zirah-strip-image: linear-gradient(#2A4D78, #1E3A5F);
+    --zirah-bar: #F8FAFC;    --zirah-text: #0F172A;
+    --zirah-tab: #F8FAFC;    --zirah-tab-text: #0F172A;  --zirah-tab-hover: rgba(255, 255, 255, 0.18);
+    --zirah-field: #FFFFFF;  --zirah-field-text: #0F172A;  --zirah-field-border: rgba(15, 23, 42, 0.18);
+    --zirah-hover: rgba(15, 23, 42, 0.07);  --zirah-press: rgba(15, 23, 42, 0.14);
+    --zirah-line: rgba(15, 23, 42, 0.12);
+    --zirah-menu: #1E3A5F;  --zirah-menu-text: #FFFFFF;  --zirah-menu-border: rgba(255, 255, 255, 0.4);
+    --zirah-menu-active: rgba(255, 255, 255, 0.22);  --zirah-menu-active-text: #FFFFFF;
+    --zirah-radius: 8px;  --zirah-field-radius: 8px;  --zirah-menu-radius: 10px;
+  }
+
+  /* ---- Gel: brushed gradients, pill address bar, glossy blue selection ------- */
+  :root[zirah-theme="gel"] {
+    --zirah-font: "Inter";
+    --zirah-theme-accent: #1E6FE0;
+    --zirah-strip: #E3E9F1;  --zirah-strip-text: #111827;
+    --zirah-strip-image: linear-gradient(#E9EEF5, #DCE3EC);
+    --zirah-bar: #EDF0F4;    --zirah-text: #111827;
+    --zirah-bar-image: linear-gradient(#F7F8FA, #E3E7ED);
+    --zirah-tab: #F7F8FA;    --zirah-tab-text: #111827;  --zirah-tab-hover: rgba(0, 0, 0, 0.05);
+    --zirah-tab-outline: #B9C0CB;
+    --zirah-field: #FFFFFF;  --zirah-field-text: #111827;  --zirah-field-border: #9AA4B2;
+    --zirah-hover: rgba(0, 0, 0, 0.06);  --zirah-press: rgba(0, 0, 0, 0.12);
+    --zirah-line: #B9C0CB;
+    --zirah-menu: #FAFBFD;  --zirah-menu-text: #111827;  --zirah-menu-border: #B9C0CB;
+    --zirah-menu-active: #2F72DA;  --zirah-menu-active-text: #FFFFFF;
+    --zirah-radius: 6px;  --zirah-field-radius: 14px;  --zirah-menu-radius: 8px;
+  }
+
+  /* ---- Unix Classic: Motif gray, bevels, square corners, IBM Plex Sans ------- */
+  :root[zirah-theme="unix"] {
+    --zirah-font: "IBM Plex Sans";
+    --zirah-theme-accent: #5D6F99;
+    --zirah-strip: #9EA3B2;  --zirah-strip-text: #111111;
+    --zirah-bar: #B4B8C5;    --zirah-text: #111111;
+    --zirah-tab: #B4B8C5;    --zirah-tab-text: #111111;  --zirah-tab-hover: rgba(0, 0, 0, 0.08);
+    --zirah-tab-shadow: inset 1px 1px 0 #E6E8EE, inset -1px 0 0 #5E6373;
+    --zirah-field: #D3D6DE;  --zirah-field-text: #111111;  --zirah-field-border: #9EA3B2;
+    --zirah-hover: rgba(0, 0, 0, 0.08);  --zirah-press: rgba(0, 0, 0, 0.16);
+    --zirah-line: #5E6373;
+    --zirah-menu: #B4B8C5;  --zirah-menu-text: #111111;  --zirah-menu-border: #2A2D38;
+    --zirah-menu-active: #5D6F99;  --zirah-menu-active-text: #FFFFFF;
+    --zirah-radius: 0px;  --zirah-field-radius: 0px;  --zirah-menu-radius: 0px;
+  }
+  :root[zirah-theme="unix"] :is(.urlbar-background, #urlbar-background) {
+    /* A sunken field */
+    border: none !important;
+    outline: none !important;
+    box-shadow: inset 2px 2px 0 #5E6373, inset -2px -2px 0 #E6E8EE !important;
+  }
+  :root[zirah-theme="unix"] :is(.urlbar, #urlbar)[focused] > :is(.urlbar-background, #urlbar-background) {
+    box-shadow: inset 2px 2px 0 #5E6373, inset -2px -2px 0 #E6E8EE, 0 0 0 2px #5D6F99 !important;
+  }
+  :root[zirah-theme="unix"] #nav-bar toolbarbutton:hover > .toolbarbutton-icon,
+  :root[zirah-theme="unix"] #nav-bar toolbarbutton:hover > .toolbarbutton-badge-stack {
+    box-shadow: inset 1px 1px 0 #E6E8EE, inset -1px -1px 0 #5E6373 !important;
+  }
+
+  /* ---- Gray Classic: Platinum gray, black lines, Chivo ------------------------- */
+  :root[zirah-theme="gray"] {
+    --zirah-font: "Chivo";
+    --zirah-theme-accent: #4A4AC4;
+    --zirah-strip: #DDDDDD;  --zirah-strip-text: #000000;
+    --zirah-bar: #E4E4E4;    --zirah-text: #000000;
+    --zirah-tab: #FFFFFF;    --zirah-tab-text: #000000;  --zirah-tab-hover: rgba(0, 0, 0, 0.08);
+    --zirah-tab-outline: #000000;
+    --zirah-field: #FFFFFF;  --zirah-field-text: #000000;  --zirah-field-border: #000000;
+    --zirah-hover: rgba(0, 0, 0, 0.08);  --zirah-press: rgba(0, 0, 0, 0.16);
+    --zirah-line: #000000;
+    --zirah-menu: #E3E3E3;  --zirah-menu-text: #000000;  --zirah-menu-border: #000000;
+    --zirah-menu-active: #4A4AC4;  --zirah-menu-active-text: #FFFFFF;
+    --zirah-radius: 0px;  --zirah-field-radius: 0px;  --zirah-menu-radius: 0px;
+  }
+
+  /* ---- Mono: one bit, black on white, pixel type -------------------------------- */
+  :root[zirah-theme="mono"] {
+    --zirah-font: "Pixelify Sans";
+    --zirah-theme-accent: #000000;
+    --zirah-strip: #FFFFFF;  --zirah-strip-text: #000000;
+    --zirah-bar: #FFFFFF;    --zirah-text: #000000;
+    --zirah-tab: #000000;    --zirah-tab-text: #FFFFFF;  --zirah-tab-hover: #D4D4D4;
+    --zirah-field: #FFFFFF;  --zirah-field-text: #000000;  --zirah-field-border: #000000;
+    --zirah-hover: #D4D4D4;  --zirah-press: #000000;
+    --zirah-line: #000000;
+    --zirah-menu: #FFFFFF;  --zirah-menu-text: #000000;  --zirah-menu-border: #000000;
+    --zirah-menu-active: #000000;  --zirah-menu-active-text: #FFFFFF;
+    --zirah-radius: 0px;  --zirah-field-radius: 0px;  --zirah-menu-radius: 0px;
+  }
+  /* The selected tab is black: its icons and text turn white */
+  :root[zirah-theme="mono"] .tabbrowser-tab[selected] {
+    color: #FFFFFF !important;
+    -moz-context-properties: fill;
+    fill: #FFFFFF !important;
+  }
+}

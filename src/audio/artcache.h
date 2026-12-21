@@ -1,6 +1,6 @@
 #pragma once
 // Cover art, as the sealed scanner made it: two JPEGs per picture, 512 px
-// and 128 px, in ~/.cache/ferrix/audio/art/<sha1 of the original>-{512,128}.jpg.
+// and 128 px, in ~/.cache/zirah/audio/art/<sha1 of the original>-{512,128}.jpg.
 // QML shows them through the image provider image://audioart/<key>/<size>;
 // MPRIS hands out the 512 px file itself.
 #include <QJsonObject>

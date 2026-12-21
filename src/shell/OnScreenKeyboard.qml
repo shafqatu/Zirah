@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The on-screen keyboard (canvas board AccessibilityMore, step "On-screen
-// keyboard"; typing.h): drawn by Ferrix in the desktop's look, at the bottom
-// of the main screen. In a text box its keys go through Fcitx (Ferrix's
+// keyboard"; typing.h): drawn by Zirah in the desktop's look, at the bottom
+// of the main screen. In a text box its keys go through Fcitx (Zirah's
 // add-on), so every way of typing works from it as from a real keyboard,
 // with Fcitx's candidates on its own strip; elsewhere they go through the
 // shell's virtual keyboard. It never takes the keyboard's focus, so the app
@@ -53,7 +53,7 @@ Window {
     onAutoOnChanged: if (!autoOn && !manual) Typing.keyboardShown = false
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Top, Layer.AnchorBottom, 0, Layer.KeyboardNone, "ferrix-keyboard", 0, 0, 6, 0)
+        Layer.setup(win, Layer.Top, Layer.AnchorBottom, 0, Layer.KeyboardNone, "zirah-keyboard", 0, 0, 6, 0)
         updateInput()
         presence.ready = true
     }

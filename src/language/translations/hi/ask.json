@@ -82,8 +82,8 @@
  "Take back %1": "%1 वापस लें",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "फ़ाइल में लिखा टेक्स्ट सहायक को आदेश देने की कोशिश कर सकता है। यहाँ इससे कोई नुकसान नहीं होगा: इसके जवाब सिर्फ़ शब्द और सुझाव हैं, और क्या क्लिक करना है यह आप तय करते हैं।",
  "That couldn’t be opened.": "यह खोला नहीं जा सका।",
- "That isn’t one of Ferrix’s themes.": "यह Ferrix की थीम में से कोई नहीं है।",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix डेस्कटॉप यहाँ चल नहीं रहा, इसलिए सेटिंग अभी बदल नहीं सकती। कंट्रोल पैनल में भी यह है।",
+ "That isn’t one of Zirah’s themes.": "यह Zirah की थीम में से कोई नहीं है।",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah डेस्कटॉप यहाँ चल नहीं रहा, इसलिए सेटिंग अभी बदल नहीं सकती। कंट्रोल पैनल में भी यह है।",
  "The answer is on the clipboard.": "जवाब क्लिपबोर्ड पर है।",
  "The app the selected text comes from": "वह ऐप जहाँ से चुना हुआ टेक्स्ट आया है",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "सहायक यहीं इस कंप्यूटर पर जवाब देता है। आप जो पूछते हैं वह कहीं बाहर नहीं जाता।",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "और के लिए जगह नहीं है। पहले कुछ वापस ले लें।",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "और के लिए जगह नहीं है: सहायक एक बार में करीब %1 अक्षर पढ़ सकता है। पहले कुछ वापस ले लें।",
  "Things people ask": "लोग क्या पूछते हैं",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ferrix की यह कॉपी AI सेवा के बिना आई है, इसलिए पूछने के लिए कुछ नहीं है। पुराने जवाब इतिहास में पढ़े जा सकते हैं।",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Zirah की यह कॉपी AI सेवा के बिना आई है, इसलिए पूछने के लिए कुछ नहीं है। पुराने जवाब इतिहास में पढ़े जा सकते हैं।",
  "What to ask": "क्या पूछें",
  "What would you like to know?": "आप क्या जानना चाहेंगे?",
  "What you type, select or drop here. Nothing else.": "जो आप यहाँ टाइप करते हैं, चुनते हैं या छोड़ते हैं। और कुछ नहीं।",
  "Why does my laptop get warm?": "मेरा लैपटॉप गर्म क्यों हो जाता है?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "FERRIX_AI_SAMPLE के साथ: डिज़ाइन का एक चरण, तस्वीरों के लिए",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "ZIRAH_AI_SAMPLE के साथ: डिज़ाइन का एक चरण, तस्वीरों के लिए",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "आपने जवाब न रखना चुना है। इतिहास सेटिंग उन्हें एक दिन, एक हफ़्ते या 30 दिन तक रख सकती हैं।",
  "You stopped it after %1 s · not kept": "आपने इसे %1 सेकंड बाद रोक दिया · रखा नहीं गया",
  "You used: %1. Suggestions aren’t offered again from history.": "आपने इस्तेमाल किया: %1। सुझाव इतिहास से दोबारा नहीं दिए जाते।",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "%1 दिन तक आपके इतिहास में रखा गया",
  "kept in your history for a day": "एक दिन तक आपके इतिहास में रखा गया",
  "kept in your history for a week": "एक हफ़्ते तक आपके इतिहास में रखा गया",
- "not kept: your keyring is locked": "रखा नहीं गया: आपकी कीरिंग लॉक है"
+ "not kept: your keyring is locked": "रखा नहीं गया: आपकी कीरिंग लॉक है",
+ "Made by AI": "AI द्वारा बनाया गया"
 }

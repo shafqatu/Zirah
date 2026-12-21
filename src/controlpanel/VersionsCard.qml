@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
-import Ferrix.Versions
+import Zirah.Ui
+import Zirah.ControlPanel
+import Zirah.Versions
 import "Paint.js" as Paint
 
 // "Older versions on this computer", on Control Panel › Backup: the states of
-// files ferrix-versiond (src/versions) keeps each time they're saved. On or
+// files zirah-versiond (src/versions) keeps each time they're saved. On or
 // off, how much room they take, for how long, and what's left alone. What
 // makes the keeping weaker (off, fewer days, a folder left alone, deleting)
 // asks for the person's password, so a program that spoils files can't turn
@@ -221,7 +221,7 @@ Card {
             id: problem
             x: 16
             width: parent.width - 32
-            text: card.why !== "" ? card.why : qsTr("Ferrix can’t tell how they are right now.")
+            text: card.why !== "" ? card.why : qsTr("Zirah can’t tell how they are right now.")
             color: card.why !== "" ? card.c.bad : card.c.muted
         }
     }

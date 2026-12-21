@@ -1,6 +1,6 @@
 #!/bin/sh
-# Ferrix: a link someone clicked in LibreOffice. LibreOffice's own script
-# would hand it to xdg-open; in Ferrix Office the editor has no network and no
-# session bus, so the link goes to Ferrix's "Open this website?" question
-# (ferrix-office-link), which hands it to ferrix-open only on a yes.
-exec /usr/libexec/ferrix-office-link "$1"
+# Zirah: a link someone clicked in LibreOffice. LibreOffice's own script
+# would hand it to xdg-open; in Zirah Office the editor has no network and no
+# session bus, so the link goes to Zirah's "Open this website?" question
+# (zirah-office-link), which hands it to zirah-open only on a yes.
+exec /usr/libexec/zirah-office-link "$1"

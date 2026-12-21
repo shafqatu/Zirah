@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// Scanning with a phone (the board "Ferrix Reader: scan with your phone"):
+// Scanning with a phone (the board "Zirah Reader: scan with your phone"):
 //   the code for the phone's camera, then pages arriving; a page from the
 //   phone picked on the left shows its photo with the page's corners, to drag
-//   if Ferrix misjudged one (with a magnifier), and how the page looks;
+//   if Zirah misjudged one (with a magnifier), and how the page looks;
 //   on a network the person hasn't marked trusted, no code: a card says why.
 Item {
     id: ph
@@ -101,7 +101,7 @@ Item {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: qsTr("This computer is on %1, which isn’t marked as trusted. While the code is shown, Ferrix lets one phone reach this computer over the network, so it only does that on networks you trust, such as your home.").arg(ph.phone.network !== "" ? "“" + ph.phone.network + "”" : qsTr("a network"))
+                text: qsTr("This computer is on %1, which isn’t marked as trusted. While the code is shown, Zirah lets one phone reach this computer over the network, so it only does that on networks you trust, such as your home.").arg(ph.phone.network !== "" ? "“" + ph.phone.network + "”" : qsTr("a network"))
                 color: ph.t.text; font.family: ph.t.font; font.pixelSize: Theme.fs(13)
             }
             Text {

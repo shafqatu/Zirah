@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-friend-view: unpacks a friend's pictures (VP8, from another computer)
-// where a booby-trapped one can do nothing: behind ferrix-seal's walls (spec
+// zirah-friend-view: unpacks a friend's pictures (VP8, from another computer)
+// where a booby-trapped one can do nothing: behind zirah-seal's walls (spec
 // "friend-view"), without a network, files, a screen or buses.
 //
 //   in:   length (u32, little-endian), a VP8 picture
@@ -76,7 +76,7 @@ void toBgra(const vpx_image_t *i, std::vector<uint8_t> &out)
 
 int main(int argc, char **argv)
 {
-    ferrix::seal("friend-view", argc, argv);
+    zirah::seal("friend-view", argc, argv);
     ::fcntl(1, F_SETPIPE_SZ, 1 << 20);   // fewer turns for a big picture
     vpx_codec_ctx_t codec;
     if (vpx_codec_dec_init(&codec, vpx_codec_vp8_dx(), nullptr, 0) != VPX_CODEC_OK) return 1;

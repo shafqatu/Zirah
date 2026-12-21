@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // "Welcome home": the drive, its password, and everything back in its place.
 StepPage {
@@ -19,7 +19,7 @@ StepPage {
     property bool begun: false
     readonly property real part: live.total > 0 ? Math.max(0, Math.min(1, live.done / live.total)) : -1
     leastHeight: 500
-    note: page.working ? qsTr("You can close this window: it goes on.") : qsTr("The drive keeps its copy for 30 days, in case. Then Ferrix asks if it may empty it.")
+    note: page.working ? qsTr("You can close this window: it goes on.") : qsTr("The drive keeps its copy for 30 days, in case. Then Zirah asks if it may empty it.")
     Component.onCompleted: { if (!Travel.drives.length) Travel.openDrives(); Travel.lookForDrives(); if (away) Travel.countMade(); field.input.forceActiveFocus() }
     Timer { interval: 2500; repeat: true; running: page.visible && !page.working; onTriggered: Travel.lookForDrives() }
     Connections {

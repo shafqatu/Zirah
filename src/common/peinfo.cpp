@@ -37,7 +37,7 @@ namespace
 {
 QString tr(const char *s) { return QCoreApplication::translate("peinfo", s); }
 
-// Caps: a booby-trapped file mustn't make Ferrix read or keep much
+// Caps: a booby-trapped file mustn't make Zirah read or keep much
 constexpr int kMaxResources = 4096;
 constexpr qint64 kMaxIconBytes = 4 * 1024 * 1024;
 constexpr qint64 kMaxVersionBytes = 256 * 1024;
@@ -1071,8 +1071,8 @@ Store rootStore(Roots which)
 {
     Store store(X509_STORE_new());
     if (!store) return store;
-    const char *list = which == Roots::Programs ? "/usr/share/ferrix/windows/code-signing-roots.pem"
-                                                : "/usr/share/ferrix/windows/timestamping-roots.pem";
+    const char *list = which == Roots::Programs ? "/usr/share/zirah/windows/code-signing-roots.pem"
+                                                : "/usr/share/zirah/windows/timestamping-roots.pem";
     if (QFileInfo::exists(QString::fromLatin1(list)) && X509_STORE_load_file(store.get(), list) == 1) return store;
     X509_STORE_load_file(store.get(), "/etc/ssl/certs/ca-certificates.crt");
     X509_STORE_load_path(store.get(), "/etc/ssl/certs");
@@ -1230,7 +1230,7 @@ Signature checkSignature(const QByteArray &der, const std::function<QByteArray(c
         sig.detail = QStringLiteral("the signature doesn't verify");
         return sig;
     }
-    // Who signed it: the chain to a root Ferrix has, now or when it was timestamped
+    // Who signed it: the chain to a root Zirah has, now or when it was timestamped
     sig.state = QStringLiteral("unknown");
     if ((X509_get_extension_flags(signer) & EXFLAG_XKUSAGE) && !(X509_get_extended_key_usage(signer) & XKU_CODE_SIGN)) {
         sig.detail = QStringLiteral("the certificate isn't for signing programs");
@@ -1323,7 +1323,7 @@ Signature msiSignature(Cfb &cfb)
     const int i = cfb.find(QStringLiteral("\005DigitalSignature"));
     if (i < 0) return {};
     if (cfb.find(QStringLiteral("\005MsiDigitalSignatureEx")) >= 0) {
-        // Signed with its metadata too, which Ferrix doesn't hash yet
+        // Signed with its metadata too, which Zirah doesn't hash yet
         Signature s = checkSignature(cfb.stream(i, kMaxCertBytes), [](const EVP_MD *) { return QByteArray(); });
         if (s.state == QLatin1String("bad")) s.state = QStringLiteral("unknown");
         s.detail = QStringLiteral("signed with MsiDigitalSignatureEx");
@@ -1408,7 +1408,7 @@ void judge(Facts &f, const QString &host)
     }
     if (f.kind == QLatin1String("msix")) {
         refuse(f, "msix", tr("This is a Microsoft Store package, made only for Windows’ own store. "
-                             "Look for the ordinary program (an .exe or .msi) on its maker’s website, or for the app in Ferrix Store."));
+                             "Look for the ordinary program (an .exe or .msi) on its maker’s website, or for the app in Zirah Store."));
         return;
     }
     // Kernel anti-cheat: needs the inside of Windows
@@ -1425,8 +1425,8 @@ void judge(Facts &f, const QString &host)
         }
     }
     static const QRegularExpression driverWords(QStringLiteral("(^|[^a-z])drivers?([^a-z]|$)"));
-    const QString driverWhy = tr("This is a driver for Windows itself. Windows apps on Ferrix run programs, not drivers. "
-                                 "Ferrix may already support this hardware: see Control Panel › Hardware.");
+    const QString driverWhy = tr("This is a driver for Windows itself. Windows apps on Zirah run programs, not drivers. "
+                                 "Zirah may already support this hardware: see Control Panel › Hardware.");
     if (f.subsystem == QLatin1String("native") || suffix == QLatin1String("sys")
         || (f.kind != QLatin1String("lnk") && driverWords.match(QStringList{fileName, f.version.product, f.version.description}.join(u'\n').toLower()).hasMatch())) {
         refuse(f, "driver", driverWhy);
@@ -1438,7 +1438,7 @@ void judge(Facts &f, const QString &host)
     }
     if (f.sixteenBit) {
         refuse(f, "16bit", tr("This program was made for DOS or the first versions of Windows, more than 25 years ago. "
-                              "Windows apps on Ferrix run 32-bit and 64-bit programs."));
+                              "Windows apps on Zirah run 32-bit and 64-bit programs."));
         return;
     }
     if (f.dll) {
@@ -1459,7 +1459,7 @@ void judge(Facts &f, const QString &host)
     }
     if (f.signature.state == QLatin1String("bad")) {
         const QString who = f.signature.signer.isEmpty() ? tr("its maker") : f.signature.signer;
-        refuse(f, "tampered", tr("It was changed after %1 signed it, so Ferrix won’t run it. Download it again from its maker’s website.").arg(who));
+        refuse(f, "tampered", tr("It was changed after %1 signed it, so Zirah won’t run it. Download it again from its maker’s website.").arg(who));
     }
 }
 
@@ -1473,7 +1473,7 @@ void finish(Facts &f, const QString &host)
     static const QRegularExpression generic(QStringLiteral("^(setup|installer|install|setup launcher|self-extracting archive)$"), QRegularExpression::CaseInsensitiveOption);
     if (name.isEmpty() || generic.match(name).hasMatch()) name = f.version.description.isEmpty() ? name : f.version.description;
     if (name.isEmpty() || generic.match(name).hasMatch()) {
-        name = f.kind == QLatin1String("lnk") || f.kind == QLatin1String("bat") ? fi.completeBaseName() : ferrix::guessAppName(fi.fileName());
+        name = f.kind == QLatin1String("lnk") || f.kind == QLatin1String("bat") ? fi.completeBaseName() : zirah::guessAppName(fi.fileName());
     }
     f.name = cleanText(name);
     if (f.arch == QLatin1String("x86_64") || f.arch == QLatin1String("arm64") || f.arch == QLatin1String("arm64ec")) f.bits = 64;
@@ -1623,7 +1623,7 @@ QJsonObject Facts::toJson() const
     return o;
 }
 
-QString kindOf(const QString &path) { return ferrix::windowsProgramKind(path); }
+QString kindOf(const QString &path) { return zirah::windowsProgramKind(path); }
 
 Facts read(const QString &path, Check check, const QString &hostArch)
 {
@@ -1661,7 +1661,7 @@ QImage icon(const QString &exePath, int index, int size)
 Shortcut readShortcut(const QString &lnkPath)
 {
     Reader r(lnkPath);
-    if (!r.ok() || ferrix::windowsProgramKind(lnkPath) != QLatin1String("lnk")) return {};
+    if (!r.ok() || zirah::windowsProgramKind(lnkPath) != QLatin1String("lnk")) return {};
     return parseShortcut(r.read(0, 64 * 1024));
 }
 

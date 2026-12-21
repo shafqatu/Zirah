@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // The friend's screen: unpacks the pictures in a walled-off program
-// (ferrix-friend-view, ../view), paints them as large as the item allows, and
+// (zirah-friend-view, ../view), paints them as large as the item allows, and
 // turns the mouse and the keys into what may be said (../CONTRACT.md).
 #include <QImage>
 #include <QProcess>

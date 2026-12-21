@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // The chosen app's sites: the site (with a lock when the connection is
 // encrypted), the company behind it, its country, what kind of connection,

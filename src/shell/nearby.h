@@ -9,7 +9,7 @@
 //   done       what came in, with Show in Files
 //
 // Cards are shown only for the real Nearby Share: the owner of
-// org.ferrix.Nearby must run /usr/bin/ferrix-nearby, unsteered (as
+// org.zirah.Nearby must run /usr/bin/zirah-nearby, unsteered (as
 // src/capture/trust.hpp checks), so another app can't draw a card that
 // looks like one. Answers go back to it, and it takes them only from the
 // shell.

@@ -20,11 +20,11 @@ QString askedBy(const Caller &c)
 {
     // In a box, or not the file it shows
     if (const QString other = CallerResolver::askedByOther(c); !other.isEmpty()) return other;
-    if (c.exe.isEmpty()) return QObject::tr("Asked by a program Ferrix couldn’t identify");
-    // A Chrome-type browser from the Ferrix Store, through Ferrix Passwords' extension and bridge
+    if (c.exe.isEmpty()) return QObject::tr("Asked by a program Zirah couldn’t identify");
+    // A Chrome-type browser from the Zirah Store, through Zirah Passwords' extension and bridge
     if (c.speaksFor.startsWith(QLatin1String("flatpak:")))
-        return QObject::tr("Asked by %1 from the Ferrix Store (%2), through the Ferrix Passwords extension").arg(c.app, c.speaksFor.mid(8));
-    if (!c.storeApp().isEmpty()) return QObject::tr("Asked by %1 from the Ferrix Store (%2)").arg(c.app, c.storeApp());
+        return QObject::tr("Asked by %1 from the Zirah Store (%2), through the Zirah Passwords extension").arg(c.app, c.speaksFor.mid(8));
+    if (!c.storeApp().isEmpty()) return QObject::tr("Asked by %1 from the Zirah Store (%2)").arg(c.app, c.storeApp());
     if (!c.via.isEmpty()) return QObject::tr("Asked by %1, started by %2").arg(c.exe, c.app);
     return QObject::tr("Asked by %1").arg(c.exe);
 }
@@ -48,7 +48,7 @@ Broker::Broker(Keyring &keyring, Prompter &prompter, CallerResolver &callers, QO
     : QObject(parent), m_keyring(keyring), m_prompter(prompter), m_callers(callers)
 {
     m_uptime.start();
-    const int test = qEnvironmentVariableIntValue("FERRIX_KEYRING_GRACE_SECONDS");
+    const int test = qEnvironmentVariableIntValue("ZIRAH_KEYRING_GRACE_SECONDS");
     if (keyringTestMode() && test > 0) m_graceSeconds = test;
     m_graceTimer.setSingleShot(true);
     connect(&m_graceTimer, &QTimer::timeout, this, &Broker::checkGrace);
@@ -177,7 +177,7 @@ QJsonObject Broker::passwordCheckResult(Keyring::Result r) const
 {
     if (r == Keyring::Result::WrongPassword) return {{"error", tr("That isn’t the password your keyring is locked with.")}};
     if (r == Keyring::Result::Damaged)
-        return {{"error", tr("Your keyring’s files were changed outside Ferrix and can’t be trusted: %1").arg(m_keyring.lastError())}};
+        return {{"error", tr("Your keyring’s files were changed outside Zirah and can’t be trusted: %1").arg(m_keyring.lastError())}};
     return {{"error", tr("The keyring couldn’t be opened: %1").arg(m_keyring.lastError())}};
 }
 
@@ -334,21 +334,21 @@ bool Broker::mayRead(const Caller &caller, const QString &cid, const QString &ii
     if (!caller.known()) return false;
     const QString creator = it->meta.value("creator").toString();
     if (creator == caller.exe || it->meta.value("allowed").toArray().contains(caller.exe)) return true;
-    // Ferrix's own items, for Ferrix's own programs (broker.h). Not Passwords' (above).
-    if (!caller.ferrix || !CallerResolver::isFerrixPath(creator)) return false;
+    // Zirah's own items, for Zirah's own programs (broker.h). Not Passwords' (above).
+    if (!caller.zirah || !CallerResolver::isZirahPath(creator)) return false;
     const QString schema = it->meta.value("attributes").toObject().value("xdg:schema").toString();
-    if (!schema.startsWith(QLatin1String("org.ferrix.")) || schema.size() <= 11 || schema == QLatin1String("org.ferrix.Passwords"))
+    if (!schema.startsWith(QLatin1String("org.zirah.")) || schema.size() <= 11 || schema == QLatin1String("org.zirah.Passwords"))
         return false;
     // Saved since items record it: whether the creator passed the same check.
     // Saved before (the Ask window's history key in 0.9.0): by the creator's path.
-    const QJsonValue checked = it->meta.value("creatorFerrix");
+    const QJsonValue checked = it->meta.value("creatorZirah");
     return checked.isUndefined() || checked.toBool();
 }
 
 void Broker::setCreator(QJsonObject &meta, const Caller &caller)
 {
     meta.insert("creator", caller.exe);
-    meta.insert("creatorFerrix", caller.ferrix);
+    meta.insert("creatorZirah", caller.zirah);
 }
 
 void Broker::consumeOnce(const Caller &caller, const QString &cid, const QString &iid)
@@ -462,7 +462,7 @@ void Broker::askImportPassphrase(const Caller &caller, const QString &fileName, 
 // doesn't open it as the new one (the next "type the one you used before"
 // would otherwise lock the keyring with a password someone made up), changing
 // the keyring's password, opening it with the finger broker's keys. The
-// user's programs may open it with its password, as `ferrix-keyring --unlock`
+// user's programs may open it with its password, as `zirah-keyring --unlock`
 // does: whoever knows the password could read the files anyway.
 //
 // Their wrong passwords are counted: after five, theirs aren't heard until the
@@ -476,7 +476,7 @@ constexpr int kMaxRefused = 5;
 void Broker::handoffRefused()
 {
     if (++m_handoffRefused == kMaxRefused)
-        qWarning("ferrix-keyring: five wrong passwords handed over by programs; no more are taken until the next login");
+        qWarning("zirah-keyring: five wrong passwords handed over by programs; no more are taken until the next login");
 }
 
 Broker::HandoffResult Broker::handoffUnlock(SecureBytes password, bool fromRoot)
@@ -498,7 +498,7 @@ Broker::HandoffResult Broker::handoffUnlock(SecureBytes password, bool fromRoot)
         // Only at a login: otherwise the keyring is set up when an app first needs it (asked on screen)
         if (fromRoot) {
             result = m_keyring.create(password) == Keyring::Result::Created ? Created : Failed;
-            if (result == Failed) qWarning("ferrix-keyring: the keyring couldn't be set up: %s", qPrintable(m_keyring.lastError()));
+            if (result == Failed) qWarning("zirah-keyring: the keyring couldn't be set up: %s", qPrintable(m_keyring.lastError()));
         }
     } else {
         const Keyring::Result r = m_keyring.unlock(password);
@@ -514,7 +514,7 @@ Broker::HandoffResult Broker::handoffUnlock(SecureBytes password, bool fromRoot)
             else handoffRefused();
             result = Mismatch;
         } else {
-            qWarning("ferrix-keyring: the password handed over couldn't be used: %s", qPrintable(m_keyring.lastError()));
+            qWarning("zirah-keyring: the password handed over couldn't be used: %s", qPrintable(m_keyring.lastError()));
         }
     }
     // Fingerprint login: the keys a finger may use later (after this answer)
@@ -545,7 +545,7 @@ Broker::HandoffResult Broker::handoffKeys(SecureBytes keys, bool fromRoot)
         }
     }
     keys.clear();
-    if (result == Failed) qWarning("ferrix-keyring: the keys from a finger login didn't open the keyring; it asks when needed");
+    if (result == Failed) qWarning("zirah-keyring: the keys from a finger login didn't open the keyring; it asks when needed");
     if (m_keyring.isOpen()) finishWaiting(true);
     else if (waited) showUnlock();
     return result;

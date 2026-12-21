@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Build a Ferrix system add-on for one sealed version (docs/design.md,
+# Build a Zirah system add-on for one sealed version (docs/design.md,
 # "System add-ons"): a systemd-sysext image (DDI: a root partition with usr/,
 # its dm-verity hashes and their signature) made for exactly that version of
-# Ferrix and signed with Ferrix's Secure Boot key.
+# Zirah and signed with Zirah's Secure Boot key.
 #
 # Usage: scripts/build-addon.sh TARGET NAME VERSION
 #   TARGET   x86-64 or arm64 (meaning x86-64-sealed, arm64-sealed) or a whole
 #            sealed target such as x86-64-sealed-hardware; or arm64-dev,
-#            x86-64-dev: for the development image out/<arch>/ferrix_VERSION.raw
+#            x86-64-dev: for the development image out/<arch>/zirah_VERSION.raw
 #            (its VERSION is mkosi.conf's ImageVersion, 0.0.1), written to
 #            out/<arch>/addons/ (no update set: the development image has no
 #            updates; such an add-on is merged by hand, docs/design.md,
 #            "Virtual machines")
 #   NAME     a folder in mkosi/addons/ (nvidia, vm, tailscale, test)
-#   VERSION  a sealed version already built: out/TARGET/ferrix_VERSION.raw
+#   VERSION  a sealed version already built: out/TARGET/zirah_VERSION.raw
 # Writes out/TARGET/updates/VERSION/addon-NAME_VERSION.raw.xz and .json (and
 # the plain .raw with its piece list, .raw.pieces: smaller updates) and
 # signs that folder's SHA256SUMS again (scripts/update-set.sh sign); publish
@@ -21,12 +21,12 @@
 #
 # How: the version's /usr (erofs, from its image) is the base; /etc and the
 # package database come from /usr/share/factory, as on a running sealed
-# Ferrix. The build VM's own apt resolves and downloads the add-on's Debian
+# Zirah. The build VM's own apt resolves and downloads the add-on's Debian
 # packages for the image's architecture against that database, and dpkg
 # unpacks them in a throwaway root (overlays over the base, an emulated chroot
 # for x86-64). What changed under /usr is the add-on. Kernel modules (DKMS
 # packages) are built in a second throwaway root that also gets the image's
-# kernel headers and a compiler, signed with Ferrix's Secure Boot key, and
+# kernel headers and a compiler, signed with Zirah's Secure Boot key, and
 # only the .ko files are taken. Settings packages put in /etc (modprobe.d,
 # udev rules, enabled units, alternatives) are moved to their /usr places,
 # because an extension can only add to /usr.
@@ -34,8 +34,8 @@
 # Each add-on carries two signatures (docs/design.md, "Release builds, keys
 # and publishing"): the dm-verity root hash signed with the Secure Boot key
 # (PKCS#7, systemd's own format) and, beside it in the same signature
-# partition's JSON ("ferrixMlDsa65"), an ML-DSA-65 signature of the same root
-# hash (context "ferrix-addon"); ferrix-addons-link loads an add-on only when
+# partition's JSON ("zirahMlDsa65"), an ML-DSA-65 signature of the same root
+# hash (context "zirah-addon"); zirah-addons-link loads an add-on only when
 # both check out.
 #
 # Release targets (<target>-release, <target>-release-test, or --release /
@@ -44,25 +44,25 @@
 # VM only on a tmpfs for this run; never with the development keys.
 #
 # Environment:
-#   FERRIX_BUILD_BY=<name>       who builds (shown to whoever waits)
-#   FERRIX_ADDON_KEY / _CERT     sign with another key (tests: a wrongly
-#                                signed add-on); default: Ferrix's Secure Boot
+#   ZIRAH_BUILD_BY=<name>       who builds (shown to whoever waits)
+#   ZIRAH_ADDON_KEY / _CERT     sign with another key (tests: a wrongly
+#                                signed add-on); default: Zirah's Secure Boot
 #                                key, mkosi/mkosi.profiles/sealed/mkosi.key/.crt
 #                                (a release target takes it only with
-#                                FERRIX_ADDON_OUT, never into its update set)
-#   FERRIX_ADDON_MLDSA_KEY       the same for the ML-DSA key (default
+#                                ZIRAH_ADDON_OUT, never into its update set)
+#   ZIRAH_ADDON_MLDSA_KEY       the same for the ML-DSA key (default
 #                                mkosi/mkosi.profiles/sealed/mldsa-signing.key);
-#                                FERRIX_ADDON_MLDSA_KEY=none leaves it out (tests)
-#   FERRIX_ADDON_OUT=<dir>       write there instead of out/TARGET/updates/VERSION
+#                                ZIRAH_ADDON_MLDSA_KEY=none leaves it out (tests)
+#   ZIRAH_ADDON_OUT=<dir>       write there instead of out/TARGET/updates/VERSION
 #                                (and don't sign a folder)
-#   FERRIX_ADDON_KEEP=1          keep the build folder in the VM (debugging)
-#   FERRIX_ADDON_SIMULATE=1      only show what apt would install (no lock taken)
-#   FERRIX_ADDON_LEVEL=<level>   make it with this compatibility level (tests
+#   ZIRAH_ADDON_KEEP=1          keep the build folder in the VM (debugging)
+#   ZIRAH_ADDON_SIMULATE=1      only show what apt would install (no lock taken)
+#   ZIRAH_ADDON_LEVEL=<level>   make it with this compatibility level (tests
 #                                with an image from before os-release had one)
-#   FERRIX_ADDON_TEST_MARK=<a-z0-9>  the test add-on only: a line that makes it
+#   ZIRAH_ADDON_TEST_MARK=<a-z0-9>  the test add-on only: a line that makes it
 #                                differ from the last one built (update tests)
 # Like scripts/build.sh it takes the build lock (one build at a time in the
-# VM); scripts/build.sh calls it with the lock held (FERRIX_BUILD_LOCK_HELD=1).
+# VM); scripts/build.sh calls it with the lock held (ZIRAH_BUILD_LOCK_HELD=1).
 set -euo pipefail
 
 VM=ferrix-build
@@ -100,16 +100,16 @@ ARCH=${ARCH%-dev}
 IMGDIR=$TARGET
 [ "$DEV" = yes ] && IMGDIR=$ARCH
 # --- kernel test ---
-# FERRIX_KERNEL (TEST): add-ons for an image built with Debian 13's backports
-# kernel (scripts/build.sh with FERRIX_KERNEL=backports; its development image
+# ZIRAH_KERNEL (TEST): add-ons for an image built with Debian 13's backports
+# kernel (scripts/build.sh with ZIRAH_KERNEL=backports; its development image
 # is out/<arch>-kernel-backports/). apt then also sees trixie-backports, for
 # that kernel's headers. "backports" takes the add-on's packages from there
 # too where it has newer ones (apt -t trixie-backports, as a switch would);
 # "backports-headers" keeps Debian 13's (do they build for the newer kernel?).
-case "${FERRIX_KERNEL:-}" in
+case "${ZIRAH_KERNEL:-}" in
     "") ;;
     backports|backports-headers) if [ "$DEV" = yes ]; then IMGDIR=$ARCH-kernel-backports; fi ;;
-    *) echo "FERRIX_KERNEL: backports or backports-headers, or unset" >&2; exit 1 ;;
+    *) echo "ZIRAH_KERNEL: backports or backports-headers, or unset" >&2; exit 1 ;;
 esac
 # --- end kernel test ---
 
@@ -118,12 +118,12 @@ esac
 if [ "$IN_VM" = no ]; then
     # --- release ---
     # (before waiting for the lock: a refusal never touches it)
-    if [ "$REL" != no ] && [ -n "${FERRIX_ADDON_KEY:-}${FERRIX_ADDON_CERT:-}${FERRIX_ADDON_MLDSA_KEY:-}" ] && [ -z "${FERRIX_ADDON_OUT:-}" ]; then
-        echo "$TARGET is a release target: another key (FERRIX_ADDON_KEY, _CERT, _MLDSA_KEY) only with FERRIX_ADDON_OUT, never into its update set" >&2; exit 1
+    if [ "$REL" != no ] && [ -n "${ZIRAH_ADDON_KEY:-}${ZIRAH_ADDON_CERT:-}${ZIRAH_ADDON_MLDSA_KEY:-}" ] && [ -z "${ZIRAH_ADDON_OUT:-}" ]; then
+        echo "$TARGET is a release target: another key (ZIRAH_ADDON_KEY, _CERT, _MLDSA_KEY) only with ZIRAH_ADDON_OUT, never into its update set" >&2; exit 1
     fi
     # --- end release ---
-    [ -f "$ROOT/out/$IMGDIR/ferrix_$VERSION.raw" ] || { echo "No out/$IMGDIR/ferrix_$VERSION.raw (scripts/build.sh $ARCH$([ "$DEV" = yes ] || echo " sealed $VERSION") first)" >&2; exit 1; }
-    if [ "${FERRIX_BUILD_LOCK_HELD:-0}" != 1 ] && [ "${FERRIX_ADDON_SIMULATE:-0}" != 1 ]; then
+    [ -f "$ROOT/out/$IMGDIR/zirah_$VERSION.raw" ] || { echo "No out/$IMGDIR/zirah_$VERSION.raw (scripts/build.sh $ARCH$([ "$DEV" = yes ] || echo " sealed $VERSION") first)" >&2; exit 1; }
+    if [ "${ZIRAH_BUILD_LOCK_HELD:-0}" != 1 ] && [ "${ZIRAH_ADDON_SIMULATE:-0}" != 1 ]; then
         LOCK="$ROOT/out/.build.lock"
         waited=no
         while ! mkdir "$LOCK" 2>/dev/null; do
@@ -135,7 +135,7 @@ if [ "$IN_VM" = no ]; then
             sleep 30
         done
         trap 'rm -rf "$LOCK"' EXIT
-        echo "$$ add-on $NAME for $TARGET $VERSION, by ${FERRIX_BUILD_BY:-unknown}, since $(date '+%H:%M')" > "$LOCK/owner"
+        echo "$$ add-on $NAME for $TARGET $VERSION, by ${ZIRAH_BUILD_BY:-unknown}, since $(date '+%H:%M')" > "$LOCK/owner"
         while limactl shell "$VM" -- pgrep -x mkosi > /dev/null 2>&1; do
             [ "$waited" = yes ] || echo "Waiting for the mkosi build already running in $VM" >&2
             waited=yes
@@ -145,9 +145,9 @@ if [ "$IN_VM" = no ]; then
     # --- release ---
     # A release target: its keys (from the key image, into the VM's memory
     # for this run) unless scripts/build.sh already loaded them; another key
-    # only for a test add-on written elsewhere (FERRIX_ADDON_OUT)
+    # only for a test add-on written elsewhere (ZIRAH_ADDON_OUT)
     if [ "$REL" != no ]; then
-        if [ -z "${FERRIX_RELEASE_VMDIR:-}" ]; then
+        if [ -z "${ZIRAH_RELEASE_VMDIR:-}" ]; then
             FX_ROOT="$ROOT"
             # shellcheck source=release-lib.sh
             . "$ROOT/scripts/release-lib.sh"
@@ -157,11 +157,11 @@ if [ "$IN_VM" = no ]; then
                 relkeys=$(fx_keydir test 2>/dev/null || fx_keydir release 2>/dev/null) || fx_die "Open a key image first: scripts/release-keys.sh --test mount"
             fi
             fx_check_keys "$relkeys" "$(fx_pubdir "$(cat "$relkeys/KIND")")"
-            FERRIX_RELEASE_VMDIR=$(fx_vm_load "$relkeys")
-            if [ "${FERRIX_BUILD_LOCK_HELD:-0}" != 1 ] && [ "${FERRIX_ADDON_SIMULATE:-0}" != 1 ]; then
-                trap 'fx_vm_unload "$FERRIX_RELEASE_VMDIR"; rm -rf "$LOCK"' EXIT
+            ZIRAH_RELEASE_VMDIR=$(fx_vm_load "$relkeys")
+            if [ "${ZIRAH_BUILD_LOCK_HELD:-0}" != 1 ] && [ "${ZIRAH_ADDON_SIMULATE:-0}" != 1 ]; then
+                trap 'fx_vm_unload "$ZIRAH_RELEASE_VMDIR"; rm -rf "$LOCK"' EXIT
             else
-                trap 'fx_vm_unload "$FERRIX_RELEASE_VMDIR"' EXIT
+                trap 'fx_vm_unload "$ZIRAH_RELEASE_VMDIR"' EXIT
             fi
             trap 'exit 130' INT
             trap 'exit 143' TERM
@@ -169,10 +169,10 @@ if [ "$IN_VM" = no ]; then
     fi
     # --- end release ---
     rc=0
-    limactl shell "$VM" -- sudo env FERRIX_ADDON_KEY="${FERRIX_ADDON_KEY:-}" FERRIX_ADDON_CERT="${FERRIX_ADDON_CERT:-}" \
-        FERRIX_ADDON_OUT="${FERRIX_ADDON_OUT:-}" FERRIX_ADDON_KEEP="${FERRIX_ADDON_KEEP:-0}" FERRIX_ADDON_SIMULATE="${FERRIX_ADDON_SIMULATE:-0}" \
-        FERRIX_ADDON_MLDSA_KEY="${FERRIX_ADDON_MLDSA_KEY:-}" FERRIX_RELEASE_VMDIR="${FERRIX_RELEASE_VMDIR:-}" FERRIX_KERNEL="${FERRIX_KERNEL:-}" \
-        FERRIX_ADDON_LEVEL="${FERRIX_ADDON_LEVEL:-}" FERRIX_ADDON_TEST_MARK="${FERRIX_ADDON_TEST_MARK:-}" \
+    limactl shell "$VM" -- sudo env ZIRAH_ADDON_KEY="${ZIRAH_ADDON_KEY:-}" ZIRAH_ADDON_CERT="${ZIRAH_ADDON_CERT:-}" \
+        ZIRAH_ADDON_OUT="${ZIRAH_ADDON_OUT:-}" ZIRAH_ADDON_KEEP="${ZIRAH_ADDON_KEEP:-0}" ZIRAH_ADDON_SIMULATE="${ZIRAH_ADDON_SIMULATE:-0}" \
+        ZIRAH_ADDON_MLDSA_KEY="${ZIRAH_ADDON_MLDSA_KEY:-}" ZIRAH_RELEASE_VMDIR="${ZIRAH_RELEASE_VMDIR:-}" ZIRAH_KERNEL="${ZIRAH_KERNEL:-}" \
+        ZIRAH_ADDON_LEVEL="${ZIRAH_ADDON_LEVEL:-}" ZIRAH_ADDON_TEST_MARK="${ZIRAH_ADDON_TEST_MARK:-}" \
         bash "$ROOT/scripts/build-addon.sh" --in-vm "$TARGET" "$NAME" "$VERSION" || rc=$?
     exit $rc
 fi
@@ -187,21 +187,21 @@ TITLE="" ARCHES="" PACKAGES="" DKMS_PACKAGES="" DRIVER_VERSION="" RELOAD_MANAGER
 . "$ADD/addon.conf"
 case " $ARCHES " in *" $ARCH "*) ;; *) echo "The add-on $NAME isn't made for $ARCH (ARCHES=\"$ARCHES\")" >&2; exit 1 ;; esac
 case "$ARCH" in x86-64) DEBARCH=amd64 ;; arm64) DEBARCH=arm64 ;; esac
-KEY="${FERRIX_ADDON_KEY:-$ROOT/mkosi/mkosi.profiles/sealed/mkosi.key}"
-CRT="${FERRIX_ADDON_CERT:-$ROOT/mkosi/mkosi.profiles/sealed/mkosi.crt}"
-MLKEY="${FERRIX_ADDON_MLDSA_KEY:-$ROOT/mkosi/mkosi.profiles/sealed/mldsa-signing.key}"
+KEY="${ZIRAH_ADDON_KEY:-$ROOT/mkosi/mkosi.profiles/sealed/mkosi.key}"
+CRT="${ZIRAH_ADDON_CERT:-$ROOT/mkosi/mkosi.profiles/sealed/mkosi.crt}"
+MLKEY="${ZIRAH_ADDON_MLDSA_KEY:-$ROOT/mkosi/mkosi.profiles/sealed/mldsa-signing.key}"
 # --- release ---
 # A release target signs with the release keys on the VM's tmpfs
-# (FERRIX_RELEASE_VMDIR), never with the development ones
+# (ZIRAH_RELEASE_VMDIR), never with the development ones
 UPD_ENV=()
 if [ "$REL" != no ]; then
-    RD="${FERRIX_RELEASE_VMDIR:-}"
-    case "$RD" in /run/ferrix-release-??????) ;; *) echo "A release target needs the release keys loaded (FERRIX_RELEASE_VMDIR)" >&2; exit 1 ;; esac
-    [ -n "${FERRIX_ADDON_KEY:-}" ] || KEY="$RD/secureboot.key"
-    [ -n "${FERRIX_ADDON_CERT:-}" ] || CRT="$RD/secureboot.crt"
-    [ -n "${FERRIX_ADDON_MLDSA_KEY:-}" ] || MLKEY="$RD/mldsa.key"
-    UPD_ENV=(env FERRIX_UPDATES_KEY="$RD/updates-signing.asc" FERRIX_MLDSA_KEY="$RD/mldsa.key" FERRIX_GNUPG_TMP="$RD")
-    if [ -z "${FERRIX_ADDON_OUT:-}" ] && { cmp -s "$CRT" "$ROOT/mkosi/mkosi.profiles/sealed/mkosi.crt" \
+    RD="${ZIRAH_RELEASE_VMDIR:-}"
+    case "$RD" in /run/zirah-release-??????) ;; *) echo "A release target needs the release keys loaded (ZIRAH_RELEASE_VMDIR)" >&2; exit 1 ;; esac
+    [ -n "${ZIRAH_ADDON_KEY:-}" ] || KEY="$RD/secureboot.key"
+    [ -n "${ZIRAH_ADDON_CERT:-}" ] || CRT="$RD/secureboot.crt"
+    [ -n "${ZIRAH_ADDON_MLDSA_KEY:-}" ] || MLKEY="$RD/mldsa.key"
+    UPD_ENV=(env ZIRAH_UPDATES_KEY="$RD/updates-signing.asc" ZIRAH_MLDSA_KEY="$RD/mldsa.key" ZIRAH_GNUPG_TMP="$RD")
+    if [ -z "${ZIRAH_ADDON_OUT:-}" ] && { cmp -s "$CRT" "$ROOT/mkosi/mkosi.profiles/sealed/mkosi.crt" \
          || openssl x509 -in "$CRT" -noout -subject | grep -qi 'DEV ONLY\|development'; }; then
         echo "$TARGET is a release target: refusing to sign it with the development key" >&2; exit 1
     fi
@@ -214,14 +214,14 @@ if [ "$MLKEY" != none ]; then
     [ -s "$MLKEY" ] || { echo "No ML-DSA key: $MLKEY (a sealed build makes it)" >&2; exit 1; }
     openssl pkey -in "$MLKEY" -noout -passin pass: 2>/dev/null || { echo "The ML-DSA key $MLKEY can't be read without a password; refusing" >&2; exit 1; }
 fi
-IMG="$ROOT/out/$IMGDIR/ferrix_$VERSION.raw"
+IMG="$ROOT/out/$IMGDIR/zirah_$VERSION.raw"
 if [ "$DEV" = yes ]; then
-    DEST="${FERRIX_ADDON_OUT:-$ROOT/out/$ARCH/addons}"
-    FERRIX_ADDON_OUT=$DEST   # no update set to sign
+    DEST="${ZIRAH_ADDON_OUT:-$ROOT/out/$ARCH/addons}"
+    ZIRAH_ADDON_OUT=$DEST   # no update set to sign
 else
-    DEST="${FERRIX_ADDON_OUT:-$ROOT/out/$TARGET/updates/$VERSION}"
+    DEST="${ZIRAH_ADDON_OUT:-$ROOT/out/$TARGET/updates/$VERSION}"
 fi
-[ -n "${FERRIX_ADDON_OUT:-}" ] || [ -d "$DEST" ] || { echo "No update set out/$TARGET/updates/$VERSION" >&2; exit 1; }
+[ -n "${ZIRAH_ADDON_OUT:-}" ] || [ -d "$DEST" ] || { echo "No update set out/$TARGET/updates/$VERSION" >&2; exit 1; }
 mkdir -p "$DEST"
 
 W="/var/tmp/ferrix/addons/$TARGET-$NAME-$VERSION"
@@ -233,7 +233,7 @@ cleanup() {
     for ((i = ${#mounts[@]} - 1; i >= 0; i--)); do umount -l "${mounts[$i]}" 2>/dev/null || true; done
     [ -n "$LOOP" ] && losetup -d "$LOOP" 2>/dev/null || true
     # (never across a mount: the roots had /dev and /sys bound inside)
-    [ "${FERRIX_ADDON_KEEP:-0}" = 1 ] || rm -rf --one-file-system "$W"
+    [ "${ZIRAH_ADDON_KEEP:-0}" = 1 ] || rm -rf --one-file-system "$W"
 }
 trap cleanup EXIT
 domount() { mount "$@"; mounts+=("${!#}"); }
@@ -254,22 +254,22 @@ if [ "$DEV" = yes ]; then
     ETC_SRC="$W/base-root/etc"
     DPKG_SRC="$W/base-root/var/lib/dpkg"
 else
-    # The version's /usr, read-only, from its image (partition label ferrix_VERSION)
-    USRDEV=$(lsblk -lno PATH,PARTLABEL "$LOOP" | awk -v l="ferrix_$VERSION" '$2 == l { print $1 }' | head -n 1)
-    [ -n "$USRDEV" ] || { echo "No partition ferrix_$VERSION in $IMG" >&2; exit 1; }
+    # The version's /usr, read-only, from its image (partition label zirah_VERSION)
+    USRDEV=$(lsblk -lno PATH,PARTLABEL "$LOOP" | awk -v l="zirah_$VERSION" '$2 == l { print $1 }' | head -n 1)
+    [ -n "$USRDEV" ] || { echo "No partition zirah_$VERSION in $IMG" >&2; exit 1; }
     domount -o ro -t erofs "$USRDEV" "$W/base-usr"
     ETC_SRC="$W/base-usr/share/factory/etc"
     DPKG_SRC="$W/base-usr/share/factory/var/lib/dpkg"
 fi
 KVER=$(ls "$W/base-usr/lib/modules" | head -n 1)
 [ -n "$KVER" ] || { echo "No kernel in /usr/lib/modules of $VERSION" >&2; exit 1; }
-# Its compatibility level (os-release's SYSEXT_LEVEL, Ferrix from 0.9.3 on):
+# Its compatibility level (os-release's SYSEXT_LEVEL, Zirah from 0.9.3 on):
 # an add-on made with it fits every version with the same level, so one
 # whose files didn't change carries over to the next version unchanged
 # (scripts/publish.sh add); without one (0.9.2 and older) only this version
-# (FERRIX_ADDON_LEVEL: another, for tests with an image made before levels)
-LEVEL=${FERRIX_ADDON_LEVEL:-$(sed -n 's/^SYSEXT_LEVEL=//p' "$W/base-usr/lib/os-release" | tr -d "\"'" | tail -n 1)}
-echo "Add-on $NAME for Ferrix $VERSION ($TARGET, kernel $KVER)"
+# (ZIRAH_ADDON_LEVEL: another, for tests with an image made before levels)
+LEVEL=${ZIRAH_ADDON_LEVEL:-$(sed -n 's/^SYSEXT_LEVEL=//p' "$W/base-usr/lib/os-release" | tr -d "\"'" | tail -n 1)}
+echo "Add-on $NAME for Zirah $VERSION ($TARGET, kernel $KVER)"
 
 # apt, the VM's own, for the image's architecture: its lists and downloads are
 # kept between builds (CACHE); the package database is the root's.
@@ -308,17 +308,18 @@ EOF
          -o "Dir::Log=$W/log" -o "Debug::NoLocking=true"
          -o "APT::Install-Recommends=false" -o "APT::Install-Suggests=false"
          -o "DPkg::Chroot-Directory=$r" -o "DPkg::Options::=--force-confold"
-         -o "DPkg::Options::=--path-exclude=/usr/share/doc/*" -o "DPkg::Options::=--path-exclude=/usr/share/man/*"
+         -o "DPkg::Options::=--path-exclude=/usr/share/doc/*" -o "DPkg::Options::=--path-include=/usr/share/doc/*/copyright"
+         -o "DPkg::Options::=--path-exclude=/usr/share/man/*"
          -o "DPkg::Options::=--path-exclude=/usr/share/info/*" -o "DPkg::Options::=--path-exclude=/usr/share/lintian/*"
          -o "DPkg::Options::=--path-exclude=/usr/share/locale/*" -o "DPkg::Options::=--path-include=/usr/share/locale/locale.alias")
     # --- kernel test ---
-    # FERRIX_KERNEL (see above): trixie-backports too. apt takes from it only
+    # ZIRAH_KERNEL (see above): trixie-backports too. apt takes from it only
     # what Debian 13 doesn't have (the backports kernel's headers), unless
     # told to prefer it (backports: -t trixie-backports)
-    if [ -n "${FERRIX_KERNEL:-}" ]; then
+    if [ -n "${ZIRAH_KERNEL:-}" ]; then
         printf '\nTypes: deb\nURIs: http://deb.debian.org/debian\nSuites: trixie-backports\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n' \
             >> "$W/apt-etc/sources.list.d/debian.sources"
-        if [ "$FERRIX_KERNEL" = backports ]; then APT+=(-o "APT::Default-Release=trixie-backports"); fi
+        if [ "$ZIRAH_KERNEL" = backports ]; then APT+=(-o "APT::Default-Release=trixie-backports"); fi
     fi
     # --- end kernel test ---
     mkdir -p "$W/log"
@@ -377,7 +378,7 @@ install_pkgs() {   # ROOTDIR PACKAGES...  (ALLOW_FAIL=1: go on when a package sc
     join -j 1 "$W/log/before.txt" "$W/log/after.txt" | awk '$2 != $3 { print "  changed in the base: " $1 " " $2 " -> " $3 }' | tee "$W/log/changed.txt"
 }
 
-if [ "${FERRIX_ADDON_SIMULATE:-0}" = 1 ]; then
+if [ "${ZIRAH_ADDON_SIMULATE:-0}" = 1 ]; then
     make_root "$W/s"
     "${APT[@]}" update > "$W/log/update.log" 2>&1 || { tail -n 20 "$W/log/update.log" >&2; exit 1; }
     for set in "$PACKAGES" "linux-headers-$KVER $DKMS_PACKAGES" "$BUILD_PACKAGES"; do
@@ -401,13 +402,13 @@ elif [ -n "$DKMS_PACKAGES" ]; then
     echo "Building kernel modules ($DKMS_PACKAGES) for $KVER"
     make_root "$W/k"
     R="$W/k/root"
-    # DKMS signs with Ferrix's Secure Boot key; the key is only in this
+    # DKMS signs with Zirah's Secure Boot key; the key is only in this
     # throwaway root's /run (a tmpfs), never in the add-on
-    install -d -m 700 "$R/run/ferrix-addon-key"
-    install -m 600 "$KEY" "$R/run/ferrix-addon-key/key.pem"
-    openssl x509 -in "$CRT" -outform DER -out "$R/run/ferrix-addon-key/cert.der"
+    install -d -m 700 "$R/run/zirah-addon-key"
+    install -m 600 "$KEY" "$R/run/zirah-addon-key/key.pem"
+    openssl x509 -in "$CRT" -outform DER -out "$R/run/zirah-addon-key/cert.der"
     mkdir -p "$R/etc/dkms/framework.conf.d"
-    printf 'mok_signing_key=/run/ferrix-addon-key/key.pem\nmok_certificate=/run/ferrix-addon-key/cert.der\n' > "$R/etc/dkms/framework.conf.d/ferrix-addon.conf"
+    printf 'mok_signing_key=/run/zirah-addon-key/key.pem\nmok_certificate=/run/zirah-addon-key/cert.der\n' > "$R/etc/dkms/framework.conf.d/zirah-addon.conf"
     install_pkgs "$R" "linux-headers-$KVER"
     # An add-on may fix its DKMS sources for this kernel (mkosi/addons/NAME/
     # dkms-fix.sh): then the packages' own first build may fail, the fix is
@@ -454,7 +455,11 @@ if [ -n "$PACKAGES" ]; then
     install_pkgs "$R" $PACKAGES
     # The packages it brings (the add-on itself has no package database), for
     # scripts/debian-check.py: has Debian fixed any of them since?
-    if [ -z "${FERRIX_ADDON_OUT:-}" ]; then
+    # (and for the licence check below: "package source-package" of each)
+    ALL_PACKAGES=$(chroot "$R" dpkg-query -W -f '${Package} ${source:Package}\n')
+    ADDED_PACKAGES=$(chroot "$R" dpkg-query -W -f '${Package} ${Version} ${source:Package}\n' | sort \
+        | awk 'NR == FNR { base[$1 " " $2] = 1; next } !(($1 " " $2) in base) { print $1, $3 }' "$W/log/before.txt" -)
+    if [ -z "${ZIRAH_ADDON_OUT:-}" ]; then
         mkdir -p "$ROOT/out/$TARGET/packages"
         chroot "$R" dpkg-query -W -f '${Package} ${Version} ${source:Package} ${source:Version}\n' | sort \
             | awk 'NR == FNR { base[$1 " " $2] = 1; next } !(($1 " " $2) in base)' "$W/log/before.txt" - \
@@ -529,7 +534,13 @@ if [ -n "$PACKAGES" ]; then
     # The add-on: /usr's upper layer, less overlay whiteouts and the policy file
     rm -f "$W/p/uup/sbin/policy-rc.d"
     (cd "$W/p/uup" && find . -type c) | while read -r c; do echo "  dropped a whiteout: /usr/${c#./}"; rm -f "$W/p/uup/$c"; done
-    rm -rf "$W/p/uup/share/doc" "$W/p/uup/share/man" "$W/p/uup/share/info" "$W/p/uup/share/lintian"
+    # Each package's copyright file stays (as in the base image: its licence
+    # travels with it); the rest of its documentation doesn't
+    if [ -d "$W/p/uup/share/doc" ]; then
+        find "$W/p/uup/share/doc" -mindepth 1 \( -type f -o -type l \) ! -name copyright -delete
+        find "$W/p/uup/share/doc" -mindepth 1 -depth -type d -empty -delete
+    fi
+    rm -rf "$W/p/uup/share/man" "$W/p/uup/share/info" "$W/p/uup/share/lintian"
     cp -a "$W/p/uup/." "$W/tree/usr/"
 fi
 
@@ -537,7 +548,7 @@ fi
 # Debian's nvidia-driver package (downloaded, not installed): every card of
 # this driver's branch by PCI ID, with its name and whether NVIDIA marks it
 # "kernelopen" (open modules). It goes into the add-on and its .json, where
-# ferrix-updated picks the add-on whose GPU_LIST matches the card.
+# zirah-updated picks the add-on whose GPU_LIST matches the card.
 GPUS="$W/gpus.json"
 echo '{}' > "$GPUS"
 if [ -n "$GPU_LIST" ]; then
@@ -551,7 +562,7 @@ out = {}
 # Turing cards (GTX 16, RTX 20): the open modules drive them, but only the
 # closed ones can switch a laptop's card off while nothing uses it (NVIDIA's
 # README, "Open Linux Kernel Modules", known issues). A third word,
-# "laptop-closed", says so, and ferrix-updated gives laptops with such a card
+# "laptop-closed", says so, and zirah-updated gives laptops with such a card
 # the closed modules (src/updated/addons.cpp, cardKind). "runtimepm" is
 # NVIDIA's own mark for the chips that can do it at all.
 marked = any("runtimepm" in c.get("features", []) for c in chips)
@@ -572,15 +583,15 @@ json.dump(out, open(sys.argv[2], "w"), separators=(",", ":"), sort_keys=True)
 print("  NVIDIA's list: %d cards, %d with open modules, %d of them with closed ones in a laptop"
       % (len(out), sum(1 for v in out.values() if v[1] == "open"), sum(1 for v in out.values() if len(v) > 2)))
 PY
-    mkdir -p "$W/tree/usr/share/ferrix/addons"
-    cp "$GPUS" "$W/tree/usr/share/ferrix/addons/$NAME-gpus.json"
+    mkdir -p "$W/tree/usr/share/zirah/addons"
+    cp "$GPUS" "$W/tree/usr/share/zirah/addons/$NAME-gpus.json"
 fi
 
 # An add-on's own programs (mkosi/addons/NAME/build.sh), built in a third
 # throwaway root that also gets BUILD_PACKAGES (a compiler, an SDK): those
 # never go into the add-on, only what the script writes to /out inside that
 # root does. The repository is at /src there, read-only. The office add-on
-# builds Ferrix AI there, its C++ LibreOffice extension, against the
+# builds Zirah AI there, its C++ LibreOffice extension, against the
 # LibreOffice SDK of the same Debian release the add-on carries.
 if [ -f "$ADD/build.sh" ]; then
     echo "Building the add-on's own programs (mkosi/addons/$NAME/build.sh; build root: $BUILD_PACKAGES)"
@@ -590,7 +601,7 @@ if [ -f "$ADD/build.sh" ]; then
     [ -z "${BUILD_PACKAGES// /}" ] || install_pkgs "$R" $BUILD_PACKAGES
     mkdir -p "$R/src" "$R/out"
     domount -o bind,ro "$ROOT" "$R/src"
-    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 FERRIX_ARCH="$ARCH" \
+    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 ZIRAH_ARCH="$ARCH" \
             bash "/src/mkosi/addons/$NAME/build.sh" > "$W/log/build.log" 2>&1; then
         tail -n 40 "$W/log/build.log" >&2
         echo "mkosi/addons/$NAME/build.sh failed (log: $W/log/build.log)" >&2
@@ -600,29 +611,54 @@ if [ -f "$ADD/build.sh" ]; then
     cp -a "$R/out/." "$W/tree/"
 fi
 
-# Ferrix's own files for the add-on
+# Zirah's own files for the add-on
 [ -d "$ADD/extra" ] && cp -a "$ADD/extra/." "$W/tree/"
-# What it is, and which Ferrix it fits: systemd-sysext merges it only when ID
-# matches and then, when both say one, SYSEXT_LEVEL (Ferrix from 0.9.3 on);
-# otherwise VERSION_ID (sealed Ferrix's VERSION_ID is its version). Nothing
+# Licences (legal check, 21 Dec 2026): every package the add-on brings has
+# its copyright file in the add-on or in the base image, and an add-on with
+# programs of its own (build.sh) carries their licences under
+# /usr/share/doc or /usr/share/licenses. A missing one stops the build.
+missing=""
+if [ -n "${ADDED_PACKAGES:-}" ]; then
+    # A package whose doc folder is a link to another package of the same
+    # source (dpkg leaves the link out here) is covered by that package's file
+    missing=$(awk 'FILENAME == ARGV[1] { have[$1] = 1; next }
+                   FILENAME == ARGV[2] { if ($1 in have) ok[$2] = 1; next }
+                   !($1 in have) && !($2 in ok) { printf " %s", $1 }' \
+        <(for d in "$W/tree/usr/share/doc" "$W/base-usr/share/doc"; do
+              [ -d "$d" ] && find "$d" -mindepth 2 -maxdepth 2 -name copyright -printf '%h\n' | sed 's|.*/||'
+          done | sort -u) \
+        <(printf '%s\n' "$ALL_PACKAGES") <(printf '%s\n' "$ADDED_PACKAGES"))
+fi
+if [ -f "$ADD/build.sh" ] && ! find "$W/tree/usr/share/doc" "$W/tree/usr/share/licenses" -type f \( -iname 'copyright' -o -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname '*-licences.txt' \) 2>/dev/null | grep -q .; then
+    missing="$missing (mkosi/addons/$NAME/build.sh: no licence under /usr/share/doc or /usr/share/licenses)"
+fi
+if [ -n "$missing" ]; then
+    echo "No licence text for:$missing" >&2
+    echo "Every package and program in an add-on has to carry its licence (Debian's copyright file, or the project's own LICENSE)." >&2
+    exit 1
+fi
+
+# What it is, and which Zirah it fits: systemd-sysext merges it only when ID
+# matches and then, when both say one, SYSEXT_LEVEL (Zirah from 0.9.3 on);
+# otherwise VERSION_ID (sealed Zirah's VERSION_ID is its version). Nothing
 # in it names the version or the time it was made (only its .json does), so
 # an add-on whose files didn't change comes out byte for byte the same.
 mkdir -p "$W/tree/usr/lib/extension-release.d"
 {
-    echo "ID=ferrix"
+    echo "ID=zirah"
     if [ -n "$LEVEL" ]; then echo "SYSEXT_LEVEL=$LEVEL"; else echo "VERSION_ID=$VERSION"; fi
     echo "ARCHITECTURE=$ARCH"
     echo "SYSEXT_SCOPE=system"
     [ "$RELOAD_MANAGER" = 1 ] && echo "EXTENSION_RELOAD_MANAGER=1"
-    echo "FERRIX_ADDON_NAME=$NAME"
-    echo "FERRIX_ADDON_TITLE=\"$TITLE\""
-    echo "FERRIX_ADDON_DRIVER=$DRIVER_VERSION"
-    [ -n "$GPU_LIST" ] && echo "FERRIX_ADDON_GPUS=$GPU_LIST"
+    echo "ZIRAH_ADDON_NAME=$NAME"
+    echo "ZIRAH_ADDON_TITLE=\"$TITLE\""
+    echo "ZIRAH_ADDON_DRIVER=$DRIVER_VERSION"
+    [ -n "$GPU_LIST" ] && echo "ZIRAH_ADDON_GPUS=$GPU_LIST"
     # (tests: a test add-on that differs from the last one built)
-    [ "$NAME" = test ] && [ -n "${FERRIX_ADDON_TEST_MARK:-}" ] && echo "FERRIX_ADDON_TEST_MARK=${FERRIX_ADDON_TEST_MARK//[^a-z0-9]/}"
+    [ "$NAME" = test ] && [ -n "${ZIRAH_ADDON_TEST_MARK:-}" ] && echo "ZIRAH_ADDON_TEST_MARK=${ZIRAH_ADDON_TEST_MARK//[^a-z0-9]/}"
     # (kernel modules fit only this kernel)
-    [ -n "$DKMS_PACKAGES" ] && echo "FERRIX_ADDON_KERNEL=$KVER"
-    [ -n "$LEVEL" ] || echo "FERRIX_ADDON_BUILT=$(date -u +%Y-%m-%dT%H:%MZ)"
+    [ -n "$DKMS_PACKAGES" ] && echo "ZIRAH_ADDON_KERNEL=$KVER"
+    [ -n "$LEVEL" ] || echo "ZIRAH_ADDON_BUILT=$(date -u +%Y-%m-%dT%H:%MZ)"
 } > "$W/tree/usr/lib/extension-release.d/extension-release.$NAME"
 chown -R root:root "$W/tree"
 # Without overlayfs's own notes (trusted.overlay.*: the throwaway roots'
@@ -652,14 +688,14 @@ RAW="$W/$NAME.raw"
 # The seed (partition UUIDs, the verity salt) is the add-on's own, the same
 # for every version, so an add-on whose files didn't change comes out the same
 # and an update downloads nothing of it (smaller updates, scripts/pieces.py)
-SEED=$(python3 -I -c 'import sys, uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, "ferrix-addon:" + sys.argv[1] + ":" + sys.argv[2]))' "$NAME" "$ARCH")
+SEED=$(python3 -I -c 'import sys, uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, "zirah-addon:" + sys.argv[1] + ":" + sys.argv[2]))' "$NAME" "$ARCH")
 systemd-repart --empty=create --size=auto --dry-run=no --offline=yes --architecture="$ARCH" \
     --definitions="$ROOT/mkosi/addons/repart.d" --copy-source="$W/tree" \
     --private-key="$KEY" --certificate="$CRT" --seed="$SEED" --json=off "$RAW" > "$W/log/repart.log" 2>&1 \
     || { tail -n 30 "$W/log/repart.log" >&2; exit 1; }
 # The post-quantum signature: ML-DSA-65 over the same root hash, added to
 # the signature partition's JSON (16 KiB, room to spare) beside systemd's
-# PKCS#7 one ("ferrixMlDsa65"; systemd reads only its own fields)
+# PKCS#7 one ("zirahMlDsa65"; systemd reads only its own fields)
 python3 -I - "$RAW" "$MLKEY" "$W/roothash" <<'PY'
 import base64, json, subprocess, sys
 raw, key, rhfile = sys.argv[1:4]
@@ -681,9 +717,9 @@ with open(raw, "r+b") as f:
     # (deterministic, FIPS 204's other mode: the same root hash gets the same
     # signature, so an unchanged add-on stays byte for byte the same)
     sig = subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", key, "-rawin", "-in", rhfile,
-                          "-pkeyopt", "context-string:ferrix-addon", "-pkeyopt", "deterministic:1"],
+                          "-pkeyopt", "context-string:zirah-addon", "-pkeyopt", "deterministic:1"],
                          capture_output=True, check=True).stdout
-    j["ferrixMlDsa65"] = base64.b64encode(sig).decode()
+    j["zirahMlDsa65"] = base64.b64encode(sig).decode()
     out = json.dumps(j, separators=(",", ":")).encode()
     if len(out) >= size:
         sys.exit("build-addon: no room for the ML-DSA signature")
@@ -701,7 +737,7 @@ cp --sparse=never "$RAW" "$DEST/addon-${NAME}_$VERSION.raw"
 python3 -I "$ROOT/scripts/pieces.py" make "$DEST/addon-${NAME}_$VERSION.raw" > /dev/null
 signer=$(openssl x509 -in "$CRT" -noout -subject -nameopt multiline | sed -n 's/^ *commonName *= //p')
 [ "$MLKEY" = none ] || signer="$signer + ML-DSA-65"
-# What the add-on is, for ferrix-updated (Control Panel shows the size before
+# What the add-on is, for zirah-updated (Control Panel shows the size before
 # installing; "gpuList" and "gpus" say which cards it's for)
 # ("rootHash": what its files are; "rawSha256": the image, signatures and
 # all; "image": the version in its file names, which a later version's .json
@@ -719,7 +755,7 @@ if gpulist:
     o["gpus"] = json.load(open(gpus))
 json.dump(o, open(out, "w"), separators=(",", ":"))
 PY
-if [ -z "${FERRIX_ADDON_OUT:-}" ]; then
+if [ -z "${ZIRAH_ADDON_OUT:-}" ]; then
     ${UPD_ENV[@]+"${UPD_ENV[@]}"} "$ROOT/scripts/update-set.sh" sign "$TARGET" "$VERSION"
 fi
 echo "Add-on $NAME for $VERSION: $(numfmt --to=iec "$size") download, $(numfmt --to=iec "$rawsize") on disk, signed by $signer -> $DEST/addon-${NAME}_$VERSION.raw.xz"

@@ -1,0 +1,24 @@
+# Zirah Phone's service (src/phone, README.md): the bridge on the session
+# bus (org.zirah.Phone), which starts the engine behind zirah-seal's walls
+# and, for iPhones, obexd on a bus of its own. Started by D-Bus activation
+# (the Phone window, Control Panel › Phones, the shell) or at login while a
+# phone is linked (zirah-phone-bridge --login in the session's autostart);
+# never enabled.
+[Unit]
+Description=Zirah Phone (phone link)
+After=zirah-keyring.socket
+
+[Service]
+Type=dbus
+BusName=org.zirah.Phone
+ExecStart=/usr/libexec/zirah-phone-bridge
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+Slice=app.slice
+Nice=5
+# No seccomp-style walls here (RestrictAddressFamilies=, LockPersonality=,
+# SystemCallArchitectures= …): in a user unit they imply NoNewPrivileges=,
+# which stops AppArmor moving the engine and obexd into their own profiles.
+# Those profiles and zirah-seal's namespaces, Landlock and seccomp are the walls.
+UMask=0077

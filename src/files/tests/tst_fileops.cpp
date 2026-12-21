@@ -52,7 +52,7 @@ class TestFileOps : public QObject
     void init()
     {
         m_home = std::make_unique<QTemporaryDir>(QDir::homePath() + "/w-XXXXXX");
-        m_other = std::make_unique<QTemporaryDir>(qEnvironmentVariable("FERRIX_TEST_OTHER_DISK", "/dev/shm") + "/ferrix-files-XXXXXX");
+        m_other = std::make_unique<QTemporaryDir>(qEnvironmentVariable("ZIRAH_TEST_OTHER_DISK", "/dev/shm") + "/zirah-files-XXXXXX");
         QVERIFY(m_home->isValid() && m_other->isValid());
         src = m_home->filePath("from");
         dst = m_home->filePath("www");

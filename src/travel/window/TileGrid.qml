@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Three tiles in a row; more than nine scroll.
 Flickable {

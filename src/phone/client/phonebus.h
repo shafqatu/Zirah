@@ -1,6 +1,6 @@
 #pragma once
-// Calling Ferrix Phone's service (org.ferrix.Phone, src/phone/bridge) from
-// Ferrix's own programs: the Phone window, Control Panel › Phones and the
+// Calling Zirah Phone's service (org.zirah.Phone, src/phone/bridge) from
+// Zirah's own programs: the Phone window, Control Panel › Phones and the
 // shell. One D-Bus method, Call(method, JSON arguments) → JSON; the bridge
 // checks who calls. Header only.
 #include <QDBusConnection>
@@ -18,9 +18,9 @@
 
 namespace phone::bus
 {
-inline const QString kService = QStringLiteral("org.ferrix.Phone");
-inline const QString kPath = QStringLiteral("/org/ferrix/Phone");
-inline const QString kInterface = QStringLiteral("org.ferrix.Phone1");
+inline const QString kService = QStringLiteral("org.zirah.Phone");
+inline const QString kPath = QStringLiteral("/org/zirah/Phone");
+inline const QString kInterface = QStringLiteral("org.zirah.Phone1");
 
 using Done = std::function<void(const QJsonValue &result, const QString &error)>;
 

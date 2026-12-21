@@ -1,26 +1,26 @@
-// ferrix-site: web apps (Control Panel › Web Apps; Make App in Firefox).
+// zirah-site: web apps (Control Panel › Web Apps; Make App in Firefox).
 //
-//   ferrix-site list                      the apps, as JSON (Control Panel reads it)
-//   ferrix-site enable ID                 turn one on: profile, icon, video module, .desktop, dock
-//   ferrix-site disable ID [--sign-out]   turn it off; --sign-out also forgets its sign-in
-//   ferrix-site run ID [URL]              start it (the .desktop file's Exec)
-//   ferrix-site cmd ID back|forward|reload|open|home|quit
+//   zirah-site list                      the apps, as JSON (Control Panel reads it)
+//   zirah-site enable ID                 turn one on: profile, icon, video module, .desktop, dock
+//   zirah-site disable ID [--sign-out]   turn it off; --sign-out also forgets its sign-in
+//   zirah-site run ID [URL]              start it (the .desktop file's Exec)
+//   zirah-site cmd ID back|forward|reload|open|home|quit
 //                                         the top bar's menu, passed to the running app
-//   ferrix-site move ID BROWSER|default   open it in another browser from now on (a Chrome,
+//   zirah-site move ID BROWSER|default   open it in another browser from now on (a Chrome,
 //                                         Edge, Brave or Chromium that's installed, or Firefox),
 //                                         or with the others again; a running app starts again there
-//   ferrix-site make URL NAME             an app of any https site (Make App)
-//   ferrix-site video [--check|--update]  Google's video module: ask, install or update
+//   zirah-site make URL NAME             an app of any https site (Make App)
+//   zirah-site video [--check|--update]  Google's video module: ask, install or update
 //
 // Your browser (src/common/browsers.h, Control Panel › Browser): a web app opens
 // in the browser links open in, unless it was moved or web apps stay in Firefox.
-// In Firefox it is walled by AppArmor (ferrix.site.<id>); in a Chromium-type
+// In Firefox it is walled by AppArmor (zirah.site.<id>); in a Chromium-type
 // browser from Flathub, Flatpak's sandbox walls the browser, and the app has a
-// profile of its own inside it (~/.var/app/<flatpak id>/data/ferrix-sites/<id>):
+// profile of its own inside it (~/.var/app/<flatpak id>/data/zirah-sites/<id>):
 // its own window (--app), its own sign-in, the system's title bar.
 //
-// Started by Firefox as /usr/libexec/ferrix/ferrix-webapps-bridge, it is the
-// native-messaging host of the Make App add-on (webapps@ferrix).
+// Started by Firefox as /usr/libexec/zirah/zirah-webapps-bridge, it is the
+// native-messaging host of the Make App add-on (webapps@zirah).
 //
 // enable, make and video print one JSON object per line while they work
 // ({"step": ...}) and end with {"ok": true|false, ...}.
@@ -56,13 +56,13 @@
 
 #include <vector>
 
-using namespace ferrix::sites;
-namespace browsers = ferrix::browsers;
+using namespace zirah::sites;
+namespace browsers = zirah::browsers;
 
 namespace
 {
 constexpr const char *kFirefox = "/usr/lib/firefox-esr/firefox-esr";
-constexpr const char *kAddonId = "webapps@ferrix";
+constexpr const char *kAddonId = "webapps@zirah";
 
 void say(const QJsonObject &o)
 {
@@ -106,8 +106,8 @@ QJsonObject toJson(const Site &s)
 
 void setPinned(const Site &s, bool on)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                    QStringLiteral("org.ferrix.Shell"), QStringLiteral("SetPinned"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("SetPinned"));
     m << s.appId() << on;
     QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
 }
@@ -147,7 +147,7 @@ QList<int> chromiumProcesses(const Site &s)
 // name elsewhere, and the browser it runs in from Flathub
 void stopRunning(const Site &s)
 {
-    QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("stop"), QStringLiteral("app-ferrix-") + s.appId() + QStringLiteral("-*")});
+    QProcess::execute(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("stop"), QStringLiteral("app-zirah-") + s.appId() + QStringLiteral("-*")});
     const QByteArray needle = QByteArray("--name") + '\0' + s.appId().toUtf8() + '\0';
     for (const QString &pid : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs)) {
         bool num = false;
@@ -229,7 +229,7 @@ bool iconDue(const Site &s)
     return !tried.exists() || tried.lastModified().secsTo(QDateTime::currentDateTime()) > 24 * 3600;
 }
 
-// ferrix-site icon ID: look again; found, the app's tile becomes its icon
+// zirah-site icon ID: look again; found, the app's tile becomes its icon
 int icon(const Site &s)
 {
     if (!s.valid() || !isOn(s) || QFileInfo::exists(iconPath(s))) return 0;
@@ -255,7 +255,7 @@ int enable(const Site &s, bool pin)
     if (!QFileInfo::exists(iconPath(s))) {
         say(QJsonObject{{QStringLiteral("step"), QStringLiteral("icon")}});
         QString why;
-        if (!fetchIcon(QUrl(s.start), iconPath(s), &why, s.signIn, s.iconHint)) {   // none: a Ferrix letter tile
+        if (!fetchIcon(QUrl(s.start), iconPath(s), &why, s.signIn, s.iconHint)) {   // none: a Zirah letter tile
             writeLetterTile(s);
             noteIconTried(s);
         }
@@ -288,7 +288,7 @@ bool inOwnUnit(const Site &s)
 {
     QFile f(QStringLiteral("/proc/self/cgroup"));
     if (!f.open(QIODevice::ReadOnly)) return false;
-    return f.readAll().contains(QByteArray("/app-ferrix-") + s.appId().toUtf8() + '-');
+    return f.readAll().contains(QByteArray("/app-zirah-") + s.appId().toUtf8() + '-');
 }
 
 bool apparmorOn()
@@ -307,7 +307,7 @@ QString ownConfig(const Site &s)
     QDir().mkpath(dir);
     const QByteArray env = qgetenv("XDG_CONFIG_HOME");
     const QString shared = env.startsWith('/') ? QString::fromLocal8Bit(env) : QDir::homePath() + QStringLiteral("/.config");
-    for (const char *name : {"ferrix", "gtk-3.0", "gtk-4.0", "dconf", "fontconfig", "user-dirs.dirs", "user-dirs.locale", "mimeapps.list", "ferrix-mimeapps.list"}) {
+    for (const char *name : {"zirah", "gtk-3.0", "gtk-4.0", "dconf", "fontconfig", "user-dirs.dirs", "user-dirs.locale", "mimeapps.list", "zirah-mimeapps.list"}) {
         const QString link = dir + QLatin1Char('/') + QLatin1String(name), target = shared + QLatin1Char('/') + QLatin1String(name);
         const QFileInfo li(link);
         if (li.isSymLink() && li.symLinkTarget() == target) continue;
@@ -349,7 +349,7 @@ void prepareChromiumProfile(const QString &dir)
 }
 
 // The shell knows a window's app by the .desktop file's StartupWMClass. Firefox names
-// the window after the app (org.ferrix.Site.<id>); a Chromium-type browser names an
+// the window after the app (org.zirah.Site.<id>); a Chromium-type browser names an
 // --app window after its address (browsers::appWindowClass), so the line follows
 // where the app opens.
 void setWindowClass(const Site &s, const QString &windowClass)
@@ -381,46 +381,46 @@ void setWindowClass(const Site &s, const QString &windowClass)
 }
 
 // In Chrome, Edge, Brave or Chromium from Flathub: its own window (--app) with its own
-// profile, under Ferrix's title bar. Flatpak puts it in a scope of its own
+// profile, under Zirah's title bar. Flatpak puts it in a scope of its own
 // (app-flatpak-<id>-….scope), so the firewall knows it as that browser.
 int runInChromium(const Site &s, const browsers::Browser &b, const QString &start)
 {
     const QString profile = browsers::profileDir(b, s.id);
     prepareChromiumProfile(profile);
-    // Ferrix Passwords and Downloads: a browser reads their bridge manifests from each
+    // Zirah Passwords and Downloads: a browser reads their bridge manifests from each
     // profile folder, and setup (src/browser-helpers) puts them in every web app's; a
     // profile made just now hasn't had them yet
-    if (!QFileInfo::exists(profile + QStringLiteral("/NativeMessagingHosts/org.ferrix.passwords.json")))
+    if (!QFileInfo::exists(profile + QStringLiteral("/NativeMessagingHosts/org.zirah.passwords.json")))
         browsers::setupHelpers(b);
     // A link handed to an app that's already open makes a window of its own there: the
     // first window keeps the name the shell knows
     if (start == s.start || chromiumProcesses(s).isEmpty()) setWindowClass(s, browsers::appWindowClass(b, QUrl(start)));
-    ferrix::chromium::applyToFlatpak(b.flatpakId);
+    zirah::chromium::applyToFlatpak(b.flatpakId);
     QStringList args{QStringLiteral("run"), QStringLiteral("--branch=stable"), b.flatpakId,
                      QStringLiteral("--user-data-dir=") + profile, QStringLiteral("--class=") + s.appId(),
                      QStringLiteral("--no-first-run"), QStringLiteral("--no-default-browser-check"), QStringLiteral("--app=") + start};
-    args << ferrix::chromium::switches();
+    args << zirah::chromium::switches();
     QList<QByteArray> bytes;
     for (const QString &a : args) bytes << a.toLocal8Bit();
     std::vector<char *> argv{const_cast<char *>("/usr/bin/flatpak")};
     for (QByteArray &a : bytes) argv.push_back(a.data());
     argv.push_back(nullptr);
     ::execv(argv[0], argv.data());
-    std::perror("ferrix-site: couldn't start the browser");
+    std::perror("zirah-site: couldn't start the browser");
     return 1;
 }
 
 int run(const Site &s, const QString &url)
 {
     if (!s.valid()) {
-        std::fputs("ferrix-site: no such web app\n", stderr);
+        std::fputs("zirah-site: no such web app\n", stderr);
         return 2;
     }
     // Your browser, or the one it was moved to; Firefox when that isn't there
     if (const browsers::Browser *b = browsers::find(browsers::forSite(s.id, s.needsProtectedVideo())); b && !b->builtIn()) {
         if (iconDue(s)) {
             noteIconTried(s);
-            QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-site"), {QStringLiteral("icon"), s.id});
+            QProcess::startDetached(QStringLiteral("/usr/bin/zirah-site"), {QStringLiteral("icon"), s.id});
         }
         QString start = s.start;
         if (!url.isEmpty() && QUrl(url).scheme() == QLatin1String("https")) start = url;
@@ -432,26 +432,26 @@ int run(const Site &s, const QString &url)
     // shell's dock starts it straight in its own unit, so here, before that)
     if (iconDue(s)) {
         noteIconTried(s);
-        QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-site"), {QStringLiteral("icon"), s.id});
+        QProcess::startDetached(QStringLiteral("/usr/bin/zirah-site"), {QStringLiteral("icon"), s.id});
     }
     if (!inOwnUnit(s)) {
         setWindowClass(s, s.appId());   // in Firefox again, after another browser
-        const QString unit = QStringLiteral("app-ferrix-%1-%2").arg(s.appId()).arg(QString::number(::getpid() % 1000000).rightJustified(6, QLatin1Char('0')));
+        const QString unit = QStringLiteral("app-zirah-%1-%2").arg(s.appId()).arg(QString::number(::getpid() % 1000000).rightJustified(6, QLatin1Char('0')));
         QStringList args{QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--unit=") + unit,
                          QStringLiteral("--slice=app.slice"), QStringLiteral("--property=ExitType=cgroup"), QStringLiteral("--"),
-                         QStringLiteral("/usr/bin/ferrix-site"), QStringLiteral("run"), s.id};
+                         QStringLiteral("/usr/bin/zirah-site"), QStringLiteral("run"), s.id};
         if (!url.isEmpty()) args << url;
         return QProcess::execute(QStringLiteral("systemd-run"), args) == 0 ? 0 : 1;
     }
     QString error;
     if (!writeUserJs(s, widevine::gmpPath(), &error)) {
-        std::fprintf(stderr, "ferrix-site: %s\n", qPrintable(error));
+        std::fprintf(stderr, "zirah-site: %s\n", qPrintable(error));
         return 1;
     }
     QString start = s.start;
     if (!url.isEmpty() && QUrl(url).scheme() == QLatin1String("https")) start = url;
-    ::setenv("FERRIX_SITE", s.id.toUtf8().constData(), 1);
-    ::setenv("FERRIX_SITE_FILE", s.file.toUtf8().constData(), 1);
+    ::setenv("ZIRAH_SITE", s.id.toUtf8().constData(), 1);
+    ::setenv("ZIRAH_SITE_FILE", s.file.toUtf8().constData(), 1);
     ::setenv("XDG_CONFIG_HOME", ownConfig(s).toUtf8().constData(), 1);
     // And its own cache: Firefox makes $XDG_CACHE_HOME/mozilla at start, and
     // fails ("Profile Missing") when the wall refuses ~/.cache/mozilla
@@ -471,7 +471,7 @@ int run(const Site &s, const QString &url)
         const char *argv[] = {kFirefox, "--name", name.constData(), "--profile", profile.constData(), page.constData(), nullptr};
         ::execv(argv[0], const_cast<char **>(argv));
     }
-    std::perror("ferrix-site: couldn't start Firefox");
+    std::perror("zirah-site: couldn't start Firefox");
     return 1;
 }
 
@@ -483,7 +483,7 @@ int command(const Site &s, const QString &what)
         return 0;
     }
     if (!s.valid() || !known.contains(what)) return 2;
-    QSaveFile f(profileDir(s) + QStringLiteral("/ferrix-site-cmd"));
+    QSaveFile f(profileDir(s) + QStringLiteral("/zirah-site-cmd"));
     if (!f.open(QIODevice::WriteOnly)) return 1;
     f.write(what.toUtf8() + '\n');
     return f.commit() ? 0 : 1;
@@ -509,13 +509,13 @@ int move(const Site &s, const QString &to)
         if (!wasRunning) {
             QProcess p;
             p.start(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("is-active"),
-                                                  QStringLiteral("app-ferrix-") + s.appId() + QStringLiteral("-*")});
+                                                  QStringLiteral("app-zirah-") + s.appId() + QStringLiteral("-*")});
             p.waitForFinished(5000);
             wasRunning = p.exitCode() == 0;
         }
         if (wasRunning) {
             stopRunning(s);
-            QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-site"), {QStringLiteral("run"), s.id});
+            QProcess::startDetached(QStringLiteral("/usr/bin/zirah-site"), {QStringLiteral("run"), s.id});
             restarted = true;
         }
     }
@@ -552,7 +552,7 @@ bool parentIsFirefox()
 int nativeHost(int argc, char *argv[])
 {
     if (::isatty(0) || ::isatty(1)) {
-        std::fputs("ferrix-webapps-bridge: Firefox starts this for the Make App add-on; it isn't run by hand.\n", stderr);
+        std::fputs("zirah-webapps-bridge: Firefox starts this for the Make App add-on; it isn't run by hand.\n", stderr);
         return 2;
     }
     if (argc < 3 || std::strcmp(argv[2], kAddonId) != 0 || !parentIsFirefox()) return 2;
@@ -562,7 +562,7 @@ int nativeHost(int argc, char *argv[])
     // A QGuiApplication (offscreen) because icons are decoded with QImage
     ::setenv("QT_QPA_PLATFORM", "offscreen", 1);
     QGuiApplication app(argc, argv);
-    ferrix::downloads::Framing io(0, 1);
+    zirah::downloads::Framing io(0, 1);
     io.onClosed = [&app] { app.quit(); };
     io.onMessage = [&io](QByteArray &json) {
         const QJsonObject m = QJsonDocument::fromJson(json).object();
@@ -604,7 +604,7 @@ int nativeHost(int argc, char *argv[])
 
 int main(int argc, char *argv[])
 {
-    if (QFileInfo(QString::fromLocal8Bit(argv[0])).fileName() == QLatin1String("ferrix-webapps-bridge")) return nativeHost(argc, argv);
+    if (QFileInfo(QString::fromLocal8Bit(argv[0])).fileName() == QLatin1String("zirah-webapps-bridge")) return nativeHost(argc, argv);
     const struct rlimit none{0, 0};
     ::setrlimit(RLIMIT_CORE, &none);
     const QString cmd = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
@@ -617,7 +617,7 @@ int main(int argc, char *argv[])
     // Icons are decoded with QImage, which wants a QGuiApplication; no screen is used
     ::setenv("QT_QPA_PLATFORM", "offscreen", 1);
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-site"));
+    app.setApplicationName(QStringLiteral("zirah-site"));
     if (cmd == QLatin1String("list")) return list();
     if (cmd == QLatin1String("enable")) return enable(find(a), !a.startsWith(QLatin1String("own-")));
     if (cmd == QLatin1String("icon")) return icon(find(a));
@@ -626,7 +626,7 @@ int main(int argc, char *argv[])
     if (cmd == QLatin1String("move")) return move(find(a), b);
     if (cmd == QLatin1String("make")) return make(a, b);
     if (cmd == QLatin1String("video")) return video(a);
-    std::fputs("usage: ferrix-site list | enable ID | disable ID [--sign-out] | run ID [URL] | cmd ID back|forward|reload|open|home|quit\n"
+    std::fputs("usage: zirah-site list | enable ID | disable ID [--sign-out] | run ID [URL] | cmd ID back|forward|reload|open|home|quit\n"
                "                   | move ID BROWSER|default | make URL NAME | video [--check|--update]\n", stderr);
     return 2;
 }

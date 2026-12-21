@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // What an answer suggests, in a dashed box as on the board: each button says
 // what it does ("Shows the switch; changes nothing", "Starts the app"), and

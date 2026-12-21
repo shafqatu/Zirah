@@ -1,6 +1,6 @@
 #pragma once
 // Where frames come from. The real program reads the screen through the
-// ferrix-capture client (capturegrabber.cpp); the tests draw a moving pattern.
+// zirah-capture client (capturegrabber.cpp); the tests draw a moving pattern.
 // A grabber lives in one thread: the factory is called in the thread that
 // will use it, because the capture client has one Wayland queue per thread.
 #include <QImage>
@@ -38,7 +38,7 @@ class Grabber
     virtual ~Grabber() = default;
     virtual bool available() const = 0;
     virtual void setLabel(const QString &label) = 0;
-    // flags: FerrixCapture's Cursor = 1, Shadow = 2, Stream = 4
+    // flags: ZirahCapture's Cursor = 1, Shadow = 2, Stream = 4
     virtual Grab grab(const Target &target, int flags) = 0;
 };
 

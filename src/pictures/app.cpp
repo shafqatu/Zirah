@@ -42,7 +42,7 @@ bool g_persist = true;
 
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/pictures.json";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/pictures.json";
 }
 
 QString bytesText(qint64 b)
@@ -320,9 +320,9 @@ QString PicturesApp::showOnMap()
 {
     const QString link = mapLink();
     if (link.isEmpty()) return {};
-    // The web browser, started by ferrix-open (Pictures' walls let it run nothing else
+    // The web browser, started by zirah-open (Pictures' walls let it run nothing else
     // for links)
-    return ferrix::askOpener({QStringLiteral("url"), link});
+    return zirah::askOpener({QStringLiteral("url"), link});
 }
 
 // ---- the ⋯ menu ------------------------------------------------------------------------------
@@ -409,9 +409,9 @@ void PicturesApp::copyPath()
 QString PicturesApp::setWallpaper()
 {
     if (m_path.isEmpty()) return {};
-    // Through ferrix-open, which hands the picture to the shell (Pictures runs
+    // Through zirah-open, which hands the picture to the shell (Pictures runs
     // sealed, without the session bus: src/seal)
-    if (const QString why = ferrix::askOpener({QStringLiteral("wallpaper"), m_path}); !why.isEmpty()) return why;
+    if (const QString why = zirah::askOpener({QStringLiteral("wallpaper"), m_path}); !why.isEmpty()) return why;
     emit toast(tr("Wallpaper set"), tr("“%1” is on your desktop.").arg(name()), QString());
     return {};
 }
@@ -420,17 +420,17 @@ void PicturesApp::showInFiles(const QString &path)
 {
     const QString p = path.isEmpty() ? m_path : path;
     if (p.isEmpty()) return;
-    // Files at the folder with the picture picked, started by ferrix-open
+    // Files at the folder with the picture picked, started by zirah-open
     const QFileInfo info(p);
-    const QString why = info.isDir() ? ferrix::askOpener({QStringLiteral("folder"), info.absoluteFilePath()})
-                                     : ferrix::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
+    const QString why = info.isDir() ? zirah::askOpener({QStringLiteral("folder"), info.absoluteFilePath()})
+                                     : zirah::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
     if (!why.isEmpty()) emit toast(tr("Files didn't open"), why, QString());
 }
 
 void PicturesApp::olderVersions()
 {
     if (m_path.isEmpty()) return;
-    if (const QString why = ferrix::askOlderVersions(m_path); !why.isEmpty()) emit toast(tr("Files didn't open"), why, QString());
+    if (const QString why = zirah::askOlderVersions(m_path); !why.isEmpty()) emit toast(tr("Files didn't open"), why, QString());
 }
 
 QVariantList PicturesApp::openWithApps() const
@@ -438,12 +438,12 @@ QVariantList PicturesApp::openWithApps() const
     QVariantList out;
     if (m_path.isEmpty()) return out;
     const QString mime = QMimeDatabase().mimeTypeForFile(m_path).name();
-    QStringList ids = ferrix::appsForType(mime);
-    for (const QString &extra : {QStringLiteral("org.ferrix.Paint"), QStringLiteral("org.ferrix.Whiteboard")})
-        if (!ids.contains(extra) && !ferrix::appName(extra).isEmpty() && ferrix::appName(extra) != extra) ids << extra;
+    QStringList ids = zirah::appsForType(mime);
+    for (const QString &extra : {QStringLiteral("org.zirah.Paint"), QStringLiteral("org.zirah.Whiteboard")})
+        if (!ids.contains(extra) && !zirah::appName(extra).isEmpty() && zirah::appName(extra) != extra) ids << extra;
     for (const QString &id : std::as_const(ids)) {
-        if (id == QLatin1String("org.ferrix.Pictures")) continue;
-        out.append(QVariantMap{{"id", id}, {"name", ferrix::appName(id)}, {"icon", ferrix::appIcon(id)}});
+        if (id == QLatin1String("org.zirah.Pictures")) continue;
+        out.append(QVariantMap{{"id", id}, {"name", zirah::appName(id)}, {"icon", zirah::appIcon(id)}});
     }
     return out;
 }
@@ -451,14 +451,14 @@ QVariantList PicturesApp::openWithApps() const
 QString PicturesApp::openWith(const QString &appId)
 {
     if (m_path.isEmpty()) return {};
-    // Started by ferrix-open, which checks the app opens this kind of file (Pictures' walls
+    // Started by zirah-open, which checks the app opens this kind of file (Pictures' walls
     // let it start nothing itself)
-    return ferrix::askOpener({QStringLiteral("with"), appId, m_path});
+    return zirah::askOpener({QStringLiteral("with"), appId, m_path});
 }
 
 QString PicturesApp::openInPaint()
 {
-    return openWith(QStringLiteral("org.ferrix.Paint"));
+    return openWith(QStringLiteral("org.zirah.Paint"));
 }
 
 QString PicturesApp::saveFrame(const QImage &frame, int index)
@@ -572,10 +572,10 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return false;
     // org.freedesktop.Application too: a second start hands over its activation token
-    new ferrix::AppActivation(this);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Pictures"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Pictures"))) {
-        bus.unregisterObject(QStringLiteral("/org/ferrix/Pictures"));
+    new zirah::AppActivation(this);
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Pictures"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Pictures"))) {
+        bus.unregisterObject(QStringLiteral("/org/zirah/Pictures"));
         return false;
     }
     return true;

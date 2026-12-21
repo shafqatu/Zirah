@@ -46,8 +46,8 @@ static QJsonObject app(const QString &key, const QString &name, const QString &k
 class Pretend
 {
 public:
-    Pretend() : store(home.path()) { qputenv("FERRIX_WEEKLY_SOURCES", sources.path().toLocal8Bit()); qputenv("FERRIX_WEEKLY_HOME", home.path().toLocal8Bit()); }
-    ~Pretend() { qunsetenv("FERRIX_WEEKLY_SOURCES"); qunsetenv("FERRIX_WEEKLY_HOME"); }
+    Pretend() : store(home.path()) { qputenv("ZIRAH_WEEKLY_SOURCES", sources.path().toLocal8Bit()); qputenv("ZIRAH_WEEKLY_HOME", home.path().toLocal8Bit()); }
+    ~Pretend() { qunsetenv("ZIRAH_WEEKLY_SOURCES"); qunsetenv("ZIRAH_WEEKLY_HOME"); }
     void put(const QString &name, const QJsonDocument &d)
     {
         QFile f(sources.filePath(name));
@@ -133,15 +133,15 @@ private slots:
         QCOMPARE(classOf("exe:/opt/brave.com/brave/brave", "app", "Brave", {}), QStringLiteral("browser"));
         QCOMPARE(classOf("windows:operations", "app", "Operations", {}), QStringLiteral("app"));
         QCOMPARE(classOf("site:whatsapp", "site", "WhatsApp", {}), QStringLiteral("web"));
-        QCOMPARE(classOf("app:org.ferrix.Mail", "app", "Mail", {}), QStringLiteral("mail"));
-        QCOMPARE(classOf("exe:/usr/bin/ferrix-pim", "program", "ferrix-pim", {}), QStringLiteral("mail"));
-        QCOMPARE(classOf("app:org.ferrix.Downloads", "app", "Downloads", {}), QStringLiteral("chosen"));
+        QCOMPARE(classOf("app:org.zirah.Mail", "app", "Mail", {}), QStringLiteral("mail"));
+        QCOMPARE(classOf("exe:/usr/bin/zirah-pim", "program", "zirah-pim", {}), QStringLiteral("mail"));
+        QCOMPARE(classOf("app:org.zirah.Downloads", "app", "Downloads", {}), QStringLiteral("chosen"));
         QCOMPARE(classOf("container:/boxes/deb", "container", "Debian", {}), QStringLiteral("chosen"));
         QCOMPARE(classOf("tool:/usr/bin/curl", "program", "curl", {}), QStringLiteral("chosen"));
         QCOMPARE(classOf("windows-once:9/setup.exe", "once", "setup.exe", {}), QStringLiteral("chosen"));
-        QCOMPARE(classOf("ferrix:clouds", "app", "Files", {}), QStringLiteral("cloud"));
-        QCOMPARE(classOf("system", "system", "Ferrix", {}), QStringLiteral("ferrix"));
-        QCOMPARE(classOf("ferrix:notes", "app", "Notes", {}), QStringLiteral("chosen"));
+        QCOMPARE(classOf("zirah:clouds", "app", "Files", {}), QStringLiteral("cloud"));
+        QCOMPARE(classOf("system", "system", "Zirah", {}), QStringLiteral("zirah"));
+        QCOMPARE(classOf("zirah:notes", "app", "Notes", {}), QStringLiteral("chosen"));
         QCOMPARE(classOf("windows:tinytasks", "app", "Tiny Tasks", {}), QStringLiteral("app"));
     }
 
@@ -377,8 +377,8 @@ private slots:
         const QStringList secret{"clinic", "dating", "mybank", "203.0.113"};
         for (QDate d = D("2026-12-14"); d <= D("2026-12-20"); d = d.addDays(1))
             p.net(d, {app("app:firefox-esr", "Firefox", "app", {site("clinic.example", "192.0.2.1", 5e6), site("ads.example", "192.0.2.2", 0, 3, 3, "list:trackers")}),
-                      app("app:org.ferrix.Downloads", "Downloads", "app", {site("dating.example", "192.0.2.3", 5e6)}),
-                      app("app:org.ferrix.Mail", "Mail", "app", {site("imap.mybank.example", "192.0.2.4", 5e6)}),
+                      app("app:org.zirah.Downloads", "Downloads", "app", {site("dating.example", "192.0.2.3", 5e6)}),
+                      app("app:org.zirah.Mail", "Mail", "app", {site("imap.mybank.example", "192.0.2.4", 5e6)}),
                       app("site:teams", "Teams", "site", {site("clinic.example", "192.0.2.4", 5e6)}),
                       app("container:/boxes/deb", "Debian", "container", {site("", "203.0.113.9", 5e6)})});
         for (QDate d = D("2026-12-14"); d <= D("2026-12-21"); d = d.addDays(1)) p.run(d.toString(Qt::ISODate) + "T20:00:00");
@@ -544,7 +544,7 @@ private slots:
         const QVariantList c = r.value("computer").toList();
         QCOMPARE(c.size(), 3);
         QCOMPARE(c.at(0).toMap().value("title").toString(), QStringLiteral("Updated on Tuesday"));
-        QCOMPARE(c.at(0).toMap().value("text").toString(), QStringLiteral("Ferrix and 4 apps"));
+        QCOMPARE(c.at(0).toMap().value("text").toString(), QStringLiteral("Zirah and 4 apps"));
         QCOMPARE(c.at(1).toMap().value("title").toString(), QStringLiteral("Nothing stopped by itself"));
         QCOMPARE(c.at(2).toMap().value("title").toString(), QStringLiteral("Disk 40% full"));
         QCOMPARE(c.at(2).toMap().value("text").toString(), QStringLiteral("Healthy, 12 GB more than last week"));
@@ -668,10 +668,10 @@ private slots:
         };
         file("orbit", me, 1, "/app/bin/orbit");                                      // a Store app: the diary has it from this file
         file("nedit", me, 2, "/usr/bin/nedit");                                      // an app of a Linux box: the same
-        file("TinyTasks.exe", me, 3, "/usr/lib/ferrix/windows/bin/wine-preloader");  // a Windows app that did leave one
-        file("wineserver", me, 4, "/usr/lib/ferrix/windows/bin/wineserver");
+        file("TinyTasks.exe", me, 3, "/usr/lib/zirah/windows/bin/wine-preloader");  // a Windows app that did leave one
+        file("wineserver", me, 4, "/usr/lib/zirah/windows/bin/wineserver");
         file("orbit", me + "1", 5, "/app/bin/orbit");                                // someone else's
-        if (marked) file("LongNamedTasks", me, 6, "/usr/lib/ferrix/windows/bin/wine-preloader");   // (its name is cut at 15 letters)
+        if (marked) file("LongNamedTasks", me, 6, "/usr/lib/zirah/windows/bin/wine-preloader");   // (its name is cut at 15 letters)
         const QHash<QString, Crash> files = Gather::crashFiles(folder, ::getuid(), D("2026-12-17"));
         QCOMPARE(files.size(), 2);
         QCOMPARE(files.value("orbit").n, 1);
@@ -726,9 +726,9 @@ private slots:
     void countries()
     {
         bool here = false;
-        for (const QString &dir : {qEnvironmentVariable("FERRIX_NETMON_GEOIP"), QStringLiteral("/usr/share/ferrix/geoip"), QStringLiteral("/usr/share/tor")})
+        for (const QString &dir : {qEnvironmentVariable("ZIRAH_NETMON_GEOIP"), QStringLiteral("/usr/share/zirah/geoip"), QStringLiteral("/usr/share/tor")})
             here |= !dir.isEmpty() && QFile::exists(dir + "/geoip");
-        if (!here) QSKIP("the country lists aren't on this computer (/usr/share/ferrix/geoip): countries not tested");
+        if (!here) QSKIP("the country lists aren't on this computer (/usr/share/zirah/geoip): countries not tested");
         QCOMPARE(lookUp("cloud.home.example", "88.198.10.4").country, QString("DE"));
         QCOMPARE(lookUp("files.quickshare.example", "128.199.80.12").country, QString("SG"));
         QCOMPARE(lookUp("nas.local", "192.168.1.20").country, QString("LAN"));

@@ -1,5 +1,5 @@
-// ferrix-search-read: the search service's sealed reader of files
-// (/usr/libexec/ferrix-search-read). The search service (ferrix-search)
+// zirah-search-read: the search service's sealed reader of files
+// (/usr/libexec/zirah-search-read). The search service (zirah-search)
 // never parses a document, a photo or a song in its own process: it starts
 // this with the person's home as --root, writes one request a line to its
 // stdin and reads one JSON line back for each (extract.h). Poppler,
@@ -8,8 +8,8 @@
 // (sandbox.h), so a file made to attack them can't read anything outside the
 // home folder, write anything, use the network or start programs.
 //
-//   ferrix-search-read --root DIR… [--data-mb N]          requests on stdin
-//   ferrix-search-read --check-sandbox --root DIR…        seal, try what an attacker
+//   zirah-search-read --root DIR… [--data-mb N]          requests on stdin
+//   zirah-search-read --check-sandbox --root DIR…        seal, try what an attacker
 //                                                         would, say what was refused
 #include "extract.h"
 #include "sandbox.h"
@@ -28,8 +28,8 @@ namespace
 {
 int usage()
 {
-    fprintf(stderr, "usage: ferrix-search-read --root DIR [--root DIR…] [--data-mb N]\n"
-                    "       ferrix-search-read --check-sandbox --root DIR [--data-mb N]\n"
+    fprintf(stderr, "usage: zirah-search-read --root DIR [--root DIR…] [--data-mb N]\n"
+                    "       zirah-search-read --check-sandbox --root DIR [--data-mb N]\n"
                     "The search service's sealed reader: \"KIND<tab>FLAGS<tab>PATH\" lines on stdin, JSON lines on stdout.\n");
     return 2;
 }

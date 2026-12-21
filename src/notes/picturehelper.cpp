@@ -15,9 +15,9 @@ constexpr int kMaxSide = 4096;
 QString helperProgram()
 {
     // A build folder's copy beside the app (tests); otherwise the installed one
-    const QString local = QCoreApplication::applicationDirPath() + QStringLiteral("/ferrix-notes-pictures");
+    const QString local = QCoreApplication::applicationDirPath() + QStringLiteral("/zirah-notes-pictures");
     if (!QCoreApplication::applicationDirPath().startsWith(QLatin1String("/usr/")) && QFileInfo(local).isExecutable()) return local;
-    return QStringLiteral("/usr/libexec/ferrix-notes-pictures");
+    return QStringLiteral("/usr/libexec/zirah-notes-pictures");
 }
 }
 

@@ -1,5 +1,5 @@
 #pragma once
-// What ferrix-audio-scan says about one sound file: its tags (TagLib's
+// What zirah-audio-scan says about one sound file: its tags (TagLib's
 // PropertyMap, the same keys for every format), its sound (length, rate,
 // bits, codec) and its cover art (the front picture in the file, else
 // cover.jpg, folder.jpg, front.png… beside it), decoded and scaled here to

@@ -1,0 +1,7 @@
+{
+  "name": "org.zirah.nearby",
+  "description": "Zirah Nearby Share for Firefox: sends the page or a link to a device nearby",
+  "path": "@ZIRAH_NEARBY_BRIDGE@",
+  "type": "stdio",
+  "allowed_extensions": ["nearby@zirah"]
+}

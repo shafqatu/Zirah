@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 ने Ferrix को लॉग इन नहीं करने दिया। बैकअप के लिए ऐसी SSH कुंजी चाहिए जो पासवर्ड टाइप किए बिना काम करे।",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 ने Zirah को लॉग इन नहीं करने दिया। बैकअप के लिए ऐसी SSH कुंजी चाहिए जो पासवर्ड टाइप किए बिना काम करे।",
  "A backup is running already.": "एक बैकअप पहले से चल रहा है।",
  "Backups aren’t set up yet.": "बैकअप अभी सेट अप नहीं हुए हैं।",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "बैकअप सेट अप नहीं हैं: कंट्रोल पैनल › बैकअप में चुनें कि बैकअप कहाँ लेना है।",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "बैकअप लॉक है: कोई और चीज़ इसे इस्तेमाल कर रही है, या कोई बैकअप आधे में रुक गया और अपना लॉक छोड़ गया। अगर कोई और इसे इस्तेमाल नहीं कर रहा, तो इसे अनलॉक करें।",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "बैकअप अब ड्राइव पर नहीं है। क्या ड्राइव मिटा दी गई, या उसका “%1” फ़ोल्डर कहीं और चला गया?",
  "The backup password doesn’t open this backup.": "बैकअप का पासवर्ड इस बैकअप को नहीं खोलता।",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "बैकअप का पासवर्ड आपकी कीरिंग में नहीं है, इसलिए Ferrix बैकअप खोल नहीं सकता। आगे बढ़ने के लिए उसे फिर से डालें।",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "बैकअप का पासवर्ड आपकी कीरिंग में नहीं है, इसलिए Zirah बैकअप खोल नहीं सकता। आगे बढ़ने के लिए उसे फिर से डालें।",
  "The drive %1 isn’t plugged in.": "ड्राइव %1 लगी हुई नहीं है।",
  "The drive can only be read, not written to.": "ड्राइव को सिर्फ़ पढ़ा जा सकता है, उस पर लिखा नहीं जा सकता।",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "ड्राइव में पढ़ने या लिखने की गड़बड़ी हुई। हो सकता है वह खराब हो रही हो, या निकाल दी गई हो।",

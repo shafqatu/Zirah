@@ -14,9 +14,9 @@
 #include <QProcess>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Updates");
-const QString kPath = QStringLiteral("/org/ferrix/Updates");
-const QString kInterface = QStringLiteral("org.ferrix.Updates1");
+const QString kService = QStringLiteral("org.zirah.Updates");
+const QString kPath = QStringLiteral("/org/zirah/Updates");
+const QString kInterface = QStringLiteral("org.zirah.Updates1");
 const QString kSmi = QStringLiteral("/usr/bin/nvidia-smi");
 
 QString plainError(const QDBusMessage &r)
@@ -25,7 +25,7 @@ QString plainError(const QDBusMessage &r)
     if (name == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") || name.startsWith(QLatin1String("org.freedesktop.PolicyKit1.Error")))
         return AddonsInfo::tr("That needs an administrator’s password.");
     if (name == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown") || name == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner"))
-        return AddonsInfo::tr("Ferrix’s update service isn’t running.");
+        return AddonsInfo::tr("Zirah’s update service isn’t running.");
     if (name == QLatin1String("org.freedesktop.DBus.Error.NoReply") || name == QLatin1String("org.freedesktop.DBus.Error.Timeout"))
         return AddonsInfo::tr("The update service didn’t answer.");
     const QString msg = r.errorMessage().trimmed();
@@ -35,7 +35,7 @@ QString plainError(const QDBusMessage &r)
 
 AddonsInfo::AddonsInfo(QObject *parent) : QObject(parent)
 {
-    const QString samplePath = qEnvironmentVariable("FERRIX_DRIVERS_SAMPLE");
+    const QString samplePath = qEnvironmentVariable("ZIRAH_DRIVERS_SAMPLE");
     if (!samplePath.isEmpty() && QFileInfo::exists(samplePath)) {
         m_sample = true;
         readSample();
@@ -58,7 +58,7 @@ void AddonsInfo::refresh() { m_sample ? readSample() : read(); }
 
 void AddonsInfo::readSample()
 {
-    QFile f(qEnvironmentVariable("FERRIX_DRIVERS_SAMPLE"));
+    QFile f(qEnvironmentVariable("ZIRAH_DRIVERS_SAMPLE"));
     if (!f.open(QIODevice::ReadOnly)) return;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     m_service = m_loaded = true;
@@ -154,7 +154,7 @@ void AddonsInfo::call(const QString &method, const QString &arg, const QString &
     m.setArguments({arg});
     m.setInteractiveAuthorizationAllowed(true);
     // The administrator's password may take a while (passwordwait.h)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, what](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage r = w->reply();

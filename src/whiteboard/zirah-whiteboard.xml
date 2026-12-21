@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Zirah Whiteboard's board file: JSON with the board's pictures inside -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-zirah-board">
+    <comment>Whiteboard board</comment>
+    <sub-class-of type="application/json"/>
+    <generic-icon name="x-office-drawing"/>
+    <glob pattern="*.fxboard" weight="80"/>
+    <magic priority="80">
+      <match type="string" value="&quot;format&quot;:&quot;zirah-board&quot;" offset="0:64"/>
+    </magic>
+  </mime-type>
+</mime-info>

@@ -3,7 +3,7 @@
 
 namespace Audio
 {
-// Checks of Ferrix Audio without a screen, in a home folder of its own
+// Checks of Zirah Audio without a screen, in a home folder of its own
 // inside `folder` (nothing of the person's is read or changed): sample
 // files made with ffmpeg in every format (MP3, AAC and ALAC in M4A, FLAC,
 // WAV, AIFF, Ogg Vorbis, Opus, WMA, WavPack) plus hand-made APE, DSF and

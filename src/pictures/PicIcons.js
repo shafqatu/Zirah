@@ -1,4 +1,4 @@
-// Ferrix Pictures' stroke icons on a 24-unit grid (the PicturesView and PicturesEdit boards' `ic`)
+// Zirah Pictures' stroke icons on a 24-unit grid (the PicturesView and PicturesEdit boards' `ic`)
 .pragma library
 
 var ic = {

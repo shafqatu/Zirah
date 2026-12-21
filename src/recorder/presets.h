@@ -13,7 +13,7 @@
 //   wav       PCM 16/24-bit, for old devices and other editors (RF64 when large)
 //
 // The MB-an-hour figures are what the self-test measured on a speech-like
-// signal with pauses and a music-like one (ferrix-recorder --selftest).
+// signal with pauses and a music-like one (zirah-recorder --selftest).
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>

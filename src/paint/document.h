@@ -14,7 +14,7 @@
 #include <QPolygonF>
 #include <QTransform>
 
-namespace FerrixDraw::Shapes { struct Result; }
+namespace ZirahDraw::Shapes { struct Result; }
 
 namespace Paint
 {
@@ -149,7 +149,7 @@ class Document : public QObject
     const QList<QPointF> &strokePoints() const { return m_engine.points(); }
     // Tidy shapes: the stroke being drawn becomes `shape`, outlined in the
     // same brush. Undo brings the rough stroke back (two steps at endStroke).
-    bool tidyStroke(const FerrixDraw::Shapes::Result &shape, ShapeFill fill, const QColor &fillColour);
+    bool tidyStroke(const ZirahDraw::Shapes::Result &shape, ShapeFill fill, const QColor &fillColour);
     bool strokeTidied() const { return m_tidied; }
 
     // The shapes tool: shown while dragging, kept on commitShape
@@ -251,7 +251,7 @@ class Document : public QObject
 };
 
 // The clean outline of a recognised shape, and of the shapes tool's kinds
-QPainterPath tidyPath(const FerrixDraw::Shapes::Result &shape, qreal width, bool *closed);
+QPainterPath tidyPath(const ZirahDraw::Shapes::Result &shape, qreal width, bool *closed);
 QPainterPath shapePath(ShapeKind kind, QPointF from, QPointF to, qreal width, bool *closed);
 // Points along a path, close enough for dabs
 QList<QPointF> pathPoints(const QPainterPath &path, qreal step);

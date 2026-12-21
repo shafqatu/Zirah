@@ -31,9 +31,9 @@
 #include <sys/statvfs.h>
 #include <unistd.h>
 
-using ferrix::humanSize;
-using ferrix::memorySize;
-using ferrix::readLine;
+using zirah::humanSize;
+using zirah::memorySize;
+using zirah::readLine;
 
 struct SystemMonitor::Sample
 {
@@ -46,13 +46,13 @@ struct SystemMonitor::Sample
         qint64 mem = 0;          // private memory (anonymous + shared memory), bytes
         qint64 io = -1;          // bytes read + written so far; -1 when not ours to read
         uint uid = 0;
-        QString windowsApp;      // a Windows app's process (FERRIX_WINDOWS_APP): the app's id
+        QString windowsApp;      // a Windows app's process (ZIRAH_WINDOWS_APP): the app's id
     };
     struct WindowsApp { QString name, picture; };
     QHash<QString, WindowsApp> windowsApps;   // id → its name and icon (app.json)
     QList<Proc> procs;
     quint64 totalTicks = 0, idleTicks = 0;
-    ferrix::Memory mem;             // common/memory.h
+    zirah::Memory mem;             // common/memory.h
     quint64 diskSectors = 0, diskBusyMs = 0, diskReadSectors = 0, diskWriteSectors = 0;
     qint64 diskTotal = 0, diskFree = 0;
     quint64 netIn = 0, netOut = 0;
@@ -97,7 +97,7 @@ QString rootDisk()
 }
 
 // Windows apps (src/windows/CONTRACT.md): every process of one (its programs, the
-// runtime's server and helpers) has FERRIX_WINDOWS_APP=<id> in its environment.
+// runtime's server and helpers) has ZIRAH_WINDOWS_APP=<id> in its environment.
 // Read once per process (pid and start time), only for the person's own.
 QString windowsAppOf(int pid, const QByteArray &start)
 {
@@ -112,7 +112,7 @@ QString windowsAppOf(int pid, const QByteArray &start)
     // readAll: /proc files say their size is 0
     if (f.open(QIODevice::ReadOnly))
         for (const QByteArray &kv : f.readAll().split('\0'))
-            if (kv.startsWith("FERRIX_WINDOWS_APP=")) { id = QString::fromUtf8(kv.mid(19)); break; }
+            if (kv.startsWith("ZIRAH_WINDOWS_APP=")) { id = QString::fromUtf8(kv.mid(19)); break; }
     static const QRegularExpression valid(QStringLiteral("^[a-z0-9-]{1,40}$"));
     if (!valid.match(id).hasMatch()) id.clear();
     known.insert(key, id);
@@ -124,7 +124,7 @@ SystemMonitor::Sample::WindowsApp windowsAppInfo(const QString &id)
 {
     SystemMonitor::Sample::WindowsApp a;
     if (id.startsWith(QLatin1String("once-"))) return a;
-    const QString dir = QDir::homePath() + QStringLiteral("/.local/share/ferrix/windows/apps/") + id;
+    const QString dir = QDir::homePath() + QStringLiteral("/.local/share/zirah/windows/apps/") + id;
     QFile f(dir + QStringLiteral("/app.json"));
     if (!f.open(QIODevice::ReadOnly) || f.size() > 4 * 1024 * 1024) return a;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
@@ -192,7 +192,7 @@ SystemMonitor::Sample collect(const QString &disk)
         s.procs << p;
     }
     // memory
-    s.mem = ferrix::memoryNow();
+    s.mem = zirah::memoryNow();
     // disk
     for (const QByteArray &l : readSmall("/proc/diskstats", 65536).split('\n')) {
         const QList<QByteArray> f = l.simplified().split(' ');
@@ -252,7 +252,7 @@ SystemMonitor::Sample collect(const QString &disk)
     // which processes show windows (the shell knows, from the compositor)
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "Windows");
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "Windows");
         const QDBusReply<QString> reply = bus.call(m, QDBus::Block, 800);
         if (reply.isValid())
             for (const QJsonValue &v : QJsonDocument::fromJson(reply.value().toUtf8()).array())
@@ -265,11 +265,11 @@ SystemMonitor::Sample collect(const QString &disk)
 QString friendlyProcess(const QString &comm)
 {
     static const QHash<QString, QString> names{
-        {"wayfire", QT_TRANSLATE_NOOP("Monitor", "Window manager")}, {"ferrix-shell", QT_TRANSLATE_NOOP("Monitor", "Desktop (shell)")},
+        {"wayfire", QT_TRANSLATE_NOOP("Monitor", "Window manager")}, {"zirah-shell", QT_TRANSLATE_NOOP("Monitor", "Desktop (shell)")},
         {"swayidle", QT_TRANSLATE_NOOP("Monitor", "Screen lock timer")}, {"systemd-cat", QT_TRANSLATE_NOOP("Monitor", "Log helper")},
-        {"ferrix-session", QT_TRANSLATE_NOOP("Monitor", "Session")}, {"greetd", QT_TRANSLATE_NOOP("Monitor", "Sign-in")},
-        {"wlsunset", QT_TRANSLATE_NOOP("Monitor", "Night light")}, {"ferrix-lock", QT_TRANSLATE_NOOP("Monitor", "Lock screen")},
-        {"ferrix-greeter", QT_TRANSLATE_NOOP("Monitor", "Sign-in screen")}};
+        {"zirah-session", QT_TRANSLATE_NOOP("Monitor", "Session")}, {"greetd", QT_TRANSLATE_NOOP("Monitor", "Sign-in")},
+        {"wlsunset", QT_TRANSLATE_NOOP("Monitor", "Night light")}, {"zirah-lock", QT_TRANSLATE_NOOP("Monitor", "Lock screen")},
+        {"zirah-greeter", QT_TRANSLATE_NOOP("Monitor", "Sign-in screen")}};
     const QString n = names.value(comm);
     return n.isEmpty() ? comm : QCoreApplication::translate("Monitor", n.toUtf8().constData());
 }
@@ -320,7 +320,7 @@ QString duration(double seconds)
 
 SystemMonitor::SystemMonitor(QObject *parent)
     : QObject(parent),
-      m_view(new ferrix::RowsModel({"key", "kind", "name", "category", "appId", "cpu", "mem", "memText", "disk", "diskText",
+      m_view(new zirah::RowsModel({"key", "kind", "name", "category", "appId", "cpu", "mem", "memText", "disk", "diskText",
                                     "count", "note", "canEnd", "command", "energy", "label", "picture"}, this))
 {
     // The processor's name, once
@@ -376,7 +376,7 @@ void SystemMonitor::apply(const Sample &s)
     QHash<int, quint64> ticksNow, ioNow;
     int threads = 0;
     static const QRegularExpression trailingNumber("-\\d+$");
-    static const QRegularExpression windowsEntry(QStringLiteral("^ferrix-windows-([a-z0-9-]{1,40})-\\d+$"));
+    static const QRegularExpression windowsEntry(QStringLiteral("^zirah-windows-([a-z0-9-]{1,40})-\\d+$"));
     for (const Sample::Proc &p : s.procs) {
         ticksNow.insert(p.pid, p.ticks);
         if (p.io >= 0) ioNow.insert(p.pid, p.io);
@@ -384,9 +384,9 @@ void SystemMonitor::apply(const Sample &s)
         const QString unit = p.cgroup.section('/', -1);
         QString key, name, category = "system", appId, picture;
         // A Windows app: its programs, the runtime's server and helpers, and what started
-        // them from its entries (app-ferrix-ferrix-windows-<id>-<n>-…), as one row
+        // them from its entries (app-zirah-zirah-windows-<id>-<n>-…), as one row
         QString windows = p.windowsApp;
-        if (windows.isEmpty() && unit.startsWith("app-ferrix-ferrix-windows-")) {
+        if (windows.isEmpty() && unit.startsWith("app-zirah-zirah-windows-")) {
             QString id = unit.mid(11);
             id.chop(id.endsWith(".service") ? 8 : (id.endsWith(".scope") ? 6 : 0));
             id.remove(trailingNumber);
@@ -395,11 +395,11 @@ void SystemMonitor::apply(const Sample &s)
         if (!windows.isEmpty()) {
             const Sample::WindowsApp a = s.windowsApps.value(windows, windowsAppInfo(windows));
             key = "windows:" + windows;
-            appId = "ferrix-windows-" + windows + "-0";
-            name = !a.name.isEmpty() ? a.name : windows.startsWith("once-") ? tr("Windows program") : ferrix::appName(appId);
+            appId = "zirah-windows-" + windows + "-0";
+            name = !a.name.isEmpty() ? a.name : windows.startsWith("once-") ? tr("Windows program") : zirah::appName(appId);
             picture = a.picture;
             category = "background";
-        } else if (unit.startsWith("app-ferrix-")) {
+        } else if (unit.startsWith("app-zirah-")) {
             QString id = unit.mid(11);
             id.chop(id.endsWith(".service") ? 8 : (id.endsWith(".scope") ? 6 : 0));
             id.remove(trailingNumber);
@@ -407,10 +407,10 @@ void SystemMonitor::apply(const Sample &s)
             category = "background";
             if (id.startsWith("autostart-")) {
                 id.remove(0, 10);
-                name = ferrix::startupName(id);
+                name = zirah::startupName(id);
             } else {
                 appId = id;
-                name = ferrix::appName(id);
+                name = zirah::appName(id);
                 // A window opened just this once: "Just this once: photo.pdf", as it was started
                 if (name == id && id.startsWith("once-")) name = m_unitNames.value("user:" + unit);
             }
@@ -465,7 +465,7 @@ void SystemMonitor::apply(const Sample &s)
     QList<Row> sorted = rows.values();
     for (Row &r : sorted) {
         if (r.category == "background" && r.window) r.category = "apps";
-        if (r.category == "system" && r.window && r.key.startsWith("pid:")) { r.category = "apps"; r.name = ferrix::appName(r.appId); }
+        if (r.category == "system" && r.window && r.key.startsWith("pid:")) { r.category = "apps"; r.name = zirah::appName(r.appId); }
     }
     std::sort(sorted.begin(), sorted.end(), [](const Row &a, const Row &b) { return a.name.localeAwareCompare(b.name) < 0; });
     for (const Row &r : sorted) {
@@ -484,7 +484,7 @@ void SystemMonitor::apply(const Sample &s)
     rebuildView();
 
     // ---- totals and history -------------------------------------------------------
-    const ferrix::Memory mem = s.mem;
+    const zirah::Memory mem = s.mem;
     const double memPct = mem.percent();
     const double diskBusy = dt > 0 && s.diskBusyMs >= m_lastDiskBusyMs && m_lastDiskBusyMs ? qMin(100.0, (s.diskBusyMs - m_lastDiskBusyMs) / (dt * 10.0)) : 0;
     const double diskRate = dt > 0 && m_lastDiskSectors && s.diskSectors >= m_lastDiskSectors ? (s.diskSectors - m_lastDiskSectors) * 512.0 / dt : 0;
@@ -520,7 +520,7 @@ void SystemMonitor::apply(const Sample &s)
     res << QVariantMap{{"id", "cpu"}, {"label", tr("CPU")}, {"color", "#2563EB"}, {"history", hist("cpu")}, {"max", 100.0},
                        {"short", QLocale().toString(cpu, 'f', 0) + "%" + (s.mhz > 0 ? " · " + QLocale().toString(s.mhz / 1000, 'f', 1) + " GHz" : QString())},
                        {"big", QLocale().toString(cpu, 'f', 0) + "%"}, {"scale", "100%"},
-                       {"model", (m_cpuModel.isEmpty() ? tr("Processor") : m_cpuModel) + " · " + ferrix::plural(cores, tr("1 core"), tr("%1 cores"))},
+                       {"model", (m_cpuModel.isEmpty() ? tr("Processor") : m_cpuModel) + " · " + zirah::plural(cores, tr("1 core"), tr("%1 cores"))},
                        {"stats", QVariantList{stat(tr("Speed"), s.mhz > 0 ? QLocale().toString(s.mhz / 1000, 'f', 2) + " GHz" : tr("Not reported")),
                                               stat(tr("Processes"), QLocale().toString(s.procs.size())), stat(tr("Threads"), QLocale().toString(threads)),
                                               stat(tr("Up for"), duration(s.uptime)), stat(tr("Temperature"), s.tempC > 0 ? QLocale().toString(s.tempC, 'f', 0) + " °C" : tr("Not reported")),
@@ -539,7 +539,7 @@ void SystemMonitor::apply(const Sample &s)
                        {"model", tr("%1 · %2 free").arg(gb(s.diskTotal), gb(s.diskFree))},
                        {"stats", QVariantList{stat(tr("Read"), rate(readRate)), stat(tr("Write"), rate(writeRate)), stat(tr("Busy"), QLocale().toString(diskBusy, 'f', 0) + "%"),
                                               stat(tr("Used"), gb(s.diskTotal - s.diskFree)), stat(tr("Free"), gb(s.diskFree)),
-                                              stat(tr("Encrypted"), ferrix::rootIsEncrypted() ? tr("Yes") : tr("No"))}}};
+                                              stat(tr("Encrypted"), zirah::rootIsEncrypted() ? tr("Yes") : tr("No"))}}};
     res << QVariantMap{{"id", "network"}, {"label", tr("Network")}, {"color", "#C2410C"}, {"history", hist("network")}, {"max", netMax},
                        {"short", tr("In %1 · Out %2").arg(bits(netIn), bits(netOut))}, {"big", bits(netIn + netOut)}, {"scale", bits(netMax)},
                        {"model", s.netNames.isEmpty() ? tr("Not connected") : s.netNames.join(", ")},
@@ -595,12 +595,12 @@ QVariantMap SystemMonitor::row(const QString &key) const
 }
 
 // Headers and rows for the Processes table: apps, then what runs in the
-// background, then Ferrix itself; each part sorted as asked.
+// background, then Zirah itself; each part sorted as asked.
 void SystemMonitor::rebuildView()
 {
     const QString f = m_filter.trimmed();
     QVariantList out;
-    const QList<QPair<QString, QString>> parts{{"apps", tr("Apps")}, {"background", tr("Running in the background")}, {"system", tr("Ferrix itself")}};
+    const QList<QPair<QString, QString>> parts{{"apps", tr("Apps")}, {"background", tr("Running in the background")}, {"system", tr("Zirah itself")}};
     for (const auto &part : parts) {
         QList<QVariantMap> rows;
         for (const QVariant &g : m_groups) {
@@ -630,7 +630,7 @@ QString SystemMonitor::endTask(const QString &key, bool force)
 {
     if (!m_groupPids.contains(key)) return tr("It has finished already.");
     if (!m_groupMine.value(key))
-        return tr("This is part of Ferrix or belongs to the system, so it can't be ended from here.");
+        return tr("This is part of Zirah or belongs to the system, so it can't be ended from here.");
     int sent = 0;
     for (int pid : m_groupPids.value(key))
         if (pid > 1 && ::kill(pid, force ? SIGKILL : SIGTERM) == 0) ++sent;
@@ -666,7 +666,7 @@ void SystemMonitor::refreshServices()
             for (const QJsonValue &v : json(base + QStringList{"list-units", "--type=service", "--all"})) {
                 const QJsonObject o = v.toObject();
                 const QString unit = o.value("unit").toString();
-                if (unit.startsWith("app-ferrix-")) continue;   // apps: on the Processes tab
+                if (unit.startsWith("app-zirah-")) continue;   // apps: on the Processes tab
                 const QString active = o.value("active").toString(), sub = o.value("sub").toString();
                 const QString file = fileState.value(unit, fileState.value(unit.section('@', 0, 0) + "@.service"));
                 if (active != "active" && active != "failed" && active != "activating" && file != "enabled") continue;
@@ -681,7 +681,7 @@ void SystemMonitor::refreshServices()
                 else if (file == "static" || file == "indirect" || file.isEmpty()) starts = QObject::tr("When needed");
                 else if (file == "disabled") starts = QObject::tr("Never");
                 else if (file == "masked") starts = QObject::tr("Blocked");
-                else if (file == "transient") starts = QObject::tr("Started by Ferrix");
+                else if (file == "transient") starts = QObject::tr("Started by Zirah");
                 else starts = file;
                 out << QVariantMap{{"unit", unit}, {"description", o.value("description").toString()}, {"state", state},
                                    {"kind", kind}, {"starts", starts}, {"user", user}};

@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Notes as a whole: its windows (one text file each), the View
+// Zirah Notes as a whole: its windows (one text file each), the View
 // settings every window shares, and small helpers for the QML side.
 #include <QObject>
 #include <QQmlEngine>
@@ -50,7 +50,7 @@ class NotesApp : public QObject
 
     /** Open a window: a file (or untitled), or a recovery copy of unsaved text. */
     Q_INVOKABLE void newWindow(const QString &path = QString(), const QString &recoveryId = QString());
-    /** A file name from the text's first line: "Ideas for Ferrix.txt". */
+    /** A file name from the text's first line: "Ideas for Zirah.txt". */
     Q_INVOKABLE QString suggestedName(const QString &text) const;
     Q_INVOKABLE QString timeDate() const;
     Q_INVOKABLE QString displayPath(const QString &path) const;
@@ -74,7 +74,7 @@ class NotesApp : public QObject
     Q_INVOKABLE QVariantMap moveInSummary(const QString &summary, int from, int before) const;
     /** The same name with another ending: "Notes.md" → "Notes.pdf". */
     Q_INVOKABLE QString withSuffix(const QString &name, const QString &suffix) const;
-    /** A picture in Ferrix Pictures. */
+    /** A picture in Zirah Pictures. */
     Q_INVOKABLE void openPicture(const QString &path) const;
     /** A link from a note: Markdown and text files and folders in Notes, the rest with their own app. */
     Q_INVOKABLE void openLink(const QString &link);

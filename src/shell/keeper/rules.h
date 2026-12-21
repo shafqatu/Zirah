@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // When the desktop is started again after it stopped, and when no more
-// (ferrix-desktop-keeper, keeper.cpp). Plain C++, for its tests too.
+// (zirah-desktop-keeper, keeper.cpp). Plain C++, for its tests too.
 #include <vector>
 
-namespace ferrixkeeper
+namespace zirahkeeper
 {
 class Rules
 {

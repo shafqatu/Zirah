@@ -37,8 +37,8 @@ QJsonObject lookOf(const QJsonObject &week, const char *kind)
 QDate dayOf(const Week &w, int i) { return w.monday().addDays(qBound(0, i, 6)); }
 }
 
-QString Words::number(qint64 n) { return ferrix::language::digits(QLocale().toString(n)); }
-QString Words::dayName(const QDate &d) { return ferrix::language::date(d, QStringLiteral("dddd")); }
+QString Words::number(qint64 n) { return zirah::language::digits(QLocale().toString(n)); }
+QString Words::dayName(const QDate &d) { return zirah::language::date(d, QStringLiteral("dddd")); }
 
 QString Words::size(double bytes)
 {
@@ -47,7 +47,7 @@ QString Words::size(double bytes)
     const double shown = bytes < 1000 ? (bytes > 0 ? 1000 : 0) : bytes;
     if (shown <= 0) return Words::tr("nothing", "how much data: none");
     const QLocale here;
-    auto say = [&](double v, bool fine) { return ferrix::language::digits(here.toString(v, 'f', fine && std::abs(v - std::round(v)) >= 0.05 ? 1 : 0)); };
+    auto say = [&](double v, bool fine) { return zirah::language::digits(here.toString(v, 'f', fine && std::abs(v - std::round(v)) >= 0.05 ? 1 : 0)); };
     if (shown >= 999.5e9) return Words::tr("%1 TB").arg(say(shown / 1e12, true));
     if (shown >= 999.5e6) return Words::tr("%1 GB").arg(say(shown / 1e9, shown < 99.5e9));
     if (shown >= 999.5e3) return Words::tr("%1 MB").arg(say(shown / 1e6, shown < 9.95e6));
@@ -77,9 +77,9 @@ QString Words::inCountry(const QString &code)
 {
     QString name = country(code);
     if (name.isEmpty()) return {};
-    // (the names are English, as everywhere in Ferrix; only English wants its article)
+    // (the names are English, as everywhere in Zirah; only English wants its article)
     static const QStringList the{"Netherlands", "United States", "United Kingdom", "United Arab Emirates", "Philippines", "Czech Republic", "Dominican Republic", "Bahamas", "Maldives", "Seychelles"};
-    if (ferrix::language::current() == QLatin1String("en") && the.contains(name)) name = QStringLiteral("the ") + name;
+    if (zirah::language::current() == QLatin1String("en") && the.contains(name)) name = QStringLiteral("the ") + name;
     return Words::tr("in %1", "in a country").arg(name);
 }
 
@@ -87,7 +87,7 @@ QString Words::title(const Week &w) { return Words::tr("Week %1").arg(number(w.n
 
 QString Words::dates(const Week &w, bool year)
 {
-    using ferrix::language::date;
+    using zirah::language::date;
     const QDate a = w.monday(), b = w.sunday();
     const QString from = a.month() == b.month() ? date(a, QStringLiteral("d")) : date(a, QStringLiteral("d MMMM"));
     return Words::tr("%1 to %2", "dates: 21 to 27 December").arg(from, date(b, year ? QStringLiteral("d MMMM yyyy") : QStringLiteral("d MMMM")));
@@ -95,8 +95,8 @@ QString Words::dates(const Week &w, bool year)
 
 QString Words::programName(const QString &program)
 {
-    const QString id = ferrix::appForProgram(program);
-    if (!id.isEmpty()) return ferrix::appName(id);
+    const QString id = zirah::appForProgram(program);
+    if (!id.isEmpty()) return zirah::appName(id);
     QString n = program;
     if (!n.isEmpty()) n[0] = n[0].toUpper();
     return n;
@@ -210,7 +210,7 @@ QVariantMap Words::card(const Week &w, const QJsonObject &week, const QJsonObjec
         const qint64 apps = num(obj(week, "updates"), "apps", 0);
         const bool broke = !lookOf(week, "crash").isEmpty() || !lookOf(week, "back").isEmpty();
         QString text;
-        if (updatedSelf(week)) text = both(Words::tr("Ferrix updated itself."), broke ? QString() : Words::tr("Nothing broke."));
+        if (updatedSelf(week)) text = both(Words::tr("Zirah updated itself."), broke ? QString() : Words::tr("Nothing broke."));
         else if (apps > 0) text = both(apps == 1 ? Words::tr("1 app was updated.") : Words::tr("%Ln apps were updated.", nullptr, int(apps)), broke ? QString() : Words::tr("Nothing broke."));
         else text = Words::tr("No updates came.");
         rows << line(QStringLiteral("refresh"), text);
@@ -268,11 +268,11 @@ static PlaceWords placeWords(const QJsonObject &app, const QJsonObject &place)
     if (place.value(QLatin1String("gone")).toBool()) return {Words::tr("A place no longer named"), where};
     const QString who = str(place, "who"), host = str(place, "host");
     const bool updates = key == QLatin1String("system") && (who.startsWith(QLatin1String("GitHub")) || who == QLatin1String("Flathub"));
-    if (updates) return {who, Words::tr("where Ferrix’s updates are")};
+    if (updates) return {who, Words::tr("where Zirah’s updates are")};
     if (place.value(QLatin1String("maker")).toBool()) return {who.isEmpty() ? host : who, Words::tr("its maker", "whose site an app goes to")};
     if (!who.isEmpty()) return {who, where};
     const QString name = host.isEmpty() ? Words::tr("An address without a name") : host;
-    if (cls == QLatin1String("ferrix")) return {name, where};
+    if (cls == QLatin1String("zirah")) return {name, where};
     return {name, country.isEmpty() ? Words::tr("not known", "whose a site is") : Words::tr("not known, %1", "whose a site is; %1 = in Singapore").arg(where), false};
 }
 
@@ -332,7 +332,7 @@ static QVariantMap strip(const Week &w, const QJsonObject &look)
         text = Words::tr("%1 are free.", "room on the disk").arg(Words::size(double(num("total") - num("used"))));
         icon = QStringLiteral("disk");
         button = Words::tr("Find what’s big…");
-        open = QStringLiteral("app:org.ferrix.DiskUsage");
+        open = QStringLiteral("app:org.zirah.DiskUsage");
     } else if (kind == QLatin1String("crash")) {
         const QString name = crashName(look), key = str(look, "program");
         title = Words::tr("%1 stopped by itself %Ln times", nullptr, int(num("n"))).arg(name);
@@ -345,13 +345,13 @@ static QVariantMap strip(const Week &w, const QJsonObject &look)
             button = Words::tr("See its diary", "a button; an app's");
             open = QStringLiteral("page:security/diary/%1/%2").arg(key, dayOf(w, int(num("day"))).toString(Qt::ISODate));
         } else {
-            text = Words::tr("Console has what Ferrix wrote down each time.");
+            text = Words::tr("Console has what Zirah wrote down each time.");
             icon = QStringLiteral("stopped");
             button = Words::tr("Open Console…");
-            open = QStringLiteral("app:org.ferrix.Console --crashes");
+            open = QStringLiteral("app:org.zirah.Console --crashes");
         }
     } else if (kind == QLatin1String("back")) {
-        title = Words::tr("An update to Ferrix didn’t start");
+        title = Words::tr("An update to Zirah didn’t start");
         text = Words::tr("On %1 the version before came back by itself. Your files weren’t touched.").arg(Words::dayName(dayOf(w, int(num("day")))));
         icon = QStringLiteral("refresh");
         button = Words::tr("Open Updates…");
@@ -387,7 +387,7 @@ static QString filesText(const Week &w, const QJsonObject &week)
     const QJsonArray days = arr(f, "days");
     QString text;
     if (!f.value(QLatin1String("on")).toBool()) {
-        text = Words::tr("Ferrix Backup isn’t set up.");
+        text = Words::tr("Zirah Backup isn’t set up.");
     } else {
         const qint64 ok = num(f, "ok");
         text = ok == 7 ? Words::tr("Backed up every day.") : ok == 0 ? Words::tr("Not backed up on any day.") : Words::tr("Backed up %Ln days of 7.", nullptr, int(ok));
@@ -420,8 +420,8 @@ static QVariantMap updatesTile(const Week &w, const QJsonObject &week)
     const qint64 apps = num(obj(week, "updates"), "apps", 0);
     if (!lookOf(week, "back").isEmpty()) return tile(QStringLiteral("refresh"), Words::tr("An update went back"), Words::tr("The version before is in use"));
     if (self) return tile(QStringLiteral("refresh"), Words::tr("Updated on %1", "a day").arg(Words::dayName(dayOf(w, day))),
-                          apps == 0 ? Words::tr("Ferrix itself") : apps == 1 ? Words::tr("Ferrix and 1 app") : Words::tr("Ferrix and %Ln apps", nullptr, int(apps)));
-    if (apps > 0) return tile(QStringLiteral("refresh"), apps == 1 ? Words::tr("1 app was updated", "a short title") : Words::tr("%Ln apps were updated", "a short title", int(apps)), Words::tr("Ferrix had nothing to install"));
+                          apps == 0 ? Words::tr("Zirah itself") : apps == 1 ? Words::tr("Zirah and 1 app") : Words::tr("Zirah and %Ln apps", nullptr, int(apps)));
+    if (apps > 0) return tile(QStringLiteral("refresh"), apps == 1 ? Words::tr("1 app was updated", "a short title") : Words::tr("%Ln apps were updated", "a short title", int(apps)), Words::tr("Zirah had nothing to install"));
     return tile(QStringLiteral("refresh"), Words::tr("Up to date"), Words::tr("nothing to install"));
 }
 
@@ -470,7 +470,7 @@ static QVariantList quietTiles(const Week &w, const QJsonObject &week)
     }
     if (has(week, "stopped")) {
         const qint64 n = num(net, "stopped"), usual = num(net, "usualStopped", -1);
-        const QString text = usual < 0 ? Words::tr("by Ferrix’s lists and by you") : n > usual * 13 / 10 + 20 ? Words::tr("more than usual") : n < usual * 7 / 10 - 20 ? Words::tr("fewer than usual") : Words::tr("about as many as ever");
+        const QString text = usual < 0 ? Words::tr("by Zirah’s lists and by you") : n > usual * 13 / 10 + 20 ? Words::tr("more than usual") : n < usual * 7 / 10 - 20 ? Words::tr("fewer than usual") : Words::tr("about as many as ever");
         out << tile(QStringLiteral("shield"), n == 0 ? Words::tr("Nothing had to be stopped", "a short title") : n == 1 ? Words::tr("1 try stopped") : Words::tr("%Ln tries stopped", nullptr, int(n)), n == 0 ? QString() : text);
     }
     if (has(week, "used")) {
@@ -482,7 +482,7 @@ static QVariantList quietTiles(const Week &w, const QJsonObject &week)
     if (has(week, "files")) {
         const QJsonObject f = obj(week, "files");
         out << (f.value(QLatin1String("on")).toBool() ? tile(QStringLiteral("drive"), Words::tr("Backed up"), Words::tr("%Ln days of 7", nullptr, int(num(f, "ok"))))
-                                                      : tile(QStringLiteral("drive"), Words::tr("No backups"), Words::tr("Ferrix Backup isn’t set up")));
+                                                      : tile(QStringLiteral("drive"), Words::tr("No backups"), Words::tr("Zirah Backup isn’t set up")));
     }
     if (has(week, "computer")) out << diskTile(week);
     return out;
@@ -502,7 +502,7 @@ QVariantMap Words::report(const Week &w, const QJsonObject &week, const QJsonObj
     for (const QJsonValue &v : open) strips << strip(w, v.toObject());
     r.insert(QStringLiteral("strips"), strips);
     QVariantList letters;
-    for (int i = 0; i < 7; ++i) letters << ferrix::language::date(w.monday().addDays(i), QStringLiteral("ddd"));
+    for (int i = 0; i < 7; ++i) letters << zirah::language::date(w.monday().addDays(i), QStringLiteral("ddd"));
     r.insert(QStringLiteral("days"), letters);
 
     if (has(week, "went")) {
@@ -595,7 +595,7 @@ QVariantMap Words::look(const Week &w, const QJsonObject &week, const QString &i
     for (const QJsonValue &v : arr(look, "chart")) {
         const QJsonObject o = v.toObject();
         const QDate d = QDate::fromString(str(o, "date"), Qt::ISODate);
-        chart << QVariantMap{{"day", ferrix::language::date(d, QStringLiteral("ddd d"))}, {"same", num(o, "same")}, {"open", num(o, "open")}, {"stopped", num(o, "stopped")}, {"before", d < w.monday()}};
+        chart << QVariantMap{{"day", zirah::language::date(d, QStringLiteral("ddd d"))}, {"same", num(o, "same")}, {"open", num(o, "open")}, {"stopped", num(o, "stopped")}, {"before", d < w.monday()}};
     }
     r.insert(QStringLiteral("chart"), chart);
 
@@ -612,7 +612,7 @@ QVariantMap Words::look(const Week &w, const QJsonObject &week, const QString &i
         else if (o.value(QLatin1String("usual")).toBool()) text = Words::tr("The same company as the ones from before");
         else if (!who.isEmpty()) text = where.isEmpty() ? Words::tr("%1, since %2", "a company; a day").arg(who, day) : Words::tr("%1, %2, since %3", "a company; in a country; a day").arg(who, where, day);
         else if (o.value(QLatin1String("gone")).toBool()) text = Words::tr("Its name isn’t kept any more", "a site");
-        else text = both(Words::tr("Ferrix doesn’t know whose it is.", "a site"), where.isEmpty() ? Words::tr("Since %1.", "a day").arg(day) : Words::tr("%1, since %2.", "In Singapore, since Tuesday.").arg(where.left(1).toUpper() + where.mid(1), day));
+        else text = both(Words::tr("Zirah doesn’t know whose it is.", "a site"), where.isEmpty() ? Words::tr("Since %1.", "a day").arg(day) : Words::tr("%1, since %2.", "In Singapore, since Tuesday.").arg(where.left(1).toUpper() + where.mid(1), day));
         const QString name = host.isEmpty() ? (o.value(QLatin1String("gone")).toBool() ? Words::tr("A place no longer named") : Words::tr("An address without a name")) : host;
         const bool sent = num(o, "up") * 2 > num(o, "bytes") && num(o, "up") >= 100000;
         rows << QVariantMap{{"host", host}, {"name", name}, {"text", text}, {"much", through ? (sent ? Words::tr("%1 sent", "data").arg(size(double(num(o, "up")))) : size(double(num(o, "bytes")))) : Words::tr("%1 tries").arg(number(num(o, "stopped")))},
@@ -620,7 +620,7 @@ QVariantMap Words::look(const Week &w, const QJsonObject &week, const QString &i
         if (through && !own && who.isEmpty() && target.isEmpty()) target = host;
     }
     if (const qint64 c = num(look, "companies"); c > 0)
-        rows << QVariantMap{{"host", ""}, {"name", c == 1 ? Words::tr("1 ad or tracking company") : Words::tr("%Ln ad and tracking companies", nullptr, int(c))}, {"text", Words::tr("On the list that came with Ferrix")},
+        rows << QVariantMap{{"host", ""}, {"name", c == 1 ? Words::tr("1 ad or tracking company") : Words::tr("%Ln ad and tracking companies", nullptr, int(c))}, {"text", Words::tr("On the list that came with Zirah")},
                             {"much", num(look, "tries") == 1 ? Words::tr("1 try") : Words::tr("%1 tries").arg(number(num(look, "tries")))}, {"through", false}, {"odd", false}};
     r.insert(QStringLiteral("rows"), rows);
     r.insert(QStringLiteral("target"), target);          // the one "Block that one place" blocks
@@ -684,7 +684,7 @@ QVariantList Words::facts(const Week &w, const QJsonObject &week)
             out << tile(s.value(QStringLiteral("mark"), QStringLiteral("globe")).toString(), s.value(QStringLiteral("title")).toString(), s.value(QStringLiteral("text")).toString());
     }
     if (has(week, "stopped") && num(net, "stopped") > 0)
-        out << tile(QStringLiteral("shield"), num(net, "stopped") == 1 ? Words::tr("1 try stopped") : Words::tr("%Ln tries stopped", nullptr, int(num(net, "stopped"))), num(net, "byYou") * 2 > num(net, "stopped") ? Words::tr("most of them by you") : Words::tr("by Ferrix’s lists"));
+        out << tile(QStringLiteral("shield"), num(net, "stopped") == 1 ? Words::tr("1 try stopped") : Words::tr("%Ln tries stopped", nullptr, int(num(net, "stopped"))), num(net, "byYou") * 2 > num(net, "stopped") ? Words::tr("most of them by you") : Words::tr("by Zirah’s lists"));
     if (has(week, "used")) {
         const auto list = usesOf(week);
         if (!list.isEmpty()) {
@@ -766,7 +766,7 @@ QVariantList Words::forAi(const Week &w, const QJsonObject &week, const QJsonObj
     }
     if (has(week, "updates")) {
         int d = 0;
-        rest << (updatedSelf(week, &d) ? QStringLiteral("Ferrix updated itself on %1").arg(day(d)) : QStringLiteral("No update to Ferrix")) + QStringLiteral(", %1 apps were updated").arg(num(obj(week, "updates"), "apps", 0));
+        rest << (updatedSelf(week, &d) ? QStringLiteral("Zirah updated itself on %1").arg(day(d)) : QStringLiteral("No update to Zirah")) + QStringLiteral(", %1 apps were updated").arg(num(obj(week, "updates"), "apps", 0));
     }
     if (has(week, "computer")) {
         const QJsonObject c = obj(week, "computer");

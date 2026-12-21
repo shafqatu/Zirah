@@ -4,7 +4,7 @@ package stun
 import "testing"
 
 // Addresses cut short are errors, not the end of the program (CVE-2026-54909)
-func TestFerrixShortAddresses(t *testing.T) {
+func TestZirahShortAddresses(t *testing.T) {
 	for n := 0; n <= 20; n++ {
 		m := New()
 		m.TransactionID = NewTransactionID()

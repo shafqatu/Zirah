@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One side of the frame round the screen while a friend can see it: a window
 // of its own, so that nothing large lies over the desktop.
@@ -20,7 +20,7 @@ Window {
     Component.onCompleted: {
         const a = [Layer.AnchorTop | Layer.AnchorLeft | Layer.AnchorRight, Layer.AnchorRight | Layer.AnchorTop | Layer.AnchorBottom,
                    Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight, Layer.AnchorLeft | Layer.AnchorTop | Layer.AnchorBottom][side]
-        Layer.setup(win, Layer.Overlay, a, -1, Layer.KeyboardNone, "ferrix-capture-hidden-friend-edge")
+        Layer.setup(win, Layer.Overlay, a, -1, Layer.KeyboardNone, "zirah-capture-hidden-friend-edge")
         Layer.setInputRect(win, -8, -8, 1, 1)   // (an empty region would mean all of it)
         presence.ready = true
     }

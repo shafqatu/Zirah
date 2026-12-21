@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The screen dimmed around what will be taken: four pieces around a hole (or
 // the whole screen when there is no hole). Mono shades with a one-bit pattern.

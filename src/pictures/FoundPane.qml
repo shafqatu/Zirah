@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
-// Pictures found by what's in them (board SearchMeaningAround, "Ferrix
+// Pictures found by what's in them (board SearchMeaningAround, "Zirah
 // Pictures"): say it in the field, or open one of the albums that make
-// themselves, from a fixed list of everyday words. Ferrix's search looks, on
+// themselves, from a fixed list of everyday words. Zirah's search looks, on
 // this computer (foundphotos.h); nothing is written into the pictures, and no
 // one is recognised.
 FocusScope {

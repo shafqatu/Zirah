@@ -9,7 +9,7 @@
 
 #include <QLocale>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 struct When
 {

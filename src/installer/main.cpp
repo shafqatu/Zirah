@@ -1,9 +1,9 @@
-// ferrix-installer: the window a software package opens in (see installer.h).
-//   ferrix-installer FILE             the package's window: the app beside Applications
-//   ferrix-installer --install FILE   the question at once (a package dropped on Applications)
-//   ferrix-installer --probe FILE     print what Ferrix reads from the package, as JSON
+// zirah-installer: the window a software package opens in (see installer.h).
+//   zirah-installer FILE             the package's window: the app beside Applications
+//   zirah-installer --install FILE   the question at once (a package dropped on Applications)
+//   zirah-installer --probe FILE     print what Zirah reads from the package, as JSON
 #include "activation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "installer.h"
 #include "packageinfo.h"
@@ -24,28 +24,28 @@ int main(int argc, char *argv[])
     for (int i = 1; i + 1 < argc; ++i) {
         if (qstrcmp(argv[i], "--probe") != 0) continue;
         QCoreApplication app(argc, argv);
-        const ferrix::PackageInfo info = ferrix::checkPackage(QString::fromLocal8Bit(argv[i + 1]));
+        const zirah::PackageInfo info = zirah::checkPackage(QString::fromLocal8Bit(argv[i + 1]));
         std::fputs(QJsonDocument(info.toJson()).toJson(QJsonDocument::Indented).constData(), stdout);
         return info.kind.isEmpty() ? 1 : 0;
     }
 
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-installer");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-installer");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Installer"));
-    app.setDesktopFileName("org.ferrix.Installer");
+    app.setDesktopFileName("org.zirah.Installer");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
     // Downloads, the Store and Control Panel, when it opens them, come forward
-    ferrix::useActivationTokens();
+    zirah::useActivationTokens();
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Install an app from a software package");
     parser.addHelpOption();
     const QCommandLineOption install("install", "Ask about installing it at once (it was dropped on Applications)");
-    const QCommandLineOption probe("probe", "Print what Ferrix reads from the package, as JSON");
-    QCommandLineOption show("show", "For pictures (with FERRIX_INSTALLER_SAMPLE=1): show this step with made-up progress "
+    const QCommandLineOption probe("probe", "Print what Zirah reads from the package, as JSON");
+    QCommandLineOption show("show", "For pictures (with ZIRAH_INSTALLER_SAMPLE=1): show this step with made-up progress "
                                     "(package, store, ask, cant, making, busy, done)", "step");
     show.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addOptions({install, probe, show});
@@ -54,17 +54,17 @@ int main(int argc, char *argv[])
     QString file = parser.positionalArguments().value(0);
     if (file.startsWith(QLatin1String("file://"))) file = QUrl(file).toLocalFile();
     if (file.isEmpty() || !QFileInfo(file).isFile()) {
-        std::fprintf(stderr, "ferrix-installer: give it a software package\n");
+        std::fprintf(stderr, "zirah-installer: give it a software package\n");
         return 2;
     }
     Installer::setStart(file, parser.isSet(install), parser.value(show));
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider("themeicon", new ferrix::ThemeIconProvider);
-    engine.loadFromModule("Ferrix.Installer", "Main");
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider("themeicon", new zirah::ThemeIconProvider);
+    engine.loadFromModule("Zirah.Installer", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

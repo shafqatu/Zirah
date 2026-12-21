@@ -72,7 +72,7 @@ class ScreenshotApp : public QObject
     Q_PROPERTY(QObject *settings READ settings CONSTANT)
     Q_PROPERTY(bool editorAvailable READ editorAvailable CONSTANT)
     Q_PROPERTY(bool recorderAvailable READ recorderAvailable CONSTANT)  // the recorder's part is in this build
-    Q_PROPERTY(bool whiteboardAvailable READ whiteboardAvailable NOTIFY whiteboardChanged)  // /usr/bin/ferrix-whiteboard, checked at start
+    Q_PROPERTY(bool whiteboardAvailable READ whiteboardAvailable NOTIFY whiteboardChanged)  // /usr/bin/zirah-whiteboard, checked at start
 
   public:
     explicit ScreenshotApp(ShotSettings *settings, QObject *parent = nullptr);

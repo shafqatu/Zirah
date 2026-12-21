@@ -27,7 +27,7 @@ void FoundPhotos::ask(const QJsonObject &question, const std::function<void(cons
     // The first question may wait while the model is read from a slow disk
     QTimer::singleShot(65 * 1000, s, finish);
     connect(s, &QLocalSocket::connected, s, [s, question] { s->write(QJsonDocument(question).toJson(QJsonDocument::Compact) + '\n'); });
-    s->connectToServer(run + QStringLiteral("/ferrix-search-pictures/socket"));
+    s->connectToServer(run + QStringLiteral("/zirah-search-pictures/socket"));
 }
 
 void FoundPhotos::load()
@@ -102,5 +102,5 @@ QStringList FoundPhotos::paths() const
 }
 
 void FoundPhotos::findSimilar(const QString &path) { ask({{"do", "similar"}, {"path", path}}, [](const QJsonObject &) {}); }
-void FoundPhotos::openSettings() { ferrix::askOpener({QStringLiteral("search")}); }
+void FoundPhotos::openSettings() { zirah::askOpener({QStringLiteral("search")}); }
 }

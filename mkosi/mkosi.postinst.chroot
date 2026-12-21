@@ -21,7 +21,7 @@ systemctl enable systemd-networkd.service systemd-resolved.service systemd-times
 find -L /usr/share/fonts /usr/local/share/fonts -type d -exec sh -c 'for d; do t=$(stat -L -c %Y "$d"); [ -n "${SOURCE_DATE_EPOCH:-}" ] && [ "$t" -gt "$SOURCE_DATE_EPOCH" ] && t=$SOURCE_DATE_EPOCH; touch -m -d "@$t" "$d"; done' sh {} + 2>/dev/null || true
 fc-cache -f >/dev/null 2>&1 || true
 
-# zsh is the shell for every new account (Ferrix's defaults come from
+# zsh is the shell for every new account (Zirah's defaults come from
 # /etc/skel/.zshrc); root keeps bash.
 sed -i 's|^#\?DSHELL=.*|DSHELL=/bin/zsh|' /etc/adduser.conf
 if grep -q '^#\?SHELL=' /etc/default/useradd; then
@@ -30,8 +30,8 @@ else
     echo 'SHELL=/bin/zsh' >> /etc/default/useradd
 fi
 
-# Ferrix Terminal answers to x-terminal-emulator, which other apps call.
-update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/ferrix-terminal 60
+# Zirah Terminal answers to x-terminal-emulator, which other apps call.
+update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/zirah-terminal 60
 
 # iwd's D-Bus rules let the netdev group use Wi-Fi, but Debian 13 has no such
 # group until something makes it (BlueZ makes "bluetooth" itself)
@@ -43,17 +43,17 @@ getent group bluetooth >/dev/null || groupadd --system bluetooth
 # every new account only when those files exist (login.defs' SUB_UID_COUNT).
 touch /etc/subuid /etc/subgid
 
-if [ "${FERRIX_DEV:-0}" = 1 ]; then
+if [ "${ZIRAH_DEV:-0}" = 1 ]; then
     # DEVELOPMENT BUILDS ONLY. A user to log in with on the login screen,
-    # with a known password. The release profile sets FERRIX_DEV=0 and the
+    # with a known password. The release profile sets ZIRAH_DEV=0 and the
     # Welcome (M8) creates the real user instead.
     if ! id dev >/dev/null 2>&1; then
-        useradd --create-home --shell /bin/zsh --comment "Ferrix Developer" \
+        useradd --create-home --shell /bin/zsh --comment "Zirah Developer" \
             --groups audio,video,render,netdev,bluetooth,systemd-journal dev
         # The same hash in every build (a fixed salt; chpasswd would pick a
         # new one each time and /usr/share/factory/etc/shadow would differ:
         # mkosi.conf, SourceDateEpoch=). Development builds only.
-        devhash=$(openssl passwd -6 -salt ferrix.dev ferrix)
+        devhash=$(openssl passwd -6 -salt zirah.dev zirah)
         echo "dev:$devhash" | chpasswd -e
     fi
     # Console shows the whole system's log to members of systemd-journal
@@ -73,10 +73,10 @@ if [ "${FERRIX_DEV:-0}" = 1 ]; then
     # here, came back every time (14 Dec 2026: "once the user choose it does
     # not want help it should not ask again"). Help's "Show me around" still
     # starts it.
-    if [ ! -e /home/dev/.config/ferrix/shell.json ]; then
-        install -d -o dev -g dev -m 700 /home/dev/.config /home/dev/.config/ferrix
-        printf '{\n    "prefs": {\n        "tour": "done"\n    }\n}\n' > /home/dev/.config/ferrix/shell.json
-        chown dev:dev /home/dev/.config/ferrix/shell.json
+    if [ ! -e /home/dev/.config/zirah/shell.json ]; then
+        install -d -o dev -g dev -m 700 /home/dev/.config /home/dev/.config/zirah
+        printf '{\n    "prefs": {\n        "tour": "done"\n    }\n}\n' > /home/dev/.config/zirah/shell.json
+        chown dev:dev /home/dev/.config/zirah/shell.json
     fi
 else
     # Release builds: no root shell on the serial console without a password.
@@ -86,8 +86,8 @@ else
 fi
 
 # Debian's ssl-cert (pulled in by CUPS) makes its self-signed "snakeoil" TLS
-# key while the image is built, so every Ferrix computer would share one
-# private key. Remove it here; ferrix-ssl-cert.service makes a key of the
+# key while the image is built, so every Zirah computer would share one
+# private key. Remove it here; zirah-ssl-cert.service makes a key of the
 # computer's own at its first start, before CUPS (its links stay valid).
 rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem
 find /etc/ssl/certs -maxdepth 1 -xtype l -delete 2>/dev/null || true
@@ -100,25 +100,25 @@ sed -i 's|^#\?ADD_EXTRA_GROUPS=.*|ADD_EXTRA_GROUPS=1|' /etc/adduser.conf
 # devices from logind, so nothing here needs it (checked 9 Dec 2026).
 sed -i 's|^#\?EXTRA_GROUPS=.*|EXTRA_GROUPS="audio video render netdev bluetooth"|' /etc/adduser.conf
 
-# Everything the image comes with is part of Ferrix: the Software helper
+# Everything the image comes with is part of Zirah: the Software helper
 # refuses to remove these (or anything whose removal would take one along),
 # so the desktop and its libraries can't be uninstalled by dragging an app
 # to the Trash. Apps installed later are not on the list.
-dpkg-query -W -f '${db:Status-Status} ${Package}\n' | awk '$1 == "installed" { print $2 }' | sort > /usr/share/ferrix/base-packages
+dpkg-query -W -f '${db:Status-Status} ${Package}\n' | awk '$1 == "installed" { print $2 }' | sort > /usr/share/zirah/base-packages
 
-# The programs that came with Ferrix: at the Standard level they go online
+# The programs that came with Zirah: at the Standard level they go online
 # without a question (src/securityd reads this list). Everything installed now
-# is part of Ferrix; Ferrix's own programs come from the image build, not
+# is part of Zirah; Zirah's own programs come from the image build, not
 # dpkg, so they're added by folder. Programs installed later aren't listed.
 # Notes' picture helper fetches only from sites the person allowed in Notes
 # (the bar over the page), so the firewall doesn't ask a second time.
 {
     cat /var/lib/dpkg/info/*.list
-    printf '%s\n' /usr/bin/ferrix-* /usr/libexec/ferrix/* /usr/libexec/ferrix-notes-pictures
+    printf '%s\n' /usr/bin/zirah-* /usr/libexec/zirah/* /usr/libexec/zirah-notes-pictures
 } | grep -E '^/(usr/)?(s?bin|lib|libexec|games)/' | grep -v -E '\.(so[.0-9]*|py|pm|pl|sh|txt|json|conf)$' | sort -u |
     while IFS= read -r f; do
         [ -f "$f" ] && [ -x "$f" ] && readlink -f "$f"
-    done | sort -u > /usr/share/ferrix/base-programs
+    done | sort -u > /usr/share/zirah/base-programs
 
 # USB control: no device remembered yet (the ones connected at start are
 # allowed by usbguard-daemon.conf's PresentDevicePolicy)
@@ -126,15 +126,15 @@ install -d -m 0700 /etc/usbguard /var/log/usbguard
 [ -f /etc/usbguard/rules.conf ] || install -m 0600 /dev/null /etc/usbguard/rules.conf
 chmod 0600 /etc/usbguard/rules.conf /etc/usbguard/usbguard-daemon.conf
 # Debian's usbguard lets the plugdev group allow devices over USBGuard's own
-# socket, around polkit; on Ferrix only root does (the security service, for
+# socket, around polkit; on Zirah only root does (the security service, for
 # the shell's cards), so nobody added to plugdev later gets that
 rm -f /etc/usbguard/IPCAccessControl.d/:plugdev
 # The app firewall's rules are root's alone
 chmod 0700 /etc/opensnitchd/rules
 chmod 0600 /etc/opensnitchd/rules/*.json
 
-# The VPN programs' own services stay off: Ferrix's security service starts
-# what a VPN needs, only while it's on (ferrix-vpn-run@.service)
+# The VPN programs' own services stay off: Zirah's security service starts
+# what a VPN needs, only while it's on (zirah-vpn-run@.service)
 systemctl disable strongswan.service xl2tpd.service 2>/dev/null || true
 systemctl mask strongswan.service xl2tpd.service
 
@@ -149,61 +149,61 @@ rm -f /etc/ssh/ssh_host_*
 # pam_systemd), which the module needs. A changed login password re-wraps the
 # keyring's keys (common-password, through pam-auth-update). The keyring
 # starts on demand from its socket, in every account.
-if ! grep -q pam_ferrix_keyring /etc/pam.d/greetd; then
-    printf '%s\n' '-auth     optional  pam_ferrix_keyring.so' '-session  optional  pam_ferrix_keyring.so' >> /etc/pam.d/greetd
+if ! grep -q pam_zirah_keyring /etc/pam.d/greetd; then
+    printf '%s\n' '-auth     optional  pam_zirah_keyring.so' '-session  optional  pam_zirah_keyring.so' >> /etc/pam.d/greetd
 fi
-pam-auth-update --enable ferrix-keyring
-systemctl --global enable ferrix-keyring.socket
+pam-auth-update --enable zirah-keyring
+systemctl --global enable zirah-keyring.socket
 # Lockers: Podman's Docker-compatible socket in every session, started on
 # demand (docker-compose and the docker command talk to it; DOCKER_HOST is set
-# in /usr/lib/environment.d/50-ferrix-containers.conf)
+# in /usr/lib/environment.d/50-zirah-containers.conf)
 systemctl --global enable podman.socket
 # The apps boxes (Debian apps box, Fedora box) update themselves every day
 # (src/lockers/appsbox.cpp); the service does nothing until a box exists
-systemctl --global enable ferrix-apps-box-update.timer
+systemctl --global enable zirah-apps-box-update.timer
 # Downloads lists other apps' big downloads (apps in Linux boxes, store apps):
 # the security service leaves a note, and this starts Downloads to check it
-systemctl --global enable ferrix-downloads-others.path
+systemctl --global enable zirah-downloads-others.path
 # Lockers: USB and serial devices go into the Linux boxes whose switch is on
 # (the agent runs only while a box has it on); the computer-wide flag
-# /etc/ferrix/devboards is applied to devices plugged in when it changes
-systemctl --global enable ferrix-box-devices.path
+# /etc/zirah/devboards is applied to devices plugged in when it changes
+systemctl --global enable zirah-box-devices.path
 # Lockers: boxes with "Stop when I'm not using it" on (this agent too runs only
 # while a box has it on)
-systemctl --global enable ferrix-box-idle.path
-systemctl enable ferrix-devboards.path
-# The sealed apps (src/seal) reach ferrix-open and Ferrix Reader's scan helper
+systemctl --global enable zirah-box-idle.path
+systemctl enable zirah-devboards.path
+# The sealed apps (src/seal) reach zirah-open and Zirah Reader's scan helper
 # through these sockets (the only ones of the session their walls show): one
-# ferrix-open, or one scan helper, per connection
-systemctl --global enable ferrix-open.socket ferrix-reader-scan.socket
-# Ferrix AI inside Ferrix Office: LibreOffice's one door to the AI service
+# zirah-open, or one scan helper, per connection
+systemctl --global enable zirah-open.socket zirah-reader-scan.socket
+# Zirah AI inside Zirah Office: LibreOffice's one door to the AI service
 # (src/office/ai/helper), shown inside its walls; one helper per connection
-systemctl --global enable ferrix-office-ai.socket
-# Ferrix Passwords and Downloads in Chrome-type browsers from the Ferrix Store
+systemctl --global enable zirah-office-ai.socket
+# Zirah Passwords and Downloads in Chrome-type browsers from the Zirah Store
 # (src/browser-helpers): their extensions' one door out of the browser's
 # sandbox, opened to those browsers only; one check, then a bridge, per connection
-systemctl --global enable ferrix-browser-helpers.socket
+systemctl --global enable zirah-browser-helpers.socket
 # Calendar and Contacts' service (src/pim): one per person, with the session,
 # so reminders come while Calendar is closed. It can't be socket-started:
-# ferrix-seal's walls let no inherited sockets in, so it makes its own
-systemctl --global enable ferrix-pim.service || true
+# zirah-seal's walls let no inherited sockets in, so it makes its own
+systemctl --global enable zirah-pim.service || true
 # Cloud drives (src/clouds): one service per person, started with the session
 # so ~/Clouds/<drive> is there for every app, and by its socket when Files or
 # Control Panel › Accounts asks; with no drives it leaves after two minutes
-systemctl --global enable ferrix-clouds.socket ferrix-clouds.service || true
-# Ferrix Clocks (src/clocks): the alarm keeper, one per person, with the
+systemctl --global enable zirah-clouds.socket zirah-clouds.service || true
+# Zirah Clocks (src/clocks): the alarm keeper, one per person, with the
 # session (alarms ring while Clocks is closed; it can't be socket-started:
-# ferrix-seal's walls let no inherited sockets in); the root wake helper's
+# zirah-seal's walls let no inherited sockets in); the root wake helper's
 # socket, the one timer that wakes the computer for alarms ("Wake for
-# alarms" in Ferrix Jobs) and the start-up job that sets its time again
-systemctl --global enable ferrix-clocks-agent.service || true
-systemctl enable ferrix-wake.socket ferrix-wake.timer ferrix-wake-apply.service || true
+# alarms" in Zirah Jobs) and the start-up job that sets its time again
+systemctl --global enable zirah-clocks-agent.service || true
+systemctl enable zirah-wake.socket zirah-wake.timer zirah-wake-apply.service || true
 
-# Ferrix for Mac (src/mac): the link to the Mac app. Starts only in Apple's
+# Zirah for Mac (src/mac): the link to the Mac app. Starts only in Apple's
 # virtual machines (ConditionVirtualization=apple); elsewhere it stays off
-systemctl enable ferrix-mac.service || true
+systemctl enable zirah-mac.service || true
 
-# Papirus, trimmed to the sizes Ferrix draws: 16 and 24 px for small symbols,
+# Papirus, trimmed to the sizes Zirah draws: 16 and 24 px for small symbols,
 # 48 and 64 for apps, files and places (it's all SVG, so those scale to the
 # dock's sizes). The other sizes and the Dark and Light variants nothing
 # uses would cost about 115 MB on disk, mostly as tens of thousands of small
@@ -225,10 +225,10 @@ gtk-update-icon-cache -f -q "$PAPIRUS"
 # needs. Its index (mdb.dir), the shared commands every input method reads
 # (global.mim), its tables of character sets and codings (*.tbl, 84 KB:
 # opening an input method crashes without CHARSET.tbl and CODING.tbl), and
-# Ferrix's Pashto phonetic keyboard (ps-phonetic-pk.mim, from mkosi.extra)
+# Zirah's Pashto phonetic keyboard (ps-phonetic-pk.mim, from mkosi.extra)
 # and Hindi by sound, ITRANS (hi-itrans.mim, 11 KB: namaste → नमस्ते; 14 Dec).
 # The 400 other input methods, the fonts' layout tables and the old
-# character maps (about 8 MB) go, so Fcitx lists no keyboards Ferrix doesn't
+# character maps (about 8 MB) go, so Fcitx lists no keyboards Zirah doesn't
 # offer. Tested with m17n-lib 1.8.5 on 13 December 2026.
 if [ -d /usr/share/m17n ]; then
     find /usr/share/m17n -mindepth 1 -maxdepth 1 ! -name mdb.dir ! -name global.mim ! -name ps-phonetic-pk.mim \
@@ -238,26 +238,26 @@ fi
 # Two of Wayfire's plugins are for testing it and must never load in a
 # session: stipc types keys, clicks and starts programs for any program that
 # asks over IPC, and demo-ipc is an example. Nor its ipc plugin, which
-# answers every program; the ferrix-capture plugin serves the socket to
-# Ferrix's own programs instead. Removed here; dpkg leaves them out of later
-# updates (/etc/dpkg/dpkg.cfg.d/ferrix-wayfire).
+# answers every program; the zirah-capture plugin serves the socket to
+# Zirah's own programs instead. Removed here; dpkg leaves them out of later
+# updates (/etc/dpkg/dpkg.cfg.d/zirah-wayfire).
 rm -f /usr/lib/*-linux-gnu/wayfire/libstipc.so /usr/lib/*-linux-gnu/wayfire/libdemo-ipc.so \
     /usr/lib/*-linux-gnu/wayfire/libipc.so
 
-# Ferrix's programs that may read the screen run setgid ferrix-capture,
+# Zirah's programs that may read the screen run setgid zirah-capture,
 # a group with no members and no files (like ssh-agent's _ssh). Started that
 # way, the kernel makes them non-dumpable from the first instruction, so no
 # app can attach to them, not even one that started them, and it records the
 # group on the sockets they connect, which is how the compositor knows them
 # (src/capture/capture.h). They drop the group once connected.
-getent group ferrix-capture >/dev/null || groupadd --system ferrix-capture
-for capture in /usr/bin/ferrix-screenshot /usr/libexec/xdg-desktop-portal-ferrix /usr/libexec/ferrix-cast-mirror; do
-    chown root:ferrix-capture "$capture"
+getent group zirah-capture >/dev/null || groupadd --system zirah-capture
+for capture in /usr/bin/zirah-screenshot /usr/libexec/xdg-desktop-portal-zirah /usr/libexec/zirah-cast-mirror; do
+    chown root:zirah-capture "$capture"
     chmod 2755 "$capture"
 done
 
 # The shell and the lock screen run setgid to a group of their own
-# (ferrix-shell, ferrix-lock; no members, no files), and keep it as their
+# (zirah-shell, zirah-lock; no members, no files), and keep it as their
 # saved group id while they run, but only when the compositor they reached
 # is the session's own Wayfire (src/capture/capture.h, "Starting a protected
 # desktop program"). Non-dumpable from exec, nothing can attach to them or
@@ -265,29 +265,29 @@ done
 # (firewall answers, the fingerprint unlock, Screenshot, Cast, Nearby Share,
 # the phone) know them by that group, which no other process can get.
 for protected in shell lock; do
-    getent group "ferrix-$protected" >/dev/null || groupadd --system "ferrix-$protected"
-    chown "root:ferrix-$protected" "/usr/bin/ferrix-$protected"
-    chmod 2755 "/usr/bin/ferrix-$protected"
+    getent group "zirah-$protected" >/dev/null || groupadd --system "zirah-$protected"
+    chown "root:zirah-$protected" "/usr/bin/zirah-$protected"
+    chmod 2755 "/usr/bin/zirah-$protected"
 done
 
 # Live captions: only the listener the shell runs may connect to the speech
-# engine's socket (src/captions/ferrix-captions-engine.socket, 0660 to this group).
-# It runs setgid ferrix-captions-listen, connects first thing and drops the
+# engine's socket (src/captions/zirah-captions-engine.socket, 0660 to this group).
+# It runs setgid zirah-captions-listen, connects first thing and drops the
 # group (listen.cpp); the group has no members and no files.
-getent group ferrix-captions-listen >/dev/null || groupadd --system ferrix-captions-listen
-if [ -e /usr/libexec/ferrix/ferrix-captions-listen ]; then
-    chown root:ferrix-captions-listen /usr/libexec/ferrix/ferrix-captions-listen
-    chmod 2755 /usr/libexec/ferrix/ferrix-captions-listen
+getent group zirah-captions-listen >/dev/null || groupadd --system zirah-captions-listen
+if [ -e /usr/libexec/zirah/zirah-captions-listen ]; then
+    chown root:zirah-captions-listen /usr/libexec/zirah/zirah-captions-listen
+    chmod 2755 /usr/libexec/zirah/zirah-captions-listen
 fi
 
 # Cameras at the Strict level (src/securityd/camerastrict.h): the camera devices
-# belong to ferrix-camera then, and only the system-started ferrix-pipewire@UID and
-# ferrix-wireplumber@UID services run with it (as their primary group). No setgid
+# belong to zirah-camera then, and only the system-started zirah-pipewire@UID and
+# zirah-wireplumber@UID services run with it (as their primary group). No setgid
 # program: nothing the person starts can get the group. Its number is fixed (959):
 # WirePlumber's camera hook recognises its own connections by it. The empty folder
 # is those services' home and config folder (nothing from the person's home is read).
-getent group ferrix-camera >/dev/null || groupadd --system --gid 959 ferrix-camera
-mkdir -p /usr/share/ferrix/pipewire-empty
+getent group zirah-camera >/dev/null || groupadd --system --gid 959 zirah-camera
+mkdir -p /usr/share/zirah/pipewire-empty
 
-# File types Ferrix's apps install themselves (Passwords' .ferrixpasswords)
+# File types Zirah's apps install themselves (Passwords' .zirahpasswords)
 update-mime-database /usr/share/mime

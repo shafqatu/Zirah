@@ -1,6 +1,6 @@
 #pragma once
-// A folder's contents for Ferrix Reader's own file chooser: folders first, then
-// files, with the ones Ferrix Reader opens marked (PDF, Markdown, pictures).
+// A folder's contents for Zirah Reader's own file chooser: folders first, then
+// files, with the ones Zirah Reader opens marked (PDF, Markdown, pictures).
 #include <QAbstractListModel>
 #include <QQmlEngine>
 #include <QVariantList>

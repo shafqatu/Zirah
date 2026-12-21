@@ -1,0 +1,88 @@
+#!/bin/sh
+# Starts a Zirah desktop session: the Wayfire compositor with Zirah's
+# configuration. Wayfire's autostart section then starts the shell.
+#
+# Nothing in the person's own folder decides what runs inside the
+# compositor, where every window and key can be seen: greetd doesn't read
+# ~/.profile first (source_profile = false in /etc/greetd/config.toml), the
+# configuration is always /etc/zirah/wayfire.ini, and plugins come from the
+# system's plugin folder. The system profile still sets PATH and the like.
+[ -r /etc/profile ] && . /etc/profile
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Zirah
+export XDG_SESSION_DESKTOP=zirah
+export QT_QPA_PLATFORM=wayland
+export GDK_BACKEND=wayland
+export MOZ_ENABLE_WAYLAND=1
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+# Qt stops drawing a window whose frame callback is late (100 ms by default)
+# and treats it as hidden; on slow machines that leaves panels half drawn.
+# Wait longer before deciding a window is hidden.
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=3000
+# The pointer is the graphics' own (a cursor plane) except where that one is
+# known to go missing (zirah-software-cursor): moving it then redraws nothing.
+zirah-software-cursor && export WLR_NO_HARDWARE_CURSORS=1
+# This person's languages, formats, digits, letters (Urdu's Nastaliq or Naskh)
+# and pointer size (Control Panel › Language & Region, › Accessibility), which
+# the shell keeps in this file. Only plain
+# KEY=VALUE lines for these variables are taken.
+SESSION_ENV="${XDG_CONFIG_HOME:-$HOME/.config}/zirah/session.env"
+if [ -r "$SESSION_ENV" ]; then
+    while IFS='=' read -r key value; do
+        case "$key" in
+            LANG|LANGUAGE|LC_TIME|LC_NUMERIC|LC_MONETARY|LC_PAPER|LC_MEASUREMENT|LC_ADDRESS|LC_TELEPHONE|LC_NAME|XCURSOR_SIZE|ZIRAH_LETTERS)
+                case "$value" in *[!A-Za-z0-9_.:@-]*|'') ;; *) export "$key=$value" ;; esac ;;
+        esac
+    done < "$SESSION_ENV"
+fi
+
+# The session bus lives in the runtime folder (dbus-user-session).
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+# Tell the user's service manager and D-Bus which desktop this is before
+# anything can start: xdg-desktop-portal picks its backends by
+# XDG_CURRENT_DESKTOP (zirah-portals.conf), and an app that asks the portal
+# early would otherwise start it without Zirah's. (Wayfire's autostart adds
+# the display's variables once it is up.)
+# The service manager usually has the language already (its environment
+# generator 60-zirah-language reads the same file as it starts); one kept
+# running since an earlier login (Zirah Jobs' "keep running when I'm logged
+# out") may have an older one, and then the services that speak are started
+# again in the new.
+speech() { systemctl --user show-environment 2>/dev/null | grep -E '^(LANG|LANGUAGE|LC_[A-Z]+|ZIRAH_LETTERS)='; }
+before=$(speech)
+dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE \
+    XCURSOR_SIZE ${LANG:+LANG} ${LANGUAGE:+LANGUAGE} ${LC_TIME:+LC_TIME LC_MONETARY LC_PAPER LC_MEASUREMENT LC_ADDRESS LC_TELEPHONE LC_NAME} \
+    ${LC_NUMERIC:+LC_NUMERIC} ${ZIRAH_LETTERS:+ZIRAH_LETTERS} >/dev/null 2>&1 || :
+[ "$(speech)" = "$before" ] || systemctl --user try-restart --no-block zirah-pim.service zirah-clocks-agent.service \
+    zirah-clouds.service zirah-keyring.service wireplumber.service >/dev/null 2>&1 || :
+
+# Wayfire looks for a plugin in WAYFIRE_PLUGIN_PATH first, then in
+# ~/.local/share/wayfire/plugins, then in its own folder; the same for their
+# descriptions. Putting the system folders first means every plugin in
+# Zirah's list is the system's copy, and the list itself can't change: it is
+# in a root-owned file, and the capture plugin refuses core/plugins over IPC.
+for dir in /usr/lib/*-linux-gnu/wayfire; do
+    [ -d "$dir" ] && export WAYFIRE_PLUGIN_PATH="$dir"
+done
+export WAYFIRE_PLUGIN_XML_PATH=/usr/share/wayfire/metadata
+# Zirah's settings as shipped; a person's own choices are applied over IPC
+# by the shell (~/.config/zirah/session.json), never as a config file.
+CONFIG=/etc/zirah/wayfire.ini
+# The compositor's and the shell's messages, kept in the private runtime
+# folder for this login only (it is wiped at logout).
+LOG="$XDG_RUNTIME_DIR/zirah-session.log"
+
+# Without a usable GPU (virtual machines, simple framebuffers) Mesa draws
+# with llvmpipe, whose worker threads can still be filling a frame when it is
+# put on screen, leaving parts of panels and windows unpainted. Draw on the
+# calling thread there, so every frame is complete before it is shown.
+zirah-gpu-accelerated || export LP_NUM_THREADS=0
+
+# The wait screen (zirah-wait-screen --desktop, wayfire.ini's autostart)
+# covers the desktop until the shell has drawn it and says so with this file;
+# one left from the last login (the runtime folder stays while someone's
+# programs keep running logged out) would take it away at once
+rm -f "$XDG_RUNTIME_DIR/zirah-desktop-ready"
+
+exec /usr/bin/wayfire -c "$CONFIG" >"$LOG" 2>&1

@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Cast
+Exec=/usr/bin/zirah-cast
+SystemdService=zirah-cast.service

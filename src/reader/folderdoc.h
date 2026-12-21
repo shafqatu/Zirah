@@ -8,7 +8,7 @@
 //   come round a second time as pages of their own. Hidden files are skipped.
 // - In what order: the order Files lists them, numbers compared as numbers, so
 //   "2-…" comes before "10-…".
-// - What happens to it: each Markdown file is laid out as Ferrix Reader exports
+// - What happens to it: each Markdown file is laid out as Zirah Reader exports
 //   it, the PDFs are taken as they are, and all of it becomes one new PDF with
 //   a contents entry per file (a Markdown file's headings under it). Links from
 //   one file to another become jumps inside the document. A file that can't be
@@ -23,7 +23,7 @@
 
 namespace folderdoc
 {
-/** A folder Ferrix Reader would open as one document (it has Markdown or PDF files in it). */
+/** A folder Zirah Reader would open as one document (it has Markdown or PDF files in it). */
 bool isFolderDocument(const QString &path);
 /** The files the document is made of, in the order Files shows them. */
 QStringList files(const QString &folder);

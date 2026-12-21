@@ -1,5 +1,5 @@
-// ferrix-pim: reminders. The service fires them (Calendar may be closed) and
-// the shell shows them as Ferrix notifications with Snooze, Open and Join.
+// zirah-pim: reminders. The service fires them (Calendar may be closed) and
+// the shell shows them as Zirah notifications with Snooze, Open and Join.
 // The wall clock is looked at every 30 seconds rather than trusted to a long
 // timer, so sleep, clock changes and time-zone moves are noticed; reminders
 // whose time passed while the computer slept (or nobody was signed in) come

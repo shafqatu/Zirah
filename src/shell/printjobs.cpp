@@ -92,7 +92,7 @@ PrintJobs::PrintJobs(QObject *parent) : QObject(parent)
 {
     QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (runtime.isEmpty()) runtime = QDir::tempPath();
-    m_dir = runtime + QStringLiteral("/ferrix-print-jobs");
+    m_dir = runtime + QStringLiteral("/zirah-print-jobs");
     QDir().mkpath(m_dir);
     QFile::setPermissions(m_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     m_watcher = new QFileSystemWatcher({m_dir}, this);
@@ -287,5 +287,5 @@ void PrintJobs::dismiss(int job)
 
 void PrintJobs::showQueue()
 {
-    ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("printers")});
+    zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("printers")});
 }

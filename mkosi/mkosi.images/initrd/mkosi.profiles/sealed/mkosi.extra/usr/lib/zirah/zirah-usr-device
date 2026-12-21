@@ -1,0 +1,62 @@
+#!/bin/sh
+# Sealed Zirah: which disk /usr comes from (udev, 61-zirah-usr.rules, in
+# the initrd and in the running system).
+#
+# /usr is a dm-verity device over two partitions whose partition UUIDs are
+# the two halves of the root hash on the UKI's command line (usrhash=).
+# systemd would find them as /dev/disk/by-partuuid/<half>, but the install
+# stick and a disk installed from it carry the same version, so the same
+# UUIDs: with both attached, by-partuuid points at whichever came last, and
+# the stick could start the disk's /usr (seen in QEMU, 3 December 2026), or
+# the disk the stick's. So the UKI's command line names
+# /dev/disk/zirah-boot/usr and .../usr-verity instead
+# (systemd.verity_usr_data= / systemd.verity_usr_hash=, mkosi.extra/usr/lib/
+# kernel/cmdline), and only partitions on the disk Zirah started from get
+# those names: the disk holding the partition systemd-boot started from
+# (LoaderDevicePartUUID: the ESP, or Zirah's start-up partition beside
+# Windows). Copies elsewhere never do, whichever appears first.
+#
+# Usage (udev IMPORT{program}): zirah-usr-device PARTITION PARTUUID
+# Prints ZIRAH_USR=usr or ZIRAH_USR=usr-verity for a partition that is
+# this start's, nothing for any other. Without LoaderDevicePartUUID (a
+# start without systemd-boot) a matching partition on any disk will do, as
+# before.
+# udev runs programs with the device's properties only: no PATH of its own
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+part=$1
+uuid=$(printf '%s' "${2:-}" | tr 'A-F' 'a-f')
+[ -n "$part" ] && [ -n "$uuid" ] || exit 0
+
+hash=""
+for word in $(cat /proc/cmdline); do
+    case "$word" in usrhash=*) hash=${word#usrhash=} ;; esac
+done
+hash=$(printf '%s' "$hash" | tr 'A-F' 'a-f')
+[ "${#hash}" -ge 64 ] || exit 0
+asuuid() {
+    printf '%s-%s-%s-%s-%s' "$(printf '%s' "$1" | cut -c1-8)" "$(printf '%s' "$1" | cut -c9-12)" \
+        "$(printf '%s' "$1" | cut -c13-16)" "$(printf '%s' "$1" | cut -c17-20)" "$(printf '%s' "$1" | cut -c21-32)"
+}
+data=$(asuuid "$(printf '%s' "$hash" | cut -c1-32)")
+verity=$(asuuid "$(printf '%s' "$hash" | cut -c$(( ${#hash} - 31 ))-${#hash})")
+if [ "$uuid" = "$data" ]; then role=usr
+elif [ "$uuid" = "$verity" ]; then role=usr-verity
+else exit 0
+fi
+
+# The partition systemd-boot started from: four bytes of attributes, then
+# its UUID in UTF-16 (read through a pipe: efivarfs files can't seek, so
+# "tail -c +5 FILE" fails on them)
+var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+loader=$(cat "$var" 2>/dev/null | tail -c +5 | tr -d '\000' | tr 'A-F' 'a-f')
+if [ -z "$loader" ]; then
+    echo "ZIRAH_USR=$role"
+    exit 0
+fi
+disk=$(basename "$(readlink -f "/sys/class/block/$part/..")")
+[ -b "/dev/$disk" ] || exit 0
+if partx -g -o UUID "/dev/$disk" 2>/dev/null | tr 'A-F' 'a-f' | grep -qx "$loader"; then
+    echo "ZIRAH_USR=$role"
+fi
+exit 0

@@ -1,4 +1,4 @@
-// ferrix-pim: address books and cards (the full socket's contacts questions,
+// zirah-pim: address books and cards (the full socket's contacts questions,
 // Mail's address completion, Nearby Share's names)
 #include "service.h"
 
@@ -41,7 +41,7 @@ QSet<QString> encryptable()
     when = now;
     cache.clear();
     certificateUntil().clear();
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/certificates/people";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/certificates/people";
     const QStringList files = QDir(dir).entryList({"*.pem"}, QDir::Files);
     for (const QString &f : files.mid(0, 2000)) {
         QFile file(dir + '/' + f);

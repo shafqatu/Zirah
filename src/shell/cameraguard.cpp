@@ -35,7 +35,7 @@ CameraGuard *s_instance = nullptr;
 
 QString rulesPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/camera-access.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/camera-access.json");
 }
 
 QString readAll(const QString &path, int max = 4096)
@@ -106,7 +106,7 @@ void CameraGuard::reloadRules()
     QVariantMap rules = QJsonDocument::fromJson(readAll(rulesPath(), 1 << 16).toUtf8()).object().toVariantMap();
     // What was published but is gone now (forgotten in Control Panel)
     for (auto it = m_rules.cbegin(); it != m_rules.cend(); ++it)
-        if (!rules.contains(it.key())) QProcess::startDetached(QStringLiteral("pw-metadata"), {"-n", "ferrix-camera", "-d", "0", "rule." + it.key()});
+        if (!rules.contains(it.key())) QProcess::startDetached(QStringLiteral("pw-metadata"), {"-n", "zirah-camera", "-d", "0", "rule." + it.key()});
     m_rules = rules;
     for (auto it = m_rules.cbegin(); it != m_rules.cend(); ++it) publish("rule." + it.key(), it.value().toString());
     emit rulesChanged();
@@ -135,7 +135,7 @@ void CameraGuard::publish(const QString &key, const QString &value)
 {
     // At Strict only root writes the metadata (answers go through the security service)
     if (m_level == QLatin1String("strict")) return;
-    QProcess::startDetached(QStringLiteral("pw-metadata"), {"-n", "ferrix-camera", "0", key, value});
+    QProcess::startDetached(QStringLiteral("pw-metadata"), {"-n", "zirah-camera", "0", key, value});
 }
 
 // ---- the questions WirePlumber's hook asks ------------------------------------------
@@ -162,7 +162,7 @@ void CameraGuard::watch()
     // Line by line (pw-metadata's output to a pipe is otherwise held in its buffer)
     // Goes when the shell goes, even when the shell is killed (no orphan watchers)
     m_monitor->setChildProcessModifier([] { ::prctl(PR_SET_PDEATHSIG, SIGTERM); });
-    m_monitor->start(QStringLiteral("stdbuf"), {"-oL", "pw-metadata", "-n", "ferrix-camera", "-m"});
+    m_monitor->start(QStringLiteral("stdbuf"), {"-oL", "pw-metadata", "-n", "zirah-camera", "-m"});
     // pw-metadata -m keeps following an object that's gone when WirePlumber restarts:
     // see which object is the current one and start again on a change. When
     // PipeWire's metadata changes (the shell's PipeWire watch, pwwatch.h), or
@@ -172,7 +172,7 @@ void CameraGuard::watch()
         connect(pw, &PipeWireWatch::changed, this, [this] {
             PipeWireWatch *pw = PipeWireWatch::instance();
             if (!pw->live()) return;
-            const QJsonObject meta = pw->metadata(QStringLiteral("ferrix-camera"));
+            const QJsonObject meta = pw->metadata(QStringLiteral("zirah-camera"));
             const QString id = meta.isEmpty() ? QString() : QString::number(meta.value(QLatin1String("id")).toInt());
             if (!id.isEmpty() && !m_metaId.isEmpty() && id != m_metaId && m_monitor) m_monitor->kill();
         });
@@ -190,7 +190,7 @@ void CameraGuard::watch()
                 const QString id = out.section(u'\n', 0, 0).section(u' ', -1).trimmed();
                 if (!id.isEmpty() && !m_metaId.isEmpty() && id != m_metaId && m_monitor) m_monitor->kill();
             });
-            p->start(QStringLiteral("timeout"), {QStringLiteral("3"), QStringLiteral("pw-metadata"), QStringLiteral("-n"), QStringLiteral("ferrix-camera")});
+            p->start(QStringLiteral("timeout"), {QStringLiteral("3"), QStringLiteral("pw-metadata"), QStringLiteral("-n"), QStringLiteral("zirah-camera")});
         });
         if (!pw->live()) m_check->start();
     }
@@ -250,10 +250,10 @@ void CameraGuard::onLine(const QByteArray &raw)
         if (ppid > 1) parent = readAll(QStringLiteral("/proc/%1/comm").arg(ppid)).trimmed();
     }
     const bool firefox = who.contains(QLatin1String("firefox"));
-    const bool own = who.startsWith(QLatin1String("ferrix-"));
+    const bool own = who.startsWith(QLatin1String("zirah-"));
     QString app = q.value("app").toString();
     if (firefox) app = QStringLiteral("Firefox");
-    else if (who == QLatin1String("ferrix-camera")) app = tr("Ferrix Camera");
+    else if (who == QLatin1String("zirah-camera")) app = tr("Zirah Camera");
     QVariantMap card{{"kind", "camera"}, {"id", id}, {"node", node}, {"who", who}, {"app", app.isEmpty() ? who : app},
                      {"program", program.isEmpty() ? who : program}, {"parent", parent}, {"camera", q.value("camera").toString()},
                      {"firefox", firefox}, {"own", own}, {"strict", q.value("level").toString() == QLatin1String("strict")},
@@ -294,8 +294,8 @@ void CameraGuard::sendAnswer(const QString &node, bool allow)
         publish("answer." + node, allow ? QStringLiteral("allow") : QStringLiteral("deny"));
         return;
     }
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                    QStringLiteral("org.ferrix.Security1"), QStringLiteral("AnswerCamera"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                    QStringLiteral("org.zirah.Security1"), QStringLiteral("AnswerCamera"));
     m << node << allow;
     QDBusConnection::systemBus().asyncCall(m, 20000);
 }
@@ -363,7 +363,7 @@ void CameraGuard::answerWifi(const QString &id, bool join, bool homeOrWork)
     if (!tryJoin()) {
         net->scan();
         QTimer::singleShot(5000, this, [tryJoin, ssid] {
-            if (!tryJoin()) qWarning("ferrix-shell: the Wi-Fi network %s from a code isn't in range", qPrintable(ssid));
+            if (!tryJoin()) qWarning("zirah-shell: the Wi-Fi network %s from a code isn't in range", qPrintable(ssid));
         });
     }
     // Home or work: once joined, the Security Center counts it as trusted (asks for the password);
@@ -375,8 +375,8 @@ void CameraGuard::answerWifi(const QString &id, bool join, bool homeOrWork)
             if (++*tries > 30) { poll->deleteLater(); return; }
             if (net->current().value("name").toString() != ssid) return;
             poll->deleteLater();
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                            QStringLiteral("org.ferrix.Security1"), QStringLiteral("SetTrusted"));
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                            QStringLiteral("org.zirah.Security1"), QStringLiteral("SetTrusted"));
             m << true;
             m.setInteractiveAuthorizationAllowed(true);
             QDBusConnection::systemBus().asyncCall(m, 120000);
@@ -455,7 +455,7 @@ QStringList CameraGuard::directUsers() const
 
 QVariantList CameraGuard::todayUses() const
 {
-    const QString path = qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix/privacy-log.json");
+    const QString path = qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah/privacy-log.json");
     const QJsonArray log = QJsonDocument::fromJson(readAll(path, 4 << 20).toUtf8()).array();
     const QDateTime now = QDateTime::currentDateTime();
     QDateTime start = QDateTime(now.date(), QTime(6, 0));

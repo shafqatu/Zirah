@@ -1,8 +1,0 @@
-# A laptop's NVIDIA card may switch itself off while nothing uses it ("runtime
-# D3": NVIDIA's README, "PCI-Express Runtime D3 (RTD3) Power Management").
-# The card sleeps only when every one of its parts may: the graphics, its
-# sound (HDMI), and the USB-C controllers some cards carry. Whether it then
-# does is the driver's to decide (ferrix-nvidia.conf): never on a desktop, and
-# never while a screen hangs on it.
-ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000|0x030200|0x040300|0x0c0330|0x0c8000", TEST=="power/control", ATTR{power/control}="auto"
-ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000|0x030200", TEST=="power/control", ATTR{power/control}="on"

@@ -1,0 +1,30 @@
+# Travel mode (src/travel/CONTRACT.md): packs a trip, takes what stays at home
+# off this computer, and unpacks it again; window or not. Started by whoever
+# asks for it on the session bus, and at sign-in while a trip is on its way
+# (zirah-travel-signin.service); it leaves when there's nothing to do.
+[Unit]
+Description=Zirah travel mode
+After=zirah-keyring.socket
+ConditionUser=!@system
+
+[Service]
+Type=dbus
+BusName=org.zirah.Travel
+ExecStart=/usr/libexec/zirah/zirah-travel-engine
+Slice=app.slice
+Nice=5
+# Stopped in the middle of writing over a file: it goes on at the next sign-in
+KillMode=mixed
+TimeoutStopSec=20
+# Only what works without a user namespace (as in zirah-backup.service): the
+# keyring and the services of the system must see whose program asks. restic
+# reads the packed folders and writes to the drive, over SSH or through rclone.
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0

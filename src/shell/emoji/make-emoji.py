@@ -7,8 +7,8 @@ Unicode's own lists, as Debian's unicode-data package ships them:
 emoji: every fully-qualified emoji in Unicode's groups and order (skin-tone
 variants left out: the picker adds the tone chosen once), with its name and
 its subgroup's words to search by; 1 marks the ones that take a skin tone.
-symbols: Ferrix's own short lists, named from UnicodeData.txt. kaomoji:
-Ferrix's own list. Run again for a newer Unicode."""
+symbols: Zirah's own short lists, named from UnicodeData.txt. kaomoji:
+Zirah's own list. Run again for a newer Unicode."""
 import json
 import os
 import re

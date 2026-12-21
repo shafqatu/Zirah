@@ -1,0 +1,162 @@
+# Zirah: Zirah Pictures opens pictures from anyone (mail, the web, cameras),
+# and a picture can be built to attack the program reading it. So it reads
+# them behind walls, as Zirah Reader does: it may read and write pictures in
+# your home folder's own (visible) folders and on drives, keep its own
+# settings, kept originals and the shared thumbnails, and read the desktop's
+# look; it can't read the secret dotfiles (keys, passwords, browser data:
+# abstractions/private-files-strict) or other apps' data, can't write
+# anything that runs later (hidden files, desktop entries, programs, the
+# session's start-up), and has no network at all ("Show on a map" hands the
+# place to the web browser through zirah-open, after you click). Files'
+# previews of the rarer kinds (HEIC, raw, PSD …) are made by
+# `zirah-pictures --thumbnail`, so they run behind these walls too.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-pictures /usr/bin/zirah-pictures {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/user-tmp>
+  include <abstractions/private-files-strict>
+
+  # No network: nothing in a picture can call home
+  deny network inet,
+  deny network inet6,
+  # Unix sockets: Wayland, the session bus (one copy runs, the desktop's
+  # wallpaper), CUPS. As Zirah Reader's profile explains, Debian 6.12's
+  # AppArmor doesn't check Unix sockets by path or D-Bus messages, so these
+  # say what the app needs for a kernel that does.
+  network unix,
+  unix,
+  dbus,
+
+  # ---- The system --------------------------------------------------------
+
+  /usr/bin/zirah-pictures mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+
+  # ---- Pictures ----------------------------------------------------------
+
+  # Reading: the home folder (the secret dotfiles are refused by
+  # private-files-strict, other apps' data below); writing: its own
+  # (visible) folders and files, and drives
+  owner @{HOME}/ r,
+  owner @{HOME}/** r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+  owner /run/media/*/ r,
+  owner /run/media/*/** rwk,
+  # Attachments Mail opened, to read
+  owner @{run}/user/@{uid}/zirah-mail/{,**} r,
+  # Move to Trash, and Undo (the home folder's Trash, and a drive's own)
+  owner @{HOME}/.local/share/Trash/{,**} rwl,
+  owner /media/*/*/.Trash-@{uid}/{,**} rwl,
+  owner /run/media/*/*/.Trash-@{uid}/{,**} rwl,
+
+  # ---- Its own files -----------------------------------------------------
+
+  # Settings (~/.config/zirah/pictures.json, saved through an unnamed file
+  # Qt then names, or a named one beside it)
+  owner @{HOME}/.config/zirah/ rw,
+  owner @{HOME}/.config/zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/zirah/pictures.json rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/pictures.json.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  # Originals kept for 30 days after Done (Revert to original)
+  owner @{HOME}/.local/share/zirah/ w,
+  owner @{HOME}/.local/share/zirah/pictures/{,**} rwkl,
+  # The thumbnails it shares with Files (freedesktop.org's cache)
+  owner @{HOME}/.cache/ w,
+  owner @{HOME}/.cache/thumbnails/{,**} rwkl,
+  # Files' previews of the rarer kinds: Files names the file to write
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/zirah-files-previews/{,**} rwkl,
+  # Which pictures show a red car: search by meaning's door (src/search/service/picturesdoor.h)
+  owner @{run}/user/@{uid}/zirah-search-pictures/ r,
+  owner @{run}/user/@{uid}/zirah-search-pictures/socket rw,
+  # Printing (Zirah's one print sheet, src/common/print): the pages it hands
+  # to CUPS, then CUPS's own socket here
+  owner @{run}/user/@{uid}/zirah-pictures-print-*/{,**} rwk,
+  /run/cups/cups.sock rw,
+  # The shell's printing card follows the job from a note naming it
+  owner @{run}/user/@{uid}/zirah-print-jobs/ rw,
+  owner @{run}/user/@{uid}/zirah-print-jobs/[0-9]*.json w,
+  # The person's own printer choices (lpoptions)
+  owner @{HOME}/.cups/ r,
+  owner @{HOME}/.cups/{lpoptions,client.conf} r,
+  # Wayland buffers, if Qt can't make them in memory
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  # The session bus
+  owner @{run}/user/@{uid}/bus rw,
+  # One copy runs: a second start hands its pictures over on this socket
+  # (src/common/instancesocket.h; sealed, there's no bus)
+  owner @{run}/user/@{uid}/zirah-pictures.instance rw,
+  owner @{run}/user/@{uid}/zirah-pictures.instance.lock* rwk,
+
+  # ---- Never what runs later, or another app's data -----------------------
+  # (As Zirah Reader's: a deny wins over every allow above.)
+
+  # Hidden files and folders inside the visible ones: .git, .envrc, editors'
+  # and build tools' settings; on drives, the ones that run or configure
+  deny @{HOME}/[^.]**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  # Desktop entries anywhere; programs on the PATH; installed single-file
+  # apps; Linux boxes' own bin folders
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  # What the session runs or reads at start, and the apps it knows
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  # Caches other programs load (fonts, Mesa's compiled shaders) and Qt's own
+  # for this app; it works without them
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  # Other apps' sockets and data
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
+  deny @{HOME}/.cache/zirah/mail/{,**} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+
+  # Show on a map, Show in Files, Open with and Open in Paint: through
+  # zirah-open, which checks the request (the app must open that kind of file)
+  # and starts the app in its own profile. It starts nothing itself.
+  # Its walls (src/seal): it starts again through zirah-seal, which gives it
+  # namespaces of its own where the session bus, systemd's sockets and other
+  # programs' sockets aren't there at all (what the Unix-socket and D-Bus rules
+  # here say, but 6.12 doesn't enforce)
+  /usr/libexec/zirah-seal Px,
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+  # The print sheet's pages are drawn by Zirah's safe PDF reader, in its own
+  # sealed profile, over a socket pair; it may be stopped when it doesn't answer
+  /usr/libexec/zirah-pdf-render Px,
+  unix (send, receive) type=stream peer=(label=zirah-pdf-render),
+  signal (send) set=(term, kill) peer=zirah-pdf-render,
+
+  include if exists <local/zirah.pictures>
+}

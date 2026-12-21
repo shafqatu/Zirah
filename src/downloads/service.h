@@ -1,27 +1,27 @@
 #pragma once
-// Downloads on the session bus: org.ferrix.Downloads at /org/ferrix/Downloads.
+// Downloads on the session bus: org.zirah.Downloads at /org/zirah/Downloads.
 //
 //   Show()                       the window
 //   ShowLinks(as links)          the window, with links in the Add sheet (nothing starts by itself)
 //   Resume(b atLogin)            carry on with saved downloads (the session's autostart, at login)
 //   FirefoxSettings() → a{sv}    {enabled, minBytes} for the Firefox add-on
-//   HandOver(a{sv}) → (s, s)     a download from Firefox, through ferrix-downloads-bridge only;
+//   HandOver(a{sv}) → (s, s)     a download from Firefox, through zirah-downloads-bridge only;
 //                                declined after its "deadline" (ms since the epoch), when the bridge
 //                                had stopped waiting and Firefox kept its own copy
 //   TakeBack(s id) → b           "Keep in Firefox": drop it again
-//   SpeakFor(h socket)           ferrix-downloads-bridge only, for a Chrome-type browser's extension
+//   SpeakFor(h socket)           zirah-downloads-bridge only, for a Chrome-type browser's extension
 //                                (src/browser-helpers): the browser at the other end of the socket,
 //                                read here from its Flatpak sandbox, hands over and takes back what
 //                                this bridge sends next. Only the four browsers in browsers.h.
 //   Request(s url, s name) → s   any other app asking for a download: the person is asked first
 //   ShowFile(s path)             the window, with the download of that file chosen (the Installer's
 //                                "Open Downloads" for a locked package)
-//   About(s path) → a{sv}        Ferrix's Files and Installer only: where a file Downloads finished
+//   About(s path) → a{sv}        Zirah's Files and Installer only: where a file Downloads finished
 //                                came from (a locked one can't say it itself)
 //
 // Downloads only fetches what the person starts, or what Firefox hands over
 // (checked by the caller's program: the bridge, started by Firefox), or a
-// Chrome-type browser from the Ferrix Store (the bridge, speaking for the
+// Chrome-type browser from the Zirah Store (the bridge, speaking for the
 // browser at the other end of its socket, which Downloads reads). Anything
 // another app asks for waits for the person's answer on a card, so no app can
 // use Downloads to reach a site the firewall keeps it from.
@@ -44,7 +44,7 @@ class DownloadSettings;
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Downloads")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Downloads")
 
   public:
     Service(App *app, Engine *engine, DownloadSettings *settings, QObject *parent = nullptr);

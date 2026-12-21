@@ -184,7 +184,7 @@ struct Filmer::Impl
         }
         rc = avio_open(&fmt->pb, settings.path.toLocal8Bit().constData(), AVIO_FLAG_WRITE);
         if (rc < 0) { error = QObject::tr("The film couldn't be saved (%1).").arg(avError(rc)); return false; }
-        av_dict_set(&fmt->metadata, "encoder", "Ferrix Camera", 0);
+        av_dict_set(&fmt->metadata, "encoder", "Zirah Camera", 0);
         rc = avformat_write_header(fmt, nullptr);
         if (rc < 0) { error = QObject::tr("The film couldn't be started (%1).").arg(avError(rc)); return false; }
         return true;

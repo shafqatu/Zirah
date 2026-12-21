@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// The line between the two halves of ferrix-vpn-run: the one with the rights
+// The line between the two halves of zirah-vpn-run: the one with the rights
 // to make a tunnel (runner.cpp) and the one that talks to a company's gateway
 // and has none (gateway.cpp). One JSON object per packet (SOCK_SEQPACKET),
 // with a file descriptor along when one is handed over.

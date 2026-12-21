@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Dictionary
-Exec=/usr/bin/ferrix-dictionary

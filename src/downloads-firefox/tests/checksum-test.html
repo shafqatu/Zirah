@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ferrix Downloads: checksum finder test page</title>
+<title>Zirah Downloads: checksum finder test page</title>
 <!--
   Download pages the way sites lay them out, for extension/checksum.js.
   Made-up files and checksums only.
@@ -134,7 +134,7 @@
     const cases = JSON.parse(document.getElementById("cases").textContent);
     for (const c of cases) {
       const urls = c.urls.map((u) => new URL(u, document.baseURI).href);
-      const got = ferrixFindChecksum({ urls, names: [c.name] });
+      const got = zirahFindChecksum({ urls, names: [c.name] });
       const li = document.createElement("li");
       li.textContent = (got === c.expect ? "PASS " : "FAIL ") + c.what + (got === c.expect ? "" : " (got " + (got ? got.slice(0, 15) : "nothing") + "…)");
       out.append(li);

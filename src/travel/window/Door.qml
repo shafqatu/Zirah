@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix's vault door: in steel, or one ink in Mono.
+// Zirah's vault door: in steel, or one ink in Mono.
 Mark {
     finish: VirusLook.mono ? "flat" : "blueSteel"
     ink: VirusLook.ink

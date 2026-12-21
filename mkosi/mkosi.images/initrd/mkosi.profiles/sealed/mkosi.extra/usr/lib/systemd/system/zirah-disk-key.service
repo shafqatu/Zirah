@@ -1,0 +1,16 @@
+# Sealed Zirah's initrd: a new encrypted data partition's management key
+# goes into the partition once it's mounted, and out of memory
+# (/usr/lib/zirah/zirah-disk-key). After zirah-etc-folders, before /etc's
+# overlay and before the switch to the running system.
+[Unit]
+Description=Zirah: keep the disk's management key
+DefaultDependencies=no
+RequiresMountsFor=/sysroot/var/lib
+After=zirah-etc-folders.service zirah-pcr-close.service
+Before=sysroot-etc.mount initrd-fs.target initrd-switch-root.target
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-disk-key

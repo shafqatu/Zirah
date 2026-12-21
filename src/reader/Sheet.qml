@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A modal card over the window (Finalize, Combine, signatures, password):
 // the page dims, the card sits near the top like the design's sheet.

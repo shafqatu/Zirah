@@ -1,9 +1,9 @@
-# The boot menu's "Ferrix (safe graphics)": for PCs whose graphics driver
+# The boot menu's "Zirah (safe graphics)": for PCs whose graphics driver
 # doesn't start the desktop (some NVIDIA cards with the open nouveau driver,
 # brand-new GPUs). nomodeset keeps the GPU's own driver from taking over the
 # screen, so the desktop draws on the firmware's framebuffer (simpledrm) in
 # software, as it does in a virtual machine: slower, but on any card.
 [UKIProfile]
 Profile=ID=safe-graphics
-        TITLE=Ferrix (safe graphics)
+        TITLE=Zirah (safe graphics)
 Cmdline=nomodeset

@@ -1,14 +1,14 @@
-# Ferrix Notes: the text editor, in the shell's look (Qt Quick, no GTK).
+# Zirah Notes: the text editor, in the shell's look (Qt Quick, no GTK).
 # Markdown files also show as a page (mdpreview), a folder as one book (book);
-# a note's pictures are read by ferrix-notes-pictures behind walls (ferrix-seal
-# "notes-pictures"/"notes-web-pictures" + AppArmor ferrix.notes-pictures).
+# a note's pictures are read by zirah-notes-pictures behind walls (zirah-seal
+# "notes-pictures"/"notes-web-pictures" + AppArmor zirah.notes-pictures).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Network)
-qt_add_executable(ferrix-notes
+qt_add_executable(zirah-notes
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
 )
-qt_add_qml_module(ferrix-notes
-    URI Ferrix.Notes
+qt_add_qml_module(zirah-notes
+    URI Zirah.Notes
     VERSION 1.0
     QML_FILES
         Main.qml
@@ -24,22 +24,22 @@ qt_add_qml_module(ferrix-notes
         picturehelper.cpp picturehelper.h
         book.cpp book.h
 )
-target_include_directories(ferrix-notes PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
-# Print: Ferrix's one print sheet (src/common/print)
-if(NOT TARGET ferrixprint)
+target_include_directories(zirah-notes PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+# Print: Zirah's one print sheet (src/common/print)
+if(NOT TARGET zirahprint)
     add_subdirectory(${CMAKE_SOURCE_DIR}/common/print ${CMAKE_BINARY_DIR}/common/print)
 endif()
-target_link_libraries(ferrix-notes PRIVATE
+target_link_libraries(zirah-notes PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus
-    ferrixuiplugin ferrixprint ferrixprintplugin
+    zirahuiplugin zirahprint zirahprintplugin
 )
-install(TARGETS ferrix-notes RUNTIME DESTINATION bin)
+install(TARGETS zirah-notes RUNTIME DESTINATION bin)
 
-# The picture helper: beside ferrix-notes in the build folder (Notes finds it
+# The picture helper: beside zirah-notes in the build folder (Notes finds it
 # there when it runs from the build), in /usr/libexec when installed
-add_executable(ferrix-notes-pictures pictures/main.cpp ${CMAKE_SOURCE_DIR}/common/seal.h)
-target_include_directories(ferrix-notes-pictures PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(ferrix-notes-pictures PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
-target_compile_options(ferrix-notes-pictures PRIVATE -Wall -Wextra)
-install(TARGETS ferrix-notes-pictures RUNTIME DESTINATION libexec)
-install(FILES org.ferrix.Notes.desktop DESTINATION share/applications)
+add_executable(zirah-notes-pictures pictures/main.cpp ${CMAKE_SOURCE_DIR}/common/seal.h)
+target_include_directories(zirah-notes-pictures PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-notes-pictures PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
+target_compile_options(zirah-notes-pictures PRIVATE -Wall -Wextra)
+install(TARGETS zirah-notes-pictures RUNTIME DESTINATION libexec)
+install(FILES org.zirah.Notes.desktop DESTINATION share/applications)

@@ -1,6 +1,6 @@
 #pragma once
 // One open PDF: its pages, text, links, outline, annotations and form fields
-// for QML, with undo, saving and the changes Ferrix Reader makes to it. The
+// for QML, with undo, saving and the changes Zirah Reader makes to it. The
 // document itself lives in its own safe reader (doccore.h, src/reader/render):
 // Poppler reads, draws and edits it there, qpdf (pdfops) reshapes it there,
 // and everything the reader answers is checked before it is used. If the
@@ -169,7 +169,7 @@ class PdfDocument : public QObject
     Q_INVOKABLE QVariantMap save(const QString &path = QString());
     /**
      * Print: the document as it is now (comments, filled forms and all) in a file only this
-     * person reads, for Ferrix's print sheet (src/common/print). Its path, or "".
+     * person reads, for Zirah's print sheet (src/common/print). Its path, or "".
      */
     Q_INVOKABLE QString printCopy();
     /** Burn redactions in: each page with a box becomes a picture of itself. */

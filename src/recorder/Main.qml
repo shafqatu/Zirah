@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.App
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
-// Ferrix Recorder, as the canvas board "Recorder" draws it, in Ferrix
+// Zirah Recorder, as the canvas board "Recorder" draws it, in Zirah
 // Video's look: the window is the theme's backdrop (as in USB Maker) with
 // floating panels on it. On the left the recordings; in the middle the
 // stage (recording, or the open recording); on the right, instead of the
@@ -22,7 +22,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: view === "file" && editor.valid ? qsTr("%1 — Ferrix Recorder").arg(editor.name) : qsTr("Ferrix Recorder")
+    title: view === "file" && editor.valid ? qsTr("%1 — Zirah Recorder").arg(editor.name) : qsTr("Zirah Recorder")
 
     // The desktop's look, live (or the one --screenshot asks for)
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }

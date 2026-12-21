@@ -71,7 +71,7 @@ PieceJob::~PieceJob()
 
 QString PieceJob::path() const { return m_dir + QLatin1Char('/') + m_name; }
 // The list and what was done, in lists/ beside the file: systemd-sysupdate reads
-// the folder itself, and its patterns (ferrix_@v.efi) take ferrix_V.efi.pieces too
+// the folder itself, and its patterns (zirah_@v.efi) take zirah_V.efi.pieces too
 QString PieceJob::aux(const char *ext) const { return m_dir + QStringLiteral("/lists/") + m_name + QLatin1String(ext); }
 
 qint64 PieceJob::pieceLen(qint64 i) const { return std::min(kPiece, m_size - i * kPiece); }
@@ -320,7 +320,7 @@ void PieceJob::startRequest(Run run)
     QNetworkRequest req(asked);
     const qint64 from = run.first * kPiece, to = std::min(m_size, (run.first + run.count) * kPiece) - 1;
     req.setRawHeader("Range", QStringLiteral("bytes=%1-%2").arg(from).arg(to).toLatin1());
-    req.setRawHeader("User-Agent", "Ferrix-updates");
+    req.setRawHeader("User-Agent", "Zirah-updates");
     // (GitHub sends its downloads on to a signed address: followed, never
     // from https to http, and remembered for the next requests)
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -351,7 +351,7 @@ void PieceJob::readReply(Request *r, bool last)
         // piece, each checked as ever; the pieces already here are skipped.
         // From now on one request at a time, and none of the planned ones.
         if (!m_whole) {
-            qInfo("ferrix-updated: %s: the server sends the whole file; taking it whole", qPrintable(m_name));
+            qInfo("zirah-updated: %s: the server sends the whole file; taking it whole", qPrintable(m_name));
             m_whole = true;
             m_queue.clear();
             m_remaining = m_size;
@@ -423,7 +423,7 @@ void PieceJob::replyDone(QNetworkReply *reply)
         // A piece didn't match its fingerprint: once more, then it's the
         // whole download (the caller's)
         if (run.second) {
-            qWarning("ferrix-updated: %s: pieces from %lld didn't check out twice", qPrintable(m_name), run.first);
+            qWarning("zirah-updated: %s: pieces from %lld didn't check out twice", qPrintable(m_name), run.first);
             finish(QStringLiteral("mismatch"));
             return;
         }
@@ -444,12 +444,12 @@ void PieceJob::replyDone(QNetworkReply *reply)
             // failure, and only the first asks again (one sent to an older
             // address leaves the newer one alone).
             if (m_resolved == asked) {
-                qInfo("ferrix-updated: %s: the download address answered %d; asking for it again", qPrintable(m_name), status);
+                qInfo("zirah-updated: %s: the download address answered %d; asking for it again", qPrintable(m_name), status);
                 m_resolved.clear();
             }
         } else {
             m_failures = progressed ? 0 : m_failures + 1;
-            qWarning("ferrix-updated: %s: a request broke off (%s, %d)", qPrintable(m_name), qPrintable(reply->errorString()), status);
+            qWarning("zirah-updated: %s: a request broke off (%s, %d)", qPrintable(m_name), qPrintable(reply->errorString()), status);
         }
         if (m_failures >= 3) {
             finish(m_fetched > 0 || error == QNetworkReply::RemoteHostClosedError || error == QNetworkReply::TimeoutError
@@ -519,7 +519,7 @@ void PieceJob::verified(bool whole, const QList<qint64> &bad)
     }
     // Pieces that aren't right on the disk (a restart at a bad moment):
     // downloaded again, once
-    qWarning("ferrix-updated: %s: %lld pieces aren't right after putting it together", qPrintable(m_name), qint64(bad.size()));
+    qWarning("zirah-updated: %s: %lld pieces aren't right after putting it together", qPrintable(m_name), qint64(bad.size()));
     if (bad.isEmpty() || ++m_verifyRounds > 1) {
         finish(QStringLiteral("mismatch"));
         return;

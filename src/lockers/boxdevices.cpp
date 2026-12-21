@@ -1,20 +1,20 @@
-// ferrix-box-devices: puts debug probes, JTAG cables, programmers, logic
+// zirah-box-devices: puts debug probes, JTAG cables, programmers, logic
 // analysers and USB serial ports into the person's Linux boxes (Lockers)
 // that have the "USB and serial devices" switch on, while they're plugged in,
 // also when they're plugged in after the box started; and takes them out
 // again when they're unplugged or the switch goes off.
 //
-// Runs as the person (user unit ferrix-box-devices.service, started by its
-// path unit while ~/.config/ferrix/lockers/box-devices.json exists: Lockers
+// Runs as the person (user unit zirah-box-devices.service, started by its
+// path unit while ~/.config/zirah/lockers/box-devices.json exists: Lockers
 // writes the boxes with the switch on there). No root: the person can open
-// these device files already (70-ferrix-devboards.rules gives the person at
-// the computer access, while /etc/ferrix/devboards exists), and each one is
+// these device files already (70-zirah-devboards.rules gives the person at
+// the computer access, while /etc/zirah/devboards exists), and each one is
 // put into the box at the same path with nsbind (see nsbind.h). So a box gets
 // only devices its person could open, and only these kinds: never keyboards,
 // mice, security keys, cameras, drives or anything else.
 //
 // What it passes:
-//   - USB devices udev marked FERRIX_BOX_DEVICE (/dev/bus/usb/BBB/DDD, for
+//   - USB devices udev marked ZIRAH_BOX_DEVICE (/dev/bus/usb/BBB/DDD, for
 //     libusb: openocd, Vivado's hw_server, Quartus' jtagd, sigrok, dfu-util…);
 //   - USB serial ports (/dev/ttyUSB*, /dev/ttyACM*) with their
 //     /dev/serial/by-id links;
@@ -24,15 +24,15 @@
 // A bind whose host file is gone (unplugged) is taken out at once: left in
 // place it would open whatever device later gets the same numbers.
 //
-// `ferrix-box-devices --x11 BOX` (ferrix-box-x11 runs it) does one more
-// thing the same way: it puts Ferrix's X server for boxes
-// (/usr/libexec/ferrix/xwayland-satellite, or for a box whose glibc is 2.34
+// `zirah-box-devices --x11 BOX` (zirah-box-x11 runs it) does one more
+// thing the same way: it puts Zirah's X server for boxes
+// (/usr/libexec/zirah/xwayland-satellite, or for a box whose glibc is 2.34
 // to 2.38 its copy built on Rocky Linux 9, xwayland-satellite-el9) into that
 // box, read only, for "Apps that need X11".
 //
 // It follows udev's events (netlink), Podman's (a box that starts), the
 // switch file, and looks again every 30 seconds. It tells Lockers what it
-// did in $XDG_RUNTIME_DIR/ferrix-lockers/box-devices.json. A Xilinx Platform
+// did in $XDG_RUNTIME_DIR/zirah-lockers/box-devices.json. A Xilinx Platform
 // Cable that still needs its firmware gets it from inside a box (the box's
 // own fxload and Vivado's file, run as the person), never on the host.
 #include "nsbind.h"
@@ -67,15 +67,15 @@ using namespace lockers;
 namespace
 {
 const QString kApi = QStringLiteral("/v5.0.0/libpod");
-const QString kFlag = QStringLiteral("/etc/ferrix/devboards");
+const QString kFlag = QStringLiteral("/etc/zirah/devboards");
 
 QString runtimeDir()
 {
     QString r = qEnvironmentVariable("XDG_RUNTIME_DIR");
     return r.isEmpty() ? QStringLiteral("/run/user/") + QString::number(getuid()) : r;
 }
-QString configFile() { return QDir::homePath() + QStringLiteral("/.config/ferrix/lockers/box-devices.json"); }
-QString stateFile() { return runtimeDir() + QStringLiteral("/ferrix-lockers/box-devices.json"); }
+QString configFile() { return QDir::homePath() + QStringLiteral("/.config/zirah/lockers/box-devices.json"); }
+QString stateFile() { return runtimeDir() + QStringLiteral("/zirah-lockers/box-devices.json"); }
 
 QByteArray readSmall(const QString &path)
 {
@@ -167,7 +167,7 @@ class Agent : public QObject
         QDir().mkpath(QFileInfo(configFile()).path());
         m_watch.addPath(QFileInfo(configFile()).path());
         if (QFile::exists(configFile())) m_watch.addPath(configFile());
-        m_watch.addPath(QStringLiteral("/etc/ferrix"));
+        m_watch.addPath(QStringLiteral("/etc/zirah"));
         auto changed = [this] {
             if (QFile::exists(configFile()) && !m_watch.files().contains(configFile())) m_watch.addPath(configFile());
             later();
@@ -246,7 +246,7 @@ class Agent : public QObject
             if (fi.fileName().contains(u':')) continue;
             const QString dir = fi.canonicalFilePath();
             const Udev u = udevOf(dir);
-            const QString kind = u.env.value(QStringLiteral("FERRIX_BOX_DEVICE"));
+            const QString kind = u.env.value(QStringLiteral("ZIRAH_BOX_DEVICE"));
             if (kind.isEmpty()) continue;
             Device &d = deviceAt(dir);
             d.kind = kind;
@@ -258,7 +258,7 @@ class Agent : public QObject
         for (const QFileInfo &fi : QDir(QStringLiteral("/sys/class/tty")).entryInfoList({QStringLiteral("ttyUSB*"), QStringLiteral("ttyACM*")}, QDir::AllEntries | QDir::System)) {
             const QString dir = fi.absoluteFilePath();
             const Udev u = udevOf(dir);
-            if (u.env.value(QStringLiteral("FERRIX_BOX_DEVICE")) != QLatin1String("serial")) continue;
+            if (u.env.value(QStringLiteral("ZIRAH_BOX_DEVICE")) != QLatin1String("serial")) continue;
             const QString usb = usbDeviceOf(dir);
             if (usb.isEmpty()) continue;
             Device &d = deviceAt(usb);
@@ -274,7 +274,7 @@ class Agent : public QObject
         for (const QFileInfo &fi : QDir(QStringLiteral("/sys/class/hidraw")).entryInfoList(QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot)) {
             const QString dir = fi.absoluteFilePath();
             const Udev u = udevOf(dir);
-            if (u.env.value(QStringLiteral("FERRIX_BOX_DEVICE")) != QLatin1String("probe-hid")) continue;
+            if (u.env.value(QStringLiteral("ZIRAH_BOX_DEVICE")) != QLatin1String("probe-hid")) continue;
             const QString usb = usbDeviceOf(dir);
             if (usb.isEmpty()) continue;
             Device &d = deviceAt(usb);
@@ -345,7 +345,7 @@ class Agent : public QObject
         for (const QJsonValue &cv : containers) {
             const QJsonObject c = cv.toObject();
             const QJsonObject labels = c.value(QLatin1String("Labels")).toObject();
-            if (labels.value(QLatin1String("org.ferrix.box")).toString() != QLatin1String("1")) continue;
+            if (labels.value(QLatin1String("org.zirah.box")).toString() != QLatin1String("1")) continue;
             const QString name = c.value(QLatin1String("Names")).toArray().first().toString();
             const bool running = c.value(QLatin1String("State")).toString() == QLatin1String("running");
             const pid_t pid = pid_t(c.value(QLatin1String("Pid")).toInteger());
@@ -494,22 +494,22 @@ class Agent : public QObject
     QHash<QString, QString> m_firmwareNote;   // sysfs folder → what happened
 };
 
-// --x11 BOX: Ferrix's X server program into the running box, read only (once per start)
+// --x11 BOX: Zirah's X server program into the running box, read only (once per start)
 static int bindX11(const QString &box)
 {
     if (!QFileInfo(QString::fromLatin1(nsbind::kX11Program)).isFile()) {
-        fprintf(stderr, "This copy of Ferrix has no X server for boxes (%s)\n", nsbind::kX11Program);
+        fprintf(stderr, "This copy of Zirah has no X server for boxes (%s)\n", nsbind::kX11Program);
         return 3;
     }
     QProcess p;
     p.start(QStringLiteral("podman"), {QStringLiteral("inspect"), QStringLiteral("--format"),
-                                       QStringLiteral("{{.State.Pid}} {{index .Config.Labels \"org.ferrix.box\"}}"), box});
+                                       QStringLiteral("{{.State.Pid}} {{index .Config.Labels \"org.zirah.box\"}}"), box});
     if (!p.waitForFinished(20000) || p.exitCode() != 0) { fprintf(stderr, "No box called %s\n", qPrintable(box)); return 2; }
     const QStringList f = QString::fromUtf8(p.readAllStandardOutput()).trimmed().split(u' ');
     const pid_t pid = pid_t(f.value(0).toInt());
     if (f.value(1) != QLatin1String("1") || pid <= 1) { fprintf(stderr, "%s isn't a running Linux box\n", qPrintable(box)); return 2; }
     // Which one its Linux can run: the Debian 13 build needs glibc 2.39, the
-    // Rocky Linux 9 build 2.34 (what the box says only picks one of Ferrix's
+    // Rocky Linux 9 build 2.34 (what the box says only picks one of Zirah's
     // two programs, both read only)
     const char *program = nsbind::kX11Program;
     {
@@ -521,7 +521,7 @@ static int bindX11(const QString &box)
         const bool el9 = QFileInfo(QString::fromLatin1(nsbind::kX11ProgramEl9)).isFile();
         if (major < 2 || (major == 2 && minor < 39)) {
             if (!el9 || major != 2 || minor < 34) {
-                fprintf(stderr, "The Linux in %s is too old for Ferrix's X server (glibc %s; %s or newer is needed)\n",
+                fprintf(stderr, "The Linux in %s is too old for Zirah's X server (glibc %s; %s or newer is needed)\n",
                         qPrintable(box), v.isEmpty() ? "none" : qPrintable(v), el9 ? "2.34" : "2.39");
                 return 4;
             }
@@ -546,7 +546,7 @@ static int bindX11(const QString &box)
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-box-devices"));
+    app.setApplicationName(QStringLiteral("zirah-box-devices"));
     if (app.arguments().value(1) == QLatin1String("--x11")) return bindX11(app.arguments().value(2));
     Agent agent;
     return app.exec();

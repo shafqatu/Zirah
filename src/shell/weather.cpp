@@ -31,7 +31,7 @@ QJsonObject readJson(const QString &path)
 
 QString toldPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/weather-told.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/weather-told.json");
 }
 
 QString tempText(double c, const Units &u)
@@ -43,8 +43,8 @@ QString tempText(double c, const Units &u)
 
 QString fetchProgram()
 {
-    const QString env = qEnvironmentVariable("FERRIX_WEATHER_FETCH");
-    return env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix-weather-fetch") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_WEATHER_FETCH");
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah-weather-fetch") : env;
 }
 
 QString levelWord(const QString &level)
@@ -93,7 +93,7 @@ bool ShellWeather::screenLocked() const
         QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
         if (!comm.open(QIODevice::ReadOnly)) continue;
         const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "ferrix-lock") return true;
+        if (name == "swaylock" || name == "zirah-lock") return true;
     }
     return false;
 }
@@ -112,9 +112,9 @@ void ShellWeather::looked()
 
 void ShellWeather::openApp(const QString &page)
 {
-    QStringList args{QStringLiteral("ferrix-weather")};
+    QStringList args{QStringLiteral("zirah-weather")};
     if (!page.isEmpty()) args << QStringLiteral("--page") << page;
-    ferrix::launchDetached(args, QStringLiteral("org.ferrix.Weather"));
+    zirah::launchDetached(args, QStringLiteral("org.zirah.Weather"));
 }
 
 void ShellWeather::tick()
@@ -216,9 +216,9 @@ void ShellWeather::notifyWarnings(const QList<Place> &places, qint64 now)
                     : w.issuer.isEmpty() || w.issuer.startsWith(QLatin1String("EUMETNET")) ? tr("From EUMETNET – MeteoAlarm.")
                                                                                           : tr("From %1 via MeteoAlarm.").arg(w.issuer);
             const int urgency = w.level == QLatin1String("yellow") ? 0 : 2;
-            const uint id = n->notify(tr("Ferrix Weather"), 0, QStringLiteral("org.ferrix.Weather"), summary, body,
+            const uint id = n->notify(tr("Zirah Weather"), 0, QStringLiteral("org.zirah.Weather"), summary, body,
                                       {QStringLiteral("default"), tr("Open Weather")},
-                                      {{"desktop-entry", QStringLiteral("org.ferrix.Weather")}, {"urgency", urgency}, {"suppress-sound", true}}, -1);
+                                      {{"desktop-entry", QStringLiteral("org.zirah.Weather")}, {"urgency", urgency}, {"suppress-sound", true}}, -1);
             m_ours.insert(id);
             if (w.level == QLatin1String("yellow")) n->hideBanner(id);   // the list only
             else if (w.level == QLatin1String("orange")) QTimer::singleShot(30 * 1000, n, [n, id] { n->hideBanner(id); });

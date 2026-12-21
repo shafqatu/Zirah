@@ -71,7 +71,7 @@ RecorderApp *RecorderApp::create(QQmlEngine *, QJSEngine *)
 
 QString RecorderApp::version() const
 {
-    return ferrixImageVersion();
+    return zirahImageVersion();
 }
 
 QString RecorderApp::minutes(double seconds) const

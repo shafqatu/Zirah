@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // What Files' own search couldn't find by its letters: the files in this
 // folder that mean the same as what was typed, closest first (src/meaning,
-// through Ferrix's search; on this computer only). Apart from the folder's
+// through Zirah's search; on this computer only). Apart from the folder's
 // own results, and only while search by meaning is on (Control Panel ›
 // Search). Pressing one shows it in its folder.
 Item {

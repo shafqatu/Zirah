@@ -1,9 +1,9 @@
-// ferrix-pim-ask: one question to ferrix-pim, its answer printed (tests, and
+// zirah-pim-ask: one question to zirah-pim, its answer printed (tests, and
 // the image's checks). Not for people: the apps ask for them.
 //
-//   ferrix-pim-ask '{"op": "state"}'
-//   ferrix-pim-ask --mail '{"op": "complete", "text": "sa"}'      (Mail's door)
-//   ferrix-pim-ask --watch                                       (print pushes)
+//   zirah-pim-ask '{"op": "state"}'
+//   zirah-pim-ask --mail '{"op": "complete", "text": "sa"}'      (Mail's door)
+//   zirah-pim-ask --watch                                       (print pushes)
 #include "wire.h"
 
 #include <QCoreApplication>
@@ -25,14 +25,14 @@ int main(int argc, char *argv[])
     }
     QJsonObject req = watch ? QJsonObject{{"op", "watch"}} : QJsonDocument::fromJson(request).object();
     if (req.isEmpty()) {
-        std::fprintf(stderr, "usage: ferrix-pim-ask [--mail] '{\"op\": …}' | --watch\n");
+        std::fprintf(stderr, "usage: zirah-pim-ask [--mail] '{\"op\": …}' | --watch\n");
         return 2;
     }
     req["id"] = 7;
     QLocalSocket s;
     s.connectToServer(mail ? pim::mailSocketPath() : pim::socketPath());
     if (!s.waitForConnected(3000)) {
-        std::fprintf(stderr, "ferrix-pim-ask: no service (%s)\n", qPrintable(s.errorString()));
+        std::fprintf(stderr, "zirah-pim-ask: no service (%s)\n", qPrintable(s.errorString()));
         return 1;
     }
     s.write(pim::frame(req));

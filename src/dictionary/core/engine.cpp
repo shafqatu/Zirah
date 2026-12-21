@@ -26,8 +26,8 @@ void addOnce(QStringList &list, const QString &w, const QString &not1 = QString(
     list.append(w);
 }
 
-// Ferrix's Urdu, Pashto and English (see "Other languages" below)
-const QString kThree = QStringLiteral("ferrix-three");
+// Zirah's Urdu, Pashto and English (see "Other languages" below)
+const QString kThree = QStringLiteral("zirah-three");
 
 bool arabicScript(const QString &w)
 {
@@ -59,8 +59,8 @@ QVariantMap blockMap(const GcideBlock &b)
 
 QString Engine::defaultRoot()
 {
-    const QString env = qEnvironmentVariable("FERRIX_DICTIONARY_DATA");
-    return env.isEmpty() ? QStringLiteral("/usr/share/ferrix/dictionary") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_DICTIONARY_DATA");
+    return env.isEmpty() ? QStringLiteral("/usr/share/zirah/dictionary") : env;
 }
 
 Engine::Engine(const QString &root) : m_root(root)
@@ -245,7 +245,7 @@ QVariantMap Engine::entry(const QString &word)
 
 QVariantMap Engine::card(const QString &word)
 {
-    // A word in Arabic letters: Ferrix's Urdu and Pashto (its first meanings
+    // A word in Arabic letters: Zirah's Urdu and Pashto (its first meanings
     // in English, and the word in the other language)
     if (arabicScript(word)) {
         const QVariantMap t = entryThree(word);
@@ -341,21 +341,21 @@ QStringList Engine::suggestions(const QString &word, int limit)
     return out;
 }
 
-// ---- Other languages (FreeDict add-ons; Ferrix's Urdu, Pashto and English) ------
+// ---- Other languages (FreeDict add-ons; Zirah's Urdu, Pashto and English) ------
 //
 // FreeDict's pairs come as add-ons into freedict/ (freedict-eng-spa.index …).
-// Ferrix's own Urdu, Pashto and English are in the image under ur-ps/
-// (scripts/dictionary-ur-ps.py): six pairs, ferrix-urd-eng … ferrix-pus-urd,
-// shown together as one dictionary, "ferrix-three": a word in Arabic letters
+// Zirah's own Urdu, Pashto and English are in the image under ur-ps/
+// (scripts/dictionary-ur-ps.py): six pairs, zirah-urd-eng … zirah-pus-urd,
+// shown together as one dictionary, "zirah-three": a word in Arabic letters
 // is looked up as Urdu and as Pashto, a word in Latin letters as English.
 
 namespace
 {
-// One entry of Ferrix's own format (scripts/dictionary-ur-ps.py):
+// One entry of Zirah's own format (scripts/dictionary-ur-ps.py):
 //   HEADWORD, then @pos @note @rom @voc @ipa @forms @also @origin @src lines,
 //   "# meaning", "= example | its translation | romanised", and
 //   "> word | romanised | pos | meaning in English" for the other language
-QVariantMap ferrixBlock(const QStringList &lines)
+QVariantMap zirahBlock(const QStringList &lines)
 {
     QVariantMap b;
     QVariantList senses, matches;
@@ -395,20 +395,20 @@ QVariantMap ferrixBlock(const QStringList &lines)
     return b;
 }
 
-QVariantList ferrixBlocks(const QStringList &texts)
+QVariantList zirahBlocks(const QStringList &texts)
 {
     QVariantList out;
     for (const QString &t : texts) {
         QStringList lines;
         for (const QString &l : t.split(u'\n')) {
             if (l.trimmed().isEmpty()) {
-                if (!lines.isEmpty()) out.append(ferrixBlock(lines));
+                if (!lines.isEmpty()) out.append(zirahBlock(lines));
                 lines.clear();
             } else {
                 lines << l;
             }
         }
-        if (!lines.isEmpty()) out.append(ferrixBlock(lines));
+        if (!lines.isEmpty()) out.append(zirahBlock(lines));
     }
     return out;
 }
@@ -419,9 +419,9 @@ bool Engine::isArabicScript(const QString &word) { return arabicScript(word); }
 QVariantList Engine::languages()
 {
     QVariantList out;
-    // Ferrix's Urdu, Pashto and English first, as one
-    if (QFileInfo::exists(m_root + QStringLiteral("/ur-ps/ferrix-urd-eng.index.gz"))
-        || QFileInfo::exists(m_root + QStringLiteral("/ur-ps/ferrix-urd-eng.index")))
+    // Zirah's Urdu, Pashto and English first, as one
+    if (QFileInfo::exists(m_root + QStringLiteral("/ur-ps/zirah-urd-eng.index.gz"))
+        || QFileInfo::exists(m_root + QStringLiteral("/ur-ps/zirah-urd-eng.index")))
         out.append(QVariantMap{{"id", kThree}, {"from", QStringLiteral("اردو · پښتو")}, {"to", QStringLiteral("English")},
                                {"fromCode", QStringLiteral("urd")}, {"toCode", QStringLiteral("eng")},
                                {"title", QStringLiteral("اردو · پښتو · English")}, {"three", true}});
@@ -439,11 +439,11 @@ QVariantList Engine::languages()
 
 Dictd *Engine::freedict(const QString &id)
 {
-    static const QRegularExpression ok(QStringLiteral("^(freedict|ferrix)-[a-z]{3}-[a-z]{3}$"));
+    static const QRegularExpression ok(QStringLiteral("^(freedict|zirah)-[a-z]{3}-[a-z]{3}$"));
     if (!ok.match(id).hasMatch()) return nullptr;
     if (auto it = m_freedict.constFind(id); it != m_freedict.cend()) return it->get();
     auto d = std::make_shared<Dictd>();
-    const QString folder = id.startsWith(QLatin1String("ferrix-")) ? QStringLiteral("/ur-ps/") : QStringLiteral("/freedict/");
+    const QString folder = id.startsWith(QLatin1String("zirah-")) ? QStringLiteral("/ur-ps/") : QStringLiteral("/freedict/");
     if (!d->open(m_root + folder + id)) return nullptr;
     m_freedict.insert(id, d);
     return d.get();
@@ -454,7 +454,7 @@ QStringList Engine::formsOf(const QString &code, const QString &word)
     auto it = m_forms.find(code);
     if (it == m_forms.end()) {
         QHash<QByteArray, QStringList> forms;
-        const QByteArray data = readFile(m_root + QStringLiteral("/ur-ps/ferrix-") + code + QStringLiteral(".forms.gz"));
+        const QByteArray data = readFile(m_root + QStringLiteral("/ur-ps/zirah-") + code + QStringLiteral(".forms.gz"));
         for (const QByteArray &line : data.split('\n')) {
             const qsizetype tab = line.indexOf('\t');
             if (tab <= 0) continue;
@@ -477,13 +477,13 @@ QVariantList Engine::listIn(const QString &id, const QString &prefix, int limit)
     return out;
 }
 
-// Ferrix's three languages' list: Urdu and Pashto words for Arabic letters,
+// Zirah's three languages' list: Urdu and Pashto words for Arabic letters,
 // English words otherwise; pos says which language has it
 QVariantList Engine::listThree(const QString &prefix, int limit)
 {
     const bool arabic = arabicScript(prefix);
-    const QString a = arabic ? QStringLiteral("ferrix-urd-eng") : QStringLiteral("ferrix-eng-urd");
-    const QString b = arabic ? QStringLiteral("ferrix-pus-eng") : QStringLiteral("ferrix-eng-pus");
+    const QString a = arabic ? QStringLiteral("zirah-urd-eng") : QStringLiteral("zirah-eng-urd");
+    const QString b = arabic ? QStringLiteral("zirah-pus-eng") : QStringLiteral("zirah-eng-pus");
     QMap<std::string, QVariantMap> merged;
     for (const QString &id : {a, b}) {
         Dictd *d = freedict(id);
@@ -508,12 +508,12 @@ QVariantList Engine::listThree(const QString &prefix, int limit)
     return out;
 }
 
-// {found, word, query, shownFor, title, source, kind: "ferrix", three, code (the word's language),
+// {found, word, query, shownFor, title, source, kind: "zirah", three, code (the word's language),
 //  strip: [{code, name, words: [{word, rom, gloss}]}],
-//  sections: [{code, to, title, source, blocks: [ferrixBlock …]}], suggestions}
-QVariantMap Engine::ferrixPair(const QString &id, const QString &word)
+//  sections: [{code, to, title, source, blocks: [zirahBlock …]}], suggestions}
+QVariantMap Engine::zirahPair(const QString &id, const QString &word)
 {
-    QVariantMap out{{"query", word}, {"word", word}, {"found", false}, {"kind", QStringLiteral("ferrix")}};
+    QVariantMap out{{"query", word}, {"word", word}, {"found", false}, {"kind", QStringLiteral("zirah")}};
     Dictd *d = freedict(id);
     if (!d) return out;
     const QString from = id.section(u'-', 1, 1), to = id.section(u'-', 2, 2);
@@ -528,7 +528,7 @@ QVariantMap Engine::ferrixPair(const QString &id, const QString &word)
                 break;
             }
         }
-    const QVariantList blocks = ferrixBlocks(texts);
+    const QVariantList blocks = zirahBlocks(texts);
     if (!blocks.isEmpty()) {
         out.insert("found", true);
         out.insert("word", blocks.first().toMap().value("head", head));
@@ -574,7 +574,7 @@ QString firstMeaning(const QVariantMap &pair)
 QVariantMap Engine::entryThree(const QString &word)
 {
     const QString q = word.trimmed().simplified();
-    QVariantMap out{{"query", q}, {"word", q}, {"found", false}, {"kind", QStringLiteral("ferrix")}, {"three", true},
+    QVariantMap out{{"query", q}, {"word", q}, {"found", false}, {"kind", QStringLiteral("zirah")}, {"three", true},
                     {"title", QStringLiteral("اردو · پښتو · English")}};
     if (q.isEmpty()) return out;
     QVariantList sections, strip;
@@ -583,8 +583,8 @@ QVariantMap Engine::entryThree(const QString &word)
         for (const QVariant &s : pair.value("sections").toList()) sections.append(s);
     };
     if (arabicScript(q)) {
-        const QVariantMap ur = ferrixPair(QStringLiteral("ferrix-urd-eng"), q), ps = ferrixPair(QStringLiteral("ferrix-pus-eng"), q);
-        const QVariantMap urps = ferrixPair(QStringLiteral("ferrix-urd-pus"), q), psur = ferrixPair(QStringLiteral("ferrix-pus-urd"), q);
+        const QVariantMap ur = zirahPair(QStringLiteral("zirah-urd-eng"), q), ps = zirahPair(QStringLiteral("zirah-pus-eng"), q);
+        const QVariantMap urps = zirahPair(QStringLiteral("zirah-urd-pus"), q), psur = zirahPair(QStringLiteral("zirah-pus-urd"), q);
         const bool inUrdu = ur.value("found").toBool(), inPashto = ps.value("found").toBool();
         add(ur);
         add(ps);
@@ -616,7 +616,7 @@ QVariantMap Engine::entryThree(const QString &word)
         out.insert("word", first.value("word", q));
         if (first.contains("shownFor")) out.insert("shownFor", first.value("shownFor"));
     } else {
-        const QVariantMap eu = ferrixPair(QStringLiteral("ferrix-eng-urd"), q), ep = ferrixPair(QStringLiteral("ferrix-eng-pus"), q);
+        const QVariantMap eu = zirahPair(QStringLiteral("zirah-eng-urd"), q), ep = zirahPair(QStringLiteral("zirah-eng-pus"), q);
         add(eu);
         add(ep);
         QString meaning;
@@ -646,7 +646,7 @@ QVariantMap Engine::entryThree(const QString &word)
 QVariantMap Engine::entryIn(const QString &id, const QString &word)
 {
     if (id == kThree) return entryThree(word);
-    if (id.startsWith(QLatin1String("ferrix-"))) return ferrixPair(id, word.trimmed().simplified());
+    if (id.startsWith(QLatin1String("zirah-"))) return zirahPair(id, word.trimmed().simplified());
     QVariantMap out{{"query", word}, {"word", word}, {"found", false}};
     Dictd *d = freedict(id);
     if (!d) return out;

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build obexd (bluez-obexd) for Ferrix Phone from Debian 13's own BlueZ 5.82
+# Build obexd (bluez-obexd) for Zirah Phone from Debian 13's own BlueZ 5.82
 # source, without Evolution's libraries, into a Debian package for one
 # architecture, kept in out/prebuilt/:
-#   out/prebuilt/bluez-obexd_<Debian's bluez version>+0ferrix1_<arm64|amd64>.deb
-# e.g. bluez-obexd_5.82-1.1+0ferrix1_arm64.deb. "+0ferrix1" sorts above
+#   out/prebuilt/bluez-obexd_<Debian's bluez version>+0zirah1_<arm64|amd64>.deb
+# e.g. bluez-obexd_5.82-1.1+0zirah1_arm64.deb. "+0zirah1" sorts above
 # Debian's own version and below its next security update (5.82-1.1+deb13u1):
 # that update then replaces ours (bringing back Evolution's libraries) until
 # this script is run again, which takes the newest bluez that trixie and
 # trixie-security have. Run it before every release.
-# scripts/build.sh adds it to Ferrix's own package repository when it's there
+# scripts/build.sh adds it to Zirah's own package repository when it's there
 # (it never builds it: run this by hand, once per architecture). The build
 # runs in the build VM, in a throwaway Debian 13 root made by mkosi
 # (mkosi/obexd/; x86-64 emulated), never in an image.
@@ -20,8 +20,8 @@
 # the files' hashes vouch for it, and unpacked with dpkg-source (Debian's
 # patches applied). The version is the newest of those, never written here.
 #
-# Environment: FERRIX_BUILD_BY=<name> (shown to whoever waits for the build
-# lock); FERRIX_BUILD_LOCK_HELD=1 when called with the lock already held.
+# Environment: ZIRAH_BUILD_BY=<name> (shown to whoever waits for the build
+# lock); ZIRAH_BUILD_LOCK_HELD=1 when called with the lock already held.
 set -euo pipefail
 
 VM=ferrix-build
@@ -32,12 +32,12 @@ case "$ARCH" in
     x86-64) DEBARCH=amd64 ;;
     *) sed -n '2,22p' "$0" >&2; exit 1 ;;
 esac
-# (FERRIX_PREBUILT_OUT: somewhere else first, to try the package before images take it)
-OUT="${FERRIX_PREBUILT_OUT:-$ROOT/out/prebuilt}"
+# (ZIRAH_PREBUILT_OUT: somewhere else first, to try the package before images take it)
+OUT="${ZIRAH_PREBUILT_OUT:-$ROOT/out/prebuilt}"
 mkdir -p "$OUT"
 
 # One build at a time in the VM (the same lock as scripts/build.sh)
-if [ "${FERRIX_BUILD_LOCK_HELD:-0}" != 1 ]; then
+if [ "${ZIRAH_BUILD_LOCK_HELD:-0}" != 1 ]; then
     LOCK="$ROOT/out/.build.lock"
     waited=no
     while ! mkdir "$LOCK" 2>/dev/null; do
@@ -49,7 +49,7 @@ if [ "${FERRIX_BUILD_LOCK_HELD:-0}" != 1 ]; then
         sleep 30
     done
     trap 'rm -rf "$LOCK"' EXIT
-    echo "$$ obexd for $ARCH, by ${FERRIX_BUILD_BY:-unknown}, since $(date '+%H:%M')" > "$LOCK/owner"
+    echo "$$ obexd for $ARCH, by ${ZIRAH_BUILD_BY:-unknown}, since $(date '+%H:%M')" > "$LOCK/owner"
     while limactl shell "$VM" -- pgrep -x mkosi > /dev/null 2>&1; do
         [ "$waited" = yes ] || echo "Waiting for the mkosi build already running in $VM" >&2
         waited=yes
@@ -69,27 +69,27 @@ limactl shell "$VM" -- sudo bash -euo pipefail -c "
       echo \"deb-src [signed-by=\$K] http://security.debian.org/debian-security trixie-security main\"; } > '$W/apt/sources.list'
     A=\"-o Dir::Etc::SourceList=$W/apt/sources.list -o Dir::Etc::SourceParts=/dev/null -o Dir::State::Lists=$W/apt/lists -o Dir::Cache=$W/apt/cache\"
     apt-get \$A -qq update
-    # The newest bluez of the three: ours is that + 0ferrix1
+    # The newest bluez of the three: ours is that + 0zirah1
     VERSION=
     for v in \$(apt-cache \$A showsrc --only-source bluez | sed -n 's/^Version: //p'); do
         if [ -z \"\$VERSION\" ] || dpkg --compare-versions \"\$v\" gt \"\$VERSION\"; then VERSION=\$v; fi
     done
     [ -n \"\$VERSION\" ] || { echo 'No bluez source in trixie or trixie-security' >&2; exit 1; }
-    echo \"bluez \$VERSION: making bluez-obexd \$VERSION+0ferrix1\" >&2
-    DEB=bluez-obexd_\$VERSION+0ferrix1_$DEBARCH.deb
+    echo \"bluez \$VERSION: making bluez-obexd \$VERSION+0zirah1\" >&2
+    DEB=bluez-obexd_\$VERSION+0zirah1_$DEBARCH.deb
     cd '$W/dl'
     [ -f bluez_\$VERSION.dsc ] || apt-get \$A -qq source --download-only bluez=\$VERSION
     rm -rf '$W/$ARCH/src'; mkdir -p '$W/$ARCH/src'
     dpkg-source -x bluez_\$VERSION.dsc '$W/$ARCH/src/bluez' > /dev/null
-    cp bluez_\$VERSION.dsc '$W/$ARCH/src/bluez/ferrix-source.dsc'
-    echo \"\$VERSION\" > '$W/$ARCH/src/bluez/ferrix-version'
+    cp bluez_\$VERSION.dsc '$W/$ARCH/src/bluez/zirah-source.dsc'
+    echo \"\$VERSION\" > '$W/$ARCH/src/bluez/zirah-version'
     mkosi -C '$ROOT/mkosi/obexd' --architecture='$ARCH' \
         --build-sources='$W/$ARCH/src/bluez:bluez' \
         --workspace-directory='$W/$ARCH/workspace' --cache-directory='$W/cache' \
         --build-directory='$W/$ARCH/build' --output-directory='$W/$ARCH/out' -f build
     deb=\$(find '$W/$ARCH/build' -name \"\$DEB\" | head -n 1)
     [ -n \"\$deb\" ] || { echo \"No \$DEB made\" >&2; exit 1; }
-    # Only the new one stays (an older Ferrix build of it would sort above or beside it)
+    # Only the new one stays (an older Zirah build of it would sort above or beside it)
     for old in '$OUT'/bluez-obexd_*_$DEBARCH.deb; do [ \"\$old\" = '$OUT'/\$DEB ] || rm -f \"\$old\"; done
     cp \"\$deb\" '$OUT'/\$DEB
 "

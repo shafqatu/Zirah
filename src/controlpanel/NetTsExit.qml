@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
 
 // Tailscale's exit node (the board "Tailscale", step "Exit node"; --page
 // network/tailscale/exit): None, or one of your devices that offers to carry
-// everything; only one thing can, so choosing one turns a full-tunnel Ferrix
+// everything; only one thing can, so choosing one turns a full-tunnel Zirah
 // VPN off (and says so), and turning it off doesn't turn that VPN back on.
 // Then: keep the local network, the kill switch, and only on Wi-Fi you don't
 // trust.
@@ -26,7 +26,7 @@ Column {
     readonly property var offers: peers.filter((p) => p.exitNodeOption === true)
     readonly property var notOffering: peers.filter((p) => p.exitNodeOption !== true)
     readonly property string uplink: page ? page.uplinkName : qsTr("this network")
-    // The Ferrix VPN that carries everything (on now, or the one an exit node turned off)
+    // The Zirah VPN that carries everything (on now, or the one an exit node turned off)
     readonly property var vpn: NetExtras.vpn || ({})
     readonly property var fullVpn: (vpn.list || []).find((v) => v.id === vpn.active && v.sends === "all" && (vpn.state || "off") !== "off") || null
     readonly property string vpnName: (ts.conflict || "") !== "" ? ts.conflict : fullVpn ? fullVpn.name : ""
@@ -144,7 +144,7 @@ Column {
             Heading { text: qsTr("Send everything through") }
             Choice {
                 title: qsTr("None")
-                sub: xp.fullVpn ? qsTr("Your own connection, or %1 while it’s on").arg(xp.fullVpn.name) : qsTr("Your own connection, or your Ferrix VPN if one is on")
+                sub: xp.fullVpn ? qsTr("Your own connection, or %1 while it’s on").arg(xp.fullVpn.name) : qsTr("Your own connection, or your Zirah VPN if one is on")
                 icon: F.icons.wifi
                 picked: xp.exitPeer === null
                 onChosen: xp.pick("")
@@ -193,7 +193,7 @@ Column {
                     readonly property string vpnB: "<b>" + String(xp.vpnName).replace(/</g, "&lt;") + "</b>"
                     text: xp.vpnName !== "" && xp.exitPeer ? qsTr("Only one thing can carry everything. Choosing an exit node turned %1 off; turning the exit node off doesn’t turn it back on.").arg(vpnB)
                         : xp.vpnName !== "" ? qsTr("Only one thing can carry everything. Choosing an exit node turns %1 off; turning the exit node off doesn’t turn it back on.").arg(vpnB)
-                        : qsTr("Only one thing can carry everything. Choosing an exit node turns a Ferrix VPN that carries everything off, and says so; VPNs for some addresses, such as work’s, keep running beside it.")
+                        : qsTr("Only one thing can carry everything. Choosing an exit node turns a Zirah VPN that carries everything off, and says so; VPNs for some addresses, such as work’s, keep running beside it.")
                     color: xp.c.text; font.family: xp.t.font; font.pixelSize: Theme.fs(12.5); lineHeight: 1.1
                 }
             }

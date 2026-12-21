@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The typing menu, under the top bar's "EN" (canvas board TypingCJK, step
 // "Switching"): the ways to type with a tick on the one in use (Ctrl+Space

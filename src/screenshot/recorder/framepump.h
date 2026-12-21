@@ -40,11 +40,11 @@ public:
     virtual Grab grab() = 0;
 };
 
-// The screen, through the ferrix-capture plugin (pointer drawn, counted as a
+// The screen, through the zirah-capture plugin (pointer drawn, counted as a
 // stream labelled "Recording" for the shell's light). Null when the app was
 // built without the capture library.
 std::unique_ptr<FrameSource> captureSource(const Target &target);
-// A moving test picture, paced like a 60 Hz screen (tests, FERRIX_RECORDER_TEST).
+// A moving test picture, paced like a 60 Hz screen (tests, ZIRAH_RECORDER_TEST).
 std::unique_ptr<FrameSource> patternSource(QSize size);
 
 class FramePump : public QObject

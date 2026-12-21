@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // An arc gauge: a plan used so far (the boards' "This network" and "Data

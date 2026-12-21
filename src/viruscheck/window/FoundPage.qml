@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // A known virus: calm, then one choice. Locking it away is picked, because
 // lists make mistakes.

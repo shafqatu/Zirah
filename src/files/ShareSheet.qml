@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Clouds
+import Zirah.Files
 import "CloudParts.js" as P
 
-// Share a link (the board's sheet): the service makes the link; Ferrix shows
+// Share a link (the board's sheet): the service makes the link; Zirah shows
 // only the choices that service has (Nextcloud: view or edit, an end date, a
 // password; Google Drive, OneDrive, Dropbox: anyone with the link can view)
 // and says plainly what the link lets people do. Stop sharing ends it at the
@@ -109,7 +109,7 @@ Item {
                     Text { id: title; width: parent.width; elide: Text.ElideMiddle; text: qsTr("Share “%1”").arg(sheet.name); color: sheet.t.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("%1 makes the link; Ferrix copies it for you.").arg(P.whoLine(sheet.drive))
+                        text: qsTr("%1 makes the link; Zirah copies it for you.").arg(P.whoLine(sheet.drive))
                         color: sheet.t.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }

@@ -1,0 +1,16 @@
+# At sign-in, only while there's a trip: one that was on its way off this
+# computer when the power went goes on, the stricter locks are there, and small
+# traces a program wrote once more are cleared.
+[Unit]
+Description=Zirah travel mode: where the trip was
+After=zirah-keyring.socket graphical-session.target
+ConditionUser=!@system
+ConditionPathExists=%h/.local/share/zirah/travel/job.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-travel-engine --sign-in
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target

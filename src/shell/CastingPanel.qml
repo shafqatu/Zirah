@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The rose light's card (canvas board Cast, step "Whole screen"): what is on
 // which TV since when, how it gets there, the notifications choice, Pause
@@ -80,7 +80,7 @@ Item {
             Repeater {
                 model: !panel.s ? [] : [
                     { n: "1", t: panel.s.kind === "mice" ? qsTr("Found on this network") : qsTr("Found by Wi-Fi Direct"),
-                      d: panel.s.kind === "mice" ? qsTr("Ferrix asked the display to call it back.") : qsTr("The display announced itself; Ferrix asked for a direct link."),
+                      d: panel.s.kind === "mice" ? qsTr("Zirah asked the display to call it back.") : qsTr("The display announced itself; Zirah asked for a direct link."),
                       done: panel.s.phase !== "connecting" && panel.s.phase !== "pin", now: panel.s.phase === "connecting" },
                     { n: "2", t: qsTr("Type the number the display shows"), d: qsTr("Or press OK on the display, if it asks for that instead."),
                       done: panel.s.phase === "negotiating" || panel.s.phase === "wants-picture", now: panel.s.phase === "pin" },

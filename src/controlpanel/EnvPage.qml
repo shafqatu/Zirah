@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Environment & Aliases: variables for your programs and
 // short names for Terminal commands, checked as you type. At the top, the
 // search path drawn as a stack of folders in the order they're searched
-// (yours first, Ferrix's, yours last), each with how many programs it
+// (yours first, Zirah's, yours last), each with how many programs it
 // holds, and how many variables and aliases you keep.
 Column {
     id: page
@@ -17,13 +17,13 @@ Column {
     readonly property var c: Theme.c
     readonly property color hueColor: "#7C3AED"
     readonly property var hue: Paint.hue(hueColor, t, c)
-    // The whole search path, in order: [{ path, count, kind: first | ferrix | last, same }]
+    // The whole search path, in order: [{ path, count, kind: first | zirah | last, same }]
     readonly property var stack: {
         if (pathRev < 0) return []
         const out = []
         const first = folderList(true), last = folderList(false), all = first.concat(last)
         for (const p of first) out.push({ path: p, kind: "first", same: false, count: Environment.checkFolder(p, true, all.filter(x => x !== p)).count || 0 })
-        for (const f of systemFolders) out.push({ path: f.path, kind: "ferrix", count: f.count, same: f.note.indexOf(String(f.count)) < 0 })
+        for (const f of systemFolders) out.push({ path: f.path, kind: "zirah", count: f.count, same: f.note.indexOf(String(f.count)) < 0 })
         for (const p of last) out.push({ path: p, kind: "last", same: false, count: Environment.checkFolder(p, false, all.filter(x => x !== p)).count || 0 })
         return out
     }
@@ -40,7 +40,7 @@ Column {
 
     ListModel { id: vars }
     ListModel { id: aliases }
-    ListModel { id: folders }     // your PATH folders in order; first: before Ferrix's
+    ListModel { id: folders }     // your PATH folders in order; first: before Zirah's
 
     function load() {
         vars.clear()
@@ -102,7 +102,7 @@ Column {
         pathChanged = false
         host.toast(qsTr("Saved. Programs you start from now on, and new Terminal tabs, use the new search path."))
     }
-    // Move a folder up or down; past Ferrix's folders it changes sides
+    // Move a folder up or down; past Zirah's folders it changes sides
     function moveFolder(i, step) {
         const f = folders.get(i)
         const j = i + step
@@ -183,7 +183,7 @@ Column {
                             id: folder
                             required property var modelData
                             required property int index
-                            readonly property bool mine: modelData.kind !== "ferrix"
+                            readonly property bool mine: modelData.kind !== "zirah"
                             readonly property color fill: page.c.mono ? page.c.bg : mine ? (modelData.kind === "first" ? Paint.mix(page.c.warn, page.c.bg, 0.75) : page.hue.soft) : page.c.card
                             readonly property color edge: page.c.mono ? page.c.text : mine ? (modelData.kind === "first" ? page.c.warn : page.hue.mid) : page.hue.line
                             // Each a little further in, like a stack
@@ -245,7 +245,7 @@ Column {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("%1 programs in all. The first with a name wins; Ferrix’s folders, locked, always stay.").arg(page.programCount)
+                        text: qsTr("%1 programs in all. The first with a name wins; Zirah’s folders, locked, always stay.").arg(page.programCount)
                         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
@@ -274,7 +274,7 @@ Column {
                     spacing: 8
                     Repeater {
                         model: [{ tab: "vars", n: vars.count, label: qsTr("variables") }, { tab: "aliases", n: aliases.count, label: qsTr("aliases") },
-                                { tab: "path", n: page.stack.filter(f => f.kind !== "ferrix").length, label: qsTr("folders of yours") }]
+                                { tab: "path", n: page.stack.filter(f => f.kind !== "zirah").length, label: qsTr("folders of yours") }]
                         delegate: Rectangle {
                             id: keep
                             required property var modelData
@@ -458,7 +458,7 @@ Column {
         Text {
             visible: fr.locked
             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Set by Ferrix"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+            text: qsTr("Set by Zirah"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
         }
         Row {
             visible: !fr.locked
@@ -504,10 +504,10 @@ Column {
                 Text {
                     x: 16; width: parent.width - 32; bottomPadding: 10
                     wrapMode: Text.Wrap
-                    text: qsTr("Folders are searched top to bottom; the first program with the name wins. Ferrix’s own folders are always there, so commands can’t go missing.")
+                    text: qsTr("Folders are searched top to bottom; the first program with the name wins. Zirah’s own folders are always there, so commands can’t go missing.")
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                 }
-                GroupLabel { text: qsTr("YOURS, SEARCHED FIRST · they win over Ferrix’s commands") }
+                GroupLabel { text: qsTr("YOURS, SEARCHED FIRST · they win over Zirah’s commands") }
                 Repeater {
                     model: folders
                     delegate: FolderRow {
@@ -523,10 +523,10 @@ Column {
                 Text {
                     visible: page.folderList(true).length === 0
                     x: 16; bottomPadding: 6
-                    text: qsTr("None. Folders you add here would override Ferrix’s commands.")
+                    text: qsTr("None. Folders you add here would override Zirah’s commands.")
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                 }
-                GroupLabel { text: qsTr("FERRIX · always there, in this order") }
+                GroupLabel { text: qsTr("ZIRAH · always there, in this order") }
                 Repeater {
                     model: page.systemFolders
                     delegate: FolderRow {
@@ -538,7 +538,7 @@ Column {
                         check: ({ text: modelData.note, kind: "none" })
                     }
                 }
-                GroupLabel { text: qsTr("YOURS, SEARCHED LAST · safe: Ferrix’s commands win") }
+                GroupLabel { text: qsTr("YOURS, SEARCHED LAST · safe: Zirah’s commands win") }
                 Repeater {
                     model: folders
                     delegate: FolderRow {
@@ -607,8 +607,8 @@ Column {
                 spacing: 8
                 Text { text: qsTr("Can this break anything?"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
                 Repeater {
-                    model: [qsTr("Only your account changes. Ferrix, the login screen and other people never read these settings."),
-                            qsTr("Ferrix’s folders always stay, in their order, so a mistake can’t hide every command."),
+                    model: [qsTr("Only your account changes. Zirah, the login screen and other people never read these settings."),
+                            qsTr("Zirah’s folders always stay, in their order, so a mistake can’t hide every command."),
                             qsTr("Folders that anyone can write to are refused: a program dropped there could pretend to be a command."),
                             qsTr("Revert undoes unsaved changes; removing a folder later puts things back as they were.")]
                     delegate: Row {
@@ -640,7 +640,7 @@ Column {
             topPadding: 8; bottomPadding: 8
             Text { width: 160; text: qsTr("You type"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
             Item { width: 24; height: 1 }
-            Text { text: qsTr("Ferrix runs"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
+            Text { text: qsTr("Zirah runs"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
         }
         Rectangle { width: parent.width; height: 1; color: page.c.divider }
         Repeater {

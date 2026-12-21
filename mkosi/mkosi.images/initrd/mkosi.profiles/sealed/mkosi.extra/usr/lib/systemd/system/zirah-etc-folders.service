@@ -1,0 +1,13 @@
+# Sealed Zirah: the folders that keep your changes to /etc (sysroot-etc.mount).
+# systemd-repart makes them with a new data partition; this makes sure they
+# exist on one made some other way.
+[Unit]
+Description=Folders for your changes to /etc
+DefaultDependencies=no
+RequiresMountsFor=/sysroot/var/lib
+Before=sysroot-etc.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mkdir -p /sysroot/var/lib/zirah/etc/upper /sysroot/var/lib/zirah/etc/work

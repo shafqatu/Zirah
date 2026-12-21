@@ -1,6 +1,6 @@
-# Ferrix in Urdu and Pashto: how to write it
+# Zirah in Urdu and Pashto: how to write it
 
-Ferrix is a desktop system for ordinary people. Its English is short, warm and
+Zirah is a desktop system for ordinary people. Its English is short, warm and
 plain; so is its Urdu and its Pashto. Write what a person in Pakistan would say
 and expect to read on a phone or a computer, not a literal translation and not
 bookish language. If a sentence sounds translated, say it again in your own
@@ -21,7 +21,7 @@ Persian, Arabic or Afghan official words are not.
   that fit any of them. Text in <b>…</b>, <a …>, and line breaks: keep.
 - `%` after a number is a percent sign: "%1%" stays "%1%".
 - **Digits** are written 0-9, always. The computer turns them into ۱۲۳ for those who read them.
-- **Latin stays Latin**: Ferrix, names of products and companies (Firefox, Wi-Fi's
+- **Latin stays Latin**: Zirah, names of products and companies (Firefox, Wi-Fi's
   standards such as WPA3, OpenVPN, WireGuard, Tailscale, Google, Nextcloud, Windows,
   Linux, Debian, Fedora), file names, folders' paths, commands, web addresses,
   key names (Super, Ctrl, Alt, Shift, Enter, Esc, Tab, ⌘), formats and units of
@@ -151,7 +151,7 @@ Persian, Arabic or Afghan official words are not.
 
 Days: اتوار پیر منگل بدھ جمعرات جمعہ ہفتہ; اتوار ګل نهه شورو زيارت جمعه خالي.
 
-## Ferrix's own names
+## Zirah's own names
 
 | English | Urdu | Pashto |
 |---|---|---|
@@ -159,7 +159,7 @@ Days: اتوار پیر منگل بدھ جمعرات جمعہ ہفتہ; اتوا
 | Files (the app) | فائلیں | فائلونه |
 | Ask Professor | پروفیسر سے پوچھیں | د پروفېسر نه تپوس وکړئ |
 | the professor | پروفیسر | پروفېسر |
-| Ferrix Help | Ferrix مدد | Ferrix مدد |
+| Zirah Help | Zirah مدد | Zirah مدد |
 | Security Center | حفاظتی مرکز | د حفاظت مرکز |
 | Task Manager | ٹاسک مینیجر | ټاسک مېنېجر |
 | Network Monitor | نیٹ ورک مانیٹر | نېټ ورک مانيټر |
@@ -174,4 +174,4 @@ Days: اتوار پیر منگل بدھ جمعرات جمعہ ہفتہ; اتوا
 | Workflows / Jobs / Lockers / Web Apps | ورک فلوز / جابز / لاکرز / ویب ایپس | ورک فلوز / جابز / لاکرز / وېب ايپس |
 | Quick Look | فوری جھلک | زر نظر |
 
-"Ferrix Files" and the like keep the Latin Ferrix before the app's word: "Ferrix فائلیں".
+"Zirah Files" and the like keep the Latin Zirah before the app's word: "Zirah فائلیں".

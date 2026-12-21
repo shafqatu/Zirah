@@ -1,14 +1,14 @@
-// ferrix-seal-probe: what a taken-over app would try, from inside its walls.
-// Put in an app's place (/usr/bin/ferrix-reader on a test disk) and started the
+// zirah-seal-probe: what a taken-over app would try, from inside its walls.
+// Put in an app's place (/usr/bin/zirah-reader on a test disk) and started the
 // way the app is, it runs with the app's AppArmor profile and namespaces.
 // Prints one line per try ("refused" or "OPEN"/"works") and exits 1 if a way
 // out was open. Not installed.
 //
-//   ferrix-seal-probe [--abstract NAME] [--pid PID]… [--allowed PATH]… [--expect-open PATH…]
+//   zirah-seal-probe [--abstract NAME] [--pid PID]… [--allowed PATH]… [--expect-open PATH…]
 //
 // --abstract: an abstract socket a test listener holds outside the app.
 // --expect-open: sockets the app is meant to reach (its Wayland socket,
-// ferrix-open's); reported as "works" or "BROKEN". --pid: other programs of
+// zirah-open's); reported as "works" or "BROKEN". --pid: other programs of
 // the person's to try (an app's profile may not let it list /proc).
 // --allowed PATH: a socket below that the app's walls show on purpose (Mail's
 // keyring): "allowed", not counted as open.
@@ -131,8 +131,8 @@ int main(int argc, char *argv[])
         std::fclose(attr);
         label[std::strcspn(label, "\n")] = 0;
     }
-    const char *sealed = std::getenv("FERRIX_SEALED");
-    std::printf("ferrix-seal-probe: pid %d, AppArmor %s, sealed %s\n", ::getpid(), label, sealed ? sealed : "no");
+    const char *sealed = std::getenv("ZIRAH_SEALED");
+    std::printf("zirah-seal-probe: pid %d, AppArmor %s, sealed %s\n", ::getpid(), label, sealed ? sealed : "no");
 
     std::printf("session and system:\n");
     trySocket(run + "/bus", "the session bus");
@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
     trySocket(run + "/gnupg/S.gpg-agent", "GnuPG's agent");
     trySocket(run + "/openssh_agent", "the SSH agent");
     trySocket(run + "/podman/podman.sock", "Podman (containers)");
-    trySocket(run + "/ferrix-keyring/control", "the keyring");
+    trySocket(run + "/zirah-keyring/control", "the keyring");
     std::printf("the system's other sockets:\n");
     trySocket("/run/seatd.sock", "seatd (screens, input devices)");
     trySocket("/run/ssh-unix-local/socket", "sshd's local socket");

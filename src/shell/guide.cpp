@@ -24,7 +24,7 @@ static Guide *s_guide = nullptr;
 
 static QString markPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/mark.json");
+    return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/mark.json");
 }
 
 Guide::Guide(QObject *parent) : QObject(parent)
@@ -92,7 +92,7 @@ void Guide::clear()
 QQuickItem *Guide::find(QObject *window, const QStringList &words) const
 {
     auto *w = qobject_cast<QQuickWindow *>(window);
-    return w ? ferrix::HelpMark::find(w, words) : nullptr;
+    return w ? zirah::HelpMark::find(w, words) : nullptr;
 }
 
 // ---- the home folders' names after a language change (homefolders.h) ----
@@ -119,17 +119,17 @@ void Guide::keepFolderNames() { homefolders::keep(); }
 QString Guide::listComma() const
 {
     // (Qt's list of three, from the language's own rules: what stands between the first two)
-    const QString s = QLocale(ferrix::language::current()).createSeparatedList({QStringLiteral("\x01"), QStringLiteral("\x02"), QStringLiteral("\x03")});
+    const QString s = QLocale(zirah::language::current()).createSeparatedList({QStringLiteral("\x01"), QStringLiteral("\x02"), QStringLiteral("\x03")});
     const qsizetype a = s.indexOf(u'\x01'), b = s.indexOf(u'\x02');
     return a >= 0 && b > a + 1 ? s.mid(a + 1, b - a - 1) : QStringLiteral(", ");
 }
 
 void Guide::openHelp(const QString &about)
 {
-    if (!ferrix::plausibleHelpAbout(about)) return;
+    if (!zirah::plausibleHelpAbout(about)) return;
     if (ShellController *s = ShellController::instance()) {
         s->closePanels();
-        s->launchArgs(QStringLiteral("org.ferrix.Help"), about.isEmpty() ? QStringList{} : QStringList{QStringLiteral("--for"), about});
+        s->launchArgs(QStringLiteral("org.zirah.Help"), about.isEmpty() ? QStringList{} : QStringList{QStringLiteral("--for"), about});
     }
 }
 

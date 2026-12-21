@@ -7,7 +7,7 @@
 #include <cmath>
 
 // Set by files.cmake when the capture client library is linked
-#ifdef FERRIX_RECORDER_HAVE_CAPTURE
+#ifdef ZIRAH_RECORDER_HAVE_CAPTURE
 #include "capture.h"
 #endif
 
@@ -23,14 +23,14 @@ bool fatal(const QString &error)
         || error == QLatin1String("invalid") || error == QLatin1String("connection");
 }
 
-#ifdef FERRIX_RECORDER_HAVE_CAPTURE
+#ifdef ZIRAH_RECORDER_HAVE_CAPTURE
 class CaptureSource : public FrameSource
 {
 public:
     explicit CaptureSource(const Target &t) : m_target(t) {}
     QString open() override
     {
-        m_client = std::make_unique<FerrixCapture::Client>();
+        m_client = std::make_unique<ZirahCapture::Client>();
         if (!m_client->available()) return QStringLiteral("unavailable");
         // The shell's red light reads this while the stream runs.
         m_client->setLabel(QStringLiteral("Recording"));
@@ -38,8 +38,8 @@ public:
     }
     Grab grab() override
     {
-        const int flags = FerrixCapture::Cursor | FerrixCapture::Stream | (m_target.clicks ? FerrixCapture::Clicks : 0);
-        FerrixCapture::Shot shot;
+        const int flags = ZirahCapture::Cursor | ZirahCapture::Stream | (m_target.clicks ? ZirahCapture::Clicks : 0);
+        ZirahCapture::Shot shot;
         if (m_target.kind == QLatin1String("output")) shot = m_client->captureOutput(m_target.output, flags);
         else if (m_target.kind == QLatin1String("view")) shot = m_client->captureView(m_target.viewId, flags);
         else shot = m_client->captureRegion(m_target.rect, flags);
@@ -49,7 +49,7 @@ public:
 
 private:
     Target m_target;
-    std::unique_ptr<FerrixCapture::Client> m_client;
+    std::unique_ptr<ZirahCapture::Client> m_client;
 };
 #endif
 
@@ -91,7 +91,7 @@ private:
 
 std::unique_ptr<FrameSource> captureSource(const Target &target)
 {
-#ifdef FERRIX_RECORDER_HAVE_CAPTURE
+#ifdef ZIRAH_RECORDER_HAVE_CAPTURE
     return std::make_unique<CaptureSource>(target);
 #else
     Q_UNUSED(target);

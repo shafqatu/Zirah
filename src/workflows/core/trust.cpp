@@ -30,7 +30,7 @@ bool writeAllowed(const QJsonObject &o, QString *error)
     QDir().mkpath(stateDir());
     QSaveFile f(allowedFile());
     if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(o).toJson()) < 0 || !f.commit()) {
-        if (error) *error = QStringLiteral("Ferrix couldn’t note that it’s allowed: ") + f.errorString();
+        if (error) *error = QStringLiteral("Zirah couldn’t note that it’s allowed: ") + f.errorString();
         return false;
     }
     return true;

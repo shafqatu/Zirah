@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
 // A moving picture's frames (board step Moving): back, play or pause, on,

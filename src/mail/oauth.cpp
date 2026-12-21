@@ -77,9 +77,9 @@ bool openInBrowser(const QString &url, bool fromNewSender)
 {
     const QUrl u(url);
     if (!u.isValid() || (u.scheme() != "https" && u.scheme() != "http")) return false;
-    // The person's web browser, started by ferrix-open (Mail's profile lets it
+    // The person's web browser, started by zirah-open (Mail's profile lets it
     // run that and nothing else)
-    return ferrix::askOpener({fromNewSender ? QStringLiteral("url-from-new-sender") : QStringLiteral("url"), url}).isEmpty();
+    return zirah::askOpener({fromNewSender ? QStringLiteral("url-from-new-sender") : QStringLiteral("url"), url}).isEmpty();
 }
 
 OAuthFlow::OAuthFlow(const OAuthClient &client, const QString &email, QObject *parent)
@@ -100,7 +100,7 @@ OAuthFlow::~OAuthFlow() { m_server.close(); }
 bool OAuthFlow::start(QString *error)
 {
     if (!m_client.configured()) {
-        if (error) *error = tr("Ferrix isn't registered with this provider yet.");
+        if (error) *error = tr("Zirah isn't registered with this provider yet.");
         return false;
     }
     if (!m_server.listen(QHostAddress::LocalHost, 0)) {
@@ -118,7 +118,7 @@ bool OAuthFlow::start(QString *error)
                                               << qMakePair(QString("prompt"), QString("consent"));
     m_authUrl = m_client.authUrl + "?" + QString::fromLatin1(formBody(params));
     m_timeout.start();
-    if (qEnvironmentVariableIsSet("FERRIX_MAIL_OAUTH_NO_BROWSER")) return true;   // tests open the page themselves
+    if (qEnvironmentVariableIsSet("ZIRAH_MAIL_OAUTH_NO_BROWSER")) return true;   // tests open the page themselves
     if (!openInBrowser(m_authUrl)) {
         if (error) *error = tr("No web browser could be started for signing in.");
         m_server.close();
@@ -136,7 +136,7 @@ void OAuthFlow::cancel()
 
 void OAuthFlow::answer(QTcpSocket *socket, int status, const QString &text)
 {
-    const QByteArray page = "<!doctype html><meta charset=utf-8><title>Ferrix Mail</title>"
+    const QByteArray page = "<!doctype html><meta charset=utf-8><title>Zirah Mail</title>"
                             "<body style=\"font-family:sans-serif;margin:4em auto;max-width:32em\"><p>"
                             + text.toHtmlEscaped().toUtf8() + "</p></body>";
     socket->write("HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : " Not Found") + "\r\n"

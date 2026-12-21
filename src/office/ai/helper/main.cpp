@@ -1,20 +1,20 @@
-// ferrix-office-ai: the one door between Ferrix AI inside Ferrix Office
-// (LibreOffice's extension, src/office/ai/extension, behind ferrix-seal's walls)
-// and Ferrix's AI service (ferrix-aid on the system bus). docs/design.md,
-// "Ferrix AI in Ferrix Office".
+// zirah-office-ai: the one door between Zirah AI inside Zirah Office
+// (LibreOffice's extension, src/office/ai/extension, behind zirah-seal's walls)
+// and Zirah's AI service (zirah-aid on the system bus). docs/design.md,
+// "Zirah AI in Zirah Office".
 //
 // LibreOffice has no network, no session bus and no system bus. Inside its
-// walls it's shown one socket, /run/user/<uid>/ferrix-office-ai/socket
-// (ferrix-seal spec "office"), served here, outside, as the person
-// (ferrix-office-ai.socket, one ferrix-office-ai --serve per connection). It
+// walls it's shown one socket, /run/user/<uid>/zirah-office-ai/socket
+// (zirah-seal spec "office"), served here, outside, as the person
+// (zirah-office-ai.socket, one zirah-office-ai --serve per connection). It
 // hears only:
 //
 //   {"op":"status"}               the assistant's state, cut down to what the
-//                                 extension shows (on, model, level, Ferrix
+//                                 extension shows (on, model, level, Zirah
 //                                 Office's switch and choices, speed)
 //   {"op":"settings"}             opens Control Panel › AI Assistant
 //   {"op":"ask", "task", "purpose", "retry", "handed", "messages"}
-//                                 a question with the source "Ferrix Office",
+//                                 a question with the source "Zirah Office",
 //                                 at most 1 MB of text; the answer streams back
 //                                 as lines {"ev":"started"|"token"|"done"|"failed"}
 //   {"op":"stop"}                 (on an ask's connection) stop the answer
@@ -23,7 +23,7 @@
 //                                 for the AI log
 //
 // Only LibreOffice itself may ask: the caller must be the person's own
-// /usr/lib/libreoffice/program/soffice.bin under AppArmor's ferrix-office
+// /usr/lib/libreoffice/program/soffice.bin under AppArmor's zirah-office
 // profile. Closing the connection stops an answer that's still coming.
 #include "opener.h"
 
@@ -57,11 +57,11 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.AI");
-const QString kPath = QStringLiteral("/org/ferrix/AI");
-const QString kIface = QStringLiteral("org.ferrix.AI1");
+const QString kService = QStringLiteral("org.zirah.AI");
+const QString kPath = QStringLiteral("/org/zirah/AI");
+const QString kIface = QStringLiteral("org.zirah.AI1");
 const QString kEditor = QStringLiteral("/usr/lib/libreoffice/program/soffice.bin");
-const QString kProfile = QStringLiteral("ferrix-office");
+const QString kProfile = QStringLiteral("zirah-office");
 constexpr qsizetype kMaxText = 1024 * 1024;          // the words handed, in one request
 constexpr qsizetype kMaxLine = kMaxText * 6 + 65536; // a request line, JSON escapes included
 const QStringList kPurposes{QStringLiteral("office-write"),   QStringLiteral("office-rewrite"), QStringLiteral("office-document"),
@@ -98,7 +98,7 @@ QString labelOf(qint64 pid)
     return QString::fromUtf8(f.readAll()).trimmed();
 }
 
-// Only LibreOffice in Ferrix Office's walls: the person's soffice.bin under ferrix-office
+// Only LibreOffice in Zirah Office's walls: the person's soffice.bin under zirah-office
 bool callerIsEditor(int fd)
 {
     ucred cred{};
@@ -121,11 +121,11 @@ bool callerIsEditor(int fd)
     return ::poll(&p, 1, 0) == 0;   // still the same process
 }
 
-// This computer's recent speed for Ferrix Office's answers (words a second,
+// This computer's recent speed for Zirah Office's answers (words a second,
 // the last ten), kept in the person's own state folder
 QString speedFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/office-ai-speed.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/office-ai-speed.json");
 }
 
 QJsonObject readSpeed()
@@ -246,7 +246,7 @@ private:
             if (kUsed.contains(what)) call(QStringLiteral("Used"), {m_id, what});
             QTimer::singleShot(300, this, [this] { end(); });
         } else {
-            fail(QStringLiteral("Ferrix Office's AI door doesn't know that request."));
+            fail(QStringLiteral("Zirah Office's AI door doesn't know that request."));
             end();
         }
     }
@@ -311,7 +311,7 @@ private:
     void settings()
     {
         // Control Panel's own start (its page argument), as the person, outside the walls
-        const bool ok = ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("ai")});
+        const bool ok = zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("ai")});
         send({{"ev", "settings"}, {"ok", ok}});
         end();
     }
@@ -320,7 +320,7 @@ private:
     {
         const QString purpose = req.value(QLatin1String("purpose")).toString();
         if (!kPurposes.contains(purpose)) {
-            fail(QStringLiteral("Ferrix Office's AI door doesn't know that request."));
+            fail(QStringLiteral("Zirah Office's AI door doesn't know that request."));
             end();
             return;
         }
@@ -348,7 +348,7 @@ private:
                                       {"size", h.value(QLatin1String("size")).toInteger()}});
             if (handed.size() == 6) break;
         }
-        const QJsonObject aiReq{{"source", "Ferrix Office"},
+        const QJsonObject aiReq{{"source", "Zirah Office"},
                                 {"kind", "office"},
                                 {"purpose", purpose},
                                 {"task", req.value(QLatin1String("task")).toString().left(40)},
@@ -422,12 +422,12 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     if (app.arguments().value(1) != QLatin1String("--serve")) {
-        std::fprintf(stderr, "ferrix-office-ai --serve: started by ferrix-office-ai.socket for Ferrix Office's editor\n");
+        std::fprintf(stderr, "zirah-office-ai --serve: started by zirah-office-ai.socket for Zirah Office's editor\n");
         return 2;
     }
     const int fd = STDIN_FILENO;
     if (!callerIsEditor(fd)) {
-        writeAll(fd, QByteArrayLiteral("{\"ev\":\"failed\",\"why\":\"Only Ferrix Office's editor asks here.\"}\n"));
+        writeAll(fd, QByteArrayLiteral("{\"ev\":\"failed\",\"why\":\"Only Zirah Office's editor asks here.\"}\n"));
         return 1;
     }
     Door door(fd);

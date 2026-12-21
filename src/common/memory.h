@@ -21,7 +21,7 @@
 #include <QString>
 #include <QtGlobal>
 
-namespace ferrix
+namespace zirah
 {
 struct Memory
 {

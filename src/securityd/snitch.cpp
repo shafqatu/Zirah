@@ -72,7 +72,7 @@ public:
         if (answer.wait_for(std::chrono::seconds(45)) == std::future_status::ready) v = answer.get();
         // Only this connection: lasting answers are written as rule files
         reply->set_created(std::time(nullptr));
-        reply->set_name("ferrix-answer");
+        reply->set_name("zirah-answer");
         reply->set_enabled(true);
         // A block refuses the connection at once rather than letting it time out
         reply->set_action(v.action == QLatin1String("allow") ? "allow" : "reject");
@@ -91,7 +91,7 @@ public:
         return grpc::Status::OK;
     }
 
-    // The engine keeps this stream open for commands; Ferrix changes rules by
+    // The engine keeps this stream open for commands; Zirah changes rules by
     // writing rule files (the engine reloads them), so it only listens.
     grpc::Status Notifications(grpc::ServerContext *, grpc::ServerReaderWriter<protocol::Notification, protocol::NotificationReply> *stream) override
     {

@@ -1,8 +1,8 @@
 #pragma once
 // Control Panel › Keyboard & Mouse and › Shortcuts. Each person's own
-// settings live in ~/.config/ferrix/session.json; the shell applies them to
+// settings live in ~/.config/zirah/session.json; the shell applies them to
 // Wayfire at once (src/shell/sessionsettings.cpp). This reads them back, with
-// Ferrix's shipped values (/etc/ferrix/wayfire.ini) for the rest.
+// Zirah's shipped values (/etc/zirah/wayfire.ini) for the rest.
 #include <QFileSystemWatcher>
 #include <QJsonObject>
 #include <QObject>
@@ -30,11 +30,11 @@ class InputSettings : public QObject
     Q_PROPERTY(bool touchpad READ touchpad NOTIFY changed)             // one is there
     Q_PROPERTY(bool magicTrackpad READ magicTrackpad NOTIFY changed)   // an Apple one is there
     // Mac keyboards: Apple's (found by their ids) and any named in
-    // ferrix-input/mac_keyboards: [{name, model, apple, hasFnKey}]
+    // zirah-input/mac_keyboards: [{name, model, apple, hasFnKey}]
     Q_PROPERTY(QVariantList macKeyboards READ macKeyboards NOTIFY changed)
     // Other keyboards plugged in (USB or Bluetooth) that could be marked as Mac keyboards: [{name, mac}]
     Q_PROPERTY(QVariantList otherKeyboards READ otherKeyboards NOTIFY changed)
-    // Wayfire's ferrix-input section: ⌘ works as on a Mac; the top row gives
+    // Wayfire's zirah-input section: ⌘ works as on a Mac; the top row gives
     // F1–F12 first; trackpad gestures; dragging with three fingers (the
     // swipes then take four). What each gesture does is a shell pref
     // (gesture.up/down/pinch/spread), set from the page like the hot corners.
@@ -73,10 +73,10 @@ public:
     bool magicTrackpad() const;
     QVariantList macKeyboards() const;
     QVariantList otherKeyboards() const;
-    bool macKeys() const { return flag("ferrix-input/mac_keys"); }
-    bool fnKeysFirst() const { return flag("ferrix-input/fkeys_first"); }
-    bool gestures() const { return flag("ferrix-input/gestures"); }
-    bool threeFingerDrag() const { return flag("ferrix-input/three_finger_drag"); }
+    bool macKeys() const { return flag("zirah-input/mac_keys"); }
+    bool fnKeysFirst() const { return flag("zirah-input/fkeys_first"); }
+    bool gestures() const { return flag("zirah-input/gestures"); }
+    bool threeFingerDrag() const { return flag("zirah-input/three_finger_drag"); }
     bool tapToClick() const { return flag("input/tap_to_click"); }
     bool touchNatural() const { return flag("input/natural_scroll"); }
     bool typingOff() const { return flag("input/disable_touchpad_while_typing"); }
@@ -94,11 +94,11 @@ public:
     // typingOff, touchSpeed, twoFingerRightClick, macKeys, fnKeysFirst,
     // gestures, threeFingerDrag (which also moves the desktop swipe, vswipe, to four fingers)
     Q_INVOKABLE void set(const QString &name, const QVariant &value);
-    /** Treat a keyboard (by its device name) as a Mac keyboard, or not (ferrix-input/mac_keyboards) */
+    /** Treat a keyboard (by its device name) as a Mac keyboard, or not (zirah-input/mac_keyboards) */
     Q_INVOKABLE void setMacKeyboard(const QString &name, bool on);
     Q_INVOKABLE void addLayout(const QString &code);
     Q_INVOKABLE void removeLayout(const QString &code);
-    /** This layout at start-up and on the login screen too (ferrix-settings-helper keyboard) */
+    /** This layout at start-up and on the login screen too (zirah-settings-helper keyboard) */
     Q_INVOKABLE void useAtStartup(const QString &code);
 
     // Shortcuts. A key press while waiting for new keys, as Wayfire writes

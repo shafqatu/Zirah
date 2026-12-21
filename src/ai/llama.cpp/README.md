@@ -17,8 +17,8 @@ checksums match). `../CMakeLists.txt` unpacks them, applies Debian's patches
 needs, against the system ggml, with Debian's settings plus: no web page, no
 HTTPS, no helper programs (`LLAMA_SUBPROCESS=OFF`, which also leaves out the
 server's agent tools), no tests or examples. They are installed privately
-(`/usr/libexec/ferrix/llama-server`, `/usr/lib/<multiarch>/llama/`), for
-Ferrix's AI engine only.
+(`/usr/libexec/zirah/llama-server`, `/usr/lib/<multiarch>/llama/`), for
+Zirah's AI engine only.
 
 To move to a newer Debian version: replace the three files, update the
 hashes here and in `../CMakeLists.txt`, and check that ggml in

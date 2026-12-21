@@ -4,7 +4,7 @@
     python3 bridge_test.py BUILD_DIR     (run-bridge-tests.sh builds what it needs first)
 
 The test starts its own session bus. The harness plays Firefox: the bridge is
-its child, and the test build of the bridge is told (FERRIX_NEARBY_TEST_PARENT)
+its child, and the test build of the bridge is told (ZIRAH_NEARBY_TEST_PARENT)
 to take this interpreter for Firefox. When the window isn't open the bridge
 starts it from its desktop entry (a test one, pointing at the stand-in), with
 systemd-run hidden so it starts on the test bus. Made-up addresses only.
@@ -21,11 +21,11 @@ import time
 
 BUILD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 HERE = os.path.join(BUILD, "nearby-firefox")
-BRIDGE = os.path.join(HERE, "ferrix-nearby-bridge-test")
-RELEASE = os.path.join(HERE, "ferrix-nearby-bridge")
-FAKE = os.path.join(HERE, "ferrix-nearby-window-fake")
-XPI = os.path.join(HERE, "ferrix-nearby.xpi")
-ADDON = "nearby@ferrix"
+BRIDGE = os.path.join(HERE, "zirah-nearby-bridge-test")
+RELEASE = os.path.join(HERE, "zirah-nearby-bridge")
+FAKE = os.path.join(HERE, "zirah-nearby-window-fake")
+XPI = os.path.join(HERE, "zirah-nearby.xpi")
+ADDON = "nearby@zirah"
 PYTHON = os.path.realpath(sys.executable)
 
 checks = failures = 0
@@ -46,7 +46,7 @@ apps = os.path.join(tmp, "share", "applications")
 bin_dir = os.path.join(tmp, "bin")
 os.makedirs(apps)
 os.makedirs(bin_dir)
-with open(os.path.join(apps, "org.ferrix.Nearby.desktop"), "w") as f:
+with open(os.path.join(apps, "org.zirah.Nearby.desktop"), "w") as f:
     f.write(f"[Desktop Entry]\nType=Application\nName=Nearby Share\nExec={FAKE} {log}\n")
 # No systemd-run here: the bridge falls back to starting the window itself, on the test bus
 with open(os.path.join(bin_dir, "systemd-run"), "w") as f:
@@ -69,12 +69,12 @@ daemon = subprocess.Popen(["dbus-daemon", "--config-file", os.path.join(tmp, "bu
                           stdout=subprocess.PIPE, text=True)
 address = daemon.stdout.readline().strip()
 config = os.path.join(tmp, "config")
-os.makedirs(os.path.join(config, "ferrix"))
-with open(os.path.join(config, "ferrix", "shell.json"), "w") as f:
+os.makedirs(os.path.join(config, "zirah"))
+with open(os.path.join(config, "zirah", "shell.json"), "w") as f:
     json.dump({"theme": "Glass"}, f)
 env = dict(os.environ, DBUS_SESSION_BUS_ADDRESS=address, XDG_DATA_DIRS=os.path.join(tmp, "share"),
            XDG_DATA_HOME=os.path.join(tmp, "nothing"), XDG_CONFIG_HOME=config, PATH=bin_dir + ":/usr/bin:/bin",
-           FERRIX_NEARBY_TEST_PARENT=PYTHON)
+           ZIRAH_NEARBY_TEST_PARENT=PYTHON)
 env.pop("XDG_ACTIVATION_TOKEN", None)
 
 
@@ -98,7 +98,7 @@ def ask(message, program=BRIDGE, addon=ADDON, raw=None, timeout=30):
     """Start the bridge, write one message (with an id), read one answer, close the port."""
     if isinstance(message, dict):
         message = dict(message, id=7)
-    p = subprocess.Popen([program, "/usr/lib/mozilla/native-messaging-hosts/org.ferrix.nearby.json", addon],
+    p = subprocess.Popen([program, "/usr/lib/mozilla/native-messaging-hosts/org.zirah.nearby.json", addon],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     try:
         p.stdin.write(raw if raw is not None else frame(message))
@@ -139,13 +139,13 @@ try:
     check(answer and answer.get("ok") is True and answer.get("look", {}).get("theme") == "Glass", "hello brings the theme", f"{answer}")
 
     # A port kept open hears a theme change (Mono: the button turns grey)
-    p = subprocess.Popen([BRIDGE, "/usr/lib/mozilla/native-messaging-hosts/org.ferrix.nearby.json", ADDON],
+    p = subprocess.Popen([BRIDGE, "/usr/lib/mozilla/native-messaging-hosts/org.zirah.nearby.json", ADDON],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     p.stdin.write(frame({"type": "hello", "id": 1}))
     p.stdin.flush()
     first = read_frame(p.stdout)
     time.sleep(0.5)
-    with open(os.path.join(config, "ferrix", "shell.json"), "w") as f:
+    with open(os.path.join(config, "zirah", "shell.json"), "w") as f:
         json.dump({"theme": "Mono"}, f)
     event = read_frame(p.stdout, timeout=10)
     p.stdin.close()

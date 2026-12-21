@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Downloads
+import Zirah.Ui
+import Zirah.Downloads
 
 // The chosen download: its pieces and their speeds, where it came from and
 // goes, its checksum, what a restart does to it; or, when its checksum
@@ -153,7 +153,7 @@ Rectangle {
                     Text {
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        text: qsTr("The checksum %1 published doesn’t match what arrived. It may have been damaged on the way, or changed by someone. Ferrix keeps it locked: it can’t be opened or run until you decide.").arg(panel.has ? panel.d.site : "")
+                        text: qsTr("The checksum %1 published doesn’t match what arrived. It may have been damaged on the way, or changed by someone. Zirah keeps it locked: it can’t be opened or run until you decide.").arg(panel.has ? panel.d.site : "")
                         color: panel.c.text
                         lineHeight: 1.3
                         font.family: panel.t.font; font.pixelSize: Theme.fs(12)

@@ -1,7 +1,7 @@
 #pragma once
 // Disk Usage's data: the drives, what fills them (a scan of your home folder,
 // or of a removable drive, on a worker thread) and ways to free space. Each
-// drive carries its health as Ferrix's disk watcher found it ("health": the
+// drive carries its health as Zirah's disk watcher found it ("health": the
 // words of src/diskhealth/healthwords.h, and "weeks": its bad blocks or read
 // errors week by week), read again whenever the watcher writes.
 #include <QObject>
@@ -41,7 +41,7 @@ class DiskScanner : public QObject
     int revision() const { return m_revision; }
 
     Q_INVOKABLE void rescan();
-    // Control Panel › Hardware › Storage at that disk; Ferrix Backup at once, most important first
+    // Control Panel › Hardware › Storage at that disk; Zirah Backup at once, most important first
     Q_INVOKABLE void healthDetails(const QString &key) const;
     Q_INVOKABLE void backUpNow() const;
     /** What's inside a folder of the scan: path is a list of names from the top. */

@@ -1,5 +1,5 @@
 {
-  "comment": "Live captions' speech models (docs/design.md, 'Live captions'): whisper.cpp's own conversions of OpenAI's Whisper (MIT), from the whisper.cpp project's Hugging Face page at the fixed revision below. ferrix-captions-fetch takes a file only when its size and SHA-256 match these, which ship inside the sealed /usr. Checked 4 December 2026. needGB: the engine's memory with that model; it is used only when that is at most half the computer's memory and 1 GB, as the AI's models. The .en models are English only and better at it; the others work out which language is spoken.",
+  "comment": "Live captions' speech models (docs/design.md, 'Live captions'): whisper.cpp's own conversions of OpenAI's Whisper (MIT), from the whisper.cpp project's Hugging Face page at the fixed revision below. zirah-captions-fetch takes a file only when its size and SHA-256 match these, which ship inside the sealed /usr. Checked 4 December 2026. needGB: the engine's memory with that model; it is used only when that is at most half the computer's memory and 1 GB, as the AI's models. The .en models are English only and better at it; the others work out which language is spoken.",
   "repo": "ggerganov/whisper.cpp",
   "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
   "license": "MIT",

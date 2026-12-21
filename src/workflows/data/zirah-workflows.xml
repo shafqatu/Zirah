@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A Zirah workflow file (src/workflows/core/flow.h): JSON, opened by Zirah Workflows, view only until allowed -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-zirah-workflow">
+    <comment>Zirah workflow</comment>
+    <sub-class-of type="application/json"/>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.fxflow"/>
+  </mime-type>
+</mime-info>

@@ -1,5 +1,5 @@
 #pragma once
-// Screenshot on the session bus: org.ferrix.Screenshot at /org/ferrix/Screenshot.
+// Screenshot on the session bus: org.zirah.Screenshot at /org/zirah/Screenshot.
 //
 //   Bar()                      the capture bar (the kind of picture taken last)
 //   Open(s mode, b copyOnly)   the bar on a mode ("" = as Bar()), e.g. ("", true) for
@@ -7,7 +7,7 @@
 //   Area(b copyOnly)           the bar, on Area
 //   Window(b copyOnly)         the window in use, at once (no bar): for the shell
 //   Screen(b copyOnly)         the screen in use, at once (no bar): for the shell;
-//                              anyone else's call shows Ferrix's card first
+//                              anyone else's call shows Zirah's card first
 //                              ("Terminal wants a picture of your screen", callers.h)
 //   Colour()  Text()  Record() the bar, on Colour, Text or Record
 //   StopRecording()            the shell's red light, and Super+Shift+R again
@@ -30,7 +30,7 @@ class ScreenshotApp;
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Screenshot")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Screenshot")
 
   public:
     explicit Service(ScreenshotApp *app, QObject *parent = nullptr);

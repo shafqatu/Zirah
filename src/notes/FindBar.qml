@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Find, Replace and Go to Line, as a bar under the menu bar instead of a
 // dialog that covers the text. Escape closes it.

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Draw
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Draw
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
 // The Edit panel (board PicturesEdit): seven tools as tabs along the top, the

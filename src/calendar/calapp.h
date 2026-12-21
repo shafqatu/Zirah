@@ -1,9 +1,9 @@
 #pragma once
-// Ferrix Calendar's helpers for QML (singleton "Cal"): time zones (their
+// Zirah Calendar's helpers for QML (singleton "Cal"): time zones (their
 // names, offsets at a moment, their clock changes), the app's own settings
-// (~/.config/ferrix/calendar.json: the view, a second time zone), choosing a
+// (~/.config/zirah/calendar.json: the view, a second time zone), choosing a
 // file through the desktop's file chooser, and opening Control Panel ›
-// Accounts. Calendars, events and their changes come from ferrix-pim (Pim).
+// Accounts. Calendars, events and their changes come from zirah-pim (Pim).
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -21,7 +21,7 @@ class CalendarApp : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
     Q_PROPERTY(QString localZone READ localZone CONSTANT)
     Q_PROPERTY(QString localZoneName READ localZoneName CONSTANT)
-    // A fixed "now" for pictures (FERRIX_CALENDAR_NOW, seconds), else 0
+    // A fixed "now" for pictures (ZIRAH_CALENDAR_NOW, seconds), else 0
     Q_PROPERTY(double demoNow READ demoNow CONSTANT)
 
   public:

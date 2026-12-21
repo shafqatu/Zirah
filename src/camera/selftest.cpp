@@ -136,9 +136,9 @@ bool film(const QString &path, const QString &codec, int frames, int fps)
 int runSelfTest(const QString &folder)
 {
     QDir().mkpath(folder);
-    qputenv("FERRIX_CAMERA_PICTURES", (folder + "/Pictures/Camera").toLocal8Bit());
-    qputenv("FERRIX_CAMERA_VIDEOS", (folder + "/Videos/Camera").toLocal8Bit());
-    qputenv("FERRIX_CAMERA_CACHE", (folder + "/cache").toLocal8Bit());
+    qputenv("ZIRAH_CAMERA_PICTURES", (folder + "/Pictures/Camera").toLocal8Bit());
+    qputenv("ZIRAH_CAMERA_VIDEOS", (folder + "/Videos/Camera").toLocal8Bit());
+    qputenv("ZIRAH_CAMERA_CACHE", (folder + "/cache").toLocal8Bit());
 
     // ---- what codes hold
     QVariantMap c = Codes::describe(QStringLiteral("WIFI:S:Cafe Example;T:WPA;P:p\\;ss;;"));

@@ -16,7 +16,7 @@
 #include <memory>
 #include <wayland-client-protocol.h>
 
-namespace ferrix_lock
+namespace zirah_lock
 {
 // The lock itself: "locked" once every output shows a lock surface,
 // "finished" when the compositor refuses or ends it
@@ -142,7 +142,7 @@ bool SessionLock::lock(QWindow *first)
     auto *ww = dynamic_cast<QtWaylandClient::QWaylandWindow *>(first->handle());
     if (!ww) return false;
     auto *integration = new LockIntegration;
-    // The compositor's gate offers the global to ferrix-lock alone
+    // The compositor's gate offers the global to zirah-lock alone
     if (!integration->initialize(ww->display())) {
         delete integration;
         return false;
@@ -173,16 +173,16 @@ bool SessionLock::attach(QWindow *window)
 void SessionLock::unlock()
 {
     if (!m_integration || !m_integration->m_lock) {
-        qWarning("ferrix-lock: no lock to give back");
+        qWarning("zirah-lock: no lock to give back");
         return;
     }
-    if (!m_locked) qWarning("ferrix-lock: unlocking before the compositor said locked");
+    if (!m_locked) qWarning("zirah-lock: unlocking before the compositor said locked");
     m_integration->m_lock->unlock_and_destroy();
-    qInfo("ferrix-lock: unlock sent");
+    qInfo("zirah-lock: unlock sent");
     m_integration->m_lock = nullptr;   // (the wrapper object is left: the request above destroyed its proxy)
     m_locked = false;
     // Make sure the compositor has it before this program goes
     if (m_display) m_display->forceRoundTrip();
-    qInfo("ferrix-lock: unlocked");
+    qInfo("zirah-lock: unlocked");
 }
 }

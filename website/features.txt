@@ -3,8 +3,8 @@
 # "icon | Name | what it does | tag": the icon is one of branding/icons/frosted,
 # the tag is the version it came with, when that's worth saying.
 
-## desktop | blue | The desktop | Drawn for Ferrix, from the first screen to the last.
-appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Ferrix's apps change with it, and so does Firefox.
+## desktop | blue | The desktop | Drawn for Zirah, from the first screen to the last.
+appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Zirah's apps change with it, and so does Firefox.
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
@@ -12,7 +12,7 @@ desktop | A calmer top bar | It turns orange only when something is urgent, and 
 network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
 allapps | Search everything | Apps, settings, files and the words in them, or a sum, in one box. The index never leaves the computer.
 reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
-input | Shortcut sheet | Hold Super and Ferrix draws your keyboard with what each key does.
+input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for each corner.
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
 displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
@@ -21,7 +21,7 @@ displays | Windows that stay reachable | When a screen gets smaller, windows mov
 desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
 notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.
 desktop | It comes back by itself | If the bar and dock ever stop, they're back within seconds and your open apps stay open. | 0.9.3
-taskmanager | Memory given back | A panel you close returns its memory within a minute, and every place in Ferrix counts memory the same way. | 0.9.5
+taskmanager | Memory given back | A panel you close returns its memory within a minute, and every place in Zirah counts memory the same way. | 0.9.5
 screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps passwords.
 language | Emoji and symbols | Super+. opens them, searchable, for any app.
 
@@ -30,7 +30,7 @@ security | Firewall | Nothing from outside gets in. A new network counts as publ
 netmonitor | Apps ask before going online | Per site or for all of them. An app that changes asks again.
 netmonitor | Network Monitor | Which app talks to which country, on a map, for the last 30 days.
 hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked.
-diskusage | Encrypted disk | Opened by the security chip, only for Ferrix's own signed system. With a recovery key for you.
+diskusage | Encrypted disk | Opened by the security chip, only for Zirah's own signed system. With a recovery key for you.
 updates | A sealed system | The system files are read-only and checked at every start.
 security | Standard or Strict | Two levels to choose from. Strict asks about everything and wants a PIN at the start.
 privacy | Camera and microphone light | The top bar shows when they're in use, and Privacy shows by which app. One switch turns them off for all.
@@ -39,30 +39,30 @@ once | Open it just this once | An unknown file runs in a locker that's thrown a
 containers | Locker diary | What each app did, day by day, and a way to put it back as it was. | 0.9.3
 ai | The Monday report | Where your apps went, what was stopped, backups, updates and space, on one page made on your computer. | 0.9.3
 travel | Travel mode | What you don't need on a trip stays at home: sealed, and off the computer. | 0.9.3
-security | Password questions in plain words | What will happen, and which app asks, in all of Ferrix's languages. | 0.9.4
+security | Password questions in plain words | What will happen, and which app asks, in all of Zirah's languages. | 0.9.4
 passwords | Passwords | Logins, two-step codes and notes, with warnings about weak and reused ones. Nothing leaves the computer.
-passwords | Passkeys | Sign in to sites without a password. The key stays in Ferrix's own keyring.
+passwords | Passkeys | Sign in to sites without a password. The key stays in Zirah's own keyring.
 users | Fingerprint | Sign in, unlock and answer administrator questions with a finger.
 certificates | Certificates | Make, import and export your own, and see which authorities you trust.
 network | A private address for each Wi-Fi | So networks can't recognise your computer. Names are looked up encrypted.
-privacy | No telemetry | Ferrix sends nothing about you anywhere, and there's no account.
+privacy | No telemetry | Zirah sends nothing about you anywhere, and there's no account.
 
 ## lockers | teal | Lockers and apps | Whatever you bring, it's walled off from the rest.
 software | Windows programs | Double-click an .exe or .msi. Each program gets a locker with a C: drive of its own.
 software | 32-bit Windows programs | On Intel and AMD and on ARM, where many installers need them. | 0.9.3
 software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
 software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
-store | Ferrix Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
+store | Zirah Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
 containers | Find any app in a box | Type a word and see everything that Linux has for it, the best matches first, with a search in the results. | 0.9.5
-containers | Box apps uninstall like any other | Uninstall one from Ferrix and it goes from its box too, with the parts only it needed. | 0.9.5
-terminal | Commands from your boxes | Type gcc in Ferrix Terminal and the box that has it answers, in that project folder only. | 0.9.3
+containers | Box apps uninstall like any other | Uninstall one from Zirah and it goes from its box too, with the parts only it needed. | 0.9.5
+terminal | Commands from your boxes | Type gcc in Zirah Terminal and the box that has it answers, in that project folder only. | 0.9.3
 containers | Containers | Docker and Podman images without administrator rights, open only to this computer unless you say so.
 containers | Virtual machines | Windows 11 or any Linux disc in a window, with snapshots, shared folders and USB devices.
 hardware | Hardware in boxes | Debug probes, programmers and USB serial ports, one switch per box. For electronics people.
 backup | Copies of your lockers | Boxes, containers and whole machines in your nightly backup.
 webapps | Web Apps | Any site as an app with its own window and sign-in: video, work, chat.
-webapps | Your choice of browser | Firefox comes with Ferrix. Chrome, Brave, Chromium, and Edge on PCs, get the same passwords and downloads.
+webapps | Your choice of browser | Firefox comes with Zirah. Chrome, Brave, Chromium, and Edge on PCs, get the same passwords and downloads.
 trash | Clean uninstalling | Drag an app to the Trash and its locker goes with it.
 
 ## everyday | coral | Everyday apps | Plain to use, and they keep your things on your computer.
@@ -101,8 +101,8 @@ friend | Help between friends | They see your screen, point, and with your OK us
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
-network | Any VPN | Type your work's address and Ferrix finds out which kind it is: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP, SSTP. | 0.9.5
-network | VPN sign-in in your browser | With Google or Microsoft, where you're signed in already. Ferrix never sees the password. | 0.9.5
+network | Any VPN | Type your work's address and Zirah finds out which kind it is: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP, SSTP. | 0.9.5
+network | VPN sign-in in your browser | With Google or Microsoft, where you're signed in already. Zirah never sees the password. | 0.9.5
 network | A VPN that starts with the computer | Connect after every start, only if it was on, or stay off until you turn it on. | 0.9.5
 network | VPN providers, step by step | Twenty of them, from NordVPN to Mullvad: save their file, then pick a place on the map. | 0.9.5
 network | Your own VPN | WireGuard, with post-quantum keys through Rosenpass, OpenVPN, and Tailscale as an add-on.
@@ -143,13 +143,13 @@ wallpaper | Pictures from words | Painted on your own computer, if it's strong e
 accessibility | Screen reader and captions | With captions for any sound, made on this computer.
 accessibility | Easier to use | Zoom, high contrast, larger text, less motion, sticky keys and an on-screen keyboard.
 language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
-language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Ferrix's own word list by the cursor.
+language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Zirah's own word list by the cursor.
 
 ## start | steel | Getting started | No risk in having a look.
-installer | Try it from a stick | Ferrix starts from a USB stick and leaves your disk alone.
-installer | Install beside Windows | Ferrix makes Windows smaller and keeps its files. You choose at each start.
-downloads | Ferrix USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
-hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Ferrix's key.
-displays | Ferrix for Mac | Ferrix in a window on Macs with Apple silicon.
+installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
+installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
+downloads | Zirah USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
+hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Zirah's key.
+displays | Zirah for Mac | Zirah in a window on Macs with Apple silicon.
 about | PCs and ARM computers | For Intel, AMD and arm64, from one source.
 about | Free software | Under the GNU GPL, with every line to read.

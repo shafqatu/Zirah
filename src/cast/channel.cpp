@@ -20,7 +20,7 @@ CastChannel::CastChannel(QObject *parent)
     : QObject(parent)
 {
     // Unique per link: the device keeps one connection per sender id
-    m_senderId = QStringLiteral("sender-ferrix-%1").arg(QRandomGenerator::system()->bounded(100000, 999999));
+    m_senderId = QStringLiteral("sender-zirah-%1").arg(QRandomGenerator::system()->bounded(100000, 999999));
 
     // Cast devices show a self-signed TLS certificate made for the day; it is
     // what the device-auth signature vouches for, so TLS itself checks nothing
@@ -112,8 +112,8 @@ void CastChannel::connectTo(const QString &destination)
 {
     if (m_connected.contains(destination)) return;
     m_connected.append(destination);
-    QJsonObject c{{"type", "CONNECT"}, {"origin", QJsonObject{}}, {"userAgent", "Ferrix Cast"},
-                  {"senderInfo", QJsonObject{{"sdkType", 2}, {"version", "1.0"}, {"browserVersion", "Ferrix"}, {"platform", 4}, {"connectionType", 1}}}};
+    QJsonObject c{{"type", "CONNECT"}, {"origin", QJsonObject{}}, {"userAgent", "Zirah Cast"},
+                  {"senderInfo", QJsonObject{{"sdkType", 2}, {"version", "1.0"}, {"browserVersion", "Zirah"}, {"platform", 4}, {"connectionType", 1}}}};
     writeFrame(m_senderId, destination, castns::Connection, QJsonDocument(c).toJson(QJsonDocument::Compact), false);
 }
 

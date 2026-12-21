@@ -1,20 +1,20 @@
-// ferrix-calendar: Ferrix Calendar. Every calendar of every account (Google,
+// zirah-calendar: Zirah Calendar. Every calendar of every account (Google,
 // Microsoft 365, CalDAV servers, web calendars, this computer, birthdays and
-// holidays) in one week, month, day or agenda, from Ferrix's calendars and
-// contacts service (ferrix-pim, src/pim).
+// holidays) in one week, month, day or agenda, from Zirah's calendars and
+// contacts service (zirah-pim, src/pim).
 //
-//   ferrix-calendar                        the window (one per session)
-//   ferrix-calendar --new                  … with a new event
-//   ferrix-calendar --date 2026-12-08      … on that day
-//   ferrix-calendar --event CAL|UID|RID    … with that event open (the shell's reminders)
-//   ferrix-calendar --import FILE.ics      … adding events from a file (also FILE.ics alone)
-//   ferrix-calendar --demo WHAT            pictures of a state (see Main.qml's demo())
+//   zirah-calendar                        the window (one per session)
+//   zirah-calendar --new                  … with a new event
+//   zirah-calendar --date 2026-12-08      … on that day
+//   zirah-calendar --event CAL|UID|RID    … with that event open (the shell's reminders)
+//   zirah-calendar --import FILE.ics      … adding events from a file (also FILE.ics alone)
+//   zirah-calendar --demo WHAT            pictures of a state (see Main.qml's demo())
 //
-// Session bus: org.ferrix.Calendar /org/ferrix/Calendar, interface org.ferrix.Calendar:
+// Session bus: org.zirah.Calendar /org/zirah/Calendar, interface org.zirah.Calendar:
 //   Show(s view), ShowDate(s date), ShowEvent(s key), NewEvent(), Import(s path)
 #include "appactivation.h"
 #include "calapp.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "pimclient.h"
 
@@ -34,7 +34,7 @@
 class CalendarBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Calendar")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Calendar")
   public:
     QObject *window = nullptr;
   public slots:
@@ -57,16 +57,16 @@ int main(int argc, char *argv[])
 {
     const bool noDisplay = qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
     if (noDisplay) qputenv("QT_QPA_PLATFORM", "offscreen");
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-calendar");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-calendar");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Calendar"));
-    app.setDesktopFileName("org.ferrix.Calendar");
+    app.setDesktopFileName("org.zirah.Calendar");
     QIcon::setFallbackThemeName("Adwaita");
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("Ferrix Calendar");
+    parser.setApplicationDescription("Zirah Calendar");
     parser.addHelpOption();
     parser.addOptions({{"new", "Start a new event"}, {"with", "Invite this address to the new event (Contacts' Invite)", "email"},
                        {"date", "Show this day (yyyy-mm-dd)", "date"},
@@ -80,28 +80,28 @@ int main(int argc, char *argv[])
     if (!importPath.isEmpty()) importPath = QFileInfo(importPath).absoluteFilePath();
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (parser.value("demo").isEmpty() && bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Calendar")) {
-        ferrix::activateRunning("org.ferrix.Calendar", "/org/ferrix/Calendar");
+    if (parser.value("demo").isEmpty() && bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Calendar")) {
+        zirah::activateRunning("org.zirah.Calendar", "/org/zirah/Calendar");
         QString method = "Show", arg = parser.value("view");
         if (!importPath.isEmpty()) { method = "Import"; arg = importPath; }
         else if (parser.isSet("event")) { method = "ShowEvent"; arg = parser.value("event"); }
         else if (parser.isSet("date")) { method = "ShowDate"; arg = parser.value("date"); }
         else if (parser.isSet("new")) method = "NewEvent";
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Calendar", "/org/ferrix/Calendar", "org.ferrix.Calendar", method);
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Calendar", "/org/zirah/Calendar", "org.zirah.Calendar", method);
         if (method != "NewEvent") m.setArguments({arg});
         bus.call(m, QDBus::Block, 3000);
         return 0;
     }
     if (noDisplay) {
-        std::fprintf(stderr, "ferrix-calendar: no display; start it in a Ferrix session\n");
+        std::fprintf(stderr, "zirah-calendar: no display; start it in a Zirah session\n");
         return 1;
     }
 
     CalendarApp::instance();
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     registerPim(engine);
-    engine.loadFromModule("Ferrix.Calendar", "Main");
+    engine.loadFromModule("Zirah.Calendar", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     if (parser.isSet("view")) QMetaObject::invokeMethod(win, "showView", Q_ARG(QVariant, parser.value("view")));
@@ -111,19 +111,19 @@ int main(int argc, char *argv[])
     if (!importPath.isEmpty()) QMetaObject::invokeMethod(win, "importFile", Q_ARG(QVariant, importPath));
     if (const QString demo = parser.value("demo"); !demo.isEmpty())
         QTimer::singleShot(700, win, [win, demo] { QMetaObject::invokeMethod(win, "demo", Q_ARG(QVariant, demo)); });
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     CalendarBus object;
     object.window = win;
     if (bus.isConnected() && parser.value("demo").isEmpty()) {
-        auto *activation = new ferrix::AppActivation(&object);
+        auto *activation = new zirah::AppActivation(&object);
         activation->onOpen = [win](const QStringList &uris) {
             for (const QString &u : uris)
                 QMetaObject::invokeMethod(win, "importFile", Q_ARG(QVariant, u.startsWith("file:") ? QUrl(u).toLocalFile() : u));
         };
-        bus.registerObject("/org/ferrix/Calendar", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.Calendar");
+        bus.registerObject("/org/zirah/Calendar", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.Calendar");
     }
     return app.exec();
 }

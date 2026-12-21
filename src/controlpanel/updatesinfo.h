@@ -1,7 +1,7 @@
 #pragma once
-// Control Panel › Updates & Recovery: Ferrix's updates, from its update
-// service (ferrix-updated, src/updated: org.ferrix.Updates1 on the system
-// bus). It keeps two copies of Ferrix: an update is downloaded into the copy
+// Control Panel › Updates & Recovery: Zirah's updates, from its update
+// service (zirah-updated, src/updated: org.zirah.Updates1 on the system
+// bus). It keeps two copies of Zirah: an update is downloaded into the copy
 // not in use and switched to when you restart; a version that doesn't start
 // sends the computer back to the other copy by itself. The page shows where
 // that stands (status, the service's Status() as JSON) and asks the service to
@@ -9,10 +9,10 @@
 // for an administrator's password wait for the shell's prompt; none blocks.
 //
 // Without the service (a build that isn't sealed), the page says updates come
-// with the sealed Ferrix. Either way: whether the disk is encrypted (so
+// with the sealed Zirah. Either way: whether the disk is encrypted (so
 // whether there's a recovery key), and starting in recovery mode once
-// (ferrix-settings-helper recovery, after an administrator's password, then a
-// restart); saving a report of how updates and start-ups went (ferrix-settings-
+// (zirah-settings-helper recovery, after an administrator's password, then a
+// restart); saving a report of how updates and start-ups went (zirah-settings-
 // helper report) where the person picks.
 #include <QObject>
 #include <QQmlEngine>
@@ -84,7 +84,7 @@ public:
 
     /** Where a report can go: [{name, path, drive}] (Documents, Desktop, Downloads, drives plugged in) */
     Q_INVOKABLE QVariantList reportPlaces() const;
-    /** A report of updates and start-ups (ferrix-settings-helper report: an administrator's
+    /** A report of updates and start-ups (zirah-settings-helper report: an administrator's
         password; names and addresses left out), saved as a text file in `folder` */
     Q_INVOKABLE void saveReport(const QString &folder);
     Q_INVOKABLE void clearReport();

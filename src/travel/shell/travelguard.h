@@ -5,14 +5,14 @@
 //   - the stricter locks that are the desktop's to hold: "Locks when the lid
 //     closes" also when closing it doesn't put the computer to sleep, and "Not
 //     seen by others" (Nearby Share's receiving and Bluetooth off, and back as
-//     they were). The rest is ferrix-securityd's (USB, the finger, the two
+//     they were). The rest is zirah-securityd's (USB, the finger, the two
 //     minutes, VPN first, remote login);
 //   - a drive that's plugged in while away: the one with this trip opens
 //     "Welcome home" by itself;
 //   - where the top bar's suitcase is, for its card (TravelPanel.qml).
 //
 // What was on before "Not seen by others" is kept in
-// ~/.local/state/ferrix/travel/unseen.json until it's back.
+// ~/.local/state/zirah/travel/unseen.json until it's back.
 #include <QObject>
 #include <QRectF>
 #include <QTimer>

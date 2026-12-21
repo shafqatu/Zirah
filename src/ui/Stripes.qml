@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The pinstripes of the Gray Classic and Mono title bars: an 11 px band of
 // 1 px lines. Draws nothing in themes without stripes.

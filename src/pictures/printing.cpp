@@ -116,7 +116,7 @@ QString writePrintPdf(const QStringList &paths, const QVariantMap &o, bool full,
     if (out.isEmpty()) return QObject::tr("Couldn't make the page to print.");
     QPdfWriter w(out);
     w.setResolution(full ? 300 : 96);
-    w.setCreator(QStringLiteral("Ferrix Pictures"));
+    w.setCreator(QStringLiteral("Zirah Pictures"));
     w.setPageSize(pageSizeFor(o.value("paper", "A4").toString()));
     w.setPageOrientation(o.value("landscape").toBool() ? QPageLayout::Landscape : QPageLayout::Portrait);
     w.setPageMargins(QMarginsF(0, 0, 0, 0));

@@ -1,8 +1,8 @@
 #pragma once
 // Other computers' folders that are open here (Files > Network), as the mount
 // table has them: where each one is on this computer, whose it is, and which of
-// that computer's folders. Ours are under $XDG_RUNTIME_DIR/ferrix-net (SFTP, by
-// sshfs) and /run/ferrix-net/UID (Windows and Samba, by mount.cifs).
+// that computer's folders. Ours are under $XDG_RUNTIME_DIR/zirah-net (SFTP, by
+// sshfs) and /run/zirah-net/UID (Windows and Samba, by mount.cifs).
 #include "drivemounts.h"
 
 #include <QDir>
@@ -25,11 +25,11 @@ namespace netmounts
 inline QString sftpRoot()
 {
     const QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return (dir.isEmpty() ? QDir::tempPath() : dir) + "/ferrix-net";
+    return (dir.isEmpty() ? QDir::tempPath() : dir) + "/zirah-net";
 }
 inline QString smbRoot()
 {
-    return QStringLiteral("/run/ferrix-net/%1").arg(getuid());
+    return QStringLiteral("/run/zirah-net/%1").arg(getuid());
 }
 
 /** "web@host:/srv/www" and "//host/share" taken apart */
@@ -51,7 +51,7 @@ inline void takeApart(NetMount *m)
 inline QList<NetMount> read(const QByteArray &table, const QString &sftp, const QString &smb)
 {
     QList<NetMount> out;
-    for (const ferrix::MountLine &line : ferrix::mountLines(table)) {
+    for (const zirah::MountLine &line : zirah::mountLines(table)) {
         const bool bySsh = line.point.startsWith(sftp + "/");
         if (!bySsh && !line.point.startsWith(smb + "/")) continue;
         NetMount m;
@@ -67,7 +67,7 @@ inline QList<NetMount> read(const QByteArray &table, const QString &sftp, const 
 
 inline QList<NetMount> all()
 {
-    return read(ferrix::mountTable(), sftpRoot(), smbRoot());
+    return read(zirah::mountTable(), sftpRoot(), smbRoot());
 }
 
 /** The one @path is in (asks no server anything) */

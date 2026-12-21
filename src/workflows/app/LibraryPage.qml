@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // Your workflows (canvas step "Your workflows"): the last 7 days as bars,
@@ -105,7 +105,7 @@ Item {
                         Column {
                             Text { text: qsTr("Next at a set time"); color: page.c.muted; font.pixelSize: Theme.fs(11); font.family: page.t.font }
                             Text { width: 140; elide: Text.ElideRight; text: (page.week.next || {}).name || ""; color: page.c.text; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; font.family: page.t.font }
-                            Text { text: qsTr("%1 · Ferrix Jobs").arg((page.week.next || {}).when || ""); color: page.c.muted; font.pixelSize: Theme.fs(11); font.family: page.t.font }
+                            Text { text: qsTr("%1 · Zirah Jobs").arg((page.week.next || {}).when || ""); color: page.c.muted; font.pixelSize: Theme.fs(11); font.family: page.t.font }
                         }
                     }
                 }

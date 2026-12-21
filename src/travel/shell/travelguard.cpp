@@ -25,10 +25,10 @@
 namespace
 {
 TravelGuard *s_instance = nullptr;
-QString unseenPath() { return ferrix::travel::stateDir() + QStringLiteral("/unseen.json"); }
+QString unseenPath() { return zirah::travel::stateDir() + QStringLiteral("/unseen.json"); }
 QDBusMessage nearby(const QString &method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Nearby"), QStringLiteral("/org/ferrix/Nearby"), QStringLiteral("org.ferrix.Nearby1"), method);
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Nearby"), QStringLiteral("/org/zirah/Nearby"), QStringLiteral("org.zirah.Nearby1"), method);
 }
 }
 
@@ -36,7 +36,7 @@ TravelGuard::TravelGuard(QObject *parent) : QObject(parent)
 {
     s_instance = this;
     // logind knows whether the lid is shut but doesn't say when that changes
-    // (and Ferrix has no UPower, which would): it's asked every 2 s, and only
+    // (and Zirah has no UPower, which would): it's asked every 2 s, and only
     // on a computer with a lid, on a trip, with this lock on
     m_lidLook.setInterval(2000);
     connect(&m_lidLook, &QTimer::timeout, this, &TravelGuard::lidLook);
@@ -170,18 +170,18 @@ void TravelGuard::unseen(bool on)
 void TravelGuard::driveHere(const QString &place)
 {
     static const QRegularExpression plain(QStringLiteral("^[a-z0-9]{1,20}$"));
-    const ferrix::travel::State s = ferrix::travel::readState();
+    const zirah::travel::State s = zirah::travel::readState();
     if (!s.away() || s.placeKind != QLatin1String("drive") || !plain.match(s.id).hasMatch()) return;
-    if (!QFileInfo(place + QStringLiteral("/Ferrix Travel/") + s.id).isDir()) return;
-    ferrix::launchDetached({QStringLiteral("ferrix-travel"), QStringLiteral("--unpack")}, QStringLiteral("ferrix-travel"));
+    if (!QFileInfo(place + QStringLiteral("/Zirah Travel/") + s.id).isDir()) return;
+    zirah::launchDetached({QStringLiteral("zirah-travel"), QStringLiteral("--unpack")}, QStringLiteral("zirah-travel"));
 }
 
 void TravelGuard::atStart()
 {
-    const ferrix::travel::State s = ferrix::travel::readState();
+    const zirah::travel::State s = zirah::travel::readState();
     if (!s.away() || s.placeKind != QLatin1String("drive")) return;
-    const QString folder = QStringLiteral("/Ferrix Travel/") + s.id;
-    for (const QString &drive : ferrix::mountsBelow(ferrix::mountTable(), {QStringLiteral("/media")}))
+    const QString folder = QStringLiteral("/Zirah Travel/") + s.id;
+    for (const QString &drive : zirah::mountsBelow(zirah::mountTable(), {QStringLiteral("/media")}))
         if (QFileInfo(drive + folder).isDir()) { driveHere(drive); return; }
     for (const QString &uuid : {s.driveUuid, s.secondUuid})
         if (!uuid.isEmpty()) emit wanted(uuid);

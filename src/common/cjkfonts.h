@@ -1,7 +1,7 @@
 #pragma once
 // The CJK fonts add-on (fonts-cjk: Noto Sans and Serif CJK) joins the
 // running system (Live=yes) after a program has started. Qt reads the
-// system's fonts once, at start, so a running Ferrix program draws Chinese,
+// system's fonts once, at start, so a running Zirah program draws Chinese,
 // Japanese and Korean as boxes until it starts again. registerInProcess()
 // hands the new files to this program's Qt as application fonts, which Qt
 // also uses for glyphs other fonts lack (they go into fontconfig's
@@ -10,7 +10,7 @@
 // shell starts Fcitx again (typing.cpp).
 #include <QStringList>
 
-namespace ferrix::cjk {
+namespace zirah::cjk {
 
 /** Where the add-on puts its fonts. */
 QString fontDir();
@@ -25,4 +25,4 @@ QStringList files();
     here, or when Qt had them from the start). Returns true if it added any. */
 bool registerInProcess();
 
-}   // namespace ferrix::cjk
+}   // namespace zirah::cjk

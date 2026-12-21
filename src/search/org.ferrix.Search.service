@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Search
-Exec=/usr/bin/ferrix-search
-SystemdService=ferrix-search.service

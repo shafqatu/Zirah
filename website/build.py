@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ferrix's website (website/), put together into a folder to serve.
+"""Zirah's website (website/), put together into a folder to serve.
 
     python3 website/build.py [--out DIR] [--offline | --releases FILE]
                              [--repo OWNER/NAME] [--base-url URL] [--help-page]
@@ -21,11 +21,11 @@ it already lives in the repository, so nothing is kept twice:
     otherwise as they are);
   - the release key fingerprints from keys/release/FINGERPRINTS;
   - with --help-page only: help.html and help/, the page for a friend
-    without Ferrix ("Get help from a friend", src/friend/CONTRACT.md). It's
+    without Zirah ("Get help from a friend", src/friend/CONTRACT.md). It's
     finished but isn't public yet: no other page links to it, and the
     published site is built without it;
-  - the newest published Ferrix release, read from GitHub's API: its
-    images (ferrix_VERSION_ARCH.json, .raw.zst or its parts), USB Maker's
+  - the newest published Zirah release, read from GitHub's API: its
+    images (zirah_VERSION_ARCH.json, .raw.zst or its parts), USB Maker's
     builds and the signed checksums. Drafts and pre-releases are never
     shown. --offline leaves it out (the page then says no release is out
     yet); --releases FILE reads the API's answer from a file instead.
@@ -65,9 +65,9 @@ FONT_LIST = [
 FONT_LICENCES = [f"{FONTS}/Inter-copyright.txt", f"{FONTS}/PixelifySans-OFL.txt",
                  f"{FONTS}/JetBrainsMono-copyright.txt", f"{HERE}/fonts/Sora-OFL.txt"]
 
-USB_MAKER = re.compile(r"^Ferrix-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$")
-MAC = re.compile(r"^Ferrix-for-Mac-([0-9][0-9.]*)\.zip$")
-IMAGE_JSON = re.compile(r"^ferrix_([0-9][0-9.]*)_(x86-64|arm64)\.json$")
+USB_MAKER = re.compile(r"^Zirah-USB-Maker-([0-9][0-9.]*)-(macos-universal|windows-x64|windows-arm64|linux-x86_64|linux-aarch64)(-setup)?\.(dmg|app\.zip|exe|AppImage|deb)$")
+MAC = re.compile(r"^Zirah-for-Mac-([0-9][0-9.]*)\.zip$")
+IMAGE_JSON = re.compile(r"^zirah_([0-9][0-9.]*)_(x86-64|arm64)\.json$")
 
 
 def die(msg):
@@ -107,9 +107,9 @@ def pictures(out):
     for name in sorted(os.listdir(os.path.join(HERE, "pictures"))):
         if name.endswith(".webp") or name == "og.jpg":
             shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
-    shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-flat.svg"), os.path.join(img, "mark.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-flat-small.svg"), os.path.join(out, "favicon.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat.svg"), os.path.join(img, "mark.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat-small.svg"), os.path.join(out, "favicon.svg"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
     for look in LOOKS:
         os.makedirs(os.path.join(img, "six", look))
@@ -157,7 +157,7 @@ def fonts(out):
 # ---- The release
 
 def get(url, token=None, as_json=True):
-    req = urllib.request.Request(url, headers={"User-Agent": "ferrix-website-build",
+    req = urllib.request.Request(url, headers={"User-Agent": "zirah-website-build",
                                                "Accept": "application/vnd.github+json" if as_json else "*/*"})
     if token and url.startswith("https://api.github.com/"):
         req.add_header("Authorization", f"Bearer {token}")
@@ -203,7 +203,7 @@ def release(repo, listing, token):
             um_version = um_version or m.group(1)
             um.append({"system": m.group(2), "kind": "setup" if m.group(3) else m.group(4),
                        "name": n, "size": assets[n]["size"], "url": url(n)})
-    # Ferrix for Mac (mac/scripts/build.sh --zip), when the release has it
+    # Zirah for Mac (mac/scripts/build.sh --zip), when the release has it
     mac = None
     for n in sorted(assets):
         m = MAC.match(n)
@@ -308,11 +308,11 @@ def part(name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "out/site"))
-    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "shafqatu/Ferrix"))
+    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "shafqatu/Zirah"))
     ap.add_argument("--base-url", help="where the site is served (default https://OWNER.github.io/NAME/)")
     # Off, so that nothing publishes the help page by chance: the meeting point has to
     # have a wss:// address first, and the user has to say so
-    ap.add_argument("--help-page", action="store_true", help="the page for a friend without Ferrix too (not public yet)")
+    ap.add_argument("--help-page", action="store_true", help="the page for a friend without Zirah too (not public yet)")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--offline", action="store_true", help="no release (nothing is fetched)")
     g.add_argument("--releases", help="GitHub's list of releases, as JSON, instead of asking the API")

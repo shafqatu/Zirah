@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // Adjust: brightness, contrast, colour and its strength, and levels over the
 // layer's histogram. The picture shows it live; Keep it makes it so.

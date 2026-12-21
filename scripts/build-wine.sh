@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build Ferrix's Windows apps runtime (Wine; on arm64 also Hangover's FEX and
+# Build Zirah's Windows apps runtime (Wine; on arm64 also Hangover's FEX and
 # Box64 translators; Wine Mono, Wine Gecko, Debian's DXVK on x86-64) into
-#   out/prebuilt/ferrix-windows-runtime_<version>-0ferrix1_<arm64|amd64>.deb
+#   out/prebuilt/zirah-windows-runtime_<version>-0zirah1_<arm64|amd64>.deb
 # scripts/build.sh puts it in the image when it's there (src/windows needs it
 # to run anything; without it, opening a Windows program says it isn't
-# available in this copy of Ferrix).
+# available in this copy of Zirah).
 #
 # Usage: scripts/build-wine.sh ARCH [prepare|build|package|all|status|log]
 #   ARCH     arm64 or x86-64
@@ -20,7 +20,7 @@
 # at once. (Not a systemd-run unit: the VM's systemd can't make cgroups for
 # new units since 11 Dec, "Failed to create cgroup /system.slice/...".) Wait for
 # /var/tmp/ferrix-wine/ARCH/DONE (or FAILED) in the VM. Versions, sources and
-# checksums: mkosi/wine/sources.sh. Ferrix's changes to Wine:
+# checksums: mkosi/wine/sources.sh. Zirah's changes to Wine:
 # mkosi/wine/patches/*.patch (applied in order, to both architectures).
 set -euo pipefail
 VM=ferrix-build

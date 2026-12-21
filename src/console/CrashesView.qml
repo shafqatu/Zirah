@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Console
+import Zirah.Ui
+import Zirah.App
+import Zirah.Console
 
 // Crash reports: the list on the left, the chosen report on the right, in
 // plain words first and the details for developers below.
@@ -38,7 +38,7 @@ Item {
         Text {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             visible: !Crashes.loading
-            text: Crashes.available ? qsTr("When a program crashes, Ferrix keeps a report here for two weeks: what happened, in plain words, and the details a developer needs.")
+            text: Crashes.available ? qsTr("When a program crashes, Zirah keeps a report here for two weeks: what happened, in plain words, and the details a developer needs.")
                                     : qsTr("Crash reports need systemd-coredump, which isn't installed.")
             color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(13)
         }

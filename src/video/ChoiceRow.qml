@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // A row of choices filling the panel's width, one picked (Bottom · Higher ·
 // Top, 0° · 90° …). options: [{label, value}] or strings.

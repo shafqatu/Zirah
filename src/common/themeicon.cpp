@@ -5,7 +5,7 @@
 #include <QMutex>
 #include <QUrl>
 
-namespace ferrix
+namespace zirah
 {
 QMutex &iconThemes()
 {

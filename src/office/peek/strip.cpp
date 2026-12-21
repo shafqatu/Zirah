@@ -98,7 +98,7 @@ QByteArray stripMacros(const QByteArray &bytes, const Doc &doc, QString *format)
     archive *in = archive_read_new();
     archive_read_support_format_zip(in);
     if (archive_read_open_memory(in, bytes.constData(), size_t(bytes.size())) != ARCHIVE_OK) {
-        fprintf(stderr, "ferrix-office-peek: strip: reading: %s\n", archive_error_string(in));
+        fprintf(stderr, "zirah-office-peek: strip: reading: %s\n", archive_error_string(in));
         archive_read_free(in);
         return {};
     }
@@ -108,7 +108,7 @@ QByteArray stripMacros(const QByteArray &bytes, const Doc &doc, QString *format)
     archive_write_set_bytes_in_last_block(w, 1);
     archive_write_set_options(w, "zip:hdrcharset=UTF-8");
     if (archive_write_open2(w, &out, nullptr, appendTo, nullptr, nullptr) != ARCHIVE_OK) {
-        fprintf(stderr, "ferrix-office-peek: strip: %s\n", archive_error_string(w));
+        fprintf(stderr, "zirah-office-peek: strip: %s\n", archive_error_string(w));
         archive_read_free(in);
         archive_write_free(w);
         return {};
@@ -131,7 +131,7 @@ QByteArray stripMacros(const QByteArray &bytes, const Doc &doc, QString *format)
             if (data.size() > kEntryCap) { ok = false; break; }
         }
         if (n < 0) {
-            fprintf(stderr, "ferrix-office-peek: strip: reading %s: %s\n", name.toUtf8().constData(), archive_error_string(in));
+            fprintf(stderr, "zirah-office-peek: strip: reading %s: %s\n", name.toUtf8().constData(), archive_error_string(in));
             ok = false;
         }
         if (!ok) break;
@@ -150,14 +150,14 @@ QByteArray stripMacros(const QByteArray &bytes, const Doc &doc, QString *format)
         // (a warning, such as a name libarchive can't put in the locale's
         // characters, still writes the entry)
         const int hrc = archive_write_header(w, o);
-        if (hrc != ARCHIVE_OK) fprintf(stderr, "ferrix-office-peek: strip: %s: %s\n", name.toUtf8().constData(), archive_error_string(w));
+        if (hrc != ARCHIVE_OK) fprintf(stderr, "zirah-office-peek: strip: %s: %s\n", name.toUtf8().constData(), archive_error_string(w));
         ok = (hrc == ARCHIVE_OK || hrc == ARCHIVE_WARN) && archive_write_data(w, data.constData(), size_t(data.size())) == la_ssize_t(data.size());
-        if (!ok) fprintf(stderr, "ferrix-office-peek: strip: writing %s: %s\n", name.toUtf8().constData(), archive_error_string(w));
+        if (!ok) fprintf(stderr, "zirah-office-peek: strip: writing %s: %s\n", name.toUtf8().constData(), archive_error_string(w));
         archive_entry_free(o);
     }
     archive_read_free(in);
     if (archive_write_close(w) != ARCHIVE_OK) {
-        fprintf(stderr, "ferrix-office-peek: strip: closing: %s\n", archive_error_string(w));
+        fprintf(stderr, "zirah-office-peek: strip: closing: %s\n", archive_error_string(w));
         ok = false;
     }
     archive_write_free(w);

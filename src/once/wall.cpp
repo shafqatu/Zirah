@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-once-wall: the walls of one once-locker ("Open it just this once",
+// zirah-once-wall: the walls of one once-locker ("Open it just this once",
 // CONTRACT.md), for Windows programs, documents and links. Linux apps run in
 // a fresh Podman container instead.
 //
-//   ferrix-once-wall --home DIR [--show PATH]… [--sound] [--linger] --say-fd N --go-fd N -- PROGRAM ARGS…
+//   zirah-once-wall --home DIR [--show PATH]… [--sound] [--linger] --say-fd N --go-fd N -- PROGRAM ARGS…
 //
-// Started only by its keeper (ferrix-once run). What the program finds:
+// Started only by its keeper (zirah-once run). What the program finds:
 //
 //   - a home folder with nothing in it but what the keeper put there (DIR),
 //     at the same path as the person's own, which isn't there at all;
 //   - no other users' folders, drives, logs or unusual folders at the top of
 //     the disk; its own /tmp, /var/tmp, /run and /dev (graphics, no cameras,
 //     no microphones, no USB);
-//   - the Wayland socket, and with --sound Ferrix's sound door for boxes
+//   - the Wayland socket, and with --sound Zirah's sound door for boxes
 //     (playing only); no session bus, no system bus, no keyring, no systemd;
 //   - its own processes only, and no cgroup folder: it can't leave the
 //     once-locker's service, by which the desktop and the firewall know it;
-//   - a network of its own with nothing in it. ferrix-once-net and, for "Let
+//   - a network of its own with nothing in it. zirah-once-net and, for "Let
 //     it go online", pasta join it from outside.
 //
 // The program can't undo any of it: the walls belong to a user namespace it
-// holds no rights in. It may make namespaces of its own inside (ferrix-seal,
+// holds no rights in. It may make namespaces of its own inside (zirah-seal,
 // the Windows apps' walls and Firefox each put their own walls up within
 // these), which can only take more away.
 //
@@ -63,7 +63,7 @@
 #elif defined(__aarch64__)
 #define ONCE_AUDIT_ARCH AUDIT_ARCH_AARCH64
 #else
-#error "ferrix-once-wall's seccomp filter is written for x86_64 and aarch64"
+#error "zirah-once-wall's seccomp filter is written for x86_64 and aarch64"
 #endif
 
 namespace
@@ -72,7 +72,7 @@ constexpr int kFailed = 70;
 
 [[noreturn]] void fail(const std::string &what, int err = errno)
 {
-    std::fprintf(stderr, "ferrix-once-wall: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
+    std::fprintf(stderr, "zirah-once-wall: %s%s%s\n", what.c_str(), err ? ": " : "", err ? std::strerror(err) : "");
     std::_Exit(kFailed);
 }
 
@@ -119,7 +119,7 @@ void makeFile(const std::string &path)
 
 void tmpfs(const std::string &at, const char *options, unsigned long flags = MS_NOSUID | MS_NODEV)
 {
-    if (::mount("ferrix-once", at.c_str(), "tmpfs", flags, options) != 0) fail("can't make " + at);
+    if (::mount("zirah-once", at.c_str(), "tmpfs", flags, options) != 0) fail("can't make " + at);
 }
 
 // An empty, read-only folder over one that shows something of the person's
@@ -226,7 +226,7 @@ struct Settings
     if (!plainName(screen)) fail("WAYLAND_DISPLAY isn't a plain name", 0);
     const int wayland = pickUp(run + '/' + screen);
     if (wayland < 0) fail("can't reach the desktop's socket");
-    const int sound = s.sound ? pickUp(run + "/pulse/ferrix-box") : -1;
+    const int sound = s.sound ? pickUp(run + "/pulse/zirah-box") : -1;
     std::vector<std::pair<int, std::string>> devices;
     for (const char *d : {"null", "zero", "full", "random", "urandom", "tty", "dri", "udmabuf"})
         if (const int fd = pickUp(std::string("/dev/") + d, true); fd >= 0) devices.emplace_back(fd, d);
@@ -238,7 +238,7 @@ struct Settings
     }
 
     // ---- The disk: the system stays (it's the same for everyone); what's
-    // anyone's goes. Folders Ferrix doesn't know at the top may hold anything.
+    // anyone's goes. Folders Zirah doesn't know at the top may hold anything.
     if (DIR *top = ::opendir("/")) {
         std::vector<std::string> names;
         while (const dirent *e = ::readdir(top)) names.emplace_back(e->d_name);
@@ -251,7 +251,7 @@ struct Settings
             if (!known && n != "home") cover('/' + n);
         }
     }
-    for (const char *p : {"/var/log", "/var/mail", "/var/spool", "/var/backups", "/var/crash", "/var/lib/systemd", "/var/lib/ferrix"}) cover(p);
+    for (const char *p : {"/var/log", "/var/mail", "/var/spool", "/var/backups", "/var/crash", "/var/lib/systemd", "/var/lib/zirah"}) cover(p);
     tmpfs("/tmp", "mode=1777,size=2g");
     tmpfs("/var/tmp", "mode=1777,size=2g");
 
@@ -270,18 +270,18 @@ struct Settings
         readOnly(path);
     }
 
-    // /run: its own runtime folder, and which name lookup to ask (ferrix-once-net,
+    // /run: its own runtime folder, and which name lookup to ask (zirah-once-net,
     // on the address systemd-resolved has outside)
     struct stat resolv{};
     const bool resolvLink = ::lstat("/etc/resolv.conf", &resolv) == 0 && S_ISLNK(resolv.st_mode);
     tmpfs("/run", "mode=0755,size=16m");
     makeDirs("/run/systemd/resolve");
-    const std::string lookup = "# Just this once: this locker's own (ferrix-once-net)\nnameserver 127.0.0.53\noptions edns0 trust-ad\n";
+    const std::string lookup = "# Just this once: this locker's own (zirah-once-net)\nnameserver 127.0.0.53\noptions edns0 trust-ad\n";
     writeFile("/run/systemd/resolve/stub-resolv.conf", lookup, true);
     writeFile("/run/systemd/resolve/resolv.conf", lookup, true);
     if (!resolvLink && ::access("/etc/resolv.conf", F_OK) == 0) putDown(pickUp("/run/systemd/resolve/stub-resolv.conf"), "/etc/resolv.conf");
     makeDirs(run, 0700);
-    tmpfs(run, "mode=0700,size=64m");   // its own file system: ferrix-seal's apps know their walls by it
+    tmpfs(run, "mode=0700,size=64m");   // its own file system: zirah-seal's apps know their walls by it
     makeFile(run + '/' + screen);
     putDown(wayland, run + '/' + screen);
     if (sound >= 0) {
@@ -312,7 +312,7 @@ struct Settings
     // Its own processes only; and no way to another cgroup
     if (::mount("proc", "/proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, nullptr) != 0) fail("can't make /proc");
     cover("/sys/fs/cgroup");
-    if (::sethostname("ferrix", 6) != 0) fail("can't name the locker");
+    if (::sethostname("zirah", 6) != 0) fail("can't name the locker");
 
     seccomp();
 
@@ -340,7 +340,7 @@ struct Settings
         for (const std::string &a : s.program) argv.push_back(const_cast<char *>(a.c_str()));
         argv.push_back(nullptr);
         ::execv(argv[0], argv.data());
-        std::fprintf(stderr, "ferrix-once-wall: can't start %s: %s\n", argv[0], std::strerror(errno));
+        std::fprintf(stderr, "zirah-once-wall: can't start %s: %s\n", argv[0], std::strerror(errno));
         ::_exit(127);
     }
     int result = 0, left = -1;   // left: seconds for what the program left running
@@ -372,7 +372,7 @@ struct Settings
 
 [[noreturn]] void usage()
 {
-    std::fprintf(stderr, "usage: ferrix-once-wall --home DIR [--show PATH]… [--sound] [--linger] --say-fd N --go-fd N -- PROGRAM ARGS…\n(started by ferrix-once)\n");
+    std::fprintf(stderr, "usage: zirah-once-wall --home DIR [--show PATH]… [--sound] [--linger] --say-fd N --go-fd N -- PROGRAM ARGS…\n(started by zirah-once)\n");
     std::_Exit(2);
 }
 }

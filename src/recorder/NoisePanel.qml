@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // Reduce noise: learned from a quiet moment (found by itself, or the part
 // dragged over on the "before" waveform), a strength, a rumble cut, ten

@@ -224,7 +224,7 @@ Recorder *Recorder::create(QQmlEngine *, QJSEngine *)
     return instance();
 }
 
-// ---- settings (~/.config/ferrix/recorder.json) ---------------------------------------------------
+// ---- settings (~/.config/zirah/recorder.json) ---------------------------------------------------
 
 void Recorder::load()
 {

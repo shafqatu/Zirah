@@ -1,5 +1,5 @@
 #pragma once
-// The kinds of sound file Ferrix Audio lists and plays: what Debian 13's
+// The kinds of sound file Zirah Audio lists and plays: what Debian 13's
 // FFmpeg decodes and people keep music in. Shared by the app and its sealed
 // scanner (header only).
 #include <QFileInfo>

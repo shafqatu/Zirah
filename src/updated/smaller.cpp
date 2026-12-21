@@ -1,9 +1,9 @@
 // Smaller updates (docs/design.md, "Smaller updates"): an update whose
 // channel offers piece lists (scripts/pieces.py) is put together in
-// /var/lib/ferrix-updated/staging/VERSION/ (the data partition) from what
+// /var/lib/zirah-updated/staging/VERSION/ (the data partition) from what
 // this computer already has and byte ranges of the plain files, then
 // systemd-sysupdate writes the spare copy and the start file from there, as
-// from a download (transfer files copied into /run/ferrix-updated/local.d
+// from a download (transfer files copied into /run/zirah-updated/local.d
 // with that folder as their source). What doesn't check out, a server that
 // doesn't answer byte ranges, or too little room on the disk: the whole
 // update is downloaded as before.
@@ -34,8 +34,8 @@
 #include <unistd.h>
 
 namespace {
-const QString kStaging = QStringLiteral("/var/lib/ferrix-updated/staging");
-const QString kLocalDefs = QStringLiteral("/run/ferrix-updated/local.d");
+const QString kStaging = QStringLiteral("/var/lib/zirah-updated/staging");
+const QString kLocalDefs = QStringLiteral("/run/zirah-updated/local.d");
 constexpr int kMapCells = 384;   // the pieces strip on Control Panel › Updates (64 × 6)
 
 QString archName()
@@ -102,12 +102,12 @@ void Updates::noteSums(const QByteArray &list)
     }
 }
 
-// What each version costs to download (ferrix-sizes.json, made by
+// What each version costs to download (zirah-sizes.json, made by
 // scripts/pieces.py when the channel is published): shown before
 // downloading, also while the computer waits on a metered connection
 void Updates::fetchSizes()
 {
-    fetchListed({QStringLiteral("ferrix-sizes.json")}, [this](const QString &, const QByteArray &body) {
+    fetchListed({QStringLiteral("zirah-sizes.json")}, [this](const QString &, const QByteArray &body) {
         const QJsonObject o = QJsonDocument::fromJson(body).object();
         if (o.value(QLatin1String("format")).toInt() != 1) return;
         m_state[QStringLiteral("sizes")] = o;
@@ -122,7 +122,7 @@ QJsonObject Updates::sizeEstimate(const QString &version) const
 {
     QJsonObject out;
     if (version.isEmpty()) return out;
-    const QJsonObject v = m_state.value(QLatin1String("sizes")).toObject().value(QLatin1String("ferrix")).toObject().value(version).toObject();
+    const QJsonObject v = m_state.value(QLatin1String("sizes")).toObject().value(QLatin1String("zirah")).toObject().value(version).toObject();
     const double whole = v.value(QLatin1String("whole")).toDouble();
     if (whole > 0) out[QStringLiteral("whole")] = whole;
     // (never more than the whole download: pieces cost more than a small .xz)
@@ -152,14 +152,14 @@ QJsonObject Updates::sizeEstimate(const QString &version) const
 bool Updates::piecesWorth(const QString &addon, const QString &version, const QString &from) const
 {
     const QJsonObject sizes = m_state.value(QLatin1String("sizes")).toObject();
-    const QJsonObject v = (addon.isEmpty() ? sizes.value(QLatin1String("ferrix")).toObject()
+    const QJsonObject v = (addon.isEmpty() ? sizes.value(QLatin1String("zirah")).toObject()
                                            : sizes.value(QLatin1String("addons")).toObject().value(addon).toObject()).value(version).toObject();
     const QJsonValue cost = v.value(QLatin1String("from")).toObject().value(from);
     const double whole = v.value(QLatin1String("whole")).toDouble();
     return !cost.isDouble() || whole <= 0 || cost.toDouble() < whole;
 }
 
-// ---- Ferrix itself -----------------------------------------------------------------------
+// ---- Zirah itself -----------------------------------------------------------------------
 
 bool Updates::startPieces(const QString &version)
 {
@@ -169,16 +169,16 @@ bool Updates::startPieces(const QString &version)
     const bool fresh = wholeOnly.contains(version);
     m_fallback = fresh ? wholeOnly.value(version).toString() : QString();
     const QString v = QRegularExpression::escape(version), a = QRegularExpression::escape(archName());
-    const QRegularExpression usrRe(QStringLiteral("^ferrix_%1\\.usr-%2\\.[0-9a-fA-F-]+\\.raw$").arg(v, a));
-    const QRegularExpression verRe(QStringLiteral("^ferrix_%1\\.usr-%2-verity\\.[0-9a-fA-F-]+\\.raw\\.xz$").arg(v, a));
-    const QRegularExpression sigRe(QStringLiteral("^ferrix_%1\\.usr-%2-verity-sig\\.[0-9a-fA-F-]+\\.raw\\.xz$").arg(v, a));
+    const QRegularExpression usrRe(QStringLiteral("^zirah_%1\\.usr-%2\\.[0-9a-fA-F-]+\\.raw$").arg(v, a));
+    const QRegularExpression verRe(QStringLiteral("^zirah_%1\\.usr-%2-verity\\.[0-9a-fA-F-]+\\.raw\\.xz$").arg(v, a));
+    const QRegularExpression sigRe(QStringLiteral("^zirah_%1\\.usr-%2-verity-sig\\.[0-9a-fA-F-]+\\.raw\\.xz$").arg(v, a));
     QString usr, verity, sig;
     for (auto it = m_sums.cbegin(); it != m_sums.cend(); ++it) {
         if (usrRe.match(it.key()).hasMatch() && m_sums.contains(it.key() + QStringLiteral(".pieces"))) usr = it.key();
         else if (verRe.match(it.key()).hasMatch()) verity = it.key();
         else if (sigRe.match(it.key()).hasMatch()) sig = it.key();
     }
-    const QString efi = QStringLiteral("ferrix_%1.efi").arg(version);
+    const QString efi = QStringLiteral("zirah_%1.efi").arg(version);
     // Every update is put together here, never downloaded by systemd-sysupdate
     // itself: /usr comes plain only from the version after the stepping stone
     // on (scripts/release.conf), and stops at its last piece that isn't zeros,
@@ -201,11 +201,11 @@ bool Updates::startPieces(const QString &version)
     m_pieced = true;
     QDir().mkpath(m_pc.dir + QStringLiteral("/lists"));   // (lists and state: PieceJob::aux)
     // Only what systemd-sysupdate is to read stays beside them (its patterns
-    // would take a ferrix_V.efi.pieces for the start file)
+    // would take a zirah_V.efi.pieces for the start file)
     for (const QString &f : QDir(m_pc.dir).entryList({QStringLiteral("*.pieces"), QStringLiteral("*.state"), QStringLiteral("*.meta")}, QDir::Files))
         QFile::remove(m_pc.dir + QLatin1Char('/') + f);
     QFile::setPermissions(kStaging, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    qInfo("ferrix-updated: Ferrix %s in pieces%s%s", qPrintable(version), m_pc.resumed ? " (carrying on)" : "",
+    qInfo("zirah-updated: Zirah %s in pieces%s%s", qPrintable(version), m_pc.resumed ? " (carrying on)" : "",
           fresh ? " (all from the server)" : "");
     fetchWholeFiles(0);
     emit Changed();
@@ -247,7 +247,7 @@ void Updates::fetchWholeFiles(int i)
             return;
         }
         if (QString::fromLatin1(QCryptographicHash::hash(body, QCryptographicHash::Sha256).toHex()) != want) {
-            qWarning("ferrix-updated: %s doesn't match SHA256SUMS", qPrintable(name));
+            qWarning("zirah-updated: %s doesn't match SHA256SUMS", qPrintable(name));
             piecesFailed(QStringLiteral("mismatch"));
             return;
         }
@@ -262,7 +262,7 @@ void Updates::fetchWholeFiles(int i)
     });
 }
 
-// Both copies of Ferrix (the running one first), as far as their erofs goes
+// Both copies of Zirah (the running one first), as far as their erofs goes
 QList<PieceJob::Source> Updates::usrSources() const
 {
     QList<PieceJob::Source> out;
@@ -296,7 +296,7 @@ void Updates::piecesJobs()
     auto *usr = new PieceJob(&m_net, m_pc.dir, m_pc.usr, sourceUrl() + m_pc.usr, this);
     if (!uki->load(m_sums.value(m_pc.efi)) || !usr->load(m_sums.value(m_pc.usr))) {
         // (the lists don't describe the files SHA256SUMS names)
-        qWarning("ferrix-updated: %s's piece lists don't match SHA256SUMS", qPrintable(m_pc.version));
+        qWarning("zirah-updated: %s's piece lists don't match SHA256SUMS", qPrintable(m_pc.version));
         delete uki;
         delete usr;
         piecesFailed(QStringLiteral("mismatch"));
@@ -305,7 +305,7 @@ void Updates::piecesJobs()
     // Room for both files on the data partition, and some to spare
     const qint64 need = uki->size() + usr->size() - allocated(uki->path()) - allocated(usr->path()) + 256LL * 1024 * 1024;
     if (freeBytes(m_pc.dir) < need) {
-        qWarning("ferrix-updated: %lld MB free for putting %s together, %lld MB needed", freeBytes(m_pc.dir) >> 20, qPrintable(m_pc.version), need >> 20);
+        qWarning("zirah-updated: %lld MB free for putting %s together, %lld MB needed", freeBytes(m_pc.dir) >> 20, qPrintable(m_pc.version), need >> 20);
         delete uki;
         delete usr;
         m_pc.need = need;
@@ -383,7 +383,7 @@ void Updates::piecesFailed(const QString &why)
     const QString version = m_pc.version;
     const bool fresh = m_pc.fresh;
     const qint64 need = m_pc.need;
-    qWarning("ferrix-updated: Ferrix %s in pieces: %s", qPrintable(version), qPrintable(why));
+    qWarning("zirah-updated: Zirah %s in pieces: %s", qPrintable(version), qPrintable(why));
     stopPieces();
     if (why == QLatin1String("brokeOff") || why == QLatin1String("unreachable")) {
         // Kept for next time: it carries on where it stopped
@@ -398,7 +398,7 @@ void Updates::piecesFailed(const QString &why)
         QJsonObject wo = m_state.value(QLatin1String("wholeOnly")).toObject();
         wo[version] = why;
         m_state[QStringLiteral("wholeOnly")] = wo;
-        addHistory(version, QStringLiteral("whole"), QStringLiteral("The pieces didn't match, so Ferrix downloaded the whole update."));
+        addHistory(version, QStringLiteral("whole"), QStringLiteral("The pieces didn't match, so Zirah downloaded the whole update."));
         save();
         emit Changed();
         if (startPieces(version)) return;
@@ -408,18 +408,18 @@ void Updates::piecesFailed(const QString &why)
     m_phase = QStringLiteral("idle");
     m_downloading.clear();
     if (why == QLatin1String("space"))
-        setError(QStringLiteral("Ferrix %1 needs about %2 GB free on the disk to download. Make some room, and Ferrix tries again.")
+        setError(QStringLiteral("Zirah %1 needs about %2 GB free on the disk to download. Make some room, and Zirah tries again.")
                      .arg(version, QString::number(double(need) / 1e9, 'f', 1)));
     else if (why == QLatin1String("mismatch"))
-        setError(QStringLiteral("The download didn't match what Ferrix signed, so it wasn't used. It tries again later."));
+        setError(QStringLiteral("The download didn't match what Zirah signed, so it wasn't used. It tries again later."));
     else
-        setError(QStringLiteral("Ferrix %1 couldn't be put together on this computer (%2). It tries again later.").arg(version, why));
+        setError(QStringLiteral("Zirah %1 couldn't be put together on this computer (%2). It tries again later.").arg(version, why));
     emit Changed();
 }
 
 // systemd-sysupdate with transfer files whose source is the folder the pieces
 // were put together in (copies of the ones in use, the channel's or
-// /usr/lib's, under /run/ferrix-updated)
+// /usr/lib's, under /run/zirah-updated)
 bool Updates::writeLocalDefinitions(const QString &from, const QString &into, const QString &stage)
 {
     QDir(into).removeRecursively();
@@ -468,7 +468,7 @@ void Updates::launchLocalSysupdate(const QString &version)
     m_proc = new QProcess(this);
     setSysupdate(m_proc, {QStringLiteral("--definitions=") + kLocalDefs, QStringLiteral("--no-pager"), QStringLiteral("update"), version});
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("NOTIFY_SOCKET"), QStringLiteral("/run/ferrix-updated/notify"));
+    env.insert(QStringLiteral("NOTIFY_SOCKET"), QStringLiteral("/run/zirah-updated/notify"));
     m_proc->setProcessEnvironment(env);
     m_procErr.clear();
     connect(m_proc, &QProcess::readyReadStandardError, this, [this] {
@@ -494,7 +494,7 @@ void Updates::piecesWritten(const QString &version, bool ok)
             b += j->fromSecond();
         }
         noteDownloaded(version, fetched, QStringLiteral("pieces"));
-        qInfo("ferrix-updated: Ferrix %s: %lld MB downloaded, %lld MB from this copy, %lld MB from the second copy", qPrintable(version),
+        qInfo("zirah-updated: Zirah %s: %lld MB downloaded, %lld MB from this copy, %lld MB from the second copy", qPrintable(version),
               fetched >> 20, a >> 20, b >> 20);
         stopPieces();
         QDir(stageDir(version)).removeRecursively();
@@ -585,7 +585,7 @@ QJsonArray Updates::downloadHistory() const
 // that one's pieces and the missing ones (scripts/build-addon.sh makes the
 // plain image and its list); an unchanged add-on downloads only its list.
 //
-// An add-on that didn't change at all since an earlier Ferrix (made with the
+// An add-on that didn't change at all since an earlier Zirah (made with the
 // same compatibility level, os-release's SYSEXT_LEVEL) is published once:
 // scripts/publish.sh add carries it over, and the later versions'
 // addon-NAME_<version>.json name its files' version as "image". Here it
@@ -593,7 +593,7 @@ QJsonArray Updates::downloadHistory() const
 // download); otherwise its files are downloaded under the image's name and
 // put in place under this version's (systemd-sysupdate's pattern).
 
-// The version in the names of the add-on's files for a Ferrix version
+// The version in the names of the add-on's files for a Zirah version
 QString Updates::addonImage(const QString &name, const QString &version) const
 {
     static const QRegularExpression re(QStringLiteral("^[0-9][0-9.]*$"));
@@ -604,7 +604,7 @@ QString Updates::addonImage(const QString &name, const QString &version) const
 
 // The same add-on already here for another version: this version's name for
 // it too. Both names are whole files of their own as far as
-// ferrix-addons-link and systemd-sysupdate are concerned (one removing a name
+// zirah-addons-link and systemd-sysupdate are concerned (one removing a name
 // leaves the other), and neither ever writes into one.
 bool Updates::linkCarriedAddon()
 {
@@ -613,7 +613,7 @@ bool Updates::linkCarriedAddon()
     if (image == job.version) return false;
     const QJsonObject per = m_state.value(QLatin1String("addonInfo")).toObject().value(job.name).toObject();
     const QString sha = per.value(job.version).toObject().value(QLatin1String("rawSha256")).toString();
-    const QString dir = QStringLiteral("/var/lib/ferrix/addons/") + job.name;
+    const QString dir = QStringLiteral("/var/lib/zirah/addons/") + job.name;
     const QString to = dir + QStringLiteral("/%1_%2.raw").arg(job.name, job.version);
     QString from;
     for (const QString &f : QDir(dir).entryList({job.name + QStringLiteral("_*.raw")}, QDir::Files)) {
@@ -628,11 +628,11 @@ bool Updates::linkCarriedAddon()
     }
     if (from.isEmpty()) return false;
     if (::link(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) != 0 && errno != EEXIST) {
-        qWarning("ferrix-updated: add-on %s for %s: can't link %s (%s); downloading it", qPrintable(job.name), qPrintable(job.version),
+        qWarning("zirah-updated: add-on %s for %s: can't link %s (%s); downloading it", qPrintable(job.name), qPrintable(job.version),
                  qPrintable(from), strerror(errno));
         return false;
     }
-    qInfo("ferrix-updated: add-on %s for %s is the one here for %s (unchanged: nothing downloaded)", qPrintable(job.name),
+    qInfo("zirah-updated: add-on %s for %s is the one here for %s (unchanged: nothing downloaded)", qPrintable(job.name),
           qPrintable(job.version), qPrintable(QFileInfo(from).fileName()));
     addonJobDone(job, 0, QString(), false);
     return true;
@@ -647,7 +647,7 @@ bool Updates::startAddonPieces(const QString &name, const QString &version)
     if (!m_sums.contains(remote) || !m_sums.contains(remote + QStringLiteral(".pieces"))) return false;
     if (m_state.value(QLatin1String("wholeOnly")).toObject().contains(file)) return false;
     // The add-on's other versions here, newest first
-    const QString dir = QStringLiteral("/var/lib/ferrix/addons/") + name;
+    const QString dir = QStringLiteral("/var/lib/zirah/addons/") + name;
     QStringList have = QDir(dir).entryList({name + QStringLiteral("_*.raw")}, QDir::Files);
     std::sort(have.begin(), have.end(), [&name](const QString &x, const QString &y) {
         auto ver = [&name](const QString &f) { return QVersionNumber::fromString(f.mid(name.size() + 1).chopped(4)); };
@@ -682,7 +682,7 @@ bool Updates::startAddonPieces(const QString &name, const QString &version)
                 addonPiecesFailed(name, version, result);
                 return;
             }
-            qInfo("ferrix-updated: add-on %s for %s: %lld KB downloaded, the rest from the one here", qPrintable(name), qPrintable(version),
+            qInfo("zirah-updated: add-on %s for %s: %lld KB downloaded, the rest from the one here", qPrintable(name), qPrintable(version),
                   job->fetched() >> 10);
             installStagedAddon(stage);
         });
@@ -719,7 +719,7 @@ bool Updates::startAddonPieces(const QString &name, const QString &version)
 void Updates::installStagedAddon(const QString &stage)
 {
     const AddonJob job = m_addonJob;
-    const QString defs = QStringLiteral("/run/ferrix-updated/local-addon-") + job.name + QStringLiteral(".d");
+    const QString defs = QStringLiteral("/run/zirah-updated/local-addon-") + job.name + QStringLiteral(".d");
     if (!writeLocalDefinitions(QStringLiteral("/usr/lib/sysupdate.addon-") + job.name + QStringLiteral(".d"), defs, stage)) {
         addonPiecesFailed(job.name, job.version, QStringLiteral("local"));
         return;
@@ -741,7 +741,7 @@ void Updates::installStagedAddon(const QString &stage)
 // one carries on in pieces with the next try)
 void Updates::addonPiecesFailed(const QString &name, const QString &version, const QString &why)
 {
-    qWarning("ferrix-updated: add-on %s for %s in pieces: %s; the whole add-on instead", qPrintable(name), qPrintable(version), qPrintable(why));
+    qWarning("zirah-updated: add-on %s for %s in pieces: %s; the whole add-on instead", qPrintable(name), qPrintable(version), qPrintable(why));
     const QString file = QStringLiteral("addon-%1_%2.raw").arg(name, version);
     if (why == QLatin1String("mismatch") || why == QLatin1String("noRanges")) {
         QJsonObject wo = m_state.value(QLatin1String("wholeOnly")).toObject();
@@ -790,7 +790,7 @@ void Updates::fetchAddonWhole(const QString &image)
         addonJobDone(job, 1, QStringLiteral("can't write in ") + stage, false);
         return;
     }
-    qInfo("ferrix-updated: add-on %s for %s: the whole one (%s)", qPrintable(job.name), qPrintable(job.version), qPrintable(remote));
+    qInfo("zirah-updated: add-on %s for %s: the whole one (%s)", qPrintable(job.name), qPrintable(job.version), qPrintable(remote));
     QNetworkRequest req{QUrl(sourceUrl() + remote)};
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setTransferTimeout(60 * 1000);
@@ -839,7 +839,7 @@ void Updates::fetchAddonWhole(const QString &image)
     emit Changed();
 }
 
-// Names of the add-on's images no Ferrix here can start any more (below the
+// Names of the add-on's images no Zirah here can start any more (below the
 // running version, in neither copy of /usr nor among the start files, not
 // held): systemd-sysupdate removes them only when it puts a new one in place,
 // which a carried-over add-on doesn't
@@ -849,11 +849,11 @@ void Updates::pruneAddonImages(const QString &name)
     for (const Slot &s : m_slots) keep << s.version;
     for (const Entry &e : m_entries) keep << e.version;
     for (const QString &h : heldVersions()) keep << h;
-    const QString dir = QStringLiteral("/var/lib/ferrix/addons/") + name;
+    const QString dir = QStringLiteral("/var/lib/zirah/addons/") + name;
     for (const QString &f : QDir(dir).entryList({name + QStringLiteral("_*.raw")}, QDir::Files)) {
         const QString w = f.mid(name.size() + 1).chopped(4);
         if (keep.contains(w) || QVersionNumber::compare(QVersionNumber::fromString(w), QVersionNumber::fromString(m_current)) >= 0) continue;
-        if (QFile::remove(dir + QLatin1Char('/') + f)) qInfo("ferrix-updated: add-on %s: %s removed (no Ferrix here starts it)", qPrintable(name), qPrintable(f));
+        if (QFile::remove(dir + QLatin1Char('/') + f)) qInfo("zirah-updated: add-on %s: %s removed (no Zirah here starts it)", qPrintable(name), qPrintable(f));
     }
 }
 
@@ -898,7 +898,7 @@ void Updates::cleanStaging()
         const bool old = QVersionNumber::compare(QVersionNumber::fromString(version), QVersionNumber::fromString(m_current)) <= 0;
         const bool gone = addon.isEmpty() ? !m_offered.contains(version) : !installed.contains(addon);
         if ((old && addon.isEmpty()) || gone || (!addon.isEmpty() && QVersionNumber::compare(QVersionNumber::fromString(version), QVersionNumber::fromString(m_current)) < 0)) {
-            qInfo("ferrix-updated: removing %s's unfinished pieces", qPrintable(d));
+            qInfo("zirah-updated: removing %s's unfinished pieces", qPrintable(d));
             QDir(kStaging + QLatin1Char('/') + d).removeRecursively();
         }
     }

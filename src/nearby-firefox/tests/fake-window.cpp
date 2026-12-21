@@ -1,7 +1,7 @@
 // A stand-in for Nearby Share's window on the test bus: takes
-// org.ferrix.NearbyWindow and writes each Compose(text, title) to LOG as one
+// org.zirah.NearbyWindow and writes each Compose(text, title) to LOG as one
 // JSON line, and its own arguments to LOG's name with .args. Tests only.
-//   ferrix-nearby-window-fake LOG [--page send --compose-next]
+//   zirah-nearby-window-fake LOG [--page send --compose-next]
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QFile>
@@ -11,7 +11,7 @@
 class Window : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.NearbyWindow")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.NearbyWindow")
 public:
     QString log;
 public slots:
@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
     if (args.open(QIODevice::WriteOnly)) args.write(app.arguments().mid(2).join(u' ').toUtf8());
     args.close();   // now: the test stops this program with a signal
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.registerObject("/", &w, QDBusConnection::ExportScriptableSlots) || !bus.registerService("org.ferrix.NearbyWindow")) return 1;
+    if (!bus.registerObject("/", &w, QDBusConnection::ExportScriptableSlots) || !bus.registerService("org.zirah.NearbyWindow")) return 1;
     return app.exec();
 }
 

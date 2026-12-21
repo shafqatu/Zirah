@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // "Save a report" (Updates & Recovery, and the card after a version went
@@ -8,7 +8,7 @@ import "Paint.js" as Paint
 // whoever helps: the version and the last starts (tries, going back), the
 // updates, how the disk is locked and the security chip's state, and the
 // errors of this start and the one before. No files, and names, networks and
-// addresses are left out (ferrix-settings-helper report, after an
+// addresses are left out (zirah-settings-helper report, after an
 // administrator's password: it reads the system's log). Saved as a text file
 // where the person picks (Documents, Desktop, Downloads or a drive plugged
 // in); nothing is sent. Same look as the recovery key's dialog.

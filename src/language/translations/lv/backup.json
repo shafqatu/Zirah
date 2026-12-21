@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 neļāva Ferrix pierakstīties. Dublēšanai nepieciešama SSH atslēga, kas darbojas bez paroles ievadīšanas.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 neļāva Zirah pierakstīties. Dublēšanai nepieciešama SSH atslēga, kas darbojas bez paroles ievadīšanas.",
  "A backup is running already.": "Dublēšana jau darbojas.",
  "Backups aren’t set up yet.": "Dublēšana vēl nav iestatīta.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Dublēšana nav iestatīta: Vadības panelī › Dublēšana izvēlieties, kur dublēt.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Dublējums ir bloķēts: to izmanto kaut kas cits, vai arī dublēšana apstājās pusceļā un atstāja bloķējumu. Ja to neizmanto nekas cits, atbloķējiet to.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Dublējuma diskā vairs nav. Vai disks tika izdzēsts vai tā mape „%1“ pārvietota?",
  "The backup password doesn’t open this backup.": "Dublēšanas parole neatver šo dublējumu.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Dublēšanas parole nav jūsu atslēgu saišķī, tāpēc Ferrix nevar atvērt dublējumu. Ievadiet to vēlreiz, lai turpinātu.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Dublēšanas parole nav jūsu atslēgu saišķī, tāpēc Zirah nevar atvērt dublējumu. Ievadiet to vēlreiz, lai turpinātu.",
  "The drive %1 isn’t plugged in.": "Disks %1 nav pievienots.",
  "The drive can only be read, not written to.": "Disku var tikai lasīt, tajā nevar rakstīt.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Diskā radās lasīšanas vai rakstīšanas kļūda. Iespējams, tas atteicas, vai arī tika atvienots.",

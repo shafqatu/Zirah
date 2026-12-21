@@ -1,6 +1,6 @@
 #pragma once
 // Disks' Parts tab: every disk drawn as its parts, to scale, from
-// ferrix-parts-helper's look (src/admin/parts-helper.cpp, through pkexec; no
+// zirah-parts-helper's look (src/admin/parts-helper.cpp, through pkexec; no
 // password to look), with each part's name, what it holds and why Disks may
 // or may not change it; and the changes themselves (shrinking Windows, a new
 // place for files, setting up or erasing a disk, growing Your files, restarting

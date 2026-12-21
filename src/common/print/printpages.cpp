@@ -52,7 +52,7 @@ Answer ask(PrintPages::Shared &s, int page, int size)
     for (int attempt = 0; attempt < 3; ++attempt) {
         if (!s.reader->alive() && !s.reader->ensure(s.bytes.size())) {
             out.status = QStringLiteral("error");
-            out.problem = QCoreApplication::translate("PrintPages", "Ferrix’s safe PDF reader didn’t start.");
+            out.problem = QCoreApplication::translate("PrintPages", "Zirah’s safe PDF reader didn’t start.");
             return out;
         }
         QCborMap args{{QLatin1String("key"), s.key}, {QLatin1String("page"), page}, {QLatin1String("size"), size}, {QLatin1String("fit"), QLatin1String("box")}};

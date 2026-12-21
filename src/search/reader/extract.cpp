@@ -1,4 +1,4 @@
-// What ferrix-search-read finds in a file (extract.h). Every reader here
+// What zirah-search-read finds in a file (extract.h). Every reader here
 // works on files it may only read, in a sealed process (sandbox.h): Poppler
 // for PDFs, libarchive and Qt's XML reader for Office, LibreOffice and EPUB
 // files (zip files of XML), Exiv2 for photo details, TagLib for songs, Qt's
@@ -511,7 +511,7 @@ void warmUp()
     // Each picture decoder is loaded now: sealed, the reader can't load a
     // library (no executable memory)
     QImageReader::setAllocationLimit(256);
-    const bool debug = qEnvironmentVariableIsSet("FERRIX_SEARCH_DEBUG_WARM");
+    const bool debug = qEnvironmentVariableIsSet("ZIRAH_SEARCH_DEBUG_WARM");
     auto threadCount = [] { return QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(); };
     for (const QByteArray &format : QImageReader::supportedImageFormats()) {
         // OpenEXR's plugin starts a pool of threads as it loads (sealing needs

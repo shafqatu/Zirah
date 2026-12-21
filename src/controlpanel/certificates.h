@@ -3,8 +3,8 @@
 // key, to sign and decrypt), other people's (to encrypt to them and check
 // what they sign), and the authorities this account trusts.
 //
-// The store is shared with Mail and Ferrix Reader:
-//   ~/.local/share/ferrix/certificates/            (0700)
+// The store is shared with Mail and Zirah Reader:
+//   ~/.local/share/zirah/certificates/            (0700)
 //     yours/<id>/cert.pem      the certificate, optionally followed by its chain
 //     yours/<id>/key.pem       its private key, PKCS#8 PEM (0600)
 //     yours/<id>/meta.json     {"name", "purposes": [email-sign, email-encrypt, doc-sign, client-auth], "created"}
@@ -50,7 +50,7 @@ class CertificateManager : public QObject
     Q_INVOKABLE QVariantMap exportItem(const QString &kind, const QString &id, const QString &format, const QString &password);
     /** Yours go to the Trash (the private key with them); people's and added authorities are deleted. */
     Q_INVOKABLE QString remove(const QString &kind, const QString &id);
-    /** Turn an authority that comes with Ferrix off, or on again. */
+    /** Turn an authority that comes with Zirah off, or on again. */
     Q_INVOKABLE QString setTrusted(const QString &id, bool trusted);
 
   signals:

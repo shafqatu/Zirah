@@ -21,7 +21,7 @@ namespace
 bool g_damaged = false;
 void watchFor(int rc) { if (rc == SQLITE_CORRUPT || rc == SQLITE_NOTADB) g_damaged = true; }
 
-// 2 (13 Dec 2026): names and contents through the "ferrix" tokenizer, which
+// 2 (13 Dec 2026): names and contents through the "zirah" tokenizer, which
 // folds Arabic and Urdu letter forms and vowel marks (foldtokenizer.h)
 constexpr int kSchema = 2;
 
@@ -97,8 +97,8 @@ QString filterSql(const Query &q, QVariantList &binds)
         binds << from << to;
     }
     if (!q.in.isEmpty()) {
-        c << QStringLiteral("instr(ferrix_fold(f.folder || '/'), ?) > 0");
-        binds << ferrix::fold(QLatin1Char('/') + q.in + QLatin1Char('/'));
+        c << QStringLiteral("instr(zirah_fold(f.folder || '/'), ?) > 0");
+        binds << zirah::fold(QLatin1Char('/') + q.in + QLatin1Char('/'));
     }
     if (q.after > 0) {
         c << QStringLiteral("f.mtime >= ?");
@@ -109,8 +109,8 @@ QString filterSql(const Query &q, QVariantList &binds)
         binds << q.before;
     }
     if (!q.name.isEmpty()) {
-        c << QStringLiteral("instr(ferrix_fold(f.name), ?) > 0");
-        binds << ferrix::fold(q.name);
+        c << QStringLiteral("instr(zirah_fold(f.name), ?) > 0");
+        binds << zirah::fold(q.name);
     }
     return c.isEmpty() ? QString() : QStringLiteral(" AND ") + c.join(QStringLiteral(" AND "));
 }
@@ -119,13 +119,13 @@ QString filterSql(const Query &q, QVariantList &binds)
 int nameScore(const QString &name, const QStringList &words, qint64 mtime)
 {
     // As search compares text (textfold.h): كتاب is کتاب, capitals and vowel marks don't count
-    const QString n = ferrix::fold(name);
-    const QString all = ferrix::fold(words.join(QLatin1Char(' ')));
+    const QString n = zirah::fold(name);
+    const QString all = zirah::fold(words.join(QLatin1Char(' ')));
     int score = 0;
     if (n == all || n.section(QLatin1Char('.'), 0, -2) == all) score += 200;
     else if (n.startsWith(all)) score += 120;
     for (const QString &w0 : words) {
-        const QString w = ferrix::fold(w0);
+        const QString w = zirah::fold(w0);
         if (w.isEmpty()) continue;
         const qsizetype at = n.indexOf(w);
         if (at < 0) return -1;
@@ -156,7 +156,7 @@ bool Index::exec(const char *sql)
     char *err = nullptr;
     if (const int rc = sqlite3_exec(m_db, sql, nullptr, nullptr, &err); rc != SQLITE_OK) {
         watchFor(rc);
-        qWarning("ferrix-search: %s (%s)", err ? err : "?", sql);
+        qWarning("zirah-search: %s (%s)", err ? err : "?", sql);
         sqlite3_free(err);
         return false;
     }
@@ -168,7 +168,7 @@ sqlite3_stmt *Index::prepare(const char *sql)
     sqlite3_stmt *s = nullptr;
     if (const int rc = sqlite3_prepare_v2(m_db, sql, -1, &s, nullptr); rc != SQLITE_OK) {
         watchFor(rc);
-        qWarning("ferrix-search: %s (%s)", sqlite3_errmsg(m_db), sql);
+        qWarning("zirah-search: %s (%s)", sqlite3_errmsg(m_db), sql);
         return nullptr;
     }
     return s;
@@ -192,8 +192,8 @@ bool Index::open(const QString &path, QString *error)
     exec("PRAGMA journal_mode=WAL");
     exec("PRAGMA synchronous=NORMAL");
     exec("PRAGMA temp_store=MEMORY");
-    if (!ferrix::fts::install(m_db)) {
-        if (error) *error = QStringLiteral("SQLite's full-text search can't take Ferrix's tokenizer");
+    if (!zirah::fts::install(m_db)) {
+        if (error) *error = QStringLiteral("SQLite's full-text search can't take Zirah's tokenizer");
         close();
         return false;
     }
@@ -215,10 +215,10 @@ bool Index::open(const QString &path, QString *error)
                     && exec("CREATE INDEX IF NOT EXISTS files_folder ON files(folder)")
                     && exec("CREATE INDEX IF NOT EXISTS files_done ON files(done, mtime)")
                     && exec("CREATE INDEX IF NOT EXISTS files_mtime ON files(mtime)")
-                    && exec("CREATE VIRTUAL TABLE IF NOT EXISTS names USING fts5(name, tokenize='ferrix trigram')")
+                    && exec("CREATE VIRTUAL TABLE IF NOT EXISTS names USING fts5(name, tokenize='zirah trigram')")
                     && exec("CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, file INTEGER NOT NULL, n INTEGER NOT NULL)")
                     && exec("CREATE INDEX IF NOT EXISTS parts_file ON parts(file)")
-                    && exec("CREATE VIRTUAL TABLE IF NOT EXISTS body USING fts5(text, tokenize='ferrix unicode61 remove_diacritics 2')")
+                    && exec("CREATE VIRTUAL TABLE IF NOT EXISTS body USING fts5(text, tokenize='zirah unicode61 remove_diacritics 2')")
                     && exec("CREATE VIRTUAL TABLE IF NOT EXISTS bodyvocab USING fts5vocab(body, 'row')")
                     && exec("CREATE TABLE IF NOT EXISTS recent(kind TEXT, key TEXT, title TEXT, detail TEXT, at INTEGER, PRIMARY KEY(kind, key))")
                     && exec("CREATE TABLE IF NOT EXISTS work(hour INTEGER PRIMARY KEY, cpu INTEGER, files INTEGER)");
@@ -228,7 +228,7 @@ bool Index::open(const QString &path, QString *error)
         close();
         if (!again) return false;
         // Damaged: everything in it comes from the person's files, so it's made again from them
-        qWarning("ferrix-search: the index is damaged; making it again");
+        qWarning("zirah-search: the index is damaged; making it again");
         for (const char *suffix : {"", "-wal", "-shm"}) QFile::remove(path + QLatin1String(suffix));
         m_again = true;
         const bool opened = open(path, error);
@@ -343,7 +343,7 @@ void Index::forget(const QStringList &paths)
             // The small previews are written over, not only let go of
             Stmt t(prepare("SELECT thumb FROM files WHERE thumb <> '' AND (path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/')"));
             bind(t.s, 1, path);
-            while (t.step()) ferrix::scrubAndRemove(QFile::encodeName(col(t.s, 0)).constData());
+            while (t.step()) zirah::scrubAndRemove(QFile::encodeName(col(t.s, 0)).constData());
         }
         removeUnder(path);
         Stmt s(prepare("DELETE FROM recent WHERE kind = 'file' AND (key = ?1 OR substr(key, 1, length(?1) + 1) = ?1 || '/')"));
@@ -395,10 +395,10 @@ QStringList Index::missing(qint64 id, const QStringList &words)
 {
     QStringList out;
     for (const QString &w : words) {
-        Stmt s(prepare("SELECT instr(ferrix_fold(f.name), ?2) > 0 OR EXISTS (SELECT 1 FROM parts p JOIN body b ON b.rowid = p.id"
-                       " WHERE p.file = f.id AND instr(ferrix_fold(b.text), ?2) > 0) FROM files f WHERE f.id = ?1"));
+        Stmt s(prepare("SELECT instr(zirah_fold(f.name), ?2) > 0 OR EXISTS (SELECT 1 FROM parts p JOIN body b ON b.rowid = p.id"
+                       " WHERE p.file = f.id AND instr(zirah_fold(b.text), ?2) > 0) FROM files f WHERE f.id = ?1"));
         sqlite3_bind_int64(s.s, 1, id);
-        bind(s.s, 2, ferrix::fold(w));
+        bind(s.s, 2, zirah::fold(w));
         if (s.step() && !sqlite3_column_int(s.s, 0)) out << w;
     }
     return out;
@@ -480,7 +480,7 @@ QJsonObject Index::search(const Query &q, int limit, bool inside)
         QVariantList binds;
         QString sql;
         // (the trigram table needs three letters of each word, as folded: vowel marks don't count)
-        const bool trigram = !words.isEmpty() && std::all_of(words.cbegin(), words.cend(), [](const QString &w) { return ferrix::fold(w).size() >= 3; });
+        const bool trigram = !words.isEmpty() && std::all_of(words.cbegin(), words.cend(), [](const QString &w) { return zirah::fold(w).size() >= 3; });
         if (trigram) {
             QStringList m;
             for (const QString &w : words) m << quoted(w);
@@ -490,8 +490,8 @@ QJsonObject Index::search(const Query &q, int limit, bool inside)
         } else {
             sql = QStringLiteral("SELECT f.id, f.path, f.name, f.folder, f.kind, f.filter, f.size, f.mtime, f.title, f.thumb FROM files f WHERE 1");
             for (const QString &w : words) {
-                sql += QStringLiteral(" AND instr(ferrix_fold(f.name), ?) > 0");
-                binds << ferrix::fold(w);
+                sql += QStringLiteral(" AND instr(zirah_fold(f.name), ?) > 0");
+                binds << zirah::fold(w);
             }
         }
         sql += filterSql(q, binds) + QStringLiteral(" LIMIT 400");
@@ -621,7 +621,7 @@ QJsonObject Index::preview(const QString &path, const QStringList &words)
 
 QString Index::suggest(const QString &word)
 {
-    const QString w = ferrix::fold(word);   // the words in bodyvocab are folded (foldtokenizer.h)
+    const QString w = zirah::fold(word);   // the words in bodyvocab are folded (foldtokenizer.h)
     if (w.size() < 3) return {};
     // Words that start the same way and are about as long; the one in most files wins
     auto distance = [](const QString &a, const QString &b) {

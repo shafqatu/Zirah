@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.App
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
-// Ferrix Video, as the VideoPlayer board draws it: the window is the theme's
+// Zirah Video, as the VideoPlayer board draws it: the window is the theme's
 // backdrop (as in USB Maker); the video floats on it in a black panel with
 // the controls over its bottom, and a side panel (subtitles, sound, up next,
 // loops and frames, the picture) floats beside it when one is open.
@@ -21,7 +21,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: VideoApp.title !== "" ? qsTr("%1 — Ferrix Video").arg(VideoApp.title) : qsTr("Ferrix Video")
+    title: VideoApp.title !== "" ? qsTr("%1 — Zirah Video").arg(VideoApp.title) : qsTr("Zirah Video")
 
     // The desktop's look, live (or the one --screenshot asks for)
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }

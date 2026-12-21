@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Dictionary
+import Zirah.Ui
+import Zirah.Dictionary
 
 // The word: its name, syllables and how it's said (eSpeak NG's IPA, or
 // Webster's marks), a speaker; then Meanings (WordNet's, then Webster's
 // 1913), Similar words (and opposites) or Word family. A word not found
 // here shows near spellings and, unless switched off, Wiktionary's meanings.
 // Every word is a link. A language add-on's word shows its translations;
-// Ferrix's Urdu, Pashto and English shows the word in all three, then each
+// Zirah's Urdu, Pashto and English shows the word in all three, then each
 // language's meanings with examples, and the words matched through English.
 Item {
     id: view
@@ -17,11 +17,11 @@ Item {
     readonly property var e: Dictionary.entry
     readonly property var web: Dictionary.web
     readonly property bool english: Dictionary.language === ""
-    // Ferrix's Urdu, Pashto and English (engine.cpp's ferrixPair, entryThree)
-    readonly property bool ferrix: e.kind === "ferrix"
-    readonly property bool three: Dictionary.language === "ferrix-three"
-    readonly property var fb: ferrix && found ? ((e.sections || [])[0] || {}).blocks[0] || {} : ({})
-    readonly property string headFont: ferrix ? Look.scriptFont(e.code === "urd" || e.code === "pus" ? e.code : (((e.sections || [])[0] || {}).code || "")) : Look.serif
+    // Zirah's Urdu, Pashto and English (engine.cpp's zirahPair, entryThree)
+    readonly property bool zirah: e.kind === "zirah"
+    readonly property bool three: Dictionary.language === "zirah-three"
+    readonly property var fb: zirah && found ? ((e.sections || [])[0] || {}).blocks[0] || {} : ({})
+    readonly property string headFont: zirah ? Look.scriptFont(e.code === "urd" || e.code === "pus" ? e.code : (((e.sections || [])[0] || {}).code || "")) : Look.serif
     readonly property bool found: e.found === true
     readonly property bool started: (e.word || "") !== ""
     readonly property var groups: e.groups || []
@@ -51,7 +51,7 @@ Item {
                     out += "\n" + b.pos + "\n"
                     b.senses.forEach((s, i) => { out += (s.number || (i + 1)) + ". " + Dictionary.plain(s.html) + "\n" })
                 }
-        } else if (ferrix) {
+        } else if (zirah) {
             for (const s of (e.sections || []))
                 for (const b of s.blocks) {
                     out += "\n" + b.head + (b.rom ? "  " + b.rom : "") + (b.pos ? " (" + b.pos + ")" : "") + "\n"
@@ -167,7 +167,7 @@ Item {
                         text: Dictionary.speechState === "getting" ? (Dictionary.speechProgress > 0 ? qsTr("Getting speech… %1%").arg(Dictionary.speechProgress) : qsTr("Getting speech…")) : ""
                         tip: Dictionary.speech ? qsTr("Say “%1”").arg(view.e.word) : qsTr("Say it (speech comes as an add-on, about 11 MB, the first time)")
                         enabled: Dictionary.speechState !== "getting"
-                        onClicked: Dictionary.say(view.english || view.ferrix ? view.e.word : (view.e.blocks && view.e.blocks.length ? view.e.blocks[0].head : view.e.word))
+                        onClicked: Dictionary.say(view.english || view.zirah ? view.e.word : (view.e.blocks && view.e.blocks.length ? view.e.blocks[0].head : view.e.word))
                     }
                 }
                 Text {
@@ -186,7 +186,7 @@ Item {
                             const pos = view.groups.map(g => g.pos)
                             if (!pos.length && view.webster.length) pos.push(view.webster[0].pos)
                             if (pos.length) bits.push("<i>" + view.esc(pos.join(", ")) + "</i>")
-                        } else if (view.ferrix) {
+                        } else if (view.zirah) {
                             const b = view.fb
                             if (b.rom) bits.push(view.esc(b.rom))
                             if (b.ipa) bits.push("/" + view.esc(b.ipa) + "/")
@@ -473,10 +473,10 @@ Item {
                 }
             }
 
-            // ---- Ferrix's Urdu, Pashto and English: the word in all three ----
+            // ---- Zirah's Urdu, Pashto and English: the word in all three ----
             Grid {
                 id: strip
-                visible: view.ferrix && view.found && (view.e.strip || []).length > 0
+                visible: view.zirah && view.found && (view.e.strip || []).length > 0
                 width: body.width
                 columns: width > 520 ? 3 : 1
                 columnSpacing: 8; rowSpacing: 8
@@ -553,9 +553,9 @@ Item {
                 }
             }
 
-            // ---- Ferrix's Urdu, Pashto and English: each language's part ----
+            // ---- Zirah's Urdu, Pashto and English: each language's part ----
             Repeater {
-                model: view.ferrix && view.found ? (view.e.sections || []) : []
+                model: view.zirah && view.found ? (view.e.sections || []) : []
                 delegate: Column {
                     id: sec
                     required property var modelData
@@ -748,7 +748,7 @@ Item {
                 }
             }
             Small {
-                visible: view.ferrix && view.found
+                visible: view.zirah && view.found
                 width: body.width
                 topPadding: 6
                 text: qsTr("From Wiktionary (CC BY-SA) and OPED, the Austrian Academy of Sciences’ Pashto–English dictionary (CC BY).")
@@ -756,7 +756,7 @@ Item {
 
             // ---- A language add-on's word ----
             Repeater {
-                model: !view.english && !view.ferrix && view.found ? (view.e.blocks || []) : []
+                model: !view.english && !view.zirah && view.found ? (view.e.blocks || []) : []
                 delegate: Column {
                     id: lb
                     required property var modelData
@@ -887,7 +887,7 @@ Item {
                     Small {
                         anchors.verticalCenter: parent.verticalCenter
                         text: view.english ? ((view.e.sources || []).length ? qsTr("From %1, on this computer.").arg(view.e.sources.join(qsTr(" and "))) : "")
-                                           : view.ferrix ? ""
+                                           : view.zirah ? ""
                                            : qsTr("From FreeDict: %1, on this computer.").arg(view.e.source || view.e.title || "")
                     }
                     Text {
@@ -919,7 +919,7 @@ Item {
         }
         Text {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-            text: !Dictionary.hasData ? qsTr("Ferrix Dictionary reads WordNet and Webster’s 1913 from /usr/share/ferrix/dictionary, and they’re missing.")
+            text: !Dictionary.hasData ? qsTr("Zirah Dictionary reads WordNet and Webster’s 1913 from /usr/share/zirah/dictionary, and they’re missing.")
                 : view.three ? qsTr("Type a word in Urdu, Pashto or English. Its meanings come in all three, from Wiktionary and the Austrian Academy of Sciences’ Pashto dictionary, all on this computer.")
                 : qsTr("Type in the search on the left. Meanings, similar words and word families come from WordNet, older meanings and origins from Webster’s 1913, all on this computer.")
             color: Theme.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(13); lineHeight: 1.2

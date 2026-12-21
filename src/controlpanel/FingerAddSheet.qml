@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // "Add a finger" (canvas board "Fingerprints", step Add a finger): pick the
@@ -287,8 +287,8 @@ Item {
                     width: parent.width - buttons.width - 16
                     anchors.verticalCenter: parent.verticalCenter
                     wrapMode: Text.Wrap
-                    text: (st.reader || {}).onChip ? qsTr("The print stays on the reader’s own chip. Ferrix keeps only which finger it is and its name.")
-                                                   : qsTr("The reader’s service keeps the print’s ridge points on this computer, readable only by the system. Ferrix keeps which finger it is and its name.")
+                    text: (st.reader || {}).onChip ? qsTr("The print stays on the reader’s own chip. Zirah keeps only which finger it is and its name.")
+                                                   : qsTr("The reader’s service keeps the print’s ridge points on this computer, readable only by the system. Zirah keeps which finger it is and its name.")
                     color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11)
                 }
                 Row {

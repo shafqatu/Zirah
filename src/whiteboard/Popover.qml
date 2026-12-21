@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card floating over the board (the design's Pen, Style, Detect shapes,
 // Frames and Shapes cards): solid, with the theme's edge and a soft or hard

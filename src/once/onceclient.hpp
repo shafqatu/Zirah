@@ -1,7 +1,7 @@
 #pragma once
 // Whether a process runs in a once-locker ("Open it just this once",
 // src/once/CONTRACT.md), and in which: everything of one runs in the systemd
-// user service app-ferrix-once-<id>.service and can't leave it, so the kernel
+// user service app-zirah-once-<id>.service and can't leave it, so the kernel
 // answers, not the program. Plain C++ (no Qt, no Wayfire): the compositor's
 // plugins use it, and anything else that only has a process number. (18 Dec 2026)
 #include <cstdio>
@@ -9,10 +9,10 @@
 #include <string>
 #include <sys/types.h>
 
-/** The id in a line like "0::/user.slice/…/app-ferrix-once-1a2b3c4d.service", or "". */
-inline std::string ferrix_once_id_in(const std::string& cgroup)
+/** The id in a line like "0::/user.slice/…/app-zirah-once-1a2b3c4d.service", or "". */
+inline std::string zirah_once_id_in(const std::string& cgroup)
 {
-    static const char before[] = "/app-ferrix-once-", after[] = ".service";
+    static const char before[] = "/app-zirah-once-", after[] = ".service";
     const size_t start = sizeof(before) - 1, rest = sizeof(after) - 1;
     for (size_t at = cgroup.find(before); at != std::string::npos; at = cgroup.find(before, at + 1))
     {
@@ -42,7 +42,7 @@ inline std::string ferrix_once_id_in(const std::string& cgroup)
 
 /** The once-locker the process is in (8 hex digits), or "". Asks each time: a
  *  process number is only as good as the moment it's looked up. */
-inline std::string ferrix_once_id(pid_t pid)
+inline std::string zirah_once_id(pid_t pid)
 {
     if (pid <= 0)
     {
@@ -66,5 +66,5 @@ inline std::string ferrix_once_id(pid_t pid)
     }
 
     std::fclose(f);
-    return ferrix_once_id_in(text);
+    return zirah_once_id_in(text);
 }

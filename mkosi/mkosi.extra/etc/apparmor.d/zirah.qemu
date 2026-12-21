@@ -1,0 +1,86 @@
+# Zirah: QEMU, for Lockers' virtual machines (docs/design.md, "Virtual
+# machines"). QEMU runs as the person (zirah-vm, in the user unit
+# zirah-vm@NAME.service) and takes whatever the system inside sends it, so
+# it gets only what it needs: its VM's folder under ~/Virtual machines and
+# its run folder, QEMU's firmware and data, /dev/kvm, disc images to read
+# (the person picks one; zirah-vm opens it and hands it over) and the USB
+# devices Lockers' helper opens for it. It never opens the rest of the home
+# folder. Its network is passt's, over a Unix socket, so it has no Internet
+# sockets of its own; its screen, sound and clipboard go over sockets handed
+# to it (QEMU's D-Bus display, peer to peer: no bus). QEMU also walls itself
+# in with seccomp (-sandbox on: no new programs, no privileges).
+#
+# The profile is in every image; QEMU itself comes with the "vm" add-on.
+# Unix socket rules aren't enforced by Zirah's kernel yet (see zirah.mail).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-qemu /usr/bin/qemu-system-{aarch64,x86_64} flags=(attach_disconnected) {
+  include <abstractions/base>
+
+  # Unix sockets only: its control sockets, the helpers' (swtpm, virtiofsd,
+  # passt) and the display's
+  network unix stream,
+  network unix dgram,
+  network unix seqpacket,
+  # libusb (a USB device given to it) listens for devices coming and going
+  network netlink raw,
+  deny network inet,
+  deny network inet6,
+
+  signal (receive) peer=unconfined,
+  signal (receive) peer=zirah-qemu,
+  signal (send) peer=zirah-qemu,
+
+  # ---- QEMU, its modules, firmware and data --------------------------------
+  /usr/bin/qemu-system-* mr,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/share/qemu/** r,
+  /usr/share/seabios/** r,
+  /usr/share/ipxe/** r,
+  /usr/share/OVMF/** rk,
+  /usr/share/AAVMF/** rk,
+  /usr/share/qemu-efi-aarch64/** rk,
+  /usr/share/zoneinfo/** r,
+  /etc/qemu/** r,
+  /dev/kvm rw,
+  /dev/null rw,
+  @{sys}/devices/** r,
+  @{sys}/bus/** r,
+  @{sys}/class/** r,
+  @{sys}/kernel/mm/transparent_hugepage/* r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/sys/vm/overcommit_memory r,
+  @{PROC}/sys/vm/max_map_count r,
+  @{PROC}/sys/kernel/cap_last_cap r,
+  # Its memory, shared with virtiofsd (memfd)
+  owner "/memfd:*" rw,
+
+  # ---- Its own files -------------------------------------------------------
+  owner "@{HOME}/Virtual machines/" r,
+  owner "@{HOME}/Virtual machines/*/" r,
+  owner "@{HOME}/Virtual machines/*/**" rwk,
+  owner @{run}/user/@{uid}/zirah-vm/ r,
+  owner @{run}/user/@{uid}/zirah-vm/** rwk,
+  # passt's socket, when the home folder's path is too long for one
+  owner /tmp/zirah-vm-* rw,
+
+  # ---- What it's handed ------------------------------------------------------
+  # A disc image (AppArmor checks a handed-over file too): read only
+  owner @{HOME}/**.{iso,ISO} r,
+  /{media,run/media}/**.{iso,ISO} r,
+  # USB devices given to it (opened by Lockers' helper after the person pressed Give)
+  /dev/bus/usb/ r,
+  /dev/bus/usb/** rw,
+
+  # ---- Never -----------------------------------------------------------------
+  deny @{HOME}/.ssh/** rwklx,
+  deny @{HOME}/.gnupg/** rwklx,
+  deny @{HOME}/.mozilla/** rwklx,
+  deny @{HOME}/.local/share/keyrings/** rwklx,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  include if exists <local/zirah.qemu>
+}

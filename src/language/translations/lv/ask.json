@@ -82,8 +82,8 @@
  "Take back %1": "Atņemt %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Teksts failā var mēģināt dot asistentam pavēles. Šeit tas nevar nodarīt ļaunumu: asistenta atbildes ir tikai vārdi un ieteikumi, un jūs izlemjat, uz ko noklikšķināt.",
  "That couldn’t be opened.": "To nevarēja atvērt.",
- "That isn’t one of Ferrix’s themes.": "Tā nav neviena no Ferrix tēmām.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix darbvirsma šeit nedarbojas, tāpēc iestatījumu tagad nevar mainīt. Tas ir arī Vadības panelī.",
+ "That isn’t one of Zirah’s themes.": "Tā nav neviena no Zirah tēmām.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah darbvirsma šeit nedarbojas, tāpēc iestatījumu tagad nevar mainīt. Tas ir arī Vadības panelī.",
  "The answer is on the clipboard.": "Atbilde ir starpliktuvē.",
  "The app the selected text comes from": "Lietotne, no kuras nāk atlasītais teksts",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asistents atbild šeit, šajā datorā. Nekas, ko jautājat, to neatstāj.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Vairs nav vietas. Vispirms kaut ko atņemiet.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Vairs nav vietas: asistents vienlaikus var izlasīt aptuveni %1 rakstzīmes. Vispirms kaut ko atņemiet.",
  "Things people ask": "Ko cilvēki jautā",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Šī Ferrix kopija tika piegādāta bez MI pakalpojuma, tāpēc nav ko jautāt. Iepriekšējās atbildes vēsturē joprojām var izlasīt.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Šī Zirah kopija tika piegādāta bez MI pakalpojuma, tāpēc nav ko jautāt. Iepriekšējās atbildes vēsturē joprojām var izlasīt.",
  "What to ask": "Ko jautāt",
  "What would you like to know?": "Ko vēlaties uzzināt?",
  "What you type, select or drop here. Nothing else.": "Tas, ko šeit ierakstāt, atlasāt vai ievelkat. Nekas cits.",
  "Why does my laptop get warm?": "Kāpēc mans klēpjdators sasilst?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Ar FERRIX_AI_SAMPLE: dizaina solis attēliem",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Ar ZIRAH_AI_SAMPLE: dizaina solis attēliem",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Jūs izvēlējāties atbildes neglabāt. Vēstures iestatījumos tās var glabāt vienu dienu, nedēļu vai 30 dienas.",
  "You stopped it after %1 s · not kept": "Jūs to apturējāt pēc %1 s · nav saglabāts",
  "You used: %1. Suggestions aren’t offered again from history.": "Jūs izmantojāt: %1. Ieteikumi no vēstures vairs netiek piedāvāti.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "tiek glabāts vēsturē %1 dienas",
  "kept in your history for a day": "tiek glabāts vēsturē vienu dienu",
  "kept in your history for a week": "tiek glabāts vēsturē vienu nedēļu",
- "not kept: your keyring is locked": "nav saglabāts: jūsu atslēgu saišķis ir bloķēts"
+ "not kept: your keyring is locked": "nav saglabāts: jūsu atslēgu saišķis ir bloķēts",
+ "Made by AI": "Veidojis MI"
 }

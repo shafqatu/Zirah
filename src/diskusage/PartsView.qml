@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.DiskUsage
+import Zirah.Ui
+import Zirah.DiskUsage
 import "parts.js" as PJ
 
 // Disks' Parts tab for one disk: the disk drawn to scale, its parts in a
@@ -67,10 +67,10 @@ Item {
     // ---- what each change would make of the disk ----
     property real keepGB: 0                  // Windows keeps
     property string placeName: qsTr("More space")
-    property string placeKind: "ferrix"
+    property string placeKind: "zirah"
     property int setupCount: 1
     property real splitGB: 0
-    property string setupKind: "ferrix"
+    property string setupKind: "zirah"
     property string name1: qsTr("Archive")
     property string name2: qsTr("Media")
 
@@ -78,8 +78,8 @@ Item {
         flow = f
         if (f === "shrink") keepGB = Math.ceil(Math.max(winInfo.minKeep, winInfo.used + 10e9) / 1e9)
         if (f === "shrink") keepGB = Math.min(keepGB, Math.floor((winInfo.size - 1e9) / 1e9))
-        if (f === "place") { placeName = qsTr("More space"); placeKind = "ferrix" }
-        if (f === "setup") { setupCount = 1; setupKind = "ferrix"; name1 = disk.removable ? (disk.model || qsTr("USB drive")).slice(0, 15) : qsTr("Archive"); name2 = qsTr("Media"); splitGB = Math.round(disk.size / 2e9) }
+        if (f === "place") { placeName = qsTr("More space"); placeKind = "zirah" }
+        if (f === "setup") { setupCount = 1; setupKind = "zirah"; name1 = disk.removable ? (disk.model || qsTr("USB drive")).slice(0, 15) : qsTr("Archive"); name2 = qsTr("Media"); splitGB = Math.round(disk.size / 2e9) }
     }
     readonly property var preview: {
         if (flow === "shrink") {
@@ -93,7 +93,7 @@ Item {
         if (flow === "place" && seg.kind === "gap") {
             return { after: PJ.withPlace(segs, seg.key, seg.size, placeName.trim() || "…", placeKind), chg: ["new"],
                      nowS: qsTr("%1 empty").arg(size(seg.size)), aftS: "“" + placeName.trim() + "”, " + size(seg.size),
-                     rows: [[placeName.trim(), size(seg.size) + " · " + (placeKind === "ferrix" ? qsTr("encrypted") : "exFAT")], [qsTr("Everything else"), qsTr("No change")]] }
+                     rows: [[placeName.trim(), size(seg.size) + " · " + (placeKind === "zirah" ? qsTr("encrypted") : "exFAT")], [qsTr("Everything else"), qsTr("No change")]] }
         }
         if (flow === "grow" && filesSeg) {
             const a = PJ.filesGrown(segs)
@@ -112,7 +112,7 @@ Item {
             const T = total(segs), names = setupCount === 2 ? [name1.trim() || "…", name2.trim() || "…"] : [name1.trim() || "…"]
             const a = PJ.setUp(T, names, splitGB * 1e9, setupKind)
             return { after: a, chg: a.map(s => s.key), nowS: qsTr("Empty"), aftS: a.map(s => s.name + " " + size(s.size)).join(" · "),
-                     rows: a.map(s => [s.name, size(s.size) + " · " + (setupKind === "ferrix" ? qsTr("encrypted") : setupKind === "password" ? qsTr("password") : "exFAT")]) }
+                     rows: a.map(s => [s.name, size(s.size) + " · " + (setupKind === "zirah" ? qsTr("encrypted") : setupKind === "password" ? qsTr("password") : "exFAT")]) }
         }
         return null
     }
@@ -335,10 +335,10 @@ Item {
                             // (what the big drawing shows: while a change runs, the disk as it will be)
                             const shown = pv.working ? pv.afterSegs : pv.segs
                             const have = new Set(shown.map(s => s.cls))
-                            const ferrix = shown.some(s => s.role === "ferrix" || s.role === "ferrix-boot")
+                            const zirah = shown.some(s => s.role === "zirah" || s.role === "zirah-boot")
                             const mine = shown.some(s => s.role === "files" && s.running)
-                            const words = { files: mine || !ferrix ? qsTr("Your files") : pv.disk.stick ? qsTr("The stick’s files") : qsTr("Another Ferrix’s files"), win: qsTr("Windows"),
-                                            sys: ferrix ? qsTr("Ferrix, locked") : qsTr("Start-up, locked"), wsys: qsTr("Windows’ own, locked"),
+                            const words = { files: mine || !zirah ? qsTr("Your files") : pv.disk.stick ? qsTr("The stick’s files") : qsTr("Another Zirah’s files"), win: qsTr("Windows"),
+                                            sys: zirah ? qsTr("Zirah, locked") : qsTr("Start-up, locked"), wsys: qsTr("Windows’ own, locked"),
                                             new: qsTr("Place for files, encrypted"), plain: qsTr("Shared place (exFAT)"), other: qsTr("Other"), free: qsTr("Empty") }
                             return Object.keys(words).filter(k => have.has(k)).map(k => ({ cls: k, text: words[k] }))
                         }
@@ -516,7 +516,7 @@ Item {
                 }
             }
 
-            // The whole disk: erase it (not the one Ferrix runs from)
+            // The whole disk: erase it (not the one Zirah runs from)
             Row {
                 visible: !pv.disk.system && !pv.disk.empty && !pv.jobHere && pv.flow === ""
                 spacing: 12
@@ -566,7 +566,7 @@ Item {
             Body {
                 width: parent.width
                 text: (pv.winInfo.version ? pv.winInfo.version + ". " : "")
-                      + (pv.winInfo.canShrink || !pv.winInfo.whyNot ? qsTr("Ferrix opens it in Files when you ask, read-only, so Windows finds its files as it left them.") : pv.winInfo.whyNot)
+                      + (pv.winInfo.canShrink || !pv.winInfo.whyNot ? qsTr("Zirah opens it in Files when you ask, read-only, so Windows finds its files as it left them.") : pv.winInfo.whyNot)
             }
             Flow {
                 width: parent.width; spacing: 14
@@ -600,7 +600,7 @@ Item {
             UsedBar { frac: pv.seg.size > 0 ? pv.seg.used / pv.seg.size : 0 }
             Body {
                 width: parent.width
-                text: pv.disk.rootEncrypted ? qsTr("Your home folder, apps and settings. The security chip unlocks it when Ferrix starts; your recovery key opens it too.")
+                text: pv.disk.rootEncrypted ? qsTr("Your home folder, apps and settings. The security chip unlocks it when Zirah starts; your recovery key opens it too.")
                                             : qsTr("Your home folder, apps and settings.")
             }
             Flow {
@@ -611,7 +611,7 @@ Item {
                     hint: pv.disk.roomAfterFiles >= 1e9 ? qsTr("Into the %1 after it").arg(Parts.size(pv.disk.roomAfterFiles)) : qsTr("No empty space right after it")
                     onClicked: pv.start("grow")
                 }
-                Act { text: qsTr("Make smaller…"); hint: qsTr("From the Ferrix USB stick"); onClicked: pv.start("smaller") }
+                Act { text: qsTr("Make smaller…"); hint: qsTr("From the Zirah USB stick"); onClicked: pv.start("smaller") }
                 Act { text: qsTr("Open in Files"); onClicked: Disk.showInFiles(Disk.fullPath([])) }
             }
         }
@@ -632,7 +632,7 @@ Item {
             UsedBar { visible: pv.seg.used >= 0; frac: pv.seg.size > 0 ? pv.seg.used / pv.seg.size : 0; fill: PJ.colors(pv.seg.cls, pv.t, pv.c).bg }
             Body {
                 width: parent.width
-                text: pv.seg.role === "place" ? (pv.seg.placeKind === "ferrix" ? qsTr("A place for files Disks made. It’s encrypted, and opens with Your files when Ferrix starts.")
+                text: pv.seg.role === "place" ? (pv.seg.placeKind === "zirah" ? qsTr("A place for files Disks made. It’s encrypted, and opens with Your files when Zirah starts.")
                                                                                 : qsTr("A place for files Disks made, in exFAT: Windows and Macs can open it too."))
                                               : (pv.seg.detail || "") + "."
             }
@@ -738,7 +738,7 @@ Item {
             }
             Note {
                 text: pv.filesSeg && pv.segs.findIndex(s => s.role === "windows") < pv.segs.findIndex(s => s.role === "files")
-                      ? qsTr("The freed %1 sits before Ferrix’s system. Parts aren’t moved, so it can’t join Your files; it can become a second place for files.").arg(Parts.size(pv.winInfo.size - pv.keepGB * 1e9))
+                      ? qsTr("The freed %1 sits before Zirah’s system. Parts aren’t moved, so it can’t join Your files; it can become a second place for files.").arg(Parts.size(pv.winInfo.size - pv.keepGB * 1e9))
                       : qsTr("The freed %1 becomes empty space after Windows; make it a place for files next.").arg(Parts.size(pv.winInfo.size - pv.keepGB * 1e9))
             }
             Note { visible: Parts.onBattery; warn: true; text: qsTr("Plug the computer in first: this can’t stop halfway.") }
@@ -775,8 +775,8 @@ Item {
                 width: parent.width; columns: width > 380 ? 2 : 1; spacing: 8
                 Choice {
                     width: parent.columns === 2 ? (parent.width - 8) / 2 : parent.width
-                    title: qsTr("Ferrix only"); note: qsTr("Encrypted. Opens with Your files when Ferrix starts.")
-                    on: pv.placeKind === "ferrix"; onChosen: pv.placeKind = "ferrix"
+                    title: qsTr("Zirah only"); note: qsTr("Encrypted. Opens with Your files when Zirah starts.")
+                    on: pv.placeKind === "zirah"; onChosen: pv.placeKind = "zirah"
                 }
                 Choice {
                     width: parent.columns === 2 ? (parent.width - 8) / 2 : parent.width
@@ -790,7 +790,7 @@ Item {
                 radius: pv.c.square ? 0 : 8
                 color: pv.c.mono ? "transparent" : pv.c.segBg
                 border.width: pv.c.mono ? 1 : 0; border.color: pv.c.text
-                AppIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; appId: "org.ferrix.Files"; size: 22 }
+                AppIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; appId: "org.zirah.Files"; size: 22 }
                 Text { x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight; text: pv.placeName.trim(); color: pv.c.text; font.family: pv.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: Parts.size(pv.seg.size); color: pv.c.muted; font.family: pv.t.font; font.pixelSize: Theme.fs(12.5) }
             }
@@ -820,7 +820,7 @@ Item {
                 Tick { text: qsTr("Nothing is moved; your files stay open") }
                 Tick { visible: pv.disk.misplaced === true; text: qsTr("Also fixes the disk’s spare table, left in the middle by the copy") }
             }
-            Note { text: qsTr("All of the empty space joins Your files: Ferrix would take any left over at its next start anyway.") }
+            Note { text: qsTr("All of the empty space joins Your files: Zirah would take any left over at its next start anyway.") }
             Row {
                 spacing: 10
                 PushButton { primary: true; text: qsTr("Grow…"); enabled: !Parts.job.running; onClicked: pv.run(() => Parts.growFiles()) }
@@ -841,15 +841,15 @@ Item {
                     x: 62; width: parent.width - 62; spacing: 2
                     anchors.verticalCenter: parent.verticalCenter
                     Heading { width: parent.width; text: qsTr("Make Your files smaller") }
-                    Meta { width: parent.width; text: qsTr("Only from the Ferrix USB stick") }
+                    Meta { width: parent.width; text: qsTr("Only from the Zirah USB stick") }
                 }
             }
-            Body { width: parent.width; text: qsTr("Not while Ferrix runs from it: Your files is open, and ext4 only shrinks while it’s closed.") }
+            Body { width: parent.width; text: qsTr("Not while Zirah runs from it: Your files is open, and ext4 only shrinks while it’s closed.") }
             Column {
                 width: parent.width; spacing: 10
                 Repeater {
                     model: [
-                        { n: "1", b: qsTr("Back up"), s: Parts.backupSetUp() ? qsTr("Ferrix Backup is set up. Back up once more just before.") : qsTr("Nothing backs this computer up yet. Set up Ferrix Backup first.") },
+                        { n: "1", b: qsTr("Back up"), s: Parts.backupSetUp() ? qsTr("Zirah Backup is set up. Back up once more just before.") : qsTr("Nothing backs this computer up yet. Set up Zirah Backup first.") },
                         { n: "2", b: qsTr("Find your recovery key"), s: qsTr("Security Center › Disk lock. The stick asks for it.") },
                         { n: "3", b: qsTr("Start from the stick"), s: qsTr("Repair › Make Your files smaller. It shows before and after there too.") }
                     ]
@@ -883,8 +883,8 @@ Item {
             }
             Meta {
                 width: parent.width
-                text: pv.stickDisk ? qsTr("The stick is plugged in, so Ferrix can restart straight into it.")
-                                   : qsTr("Plug in the Ferrix USB stick (USB Maker makes one), then restart from it.")
+                text: pv.stickDisk ? qsTr("The stick is plugged in, so Zirah can restart straight into it.")
+                                   : qsTr("Plug in the Zirah USB stick (USB Maker makes one), then restart from it.")
             }
         }
     }
@@ -941,8 +941,8 @@ Item {
                 Choice {
                     visible: !su.usb
                     width: parent.columns === 2 ? (parent.width - 8) / 2 : parent.width
-                    title: qsTr("Ferrix only"); note: qsTr("Encrypted, opens at start")
-                    on: pv.setupKind === "ferrix"; onChosen: pv.setupKind = "ferrix"
+                    title: qsTr("Zirah only"); note: qsTr("Encrypted, opens at start")
+                    on: pv.setupKind === "zirah"; onChosen: pv.setupKind = "zirah"
                 }
                 Choice {
                     width: parent.columns === 2 ? (parent.width - 8) / 2 : parent.width

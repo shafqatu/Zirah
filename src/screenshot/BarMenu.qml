@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The capture bar's drop-ups (Timer, Options, what to record): rows with a
 // check mark, headings and lines between groups. Rows that switch something

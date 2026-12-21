@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 import "DiaryLook.js" as Look
@@ -47,7 +47,7 @@ Column {
         app: view.app
         title: view.app.name || ""
         sub: view.app.kind === "windows" ? (view.sinceWords !== "" ? qsTr("Windows app, in a locker of its own since %1").arg(view.sinceWords) : qsTr("Windows app, in a locker of its own"))
-           : view.app.kind === "flatpak" ? (view.sinceWords !== "" ? qsTr("From Ferrix Store, in a locker of its own since %1").arg(view.sinceWords) : qsTr("From Ferrix Store, in a locker of its own"))
+           : view.app.kind === "flatpak" ? (view.sinceWords !== "" ? qsTr("From Zirah Store, in a locker of its own since %1").arg(view.sinceWords) : qsTr("From Zirah Store, in a locker of its own"))
            : view.app.kind === "box" && view.key.split(":").length < 3 ? qsTr("What was done in the box itself. Each app in it has a diary of its own.")
            : view.app.kind === "box" ? (view.sinceWords !== "" ? qsTr("In a %1 since %2").arg(Look.boxName(view.app.system)).arg(view.sinceWords) : qsTr("In a %1").arg(Look.boxName(view.app.system))) : ""
         PushButton { visible: view.app.here !== false; text: qsTr("What it may use…"); onClicked: view.owner.mayUse(view.key) }
@@ -224,7 +224,7 @@ Column {
             const box = s.box ? qsTr("all of its box’s apps together") : ""
             if (s.n > s.stopped) out.push({ at: at, k: "net", text: qsTr("Reached %1").arg(s.host), sub: [Diary.sizeWords(s.bytes), box].filter((x) => x !== "").join(", ") })
             else out.push({ at: at, k: "net", text: qsTr("Tried to reach %1").arg(s.host), tag: qsTr("Stopped"), tone: "warn",
-                            sub: (s.why || "").startsWith("list:") ? qsTr("It’s on Ferrix’s list of sites to keep away from") : s.why === "you" ? qsTr("You blocked it") : s.why === "noanswer" || s.why === "quiet" ? qsTr("You hadn’t said it may") : qsTr("The app firewall stopped it") })
+                            sub: (s.why || "").startsWith("list:") ? qsTr("It’s on Zirah’s list of sites to keep away from") : s.why === "you" ? qsTr("You blocked it") : s.why === "noanswer" || s.why === "quiet" ? qsTr("You hadn’t said it may") : qsTr("The app firewall stopped it") })
         }
         for (const m of d.mic || []) out.push({ at: m[0], k: "mic", text: qsTr("Used the microphone for %1").arg(Look.spent(Math.max(1, m[1] - m[0]))), sub: qsTr("The top bar’s light was on") })
         for (const m of d.camera || []) out.push({ at: m[0], k: "camera", text: qsTr("Used the camera for %1").arg(Look.spent(Math.max(1, m[1] - m[0]))), sub: qsTr("The top bar’s light was on") })

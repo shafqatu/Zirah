@@ -1,11 +1,11 @@
 #  SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# Ferrix's copy of systemd's /usr/lib/udev/rules.d/70-power-switch.rules (this
+# Zirah's copy of systemd's /usr/lib/udev/rules.d/70-power-switch.rules (this
 # name in /etc takes its place), with one change: Apple's keyboards are left
 # out. systemd-logind acts on the power and sleep keys of every keyboard
 # tagged "power-switch", and a Magic Keyboard's moon key (F6, Do Not Disturb on
 # a Mac) reaches Linux as KEY_SLEEP from hid-apple: the computer went to sleep.
-# On those keyboards Ferrix's input plugin (src/input-plugin) turns the moon
+# On those keyboards Zirah's input plugin (src/input-plugin) turns the moon
 # key into Do Not Disturb and the lock key into locking the screen.
 # (A tag can't be taken back by a later rule: udev's tags are sticky, and
 # logind watches for them, so they have to stay off from the start.)

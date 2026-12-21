@@ -1,6 +1,6 @@
 #pragma once
-// The desktop's side of Ferrix Clocks (src/clocks; designed 6 Dec 2026,
-// boards "Ringing" and "Clock panel"): ferrix-clocks-agent keeps and rings
+// The desktop's side of Zirah Clocks (src/clocks; designed 6 Dec 2026,
+// boards "Ringing" and "Clock panel"): zirah-clocks-agent keeps and rings
 // alarms and timers; the shell draws them.
 //
 //   - the alarm card over everything (AlarmCard.qml): its own path, not a
@@ -73,7 +73,7 @@ class ShellClocks : public QObject
     Q_INVOKABLE void openClocks(const QString &page = QString());
     /** {hm, hour, minute, dayDiff, rel (s), day (bool)} for a time zone now (the panel's world clocks). */
     Q_INVOKABLE QVariantMap zoneNow(const QString &tz, double lat, double lon) const;
-    /** For pictures: show this state (FERRIX_SHELL_DEMO). */
+    /** For pictures: show this state (ZIRAH_SHELL_DEMO). */
     void useSample(const QVariantMap &state);
     /** One request to the agent, with its answer (the professor's timers and alarms: professoracts.h). */
     void ask(const QString &op, const QJsonObject &args, const std::function<void(const QJsonObject &)> &answer);

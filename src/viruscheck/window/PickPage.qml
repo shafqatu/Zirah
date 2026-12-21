@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Opened by itself: what should be checked? Downloads, a stick that's plugged
 // in, a folder or a file.

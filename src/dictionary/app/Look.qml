@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Weather's colours in each theme, from the design's board "Weather"
+// Zirah Weather's colours in each theme, from the design's board "Weather"
 // (canvas v178): the sky-coloured card, chart colours that hold up in every
 // theme, the weather pictures' paints, the warning levels. Mono stays one
 // bit: black and white, patterns, no colours.
@@ -69,9 +69,9 @@ QtObject {
     readonly property color chipBorder: mono ? ink : (dark ? Qt.rgba(1, 1, 1, 0.14) : (classic ? c.divider : rgba(deep, 0.22)))
 
     // Line icons, 24-unit grid
-    // Urdu, Pashto and English (Ferrix's own dictionaries): Urdu in Nastaliq,
+    // Urdu, Pashto and English (Zirah's own dictionaries): Urdu in Nastaliq,
     // Pashto in Naskh (its usual print), each language its own soft colour
-    function scriptFont(code) { return code === "urd" ? "Ferrix Nastaliq" : (code === "pus" ? "Ferrix Naskh" : serif) }
+    function scriptFont(code) { return code === "urd" ? "Zirah Nastaliq" : (code === "pus" ? "Zirah Naskh" : serif) }
     function langTint(code) {
         if (mono) return paper
         const h = code === "urd" ? "#15803D" : (code === "pus" ? "#C2410C" : "#1D4ED8")

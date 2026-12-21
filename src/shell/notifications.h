@@ -17,8 +17,8 @@
 //   - each app may show banners and go in the list, go in the list only, or
 //     not notify at all; the page shows how many each sent in the last week.
 //
-// Settings: ~/.config/ferrix/notifications.json. The list and the counts:
-// ~/.local/state/ferrix/ (notifications.json, notification-apps.json).
+// Settings: ~/.config/zirah/notifications.json. The list and the counts:
+// ~/.local/state/zirah/ (notifications.json, notification-apps.json).
 #include <QDBusAbstractAdaptor>
 #include <QDBusVariant>
 #include <QDateTime>

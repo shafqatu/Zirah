@@ -1,11 +1,11 @@
-// ferrix-audio: Ferrix's music player. One copy runs, as the D-Bus service
-// org.ferrix.Audio; a second start hands its files to the running copy and
+// zirah-audio: Zirah's music player. One copy runs, as the D-Bus service
+// org.zirah.Audio; a second start hands its files to the running copy and
 // ends.
 //
-//   ferrix-audio                        the window, with the queue as it was left
-//   ferrix-audio FILE…                  play these at once as the queue (the library stays as it is)
-//   ferrix-audio --selftest DIR         checks without a screen (sample files made in DIR with ffmpeg)
-//   ferrix-audio --screenshot OUT.png --theme NAME [--dark] --step STEP
+//   zirah-audio                        the window, with the queue as it was left
+//   zirah-audio FILE…                  play these at once as the queue (the library stays as it is)
+//   zirah-audio --selftest DIR         checks without a screen (sample files made in DIR with ffmpeg)
+//   zirah-audio --screenshot OUT.png --theme NAME [--dark] --step STEP
 //                                       the window as a step of the AudioPlayer board shows it, drawn
 //                                       offscreen with sample data (demo.cpp). Steps: Library, Album,
 //                                       Now playing, Queue, Sound, Tags, Mini, What plays
@@ -13,7 +13,7 @@
 #include "audioapp.h"
 #include "appactivation.h"
 #include "activation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "mpris.h"
 #include "selftest.h"
@@ -54,22 +54,22 @@ int main(int argc, char *argv[])
         if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
         if (shot && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "software");
         // No sound card needed: mpv plays into nothing, at the real pace
-        qputenv("FERRIX_AUDIO_NO_AUDIO", "1");
+        qputenv("ZIRAH_AUDIO_NO_AUDIO", "1");
     }
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-audio"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
-    app.setApplicationDisplayName(QObject::tr("Ferrix Audio"));
-    // The app id Wayfire sees: the frame plugin gives org.ferrix.* windows their outline and shadow
-    app.setDesktopFileName(QStringLiteral("org.ferrix.Audio"));
+    app.setApplicationName(QStringLiteral("zirah-audio"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
+    app.setApplicationDisplayName(QObject::tr("Zirah Audio"));
+    // The app id Wayfire sees: the frame plugin gives org.zirah.* windows their outline and shadow
+    app.setDesktopFileName(QStringLiteral("org.zirah.Audio"));
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
-    // What it opens through ferrix-open (Files, Paint, a link) comes forward
-    ferrix::useActivationTokens();
+    // What it opens through zirah-open (Files, Paint, a link) comes forward
+    zirah::useActivationTokens();
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("Ferrix Audio"));
+    parser.setApplicationDescription(QObject::tr("Zirah Audio"));
     parser.addHelpOption();
     const QCommandLineOption testOpt(QStringLiteral("selftest"), QObject::tr("Check the player without a screen, making sample files in a folder"), QStringLiteral("folder"));
     const QCommandLineOption shotOpt(QStringLiteral("screenshot"), QObject::tr("Draw the window as a step of the design to a PNG, offscreen"), QStringLiteral("file"));
@@ -87,10 +87,10 @@ int main(int argc, char *argv[])
 
     // A copy is running: hand it the files
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!shot && bus.isConnected() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Audio"))) {
+    if (!shot && bus.isConnected() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Audio"))) {
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning(QStringLiteral("org.ferrix.Audio"), QStringLiteral("/org/ferrix/Audio"));
-        QDBusInterface running(QStringLiteral("org.ferrix.Audio"), QStringLiteral("/org/ferrix/Audio"), QStringLiteral("org.ferrix.Audio"), bus);
+        zirah::activateRunning(QStringLiteral("org.zirah.Audio"), QStringLiteral("/org/zirah/Audio"));
+        QDBusInterface running(QStringLiteral("org.zirah.Audio"), QStringLiteral("/org/zirah/Audio"), QStringLiteral("org.zirah.Audio"), bus);
         if (paths.isEmpty()) {
             running.call(QStringLiteral("Activate"));
             return 0;
@@ -113,7 +113,7 @@ int main(int argc, char *argv[])
     }
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     engine.addImageProvider(QStringLiteral("audioart"), new Audio::ArtProvider);
     if (shot) Audio::AudioApp::setPersist(false);
     Audio::AudioApp *audio = Audio::AudioApp::instance();
@@ -124,16 +124,16 @@ int main(int argc, char *argv[])
     } else {
         auto *service = new Audio::Service(audio);
         if (bus.isConnected() && !service->registerOnBus())
-            std::fprintf(stderr, "ferrix-audio: couldn't take org.ferrix.Audio on the session bus\n");
+            std::fprintf(stderr, "zirah-audio: couldn't take org.zirah.Audio on the session bus\n");
         if (bus.isConnected()) audio->mpris()->registerOnBus();
     }
-    engine.loadFromModule("Ferrix.Audio", "Main");
+    engine.loadFromModule("Zirah.Audio", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
+    zirah::paintWholeFramesForAllWindows();
 
     if (shot) {
         const QString out = parser.value(shotOpt);
-        const int delay = qEnvironmentVariableIntValue("FERRIX_AUDIO_SHOT_DELAY") > 0 ? qEnvironmentVariableIntValue("FERRIX_AUDIO_SHOT_DELAY") : 1500;
+        const int delay = qEnvironmentVariableIntValue("ZIRAH_AUDIO_SHOT_DELAY") > 0 ? qEnvironmentVariableIntValue("ZIRAH_AUDIO_SHOT_DELAY") : 1500;
         // The mini player's step is the small window itself
         const QString wanted = step == QLatin1String("Mini") ? QStringLiteral("mini") : QStringLiteral("main");
         QTimer::singleShot(delay, &app, [out, wanted] {
@@ -144,12 +144,12 @@ int main(int argc, char *argv[])
                 rc = qw->grabWindow().save(out) ? 0 : 1;
                 break;
             }
-            if (rc) std::fprintf(stderr, "ferrix-audio: couldn't save %s\n", qPrintable(out));
+            if (rc) std::fprintf(stderr, "zirah-audio: couldn't save %s\n", qPrintable(out));
             QCoreApplication::exit(rc);
         });
     } else {
         audio->start(paths);
     }
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

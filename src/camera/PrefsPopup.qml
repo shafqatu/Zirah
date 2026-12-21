@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 
 // The side panel's rows, opened: how films are made (WebM VP9 or AV1, the
 // size) and which microphone films hear. Photos are JPEG at the camera's size.

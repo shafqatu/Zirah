@@ -1,6 +1,6 @@
 #pragma once
 // The print sheet's pages: a PDF's page count and pictures of its pages,
-// drawn by Ferrix's safe PDF reader (ferrix-pdf-render, src/common/pdfrender):
+// drawn by Zirah's safe PDF reader (zirah-pdf-render, src/common/pdfrender):
 // no app that shows the sheet parses the PDF itself, and the reader has no
 // network and no files but this one. A store app's finished document (the
 // print portal) is previewed the same way.

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // A guest's watermark (share.h): their name, as the host decided, and the time,
 // tiled faintly across the board, so a photo of the screen says whose it was.

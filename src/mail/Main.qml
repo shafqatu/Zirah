@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Mail
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.App
+import Zirah.Mail
+import Zirah.Print
 import "Icons.js" as Icons
 
 // Mail: mailboxes on the left, the messages in the middle, the open message
@@ -80,7 +80,7 @@ Window {
 
     Component { id: composeWindow; ComposeWindow {} }
     property var composers: []
-    // Print the open message (Ctrl+P): Ferrix's one print sheet; the message as text
+    // Print the open message (Ctrl+P): Zirah's one print sheet; the message as text
     function printMessage() {
         if (Mail.currentKey === "" || Mail.current.loading) return
         printOverlay.open({ title: Mail.current.subject || qsTr("Message"), remakes: true })
@@ -248,7 +248,7 @@ Window {
                             onTextEdited: searchDelay.restart()
                             Keys.onEscapePressed: { text = ""; Mail.search = "" }
                             Timer { id: searchDelay; interval: 200; onTriggered: Mail.search = searchInput.text }
-                            // Words from the search box's "Search Mail for …" (ferrix-mail --search)
+                            // Words from the search box's "Search Mail for …" (zirah-mail --search)
                             Component.onCompleted: text = Mail.search
                             Connections { target: Mail; function onSearchChanged() { if (searchInput.text !== Mail.search) searchInput.text = Mail.search } }
                         }

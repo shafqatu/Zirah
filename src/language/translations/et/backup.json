@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 ei lasknud Ferrixil sisse logida. Varundused vajavad SSH-võtit, mis töötab ilma parooli tippimata.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 ei lasknud Zirahil sisse logida. Varundused vajavad SSH-võtit, mis töötab ilma parooli tippimata.",
  "A backup is running already.": "Varundus juba töötab.",
  "Backups aren’t set up yet.": "Varundust pole veel seadistatud.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Varundust pole seadistatud: valige, kuhu varundada, juhtpaneelil: Varundus.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Varundus on lukus: miski muu kasutab seda või varundus peatus poolel teel ja jättis oma luku maha. Kui miski muu seda ei kasuta, avage see.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Varundust pole enam draivil. Kas draiv tühjendati või selle kaust „%1” liigutati?",
  "The backup password doesn’t open this backup.": "Varunduse parool ei ava seda varundust.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Varunduse parooli pole teie võtmehoidlas, seega ei saa Ferrix varundust avada. Jätkamiseks tippige see uuesti.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Varunduse parooli pole teie võtmehoidlas, seega ei saa Zirah varundust avada. Jätkamiseks tippige see uuesti.",
  "The drive %1 isn’t plugged in.": "Draiv %1 ei ole ühendatud.",
  "The drive can only be read, not written to.": "Draivi saab ainult lugeda, mitte sellele kirjutada.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Draivil oli lugemis- või kirjutamisviga. See võib olla riknemas või eemaldati.",

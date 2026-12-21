@@ -51,7 +51,7 @@ QString containerOf(int pid)
 bool maybe(int pid)
 {
     const QByteArray cg = proc(pid, "cgroup").left(8192);
-    if (cg.contains("/libpod-") || cg.contains("/app-flatpak-") || cg.contains("ferrix-windows")) return true;
+    if (cg.contains("/libpod-") || cg.contains("/app-flatpak-") || cg.contains("zirah-windows")) return true;
     return ::access(QStringLiteral("/proc/%1/root/.flatpak-info").arg(pid).toLatin1().constData(), F_OK) == 0;
 }
 
@@ -92,9 +92,9 @@ const WhoIs::Apps &WhoIs::apps(uint uid)
     const QString dir = Identities::homeOf(uid) + QStringLiteral("/.local/share/applications");
     for (const QString &file : QDir(dir).entryList({QStringLiteral("*.desktop")}, QDir::Files | QDir::NoSymLinks).mid(0, 3000)) {
         const QHash<QString, QString> kv = entry(dir + u'/' + file, uid);
-        const QString box = kv.value(QStringLiteral("X-Ferrix-Box"));
+        const QString box = kv.value(QStringLiteral("X-Zirah-Box"));
         if (box.isEmpty()) continue;
-        // Exec=ferrix-box run BOX PROGRAM …
+        // Exec=zirah-box run BOX PROGRAM …
         static const QRegularExpression space(QStringLiteral("\\s+"));
         const QStringList words = kv.value(QStringLiteral("Exec")).split(space, Qt::SkipEmptyParts);
         QString program;
@@ -104,7 +104,7 @@ const WhoIs::Apps &WhoIs::apps(uint uid)
                 break;
             }
         program.remove(u'"');
-        if (program.isEmpty()) program = baseName(kv.value(QStringLiteral("X-Ferrix-Box-App")));
+        if (program.isEmpty()) program = baseName(kv.value(QStringLiteral("X-Zirah-Box-App")));
         a.byBox[box] << App{file.chopped(8), kv.value(QStringLiteral("Name")), kv.value(QStringLiteral("Icon")), baseName(program)};
     }
     return a;
@@ -121,17 +121,17 @@ void WhoIs::boxApp(int pid, const QString &box, Who *who)
 {
     who->key = QStringLiteral("box:") + box;
     who->name = box;
-    who->icon = QStringLiteral("org.ferrix.Lockers");
+    who->icon = QStringLiteral("org.zirah.Lockers");
     const QList<App> &list = apps(who->uid).byBox.value(box);
     if (list.isEmpty()) return;
     // Up from the program to the first one that was started in the box: the
     // topmost that's one of its apps names them all
     const QString container = containerOf(pid);
-    // Told by ferrix-box, as the desktop named the app's service: an app often
+    // Told by zirah-box, as the desktop named the app's service: an app often
     // starts as a script that becomes another program. It only ever chooses
     // between the apps of this box.
     for (const QByteArray &v : proc(pid, "environ").split('\0')) {
-        if (!v.startsWith("FERRIX_BOX_APP=")) continue;
+        if (!v.startsWith("ZIRAH_BOX_APP=")) continue;
         static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_.-]"));
         const QString told = QString::fromUtf8(v.mid(15));
         for (const App &a : list) {

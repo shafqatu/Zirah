@@ -15,9 +15,9 @@
 #include <memory>
 
 namespace {
-const QString kState = QStringLiteral("/var/lib/ferrix-security/tailscale.json");
-const QString kGo = QStringLiteral("/run/ferrix-security/tailscaled.go");          // tailscaled may run (its drop-in's condition)
-const QString kAuthKey = QStringLiteral("/run/ferrix-security/tailscale-authkey");
+const QString kState = QStringLiteral("/var/lib/zirah-security/tailscale.json");
+const QString kGo = QStringLiteral("/run/zirah-security/tailscaled.go");          // tailscaled may run (its drop-in's condition)
+const QString kAuthKey = QStringLiteral("/run/zirah-security/tailscale-authkey");
 const QString kCli = QStringLiteral("/usr/bin/tailscale");
 const QString kDaemon = QStringLiteral("/usr/sbin/tailscaled");
 const QString kSock = QStringLiteral("/run/tailscale/tailscaled.sock");
@@ -98,7 +98,7 @@ void Tailscale::save() const
 void Tailscale::start()
 {
     m_present = QFileInfo(kCli).isExecutable() && QFileInfo(kDaemon).isExecutable();
-    // "Join when Ferrix starts": before anyone signs in to Ferrix, like Wi-Fi
+    // "Join when Zirah starts": before anyone signs in to Zirah, like Wi-Fi
     if (m_present && m_signedIn && m_startAtBoot) startDaemon();
 }
 
@@ -137,14 +137,14 @@ QString Tailscale::up(const QJsonObject &how)
     m_conflict.clear();
     if (!startDaemon()) return m_error;
     // Connecting again is "up" and nothing else: with any option, even --json,
-    // Tailscale wants every setting named that isn't its own default (Ferrix
+    // Tailscale wants every setting named that isn't its own default (Zirah
     // always has one: --accept-dns=false) and refuses otherwise, so Connect
     // after Disconnect did nothing (found on 20 Dec 2026). A sign-in that ran
     // out meanwhile comes with its page in the status.
     QStringList args{QStringLiteral("up")};
     const bool again = m_signedIn && server.isEmpty() && key.isEmpty();
     if (!again) {
-        // A first sign-in: Ferrix's own choices, nothing kept from before
+        // A first sign-in: Zirah's own choices, nothing kept from before
         args << QStringLiteral("--json") << QStringLiteral("--reset") << QStringLiteral("--accept-dns=false")
              << QStringLiteral("--accept-routes=%1").arg(m_acceptRoutes ? QStringLiteral("true") : QStringLiteral("false"));
         if (!server.isEmpty() && server != kDefaultControl) args << QStringLiteral("--login-server=") + server;
@@ -462,7 +462,7 @@ void Tailscale::readStatus()
         m_exitNow = exitNow;
         if (m_since == 0) m_since = tools::now();
         if (!m_signedIn) {
-            // Just signed in: Ferrix's choices on top of Tailscale's defaults
+            // Just signed in: Zirah's choices on top of Tailscale's defaults
             m_signedIn = true;
             save();
             setPrefs({QStringLiteral("--auto-update=false"), QStringLiteral("--accept-dns=false"),
@@ -501,7 +501,7 @@ void Tailscale::readPrefs()
     if (p.isEmpty()) return;
     const QString control = p.value(QLatin1String("ControlURL")).toString();
     if (control != m_controlUrl) { m_controlUrl = control; emit changed(); }
-    // Tailscale's own updater stays off: Ferrix updates it with its add-on
+    // Tailscale's own updater stays off: Zirah updates it with its add-on
     if (p.value(QLatin1String("AutoUpdate")).toObject().value(QLatin1String("Apply")).toBool()) setPrefs({QStringLiteral("--auto-update=false")});
 }
 
@@ -512,7 +512,7 @@ void Tailscale::readTurnedAway()
     const qint64 midnight = QDateTime(QDate::currentDate(), QTime(0, 0)).toSecsSinceEpoch();
     for (const char *set : {"tailnet_tries4", "tailnet_tries6"}) {
         const tools::Ran r = tools::run(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("set"),
-                                                                          QStringLiteral("inet"), QStringLiteral("ferrix"), QString::fromLatin1(set)}, {}, 3000);
+                                                                          QStringLiteral("inet"), QStringLiteral("zirah"), QString::fromLatin1(set)}, {}, 3000);
         if (!r.ok) continue;
         for (const QJsonValue &item : QJsonDocument::fromJson(r.out).object().value(QLatin1String("nftables")).toArray()) {
             const QJsonObject s = item.toObject().value(QLatin1String("set")).toObject();

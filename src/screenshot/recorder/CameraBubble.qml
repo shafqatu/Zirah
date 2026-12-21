@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
 import QtMultimedia
-import Ferrix.Ui
+import Zirah.Ui
 
 // The camera bubble: the camera in a circle with a white ring, on a layer
-// surface of its own (namespace ferrix-camera-bubble) so it is part of the
+// surface of its own (namespace zirah-camera-bubble) so it is part of the
 // recording. Small, medium or large (the picker shows while the pointer is
 // on the bubble, so it is rarely in the picture); drag it anywhere. Starts
 // at the bottom right of the recorded area.
@@ -40,7 +40,7 @@ Window {
         if (ui.cameraAt.x >= 0) { posX = ui.cameraAt.x; posY = ui.cameraAt.y }
         else { posX = a.x + a.width - width - 12; posY = a.y + a.height - height - 12 }
         clamp()
-        RecorderLayer.setup(win, "ferrix-camera-bubble", ui.screenName, posX, posY, RecorderLayer.Overlay)
+        RecorderLayer.setup(win, "zirah-camera-bubble", ui.screenName, posX, posY, RecorderLayer.Overlay)
         updateInput()
         visible = true
     }

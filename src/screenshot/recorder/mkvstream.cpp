@@ -76,8 +76,8 @@ QByteArray header(int width, int height, int fps, const QList<AudioTrack> &audio
     // A live stream: the Segment's size is unknown (all ones).
     out += id(Segment) + QByteArray::fromHex("01FFFFFFFFFFFFFF");
     out += element(Info, uintElement(TimestampScale, 1000000)   // 1 ms
-                             + stringElement(MuxingApp, QStringLiteral("ferrix-screenshot"))
-                             + stringElement(WritingApp, QStringLiteral("ferrix-screenshot")));
+                             + stringElement(MuxingApp, QStringLiteral("zirah-screenshot"))
+                             + stringElement(WritingApp, QStringLiteral("zirah-screenshot")));
 
     QByteArray tracks = element(TrackEntry,
         uintElement(TrackNumber, 1) + uintElement(TrackUID, 1) + uintElement(TrackType, 1)

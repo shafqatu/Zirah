@@ -1,4 +1,4 @@
-# ScanImaging (the pictures of scanning in Ferrix Reader) on its own, for tests:
+# ScanImaging (the pictures of scanning in Zirah Reader) on its own, for tests:
 # a project of its own so it builds apart from the app. Not installed.
 #   cmake -G Ninja -S src/reader/tests -B <build dir> && cmake --build <build dir>
 #   <build dir>/scanimaging-test <folder for the PNGs>

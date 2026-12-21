@@ -1,18 +1,18 @@
-# Ferrix
+# Zirah
 
-Ferrix is a Linux system for people who want privacy and security without
+Zirah is a Linux system for people who want privacy and security without
 becoming Linux experts. It is built on Debian, with its own desktop and apps,
 and runs on PCs (x86-64) and ARM computers (arm64).
 
 **Status:** early development. Not ready for everyday use yet.
 
-Website: https://shafqatu.github.io/Ferrix/
+Website: https://shafqatu.github.io/Zirah/
 
 ## Try it
 
-1. From [Releases](https://github.com/shafqatu/Ferrix/releases), download
-   **Ferrix USB Maker** for your computer (Windows, macOS or Linux) and the
-   Ferrix image (`x86-64` for PCs).
+1. From [Releases](https://github.com/shafqatu/Zirah/releases), download
+   **Zirah USB Maker** for your computer (Windows, macOS or Linux) and the
+   Zirah image (`x86-64` for PCs).
 2. Open USB Maker, choose the image and a USB stick (it will be erased).
 3. Start your PC from the stick. If it asks about Secure Boot, USB Maker
    shows what to do.
@@ -54,8 +54,8 @@ Every design decision: [docs/design.md](docs/design.md).
 
 ## Licence
 
-Ferrix is free software under the [GNU GPL, version 3 or later](LICENSE).
+Zirah is free software under the [GNU GPL, version 3 or later](LICENSE).
 Pictures and documentation: CC BY-SA 4.0. Parts from others keep their own
-licences: [CREDITS.md](CREDITS.md). The sources of the programs Ferrix
+licences: [CREDITS.md](CREDITS.md). The sources of the programs Zirah
 builds itself (Wine, MuPDF, rclone and others): [SOURCES.md](SOURCES.md).
-The Ferrix name and logo: [TRADEMARKS.md](TRADEMARKS.md).
+The Zirah name and logo: [TRADEMARKS.md](TRADEMARKS.md).

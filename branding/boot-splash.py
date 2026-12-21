@@ -6,8 +6,8 @@ pictures"). Run by scripts/branding.sh after splash.png is drawn.
 
     boot-splash.py THEME_DIR BMP
 
-Reads THEME_DIR/splash.png (the door and "FERRIX", 300 x 300) and writes:
-  BMP                       door + gold glow, 32-bit with alpha, for the UKI's
+Reads THEME_DIR/splash.png (the door and "ZIRAH", 300 x 300) and writes:
+  BMP                       shield + steel-blue glow, 32-bit with alpha, for the UKI's
                             .splash section (ukify Splash=, scripts/build.sh)
   THEME_DIR/boot-glow.png   the glow alone, the same size as the BMP
   THEME_DIR/splash-door.png splash.png without the name
@@ -28,7 +28,9 @@ GLOW_R = 170              # the glow's radius around the door's centre
 W, H = 2 * GLOW_R, 600    # the BMP: within 800 x 600, even sizes
 DOOR_Y = 100              # the door's centre in splash.png
 NAME_TOP = 205            # splash.png's rows from here down hold the name
-GOLD = (214, 170, 80)
+# The glow's colour: cool steel light around the shield (21 Dec 2026; gold
+# while the logo was the steel-and-gold vault door)
+GLOW = (150, 190, 240)
 LIGHT_SIZE = 512
 
 
@@ -125,14 +127,14 @@ def main():
     door = [p if i // sw < NAME_TOP else (0, 0, 0, 0) for i, p in enumerate(splash)]
     write_png(theme + '/splash-door.png', sw, sh, door)
 
-    # The glow: soft gold around the door's centre, gone at its edge
+    # The glow: soft steel light around the door's centre, gone at its edge
     cx, cy = W / 2, H / 2 - 130
     glow = []
     for y in range(H):
         for x in range(W):
             d = ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5 / GLOW_R
             a = 0.0 if d >= 1 else 0.5 * (1 - d) ** 1.4
-            glow.append(GOLD + (round(a * 255),))
+            glow.append(GLOW + (round(a * 255),))
     write_png(theme + '/boot-glow.png', W, H, glow)
 
     # The boot file's picture: the door over the glow, splash.png's top left

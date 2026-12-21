@@ -1,0 +1,16 @@
+# Zirah Downloads in the background: started by D-Bus activation (the
+# Firefox add-on handing over a download, or Resume at login while downloads
+# are unfinished), never enabled. It quits by itself when there is nothing
+# left to do, so after a restart it comes back only while it has work.
+[Unit]
+Description=Zirah Downloads
+
+[Service]
+Type=dbus
+BusName=org.zirah.Downloads
+ExecStart=/usr/bin/zirah-downloads --background
+Restart=on-failure
+RestartSec=3
+# Its list is saved as it goes; SIGTERM makes it save once more and stop
+TimeoutStopSec=15
+Slice=app.slice

@@ -19,7 +19,7 @@ namespace
 {
 void snap(const QString &name)
 {
-    const QString dir = qEnvironmentVariable("FERRIX_SCREENSHOT_SNAPSHOTS", QStringLiteral("."));
+    const QString dir = qEnvironmentVariable("ZIRAH_SCREENSHOT_SNAPSHOTS", QStringLiteral("."));
     QDir().mkpath(dir);
     int n = 0;
     for (QWindow *w : QGuiApplication::topLevelWindows()) {
@@ -81,7 +81,7 @@ void run(ScreenshotApp *app, QStringList steps)
 
 bool start(ScreenshotApp *app)
 {
-    const QString script = qEnvironmentVariable("FERRIX_SCREENSHOT_SCRIPT");
+    const QString script = qEnvironmentVariable("ZIRAH_SCREENSHOT_SCRIPT");
     if (script.isEmpty()) return false;
     const QStringList steps = script.split(';', Qt::SkipEmptyParts);
     QTimer::singleShot(600, app, [app, steps] { run(app, steps); });

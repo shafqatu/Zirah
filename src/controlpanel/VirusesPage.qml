@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "NetFormat.js" as F
 
 // Security Center › Viruses (the canvas board VirusAround; src/viruscheck):
@@ -74,7 +74,7 @@ Column {
                 height: childrenRect.height
                 Repeater {
                     model: [{ t: qsTr("Bad sites"), s: qsTr("Blocked for every app") }, { t: qsTr("The check"), s: qsTr("When you ask"), own: true }, { t: qsTr("Lockers"), s: qsTr("An app sees only what you let it") },
-                            { t: qsTr("Sealed system"), s: qsTr("Ferrix itself can’t be changed") }, { t: qsTr("Older versions"), s: qsTr("Your files, back for 30 days") }]
+                            { t: qsTr("Sealed system"), s: qsTr("Zirah itself can’t be changed") }, { t: qsTr("Older versions"), s: qsTr("Your files, back for 30 days") }]
                     delegate: Column {
                         required property var modelData
                         width: names.each
@@ -93,7 +93,7 @@ Column {
             SettingRow {
                 title: Viruses.busy ? qsTr("Fetching the checker and its list…") : qsTr("The checker isn’t here")
                 subtitle: Viruses.offered || Viruses.busy ? qsTr("ClamAV and its list of known viruses: %1 to download, once. It runs only when you ask, on this computer only.").arg(Viruses.firstSize)
-                                         : qsTr("There’s no add-on of it for this Ferrix. The other four gates are there without it.")
+                                         : qsTr("There’s no add-on of it for this Zirah. The other four gates are there without it.")
                 divider: false
                 // (a Row: it leaves out the one that isn't shown)
                 Row {

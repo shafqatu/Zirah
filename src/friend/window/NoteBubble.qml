@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A note on the friend's screen, as they see it there.
 Rectangle {

@@ -1,20 +1,20 @@
-//! Ferrix USB Maker's engine.
+//! Zirah USB Maker's engine.
 //!
 //! - [`disks`] lists the computer's USB sticks and other removable disks, and
 //!   nothing else: never internal disks, never the disk the computer started from.
 //! - [`image`] says what an image file is: its real size (also inside .zst and
-//!   .xz), its partition table, whether it's a Ferrix image or an ISO (and if
+//!   .xz), its partition table, whether it's a Zirah image or an ISO (and if
 //!   so, whether it can start from a stick), whether it's complete, and whether
 //!   a newer build sits next to it.
 //! - [`parts`] finds the other parts of a split image, and checks the
 //!   release's description and signed list beside it ([`signed`]).
 //! - [`precheck`] reads an image through before anything is erased.
 //! - [`write`] writes an image to a stick and reads it back to check every byte.
-//! - `download` fetches a Ferrix release, part by part, resumably.
+//! - `download` fetches a Zirah release, part by part, resumably.
 //! - [`helper`] runs the write in a separate administrator process on Windows,
 //!   so only that short-lived process is elevated.
 //!
-//! The safety rules are the same as `scripts/usb.sh` in the Ferrix repository.
+//! The safety rules are the same as `scripts/usb.sh` in the Zirah repository.
 
 use serde::{Deserialize, Serialize};
 
@@ -71,7 +71,7 @@ pub enum FailCode {
     /// A part (or a downloaded file) isn't the one its description names.
     PartDamaged,
     /// A list of files beside the image, or a download's, doesn't carry
-    /// Ferrix's two signatures.
+    /// Zirah's two signatures.
     NotSigned,
     /// A download couldn't be made (no connection, the server refused…).
     Download,

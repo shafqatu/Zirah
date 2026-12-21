@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One app in the dock: a tile that grows as the pointer nears it (the dock
 // works out how much, Dock.qml's layout), a dot when the app is running, a

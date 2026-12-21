@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.App
+import Zirah.Terminal
 import "Looks.js" as Looks
 
-// Ferrix Terminal: the Ferrix title bar (with buttons for Find, Split,
+// Zirah Terminal: the Zirah title bar (with buttons for Find, Split,
 // Commands, Open in Files, Colours, Settings and a new tab), and the terminal
 // page in the terminal's own colours and type, floating on the theme's
 // backdrop as a panel (as USB Maker draws its window), with tabs at its top
@@ -233,7 +233,7 @@ Window {
     function openMenu(x, y) {
         const v = current
         const split = !!currentPage && currentPage.split
-        // A selected word: Ferrix Dictionary's card
+        // A selected word: Zirah Dictionary's card
         const word = v && v.hasSelection ? TerminalApp.lookUpWord(v.selectedText()) : ""
         menu.openAt(x, y, (word !== "" ? [{ id: "lookUp", label: qsTr("Look Up “%1”").arg(word) }, { separator: true }] : []).concat([
             { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+Shift+C", enabled: !!v && v.hasSelection },

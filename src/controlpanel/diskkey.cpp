@@ -7,10 +7,10 @@
 #include <QRegularExpression>
 
 namespace {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-disk-helper");
-// Tests only: FERRIX_DISK_STATUS_TEST names a status file to show instead
-const QString kStatus = qEnvironmentVariableIsSet("FERRIX_DISK_STATUS_TEST") ? qEnvironmentVariable("FERRIX_DISK_STATUS_TEST")
-                                                                             : QStringLiteral("/run/ferrix/disk.json");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-disk-helper");
+// Tests only: ZIRAH_DISK_STATUS_TEST names a status file to show instead
+const QString kStatus = qEnvironmentVariableIsSet("ZIRAH_DISK_STATUS_TEST") ? qEnvironmentVariable("ZIRAH_DISK_STATUS_TEST")
+                                                                             : QStringLiteral("/run/zirah/disk.json");
 
 QVariantMap readStatus()
 {
@@ -46,7 +46,7 @@ QString DiskKey::needs() const
     return {};
 }
 
-QString DiskKey::testDialog() const { return qEnvironmentVariable("FERRIX_TEST_DIALOG"); }
+QString DiskKey::testDialog() const { return qEnvironmentVariable("ZIRAH_TEST_DIALOG"); }
 
 bool DiskKey::levelHasPin() const
 {
@@ -76,7 +76,7 @@ void DiskKey::refresh()
     p->start(QStringLiteral("pkexec"), {kHelper, QStringLiteral("status")});
 }
 
-// pkexec ferrix-disk-helper ARGS, the secrets on its standard input; `what`
+// pkexec zirah-disk-helper ARGS, the secrets on its standard input; `what`
 // is what `done` says afterwards. The helper's last words are the error.
 void DiskKey::runHelper(const QString &what, const QStringList &args, QByteArray input, const QString &failed,
                         const std::function<void(const QString &)> &ok)

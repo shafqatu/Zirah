@@ -1,4 +1,4 @@
-// Tests of ferrix-windows' text rules: the registry files it changes and
+// Tests of zirah-windows' text rules: the registry files it changes and
 // Windows' command lines (make tests APP=windows); and crash.h: an app that closed
 // by itself, told from the other endings.
 #include "crash.h"
@@ -9,7 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-using namespace ferrixwindows;
+using namespace zirahwindows;
 
 class TestWindows : public QObject
 {
@@ -30,7 +30,7 @@ private slots:
         RegFile reg;
         QVERIFY(reg.load(path));
         reg.set("software\\wine\\drivers", "graphics", RegFile::str("wayland"));        // any case
-        reg.set("Software\\Wine\\WineBrowser", "Browsers", RegFile::str("/usr/libexec/ferrix-windows-link"));
+        reg.set("Software\\Wine\\WineBrowser", "Browsers", RegFile::str("/usr/libexec/zirah-windows-link"));
         reg.set("Control Panel\\Desktop", "LogPixels", RegFile::dword(144));
         reg.set("Software\\Wine\\Fonts\\Replacements", "Arial", RegFile::str("Liberation \"Sans\""));
         reg.remove("Software\\Wine\\Drivers", "Audio");   // not there: nothing happens

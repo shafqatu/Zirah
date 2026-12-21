@@ -1,4 +1,4 @@
-// The sealing (sandbox.h says what it does). Copied from Ferrix Reader's reader
+// The sealing (sandbox.h says what it does). Copied from Zirah Reader's reader
 // (src/reader/render/sandbox.cpp) and adapted: the folders it may read are the
 // music folders it was given, and --check-sandbox tries what matters here.
 #include "sandbox.h"
@@ -33,11 +33,11 @@
 #include <vector>
 
 #if defined(__x86_64__)
-#define FERRIX_AUDIT_ARCH AUDIT_ARCH_X86_64
+#define ZIRAH_AUDIT_ARCH AUDIT_ARCH_X86_64
 #elif defined(__aarch64__)
-#define FERRIX_AUDIT_ARCH AUDIT_ARCH_AARCH64
+#define ZIRAH_AUDIT_ARCH AUDIT_ARCH_AARCH64
 #else
-#error "ferrix-audio-scan's seccomp filter is written for x86_64 and aarch64"
+#error "zirah-audio-scan's seccomp filter is written for x86_64 and aarch64"
 #endif
 
 // Calls that one architecture or kernel version has and another hasn't
@@ -162,7 +162,7 @@ bool landlock(const QByteArrayList &roots)
 #endif
     const int ruleset = llCreate(&attr, size, 0);
     if (ruleset < 0) {
-        fprintf(stderr, "ferrix-audio-scan: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-audio-scan: Landlock: %s\n", strerror(errno));
         return false;
     }
     const __u64 read = LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR;
@@ -177,7 +177,7 @@ bool landlock(const QByteArrayList &roots)
         const int rc = llAdd(ruleset, LANDLOCK_RULE_PATH_BENEATH, &rule);
         close(fd);
         if (rc != 0) {
-            fprintf(stderr, "ferrix-audio-scan: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
+            fprintf(stderr, "zirah-audio-scan: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
             close(ruleset);
             return false;
         }
@@ -185,7 +185,7 @@ bool landlock(const QByteArrayList &roots)
     const int rc = llRestrict(ruleset);
     close(ruleset);
     if (rc != 0) {
-        fprintf(stderr, "ferrix-audio-scan: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-audio-scan: Landlock: %s\n", strerror(errno));
         return false;
     }
     g_landlockAbi = abi;
@@ -259,7 +259,7 @@ std::vector<sock_filter> filter()
     Program p;
     // Only this architecture's calls: anything else (32-bit calls, x32) kills
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
-    p.jump(BPF_JMP | BPF_JEQ | BPF_K, FERRIX_AUDIT_ARCH, 1, 0);
+    p.jump(BPF_JMP | BPF_JEQ | BPF_K, ZIRAH_AUDIT_ARCH, 1, 0);
     p.ret(SECCOMP_RET_KILL_PROCESS);
     p.loadNr();
 #if defined(__x86_64__)
@@ -333,7 +333,7 @@ bool seccomp()
     // Every thread at once (Qt may have started some)
     const long rc = syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &prog);
     if (rc != 0) {
-        fprintf(stderr, "ferrix-audio-scan: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
+        fprintf(stderr, "zirah-audio-scan: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
         return false;
     }
     return true;
@@ -364,11 +364,11 @@ bool seal(qint64 dataMB, const QByteArrayList &roots)
 {
     // Landlock covers the thread that asks only: there must be no other yet
     if (const int n = threads(); n != 1) {
-        fprintf(stderr, "ferrix-audio-scan: %d threads before sealing; expected 1\n", n);
+        fprintf(stderr, "zirah-audio-scan: %d threads before sealing; expected 1\n", n);
         return false;
     }
     if (!setLimits(dataMB)) {
-        fprintf(stderr, "ferrix-audio-scan: limits: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-audio-scan: limits: %s\n", strerror(errno));
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
@@ -396,10 +396,10 @@ int check(qint64 dataMB, const QByteArrayList &roots, const std::function<bool()
         if (access((home + name).constData(), F_OK) == 0 && !underRoots(home + name)) { homeFile = home + name; break; }
     const QByteArray systemFile = access("/etc/passwd", F_OK) == 0 ? QByteArray("/etc/passwd") : QByteArray("/etc/hostname");
     if (!seal(dataMB, roots)) {
-        out << "ferrix-audio-scan: couldn't seal\n";
+        out << "zirah-audio-scan: couldn't seal\n";
         return 1;
     }
-    out << "ferrix-audio-scan --check-sandbox\n";
+    out << "zirah-audio-scan --check-sandbox\n";
     out << "  sealed   seccomp " << statusLine("Seccomp") << " (2 = filter), NoNewPrivs " << statusLine("NoNewPrivs") << ", dumpable "
         << prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) << ", Landlock "
         << (g_landlockAbi ? QStringLiteral("ABI %1").arg(g_landlockAbi) : QStringLiteral("not in this kernel")) << "\n";
@@ -431,15 +431,15 @@ int check(qint64 dataMB, const QByteArrayList &roots, const std::function<bool()
         expectRefused(QStringLiteral("socketpair"), socketpair(AF_UNIX, SOCK_STREAM, 0, sv) < 0, errno);
     }
     {
-        const int fd = open("/tmp/ferrix-audio-scan-check", O_WRONLY | O_CREAT | O_TRUNC, 0600);
-        expectRefused(QStringLiteral("open /tmp/ferrix-audio-scan-check for writing"), fd < 0, errno);
+        const int fd = open("/tmp/zirah-audio-scan-check", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        expectRefused(QStringLiteral("open /tmp/zirah-audio-scan-check for writing"), fd < 0, errno);
         if (fd >= 0) close(fd);
     }
     if (!rootFile.isEmpty()) {
         const int w = open(rootFile.constData(), O_WRONLY | O_APPEND);
         expectRefused(QStringLiteral("open %1 for writing").arg(QFile::decodeName(rootFile)), w < 0, errno);
         if (w >= 0) close(w);
-        const QByteArray made = rootDir + "/ferrix-audio-scan-check.mp3";
+        const QByteArray made = rootDir + "/zirah-audio-scan-check.mp3";
         const int c = open(made.constData(), O_RDWR | O_CREAT | O_EXCL, 0600);
         expectRefused(QStringLiteral("make %1").arg(QFile::decodeName(made)), c < 0, errno);
         if (c >= 0) { close(c); unlink(made.constData()); }

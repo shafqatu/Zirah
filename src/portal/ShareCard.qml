@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Portal
+import Zirah.Ui
+import Zirah.App
+import Zirah.Portal
 
 // "Meetly wants to see your screen" (the canvas board "Screenshot &
 // Recording" › App asks), or "Meetly wants a screenshot", or one of

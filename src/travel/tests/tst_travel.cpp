@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Travel mode's tests: make tests APP=travel. The trips run restic for real
-// (they're skipped where it isn't installed) in ferrix-travel-trial, which is
+// (they're skipped where it isn't installed) in zirah-travel-trial, which is
 // killed at every step, as by a power cut; afterwards everything must be as it
 // was, byte for byte.
 #include "erase.h"
@@ -128,9 +128,9 @@ class TestTravel : public QObject
         {
             root = dir.path().toLocal8Bit();
             home = root + "/home/ana";
-            base = home + "/.local/share/ferrix/travel";
+            base = home + "/.local/share/zirah/travel";
             world = root + "/world";
-            store = root + "/Blue/Ferrix Travel/trip1";
+            store = root + "/Blue/Zirah Travel/trip1";
             makeFolders(home, 0755);
             makeFolders(world, 0755);
             makeFolders(root + "/Blue", 0755);
@@ -161,7 +161,7 @@ class TestTravel : public QObject
             put(home + "/Pictures/2026/b.jpg", random(1000, 4));
             put(home + "/Documents/letter.txt", "Dear all");
             ::chmod((home + "/Documents").constData(), 0711);                  // (stays, empty: as open as it was)
-            put(home + "/.config/ferrix/clouds/drives.json", "{}", 0600);
+            put(home + "/.config/zirah/clouds/drives.json", "{}", 0600);
             put(home + "/Trips/plan.txt", "stays here");
             for (const char *f : {"/plan.txt", "/deep/er/one.bin", "/read only.txt", "/twin a"}) old(w + f, 1600000000);
             makeFolders(w + "/locked", 0755);
@@ -172,13 +172,13 @@ class TestTravel : public QObject
         {
             QProcess p;
             QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
-            e.insert("FERRIX_TRAVEL_KILL_AT", QString::fromLatin1(kill));
+            e.insert("ZIRAH_TRAVEL_KILL_AT", QString::fromLatin1(kill));
             p.setProcessEnvironment(e);
             p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
             QStringList args;
             for (const QByteArray &a : {op, home, base, world, store, password}) args << QString::fromLocal8Bit(a);
-            args << "Work" << "Pictures/Family" << "+Documents" << ".config/ferrix/clouds";
-            p.start(QCoreApplication::applicationDirPath() + "/ferrix-travel-trial", args);
+            args << "Work" << "Pictures/Family" << "+Documents" << ".config/zirah/clouds";
+            p.start(QCoreApplication::applicationDirPath() + "/zirah-travel-trial", args);
             p.waitForFinished(120000);
             if (killed) *killed = p.exitStatus() == QProcess::CrashExit;
             return QJsonDocument::fromJson(p.readAllStandardOutput().trimmed().split('\n').last()).object();
@@ -187,7 +187,7 @@ class TestTravel : public QObject
         {
             struct stat st;
             return ::lstat((home + "/Work").constData(), &st) != 0 && ::lstat((home + "/Pictures/Family").constData(), &st) != 0
-                   && ::lstat((home + "/.config/ferrix/clouds").constData(), &st) != 0 && ::lstat((home + "/Documents/letter.txt").constData(), &st) != 0;
+                   && ::lstat((home + "/.config/zirah/clouds").constData(), &st) != 0 && ::lstat((home + "/Documents/letter.txt").constData(), &st) != 0;
         }
         /** What must be the same before and after: the whole home but the trip's own folder, and the world. */
         QMap<QByteArray, QByteArray> all() const
@@ -247,13 +247,13 @@ class TestTravel : public QObject
     {
         QTemporaryDir d;
         const QByteArray note = QFile::encodeName(d.filePath("sweep.json"));
-        QVERIFY(!ferrix::travel::sweeping(note.constData()));
+        QVERIFY(!zirah::travel::sweeping(note.constData()));
         put(note, "{\"done\":1,\"total\":9,\"left\":0,\"finished\":false}\n");
-        QVERIFY(ferrix::travel::sweeping(note.constData()));
+        QVERIFY(zirah::travel::sweeping(note.constData()));
         old(note, ::time(nullptr) - 300);                                      // stopped halfway, long ago
-        QVERIFY(!ferrix::travel::sweeping(note.constData()));
+        QVERIFY(!zirah::travel::sweeping(note.constData()));
         put(note, "{\"done\":9,\"total\":9,\"left\":0,\"finished\":true}\n");
-        QVERIFY(!ferrix::travel::sweeping(note.constData()));
+        QVERIFY(!zirah::travel::sweeping(note.constData()));
     }
     void tarInPieces()
     {
@@ -287,7 +287,7 @@ class TestTravel : public QObject
 
     void eraseWritesOverAndSparesOtherNames()
     {
-        QTemporaryDir d("/var/tmp/ferrix-travel-test-XXXXXX");
+        QTemporaryDir d("/var/tmp/zirah-travel-test-XXXXXX");
         const QByteArray root = d.path().toLocal8Bit();
         put(root + "/gone/a", random(2500000, 5));
         put(root + "/gone/ro/b", "x", 0400);
@@ -316,7 +316,7 @@ class TestTravel : public QObject
 
     void leasesSeePrograms()
     {
-        QTemporaryDir d("/var/tmp/ferrix-travel-test-XXXXXX");
+        QTemporaryDir d("/var/tmp/zirah-travel-test-XXXXXX");
         const QByteArray f = d.path().toLocal8Bit() + "/f";
         put(f, "x");
         int fd = ::open(f.constData(), O_RDONLY);
@@ -387,7 +387,7 @@ class TestTravel : public QObject
         QString why;
         QCOMPARE(storesOn(w.root + "/Blue").size(), 1);
         QVERIFY2(removeStore(w.store, &why), qPrintable(why));
-        QVERIFY(!QFile::exists(w.root + "/Blue/Ferrix Travel"));
+        QVERIFY(!QFile::exists(w.root + "/Blue/Zirah Travel"));
     }
 
     void killedWhilePacking_data()
@@ -501,9 +501,9 @@ class TestTravel : public QObject
         QFETCH(QString, said);
         World w;
         QVERIFY(w.run("pack").value("ok").toBool());
-        qputenv("FERRIX_TRAVEL_SPOIL", w.base + "/arriving/files:" + name);
+        qputenv("ZIRAH_TRAVEL_SPOIL", w.base + "/arriving/files:" + name);
         const QJsonObject o = w.run("unpack");
-        qunsetenv("FERRIX_TRAVEL_SPOIL");
+        qunsetenv("ZIRAH_TRAVEL_SPOIL");
         QVERIFY2(o.value("ok").toBool(), QJsonDocument(o).toJson().constData());
         const QJsonObject report = o.value("report").toObject();
         QVERIFY2(report.value(said).toBool(), QJsonDocument(o).toJson().constData());
@@ -522,8 +522,8 @@ class TestTravel : public QObject
         QFETCH(QByteArray, at);
         World w;
         const auto before = w.all();
-        const QByteArray second = w.root + "/Green/Ferrix Travel/trip1";
-        qputenv("FERRIX_TRAVEL_SECOND", second);
+        const QByteArray second = w.root + "/Green/Zirah Travel/trip1";
+        qputenv("ZIRAH_TRAVEL_SECOND", second);
         if (!at.isEmpty()) {
             bool killed = false;
             w.run("pack", at, "velvet-harbour-nine-comet-lamp", &killed);
@@ -545,7 +545,7 @@ class TestTravel : public QObject
         QCOMPARE(qint64(::pwrite(fd, "damage", 6, size / 3)), qint64(6));
         ::close(fd);
         o = w.run("unpack");
-        qunsetenv("FERRIX_TRAVEL_SECOND");
+        qunsetenv("ZIRAH_TRAVEL_SECOND");
         QVERIFY2(o.value("ok").toBool(), QJsonDocument(o).toJson().constData());
         QVERIFY(!o.value("report").toObject().contains("damaged"));
         QVERIFY(o.value("report").toObject().value("second").toInt() >= 1);
@@ -564,10 +564,10 @@ class TestTravel : public QObject
         QFETCH(QByteArray, at);
         World w;
         const auto before = w.all();
-        const QByteArray second = w.root + "/Green/Ferrix Travel/trip1";
-        qputenv("FERRIX_TRAVEL_SECOND", second);
+        const QByteArray second = w.root + "/Green/Zirah Travel/trip1";
+        qputenv("ZIRAH_TRAVEL_SECOND", second);
         QJsonObject o = w.run("pack");
-        qunsetenv("FERRIX_TRAVEL_SECOND");
+        qunsetenv("ZIRAH_TRAVEL_SECOND");
         QVERIFY2(o.value("ok").toBool(), QJsonDocument(o).toJson().constData());
         damage(w.store);
         o = w.run("unpack");
@@ -591,7 +591,7 @@ class TestTravel : public QObject
         QCOMPARE(difference(before, w.all()), QByteArray());
     }
 
-    // ---- the stricter locks (../locks: ferrix-securityd's overlay) ------------------------------------
+    // ---- the stricter locks (../locks: zirah-securityd's overlay) ------------------------------------
     void theLocksGoBack()
     {
         Locks l;
@@ -660,9 +660,9 @@ class TestTravel : public QObject
             QSet<QString> been;                 // (a step reached for the first time: its first flush fails next, then its second…)
             for (int n = 1; n < 40;) {
                 const QString phase = job.value("phase").toString();
-                qputenv("FERRIX_TRAVEL_DISK_FAILS", QByteArray::number(n));
+                qputenv("ZIRAH_TRAVEL_DISK_FAILS", QByteArray::number(n));
                 const QJsonObject o = w.run(want == "home" ? "unpack" : phase.isEmpty() || phase == "packing" ? "pack" : "goon");
-                qunsetenv("FERRIX_TRAVEL_DISK_FAILS");
+                qunsetenv("ZIRAH_TRAVEL_DISK_FAILS");
                 job = QJsonDocument::fromJson(readFile(w.base + "/job.json")).object();
                 if (o.value("ok").toBool()) return job.value("phase").toString() == want;
                 ++failed;
@@ -694,9 +694,9 @@ class TestTravel : public QObject
         // A restic whose dump changes one byte, as a bad drive would (its own checks aside)
         const QByteArray liar = w.root + "/restic";
         put(liar, "#!/bin/sh\ncase \" $* \" in *\" dump \"*) /usr/bin/restic \"$@\" | sed 's/Plan A/Plan B/';; *) exec /usr/bin/restic \"$@\";; esac\n", 0755);
-        qputenv("FERRIX_RESTIC", liar);
+        qputenv("ZIRAH_RESTIC", liar);
         const QJsonObject o = w.run("pack");
-        qunsetenv("FERRIX_RESTIC");
+        qunsetenv("ZIRAH_RESTIC");
         QVERIFY(!o.value("ok").toBool());
         QCOMPARE(o.value("phase").toString(), QString("packing"));
         QCOMPARE(difference(before, w.all()), QByteArray());
@@ -744,7 +744,7 @@ class TestTravel : public QObject
 };
 
 // Two programs of one file: killing a trip at every step takes minutes, so it's
-// ferrix-travel-kills-tests; the rest is ferrix-travel-tests. Names of tests on
+// zirah-travel-kills-tests; the rest is zirah-travel-tests. Names of tests on
 // the command line run those.
 int main(int argc, char **argv)
 {
@@ -753,7 +753,7 @@ int main(int argc, char **argv)
     QStringList args = app.arguments();
     bool named = false;
     for (int i = 1; i < args.size(); ++i) named = named || !args.at(i).startsWith(u'-');
-#ifdef FERRIX_TRAVEL_KILLS
+#ifdef ZIRAH_TRAVEL_KILLS
     const bool kills = true;
 #else
     const bool kills = false;

@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // VPNs (Control Panel › Network › VPN, the canvas board "VPN"): WireGuard
-// set up by systemd-networkd, OpenVPN files run as ferrix-vpn@ID.service,
-// every other kind as ferrix-vpn-run@ID.service (vpnrun/), one VPN on at a
+// set up by systemd-networkd, OpenVPN files run as zirah-vpn@ID.service,
+// every other kind as zirah-vpn-run@ID.service (vpnrun/), one VPN on at a
 // time, a kill switch and names (DNS) through the tunnel.
 //
 // - WireGuard: the tunnel is the kernel's (wireguard.ko); this writes
-//   /run/systemd/network/60-ferrix-vpn.{netdev,network} and has networkd
+//   /run/systemd/network/60-zirah-vpn.{netdev,network} and has networkd
 //   reload. A VPN that carries everything routes through table 51820 with the
 //   tunnel's own packets marked (FirewallMark), as wg-quick does. The private
-//   key is /etc/ferrix/vpn/ID.key, readable by root and systemd-network only.
+//   key is /etc/zirah/vpn/ID.key, readable by root and systemd-network only.
 // - OpenVPN: the file is kept as given, less anything that would run a
-//   program (up/down scripts, plugins…) or choose files; Ferrix adds its
+//   program (up/down scripts, plugins…) or choose files; Zirah adds its
 //   own: the device name, the mark, the names script, and the management
 //   socket through which the shell is asked for the sign-in.
 // - Company gateways (Cisco AnyConnect, GlobalProtect, FortiGate, Ivanti, F5,
-//   Juniper), IKEv2, L2TP with IPsec and SSTP: ferrix-vpn-run makes the
+//   Juniper), IKEv2, L2TP with IPsec and SSTP: zirah-vpn-run makes the
 //   tunnel and speaks OpenVPN's management language, with a few words of its
 //   own (vpnrun/runner.h), so they're watched the same way here.
 // - Signing in on a web page (a company's own, Google's or Microsoft's): the
-//   shell opens it in the person's browser; Ferrix's add-on there hands back
+//   shell opens it in the person's browser; Zirah's add-on there hands back
 //   only what this service says it may, from the gateway's own pages
 //   (webWatch). The kill switch steps aside while the page is open.
 // - A VPN with many places (a provider's .zip): one VPN here, its files in
@@ -27,7 +27,7 @@
 // - A sign-in the person asked to keep: ID.login, readable by root only,
 //   like a VPN's keys, so a VPN can start before anyone has signed in.
 // - Commands inside VPN files (WireGuard's PostUp and the like) never run.
-// - Kill switch: the nftables table inet ferrix_vpn, checked before
+// - Kill switch: the nftables table inet zirah_vpn, checked before
 //   OpenSnitch asks about an app. Outside the tunnel only the tunnel's own
 //   packets (the mark), getting an address, and (if allowed) the local
 //   network get out; names (DNS) outside the tunnel are refused.
@@ -77,7 +77,7 @@ public:
     void answer(const QString &askId, const QJsonObject &o);
     QString askId() const { return m_askId; }
     void askAgain();   // the question that's waiting, once more (its card was closed, or the desktop started again)
-    // Signing in on a web page: what Ferrix's add-on in the browser may look
+    // Signing in on a web page: what Zirah's add-on in the browser may look
     // for ({host, cookies, headers}; {} for a sign-in that isn't waiting), and
     // what it found ({url, cookies, headers, page})
     QJsonObject webWatch(const QString &token);
@@ -182,7 +182,7 @@ private:
     void bringDown();
     void applyKillSwitch();
     void readWireGuard();
-    // Tunnels Ferrix didn't make (Tailscale, ZeroTier, NetBird, Nebula, other
+    // Tunnels Zirah didn't make (Tailscale, ZeroTier, NetBird, Nebula, other
     // WireGuard or OpenVPN): shown, never changed; the kill switch lets
     // them through
     void readOthers();
@@ -214,7 +214,7 @@ private:
     bool m_wrong = false;                // the last sign-in wasn't accepted
     QJsonObject m_web;                   // the web page being signed in on: {token, host, cookies, headers}
     bool m_webOpen = false;              // the kill switch is aside for it
-    bool m_webSeen = false;              // Ferrix's add-on in the browser is watching it
+    bool m_webSeen = false;              // Zirah's add-on in the browser is watching it
     bool m_signedOut = false;            // the person closed the sign-in card
     QJsonObject m_asked;                 // the question itself (a certificate's hash)
     QPair<QString, QString> m_typed;     // the sign-in to keep, once it's accepted

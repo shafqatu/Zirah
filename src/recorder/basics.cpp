@@ -73,7 +73,7 @@ void PeakMaker::flush(QByteArray &out)
 
 QString recordingsFolder()
 {
-    const QString dev = qEnvironmentVariable("FERRIX_RECORDER_DIR");
+    const QString dev = qEnvironmentVariable("ZIRAH_RECORDER_DIR");
     if (!dev.isEmpty()) return dev;
     QString music = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
     if (music.isEmpty()) music = QDir::homePath() + QStringLiteral("/Music");
@@ -82,9 +82,9 @@ QString recordingsFolder()
 
 QString indexFolder()
 {
-    const QString dev = qEnvironmentVariable("FERRIX_RECORDER_DATA");
+    const QString dev = qEnvironmentVariable("ZIRAH_RECORDER_DATA");
     if (!dev.isEmpty()) return dev;
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/recorder");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/recorder");
 }
 
 QString inProgressFolder()
@@ -99,16 +99,16 @@ QString workFolder()
 
 QString cacheFolder()
 {
-    const QString dev = qEnvironmentVariable("FERRIX_RECORDER_CACHE");
+    const QString dev = qEnvironmentVariable("ZIRAH_RECORDER_CACHE");
     if (!dev.isEmpty()) return dev;
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/recorder");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/recorder");
 }
 
 QString settingsFile()
 {
-    const QString dev = qEnvironmentVariable("FERRIX_RECORDER_DATA");
+    const QString dev = qEnvironmentVariable("ZIRAH_RECORDER_DATA");
     if (!dev.isEmpty()) return dev + QStringLiteral("/recorder.json");
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/recorder.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/recorder.json");
 }
 
 QString clockText(double s)

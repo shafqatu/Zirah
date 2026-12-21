@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Icons.js" as Icons
 
 // The markup tools, down the side of the page (the design's rail). The

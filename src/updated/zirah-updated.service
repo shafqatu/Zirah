@@ -1,0 +1,30 @@
+[Unit]
+Description=Zirah updates
+Documentation=file:///usr/share/doc/zirah/design.md
+# Only sealed Zirah updates itself (systemd-sysupdate's transfer files);
+# the development image has none, so this never starts there.
+ConditionPathIsDirectory=/usr/lib/sysupdate.d
+After=network.target
+
+[Service]
+Type=dbus
+BusName=org.zirah.Updates
+ExecStart=/usr/libexec/zirah/zirah-updated
+Restart=on-failure
+RuntimeDirectory=zirah-updated
+RuntimeDirectoryMode=0700
+StateDirectory=zirah-updated
+UMask=0022
+# It writes the spare copy's partitions and the start files on the ESP (through
+# systemd-sysupdate), its state, and /etc/zirah and /etc/sysupdate.d.
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectClock=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

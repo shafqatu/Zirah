@@ -4,12 +4,12 @@
 //
 // Where they are read (when Whiteboard starts, and each time it comes to the front):
 //   Mac      a configuration profile with settings for the domain
-//            org.ferrix.Whiteboard, from an MDM (Jamf, Intune, Kandji, Mosyle…)
+//            org.zirah.Whiteboard, from an MDM (Jamf, Intune, Kandji, Mosyle…)
 //            or installed by hand. Only what a profile forces counts; a
 //            person's own `defaults write` doesn't.
-//   Ferrix   /etc/ferrix/whiteboard.conf: Key=Value lines, # for notes (only an
+//   Zirah   /etc/zirah/whiteboard.conf: Key=Value lines, # for notes (only an
 //            administrator can change it). whiteboard.conf.example has them all.
-//   Windows  (when Whiteboard comes there) HKLM\Software\Policies\Ferrix\Whiteboard
+//   Windows  (when Whiteboard comes there) HKLM\Software\Policies\Zirah\Whiteboard
 //
 // The settings (not set: each person decides):
 //   AllowSharing       true/false   false: boards can't be shared from this computer
@@ -35,7 +35,7 @@
 //
 // A value that can't be read counts as the strictest it could be (false, 1
 // person, 5 minutes, no network), so a typo never opens what was meant to be
-// shut. `Whiteboard --policies` (Mac) and `ferrix-whiteboard --policies` say
+// shut. `Whiteboard --policies` (Mac) and `zirah-whiteboard --policies` say
 // what is in force and where it came from.
 #include <QHostAddress>
 #include <QSslCertificate>
@@ -68,8 +68,8 @@ class Policy : public QObject
 
   public:
     static Policy *instance();
-    static constexpr const char *kDomain = "org.ferrix.Whiteboard";
-    static constexpr const char *kFile = "/etc/ferrix/whiteboard.conf";
+    static constexpr const char *kDomain = "org.zirah.Whiteboard";
+    static constexpr const char *kFile = "/etc/zirah/whiteboard.conf";
     static const QStringList &keys();
 
     bool any() const { return !m_values.isEmpty(); }
@@ -100,7 +100,7 @@ class Policy : public QObject
     // Tests: these settings in place of this computer's ("_minuteMs" makes a
     // minute shorter); an empty map goes back to this computer's
     void setForTest(const QVariantMap &values);
-    // Ferrix's file: Key=Value lines
+    // Zirah's file: Key=Value lines
     static QVariantMap readConf(const QByteArray &text);
 
   signals:

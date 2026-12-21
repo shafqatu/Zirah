@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // "Just this once · 2" in the top bar: how many throwaway lockers are open
 // (once.h; the boards OnceOpen and OnceKinds), with their hourglass and their

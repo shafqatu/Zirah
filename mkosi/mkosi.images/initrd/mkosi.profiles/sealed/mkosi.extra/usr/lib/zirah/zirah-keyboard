@@ -1,0 +1,28 @@
+#!/bin/sh
+# Sealed Zirah's initrd: the start-up screen types with the keyboard chosen
+# in Welcome (or later in Control Panel › Keyboard), not always the US one:
+# the PIN, the start-up password and the recovery key are typed here, before
+# Zirah runs. zirah-settings-helper keyboard leaves the layout beside the
+# start files (/loader/zirah/keyboard: "layout=de", "variant=nodeadkeys"),
+# which zirah-start-files copies to /run/zirah-start/keyboard. Plymouth reads /etc/vconsole.conf when it starts: with an
+# XKBLAYOUT it takes the keys from the keyboards itself (libxkbcommon and the
+# layouts are in the initrd), else from the console, which knows only US.
+# The file isn't covered by the signature: only a known layout name is taken.
+set -u
+cred=/run/zirah-start/keyboard
+[ -r "$cred" ] || exit 0
+layout=$(sed -n 's/^layout=//p' "$cred" | head -n 1)
+variant=$(sed -n 's/^variant=//p' "$cred" | head -n 1)
+case "$layout" in ""|*[!a-z]*) echo "zirah-keyboard: not a keyboard layout, the US one stays" >&2; exit 0 ;; esac
+case "$variant" in *[!A-Za-z0-9_-]*) variant="" ;; esac
+[ "${#layout}" -le 8 ] && [ "${#variant}" -le 32 ] || exit 0
+if [ ! -e "/usr/share/X11/xkb/symbols/$layout" ]; then
+    echo "zirah-keyboard: no layout '$layout' here, the US one stays" >&2
+    exit 0
+fi
+mkdir -p /etc
+{
+    echo "XKBLAYOUT=$layout"
+    [ -n "$variant" ] && echo "XKBVARIANT=$variant"
+} > /etc/vconsole.conf
+echo "zirah-keyboard: the start-up screen types with '$layout'${variant:+ ($variant)}"

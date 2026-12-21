@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // The seek bar: how far it's got, the chapters as gaps, the A–B loop as an
 // amber band with its two flags, and, under the pointer, a picture from that

@@ -1,10 +1,10 @@
-// ferrix-recorder-ui-test: pictures of the recorder's windows (not
+// zirah-recorder-ui-test: pictures of the recorder's windows (not
 // installed). Loads tests/UiTest.qml with the real module (files.cmake),
 // waits, draws a stroke on the drawing surface, then saves every window.
 //
-//   QT_QPA_PLATFORM=offscreen ferrix-recorder-ui-test trim|rec [FILE]
+//   QT_QPA_PLATFORM=offscreen zirah-recorder-ui-test trim|rec [FILE]
 //       --theme NAME --dark 0|1 --out PREFIX [--wait MS]
-#include "ferrixapp.h"
+#include "zirahapp.h"
 
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -40,18 +40,18 @@ static void stroke(QWindow *w)
 
 int main(int argc, char **argv)
 {
-    qputenv("FERRIX_RECORDER_TEST", "1");
+    qputenv("ZIRAH_RECORDER_TEST", "1");
     if (!qEnvironmentVariableIsSet("QT_QUICK_BACKEND")) qputenv("QT_QUICK_BACKEND", "software");
     QGuiApplication app(argc, argv);
-    app.setDesktopFileName("org.ferrix.Screenshot");
+    app.setDesktopFileName("org.zirah.Screenshot");
     const QStringList a = app.arguments();
     const QString mode = a.value(1);
     const QString out = arg(a, "--out", "shot");
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     QQmlComponent component(&engine);
-    component.loadFromModule("Ferrix.Screenshot", "UiTest");
+    component.loadFromModule("Zirah.Screenshot", "UiTest");
     if (component.isError()) {
         for (const auto &e : component.errors()) fprintf(stderr, "%s\n", qPrintable(e.toString()));
         return 1;

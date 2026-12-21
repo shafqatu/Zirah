@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // One device in the room: its picture in a ring that fills as files go,

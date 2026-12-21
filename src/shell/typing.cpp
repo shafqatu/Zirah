@@ -38,11 +38,11 @@ Typing *s_instance = nullptr;
 
 const char *kFcitx = "/usr/bin/fcitx5";
 // Fcitx's add-ons, and nothing else (--disable=all): the Wayland frontend and
-// its input-method-v1 link, the candidate list, keyboard layouts, Ferrix's
+// its input-method-v1 link, the candidate list, keyboard layouts, Zirah's
 // own link, and the language engines in the image (fcitx5-chinese-addons,
 // fcitx5-hangul, fcitx5-m17n for Pashto phonetic) or in add-ons (Mozc). Never: dbus, dbusfrontend, kimpanel,
 // virtualkeyboard, clipboard, notificationitem, xcb/xim, cloudpinyin.
-const char *kAddons = "wayland,waylandim,classicui,keyboard,ferrix,"
+const char *kAddons = "wayland,waylandim,classicui,keyboard,zirah,"
                       "pinyin,table,punctuation,fullwidth,chttrans,pinyinhelper,hangul,mozc,m17n";
 constexpr int kMaxCommit = 32 * 1024;     // bigger text goes by the clipboard
 constexpr int kWaitMs = 600;              // for a text box to have the focus again
@@ -61,12 +61,12 @@ bool writeFile(const QString &path, const QByteArray &data)
     return f.commit();
 }
 
-// Fcitx's settings Ferrix decides: Ctrl+Space steps through the ways to type
+// Fcitx's settings Zirah decides: Ctrl+Space steps through the ways to type
 // (one choice for every window), Super+Space stays search's, Fcitx's own
 // "which input method" popups stay off (the shell draws its strip), and no
 // input method in password fields
 const char *kGlobalConfig =
-    "# Written by the Ferrix shell (src/shell/typing.cpp); Language & Region › Typing changes it\n"
+    "# Written by the Zirah shell (src/shell/typing.cpp); Language & Region › Typing changes it\n"
     "[Hotkey]\nEnumerateWithTriggerKeys=False\nEnumerateSkipFirst=False\nModifierOnlyKeyTimeout=250\n"
     "[Hotkey/TriggerKeys]\n0=Zenkaku_Hankaku\n1=Hangul\n"
     "%ALT%"
@@ -83,11 +83,11 @@ const char *kGlobalConfig =
     "AllowInputMethodForPassword=False\nShowPreeditForPassword=False\nAutoSavePeriod=30\n";
 }   // namespace
 
-// ---- Control Panel's door: org.ferrix.Shell.Typing at /org/ferrix/Shell/Typing
+// ---- Control Panel's door: org.zirah.Shell.Typing at /org/zirah/Shell/Typing
 class TypingBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Shell.Typing")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Shell.Typing")
 public:
     explicit TypingBus(Typing *t) : QObject(t), m_t(t)
     {
@@ -119,16 +119,16 @@ Typing::Typing(QObject *parent) : QObject(parent)
     connect(&m_switchTimer, &QTimer::timeout, this, [this] { m_switching = false; emit switchingChanged(); });
 
     auto *bus = new TypingBus(this);
-    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/ferrix/Shell/Typing"), bus,
+    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/zirah/Shell/Typing"), bus,
                                                  QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals);
     // After the shell's own windows are up: the virtual keyboard, then Fcitx
-    // Pictures of the shell (FERRIX_SHELL_PICTURE): made-up ways to type, and
+    // Pictures of the shell (ZIRAH_SHELL_PICTURE): made-up ways to type, and
     // Pinyin composing on the on-screen keyboard's strip
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) {
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) {
         for (const char *e : {"keyboard-gb\x1fKeyboard - English (UK)\x1f\x1f\x1f" "en", "pinyin\x1fPinyin\x1f拼音\x1f拼\x1fzh_CN",
                               "mozc\x1fMozc\x1f\x1fあ\x1fja"})
             m_methods.append(methodFrom(QString::fromUtf8(e)));
-        m_current = qEnvironmentVariable("FERRIX_SHELL_PICTURE_OPEN") == QLatin1String("keyboard-pinyin") ? QStringLiteral("pinyin") : QStringLiteral("keyboard-gb");
+        m_current = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN") == QLatin1String("keyboard-pinyin") ? QStringLiteral("pinyin") : QStringLiteral("keyboard-gb");
         m_ready = true;
         if (m_current == QLatin1String("pinyin")) {
             m_textFocus = true;
@@ -152,15 +152,15 @@ Typing::Typing(QObject *parent) : QObject(parent)
         m_vk = new VirtualKeyboard(this);
         // The shell's own password boxes (the administrator card, Wi-Fi, VPN)
         // reach Fcitx as password boxes every time (passwordboxes.h)
-        ferrix::keepPasswordBoxesPrivate();
-        m_cjkSeen = ferrix::cjk::present();
-        // An add-on that joins while this session runs (Live=yes): ferrix-updated
+        zirah::keepPasswordBoxesPrivate();
+        m_cjkSeen = zirah::cjk::present();
+        // An add-on that joins while this session runs (Live=yes): zirah-updated
         // says Changed; the fonts or Fcitx's input methods may be new
         m_systemTimer.setSingleShot(true);
         m_systemTimer.setInterval(1500);
         connect(&m_systemTimer, &QTimer::timeout, this, &Typing::checkSystem);
-        QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                             QStringLiteral("org.ferrix.Updates1"), QStringLiteral("Changed"), &m_systemTimer, SLOT(start()));
+        QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                             QStringLiteral("org.zirah.Updates1"), QStringLiteral("Changed"), &m_systemTimer, SLOT(start()));
         start();
     });
 }
@@ -233,7 +233,7 @@ void Typing::setKeyboardShown(bool on)
 void Typing::writeConfig()
 {
     const QString dir = configDir();
-    // Ferrix's global settings, unless the person has never had them: written
+    // Zirah's global settings, unless the person has never had them: written
     // each start so an old or hand-made file can't move Ctrl+Space or turn the
     // input method on in password fields
     // Shift types English letters for a moment (Language & Region › Typing):
@@ -267,7 +267,7 @@ void Typing::start()
 {
     if (m_fcitx || m_quitting) return;
     if (!QFileInfo(QString::fromLatin1(kFcitx)).isExecutable()) {
-        qWarning() << "ferrix-shell: typing: Fcitx 5 isn't installed";
+        qWarning() << "zirah-shell: typing: Fcitx 5 isn't installed";
         return;
     }
     // At most five starts a minute: something is wrong otherwise
@@ -275,7 +275,7 @@ void Typing::start()
     m_starts.append(now);
     while (!m_starts.isEmpty() && now - m_starts.first() > 60000) m_starts.removeFirst();
     if (m_starts.size() > 5) {
-        qWarning() << "ferrix-shell: typing: Fcitx 5 keeps stopping; not starting it again for a minute";
+        qWarning() << "zirah-shell: typing: Fcitx 5 keeps stopping; not starting it again for a minute";
         QTimer::singleShot(60000, this, &Typing::start);
         return;
     }
@@ -284,7 +284,7 @@ void Typing::start()
 
     int sv[2];
     if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv) != 0) {
-        qWarning() << "ferrix-shell: typing: no socket pair:" << strerror(errno);
+        qWarning() << "zirah-shell: typing: no socket pair:" << strerror(errno);
         return;
     }
     m_link = sv[0];
@@ -304,8 +304,8 @@ void Typing::start()
         if (sys.contains(n)) env.insert(n, sys.value(n));
     }
     env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"));
-    env.insert(QStringLiteral("FERRIX_TYPING_FD"), QStringLiteral("3"));
-    // No X11 here (Ferrix has no Xwayland), and no D-Bus doors (Fcitx's D-Bus add-ons are off)
+    env.insert(QStringLiteral("ZIRAH_TYPING_FD"), QStringLiteral("3"));
+    // No X11 here (Zirah has no Xwayland), and no D-Bus doors (Fcitx's D-Bus add-ons are off)
     env.insert(QStringLiteral("DISPLAY"), QString());
     env.remove(QStringLiteral("DISPLAY"));
 
@@ -322,7 +322,7 @@ void Typing::start()
     });
     connect(m_fcitx, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         if (!m_quitting)
-            qWarning("ferrix-shell: typing: Fcitx 5 stopped (%s %d); starting it again",
+            qWarning("zirah-shell: typing: Fcitx 5 stopped (%s %d); starting it again",
                      st == QProcess::CrashExit ? "crash" : "exit", code);
         linkGone();
         m_fcitx->deleteLater();
@@ -330,7 +330,7 @@ void Typing::start()
         if (!m_quitting) QTimer::singleShot(1000, this, &Typing::start);
     });
     connect(m_fcitx, &QProcess::errorOccurred, this, [](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart) qWarning() << "ferrix-shell: typing: Fcitx 5 couldn't start";
+        if (e == QProcess::FailedToStart) qWarning() << "zirah-shell: typing: Fcitx 5 couldn't start";
     });
     m_fcitx->start(QString::fromLatin1(kFcitx),
                    {QStringLiteral("--disable=all"), QStringLiteral("--enable=%1").arg(QString::fromLatin1(kAddons)),
@@ -342,7 +342,7 @@ void Typing::stopFcitx()
 {
     if (m_fcitx) m_fcitx->disconnect(this);
     // The link closing is Fcitx's sign to save its settings and the way to
-    // type's history and quit (ferrixtyping.cpp); a SIGTERM in the middle of
+    // type's history and quit (zirahtyping.cpp); a SIGTERM in the middle of
     // that left the Pinyin history unreadable (sealed test 8 Dec)
     linkGone();
     if (m_fcitx) {
@@ -400,13 +400,13 @@ QStringList Typing::inputMethodFiles()
 void Typing::checkSystem()
 {
     if (m_quitting) return;
-    if (!m_cjkSeen && ferrix::cjk::present()) {
+    if (!m_cjkSeen && zirah::cjk::present()) {
         m_cjkSeen = true;
         fontsArrived();   // starts Fcitx again once fontconfig's cache is made; new input methods come with it
         return;
     }
     if (m_fcitx && inputMethodFiles() != m_imFiles) {
-        qInfo("ferrix-shell: typing: new input methods on this computer; starting Fcitx again");
+        qInfo("zirah-shell: typing: new input methods on this computer; starting Fcitx again");
         restartFcitx();
     }
 }
@@ -414,11 +414,11 @@ void Typing::checkSystem()
 void Typing::fontsArrived()
 {
     // The shell's own text (the on-screen keyboard's strip, the top bar's 拼): Qt takes the files now
-    ferrix::cjk::registerInProcess();
+    zirah::cjk::registerInProcess();
     // Fontconfig's cache for the new folder (the person's own, in ~/.cache/fontconfig),
     // so programs started from now on don't each read 55 MB of fonts first. Then
     // Fcitx again: its candidate window (Pango) reads the system's fonts at start.
-    qInfo("ferrix-shell: typing: the CJK fonts came; caching them, then starting Fcitx again");
+    qInfo("zirah-shell: typing: the CJK fonts came; caching them, then starting Fcitx again");
     auto *p = new QProcess(this);
     p->setProcessChannelMode(QProcess::ForwardedChannels);
     connect(p, &QProcess::finished, this, [this, p] {
@@ -431,7 +431,7 @@ void Typing::fontsArrived()
         restartFcitx();
     });
     QTimer::singleShot(30000, p, [p] { if (p->state() != QProcess::NotRunning) p->kill(); });
-    p->start(QStringLiteral("fc-cache"), {ferrix::cjk::fontDir()});
+    p->start(QStringLiteral("fc-cache"), {zirah::cjk::fontDir()});
 }
 
 void Typing::restartFcitx()
@@ -449,7 +449,7 @@ void Typing::send(const QStringList &fields)
     if (m_link < 0) return;
     const QByteArray packet = fields.join(QLatin1Char('\t')).toUtf8();
     if (::send(m_link, packet.constData(), size_t(packet.size()), MSG_NOSIGNAL | MSG_DONTWAIT) < 0)
-        qWarning() << "ferrix-shell: typing: couldn't reach Fcitx:" << strerror(errno);
+        qWarning() << "zirah-shell: typing: couldn't reach Fcitx:" << strerror(errno);
 }
 
 void Typing::readLink()
@@ -473,7 +473,7 @@ void Typing::readLink()
 // "ZH", "JA", "KO" instead of signs that would show as boxes
 static bool cjkFonts()
 {
-    return ferrix::cjk::present();
+    return zirah::cjk::present();
 }
 
 static QVariantMap methodFrom(const QString &entry)
@@ -500,7 +500,7 @@ static QVariantMap methodFrom(const QString &entry)
         else if (id == QLatin1String("mozc")) shortName = QStringLiteral("あ");
         else if (id == QLatin1String("hangul")) shortName = QStringLiteral("한");
         else if (id == QLatin1String("cangjie")) shortName = QStringLiteral("倉");
-        // Pashto phonetic (Ferrix's own map in m17n): the language, its name in the top bar
+        // Pashto phonetic (Zirah's own map in m17n): the language, its name in the top bar
         if (id == QLatin1String("m17n_ps_phonetic-pk")) {
             name = QObject::tr("Pashto (phonetic)");
             sub = QObject::tr("Urdu phonetic keys, Pashto letters on Shift");
@@ -642,7 +642,7 @@ void Typing::pasteKeys(int delayMs)
     QTimer::singleShot(qMax(0, delayMs), this, [this] {
         const QString app = focusedAppId();
         // Terminals paste with Ctrl+Shift+V (Ctrl+V is a control character there)
-        const bool terminal = app == QLatin1String("org.ferrix.Terminal") || m_purpose == QLatin1String("terminal");
+        const bool terminal = app == QLatin1String("org.zirah.Terminal") || m_purpose == QLatin1String("terminal");
         pressKeys(terminal ? QStringLiteral("ctrl+shift+v") : QStringLiteral("ctrl+v"));
     });
 }
@@ -657,7 +657,7 @@ static bool sessionLocked()
         QFile comm(proc.filePath(pid) + QStringLiteral("/comm"));
         if (!comm.open(QIODevice::ReadOnly)) continue;
         const QByteArray name = comm.readAll().trimmed();
-        if (name == "swaylock" || name == "ferrix-lock") return true;
+        if (name == "swaylock" || name == "zirah-lock") return true;
     }
     return false;
 }
@@ -728,14 +728,14 @@ void Typing::setLook(const QVariantMap &look)
     send({QStringLiteral("reload"), QStringLiteral("classicui")});
 }
 
-// Fcitx's candidate list in the desktop's look: a theme of Ferrix's own
-// (~/.local/share/fcitx5/themes/ferrix), drawn here from the shell's theme
+// Fcitx's candidate list in the desktop's look: a theme of Zirah's own
+// (~/.local/share/fcitx5/themes/zirah), drawn here from the shell's theme
 // tokens (TypingLook.qml), with rounded corners as nine-slice pictures
 void Typing::writeLook()
 {
     if (m_look.isEmpty()) return;
     const QString themeDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-                             + QStringLiteral("/fcitx5/themes/ferrix");
+                             + QStringLiteral("/fcitx5/themes/zirah");
     QDir().mkpath(themeDir);
     // Colours come from QML as colours (with their alpha) or as "#RRGGBB"
     const auto color = [this](const char *key, const char *fallback) {
@@ -774,7 +774,7 @@ void Typing::writeLook()
         return QStringLiteral("Left=%1\nRight=%2\nTop=%3\nBottom=%4\n").arg(l).arg(r).arg(t).arg(b);
     };
     QString conf;
-    conf += QStringLiteral("[Metadata]\nName=Ferrix\nVersion=1\nAuthor=Ferrix\nDescription=The desktop's look (drawn by the Ferrix shell)\nScaleWithDPI=True\n\n");
+    conf += QStringLiteral("[Metadata]\nName=Zirah\nVersion=1\nAuthor=Zirah\nDescription=The desktop's look (drawn by the Zirah shell)\nScaleWithDPI=True\n\n");
     conf += QStringLiteral("[InputPanel]\nNormalColor=%1\nHighlightCandidateColor=%2\nHighlightColor=%3\nHighlightBackgroundColor=%4\n"
                            "PageButtonAlignment=Last Candidate\nEnableBlur=False\nFullWidthHighlight=False\nSpacing=2\n\n")
                 .arg(text.name(), accentText.name(), muted.name(), accent.name());
@@ -811,10 +811,10 @@ void Typing::writeLook()
     const QString font = m_look.value(QStringLiteral("font"), QStringLiteral("Sans")).toString();
     const double pt = qBound(8.0, m_look.value(QStringLiteral("fontPx"), 14).toDouble() * 0.75, 24.0);
     const bool down = m_look.value(QStringLiteral("vertical")).toBool();
-    const QString ui = QStringLiteral("# Written by the Ferrix shell (src/shell/typing.cpp)\n"
+    const QString ui = QStringLiteral("# Written by the Zirah shell (src/shell/typing.cpp)\n"
                                       "Vertical Candidate List=%1\nWheelForPaging=True\nFont=\"%2 %3\"\nMenuFont=\"%2 %3\"\n"
                                       "TrayFont=\"%2 Bold %3\"\nPreferTextIcon=True\nShowLayoutNameInIcon=True\n"
-                                      "UseInputMethodLanguageToDisplayText=True\nTheme=ferrix\nDarkTheme=ferrix\nUseDarkTheme=False\n"
+                                      "UseInputMethodLanguageToDisplayText=True\nTheme=zirah\nDarkTheme=zirah\nUseDarkTheme=False\n"
                                       "UseAccentColor=False\nPerScreenDPI=False\nForceWaylandDPI=0\nEnableFractionalScale=True\n")
                            .arg(down ? QStringLiteral("True") : QStringLiteral("False"), font, QString::number(pt, 'f', 1));
     writeFile(configDir() + QStringLiteral("/conf/classicui.conf"), ui.toUtf8());

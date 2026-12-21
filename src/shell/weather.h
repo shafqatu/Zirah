@@ -1,11 +1,11 @@
 #pragma once
-// The desktop's side of Ferrix Weather (src/weather): the weather picture and
+// The desktop's side of Zirah Weather (src/weather): the weather picture and
 // temperature in the top bar (Control Panel › Desktop & Dock, "bar.weather",
 // on once a place is picked), the clock panel's weather block, and official
 // warnings as notifications: yellow in the list only, orange as a banner even
 // in Do Not Disturb, red as a banner that stays; never a sound.
 //
-// It reads the cache ferrix-weather-fetch keeps (~/.cache/ferrix/weather) for
+// It reads the cache zirah-weather-fetch keeps (~/.cache/zirah/weather) for
 // your first place; nothing here goes online. It starts the fetcher itself:
 // while the computer is in use (every 10 minutes it asks the fetcher, which
 // asks MET Norway only once an answer has expired; not while the screen has
@@ -46,7 +46,7 @@ class ShellWeather : public QObject
 
     /** The clock panel opened: ask the fetcher (it asks MET only when an answer has expired). */
     Q_INVOKABLE void looked();
-    /** Ferrix Weather, on a page (today, week, rain, warning, add). */
+    /** Zirah Weather, on a page (today, week, rain, warning, add). */
     Q_INVOKABLE void openApp(const QString &page = QString());
 
   signals:
@@ -64,6 +64,6 @@ class ShellWeather : public QObject
     QFileSystemWatcher m_watch;
     QTimer m_soon, m_minute;
     qint64 m_lastFetch = 0, m_lockedSince = 0;
-    QSet<QString> m_seen;          // warnings already told (kept in ~/.local/state/ferrix/weather-told.json)
+    QSet<QString> m_seen;          // warnings already told (kept in ~/.local/state/zirah/weather-told.json)
     QSet<uint> m_ours;             // our notifications' ids
 };

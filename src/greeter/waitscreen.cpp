@@ -1,28 +1,28 @@
-// ferrix-wait-screen: the start-up screen's picture, with its blocks bar and a
+// zirah-wait-screen: the start-up screen's picture, with its blocks bar and a
 // line saying what is happening, while the login screen or the desktop is
 // still loading, so the screen is never black and empty (docs/design.md,
 // "Start-up on slow disks"). Plain C++ with Cairo and Pango, no Qt: on a slow
 // USB stick it must be on the screen long before a Qt program can be.
 //
-//   ferrix-wait-screen --login -- PROGRAM [ARG...]
-//       inside cage (ferrix-greeter-session): shows "Opening the login
+//   zirah-wait-screen --login -- PROGRAM [ARG...]
+//       inside cage (zirah-greeter-session): shows "Opening the login
 //       screen", then runs PROGRAM in its place; the picture goes as soon as
 //       PROGRAM's own window is on the screen (cage gives that window the
 //       focus, which this one loses).
-//   ferrix-wait-screen --welcome -- PROGRAM [ARG...]
-//       the same for Welcome, the first start (ferrix-welcome-session):
-//       "Starting Ferrix"
-//   ferrix-wait-screen --desktop
+//   zirah-wait-screen --welcome -- PROGRAM [ARG...]
+//       the same for Welcome, the first start (zirah-welcome-session):
+//       "Starting Zirah"
+//   zirah-wait-screen --desktop
 //       inside Wayfire, started first (wayfire.ini autostart): "Getting your
 //       desktop ready" over everything, until the shell has drawn its windows
-//       and says so with $XDG_RUNTIME_DIR/ferrix-desktop-ready; at most a
+//       and says so with $XDG_RUNTIME_DIR/zirah-desktop-ready; at most a
 //       minute, and a click takes it away (should the shell never say so).
-//   ferrix-wait-screen --stopped
+//   zirah-wait-screen --stopped
 //       a strip at the top of the desktop, not this picture: the desktop keeps
 //       stopping and isn't started again by itself any more (stopped.cpp;
-//       started by ferrix-desktop-keeper, which reads what it ends with).
-//   ferrix-wait-screen --warm-up
-//       during the start (ferrix-gpu-warm-up.service), no window: loads the
+//       started by zirah-desktop-keeper, which reads what it ends with).
+//   zirah-wait-screen --warm-up
+//       during the start (zirah-gpu-warm-up.service), no window: loads the
 //       graphics driver and draws one picture off the screen with it, as the
 //       login screen's compositor will, so the parts of the driver it needs
 //       are read from the disk while the start-up screen still moves. On a
@@ -31,7 +31,7 @@
 //
 // The bar continues the start-up screen's (Plymouth fills it to 80%, the
 // login screen's wait the rest); how far it moves is guessed from how long
-// the same wait took last time (~/.cache/ferrix/wait-login, wait-desktop).
+// the same wait took last time (~/.cache/zirah/wait-login, wait-desktop).
 // The pictures are the start-up screen's own, from its theme folder.
 
 #include "waitwords.h"
@@ -67,23 +67,23 @@
 #include <unistd.h>
 #include <vector>
 
-// The texts, marked for Ferrix's translations (lupdate finds them here; the
-// words are looked up in ferrix_<language>.qm at run time, below)
+// The texts, marked for Zirah's translations (lupdate finds them here; the
+// words are looked up in zirah_<language>.qm at run time, below)
 #define QT_TRANSLATE_NOOP(context, text) text
-static const char *const OPENING_LOGIN = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Opening the login screen…");
-static const char *const DESKTOP_READY = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Getting your desktop ready…");
-static const char *const STARTING = QT_TRANSLATE_NOOP("ferrix-wait-screen", "Starting Ferrix…");
+static const char *const OPENING_LOGIN = QT_TRANSLATE_NOOP("zirah-wait-screen", "Opening the login screen…");
+static const char *const DESKTOP_READY = QT_TRANSLATE_NOOP("zirah-wait-screen", "Getting your desktop ready…");
+static const char *const STARTING = QT_TRANSLATE_NOOP("zirah-wait-screen", "Starting Zirah…");
 
-static const char THEME[] = "/usr/share/plymouth/themes/ferrix/";
-static const char TRANSLATIONS[] = "/usr/share/ferrix/translations";
-static const char PROGRAM[] = "ferrix-wait-screen";
-static const char READY_FILE[] = "ferrix-desktop-ready";
-static const char UP_FILE[] = "ferrix-wait-screen-up";
+static const char THEME[] = "/usr/share/plymouth/themes/zirah/";
+static const char TRANSLATIONS[] = "/usr/share/zirah/translations";
+static const char PROGRAM[] = "zirah-wait-screen";
+static const char READY_FILE[] = "zirah-desktop-ready";
+static const char UP_FILE[] = "zirah-wait-screen-up";
 static const double LONGEST = 120;   // seconds: never stays longer than this
 static const double LONGEST_DESKTOP = 60;   // over the desktop, which works under it
 
 // ---------- the words in the person's language ----------------------------------
-// ferrix_<code>.qm as src/language/words.py writes it: sections (tag, length),
+// zirah_<code>.qm as src/language/words.py writes it: sections (tag, length),
 // 0x42 the hashes (ELF hash of the English text, offset), 0x69 the messages
 // (3 translation in UTF-16BE, 8 comment, 6 English, 1 end).
 
@@ -168,7 +168,7 @@ static std::string lookUp(const std::string &qm, const std::string &english)
     return {};
 }
 
-// The languages this program speaks (programs.txt: "ferrix-wait-screen ur ps …")
+// The languages this program speaks (programs.txt: "zirah-wait-screen ur ps …")
 static bool speaks(const std::string &code)
 {
     const std::string list = readFile(std::string(TRANSLATIONS) + "/programs.txt", 1 << 20);
@@ -185,7 +185,7 @@ static bool speaks(const std::string &code)
     return false;
 }
 
-// As Ferrix's programs choose (src/language/language.cpp): LC_ALL or LANG,
+// As Zirah's programs choose (src/language/language.cpp): LC_ALL or LANG,
 // then LANGUAGE's list; "pt_BR" before "pt"; English when none is spoken
 std::string translated(const char *english)
 {
@@ -209,7 +209,7 @@ std::string translated(const char *english)
             if (code == "en") break;
             for (const std::string &c : {name, code}) {
                 if (c.find('/') != std::string::npos || !speaks(c)) continue;
-                qm = readFile(std::string(TRANSLATIONS) + "/ferrix_" + c + ".qm");
+                qm = readFile(std::string(TRANSLATIONS) + "/zirah_" + c + ".qm");
                 if (!qm.empty()) break;
             }
         }
@@ -228,7 +228,7 @@ static std::string timeFile(const char *name)
     if (cache && *cache == '/') dir = cache;
     else if (const char *home = getenv("HOME"); home && *home == '/') dir = std::string(home) + "/.cache";
     else return {};
-    return dir + "/ferrix/" + name;
+    return dir + "/zirah/" + name;
 }
 
 static double lastTime(const char *name, double guess)
@@ -438,7 +438,7 @@ static cairo_surface_t *picture(const char *name)
 static int pw(cairo_surface_t *p) { return p ? cairo_image_surface_get_width(p) : 0; }
 static int ph(cairo_surface_t *p) { return p ? cairo_image_surface_get_height(p) : 0; }
 
-// The bar's measures, as in the start-up screen (ferrix.script, branding/
+// The bar's measures, as in the start-up screen (zirah.script, branding/
 // bar-trough.svg and bar-block.svg): a 340 x 14 trough, 24 blocks of 12 x 8,
 // 2 apart and 3 in; the percentage 10 to its right, the two centred together
 static const int BLOCKS = 24, TROUGH_W = 340, TROUGH_H = 14, BLOCK_W = 12, BLOCK_H = 8, BLOCK_GAP = 2, BLOCK_INSET = 3;
@@ -569,7 +569,7 @@ static bool draw(Screen &s, const Pictures &pics, int percent, const std::string
         if (s.buffer) { wl_buffer_destroy(s.buffer); s.buffer = nullptr; }
         if (s.pixels) { munmap(s.pixels, s.pixelsSize); s.pixels = nullptr; }
         if (s.band) { cairo_surface_destroy(s.band); s.band = nullptr; }
-        int fd = memfd_create("ferrix-wait-screen", MFD_CLOEXEC);
+        int fd = memfd_create("zirah-wait-screen", MFD_CLOEXEC);
         if (fd < 0 || ftruncate(fd, off_t(size)) < 0) { if (fd >= 0) close(fd); return false; }
         s.pixels = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
         if (s.pixels == MAP_FAILED) { s.pixels = nullptr; close(fd); return false; }
@@ -644,7 +644,7 @@ static std::string runtimeFile(const char *name = READY_FILE)
 }
 
 // The start-up screen (Plymouth) keeps its picture up until this one's is on
-// the screen: ferrix-plymouth-done (root) ends it when this file appears. Also
+// the screen: zirah-plymouth-done (root) ends it when this file appears. Also
 // when this gives up, so it never waits for nothing.
 static void tellStartupScreen()
 {
@@ -682,7 +682,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
     s.surface = wl_compositor_create_surface(s.compositor);
     if (mode == Mode::Desktop) {
         if (!s.layerShell) return 1;
-        s.layer = zwlr_layer_shell_v1_get_layer_surface(s.layerShell, s.surface, nullptr, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "ferrix-wait-screen");
+        s.layer = zwlr_layer_shell_v1_get_layer_surface(s.layerShell, s.surface, nullptr, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "zirah-wait-screen");
         zwlr_layer_surface_v1_set_anchor(s.layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
                                                       | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
         zwlr_layer_surface_v1_set_exclusive_zone(s.layer, -1);
@@ -694,7 +694,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
         xdg_surface_add_listener(s.xdgSurface, &xdgSurfaceListener, &s);
         s.toplevel = xdg_surface_get_toplevel(s.xdgSurface);
         xdg_toplevel_add_listener(s.toplevel, &toplevelListener, &s);
-        xdg_toplevel_set_app_id(s.toplevel, "ferrix-wait-screen");
+        xdg_toplevel_set_app_id(s.toplevel, "zirah-wait-screen");
         xdg_toplevel_set_fullscreen(s.toplevel, nullptr);
     }
     wl_surface_commit(s.surface);
@@ -718,7 +718,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
         // away, or this picture would come up over the login screen
         else if (mode == Mode::Login && !up && t > 2.5) why = "not up in time";
         if (why) {
-            fprintf(stderr, "ferrix-wait-screen: gone after %.2f s, %s\n", t, why);
+            fprintf(stderr, "zirah-wait-screen: gone after %.2f s, %s\n", t, why);
             break;
         }
         const int percent = done ? 100 : progress(start, span, t, expected);
@@ -727,7 +727,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
             worded = up;
             if (!up) {
                 up = true;
-                fprintf(stderr, "ferrix-wait-screen: up after %.2f s (%dx%d); started at %.2f s, main() at %.2f s, up at %.2f s since the computer started\n",
+                fprintf(stderr, "zirah-wait-screen: up after %.2f s (%dx%d); started at %.2f s, main() at %.2f s, up at %.2f s since the computer started\n",
                         now() - started, s.width, s.height, execAt, mainAt, now());
                 if (mode == Mode::Login) tellStartupScreen();
                 if (shown >= 0) {
@@ -758,7 +758,7 @@ static int run(Mode mode, int shown, const char *english, const char *key)
             }
         }
     }
-    if (s.closed) fprintf(stderr, "ferrix-wait-screen: gone, closed (a click, or the compositor closed it)\n");
+    if (s.closed) fprintf(stderr, "zirah-wait-screen: gone, closed (a click, or the compositor closed it)\n");
     if (s.pointer) wl_pointer_destroy(s.pointer);
     if (s.layer) zwlr_layer_surface_v1_destroy(s.layer);
     if (s.toplevel) xdg_toplevel_destroy(s.toplevel);
@@ -837,7 +837,7 @@ static void readDesktop()
         libs = info.dli_fname;
         libs.erase(libs.rfind('/') + 1);
     }
-    std::vector<std::string> files = {"/usr/bin/wayfire", "/usr/bin/ferrix-shell"};
+    std::vector<std::string> files = {"/usr/bin/wayfire", "/usr/bin/zirah-shell"};
     for (const std::string &dir : {libs + "wayfire/", libs}) {
         if (libs.empty()) break;
         if (DIR *d = opendir(dir.c_str())) {
@@ -852,7 +852,7 @@ static void readDesktop()
     std::vector<char> buf(1 << 20);
     size_t total = 0;
     for (const std::string &f : files) readFile(f, buf, total);
-    fprintf(stderr, "ferrix-wait-screen: read the desktop's %zu files (%.1f MB) in %.2f s\n",
+    fprintf(stderr, "zirah-wait-screen: read the desktop's %zu files (%.1f MB) in %.2f s\n",
             files.size(), double(total) / 1e6, now() - t0);
 }
 
@@ -862,11 +862,11 @@ static int run()
     // The card's driver may still be loading
     std::string node;
     for (int i = 0; i < 100 && (node = renderNode()).empty(); ++i) usleep(100000);
-    if (node.empty()) { fprintf(stderr, "ferrix-wait-screen: no graphics card to warm up\n"); return 0; }
+    if (node.empty()) { fprintf(stderr, "zirah-wait-screen: no graphics card to warm up\n"); return 0; }
     const int fd = open(node.c_str(), O_RDWR | O_CLOEXEC);
     void *gbmLib = dlopen("libgbm.so.1", RTLD_NOW | RTLD_LOCAL);
     void *eglLib = dlopen("libEGL.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (fd < 0 || !gbmLib || !eglLib) { fprintf(stderr, "ferrix-wait-screen: can't open %s or the graphics libraries\n", node.c_str()); return 0; }
+    if (fd < 0 || !gbmLib || !eglLib) { fprintf(stderr, "zirah-wait-screen: can't open %s or the graphics libraries\n", node.c_str()); return 0; }
     auto gbmCreate = reinterpret_cast<void *(*)(int)>(dlsym(gbmLib, "gbm_create_device"));
     auto getProc = reinterpret_cast<Fn (*)(const char *)>(dlsym(eglLib, "eglGetProcAddress"));
     if (!gbmCreate || !getProc) return 0;
@@ -881,7 +881,7 @@ static int run()
     EGLDisplay dpy = gbm ? eglGetPlatformDisplay(EGL_PLATFORM_GBM_KHR, gbm, nullptr) : nullptr;
     int major = 0, minor = 0;
     if (!dpy || !eglInitialize(dpy, &major, &minor) || !eglBindAPI(EGL_OPENGL_ES_API)) {
-        fprintf(stderr, "ferrix-wait-screen: no EGL on %s\n", node.c_str());
+        fprintf(stderr, "zirah-wait-screen: no EGL on %s\n", node.c_str());
         return 0;
     }
     // As wlroots: no config, no surface (EGL_KHR_no_config_context, surfaceless)
@@ -961,7 +961,7 @@ static int run()
     glFinish();
     eglMakeCurrent(dpy, nullptr, nullptr, nullptr);
     eglTerminate(dpy);
-    fprintf(stderr, "ferrix-wait-screen: warmed up %s in %.2f s\n", node.c_str(), now() - t0);
+    fprintf(stderr, "zirah-wait-screen: warmed up %s in %.2f s\n", node.c_str(), now() - t0);
     return 0;
 }
 } // namespace warm
@@ -1007,6 +1007,6 @@ int main(int argc, char **argv)
         perror(argv[3]);
         return 127;
     }
-    fprintf(stderr, "Usage: ferrix-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped\n");
+    fprintf(stderr, "Usage: zirah-wait-screen --login|--welcome -- PROGRAM [ARG...] | --desktop | --stopped\n");
     return 2;
 }

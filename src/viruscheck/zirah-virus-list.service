@@ -1,0 +1,52 @@
+# Fetches ClamAV's list of known viruses from ClamAV's own servers, with their
+# own program (freshclam, from the "viruscheck" add-on): they allow no other.
+# Started by zirah-virusd just before a check when the list here is more than
+# a day old, or with "Fetch now"; never by a timer. It has the network and
+# none of anyone's files, and isn't the one that looks at files.
+[Unit]
+Description=Zirah: fetch the list of known viruses
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionFileIsExecutable=/usr/libexec/zirah/freshclam
+
+[Service]
+Type=oneshot
+User=zirah-viruslist
+Group=zirah-viruslist
+StateDirectory=zirah-viruslist
+StateDirectoryMode=0755
+UMask=0022
+TimeoutStartSec=45min
+# (what a fetch that was cut off left behind)
+ExecStartPre=/bin/sh -c 'rm -rf /var/lib/zirah-viruslist/tmp.*'
+ExecStart=/usr/libexec/zirah/freshclam --config-file=/usr/share/zirah/viruscheck/freshclam.conf --stdout
+# freshclam.dat has a number freshclam made up for this computer, and "come back
+# later" when the server said so. After a fetch that worked it isn't needed
+ExecStartPost=/bin/rm -f /var/lib/zirah-viruslist/freshclam.dat
+ExecStartPost=/usr/bin/touch /var/lib/zirah-viruslist/fetched
+Nice=5
+LimitCORE=0
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=-/media -/mnt -/srv -/boot -/efi
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM

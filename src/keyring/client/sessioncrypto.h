@@ -1,22 +1,22 @@
 #pragma once
 // The encrypted session between a program and the keyring daemon on
-// org.ferrix.Keyring, so passwords, verification-code seeds and passphrases
+// org.zirah.Keyring, so passwords, verification-code seeds and passphrases
 // never cross the session bus in the clear (other programs of the same user
 // can watch the bus).
 //
 //   client: OpenSession(client public key) → (session path, server public key)
 //   both:   key = HKDF-SHA256(X25519 shared secret,
 //                             salt = client public ‖ server public,
-//                             info = "ferrix-keyring/1 bus-session"), 32 bytes
+//                             info = "zirah-keyring/1 bus-session"), 32 bytes
 //   each secret-carrying argument or reply: AES-256-GCM over a small JSON
 //   object, sealed = nonce (12) ‖ ciphertext ‖ tag (16), associated data
-//   "ferrix-keyring/1|<c2s or s2c>|<method>|<session path>", so a sealed
+//   "zirah-keyring/1|<c2s or s2c>|<method>|<session path>", so a sealed
 //   value can't be replayed into another method, direction or session.
 #include <QByteArray>
 #include <QJsonObject>
 #include <QString>
 
-namespace ferrix::keyring
+namespace zirah::keyring
 {
 class BusSession
 {

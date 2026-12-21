@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Quick Look: Space shows what's chosen, big, without opening an app: a
 // picture, a PDF's pages, a text file's text (shown, never run), a video or
@@ -136,7 +136,7 @@ Item {
             Image {
                 anchors.fill: parent
                 visible: look.kind === "image"
-                // HEIC, raw, PSD and the other rarer kinds come from Ferrix Pictures'
+                // HEIC, raw, PSD and the other rarer kinds come from Zirah Pictures'
                 // walled reader (image://thumb), never read inside Files
                 source: look.kind !== "image" ? "" : look.info.walled ? "image://thumb/" + look.info.mtime + "/" + encodeURIComponent(look.info.path) : look.fileUrl
                 asynchronous: true
@@ -152,7 +152,7 @@ Item {
                 anchors.fill: parent
                 visible: look.kind === "pdf" || look.kind === "office"
                 model: look.kind === "pdf" || look.kind === "office" ? look.info.pages : 0
-                // Office files: the words, laid out by Ferrix (not the editor's exact pages)
+                // Office files: the words, laid out by Zirah (not the editor's exact pages)
                 header: Rectangle {
                     visible: look.kind === "office"
                     width: pages.width; height: look.kind === "office" ? officeNote.implicitHeight + 18 : 0
@@ -161,9 +161,9 @@ Item {
                         id: officeNote
                         y: 4; width: parent.width
                         wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
-                        text: !look.info.office ? "" : ((look.info.office.macros || 0) > 0 ? qsTr("This file carries macros: Ferrix never runs them. ") : "")
+                        text: !look.info.office ? "" : ((look.info.office.macros || 0) > 0 ? qsTr("This file carries macros: Zirah never runs them. ") : "")
                               + ((look.info.office.outsidePictures || []).length > 0 ? qsTr("Its outside pictures aren’t fetched. ") : "")
-                              + qsTr("Drawn by Ferrix’s sealed reader from the file’s words; the editor shows the exact pages.")
+                              + qsTr("Drawn by Zirah’s sealed reader from the file’s words; the editor shows the exact pages.")
                         color: look.t.muted
                         font.family: look.t.font; font.pixelSize: Theme.fs(12)
                     }

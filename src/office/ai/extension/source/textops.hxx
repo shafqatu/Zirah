@@ -1,6 +1,6 @@
-// Ferrix AI inside Ferrix Office: writing into a document the way the
+// Zirah AI inside Zirah Office: writing into a document the way the
 // boards decided. Every change by the assistant is a tracked change by
-// "Ferrix AI" (its own author, whatever the document's own change tracking)
+// "Zirah AI" (its own author, whatever the document's own change tracking)
 // and one Undo step; Keep accepts it, Undo takes it out.
 #pragma once
 
@@ -13,9 +13,9 @@
 #include <com/sun/star/text/XTextCursor.hpp>
 #include <com/sun/star/text/XTextRange.hpp>
 
-namespace ferrixai
+namespace zirahai
 {
-extern const char *const kAuthor;   // "Ferrix AI"
+extern const char *const kAuthor;   // "Zirah AI"
 
 Reference<css::document::XUndoManager> undoManager(const Reference<css::frame::XModel> &model);
 
@@ -48,7 +48,7 @@ private:
 OUString cleanForDocument(const OUString &answer);
 
 // Writes TEXT at the collapsed range AT (which moves behind it) and marks it
-// as inserted by "Ferrix AI"; returns a cursor over what was written
+// as inserted by "Zirah AI"; returns a cursor over what was written
 Reference<css::text::XTextCursor> writeMarked(const Reference<css::text::XText> &text, const Reference<css::text::XTextRange> &at,
                                               const OUString &cleaned);
 inline Reference<css::text::XTextCursor> writeMarked(const Reference<css::text::XText> &text, const Reference<css::text::XTextCursor> &at,
@@ -56,12 +56,12 @@ inline Reference<css::text::XTextCursor> writeMarked(const Reference<css::text::
 {
     return writeMarked(text, as<css::text::XTextRange>(at), cleaned);
 }
-// Marks RANGE as deleted by "Ferrix AI" (it stays, struck through, until Keep)
+// Marks RANGE as deleted by "Zirah AI" (it stays, struck through, until Keep)
 void markDeleted(const Reference<css::text::XTextRange> &range);
 
 // Keep: the tracked changes in RANGE accepted; Undo: rejected. (Never Writer's
 // own Undo step: the marks are made through the API, which Writer can't undo,
-// so an undone step leaves an empty "Ferrix AI" change, or struck-through words)
+// so an undone step leaves an empty "Zirah AI" change, or struck-through words)
 void acceptChanges(const Reference<css::frame::XFrame> &frame, const Reference<css::uno::XComponentContext> &ctx,
                    const Reference<css::text::XTextRange> &range);
 void rejectChanges(const Reference<css::frame::XFrame> &frame, const Reference<css::uno::XComponentContext> &ctx,

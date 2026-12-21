@@ -2,12 +2,12 @@
 //
 // xdg-user-dirs names them once, at the first sign-in, in that language
 // (~/.config/user-dirs.dirs, and the language in user-dirs.locale) and never
-// again. When Ferrix's language changes, the professor offers to rename them
+// again. When Zirah's language changes, the professor offers to rename them
 // (GuideHost.qml): only folders still called by a standard name, in English or
 // in the language they were named in, never one the person named. Names come
 // from xdg-user-dirs' own translations (read straight from its .mo files, so
 // the old language's too); for the languages it has none in (Urdu, Malay,
-// Filipino, Swahili), from Ferrix's words.
+// Filipino, Swahili), from Zirah's words.
 #include "homefolders.h"
 
 #include <QCoreApplication>
@@ -59,7 +59,7 @@ QString configHome() { return QStandardPaths::writableLocation(QStandardPaths::G
 QString dirsFile() { return configHome() + QStringLiteral("/user-dirs.dirs"); }
 QString localeFile() { return configHome() + QStringLiteral("/user-dirs.locale"); }
 // The language "Keep these names" was said in
-QString keptFile() { return configHome() + QStringLiteral("/ferrix/folder-names-kept"); }
+QString keptFile() { return configHome() + QStringLiteral("/zirah/folder-names-kept"); }
 
 QString readSmall(const QString &path, qint64 most = 1 << 16)
 {
@@ -125,14 +125,14 @@ QString xdgName(const QString &locale, const char *source)
     return {};
 }
 
-// Ferrix's own name for it in a language (its words, src/language), or ""
-QString ferrixName(const QString &locale, const Text &name)
+// Zirah's own name for it in a language (its words, src/language), or ""
+QString zirahName(const QString &locale, const Text &name)
 {
     static QHash<QString, std::shared_ptr<QTranslator>> words;
     for (const QString &l : lookups(locale)) {
         if (!words.contains(l)) {
             auto t = std::make_shared<QTranslator>();
-            words.insert(l, t->load(QStringLiteral("/usr/share/ferrix/translations/ferrix_%1.qm").arg(l)) ? t : nullptr);
+            words.insert(l, t->load(QStringLiteral("/usr/share/zirah/translations/zirah_%1.qm").arg(l)) ? t : nullptr);
         }
         if (const auto &t = words.value(l)) return t->translate("homefolders", name.source, name.comment);
     }
@@ -141,13 +141,13 @@ QString ferrixName(const QString &locale, const Text &name)
 
 bool goodName(const QString &n) { return !n.isEmpty() && n.size() < 200 && !n.contains(u'/') && n != u"." && n != u".."; }
 
-// Its name in a language: xdg-user-dirs', else Ferrix's, else English
+// Its name in a language: xdg-user-dirs', else Zirah's, else English
 QString nameIn(const QString &locale, const Std &s)
 {
     const QString en = QString::fromLatin1(s.name.source);
     if (english(locale)) return en;
     QString n = xdgName(locale, s.name.source);
-    if (!goodName(n)) n = ferrixName(locale, s.name);
+    if (!goodName(n)) n = zirahName(locale, s.name);
     return goodName(n) ? n : en;
 }
 
@@ -190,7 +190,7 @@ bool emptyFolder(const QString &path)
     return QDir(path).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
 }
 
-// ---- the new paths where Ferrix kept the old ones ----
+// ---- the new paths where Zirah kept the old ones ----
 QJsonValue moveIn(const QJsonValue &v, const QMap<QString, QString> &moves, bool &changed)
 {
     if (v.isString()) {
@@ -217,7 +217,7 @@ QJsonValue moveIn(const QJsonValue &v, const QMap<QString, QString> &moves, bool
     return v;
 }
 
-// Files' pins (the GTK bookmarks file) and Ferrix's settings and flows, ~/.config/ferrix
+// Files' pins (the GTK bookmarks file) and Zirah's settings and flows, ~/.config/zirah
 // (not the shell's own: it changes its paths itself, ShellController::foldersMoved)
 void moveReferences(const QMap<QString, QString> &moves)
 {
@@ -235,7 +235,7 @@ void moveReferences(const QMap<QString, QString> &moves)
         }
         if (changed) writeWhole(marks, lines.join(u'\n').toUtf8());
     }
-    const QString own = configHome() + QStringLiteral("/ferrix");
+    const QString own = configHome() + QStringLiteral("/zirah");
     const QString shell = own + QStringLiteral("/shell.json");
     // (Workflows' flows too, *.fxflow: its agent then watches the new folders)
     QDirIterator it(own, {QStringLiteral("*.json"), QStringLiteral("*.fxflow")}, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
@@ -285,7 +285,7 @@ QList<Folder> outOfLanguage()
     const QString now = language();
     if (readSmall(keptFile()).trimmed() == now) return {};   // "Keep these names", in this language
     // The language they were named in. (xdg-user-dirs names them in English
-    // where it has no names of its own: Urdu's then come from Ferrix.)
+    // where it has no names of its own: Urdu's then come from Zirah.)
     const QString before = readSmall(localeFile()).trimmed().section(u'.', 0, 0);
     QList<Folder> out;
     const QMap<QString, QString> names = currentNames();

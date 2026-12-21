@@ -17,14 +17,14 @@ namespace camerastrict
 {
 namespace
 {
-const char *kRule = "/run/udev/rules.d/71-ferrix-camera-strict.rules";
+const char *kRule = "/run/udev/rules.d/71-zirah-camera-strict.rules";
 const QByteArray kRuleText =
-    "# Written by Ferrix's security service (src/securityd/camerastrict.h): the\n"
+    "# Written by Zirah's security service (src/securityd/camerastrict.h): the\n"
     "# Strict level. Cameras belong to the group only PipeWire and WirePlumber run\n"
     "# with, and no one gets an ACL for them: every camera use goes through PipeWire,\n"
-    "# where Ferrix asks. Removed again at Standard.\n"
-    "SUBSYSTEM==\"video4linux\", TAG-=\"uaccess\", GROUP=\"ferrix-camera\", MODE=\"0660\"\n"
-    "SUBSYSTEM==\"media\", TAG-=\"uaccess\", GROUP=\"ferrix-camera\", MODE=\"0660\"\n";
+    "# where Zirah asks. Removed again at Standard.\n"
+    "SUBSYSTEM==\"video4linux\", TAG-=\"uaccess\", GROUP=\"zirah-camera\", MODE=\"0660\"\n"
+    "SUBSYSTEM==\"media\", TAG-=\"uaccess\", GROUP=\"zirah-camera\", MODE=\"0660\"\n";
 
 void dropAcls()
 {
@@ -33,7 +33,7 @@ void dropAcls()
         ::removexattr(dev.filePath(n).toLocal8Bit().constData(), "system.posix_acl_access");
 }
 
-const char *kDropIn = "/run/systemd/system/user@.service.d/60-ferrix-camera.conf";
+const char *kDropIn = "/run/systemd/system/user@.service.d/60-zirah-camera.conf";
 const QStringList kUserUnits{QStringLiteral("pipewire.socket"), QStringLiteral("pipewire.service"), QStringLiteral("wireplumber.service")};
 
 // The signed-in people (their user managers run): /run/user/<uid> with a systemd folder
@@ -70,8 +70,8 @@ void setMasks(bool strict)
     if (strict) {
         QDir().mkpath(QFileInfo(dropIn).path());
         if (dropIn.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            dropIn.write("# Written by Ferrix's security service at the Strict level (camerastrict.h)\n"
-                         "[Unit]\nWants=ferrix-pipewire@%i.service ferrix-wireplumber@%i.service\n");
+            dropIn.write("# Written by Zirah's security service at the Strict level (camerastrict.h)\n"
+                         "[Unit]\nWants=zirah-pipewire@%i.service zirah-wireplumber@%i.service\n");
             dropIn.close();
             dropIn.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup | QFile::ReadOther);
         }
@@ -95,7 +95,7 @@ void switchUser(uint uid, bool)
     if (!plain.match(name).hasMatch()) return;
     const QString u = QString::number(uid);
     QString script = QStringLiteral(
-        "exec 9>/run/ferrix-camera-switch.lock; flock 9\n"
+        "exec 9>/run/zirah-camera-switch.lock; flock 9\n"
         "U=\"@U@\"; R=\"timeout 20 runuser -u @NAME@ -- env XDG_RUNTIME_DIR=/run/user/@U@ DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@U@/bus systemctl --user\"\n"
         "up() { $R is-active -q \"$1\"; }\n"
         "sysup() { systemctl is-active -q \"$1\"; }\n"
@@ -104,24 +104,24 @@ void switchUser(uint uid, bool)
         "  if [ -e @DROPIN@ ]; then\n"
         "    $R stop --no-block pipewire.socket pipewire.service wireplumber.service\n"
         "    sleep 2; $R kill --signal=SIGKILL pipewire.service wireplumber.service 2>/dev/null\n"
-        "    timeout 20 systemctl start ferrix-pipewire@$U.service ferrix-wireplumber@$U.service\n"
-        "    if ! up pipewire.service && ! up wireplumber.service && sysup ferrix-pipewire@$U.service && sysup ferrix-wireplumber@$U.service; then break; fi\n"
+        "    timeout 20 systemctl start zirah-pipewire@$U.service zirah-wireplumber@$U.service\n"
+        "    if ! up pipewire.service && ! up wireplumber.service && sysup zirah-pipewire@$U.service && sysup zirah-wireplumber@$U.service; then break; fi\n"
         "  else\n"
-        "    systemctl stop --no-block ferrix-wireplumber@$U.service ferrix-pipewire@$U.service\n"
-        "    sleep 2; systemctl kill --signal=SIGKILL ferrix-wireplumber@$U.service ferrix-pipewire@$U.service 2>/dev/null\n"
+        "    systemctl stop --no-block zirah-wireplumber@$U.service zirah-pipewire@$U.service\n"
+        "    sleep 2; systemctl kill --signal=SIGKILL zirah-wireplumber@$U.service zirah-pipewire@$U.service 2>/dev/null\n"
         "    $R reset-failed pipewire.socket pipewire.service wireplumber.service 2>/dev/null\n"
         "    $R start pipewire.socket pipewire.service wireplumber.service\n"
-        "    if up pipewire.service && up wireplumber.service && ! sysup ferrix-pipewire@$U.service; then break; fi\n"
+        "    if up pipewire.service && up wireplumber.service && ! sysup zirah-pipewire@$U.service; then break; fi\n"
         "  fi\n"
         "  sleep 2\n"
         "done\n"
         // PipeWire's other long-lived clients don't connect again by themselves: the
         // PulseAudio server and the portals (screen sharing, the camera portal)
-        "$R try-restart pipewire-pulse.service xdg-desktop-portal.service xdg-desktop-portal-ferrix.service\n");
+        "$R try-restart pipewire-pulse.service xdg-desktop-portal.service xdg-desktop-portal-zirah.service\n");
     script.replace(QStringLiteral("@U@"), u).replace(QStringLiteral("@NAME@"), name).replace(QStringLiteral("@DROPIN@"), QString::fromLatin1(kDropIn));
     QProcess::startDetached(QStringLiteral("systemd-run"),
                             {QStringLiteral("--no-block"), QStringLiteral("--collect"), QStringLiteral("--quiet"),
-                             QStringLiteral("--unit=ferrix-camera-switch-%1-%2").arg(u).arg(QDateTime::currentMSecsSinceEpoch()),
+                             QStringLiteral("--unit=zirah-camera-switch-%1-%2").arg(u).arg(QDateTime::currentMSecsSinceEpoch()),
                              QStringLiteral("/bin/sh"), QStringLiteral("-c"), script});
 }
 
@@ -139,8 +139,8 @@ bool apply(bool strict)
     QFile rule(QString::fromLatin1(kRule));
     // Which PipeWire runs: switched only when the level changes (or what runs doesn't match it)
     const bool strictNow = QFileInfo::exists(QString::fromLatin1(kDropIn));
-    if (strict && !::getgrnam("ferrix-camera")) return false;   // without the group PipeWire would lose the cameras too
-    if (strict != strictNow && QFileInfo::exists(QStringLiteral("/usr/lib/systemd/system/ferrix-pipewire@.service"))) {
+    if (strict && !::getgrnam("zirah-camera")) return false;   // without the group PipeWire would lose the cameras too
+    if (strict != strictNow && QFileInfo::exists(QStringLiteral("/usr/lib/systemd/system/zirah-pipewire@.service"))) {
         setMasks(strict);
         for (uint uid : signedIn()) switchUser(uid, strict);
     }
@@ -179,7 +179,7 @@ void answer(unsigned uid, const QString &node, bool allow)
     env.insert(QStringLiteral("PIPEWIRE_REMOTE"), QStringLiteral("/run/user/%1/pipewire-0").arg(uid));
     env.insert(QStringLiteral("XDG_RUNTIME_DIR"), QStringLiteral("/run/user/%1").arg(uid));
     p.setProcessEnvironment(env);
-    p.start(QStringLiteral("pw-metadata"), {QStringLiteral("-n"), QStringLiteral("ferrix-camera"), QStringLiteral("0"),
+    p.start(QStringLiteral("pw-metadata"), {QStringLiteral("-n"), QStringLiteral("zirah-camera"), QStringLiteral("0"),
                                             QStringLiteral("answer.") + node, allow ? QStringLiteral("allow") : QStringLiteral("deny")});
     if (!p.waitForFinished(5000)) p.kill();
 }

@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Travel
+Exec=/usr/libexec/zirah/zirah-travel-engine
+SystemdService=zirah-travel-engine.service

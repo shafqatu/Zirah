@@ -1,7 +1,7 @@
 #pragma once
 // The AI engine's door: HTTP over the unix socket Debian's llama-server
-// listens on (/run/ferrix-ai-engine/engine.sock), inside its walls
-// (ferrix-ai-engine.service). Only ferrix-aid (root) can open that socket.
+// listens on (/run/zirah-ai-engine/engine.sock), inside its walls
+// (zirah-ai-engine.service). Only zirah-aid (root) can open that socket.
 // One request at a time; answers stream back as Server-Sent Events.
 #include <QByteArray>
 #include <QJsonObject>

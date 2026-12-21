@@ -1,28 +1,28 @@
 #pragma once
 
-// A file handed to a Ferrix Store app, told to the locker diary
+// A file handed to a Zirah Store app, told to the locker diary
 // (src/diary/CONTRACT.md). Such an app has no home folder of its own accord:
 // it gets the file through the document portal, so the diary can't see by
-// itself which app opened it. `ferrix-diary file` passes it on, for this
+// itself which app opened it. `zirah-diary file` passes it on, for this
 // person only. Nothing waits for it, and nothing depends on it.
 //
 // And before an app in a locker opens: a putting back that was left in the middle
-// is finished first (`ferrix-diary ready`), and what can't be finished stays closed.
+// is finished first (`zirah-diary ready`), and what can't be finished stays closed.
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStringList>
 #include <QUrl>
 
-namespace ferrix
+namespace zirah
 {
 /** Is a putting back of this locker still in the middle? `locker`: "windows_ID", "box_NAME" or "flatpak_ID". */
 inline bool putBackLeft(const QString &locker, const QString &home = QDir::homePath())
 {
-    return !locker.contains(u'/') && QFileInfo::exists(home + QStringLiteral("/.local/share/ferrix/ways/") + locker + QStringLiteral("/doing.json"));
+    return !locker.contains(u'/') && QFileInfo::exists(home + QStringLiteral("/.local/share/zirah/ways/") + locker + QStringLiteral("/doing.json"));
 }
 
-/** The command an app is started with. A Store app with a putting back left in the middle starts through `ferrix-diary ready`. */
+/** The command an app is started with. A Store app with a putting back left in the middle starts through `zirah-diary ready`. */
 inline QStringList readyFirst(const QStringList &argv, const QString &home = QDir::homePath())
 {
     for (int i = 0; i + 1 < argv.size(); ++i) {   // (in a terminal, the terminal comes first)
@@ -30,7 +30,7 @@ inline QStringList readyFirst(const QStringList &argv, const QString &home = QDi
         for (const QString &a : argv.mid(i + 2)) {
             if (a.startsWith(u'-')) continue;
             if (!putBackLeft(QStringLiteral("flatpak_") + a, home)) return argv;
-            return argv.mid(0, i) + QStringList{QStringLiteral("/usr/bin/ferrix-diary"), QStringLiteral("ready"), QStringLiteral("flatpak:") + a, QStringLiteral("--")} + argv.mid(i);
+            return argv.mid(0, i) + QStringList{QStringLiteral("/usr/bin/zirah-diary"), QStringLiteral("ready"), QStringLiteral("flatpak:") + a, QStringLiteral("--")} + argv.mid(i);
         }
     }
     return argv;
@@ -39,7 +39,7 @@ inline QStringList readyFirst(const QStringList &argv, const QString &home = QDi
 /** The command that tells it, {} when there's nothing to tell. */
 inline QStringList diaryWord(const QString &flatpakId, const QStringList &paths)
 {
-    const QString tool = QStringLiteral("/usr/bin/ferrix-diary");
+    const QString tool = QStringLiteral("/usr/bin/zirah-diary");
     if (flatpakId.isEmpty() || paths.isEmpty() || !QFileInfo::exists(tool)) return {};
     return QStringList{tool, QStringLiteral("file"), QStringLiteral("flatpak:") + flatpakId} + paths.mid(0, 200);
 }

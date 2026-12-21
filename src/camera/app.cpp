@@ -27,7 +27,7 @@ namespace Cam
 {
 namespace
 {
-const QString kCameraOff = QStringLiteral("/etc/modprobe.d/ferrix-camera-off.conf");
+const QString kCameraOff = QStringLiteral("/etc/modprobe.d/zirah-camera-off.conf");
 
 QString sizeWords(qint64 bytes)
 {
@@ -79,7 +79,7 @@ QStringList CameraApp::steps()
             QStringLiteral("QR Contact"), QStringLiteral("QR Text"), QStringLiteral("Take")};
 }
 
-CameraApp::CameraApp() : m_settings(QStringLiteral("Ferrix"), QStringLiteral("camera"))
+CameraApp::CameraApp() : m_settings(QStringLiteral("Zirah"), QStringLiteral("camera"))
 {
     m_camera = m_settings.value(QStringLiteral("camera")).toString();
     m_flipSet = m_settings.contains(QStringLiteral("flip"));
@@ -118,7 +118,7 @@ CameraApp::CameraApp() : m_settings(QStringLiteral("Ferrix"), QStringLiteral("ca
     m_startTimer.setInterval(4000);
     connect(&m_startTimer, &QTimer::timeout, this, [this] {
         if (m_state == QLatin1String("starting"))
-            setState(QStringLiteral("starting"), tr("Waiting for the camera… If Ferrix asked whether Ferrix Camera may use it, answer in the top right."));
+            setState(QStringLiteral("starting"), tr("Waiting for the camera… If Zirah asked whether Zirah Camera may use it, answer in the top right."));
     });
     connect(&m_filmer, &QObject::destroyed, this, [] {});
 }
@@ -170,7 +170,7 @@ void CameraApp::devicesChanged()
     QString first;
     const QDateTime now = QDateTime::currentDateTime();
     for (const CameraInfo &c : Pw::instance()->cameras()) {
-        QString sub = c.infrared ? tr("For face sign-in on Windows. Ferrix doesn't use it.")
+        QString sub = c.infrared ? tr("For face sign-in on Windows. Zirah doesn't use it.")
                       : c.place == QLatin1String("front") ? tr("Above the screen, facing you")
                       : c.place == QLatin1String("back") ? tr("On the back")
                       : c.place == QLatin1String("usb") ? tr("Plugged in")
@@ -428,7 +428,7 @@ bool CameraApp::savePhoto(const QImage &picture, const QString &path, QString *e
         Exiv2::ExifData &exif = image->exifData();
         const std::string when = QDateTime::currentDateTime().toString(QStringLiteral("yyyy:MM:dd HH:mm:ss")).toStdString();
         exif["Exif.Image.Model"] = cameraLabel().toStdString();
-        exif["Exif.Image.Software"] = std::string("Ferrix Camera");
+        exif["Exif.Image.Software"] = std::string("Zirah Camera");
         exif["Exif.Image.DateTime"] = when;
         exif["Exif.Photo.DateTimeOriginal"] = when;
         exif["Exif.Photo.DateTimeDigitized"] = when;
@@ -561,7 +561,7 @@ void CameraApp::readPicture(const QString &pathOrUrl)
     r.setAutoTransform(true);
     const QImage img = r.read();
     if (img.isNull()) {
-        emit message(tr("That isn't a picture Ferrix Camera can read."));
+        emit message(tr("That isn't a picture Zirah Camera can read."));
         return;
     }
     const Found f = findCode(img);
@@ -591,12 +591,12 @@ QString CameraApp::codeAction(const QString &action)
         emit message(m_code.value("private").toBool() ? tr("Copied. It's left out of clipboard history.") : tr("Copied."));
         return {};
     }
-    if (action == QLatin1String("join") && kind == QLatin1String("wifi")) why = ferrix::askOpener({QStringLiteral("wifi"), m_code.value("raw").toString()});
-    else if (action == QLatin1String("open") && kind == QLatin1String("url")) why = ferrix::askOpener({QStringLiteral("url"), m_code.value("full").toString()});
-    else if (action == QLatin1String("contact") && kind == QLatin1String("contact")) why = ferrix::askOpener({QStringLiteral("contact"), m_code.value("vcard").toString()});
-    else if (action == QLatin1String("event") && kind == QLatin1String("event")) why = ferrix::askOpener({QStringLiteral("event"), m_code.value("ics").toString()});
-    else if (action == QLatin1String("mail") && kind == QLatin1String("email")) why = ferrix::askOpener({QStringLiteral("url"), m_code.value("mailto").toString()});
-    else if (action == QLatin1String("map") && kind == QLatin1String("place")) why = ferrix::askOpener({QStringLiteral("url"), m_code.value("map").toString()});
+    if (action == QLatin1String("join") && kind == QLatin1String("wifi")) why = zirah::askOpener({QStringLiteral("wifi"), m_code.value("raw").toString()});
+    else if (action == QLatin1String("open") && kind == QLatin1String("url")) why = zirah::askOpener({QStringLiteral("url"), m_code.value("full").toString()});
+    else if (action == QLatin1String("contact") && kind == QLatin1String("contact")) why = zirah::askOpener({QStringLiteral("contact"), m_code.value("vcard").toString()});
+    else if (action == QLatin1String("event") && kind == QLatin1String("event")) why = zirah::askOpener({QStringLiteral("event"), m_code.value("ics").toString()});
+    else if (action == QLatin1String("mail") && kind == QLatin1String("email")) why = zirah::askOpener({QStringLiteral("url"), m_code.value("mailto").toString()});
+    else if (action == QLatin1String("map") && kind == QLatin1String("place")) why = zirah::askOpener({QStringLiteral("url"), m_code.value("map").toString()});
     else return tr("That can't be done with this code.");
     if (why.isEmpty() && action != QLatin1String("join")) dismissCode();
     if (!why.isEmpty()) emit message(why);
@@ -607,21 +607,21 @@ QString CameraApp::codeAction(const QString &action)
 
 QString CameraApp::openShot(const QString &path)
 {
-    const QString why = ferrix::askOpener({QStringLiteral("file"), path});
+    const QString why = zirah::askOpener({QStringLiteral("file"), path});
     if (!why.isEmpty()) emit message(why);
     return why;
 }
 
 QString CameraApp::showShot(const QString &path)
 {
-    const QString why = ferrix::askOpener({QStringLiteral("folder"), QFileInfo(path).absolutePath(), QFileInfo(path).fileName()});
+    const QString why = zirah::askOpener({QStringLiteral("folder"), QFileInfo(path).absolutePath(), QFileInfo(path).fileName()});
     if (!why.isEmpty()) emit message(why);
     return why;
 }
 
 QString CameraApp::openPrivacy()
 {
-    const QString why = ferrix::askOpener({QStringLiteral("privacy")});
+    const QString why = zirah::askOpener({QStringLiteral("privacy")});
     if (!why.isEmpty()) emit message(why);
     return why;
 }
@@ -637,7 +637,7 @@ void CameraApp::takeAndHandOver()
     }
     emit flashed();
     // Into this app's own folder in the runtime folder; Contacts reads it from outside the walls
-    // (/run/user/<uid>/ferrix-apps/camera when sealed), then removes it
+    // (/run/user/<uid>/zirah-apps/camera when sealed), then removes it
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR", QDir::tempPath());
     const QString name = QStringLiteral("take-%1.jpg").arg(QRandomGenerator::system()->generate64(), 16, 16, QLatin1Char('0'));
     QString error;
@@ -646,8 +646,8 @@ void CameraApp::takeAndHandOver()
         return;
     }
     QFile::setPermissions(runtime + u'/' + name, QFile::ReadOwner | QFile::WriteOwner);
-    const QString outside = qEnvironmentVariableIsSet("FERRIX_SEALED")
-                                ? QStringLiteral("/run/user/%1/ferrix-apps/camera/%2").arg(::getuid()).arg(name)
+    const QString outside = qEnvironmentVariableIsSet("ZIRAH_SEALED")
+                                ? QStringLiteral("/run/user/%1/zirah-apps/camera/%2").arg(::getuid()).arg(name)
                                 : runtime + u'/' + name;
     std::printf("%s\n", outside.toLocal8Bit().constData());
     std::fflush(stdout);
@@ -665,7 +665,7 @@ void CameraApp::setDemo(const QVariantMap &demoIn)
 {
     QVariantMap demo = demoIn;
     const QString step = demo.value("step").toString();
-    const QString scenes = qEnvironmentVariable("FERRIX_CAMERA_SCENES");
+    const QString scenes = qEnvironmentVariable("ZIRAH_CAMERA_SCENES");
     auto scene = [&](const QString &n) { return scenes + u'/' + n + QStringLiteral(".png"); };
     demo.insert("scene", scene(step.startsWith(QLatin1String("QR")) ? QStringLiteral("alex-qr") : step == QLatin1String("Take") ? QStringLiteral("sam") : QStringLiteral("alex")));
     m_demo = demo;
@@ -674,7 +674,7 @@ void CameraApp::setDemo(const QVariantMap &demoIn)
                  QVariantMap{{"name", "usb"}, {"label", tr("USB camera")}, {"place", "usb"}, {"sub", tr("Plugged in at 10:12 · on the monitor")},
                              {"tags", QStringList{QStringLiteral("4K"), tr("Its own microphone")}}, {"scene", scene(QStringLiteral("kim-wide"))}},
                  QVariantMap{{"name", "ir"}, {"label", tr("Infrared camera")}, {"place", ""}, {"infrared", true},
-                             {"sub", tr("For face sign-in on Windows. Ferrix doesn't use it.")}, {"tags", QStringList{tr("Not used")}}}};
+                             {"sub", tr("For face sign-in on Windows. Zirah doesn't use it.")}, {"tags", QStringList{tr("Not used")}}}};
     m_camera = QStringLiteral("builtin");
     m_flip = true;
     m_grid = false;

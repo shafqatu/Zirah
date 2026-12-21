@@ -16,13 +16,13 @@ namespace
 {
 QString homeFolder()
 {
-    const QString test = qEnvironmentVariable("FERRIX_WEEKLY_HOME");
+    const QString test = qEnvironmentVariable("ZIRAH_WEEKLY_HOME");
     return test.isEmpty() ? QDir::homePath() : test;
 }
 QString under(const char *variable, const QString &home, const char *otherwise)
 {
     // (with a home of its own, tests never reach the person's folders)
-    const QString set = qEnvironmentVariableIsSet("FERRIX_WEEKLY_HOME") ? QString() : qEnvironmentVariable(variable);
+    const QString set = qEnvironmentVariableIsSet("ZIRAH_WEEKLY_HOME") ? QString() : qEnvironmentVariable(variable);
     return set.startsWith(u'/') ? set : home + QLatin1String(otherwise);
 }
 }
@@ -39,8 +39,8 @@ Store::Store() : Store(QString()) {}
 Store::Store(const QString &home)
 {
     const QString h = home.isEmpty() ? homeFolder() : home;
-    m_data = (home.isEmpty() ? under("XDG_DATA_HOME", h, "/.local/share") : h + QStringLiteral("/.local/share")) + QStringLiteral("/ferrix/weekly");
-    m_settings = (home.isEmpty() ? under("XDG_CONFIG_HOME", h, "/.config") : h + QStringLiteral("/.config")) + QStringLiteral("/ferrix/weekly.json");
+    m_data = (home.isEmpty() ? under("XDG_DATA_HOME", h, "/.local/share") : h + QStringLiteral("/.local/share")) + QStringLiteral("/zirah/weekly");
+    m_settings = (home.isEmpty() ? under("XDG_CONFIG_HOME", h, "/.config") : h + QStringLiteral("/.config")) + QStringLiteral("/zirah/weekly.json");
 }
 
 QJsonObject Store::read(const QString &path)

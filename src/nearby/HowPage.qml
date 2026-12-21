@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // How it works: one transfer step by step (LocalSend's protocol 2.2), and
@@ -25,7 +25,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Text { text: qsTr("How it works"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
-            Text { text: qsTr("LocalSend’s open protocol, inside Ferrix’s firewall"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
+            Text { text: qsTr("LocalSend’s open protocol, inside Zirah’s firewall"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
         }
     }
 

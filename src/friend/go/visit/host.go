@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"ferrix.local/friend/mailbox"
-	"ferrix.local/friend/near"
-	"ferrix.local/friend/proof"
-	"ferrix.local/friend/wire"
+	"zirah.local/friend/mailbox"
+	"zirah.local/friend/near"
+	"zirah.local/friend/proof"
+	"zirah.local/friend/wire"
 	"github.com/pion/rtcp"
 	"github.com/pion/webrtc/v3"
 	"github.com/pion/webrtc/v3/pkg/media"
@@ -72,21 +72,21 @@ type command struct {
 
 type versions struct {
 	App struct {
-		Ferrix int    `json:"ferrix-help"`
+		Zirah int    `json:"zirah-help"`
 		Name   string `json:"name"`
 	} `json:"app_versions"`
 }
 
 func version(name string) []byte {
 	var v versions
-	v.App.Ferrix, v.App.Name = 1, name
+	v.App.Zirah, v.App.Name = 1, name
 	raw, _ := json.Marshal(v)
 	return raw
 }
 
 func readVersion(raw []byte) (string, bool) {
 	var v versions
-	if len(raw) > 4096 || json.Unmarshal(raw, &v) != nil || v.App.Ferrix < 1 || !wire.Name(v.App.Name) {
+	if len(raw) > 4096 || json.Unmarshal(raw, &v) != nil || v.App.Zirah < 1 || !wire.Name(v.App.Name) {
 		return "", false
 	}
 	return v.App.Name, true
@@ -600,7 +600,7 @@ func (v *hosting) end(why string) {
 }
 
 func (v *hosting) prepare() error {
-	track, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeVP8, ClockRate: 90000}, "screen", "ferrix")
+	track, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeVP8, ClockRate: 90000}, "screen", "zirah")
 	if err != nil {
 		return err
 	}

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // Playing from the web: a link straight to a video or a stream (HLS, DASH,
-// RTSP). Ferrix Video doesn't fetch web pages or sign in anywhere.
+// RTSP). Zirah Video doesn't fetch web pages or sign in anywhere.
 Item {
     id: sheet
     signal closed()

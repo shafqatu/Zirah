@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.Terminal
 
 // "Which box does this folder use?", the card under the title bar's box
 // button: a tile for "As usual" and one for each Linux box, and a shell
@@ -124,8 +124,8 @@ Glass {
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: card.here.why ? card.here.why
-                : card.here.box ? qsTr("What Ferrix doesn’t have itself, like gcc or make, comes from %1 here. Ferrix’s own commands, like git, stay Ferrix’s.").arg(card.here.box)
-                : qsTr("What Ferrix doesn’t have itself, like gcc or make, comes from the box you chose for it. Choose one here and it answers in this folder first.")
+                : card.here.box ? qsTr("What Zirah doesn’t have itself, like gcc or make, comes from %1 here. Zirah’s own commands, like git, stay Zirah’s.").arg(card.here.box)
+                : qsTr("What Zirah doesn’t have itself, like gcc or make, comes from the box you chose for it. Choose one here and it answers in this folder first.")
             color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
         }
         Rectangle { width: parent.width; height: 1; color: card.wash(card.t.text, card.mono ? 1 : 0.14) }

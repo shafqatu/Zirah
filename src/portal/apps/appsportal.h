@@ -1,10 +1,10 @@
 #pragma once
-// xdg-desktop-portal-ferrix-apps on the session bus: what other apps (Flatpak
-// apps above all) need to fit in, in Ferrix's look.
+// xdg-desktop-portal-zirah-apps on the session bus: what other apps (Flatpak
+// apps above all) need to fit in, in Zirah's look.
 //
-//   org.freedesktop.impl.portal.desktop.ferrixapps
+//   org.freedesktop.impl.portal.desktop.zirahapps
 //     /org/freedesktop/portal/desktop   org.freedesktop.impl.portal.FileChooser (OpenFile, SaveFile,
-//                                         SaveFiles): Ferrix's Open and Save windows, drawn as
+//                                         SaveFiles): Zirah's Open and Save windows, drawn as
 //                                         Files (filechooser.h)
 //                                       org.freedesktop.impl.portal.Settings: light or dark, the
 //                                         accent, contrast, less motion, fonts, the window
@@ -16,9 +16,9 @@
 //                                         from sleeping and the screen on (inhibit.h)
 //                                       org.freedesktop.impl.portal.Background: which apps run,
 //                                         starting at login (background.h)
-//                                       org.freedesktop.impl.portal.Print: Ferrix's one print sheet
+//                                       org.freedesktop.impl.portal.Print: Zirah's one print sheet
 //                                         (print.h, src/common/print)
-//                                       org.freedesktop.impl.portal.Email: Ferrix Mail's New message
+//                                       org.freedesktop.impl.portal.Email: Zirah Mail's New message
 //                                         (email.h)
 //
 // As in the capture backend (portal.h), only xdg-desktop-portal itself may

@@ -24,7 +24,7 @@
 
 class QQuickWindow;
 
-namespace ferrix::language
+namespace zirah::language
 {
 class Upright;
 

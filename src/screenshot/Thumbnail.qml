@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Screenshot
+import Zirah.Ui
+import Zirah.App
+import Zirah.Screenshot
 
 // After the shot: the picture at the bottom right for 5 seconds (longer while
 // the pointer is on it), with Edit, Copy text, Pin and Show in Files, and the
@@ -10,7 +10,7 @@ import Ferrix.Screenshot
 //
 // A layer surface per screen, made once at its final size and kept mapped
 // (see Overlay.qml); hidden, it is transparent and takes no input. Its
-// namespace starts "ferrix-capture-hidden", so the next screenshot doesn't
+// namespace starts "zirah-capture-hidden", so the next screenshot doesn't
 // have the last one's thumbnail in it.
 Window {
     id: win
@@ -36,7 +36,7 @@ Window {
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorBottom | Layer.AnchorRight, 0, Layer.KeyboardNone,
-                    "ferrix-capture-hidden-thumbnail", 0, rightMargin, bottomMargin, 0)
+                    "zirah-capture-hidden-thumbnail", 0, rightMargin, bottomMargin, 0)
         updateInput()
         visible = true
         ScreenshotApp.paintWhole(win)

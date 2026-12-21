@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.App
+import Zirah.Camera
 
-// Ferrix Camera, as the canvas board "Ferrix Camera" draws it: the window is
+// Zirah Camera, as the canvas board "Zirah Camera" draws it: the window is
 // the theme's backdrop (as in USB Maker); the picture fills its own content
 // panel with the modes and the shutter under it; beside it a side panel with
 // this camera, today's shots and where they go, or what a code holds.
@@ -23,7 +23,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: taking ? qsTr("A picture for %1 · Ferrix Camera").arg(CameraApp.takeFor) : qsTr("Ferrix Camera")
+    title: taking ? qsTr("A picture for %1 · Zirah Camera").arg(CameraApp.takeFor) : qsTr("Zirah Camera")
 
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }
     Binding { target: Theme; property: "night"; value: root.demoMode ? root.demo.dark === true : Appearance.dark }

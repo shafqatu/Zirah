@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Items.js" as Items
 
 // The sidebar beside a page: every item in its group, the current one

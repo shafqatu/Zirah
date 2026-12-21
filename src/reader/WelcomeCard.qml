@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // The first start after the rename (the board's "First start" step): one
-// card that says what changed and what came over. ferrix-migrate moved the
+// card that says what changed and what came over. zirah-migrate moved the
 // settings, signatures, "Open with" choices and the dock pin at log-in and
 // noted them (src/reader/migrate); marks inside PDFs needed nothing moved.
 Sheet {
@@ -22,19 +22,19 @@ Sheet {
         Column {
             spacing: 4
             FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 52; iconId: "pdf"; opacity: 0.55 }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Ferrix PDF"; font.strikeout: true; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10) }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Zirah PDF"; font.strikeout: true; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10) }
         }
         PathIcon { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -8; size: 26; path: "M4 12h15 M14 7l5 5-5 5"; color: Theme.c.accent }
         Column {
             spacing: 4
             FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 52; iconId: "reader" }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Ferrix Reader"; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Zirah Reader"; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
         }
     }
     Text {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
-        text: qsTr("Ferrix PDF is now Ferrix Reader")
+        text: qsTr("Zirah PDF is now Zirah Reader")
         color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold
         Accessible.role: Accessible.Heading
     }

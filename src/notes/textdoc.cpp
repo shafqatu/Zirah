@@ -89,7 +89,7 @@ bool processIsNotes(qint64 pid)
     if (pid <= 0) return false;
     QFile comm(QStringLiteral("/proc/%1/comm").arg(pid));
     if (!comm.open(QIODevice::ReadOnly)) return false;
-    return comm.readAll().trimmed() == "ferrix-notes";
+    return comm.readAll().trimmed() == "zirah-notes";
 }
 
 QTextDocument *textOf(QQuickTextDocument *doc) { return doc ? doc->textDocument() : nullptr; }
@@ -100,10 +100,10 @@ QTextDocument *textOf(QQuickTextDocument *doc) { return doc ? doc->textDocument(
 QList<QPair<int, int>> foldedMatches(QTextDocument *d, const QString &needle, int limit = 9999)
 {
     QList<QPair<int, int>> out;
-    const QString n = ferrix::fold(needle);
+    const QString n = zirah::fold(needle);
     if (n.isEmpty()) return out;
     QList<int> from;
-    const QString hay = ferrix::fold(d->toRawText(), &from);
+    const QString hay = zirah::fold(d->toRawText(), &from);
     for (qsizetype at = hay.indexOf(n); at >= 0 && out.size() < limit; at = hay.indexOf(n, at + n.size()))
         out.append({from.at(at), from.at(at + n.size())});
     return out;
@@ -205,7 +205,7 @@ QVariantMap TextDocument::load(const QString &pathOrUrl)
     const QFileInfo info(p);
     const QString shown = info.fileName();
     if (!info.exists()) {
-        // "ferrix-notes plan.txt" starts plan.txt, as long as its folder exists.
+        // "zirah-notes plan.txt" starts plan.txt, as long as its folder exists.
         if (!QFileInfo(info.path()).isDir()) return failure(tr("“%1” isn't there any more.").arg(shown));
         reset(p);
         return {{"ok", true}, {"text", QString()}, {"isNew", true}};
@@ -304,7 +304,7 @@ void TextDocument::acceptDiskVersion()
 
 QString TextDocument::stashDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/ferrix/notes";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/zirah/notes";
 }
 
 void TextDocument::stash(const QString &text)

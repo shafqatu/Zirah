@@ -26,7 +26,7 @@ namespace
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
 
 // Is the person logged in here (logind: an active or online session)? While
-// nobody is, the login screen rings their alarms (ferrix-wake-helper), not this.
+// nobody is, the login screen rings their alarms (zirah-wake-helper), not this.
 bool personHere()
 {
     QFile f(QStringLiteral("/run/systemd/users/%1").arg(::getuid()));
@@ -169,7 +169,7 @@ Agent::Agent(QObject *parent) : QObject(parent)
 
 QString Agent::dir() const
 {
-    const QString d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/clocks");
+    const QString d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/clocks");
     QDir().mkpath(d);
     return d;
 }
@@ -312,7 +312,7 @@ QJsonObject Agent::state() const
     for (const Ring &r : m_ringing) ringing << r.toJson();
     for (const Ring &r : m_snoozed) snoozed << r.toJson();
     QJsonArray sounds;
-    for (const QString &id : ferrixSounds()) sounds << QJsonObject{{"id", id}, {"name", soundName(id)}};
+    for (const QString &id : zirahSounds()) sounds << QJsonObject{{"id", id}, {"name", soundName(id)}};
     if (QFileInfo::exists(QStringLiteral("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga")))
         sounds << QJsonObject{{"id", "freedesktop"}, {"name", soundName("freedesktop")}};
     return {{"now", double(now)}, {"alarms", alarms}, {"timers", timers}, {"stopwatch", m_stopwatch}, {"world", m_world},
@@ -551,7 +551,7 @@ void Agent::onTime()
             any = true;
             if (!personHere()) {
                 // Logged out: the login screen rings it (the time only), so no note here
-                std::fprintf(stderr, "ferrix-clocks-agent: an alarm was due while you were logged out\n");
+                std::fprintf(stderr, "zirah-clocks-agent: an alarm was due while you were logged out\n");
             } else if (now - due < qint64(a.ringMin) * 60000) {
                 Ring r;
                 r.key = QStringLiteral("alarm:%1:%2").arg(a.id).arg(due / 1000);
@@ -775,11 +775,11 @@ void Agent::tellWakeHelper()
         for (int i = 0; i < 4; ++i) {
             at = nextRing(a, at);
             if (!at.isValid() || at.toMSecsSinceEpoch() > until) break;
-            list << QJsonObject{{"at", at.toSecsSinceEpoch()}, {"wake", a.wake}, {"ring", a.ringMin * 60}, {"sound", ferrixSounds().contains(a.sound) ? a.sound : QStringLiteral("harbour-bell")}};
+            list << QJsonObject{{"at", at.toSecsSinceEpoch()}, {"wake", a.wake}, {"ring", a.ringMin * 60}, {"sound", zirahSounds().contains(a.sound) ? a.sound : QStringLiteral("harbour-bell")}};
         }
     }
     for (const Ring &r : std::as_const(m_snoozed))
-        list << QJsonObject{{"at", r.since / 1000}, {"wake", true}, {"ring", r.ringSec}, {"sound", ferrixSounds().contains(r.sound) ? r.sound : QStringLiteral("harbour-bell")}};
+        list << QJsonObject{{"at", r.since / 1000}, {"wake", true}, {"ring", r.ringSec}, {"sound", zirahSounds().contains(r.sound) ? r.sound : QStringLiteral("harbour-bell")}};
     for (const Timer &t : std::as_const(m_timers))
         if (t.state == QLatin1String("running") && t.endsAt <= until)
             list << QJsonObject{{"at", t.endsAt / 1000}, {"wake", true}, {"ring", kTimerRingSec}, {"sound", QStringLiteral("steel-chime")}, {"timer", true}};

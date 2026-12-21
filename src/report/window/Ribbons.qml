@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Where the apps went: each app's ribbon goes through an opening in Ferrix's
+// Where the apps went: each app's ribbon goes through an opening in Zirah's
 // wall to the place it went to; what was stopped ends at the wall. Wider is
 // more, but not to scale (the browser would hide the rest).
 Item {

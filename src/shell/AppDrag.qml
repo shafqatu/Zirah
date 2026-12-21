@@ -16,8 +16,8 @@ Item {
     Drag.dragType: Drag.Automatic
     Drag.supportedActions: Qt.MoveAction
     Drag.proposedAction: Qt.MoveAction
-    Drag.keys: ["application/x-ferrix-app"]
-    Drag.mimeData: ({ "application/x-ferrix-app": appId })
+    Drag.keys: ["application/x-zirah-app"]
+    Drag.mimeData: ({ "application/x-zirah-app": appId })
     Drag.hotSpot.x: width / 2
     Drag.hotSpot.y: height / 2
     Drag.active: active

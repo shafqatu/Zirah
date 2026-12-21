@@ -13,9 +13,9 @@
 #include <algorithm>
 
 namespace {
-const char *kShell = "org.ferrix.Shell";
-const char *kPath = "/org/ferrix/Shell/Clipboard";
-const char *kIface = "org.ferrix.Shell.Clipboard";
+const char *kShell = "org.zirah.Shell";
+const char *kPath = "/org/zirah/Shell/Clipboard";
+const char *kIface = "org.zirah.Shell.Clipboard";
 }
 
 ClipSettings::ClipSettings(QObject *parent) : QObject(parent)
@@ -27,8 +27,8 @@ ClipSettings::ClipSettings(QObject *parent) : QObject(parent)
 
 void ClipSettings::refresh()
 {
-    // Pictures of this page (FERRIX_CLIP_SAMPLE=1): made-up counts
-    if (!qEnvironmentVariableIsEmpty("FERRIX_CLIP_SAMPLE")) {
+    // Pictures of this page (ZIRAH_CLIP_SAMPLE=1): made-up counts
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_CLIP_SAMPLE")) {
         m_ready = true;
         m_count = 8;
         m_pinned = 3;

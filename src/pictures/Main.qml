@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Pictures
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.App
+import Zirah.Pictures
+import Zirah.Print
 import "PicIcons.js" as Icons
 
-// Ferrix Pictures' window (boards PicturesView and PicturesEdit), drawn as USB
+// Zirah Pictures' window (boards PicturesView and PicturesEdit), drawn as USB
 // Maker draws its window: the theme's backdrop with floating panels. The
 // picture's stage (or the folder's grid, or Compare) with the film strip under
 // it, and Info or the Edit panel on the right.
@@ -21,7 +21,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: (PicturesApp.name !== "" ? PicturesApp.name + " — " : "") + qsTr("Ferrix Pictures")
+    title: (PicturesApp.name !== "" ? PicturesApp.name + " — " : "") + qsTr("Zirah Pictures")
 
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }
     Binding { target: Theme; property: "night"; value: root.demoMode ? root.demo.dark === true : Appearance.dark }
@@ -188,7 +188,7 @@ Window {
             { separator: true },
             { id: "wallpaper", label: qsTr("Set as wallpaper") },
             { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P" },
-            { id: "formats", label: qsTr("What Ferrix Pictures opens…") },
+            { id: "formats", label: qsTr("What Zirah Pictures opens…") },
             { separator: true },
             { id: "trash", label: qsTr("Move to Trash"), shortcut: "Delete", danger: true }
         ])
@@ -241,7 +241,7 @@ Window {
             id: titleBar
             width: parent.width
             title: root.editing ? qsTr("%1 — editing").arg(PicturesApp.name)
-                 : root.mode === "folder" ? PicturesApp.folder.folderName + " — " + qsTr("Ferrix Pictures")
+                 : root.mode === "folder" ? PicturesApp.folder.folderName + " — " + qsTr("Zirah Pictures")
                  : root.title
             clear: true
             active: root.active || root.demoMode
@@ -410,7 +410,7 @@ Window {
 
         ContextMenu { id: moreMenu; onChosen: (id) => root.moreAction(id) }
         ContextMenu { id: withMenu; onChosen: (id) => { const e = PicturesApp.openWith(id.slice(4)); if (e !== "") toast.show(qsTr("Not opened"), e, "") } }
-        // Print (Ctrl+P): Ferrix's one print sheet, with Pictures' own ways to lay pictures on the page
+        // Print (Ctrl+P): Zirah's one print sheet, with Pictures' own ways to lay pictures on the page
         PrintOverlay {
             id: printSheet
             anchors.fill: parent

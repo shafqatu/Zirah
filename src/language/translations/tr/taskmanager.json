@@ -12,7 +12,7 @@
  "100% busy": "Yüzde 100 meşgul",
  "90 seconds": "90 saniye",
  "Accessibility bus": "Erişilebilirlik yolu",
- "Apps, background tasks and Ferrix itself": "Uygulamalar, arka plan görevleri ve Ferrix’in kendisi",
+ "Apps, background tasks and Zirah itself": "Uygulamalar, arka plan görevleri ve Zirah’in kendisi",
  "Asked %1 to close.": "%1 uygulamasından kapanması istendi.",
  "At start": "Başlangıçta",
  "Available": "Kullanılabilir",
@@ -58,11 +58,11 @@
  "Sound devices": "Ses aygıtları",
  "Sound for older apps": "Eski uygulamalar için ses",
  "Sound server": "Ses sunucusu",
- "Started by Ferrix": "Ferrix tarafından başlatıldı",
+ "Started by Zirah": "Zirah tarafından başlatıldı",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Sistem hizmetlerini başlatmak ve durdurmak yönetici gerektirir ve sonra gelecek; o zamana kadar Terminal’de “systemctl” kullanın. Açtığınız uygulamalar İşlemler sekmesindedir.",
  "Starts": "Başlatma",
  "Swap used": "Kullanılan takas",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Bu, Ferrix’in veya sistemin bir parçası olduğu için buradan bitirilemez.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Bu, Zirah’in veya sistemin bir parçası olduğu için buradan bitirilemez.",
  "Threads": "İş parçacıkları",
  "Total": "Toplam",
  "Up for": "Açık kalma süresi",
@@ -75,5 +75,5 @@
  "When needed": "Gerektiğinde",
  "Window manager": "Pencere yöneticisi",
  "Yours: started for your login": "Size ait: oturumunuz için başlatıldı",
- "part of Ferrix or the system": "Ferrix’in veya sistemin parçası"
+ "part of Zirah or the system": "Zirah’in veya sistemin parçası"
 }

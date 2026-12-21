@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-# Makes Ferrix Dictionary's language add-ons (docs/design.md, "Ferrix
+# Makes Zirah Dictionary's language add-ons (docs/design.md, "Zirah
 # Dictionary"; decided 10 Dec 2026: "Add-ons plus online on"): one add-on per
 # language with FreeDict's dictionaries between it and English, both ways
 # where FreeDict has both. For each language this writes
 #
 #   mkosi/addons/dict-<code>/addon.conf, build.sh    (read by scripts/build-addon.sh)
-#   mkosi/mkosi.profiles/sealed/mkosi.extra/usr/share/ferrix/addons/dict-<code>.conf
+#   mkosi/mkosi.profiles/sealed/mkosi.extra/usr/share/zirah/addons/dict-<code>.conf
 #                                                     (the catalog: hidden until installed)
 #
 # build.sh copies only the dictionaries (an index and a dictzip file each)
-# into /usr/share/ferrix/dictionary/freedict, so dictd is never installed.
+# into /usr/share/zirah/dictionary/freedict, so dictd is never installed.
 # Each file carries its licence (GPL or CC BY-SA) in its 00-database-info entry.
 # Run again after changing the table:   python3 scripts/dictionary-addons.py
 #
@@ -61,7 +61,7 @@ LANGS = [
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = os.path.join(ROOT, "mkosi", "addons")
-CATALOG = os.path.join(ROOT, "mkosi", "mkosi.profiles", "sealed", "mkosi.extra", "usr", "share", "ferrix", "addons")
+CATALOG = os.path.join(ROOT, "mkosi", "mkosi.profiles", "sealed", "mkosi.extra", "usr", "share", "zirah", "addons")
 
 
 def write(path, text, mode=0o644):
@@ -78,7 +78,7 @@ for code, name, from_en, to_en, version, download, installed in LANGS:
     packages = " ".join(f"dict-freedict-{p}" for p in pairs)
     mb = max(0.1, round(download / 1e6, 1))
     folder = os.path.join(ADDONS, f"dict-{code}")
-    write(os.path.join(folder, "addon.conf"), f"""# Ferrix Dictionary's {name} (made by scripts/dictionary-addons.py; change
+    write(os.path.join(folder, "addon.conf"), f"""# Zirah Dictionary's {name} (made by scripts/dictionary-addons.py; change
 # the table there): FreeDict's {words} dictionaries, about {mb} MB to fetch.
 # Fetched from Dictionary's settings (an administrator's password, as for
 # every add-on); it joins the running system at once (Live=yes) and
@@ -96,24 +96,27 @@ MODULE=""
 """)
     copies = "\n".join(f"install -m 0644 /usr/share/dictd/freedict-{p}.index /usr/share/dictd/freedict-{p}.dict.dz \"$D/\"" for p in pairs)
     write(os.path.join(folder, "build.sh"), f"""#!/bin/sh
-# Ferrix Dictionary's {name} add-on (made by scripts/dictionary-addons.py):
-# FreeDict's dictionaries from the packages in the build root, nothing else.
+# Zirah Dictionary's {name} add-on (made by scripts/dictionary-addons.py):
+# FreeDict's dictionaries from the packages in the build root and their
+# copyright files, nothing else.
 set -eu
-D=/out/usr/share/ferrix/dictionary/freedict
+D=/out/usr/share/zirah/dictionary/freedict
 mkdir -p "$D"
 {copies}
+# FreeDict's licences (Debian's copyright files) go with the dictionaries
+sh /src/scripts/addon-copyright.sh {packages}
 """, 0o755)
-    write(os.path.join(CATALOG, f"dict-{code}.conf"), f"""# Ferrix's system add-ons (docs/design.md, "System add-ons"): what
-# Control Panel and ferrix-updated know about each one before it's
+    write(os.path.join(CATALOG, f"dict-{code}.conf"), f"""# Zirah's system add-ons (docs/design.md, "System add-ons"): what
+# Control Panel and zirah-updated know about each one before it's
 # installed. Made by scripts/dictionary-addons.py; built by
-# scripts/build-addon.sh from mkosi/addons/dict-{code}/ for each Ferrix version.
+# scripts/build-addon.sh from mkosi/addons/dict-{code}/ for each Zirah version.
 #
-# Ferrix Dictionary's {name} ({words}, FreeDict). Fetched from Dictionary's
+# Zirah Dictionary's {name} ({words}, FreeDict). Fetched from Dictionary's
 # settings; hidden from Software until it's installed. Live=yes: it joins
 # /usr at once.
 [Addon]
 Title={name} dictionary (FreeDict)
-Description={words} words from FreeDict, for Ferrix Dictionary. They're read on this computer; nothing you look up is sent anywhere.
+Description={words} words from FreeDict, for Zirah Dictionary. They're read on this computer; nothing you look up is sent anywhere.
 Kind=other
 NonFree=no
 Driver={version}

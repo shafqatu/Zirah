@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.ControlPanel
+import Zirah.Clouds
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
@@ -10,14 +10,14 @@ import "AccountsParts.js" as P
 // three columns as Accounts' other sign-ins: 1 what Files will do, 2 what the
 // service asks you (its own page, in Firefox), 3 what comes back.
 //   google | microsoft | dropbox   the service's page in Firefox (PKCE; until
-//                                  Ferrix has its registrations it says so and
+//                                  Zirah has its registrations it says so and
 //                                  opens nothing)
 //   nextcloud                      Login Flow v2: the server hands over an app
 //                                  password made for Files
 //   webdav                         any WebDAV server, with an app password
 //   icloud                         iCloud Drive, experimental: the Apple ID
 //                                  password and Apple's code, every 30 days
-// The service behind it is ferrix-clouds (src/clouds); tokens and passwords
+// The service behind it is zirah-clouds (src/clouds); tokens and passwords
 // stay in the keyring.
 NetSheet {
     id: sheet
@@ -148,10 +148,10 @@ NetSheet {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap
-                text: sheet.kind === "dropbox" ? qsTr("Dropbox’s own page opens in Firefox. Ferrix never sees your Dropbox password.")
+                text: sheet.kind === "dropbox" ? qsTr("Dropbox’s own page opens in Firefox. Zirah never sees your Dropbox password.")
                     : sheet.kind === "google" ? qsTr("Google asks once more, for Drive only. Docs, Sheets and Slides open in Firefox.")
                     : sheet.kind === "microsoft" ? qsTr("Microsoft asks once more, for OneDrive only.")
-                    : sheet.kind === "nextcloud" ? qsTr("%1: its own sign-in page opens in Firefox, and the server hands Ferrix a password just for this computer.").arg(sheet.server)
+                    : sheet.kind === "nextcloud" ? qsTr("%1: its own sign-in page opens in Firefox, and the server hands Zirah a password just for this computer.").arg(sheet.server)
                     : sheet.kind === "webdav" ? qsTr("Synology, a NAS or a host’s storage: its address and an app password made there.")
                     : qsTr("Apple offers no door for other systems, so this uses rclone’s experimental iCloud Drive support.")
                 color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5)
@@ -286,14 +286,14 @@ NetSheet {
                     x: 14; y: 36; width: parent.width - 28; spacing: 8
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: sheet.kind === "nextcloud" || sheet.kind === "webdav" ? qsTr("Connect to your account") : sheet.kind === "icloud" ? qsTr("Allow sign-in?") : qsTr("Ferrix Files would like to:")
+                        text: sheet.kind === "nextcloud" || sheet.kind === "webdav" ? qsTr("Connect to your account") : sheet.kind === "icloud" ? qsTr("Allow sign-in?") : qsTr("Zirah Files would like to:")
                         color: "#0F172A"; font.family: sheet.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                     }
                     Repeater {
                         model: sheet.kind === "dropbox" ? [qsTr("View and edit the files and folders in your Dropbox"), qsTr("View and manage your Dropbox sharing settings and links"), qsTr("View your basic account information")]
                              : sheet.kind === "google" ? [qsTr("See, edit, create and delete all of your Google Drive files")]
                              : sheet.kind === "microsoft" ? [qsTr("Have full access to all files you can access"), qsTr("Maintain access to data you have given it access to")]
-                             : sheet.kind === "nextcloud" ? [qsTr("Ferrix Files on Alex’s computer is asking for access to your account."), qsTr("Revoke it any time in Settings › Security › Devices & sessions.")]
+                             : sheet.kind === "nextcloud" ? [qsTr("Zirah Files on Alex’s computer is asking for access to your account."), qsTr("Revoke it any time in Settings › Security › Devices & sessions.")]
                              : sheet.kind === "icloud" ? [qsTr("An Apple ID is being used to sign in on a new device near %1.").arg("Austin"), qsTr("Allow, then type the six-digit code it shows.")]
                              : [qsTr("The server checks the name and app password Files sends; nothing opens in Firefox.")]
                         delegate: Text { required property var modelData; width: browser.width; wrapMode: Text.Wrap; text: "▢  " + modelData; color: "#334155"; font.family: sheet.t.font; font.pixelSize: Theme.fs(11.5) }
@@ -351,9 +351,9 @@ NetSheet {
             x: 14; y: 11; width: parent.width - 28; wrapMode: Text.Wrap
             textFormat: Text.StyledText
             text: "<b>" + qsTr("Before release:") + "</b> " + (sheet.kind === "dropbox"
-                  ? qsTr("Ferrix must register its own app with Dropbox. A new app links up to 500 people, and once 50 have linked it, Dropbox must approve it within two weeks.")
-                  : sheet.kind === "google" ? qsTr("Full Drive access is one of Google’s “restricted” permissions; Ferrix’s registration needs Google’s yearly review for it.")
-                  : qsTr("Ferrix’s registration with Microsoft needs Files.ReadWrite.All and publisher verification."))
+                  ? qsTr("Zirah must register its own app with Dropbox. A new app links up to 500 people, and once 50 have linked it, Dropbox must approve it within two weeks.")
+                  : sheet.kind === "google" ? qsTr("Full Drive access is one of Google’s “restricted” permissions; Zirah’s registration needs Google’s yearly review for it.")
+                  : qsTr("Zirah’s registration with Microsoft needs Files.ReadWrite.All and publisher verification."))
                   + (sheet.registration ? "<br>" + sheet.registration : "")
             color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12)
         }
@@ -371,7 +371,7 @@ NetSheet {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 330; wrapMode: Text.Wrap
-            text: sheet.oauth ? qsTr("Sign-in uses PKCE: no secret is kept in Ferrix.") : qsTr("Every sign-in happens on the service’s own page, or with an app password. Never your main password, except Apple’s.")
+            text: sheet.oauth ? qsTr("Sign-in uses PKCE: no secret is kept in Zirah.") : qsTr("Every sign-in happens on the service’s own page, or with an app password. Never your main password, except Apple’s.")
             color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11.5)
         }
         Row {

@@ -1,12 +1,12 @@
 #pragma once
-// xdg-desktop-portal-ferrix on the session bus:
+// xdg-desktop-portal-zirah on the session bus:
 //
-//   org.freedesktop.impl.portal.desktop.ferrix
+//   org.freedesktop.impl.portal.desktop.zirah
 //     /org/freedesktop/portal/desktop   org.freedesktop.impl.portal.Screenshot (Screenshot, PickColor)
 //                                       org.freedesktop.impl.portal.ScreenCast (CreateSession,
 //                                         SelectSources, Start), with Request and Session objects
 //                                       org.freedesktop.impl.portal.Access (AccessDialog: see access.h)
-//                                       org.ferrix.ScreenShare: Stop() ends every share (the top
+//                                       org.zirah.ScreenShare: Stop() ends every share (the top
 //                                         bar's light), Shares() names who sees the screen
 //
 // Only xdg-desktop-portal itself may call the portal interfaces: it is what
@@ -38,7 +38,7 @@ struct PortalContext
     // Only the program at this path, owning org.freedesktop.portal.Desktop, may
     // call ("" lets anyone call: the tests talk to the backend directly)
     QString frontendExe;
-    // ferrix-screenshot's program: its answers count only from it ("" = anyone's, tests)
+    // zirah-screenshot's program: its answers count only from it ("" = anyone's, tests)
     QString screenshotExe;
 };
 
@@ -47,7 +47,7 @@ bool acceptCall(const PortalContext &ctx, const QDBusMessage &call);
 /** The program behind a bus name is this file. */
 bool ownerIs(const QDBusConnection &bus, const QString &name, const QString &exe);
 /**
- * The same for one of Ferrix's capture programs (ferrix-screenshot), which
+ * The same for one of Zirah's capture programs (zirah-screenshot), which
  * can't be read when installed: then its name and that it isn't dumpable.
  * Only good enough to tell Screenshot's answers from a stand-in's.
  */
@@ -79,7 +79,7 @@ class ScreenshotAdaptor : public QDBusAbstractAdaptor
     Q_CLASSINFO("D-Bus Interface", "org.freedesktop.impl.portal.Screenshot")
     // Version 1 on purpose: from version 2 xdg-desktop-portal asks its own
     // (GNOME-style) question before a screenshot without the person choosing
-    // the area. Ferrix asks with its own card instead, and remembers the
+    // the area. Zirah asks with its own card instead, and remembers the
     // answer in screen-apps.json with the screen sharing ones.
     Q_PROPERTY(uint version READ version)
 
@@ -143,7 +143,7 @@ class AccessAdaptor : public QDBusAbstractAdaptor
 class ScreenShareAdaptor : public QDBusAbstractAdaptor
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.ScreenShare")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.ScreenShare")
 
   public:
     ScreenShareAdaptor(QObject *object, ScreenCastPortal *impl);

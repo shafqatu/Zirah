@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "VpnProviders.js" as V
 
 // A VPN from work or school (the board "Any VPN", step 3): its address, and
-// Ferrix asks the server which kind it is and shows what answered, before
+// Zirah asks the server which kind it is and shows what answered, before
 // anyone signs in. Signing in is on their own web page, in the person's
 // browser, or here with a name and password, a code, a shared key or a
 // certificate file. The kind can be chosen by hand too.
@@ -143,7 +143,7 @@ Item {
             width: parent.width
             spacing: 2
             Text { text: qsTr("Your work’s VPN"); color: wk.c.text; font.family: wk.t.font; font.pixelSize: Theme.fs(19); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
-            Small { width: parent.width; text: qsTr("Type the address your work or school gave you. Ferrix asks the server which kind of VPN it is.") }
+            Small { width: parent.width; text: qsTr("Type the address your work or school gave you. Zirah asks the server which kind of VPN it is.") }
         }
         Row {
             width: parent.width
@@ -193,7 +193,7 @@ Item {
                             text: VpnFinder.probing ? qsTr("Asking %1…").arg(wk.asked)
                                 : wk.answer === null ? ""
                                 : wk.answer.error === "name" ? qsTr("There’s no server by that name")
-                                : wk.answer.error ? qsTr("Ferrix couldn’t ask it")
+                                : wk.answer.error ? qsTr("Zirah couldn’t ask it")
                                 : wk.found.length === 1 ? qsTr("It’s a %1 VPN").arg((V.kinds.find((k) => k.id === wk.found[0].id) || {}).name)
                                 : wk.found.length > 1 ? qsTr("It answers as more than one kind")
                                 : wk.accessServer ? qsTr("It’s an OpenVPN Access Server")
@@ -207,9 +207,9 @@ Item {
                                 : wk.answer.error ? wk.answer.error
                                 : wk.accessServer && !wk.found.length ? qsTr("Sign in at https://%1 in your browser, save its profile (.ovpn) there, then open that file here.").arg(wk.answer.host)
                                 : !wk.found.length ? qsTr("It may be switched off, or only answer on some networks. If you know the kind, choose it below.")
-                                : !wk.answer.tls ? qsTr("Ferrix asks for its proof of who it is when it connects.")
+                                : !wk.answer.tls ? qsTr("Zirah asks for its proof of who it is when it connects.")
                                 : wk.answer.certOk ? qsTr("Its certificate is valid, for %1.").arg(wk.answer.host)
-                                : qsTr("Its certificate isn’t vouched for (%1). Ferrix shows you its fingerprint when it connects, and asks.").arg(wk.answer.certWhy || "")
+                                : qsTr("Its certificate isn’t vouched for (%1). Zirah shows you its fingerprint when it connects, and asks.").arg(wk.answer.certWhy || "")
                         }
                     }
                 }
@@ -273,8 +273,8 @@ Item {
                     Small {
                         width: parent.width
                         text: wk.webChoice || wk.webAsked
-                              ? qsTr("It opens in your browser, where you may be signed in with Google or Microsoft already. Your phone’s approval works there too. Ferrix never sees the password.")
-                              : qsTr("If it wants that, the page opens in your browser by itself, with your Google or Microsoft sign-in there. Ferrix never sees the password.")
+                              ? qsTr("It opens in your browser, where you may be signed in with Google or Microsoft already. Your phone’s approval works there too. Zirah never sees the password.")
+                              : qsTr("If it wants that, the page opens in your browser by itself, with your Google or Microsoft sign-in there. Zirah never sees the password.")
                     }
                 }
             }

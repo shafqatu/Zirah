@@ -10,7 +10,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace ferrix
+namespace zirah
 {
 namespace
 {
@@ -38,8 +38,8 @@ struct Places::Rec
 
 Places::Places(QObject *parent) : QObject(parent)
 {
-    const QString path = qEnvironmentVariableIsSet("FERRIX_PLACES_FILE") ? qEnvironmentVariable("FERRIX_PLACES_FILE")
-                                                                         : QStringLiteral("/usr/share/ferrix/places/places.bin");
+    const QString path = qEnvironmentVariableIsSet("ZIRAH_PLACES_FILE") ? qEnvironmentVariable("ZIRAH_PLACES_FILE")
+                                                                         : QStringLiteral("/usr/share/zirah/places/places.bin");
     if (!open(path)) {
         m_count = 0;
         m_data = nullptr;

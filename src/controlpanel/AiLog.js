@@ -9,9 +9,9 @@
 // purpose, handed[{kind, label, size}], chars, model, ms, suggestions,
 // stopped, ref}, failures {…, failed, ref}, the computer's events {event:
 // on|off|use|remove|download|installed|mismatch, model}, and suggestions used
-// {used, ref}. Ferrix AI in Ferrix Office logs kind "office" with its task
+// {used, ref}. Zirah AI in Zirah Office logs kind "office" with its task
 // (write, rewrite:shorten, document, formula, explain, slides), retry 1 for a
-// second try after Ferrix's own check, and what became of it as "used" (kept,
+// second try after Zirah's own check, and what became of it as "used" (kept,
 // undone, copied, inserted, not written, made, commented, tried again).
 
 var kinds = ["typed", "text", "file", "security", "office"]
@@ -21,16 +21,16 @@ function kindLabel(k) {
               office: qsTr("In a document") })[k] || k
 }
 function kindPlural(k) {
-    return ({ typed: qsTr("Typed"), text: qsTr("Selected text"), file: qsTr("Files"), security: qsTr("Security questions"), office: qsTr("Ferrix Office") })[k] || k
+    return ({ typed: qsTr("Typed"), text: qsTr("Selected text"), file: qsTr("Files"), security: qsTr("Security questions"), office: qsTr("Zirah Office") })[k] || k
 }
 
 // Where it came from, as an FxIcon
 function iconFor(source) {
     const s = (source || "").toLowerCase()
-    const known = { "ask professor": "ai", "ask ferrix": "ai", "ai assistant": "ai", "notes": "notes", "mail": "mail", "security": "security", "files": "files",
-                    "terminal": "terminal", "control panel": "controlpanel", "ferrix pdf": "reader", "ferrix reader": "reader", "pdf": "reader", "pictures": "pictures",
-                    "ferrix pictures": "pictures", "calculator": "calculator", "passwords": "passwords", "network monitor": "netmonitor",
-                    "ferrix office": "office" }
+    const known = { "ask professor": "ai", "ask zirah": "ai", "ai assistant": "ai", "notes": "notes", "mail": "mail", "security": "security", "files": "files",
+                    "terminal": "terminal", "control panel": "controlpanel", "zirah pdf": "reader", "zirah reader": "reader", "pdf": "reader", "pictures": "pictures",
+                    "zirah pictures": "pictures", "calculator": "calculator", "passwords": "passwords", "network monitor": "netmonitor",
+                    "zirah office": "office" }
     return known[s] || ""
 }
 
@@ -46,7 +46,7 @@ function modelName(models, id) {
 }
 
 // What was handed, and how big: "214 characters", "packing-list.txt · 3 KB · read once"
-// Ferrix Office's tasks in words
+// Zirah Office's tasks in words
 function officeTask(t) {
     const s = t || ""
     if (s.indexOf("rewrite:translate") === 0) return qsTr("Translate")
@@ -67,7 +67,7 @@ function whatOf(e, bytes) {
                                  : x.kind === "text" ? (x.size === 1 ? qsTr("1 word") : qsTr("%1 words").arg(x.size || 0))
                                  : x.kind === "choice" ? ""
                                  : qsTr("%1 characters").arg(Number(x.size || 0).toLocaleString(Qt.locale(), "f", 0))).filter((x) => x)
-        // (a second try after Ferrix's own check found the first answer wrong)
+        // (a second try after Zirah's own check found the first answer wrong)
         return [officeTask(e.task)].concat(e.retry ? [qsTr("second try")] : []).concat(parts).join(" · ")
     }
     const first = h[0] || {}
@@ -121,7 +121,7 @@ function rows(entries, models, bytes) {
         const who = events.list.find((e) => (e.uid || 0) !== 0) || events.list[0]
         out.push({ head: false, t: events.list[0].t, kind: "change", where: qsTr("Professor"), icon: "ai",
                    what: on && !events.list[0].model ? (on.event === "on" ? qsTr("Turned on") : qsTr("Turned off")) : eventWords(oldestFirst, models),
-                   answer: "", sugg: "", who: who.uid === 0 ? qsTr("Ferrix") : (who.who || ""), uid: who.uid || 0, failed: false })
+                   answer: "", sugg: "", who: who.uid === 0 ? qsTr("Zirah") : (who.who || ""), uid: who.uid || 0, failed: false })
         events = null
     }
     for (const e of entries) {
@@ -146,7 +146,7 @@ function rows(entries, models, bytes) {
                    : e.purpose === "explain" ? qsTr("Explanations have none")
                    : n === 0 ? qsTr("None offered")
                    : (n === 1 ? qsTr("1 offered") : qsTr("%1 offered").arg(n)) + " · " + (used.length ? qsTr("used %1").arg(used.join(", ")) : qsTr("none used"))
-        out.push({ head: false, t: e.t, kind: kinds.indexOf(e.kind) >= 0 ? e.kind : "typed", where: e.source === "Ask Ferrix" ? "Ask Professor" : e.source || qsTr("Somewhere"), icon: iconFor(e.source),
+        out.push({ head: false, t: e.t, kind: kinds.indexOf(e.kind) >= 0 ? e.kind : "typed", where: e.source === "Ask Zirah" ? "Ask Professor" : e.source || qsTr("Somewhere"), icon: iconFor(e.source),
                    what: whatOf(e, bytes), answer: answerOf(e, models), sugg: sugg, who: e.who || "", uid: e.uid || 0, failed: !!e.failed })
     }
     flushEvents()

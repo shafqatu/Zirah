@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The app's own icon, read from its package (a file in the cache), or the
 // icon theme's generic app when the package has none.

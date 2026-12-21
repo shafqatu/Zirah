@@ -28,10 +28,10 @@ namespace portal
 QQuickWindow *makeWindow(AppsContext *ctx, const QString &type, const QVariantMap &properties)
 {
     if (!ctx->engine) return nullptr;
-    QQmlComponent component(ctx->engine, QStringLiteral("Ferrix.PortalApps"), type);
+    QQmlComponent component(ctx->engine, QStringLiteral("Zirah.PortalApps"), type);
     QObject *object = component.createWithInitialProperties(properties);
     if (!object) {
-        qWarning("xdg-desktop-portal-ferrix-apps: %s", qPrintable(component.errorString()));
+        qWarning("xdg-desktop-portal-zirah-apps: %s", qPrintable(component.errorString()));
         return nullptr;
     }
     auto *window = qobject_cast<QQuickWindow *>(object);
@@ -40,7 +40,7 @@ QQuickWindow *makeWindow(AppsContext *ctx, const QString &type, const QVariantMa
         return nullptr;
     }
     QQmlEngine::setObjectOwnership(window, QQmlEngine::CppOwnership);
-    ferrix::paintWholeFrames(window);
+    zirah::paintWholeFrames(window);
     window->show();
     window->raise();
     window->requestActivate();
@@ -50,7 +50,7 @@ QQuickWindow *makeWindow(AppsContext *ctx, const QString &type, const QVariantMa
 QString appName(const QString &appId)
 {
     if (appId.isEmpty()) return QCoreApplication::translate("portal", "An app");
-    const QString name = ferrix::appName(appId);
+    const QString name = zirah::appName(appId);
     if (!name.isEmpty() && name != appId) return name;
     // A Flatpak app the session's data folders don't list (yet)
     for (const QString &base : {QStringLiteral("/var/lib/flatpak/exports/share/applications/"),
@@ -102,8 +102,8 @@ bool AppsService::registerOnBus(QString *error)
         if (error) *error = QStringLiteral("can't export the portal objects");
         return false;
     }
-    if (!bus.registerService(QStringLiteral("org.freedesktop.impl.portal.desktop.ferrixapps"))) {
-        if (error) *error = QStringLiteral("another program has org.freedesktop.impl.portal.desktop.ferrixapps");
+    if (!bus.registerService(QStringLiteral("org.freedesktop.impl.portal.desktop.zirahapps"))) {
+        if (error) *error = QStringLiteral("another program has org.freedesktop.impl.portal.desktop.zirahapps");
         return false;
     }
     return true;
@@ -197,7 +197,7 @@ bool AppsService::demo(const QString &what)
             std::fprintf(stderr, "%s\n", qPrintable(why));
             return false;
         }
-        std::printf("compose: mailto:?x-ferrix-compose=%s\n", qPrintable(id));
+        std::printf("compose: mailto:?x-zirah-compose=%s\n", qPrintable(id));
         std::fflush(stdout);
         if (!args.contains(QStringLiteral("--no-mail"))) {
             why = EmailPortal::startMail(id, {});
@@ -206,9 +206,9 @@ bool AppsService::demo(const QString &what)
         QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
         return true;
     } else if (what == QLatin1String("apps")) {
-        props.insert(QStringLiteral("apps"), AppChooserPortal::describe({QStringLiteral("org.ferrix.Pictures"), QStringLiteral("org.ferrix.Paint"),
-                                                                         QStringLiteral("firefox-esr"), QStringLiteral("org.ferrix.Files")}));
-        props.insert(QStringLiteral("lastChoice"), QStringLiteral("org.ferrix.Paint"));
+        props.insert(QStringLiteral("apps"), AppChooserPortal::describe({QStringLiteral("org.zirah.Pictures"), QStringLiteral("org.zirah.Paint"),
+                                                                         QStringLiteral("firefox-esr"), QStringLiteral("org.zirah.Files")}));
+        props.insert(QStringLiteral("lastChoice"), QStringLiteral("org.zirah.Paint"));
         props.insert(QStringLiteral("what"), QStringLiteral("Harbour at dusk.png"));
         props.insert(QStringLiteral("contentType"), QStringLiteral("image/png"));
         props.insert(QStringLiteral("askingName"), QStringLiteral("Stellar Chat"));

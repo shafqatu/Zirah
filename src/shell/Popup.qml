@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // A panel that drops down from the top bar. Open while Shell.openPanel
 // equals its name; closes on Esc or when it loses focus (a click elsewhere).
@@ -47,7 +47,7 @@ Window {
     Component.onCompleted: {
         width = contentW; height = contentH
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | (edge === "right" ? Layer.AnchorRight : Layer.AnchorLeft),
-                    0, Layer.KeyboardNone, "ferrix-panel", 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
+                    0, Layer.KeyboardNone, "zirah-panel", 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
         updateInput()
         presence.ready = true
     }

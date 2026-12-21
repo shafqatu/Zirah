@@ -88,7 +88,7 @@ qint64 Download::doneBytes() const
 
 QString Download::partPath() const
 {
-    return folder + QStringLiteral("/.ferrix-download-") + id + QStringLiteral(".part");
+    return folder + QStringLiteral("/.zirah-download-") + id + QStringLiteral(".part");
 }
 
 int Download::workers() const
@@ -782,11 +782,11 @@ void Engine::place(Download *d, const QString &result)
     }
     const QByteArray f = QFile::encodeName(final);
     // Where it came from, for Files and the question before it's opened (the
-    // freedesktop.org names, and Ferrix's own: src/once/CONTRACT.md)
-    ferrix::once::markDownloaded(final, d->url.toString(), d->page.isEmpty() ? d->referrer : d->page, QStringLiteral("Downloads"));
+    // freedesktop.org names, and Zirah's own: src/once/CONTRACT.md)
+    zirah::once::markDownloaded(final, d->url.toString(), d->page.isEmpty() ? d->referrer : d->page, QStringLiteral("Downloads"));
     // Files says "by <this>": a Chrome-type browser by its name
-    setAttr(final, "user.ferrix.via", d->via.startsWith(QLatin1String("browser:")) ? d->appName : d->via);
-    if (!result.isEmpty()) setAttr(final, "user.ferrix.checksum", d->sumAlgo + u' ' + result);
+    setAttr(final, "user.zirah.via", d->via.startsWith(QLatin1String("browser:")) ? d->appName : d->via);
+    if (!result.isEmpty()) setAttr(final, "user.zirah.checksum", d->sumAlgo + u' ' + result);
     // Not the file the site described: locked (no one may read or run it) until the person decides
     ::chmod(f.constData(), result == QLatin1String("mismatch") ? 0 : (0666 & ~kUmask));
     d->finalPath = final;
@@ -888,7 +888,7 @@ void Engine::findChecksum(const QUrl &url, const QStringList &names, const QByte
             return;
         }
         QNetworkRequest req(candidates.at(i));
-        req.setRawHeader("User-Agent", userAgent.isEmpty() ? QByteArray("Ferrix-Downloads/1.0") : userAgent);
+        req.setRawHeader("User-Agent", userAgent.isEmpty() ? QByteArray("Zirah-Downloads/1.0") : userAgent);
         req.setTransferTimeout(15000);
         QNetworkReply *r = self->m_small->get(req);
         connect(r, &QNetworkReply::downloadProgress, r, [r](qint64 got, qint64) {
@@ -927,7 +927,7 @@ void Engine::inspect(const QStringList &urls)
         QNetworkRequest req(url);
         req.setRawHeader("Range", "bytes=0-0");
         req.setRawHeader("Accept-Encoding", "identity");
-        req.setRawHeader("User-Agent", "Ferrix-Downloads/1.0");
+        req.setRawHeader("User-Agent", "Zirah-Downloads/1.0");
         req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
         req.setTransferTimeout(15000);
         QNetworkReply *r = m_small->get(req);
@@ -1156,10 +1156,10 @@ void Engine::markOther(Download *d, const QString &result)
     const QString path = d->finalPath;
     // Where it came from, for Files and the Installer, as Downloads marks its own
     // (its address the app wrote itself, if it did)
-    ferrix::once::setMark(path, ferrix::once::kMarkSavedBy, d->appName);
-    ferrix::once::markWhen(path);
-    setAttr(path, "user.ferrix.via", d->appName);
-    if (!result.isEmpty()) setAttr(path, "user.ferrix.checksum", d->sumAlgo + u' ' + result);
+    zirah::once::setMark(path, zirah::once::kMarkSavedBy, d->appName);
+    zirah::once::markWhen(path);
+    setAttr(path, "user.zirah.via", d->appName);
+    if (!result.isEmpty()) setAttr(path, "user.zirah.checksum", d->sumAlgo + u' ' + result);
     bool locked = false;
     if (result == QLatin1String("mismatch")) {
         // Not the file the site described: locked until the person decides
@@ -1293,7 +1293,7 @@ void Engine::keepAnyway(const QString &id)
     Download *d = find(id);
     if (!d || d->state != Download::Mismatch || d->finalPath.isEmpty()) return;
     ::chmod(QFile::encodeName(d->finalPath).constData(), 0666 & ~kUmask);
-    setAttr(d->finalPath, "user.ferrix.checksum", d->sumAlgo + QStringLiteral(" kept"));
+    setAttr(d->finalPath, "user.zirah.checksum", d->sumAlgo + QStringLiteral(" kept"));
     d->sumResult = QStringLiteral("kept");
     d->state = Download::Done;
     save(true);
@@ -1326,7 +1326,7 @@ void Engine::setChecksum(const QString &id, const QString &text)
             const bool ok = got == dd->sumExpected;
             dd->sumActual = got;
             dd->sumResult = ok ? QStringLiteral("match") : QStringLiteral("mismatch");
-            setAttr(dd->finalPath, "user.ferrix.checksum", dd->sumAlgo + u' ' + dd->sumResult);
+            setAttr(dd->finalPath, "user.zirah.checksum", dd->sumAlgo + u' ' + dd->sumResult);
             if (!ok) {
                 ::chmod(QFile::encodeName(dd->finalPath).constData(), 0);
                 dd->state = Download::Mismatch;

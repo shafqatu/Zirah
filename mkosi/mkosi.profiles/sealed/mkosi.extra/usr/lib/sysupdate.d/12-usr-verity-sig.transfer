@@ -1,22 +1,22 @@
-# Sealed Ferrix: the signed root hash of /usr (see 10-usr.transfer). The
+# Sealed Zirah: the signed root hash of /usr (see 10-usr.transfer). The
 # file is the image's whole signature partition, 16 KiB, and every signature
 # partition it can be written to is 16 KiB too (mkosi.repart/12, repart.d/22
-# and 32, Install Ferrix).
+# and 32, Install Zirah).
 [Transfer]
 # The running version is never replaced (the other copy is)
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key
+# Only files listed in SHA256SUMS, signed with Zirah's key
 # (/usr/lib/systemd/import-pubring.gpg)
 Verify=yes
 
 [Source]
 Type=url-file
 Path=@URL@
-MatchPattern=ferrix_@v.usr-%a-verity-sig.@u.raw.xz
+MatchPattern=zirah_@v.usr-%a-verity-sig.@u.raw.xz
 
 [Target]
 Type=partition
 Path=auto
-MatchPattern=ferrix_@v_verity_sig
+MatchPattern=zirah_@v_verity_sig
 MatchPartitionType=usr-verity-sig
 InstancesMax=2

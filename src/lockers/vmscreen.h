@@ -1,5 +1,5 @@
 #pragma once
-// A virtual machine's screen in a Ferrix window: a client of QEMU's D-Bus
+// A virtual machine's screen in a Zirah window: a client of QEMU's D-Bus
 // display (no SPICE viewer, no GTK).
 //
 // How it connects: the VM's own control socket (qmp-win.sock) gets one end

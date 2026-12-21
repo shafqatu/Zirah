@@ -1,6 +1,6 @@
-// Ferrix AI's ways in besides the sidebar: its button on the Tabbed
+// Zirah AI's ways in besides the sidebar: its button on the Tabbed
 // toolbar's Extension tab and its right-click submenu. Both are
-// "vnd.ferrix.ai:" commands (ProtocolHandler.xcu), handled here: the deck
+// "vnd.zirah.ai:" commands (ProtocolHandler.xcu), handled here: the deck
 // opens and the panel for the command takes it. The right-click items come
 // from a context-menu interceptor each document window gets when its view is
 // made (a job on OnViewCreated, Jobs.xcu). Nothing here is a macro.
@@ -46,24 +46,24 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
-const char *const kProtocol = "vnd.ferrix.ai:";
+const char *const kProtocol = "vnd.zirah.ai:";
 
 void openDeck(const Reference<uno::XComponentContext> &ctx, const Reference<frame::XFrame> &frame)
 {
     try {
         Reference<frame::XDispatchHelper> h = frame::DispatchHelper::create(ctx);
         Reference<frame::XDispatchProvider> p(frame, UNO_QUERY);
-        if (p.is()) h->executeDispatch(p, S(".uno:SidebarDeck.FerrixAIDeck"), S(""), 0, Sequence<beans::PropertyValue>());
+        if (p.is()) h->executeDispatch(p, S(".uno:SidebarDeck.ZirahAIDeck"), S(""), 0, Sequence<beans::PropertyValue>());
     } catch (...) {
     }
 }
 
 // "Older versions": Files shows this document's (src/versions). The editor can't
-// start it from behind its walls: ferrix-office-link asks ferrix-open.
+// start it from behind its walls: zirah-office-link asks zirah-open.
 void showVersions(const Reference<uno::XComponentContext> &ctx, const Reference<frame::XFrame> &frame)
 {
     try {
@@ -71,7 +71,7 @@ void showVersions(const Reference<uno::XComponentContext> &ctx, const Reference<
         Reference<frame::XModel> doc(c.is() ? c->getModel() : nullptr);
         OUString path;
         if (doc.is() && doc->getURL().startsWith("file:") && osl::FileBase::getSystemPathFromFileURL(doc->getURL(), path) == osl::FileBase::E_None) {
-            OUString program = S("file:///usr/libexec/ferrix-office-link"), verb = S("--versions");
+            OUString program = S("file:///usr/libexec/zirah-office-link"), verb = S("--versions");
             rtl_uString *args[] = {verb.pData, path.pData};
             oslProcess process = nullptr;
             if (osl_executeProcess(program.pData, args, 2, osl_Process_DETACHED, nullptr, nullptr, nullptr, 0, &process) == osl_Process_E_None)
@@ -223,7 +223,7 @@ private:
     Reference<frame::XController> m_controller;
 };
 
-// Each document window's view, when it's made: its right-click menu gets Ferrix AI's submenu
+// Each document window's view, when it's made: its right-click menu gets Zirah AI's submenu
 class Job : public cppu::WeakImplHelper3<task::XJob, lang::XServiceInfo, lang::XInitialization>
 {
 public:
@@ -269,7 +269,7 @@ Reference<uno::XInterface> SAL_CALL Dispatch_create(const Reference<uno::XCompon
 {
     return static_cast<cppu::OWeakObject *>(new Dispatch(ctx));
 }
-OUString SAL_CALL Dispatch_name() { return S("org.ferrix.ai.Dispatch"); }
+OUString SAL_CALL Dispatch_name() { return S("org.zirah.ai.Dispatch"); }
 Sequence<OUString> SAL_CALL Dispatch_services()
 {
     Sequence<OUString> s(1);
@@ -281,7 +281,7 @@ Reference<uno::XInterface> SAL_CALL Job_create(const Reference<uno::XComponentCo
 {
     return static_cast<cppu::OWeakObject *>(new Job(ctx));
 }
-OUString SAL_CALL Job_name() { return S("org.ferrix.ai.Job"); }
+OUString SAL_CALL Job_name() { return S("org.zirah.ai.Job"); }
 Sequence<OUString> SAL_CALL Job_services()
 {
     Sequence<OUString> s(1);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// A mailbox server to try Ferrix's help with, on a test machine: never installed.
+// A mailbox server to try Zirah's help with, on a test machine: never installed.
 //
 //	serve ADDRESS:PORT
 package main
@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"os"
 
-	"ferrix.local/friend/localmailbox"
+	"zirah.local/friend/localmailbox"
 )
 
 func main() {

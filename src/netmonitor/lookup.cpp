@@ -24,12 +24,12 @@ namespace
 {
 const QString kZoneInfo = QStringLiteral("/usr/share/zoneinfo");
 
-// tzdata's country tables; Ferrix's image carries copies next to the country
+// tzdata's country tables; Zirah's image carries copies next to the country
 // lists (it has no time zones of its own yet)
 QString zoneTable(const QString &name)
 {
     const QString system = kZoneInfo + u'/' + name;
-    return QFile::exists(system) ? system : QStringLiteral("/usr/share/ferrix/geoip/") + name;
+    return QFile::exists(system) ? system : QStringLiteral("/usr/share/zirah/geoip/") + name;
 }
 
 double miller(double lat)
@@ -135,9 +135,9 @@ struct Range6 { quint64 loHi, loLo, hiHi, hiLo; char cc[2]; };
 
 QString geoFile(const QString &name)
 {
-    // FERRIX_NETMON_GEOIP is for development: a folder with test lists
-    QStringList dirs{QStringLiteral("/usr/share/ferrix/geoip"), QStringLiteral("/usr/share/tor")};
-    const QString dev = qEnvironmentVariable("FERRIX_NETMON_GEOIP");
+    // ZIRAH_NETMON_GEOIP is for development: a folder with test lists
+    QStringList dirs{QStringLiteral("/usr/share/zirah/geoip"), QStringLiteral("/usr/share/tor")};
+    const QString dev = qEnvironmentVariable("ZIRAH_NETMON_GEOIP");
     if (!dev.isEmpty()) dirs.prepend(dev);
     for (const QString &dir : dirs)
         if (QFileInfo::exists(dir + "/" + name)) return dir + "/" + name;

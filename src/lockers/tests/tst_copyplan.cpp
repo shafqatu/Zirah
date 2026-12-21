@@ -17,7 +17,7 @@ QJsonObject snap(int id, const QString &locker, const QString &part, const QDate
 {
     return QJsonObject{{"id", hex(id)}, {"time", t.toString(Qt::ISODateWithMs)},
                        {"paths", QJsonArray{QStringLiteral("/%1.%2").arg(locker, part)}},
-                       {"tags", QJsonArray{"ferrix-locker", "locker=" + locker, "part=" + part, "copy=" + idFor(t), "kind=" + kind}},
+                       {"tags", QJsonArray{"zirah-locker", "locker=" + locker, "part=" + part, "copy=" + idFor(t), "kind=" + kind}},
                        {"summary", QJsonObject{{"data_added", 10}, {"total_bytes_processed", 100}}}};
 }
 
@@ -64,8 +64,8 @@ private slots:
 
     void othersAreIgnored()
     {
-        // Ferrix Backup's own snapshots (tag ferrix) aren't copies
-        QJsonArray a{QJsonObject{{"id", hex(1)}, {"time", "2026-12-13T02:00:00+05:00"}, {"tags", QJsonArray{"ferrix"}}, {"paths", QJsonArray{"/home/u"}}}};
+        // Zirah Backup's own snapshots (tag zirah) aren't copies
+        QJsonArray a{QJsonObject{{"id", hex(1)}, {"time", "2026-12-13T02:00:00+05:00"}, {"tags", QJsonArray{"zirah"}}, {"paths", QJsonArray{"/home/u"}}}};
         QVERIFY(parseSnapshots(QJsonDocument(a).toJson()).isEmpty());
     }
 

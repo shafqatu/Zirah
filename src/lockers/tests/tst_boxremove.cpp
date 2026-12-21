@@ -48,7 +48,7 @@ class BoxRemoveTest : public QObject
         QString script = uninstallScript();
         script.replace("/usr/share/applications /usr/local/share/applications /var/lib/flatpak/exports/share/applications", m_dir.filePath("apps"));
         script.replace("'^/usr/\\(local/\\)\\{0,1\\}share/applications/", '\'' + m_dir.filePath("apps") + "/\\(x\\)\\{0,1\\}");
-        script.replace("/run/ferrix-install.lock", m_dir.filePath("lock"));
+        script.replace("/run/zirah-install.lock", m_dir.filePath("lock"));
         QProcess p;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert("PATH", m_dir.filePath("bin") + ":/usr/bin:/bin");

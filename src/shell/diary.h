@@ -4,7 +4,7 @@
 // window is open, whether it used the camera or the microphone, when it asked
 // for your password and when it closed by itself: it says so to the diary's
 // service, for apps in lockers only. When the last window of one closes, a way
-// back of that day is made, with low priority and by itself (ferrix-diary settle).
+// back of that day is made, with low priority and by itself (zirah-diary settle).
 //
 // The dock's menu shows what an app did today (look(), today), and one that
 // closed by itself three times since an update is offered the day before it,
@@ -31,7 +31,7 @@ class LockerDiary : public QObject
     Q_PROPERTY(QVariantMap today READ today NOTIFY todayChanged)
     // The card, or {}: {key, name, icon, appId, n, way, day, from, to, days: [{day, used, crashes}]}
     Q_PROPERTY(QVariantMap offer READ offer NOTIFY offerChanged)
-    // Pictures only (FERRIX_DIARY_SAMPLE_OPEN)
+    // Pictures only (ZIRAH_DIARY_SAMPLE_OPEN)
     Q_PROPERTY(QString picture READ picture CONSTANT)
 
 public:
@@ -43,12 +43,12 @@ public:
     QVariantMap offer() const { return m_offer; }
     QString picture() const;
 
-    /** Its name in the diary, or "" for an app without one: Ferrix's own, web apps. */
+    /** Its name in the diary, or "" for an app without one: Zirah's own, web apps. */
     Q_INVOKABLE QString keyFor(const QString &appId) const;
     Q_INVOKABLE void look(const QString &appId);
     /** Its page in Security Center: `part` is "" or "back". */
     Q_INVOKABLE void openPage(const QString &appId, const QString &part = QString());
-    /** Where what it may use is decided: Software, Ferrix Store or Lockers. */
+    /** Where what it may use is decided: Software, Zirah Store or Lockers. */
     Q_INVOKABLE void openMayUse(const QString &appId);
     Q_INVOKABLE void answerOffer(bool yes);
 

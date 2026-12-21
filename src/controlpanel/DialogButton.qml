@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button in a dialog: the theme's own button colours (a dialog is drawn in
 // the theme's pop-up colours, dark glass in Glass, where the page's buttons

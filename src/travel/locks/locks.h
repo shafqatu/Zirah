@@ -1,6 +1,6 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Travel mode's stricter locks, as ferrix-securityd keeps them (../CONTRACT.md).
+// Travel mode's stricter locks, as zirah-securityd keeps them (../CONTRACT.md).
 // They lie over what's chosen in Security Center and nothing of that is changed:
 // a lock is on while its person travels and its switch is on, so when they're
 // home everything is as it was, whatever was changed meanwhile. (The PIN at

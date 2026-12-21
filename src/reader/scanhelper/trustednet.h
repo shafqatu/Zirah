@@ -7,8 +7,8 @@
 
 #include <functional>
 
-// The network this computer is on, as Ferrix's security service sees it
-// (org.ferrix.Security's Network(): {id, name, trusted}). The person marks a
+// The network this computer is on, as Zirah's security service sees it
+// (org.zirah.Security's Network(): {id, name, trusted}). The person marks a
 // network as trusted in Control Panel › Network; the service keeps that list
 // (src/securityd/remote.h) and opens phone scanning's port only there, so the
 // helper asks the same service rather than deciding for itself.

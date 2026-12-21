@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.App
+import Zirah.Store
 
-// Ferrix Store, as on the design's board: the sidebar (Discover, the
+// Zirah Store, as on the design's board: the sidebar (Discover, the
 // categories, what is on this computer, Settings and the card with where apps
 // come from) and the page on the right, floating as panels on the theme's
 // backdrop like USB Maker.
@@ -15,7 +15,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Store")
+    title: qsTr("Zirah Store")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -251,7 +251,7 @@ Window {
         ConfirmDialog { id: confirm; z: 80 }
     }
 
-    // Pictures of the warnings (the sample only: ferrix-store --demo risky:ID)
+    // Pictures of the warnings (the sample only: zirah-store --demo risky:ID)
     function demo(what) {
         const [kind, id] = String(what).split(":")
         if (kind === "risky") { openApp(id); risky.show(Store.app(id)) }

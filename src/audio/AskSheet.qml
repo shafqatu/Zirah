@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // A small question over the window: a name to type (a new playlist, a new
 // name for one) or a yes to give (deleting one).

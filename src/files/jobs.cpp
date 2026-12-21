@@ -178,7 +178,7 @@ void compareText(Clash *c)
 QString waitingName(const QString &dir, const char *what)
 {
     QString path;
-    do path = dir + QStringLiteral("/.ferrix-%1.%2").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0')).arg(QLatin1String(what));
+    do path = dir + QStringLiteral("/.zirah-%1.%2").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0')).arg(QLatin1String(what));
     while (isThere(path));
     return path;
 }

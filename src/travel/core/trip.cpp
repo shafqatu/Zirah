@@ -11,7 +11,7 @@
 #include <QJsonDocument>
 #include <QRandomGenerator>
 #include <QSet>
-#ifdef FERRIX_TRAVEL_TESTHOOKS
+#ifdef ZIRAH_TRAVEL_TESTHOOKS
 #include <QDirIterator>
 #endif
 
@@ -88,14 +88,14 @@ QStringList few(const QStringList &all) { return all.mid(0, 5); }
 
 void checkpoint(const char *name)
 {
-#ifdef FERRIX_TRAVEL_TESTHOOKS
+#ifdef ZIRAH_TRAVEL_TESTHOOKS
     // A file of the parcel that came back damaged (FOLDER:NAME)
-    if (const QByteArray spoil = qgetenv("FERRIX_TRAVEL_SPOIL"); !spoil.isEmpty() && !qstrcmp(name, "restored")) {
+    if (const QByteArray spoil = qgetenv("ZIRAH_TRAVEL_SPOIL"); !spoil.isEmpty() && !qstrcmp(name, "restored")) {
         const qsizetype at = spoil.lastIndexOf(':');
         for (QDirIterator i(QString::fromLocal8Bit(spoil.left(at)), {QString::fromLocal8Bit(spoil.mid(at + 1))}, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories); i.hasNext();)
             if (QFile f(i.next()); f.open(QIODevice::ReadWrite)) f.write("damage");
     }
-    static const QByteArray want = qgetenv("FERRIX_TRAVEL_KILL_AT");
+    static const QByteArray want = qgetenv("ZIRAH_TRAVEL_KILL_AT");
     static QHash<QByteArray, int> seen;
     if (want.isEmpty()) return;
     const int n = ++seen[name];
@@ -229,7 +229,7 @@ Outcome Trip::check(const QList<Item> &items, Manifest *manifest) const
         if (i.path.isEmpty() || i.path.startsWith('/') || p.contains("/../") || p.contains("/./") || p.contains("//"))
             return Outcome::bad(QStringLiteral("other"), tr("“%1” can’t be packed.").arg(shown(i.path)));
         if (p.startsWith(m_base.mid(m_home.size()) + '/') || (m_base.mid(m_home.size()) + '/').startsWith(p))
-            return Outcome::bad(QStringLiteral("other"), tr("“%1” can’t be packed: Ferrix keeps the trip itself in there.").arg(shown(i.path)));
+            return Outcome::bad(QStringLiteral("other"), tr("“%1” can’t be packed: Zirah keeps the trip itself in there.").arg(shown(i.path)));
         for (const QByteArray &other : std::as_const(seen))
             if (p.startsWith(other) || other.startsWith(p)) return Outcome::bad(QStringLiteral("other"), tr("“%1” is in the house twice.").arg(shown(i.path)));
         seen << p;
@@ -301,7 +301,7 @@ Outcome Trip::pack(const Store &store, const QByteArray &password)
     }
     // Its card: how a computer knows a trip's copy on a drive without the password (storesOn)
     if (const QByteArray card = folderOf(store.folder) + "/" + nameOf(store.folder) + ".json"; r.ok() && store.local() && !exists(card))
-        writeFile(card, QJsonDocument(QJsonObject{{"format", "ferrix-travel-store"}, {"version", 1}, {"id", QString::fromUtf8(nameOf(store.folder))}, {"sealed", QDate::currentDate().toString(Qt::ISODate)}}).toJson(), 0644);
+        writeFile(card, QJsonDocument(QJsonObject{{"format", "zirah-travel-store"}, {"version", 1}, {"id", QString::fromUtf8(nameOf(store.folder))}, {"sealed", QDate::currentDate().toString(Qt::ISODate)}}).toJson(), 0644);
     if (!r.ok()) {
         const QString words = Restic::explain(r, &kind);
         return Outcome::bad(kind, kind == QLatin1String("password") ? tr("This trip was begun with another password.") : tr("“%1”: %2").arg(job.place.label, words));
@@ -344,7 +344,7 @@ Outcome Trip::copyAndCompare(Restic &restic)
         QString unread;
         Disk drive(restic.store().folder);
         // --one-file-system: never into another disk; a folder that can't be read ends it (exit code 3)
-        Run r = restic.lines(QStringList{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--one-file-system"), QStringLiteral("--host"), QStringLiteral("ferrix"),
+        Run r = restic.lines(QStringList{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--one-file-system"), QStringLiteral("--host"), QStringLiteral("zirah"),
                                          QStringLiteral("--tag"), QStringLiteral("files"), QStringLiteral("--")} + paths,
                              [&](const QJsonObject &o) {
                                  const QString t = o.value("message_type").toString();
@@ -556,7 +556,7 @@ Outcome Trip::sealList(Restic &restic)
     if (!writeFile(at("seal/manifest"), list, 0600, &why) || !writeFile(at("seal/about.json"), aboutText, 0600, &why)) return cantWrite(why);
     QString snapshot;
     Disk drive(restic.store().folder);
-    Run r = restic.lines({QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--host"), QStringLiteral("ferrix"), QStringLiteral("--tag"), QStringLiteral("list"),
+    Run r = restic.lines({QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--host"), QStringLiteral("zirah"), QStringLiteral("--tag"), QStringLiteral("list"),
                           QStringLiteral("--"), QString::fromLocal8Bit(at("seal"))},
                          [&](const QJsonObject &o) { if (o.value("message_type").toString() == QLatin1String("summary")) snapshot = o.value("snapshot_id").toString(); });
     checkpoint("list");
@@ -798,7 +798,7 @@ Outcome Trip::finishLeaving()
                })) {
             QStringList names;
             for (const WalkProblem &p : std::as_const(s.problems)) names << shown(p.path);
-            return Outcome::bad(QStringLiteral("other"), tr("“%1” couldn’t be taken off this computer (%2). Everything is sealed; Ferrix will try again.")
+            return Outcome::bad(QStringLiteral("other"), tr("“%1” couldn’t be taken off this computer (%2). Everything is sealed; Zirah will try again.")
                                                              .arg(names.value(0), s.problems.isEmpty() ? QString() : errorText(s.problems.first().error)), few(names));
         }
         if (s.sharedElsewhere) job.extra.insert("elsewhere", s.sharedElsewhere);
@@ -1131,7 +1131,7 @@ Outcome Trip::fetch(const Store &store, const QByteArray &password, const QByteA
     const Entry *e = m_manifest.at(path);
     if (!e || e->type != 'f') return Outcome::bad(QStringLiteral("missing"), tr("It isn’t in there."));
     if (!makeFolders(folder, 0755)) return cantWrite(errorText(errno));
-    const QByteArray temp = folder + "/.ferrix-fetch-" + QByteArray::number(::getpid());
+    const QByteArray temp = folder + "/.zirah-fetch-" + QByteArray::number(::getpid());
     const int fd = ::open(temp.constData(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (fd < 0) return cantWrite(errorText(errno));
     Restic restic(store, password);
@@ -1176,7 +1176,7 @@ QList<Found> storesOn(const QByteArray &mount)
         if (!name.endsWith(".json")) continue;
         const QJsonObject o = QJsonDocument::fromJson(readFile(top + '/' + name, nullptr, 4096)).object();
         const QString id = o.value("id").toString();
-        if (o.value("format").toString() != QLatin1String("ferrix-travel-store") || id.toLatin1() + ".json" != name || id.contains(u'/')) continue;
+        if (o.value("format").toString() != QLatin1String("zirah-travel-store") || id.toLatin1() + ".json" != name || id.contains(u'/')) continue;
         if (!exists(top + '/' + id.toLatin1() + "/config")) continue;
         out.append({id, QDate::fromString(o.value("sealed").toString(), Qt::ISODate), top + '/' + id.toLatin1()});
     }

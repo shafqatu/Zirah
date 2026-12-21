@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "Hindi pinag-log in ng %1 ang Ferrix. Kailangan ng mga backup ng SSH key na gumagana nang hindi nagta-type ng password.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Hindi pinag-log in ng %1 ang Zirah. Kailangan ng mga backup ng SSH key na gumagana nang hindi nagta-type ng password.",
  "A backup is running already.": "May backup nang tumatakbo.",
  "Backups aren’t set up yet.": "Hindi pa naka-set up ang mga backup.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Hindi naka-set up ang mga backup: pumili kung saan magba-back up sa Control Panel › Backup.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Naka-lock ang backup: may ibang gumagamit nito, o huminto ang isang backup sa kalagitnaan at iniwan ang lock nito. Kung walang ibang gumagamit nito, i-unlock ito.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Wala na sa drive ang backup. Binura ba ang drive, o inilipat ang folder na “%1” nito?",
  "The backup password doesn’t open this backup.": "Hindi nabubuksan ng password ng backup ang backup na ito.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Wala sa keyring mo ang password ng backup, kaya hindi mabuksan ng Ferrix ang backup. I-type ulit ito para magpatuloy.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Wala sa keyring mo ang password ng backup, kaya hindi mabuksan ng Zirah ang backup. I-type ulit ito para magpatuloy.",
  "The drive %1 isn’t plugged in.": "Hindi nakasaksak ang drive na %1.",
  "The drive can only be read, not written to.": "Mababasa lang ang drive, hindi masusulatan.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Nagkaroon ng read o write error ang drive. Maaaring sira na ito, o nabunot.",

@@ -7,7 +7,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 QJsonObject Look::toJson() const
 {
@@ -38,7 +38,7 @@ Look Look::fromSettings(const QByteArray &json)
 
 LookWatcher::LookWatcher(QObject *parent) : QObject(parent)
 {
-    m_path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/ferrix/shell.json";
+    m_path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zirah/shell.json";
     // The shell replaces the file when it saves: watch the folder too, and
     // read once after a burst of changes.
     m_reload.setSingleShot(true);

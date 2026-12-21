@@ -1,31 +1,31 @@
-# Sealed Ferrix: /usr (erofs, verified by dm-verity) goes into the spare copy:
+# Sealed Zirah: /usr (erofs, verified by dm-verity) goes into the spare copy:
 # a usr partition labelled _empty, or the one with the older version, never
-# the running one. The partition gets the label ferrix_<version> and the UUID
+# the running one. The partition gets the label zirah_<version> and the UUID
 # from the file's name (derived from the root hash, which is how the start-up
 # finds it from the UKI's usrhash=).
 [Transfer]
 # The running version is never replaced (the other copy is)
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key
+# Only files listed in SHA256SUMS, signed with Zirah's key
 # (/usr/lib/systemd/import-pubring.gpg)
 Verify=yes
 
-# The plain file (with its piece list beside it): ferrix-updated puts it
+# The plain file (with its piece list beside it): zirah-updated puts it
 # together in its folder on the data partition, adds the zeros back after
 # its last piece and has systemd-sysupdate write it from there (the local
-# copies it makes of these files, /run/ferrix-updated); systemd-sysupdate
+# copies it makes of these files, /run/zirah-updated); systemd-sysupdate
 # never downloads /usr itself. Up to 0.9.3 (the stepping stone,
 # scripts/release.conf) the channel also has it as .raw.xz, the only file
 # 0.9.2 and older look for.
 [Source]
 Type=url-file
 Path=@URL@
-MatchPattern=ferrix_@v.usr-%a.@u.raw
+MatchPattern=zirah_@v.usr-%a.@u.raw
 
 [Target]
 Type=partition
 Path=auto
-MatchPattern=ferrix_@v
+MatchPattern=zirah_@v
 MatchPartitionType=usr
 ReadOnly=yes
 InstancesMax=2

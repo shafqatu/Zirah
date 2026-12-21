@@ -5,7 +5,7 @@
 // picture file. Decoded by ZXing-C++ off the UI thread.
 //
 // Part of the screen goes through the xdg desktop portal's interactive
-// Screenshot: Ferrix's portal shows Ferrix Screenshot's area picker, and the
+// Screenshot: Zirah's portal shows Zirah Screenshot's area picker, and the
 // person drawing the area is the permission (Control Panel may not capture
 // the screen itself: the compositor's capture socket is only for the shell,
 // Screenshot and the portal). The portal's picture is read, then removed.

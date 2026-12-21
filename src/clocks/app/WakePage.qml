@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // This computer and alarms (board "Lid and power"): what happens to an alarm
-// in each case, plainly, from a real test on this computer: Ferrix puts it to
-// sleep, its clock should wake it a minute later (ferrix-wake-helper).
+// in each case, plainly, from a real test on this computer: Zirah puts it to
+// sleep, its clock should wake it a minute later (zirah-wake-helper).
 Item {
     id: page
     readonly property var t: Theme.t
@@ -80,11 +80,11 @@ Item {
                         width: parent.width; wrapMode: Text.Wrap
                         text: {
                             if (ClocksApp.testing) return qsTr("Leave it be. If it hasn’t woken after two minutes, press a key or the power button.")
-                            if (!page.tested) return qsTr("Ferrix puts the computer to sleep and its clock should wake it a minute later. Then you know whether alarms will wake it here. Save your work first.")
+                            if (!page.tested) return qsTr("Zirah puts the computer to sleep and its clock should wake it a minute later. Then you know whether alarms will wake it here. Save your work first.")
                             const when = new Date(page.test.started * 1000)
                             const head = Look.longDate(when.getTime()) + ", " + Look.hm(when.getTime()) + ": "
                             if (!page.test.didSleep) return head + qsTr("it stayed awake (something held it, or sleeping isn’t allowed here). Alarms still ring while it’s awake.")
-                            if (page.good) return head + qsTr("Ferrix put the computer to sleep, its clock woke it after %1 seconds, and it carried on as before.").arg(page.test.slept)
+                            if (page.good) return head + qsTr("Zirah put the computer to sleep, its clock woke it after %1 seconds, and it carried on as before.").arg(page.test.slept)
                             return head + qsTr("it slept %1 and didn’t wake by itself. Some computers ignore their clock while asleep. Clocks warns you at bedtime and offers to keep the computer awake until the alarm.").arg(Look.span(page.test.slept * 1000))
                         }
                         color: hero.w.ink; opacity: 0.85; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
@@ -140,7 +140,7 @@ Item {
                     { icon: "moon", hue: "#4338CA", title: qsTr("Asleep, lid open"), tag: page.tested && !page.good ? "warn" : "ok", tagText: page.tested && !page.good ? qsTr("Warns you") : qsTr("Rings"), text: qsTr("Wakes a minute early and rings on the minute.") },
                     { icon: "lid", hue: "#7C3AED", title: qsTr("Asleep, lid closed"), tag: "ok", tagText: qsTr("Rings"), laptop: true, text: qsTr("Rings through the closed lid, a little quieter. Sleeps again 30 s after you stop it.") },
                     { icon: "battery", hue: "#16A34A", title: qsTr("On battery"), tag: "ok", tagText: qsTr("Rings"), laptop: true, text: qsTr("The same. At bedtime, if the battery won’t last the night, a note says plug it in.") },
-                    { icon: "batteryLow", hue: "#DC2626", title: qsTr("Battery runs flat"), tag: "bad", tagText: qsTr("Can’t ring"), laptop: true, text: qsTr("A flat computer can’t ring, and Ferrix has no hibernation to fall back on.") },
+                    { icon: "batteryLow", hue: "#DC2626", title: qsTr("Battery runs flat"), tag: "bad", tagText: qsTr("Can’t ring"), laptop: true, text: qsTr("A flat computer can’t ring, and Zirah has no hibernation to fall back on.") },
                     { icon: "power", hue: "#DC2626", title: qsTr("Shut down"), tag: "bad", tagText: qsTr("Can’t ring"), text: qsTr("Shutting down with an alarm set in the next day offers Sleep instead.") },
                     { icon: "user", hue: "#D97706", title: qsTr("Nobody logged in"), tag: "ok", tagText: qsTr("Rings"), text: qsTr("The login screen rings it, showing the time only, not its name.") },
                     { icon: "warn", hue: "#D97706", title: qsTr("Didn’t wake in the test"), tag: "warn", tagText: qsTr("Warns you"), text: qsTr("Some computers ignore their clock while asleep. Then each alarm says so and offers to keep the computer awake until it rings.") }
@@ -180,7 +180,7 @@ Item {
                 width: parent.width; wrapMode: Text.Wrap
                 textFormat: Text.StyledText
                 linkColor: Look.accent
-                text: qsTr("The waking is one system timer, “Wake for alarms”, set a minute before the earliest alarm or timer. <a href=\"jobs\">See it in Ferrix Jobs</a>.")
+                text: qsTr("The waking is one system timer, “Wake for alarms”, set a minute before the earliest alarm or timer. <a href=\"jobs\">See it in Zirah Jobs</a>.")
                       + (page.wake.wakeAt ? " " + qsTr("Next: %1.").arg(Look.longDate(page.wake.wakeAt * 1000) + " " + Look.hm(page.wake.wakeAt * 1000)) : "")
                 color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                 onLinkActivated: ClocksApp.openJobs()

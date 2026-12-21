@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A recording the app (or the computer) stopped in the middle of: it was
 // saved as it went, so it can be finished now, or put in the Trash.

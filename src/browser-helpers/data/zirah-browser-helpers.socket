@@ -1,0 +1,20 @@
+# Zirah's browser socket: Zirah Passwords and Zirah Downloads in Chrome-type
+# browsers from the Zirah Store (Chrome, Edge, Brave, Chromium). Their
+# extensions start zirah-browser-shim inside the browser's sandbox, which
+# connects here; the folder is opened to those four browsers only, read-only
+# (zirah-browser-helpers setup). One zirah-browser-host per connection
+# checks which browser it is (README.md).
+[Unit]
+Description=Zirah's browser socket (Passwords and Downloads in browsers from the Zirah Store)
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=%t/zirah-bridges/browser.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=32
+MaxConnectionsPerSource=16
+
+[Install]
+WantedBy=sockets.target

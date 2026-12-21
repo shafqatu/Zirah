@@ -16,9 +16,9 @@
 #include <QDateTime>
 
 namespace {
-const char *kShell = "org.ferrix.Shell";
-const char *kPath = "/org/ferrix/Shell/Typing";
-const char *kIface = "org.ferrix.Shell.Typing";
+const char *kShell = "org.zirah.Shell";
+const char *kPath = "/org/zirah/Shell/Typing";
+const char *kIface = "org.zirah.Shell.Typing";
 
 QDBusMessage shellCall(const char *method)
 {
@@ -30,7 +30,7 @@ struct Offer
 {
     const char *id, *shortName, *name, *lang, *langName, *script, *about, *sample, *addon, *size;
 };
-// What Ferrix offers. Rime isn't in Ferrix yet (its schemas are 75 MB); Mozc
+// What Zirah offers. Rime isn't in Zirah yet (its schemas are 75 MB); Mozc
 // comes as an add-on. Sizes are the download.
 const Offer kOffers[] = {
     {"pinyin", "拼", "Pinyin", "zh", "Chinese", "Simplified",
@@ -53,7 +53,7 @@ const Offer kOffers[] = {
     {"keyboard-pk-urd-crulp", "اردو", "Urdu (CRULP phonetic)", "ur", "Urdu", "",
      QT_TRANSLATE_NOOP("TypingSettings", "Each letter on the key that sounds like it: ک on K, ب on B. Shift and Right Alt give the rest."),
      "ktab → کتاب", "", ""},
-    // Pashto phonetic: Ferrix's own map for Fcitx's m17n engine
+    // Pashto phonetic: Zirah's own map for Fcitx's m17n engine
     // (/usr/share/m17n/ps-phonetic-pk.mim), the Urdu phonetic keys with
     // Pashto's own letters on Shift; the one Pashto readers get first
     {"m17n_ps_phonetic-pk", "پښتو", "Pashto (phonetic)", "ps", "Pashto", "",
@@ -75,9 +75,9 @@ const Offer kOffers[] = {
      "vcmdls → नमस्ते", "", ""},
 };
 
-const char *kUpdates = "org.ferrix.Updates";
-const char *kUpdatesPath = "/org/ferrix/Updates";
-const char *kUpdatesIface = "org.ferrix.Updates1";
+const char *kUpdates = "org.zirah.Updates";
+const char *kUpdatesPath = "/org/zirah/Updates";
+const char *kUpdatesIface = "org.zirah.Updates1";
 
 QDBusMessage updatesCall(const char *method)
 {
@@ -99,9 +99,9 @@ TypingSettings::TypingSettings(QObject *parent) : QObject(parent)
     connect(&m_watch, &QTimer::timeout, this, &TypingSettings::checkFetches);
     refresh();
     // The fonts on their way already (asked for before this window opened):
-    // follow them. Only where the update service runs (sealed Ferrix: its
+    // follow them. Only where the update service runs (sealed Zirah: its
     // unit's condition), so a development image isn't asked at every start.
-    if (!fonts() && qEnvironmentVariableIsEmpty("FERRIX_TYPING_SAMPLE") && QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir()) {
+    if (!fonts() && qEnvironmentVariableIsEmpty("ZIRAH_TYPING_SAMPLE") && QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir()) {
         auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(updatesCall("Addons"), 15000), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
             w->deleteLater();
@@ -129,8 +129,8 @@ void TypingSettings::shellChanged()
 
 void TypingSettings::refresh()
 {
-    // Pictures of this page (FERRIX_TYPING_SAMPLE=1): made-up ways to type
-    if (!qEnvironmentVariableIsEmpty("FERRIX_TYPING_SAMPLE")) {
+    // Pictures of this page (ZIRAH_TYPING_SAMPLE=1): made-up ways to type
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_TYPING_SAMPLE")) {
         auto way = [](const char *id, const char *shortName, const QString &name, const char *sub, const char *lang) {
             return QVariantMap{{"id", QString::fromLatin1(id)}, {"short", QString::fromUtf8(shortName)}, {"name", name},
                                {"sub", QString::fromLatin1(sub)}, {"lang", QString::fromLatin1(lang)}};
@@ -162,7 +162,7 @@ void TypingSettings::refresh()
         m_available = o.value(QStringLiteral("available")).toArray().toVariantList();
         // The fonts joined since this window opened: its own text gets them too
         // (Qt Quick lays its text out again when the font database changes)
-        ferrix::cjk::registerInProcess();
+        zirah::cjk::registerInProcess();
         emit changed();
         if (!m_adding.isEmpty()) finishAdd();
     });
@@ -187,7 +187,7 @@ bool TypingSettings::hasEngine(const QString &id) const
 
 bool TypingSettings::fonts() const
 {
-    return ferrix::cjk::present();
+    return zirah::cjk::present();
 }
 
 // Mozc's files are here (its add-on joined) though Fcitx, started before,
@@ -261,19 +261,19 @@ bool TypingSettings::askedPassword(const QDBusError &e)
         || e.message().contains(QLatin1String("uthoriz"));
 }
 
-// Asks ferrix-updated for the add-on (an administrator's password, through
+// Asks zirah-updated for the add-on (an administrator's password, through
 // the shell's polkit agent). Its answer only says the download is queued:
 // checkFetches() follows it until it's on, or failed.
 void TypingSettings::installAddon(const QString &name, Done done)
 {
     QDBusMessage m = updatesCall("InstallAddon");
     m.setArguments({name});
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, name, done] {
         w->deleteLater();
         QDBusPendingReply<> r = *w;
         if (r.isError()) {
-            qInfo().noquote() << "ferrix-controlpanel: typing: add-on" << name << "not fetched:" << r.error().name() << r.error().message();
+            qInfo().noquote() << "zirah-controlpanel: typing: add-on" << name << "not fetched:" << r.error().name() << r.error().message();
             done(false, askedPassword(r.error()) ? QStringLiteral("password") : QStringLiteral("unreachable"));
             return;
         }
@@ -324,7 +324,7 @@ void TypingSettings::checkFetches()
             }
             if (outcome.isEmpty()) continue;
             if (!o.value(QLatin1String("error")).toString().isEmpty())
-                qInfo().noquote() << "ferrix-controlpanel: typing: add-on" << name << "failed:" << o.value(QLatin1String("error")).toString();
+                qInfo().noquote() << "zirah-controlpanel: typing: add-on" << name << "failed:" << o.value(QLatin1String("error")).toString();
             m_fetches.remove(name);
             f.done(outcome == QLatin1String("on"), outcome);
         }
@@ -343,12 +343,12 @@ void TypingSettings::fetched(const QString &name, bool ok, const QString &state)
     m_fontsNote = ok || m_fontsRestart ? QString()
                 : state == QLatin1String("password")
                     ? tr("The fonts need an administrator’s password to come. Typing works; the letters show once the fonts arrive.")
-                    : tr("Ferrix couldn’t get the fonts right now. Typing works; the letters show once the fonts arrive.");
+                    : tr("Zirah couldn’t get the fonts right now. Typing works; the letters show once the fonts arrive.");
     // This window's own text (Qt read the fonts at start), and the shell: the
     // top bar's 拼, あ, 한 instead of ZH, JA, KO, and Fcitx started again for
     // its candidate window
     if (ok) {
-        ferrix::cjk::registerInProcess();
+        zirah::cjk::registerInProcess();
         QDBusConnection::sessionBus().asyncCall(shellCall("Refresh"), 3000);
     }
     emit changed();
@@ -362,16 +362,16 @@ void TypingSettings::getFonts()
     m_fontsProgress = 0;
     m_fontsNote.clear();
     emit changed();
-    if (!qEnvironmentVariableIsEmpty("FERRIX_TYPING_SAMPLE")) return;   // pictures: "getting" stays
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_TYPING_SAMPLE")) return;   // pictures: "getting" stays
     installAddon(QStringLiteral("fonts-cjk"), [this](bool ok, const QString &state) { fetched(QStringLiteral("fonts-cjk"), ok, state); });
 }
 
 void TypingSettings::getLanguagePack(const QString &lang)
 {
     // Its add-on is listed in the catalog only where there is one (and only
-    // on sealed Ferrix, where add-ons come from ferrix-updated)
+    // on sealed Zirah, where add-ons come from zirah-updated)
     const QString full = lang.section(u'.', 0, 0).section(u'@', 0, 0);
-    const QString dir = QStringLiteral("/usr/share/ferrix/addons/");
+    const QString dir = QStringLiteral("/usr/share/zirah/addons/");
     QString name;
     // (add-on names are a-z, 0-9 and -: pt_BR's is lang-pt-br)
     for (QString c : {full, full.section(u'_', 0, 0)}) {
@@ -379,10 +379,10 @@ void TypingSettings::getLanguagePack(const QString &lang)
         if (QFile::exists(dir + QStringLiteral("lang-") + c + QStringLiteral(".conf"))) { name = QStringLiteral("lang-") + c; break; }
     }
     if (name.isEmpty() || m_fetches.contains(name)) return;
-    // Quietly: the language works without it (Ferrix's own apps speak it);
+    // Quietly: the language works without it (Zirah's own apps speak it);
     // Firefox and Office follow once it's here, from the next time they open
     installAddon(name, [name](bool ok, const QString &state) {
-        qInfo().noquote() << "ferrix-controlpanel: language pack" << name << (ok ? "is here" : "didn't come:") << (ok ? QString() : state);
+        qInfo().noquote() << "zirah-controlpanel: language pack" << name << (ok ? "is here" : "didn't come:") << (ok ? QString() : state);
     });
 }
 
@@ -406,7 +406,7 @@ void TypingSettings::add(const QString &id)
         return;
     }
     if (addon.isEmpty() || hasEngine(id)) {
-        // In Ferrix already: added at once; the fonts follow (finishAdd)
+        // In Zirah already: added at once; the fonts follow (finishAdd)
         m_busy = QStringLiteral("adding");
         emit changed();
         finishAdd();
@@ -423,7 +423,7 @@ void TypingSettings::add(const QString &id)
             m_progress = 0;
             m_error = state == QLatin1String("password") ? tr("Mozc needs an administrator’s password to come, so Japanese wasn’t added.")
                     : state == QLatin1String("restart") ? tr("Mozc is here and comes into use after a restart. Add Japanese again then.")
-                    : tr("Ferrix couldn’t get Mozc right now, so Japanese wasn’t added. Try again later.");
+                    : tr("Zirah couldn’t get Mozc right now, so Japanese wasn’t added. Try again later.");
             emit changed();
             return;
         }

@@ -109,7 +109,7 @@ void Link::readMore()
         emit packet(p);
     }
     if (m_socket->bytesAvailable() > kMaxPacket) {
-        qWarning("ferrix-phone-engine: %s sent a line too long; closing", qPrintable(m_info.id));
+        qWarning("zirah-phone-engine: %s sent a line too long; closing", qPrintable(m_info.id));
         m_socket->abort();
     }
 }
@@ -179,9 +179,9 @@ bool LanProvider::start()
     if (m_server.isListening()) return true;
     for (quint16 port = kMinTcpPort; port <= kMaxTcpPort; ++port)
         if (m_server.listen(QHostAddress::AnyIPv4, port)) break;
-    if (!m_server.isListening()) { qWarning("ferrix-phone-engine: no free port in %u–%u", kMinTcpPort, kMaxTcpPort); return false; }
+    if (!m_server.isListening()) { qWarning("zirah-phone-engine: no free port in %u–%u", kMinTcpPort, kMaxTcpPort); return false; }
     if (!m_udp.bind(QHostAddress::AnyIPv4, kUdpPort, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint))
-        qWarning("ferrix-phone-engine: can't listen on UDP %u (%s): phones must find this computer themselves", kUdpPort, qPrintable(m_udp.errorString()));
+        qWarning("zirah-phone-engine: can't listen on UDP %u (%s): phones must find this computer themselves", kUdpPort, qPrintable(m_udp.errorString()));
     return true;
 }
 
@@ -193,7 +193,7 @@ void LanProvider::stop()
 
 QJsonObject LanProvider::smallIdentity() const
 {
-    return {{"deviceId", m_me->id()}, {"deviceName", cleanName(name).isEmpty() ? QStringLiteral("Ferrix") : cleanName(name)}, {"protocolVersion", kProtocol}};
+    return {{"deviceId", m_me->id()}, {"deviceName", cleanName(name).isEmpty() ? QStringLiteral("Zirah") : cleanName(name)}, {"protocolVersion", kProtocol}};
 }
 
 void LanProvider::announce(const QList<QHostAddress> &extra)
@@ -364,7 +364,7 @@ void LanProvider::tls(QSslSocket *s, bool server, const QString &expectId)
         QJsonObject body = identityFor ? identityFor(expectId) : QJsonObject();
         body.insert(QStringLiteral("deviceId"), m_me->id());
         body.insert(QStringLiteral("protocolVersion"), kProtocol);
-        if (cleanName(body.value(QLatin1String("deviceName")).toString()).isEmpty()) body.insert(QStringLiteral("deviceName"), QStringLiteral("Ferrix"));
+        if (cleanName(body.value(QLatin1String("deviceName")).toString()).isEmpty()) body.insert(QStringLiteral("deviceName"), QStringLiteral("Zirah"));
         s->write(identityLine(body));
         s->flush();
     });
@@ -386,13 +386,13 @@ void LanProvider::tls(QSslSocket *s, bool server, const QString &expectId)
         const quint32 ip4 = s->peerAddress().toIPv4Address(&v4);
         info.address = v4 ? QHostAddress(ip4) : s->peerAddress();
         if (info.id != expectId || info.protocol < kProtocol || info.name.isEmpty() || cert.isNull() || commonName(cert) != info.id) {
-            qWarning("ferrix-phone-engine: %s didn't say who it is the way protocol 8 asks; closed", qPrintable(expectId));
+            qWarning("zirah-phone-engine: %s didn't say who it is the way protocol 8 asks; closed", qPrintable(expectId));
             give();
             return;
         }
         const QSslCertificate kept = pinned ? pinned(info.id) : QSslCertificate();
         if (!kept.isNull() && kept != cert) {
-            qWarning("ferrix-phone-engine: %s came with another certificate than the one kept when it was linked; refused", qPrintable(info.id));
+            qWarning("zirah-phone-engine: %s came with another certificate than the one kept when it was linked; refused", qPrintable(info.id));
             give();
             return;
         }

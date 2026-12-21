@@ -6,10 +6,10 @@
 // Only the shell may: it calls on the person's own keys (Print Screen and
 // the others, which it handles itself, src/shell/sessionsettings.cpp). It is
 // recognised the way the compositor's gate recognises programs: the caller
-// owns org.ferrix.Shell, runs /usr/bin/ferrix-shell (the same inode), and
+// owns org.zirah.Shell, runs /usr/bin/zirah-shell (the same inode), and
 // shows none of distrust()'s signs (src/capture/trust.hpp). Anything else,
-// `ferrix-screenshot --screen` from a terminal or an app included, gets
-// Ferrix's card: "Terminal wants a picture of your screen".
+// `zirah-screenshot --screen` from a terminal or an app included, gets
+// Zirah's card: "Terminal wants a picture of your screen".
 //
 // The capture bar needs no check: there the person picks and takes the
 // picture themselves.
@@ -23,7 +23,7 @@ bool isShell(const QDBusMessage &call);
 
 /**
  * For the card: {name, icon, appId, program, pid} of the app behind a
- * process. When that process is `ferrix-screenshot` passing on its command
+ * process. When that process is `zirah-screenshot` passing on its command
  * line, it is the program that ran it.
  */
 QVariantMap describe(int pid);

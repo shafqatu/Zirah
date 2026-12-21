@@ -1,13 +1,13 @@
 #pragma once
-// The actions a workflow's boxes can be, as Ferrix's own apps offer them
-// (decided 4 December 2026: Files, Ferrix Pictures and Ferrix Reader first, with
+// The actions a workflow's boxes can be, as Zirah's own apps offer them
+// (decided 4 December 2026: Files, Zirah Pictures and Zirah Reader first, with
 // If, Notify me, and Run a command under Advanced). Each says what it takes
 // and gives (pictures, pdf, text, files = any), its settings, and in words
 // what one box with its settings does ("1600 px wide, keeps its shape").
 //
-// The actions themselves run in ferrix-workflow-run (actions.cpp) with the
-// apps' own engines: Ferrix Pictures' (picturesengine) and Ferrix Reader's safe
-// reader (ferrix-pdf-render).
+// The actions themselves run in zirah-workflow-run (actions.cpp) with the
+// apps' own engines: Zirah Pictures' (picturesengine) and Zirah Reader's safe
+// reader (zirah-pdf-render).
 #include "flow.h"
 
 #include <QList>
@@ -47,7 +47,7 @@ struct Action
 struct Group
 {
     QString id;
-    QString name;          // "Ferrix Pictures"
+    QString name;          // "Zirah Pictures"
     QString fx;            // its FxIcon
 };
 

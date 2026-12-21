@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // A Markdown file as a reading view, in the theme's type and colours, with
@@ -43,7 +43,7 @@ Item {
             maximumLineCount: 2
             elide: Text.ElideRight
             text: (view.remoteImageCount === 1 ? qsTr("A picture from the internet isn't shown.") : qsTr("%1 pictures from the internet aren't shown.").arg(view.remoteImageCount))
-                  + " " + qsTr("Ferrix Reader has no internet, so no website learns you opened this file.")
+                  + " " + qsTr("Zirah Reader has no internet, so no website learns you opened this file.")
             color: mdp.t.cSelText; font.family: mdp.t.font; font.pixelSize: Theme.fs(13)
         }
         PushButton {
@@ -52,7 +52,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Open them in Firefox")
             onClicked: {
-                // Each picture's address, through ferrix-open (which asks Firefox)
+                // Each picture's address, through zirah-open (which asks Firefox)
                 const urls = view.remoteImageUrls().slice(0, 12)
                 for (const u of urls) {
                     const err = PdfApp.openUrl(u)

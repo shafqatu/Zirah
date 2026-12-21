@@ -2,3 +2,4 @@
 /target/
 /src-tauri/gen/
 /dist/
+/src-tauri/THIRD-PARTY-NOTICES.txt

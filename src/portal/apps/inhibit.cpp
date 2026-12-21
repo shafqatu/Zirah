@@ -33,7 +33,7 @@ class InhibitHold : public QObject
         }
         if (m_flags & 4) ++m_portal->m_sleepHolds;
         m_exported = m_portal->m_ctx->portal.bus.registerObject(m_path, this, QDBusConnection::ExportAllSlots);
-        if (!m_exported) qWarning("xdg-desktop-portal-ferrix-apps: can't export inhibit request %s", qPrintable(m_path));
+        if (!m_exported) qWarning("xdg-desktop-portal-zirah-apps: can't export inhibit request %s", qPrintable(m_path));
     }
     ~InhibitHold() override { release(); }
 
@@ -52,7 +52,7 @@ class InhibitHold : public QObject
         m << what << who << (why.isEmpty() ? QStringLiteral("Asked through the portal") : why) << QStringLiteral("block");
         const QDBusReply<QDBusUnixFileDescriptor> r = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
         if (r.isValid() && r.value().isValid()) return r.value();
-        qWarning("xdg-desktop-portal-ferrix-apps: no %s lock for %s: %s", qPrintable(what), qPrintable(who),
+        qWarning("xdg-desktop-portal-zirah-apps: no %s lock for %s: %s", qPrintable(what), qPrintable(who),
                  r.isValid() ? "no file descriptor" : qPrintable(r.error().message()));
         return {};
     }
@@ -151,7 +151,7 @@ uint InhibitPortal::createMonitor(const QDBusMessage &call, const QString &, con
         session->deleteLater();
         return Failed;
     }
-    // Running; Ferrix doesn't ask apps before logging out, so it stays so
+    // Running; Zirah doesn't ask apps before logging out, so it stays so
     const QDBusObjectPath path(sessionHandle);
     QMetaObject::invokeMethod(this, [this, path] {
         emit stateChanged(path, {{QStringLiteral("screensaver-active"), false}, {QStringLiteral("session-state"), 1u}});

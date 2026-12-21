@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // In the professor's card: what search found when he asked it for one of the
 // person's files (search by meaning; canvas board SearchMeaningAround, "The

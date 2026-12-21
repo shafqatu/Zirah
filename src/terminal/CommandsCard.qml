@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Terminal
+import Zirah.Ui
+import Zirah.Terminal
 
 // Terminal's Commands, a card under its button: the commands the person
 // saved and the computers in ~/.ssh/config. Choosing one types it at the

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button that shows the current choice and opens a menu of the others.
 // options: [{ value, label }]; menu: the window's ContextMenu.

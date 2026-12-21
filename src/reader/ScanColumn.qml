@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Icons.js" as Icons
 
 // The scan view's left column, where the document's page thumbnails usually

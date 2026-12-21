@@ -1,7 +1,7 @@
 #pragma once
 // Your browser for QML (browsers.h): Control Panel › Browser, and the shell's
-// app menu of a web app ("Open Teams in…"). The work is ferrix-browser's (get,
-// stop) and ferrix-site's (move); the choice itself is written here.
+// app menu of a web app ("Open Teams in…"). The work is zirah-browser's (get,
+// stop) and zirah-site's (move); the choice itself is written here.
 //
 // In Control Panel, `live: true` watches the files that say what's where (the
 // apps installed, browser.conf, mimeapps.list, the downloads in progress, the
@@ -36,11 +36,11 @@ class BrowserList : public QObject
     // Web apps that are on: [{id, name, icon, letter, browser, moved, protectedVideo}] (live only)
     Q_PROPERTY(QVariantList sites READ sites NOTIFY changed)
     Q_PROPERTY(int movedCount READ movedCount NOTIFY changed)
-    // Ferrix's helpers in your browser: {program, known, available, passwords, downloads, busy}
+    // Zirah's helpers in your browser: {program, known, available, passwords, downloads, busy}
     Q_PROPERTY(QVariantMap helpers READ helpers NOTIFY changed)
     Q_PROPERTY(QString arch READ arch CONSTANT)
     Q_PROPERTY(bool live READ live WRITE setLive NOTIFY liveChanged)
-    // Pictures (offscreen, with FERRIX_SNAPSHOT): the Get sheet of this browser open
+    // Pictures (offscreen, with ZIRAH_SNAPSHOT): the Get sheet of this browser open
     Q_PROPERTY(QString snapshotSheet READ snapshotSheet CONSTANT)
 
 public:
@@ -64,7 +64,7 @@ public:
     Q_INVOKABLE void refresh();
     /** One browser's entry from list (empty when unknown). */
     Q_INVOKABLE QVariantMap browser(const QString &id) const;
-    /** Get it from Flathub, through Ferrix Store's helper; with makeIt, yours when it's ready. */
+    /** Get it from Flathub, through Zirah Store's helper; with makeIt, yours when it's ready. */
     Q_INVOKABLE void get(const QString &id, bool makeIt);
     Q_INVOKABLE void stop(const QString &id);
     /** Make an installed browser (or Firefox) the one links open in. */
@@ -81,7 +81,7 @@ public:
     Q_INVOKABLE QVariantList hostsFor(const QString &siteId) const;
     /** Close a web app (the shell's "Quit Teams"). */
     Q_INVOKABLE void quitApp(const QString &siteId);
-    /** Turn Ferrix Passwords ("passwords") or Ferrix Downloads ("downloads") on or off in your browser. */
+    /** Turn Zirah Passwords ("passwords") or Zirah Downloads ("downloads") on or off in your browser. */
     Q_INVOKABLE void setHelper(const QString &kind, bool on);
 
 signals:

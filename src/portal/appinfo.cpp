@@ -132,7 +132,7 @@ QString unescapeUnit(const QString &s)
     return out;
 }
 
-// "firefox-esr-123456" → "firefox-esr": Ferrix's launcher ends unit names with a random number
+// "firefox-esr-123456" → "firefox-esr": Zirah's launcher ends unit names with a random number
 QString withoutNumberSuffix(const QString &id)
 {
     static const QRegularExpression suffix(QStringLiteral("^(.+)-[0-9]+$"));
@@ -205,7 +205,7 @@ QString unitOfPid(int pid)
     if (pid <= 0) return {};
     QFile f(QStringLiteral("/proc/%1/cgroup").arg(pid));
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
-    // cgroup v2: one line "0::/user.slice/…/app.slice/app-ferrix-foo-123456.service[/sub]"
+    // cgroup v2: one line "0::/user.slice/…/app.slice/app-zirah-foo-123456.service[/sub]"
     for (const QByteArray &line : f.readAll().split('\n')) {
         if (!line.startsWith("0::")) continue;
         const QStringList parts = QString::fromUtf8(line.mid(3)).split('/', Qt::SkipEmptyParts);
@@ -218,12 +218,12 @@ QString unitOfPid(int pid)
 QString appIdFromUnit(const QString &unit)
 {
     // The same rules as xdg-desktop-portal (app[-<launcher>]-<id>-<random>.scope,
-    // app[-<launcher>]-<id>[@<random>].service), plus Ferrix's own launcher,
-    // which names services app-ferrix-<id>-<random>.service
-    static const QRegularExpression ferrix(QStringLiteral("^app-ferrix-(.+)-[0-9]+\\.service$"));
+    // app[-<launcher>]-<id>[@<random>].service), plus Zirah's own launcher,
+    // which names services app-zirah-<id>-<random>.service
+    static const QRegularExpression zirah(QStringLiteral("^app-zirah-(.+)-[0-9]+\\.service$"));
     static const QRegularExpression scope(QStringLiteral("^app-(?:[[:alnum:]]+\\-)?(.+?)(?:\\-[[:alnum:]]*)(?:\\.scope|\\.slice)$"));
     static const QRegularExpression service(QStringLiteral("^app-(?:[[:alnum:]]+\\-)?(.+?)(?:@[[:alnum:]]*|\\-autostart)?\\.service$"));
-    for (const QRegularExpression *re : {&ferrix, &scope, &service}) {
+    for (const QRegularExpression *re : {&zirah, &scope, &service}) {
         const auto m = re->match(unit);
         if (m.hasMatch()) return unescapeUnit(m.captured(1));
     }

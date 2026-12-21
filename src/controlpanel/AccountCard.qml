@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
-import Ferrix.Clouds
+import Zirah.Clouds
 
 // One account on Control Panel › Accounts: who it is, whether it's in step,
 // a switch for each part (Mail, Calendar, Contacts; a part the account can't
@@ -15,7 +15,7 @@ Rectangle {
     property real now: Date.now() / 1000
     property var calendars: []
     property var books: []
-    // The account's cloud drive in Files (ferrix-clouds, src/clouds), or null
+    // The account's cloud drive in Files (zirah-clouds, src/clouds), or null
     readonly property var drive: { Clouds.state; for (const d of Clouds.drives) if (d.account === a.id) return d; return null }
     readonly property var filesInfo: ({ possible: P.hasFiles(a.kind), on: drive ? drive.on === true : false })
     signal partToggled(string part, bool on)

@@ -54,7 +54,7 @@ function accountTitle(a, drive) {
     if ((a.kind === "nextcloud" || a.kind === "caldav") && server) return hostOf(server)
     return a.email || a.label || ""
 }
-// The account's cloud drive (ferrix-clouds' state), or null
+// The account's cloud drive (zirah-clouds' state), or null
 function driveOf(a, drives) {
     for (var i = 0; i < (drives || []).length; ++i) if (drives[i].account === a.id) return drives[i]
     return null

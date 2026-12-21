@@ -44,8 +44,8 @@ bool Mpris::registerOnBus()
     if (!bus.isConnected()) return false;
     if (!bus.registerObject(kPath, this)) return false;
     // One name per running player, as MPRIS asks
-    if (!bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.ferrix_video")))
-        return bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.ferrix_video.instance%1").arg(QCoreApplication::applicationPid()));
+    if (!bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.zirah_video")))
+        return bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.zirah_video.instance%1").arg(QCoreApplication::applicationPid()));
     return true;
 }
 
@@ -80,7 +80,7 @@ QVariantMap MprisPlayer::metadata() const
     Player *p = m->app()->player();
     if (p->path().isEmpty()) return {};
     QVariantMap md;
-    md.insert(QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/ferrix/Video/track/%1").arg(qHash(p->path())))));
+    md.insert(QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/zirah/Video/track/%1").arg(qHash(p->path())))));
     md.insert(QStringLiteral("mpris:length"), qlonglong(p->duration() * 1e6));
     md.insert(QStringLiteral("xesam:title"), p->mediaTitle().isEmpty() ? m->app()->title() : p->mediaTitle());
     md.insert(QStringLiteral("xesam:url"), p->isWeb() ? p->path() : QUrl::fromLocalFile(p->path()).toString());

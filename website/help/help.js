@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The help page: a friend without Ferrix types the code here and helps from any
+// The help page: a friend without Zirah types the code here and helps from any
 // browser ("Get help from a friend", src/friend/CONTRACT.md). It keeps nothing
 // (no cookies, no storage), and talks to three places only: the website it came
 // from, the meeting point (where.js) and the friend's computer.
@@ -28,7 +28,7 @@ const clean = (name) => name.replace(/\p{Zs}+/gu, " ").trim();
 function turnTo(page, head) {
   for (const id of ["type", "wait", "over", "live"]) $(id).hidden = id !== page;
   document.body.classList.toggle("live", page === "live");
-  document.title = (page === "live" ? $("whose").textContent + " · " : "") + text("title") + " · Ferrix";
+  document.title = (page === "live" ? $("whose").textContent + " · " : "") + text("title") + " · Zirah";
   if (head) {
     window.scrollTo(0, 0);
     $(head).focus({ preventScroll: true });

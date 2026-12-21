@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Progress: filled to `value` (0-1), or a sliding band while it isn't known (value < 0).
 Item {

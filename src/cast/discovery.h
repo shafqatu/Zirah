@@ -1,7 +1,7 @@
 #pragma once
 // Finding screens on the network: Google Cast devices (_googlecast._tcp) and
 // network Miracast displays (MS-MICE, _display._tcp), through Avahi over
-// D-Bus. Avahi in Ferrix only listens: this computer never announces itself
+// D-Bus. Avahi in Zirah only listens: this computer never announces itself
 // (/etc/avahi/avahi-daemon.conf), and the daemon starts when first asked.
 // Browsing runs only while someone looks (the Cast panel is open, an app
 // shows its TV button, or a cast is on).

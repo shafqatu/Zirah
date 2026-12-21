@@ -2181,7 +2181,7 @@ QString templateFlowchart()
 {
     return QStringLiteral(
         "flowchart TD\n"
-        "    %% How a Ferrix image ships\n"
+        "    %% How a Zirah image ships\n"
         "    start([Start]) --> build[Build images]\n"
         "    build --> test[Test on laptop]\n"
         "    test --> ok{Works?}\n"
@@ -2190,7 +2190,7 @@ QString templateFlowchart()
         "    fix --> build\n"
         "    pub --> notes[Write release notes]\n"
         "    subgraph usb [USB stick]\n"
-        "        img[(ferrix.img)] -.-> boot((Boot))\n"
+        "        img[(zirah.img)] -.-> boot((Boot))\n"
         "    end\n"
         "    pub --> img\n"
         "    classDef done fill:#BBF7D0\n"
@@ -2781,7 +2781,7 @@ QString templateState()
 {
     return QStringLiteral(
         "stateDiagram-v2\n"
-        "    %% Ferrix Screenshot, from key press to picture\n"
+        "    %% Zirah Screenshot, from key press to picture\n"
         "    state picked <<choice>>\n"
         "    [*] --> Idle\n"
         "    Idle --> Choosing : Print Screen\n"
@@ -3323,12 +3323,12 @@ QString templateBlock()
 {
     return QStringLiteral(
         "block-beta\n"
-        "    %% What a Ferrix desktop is made of\n"
+        "    %% What a Zirah desktop is made of\n"
         "    columns 3\n"
         "    screenshot[\"Screenshot\"] whiteboard[\"Whiteboard\"] files[\"Files\"]\n"
         "    space qt<[\"Qt 6.8\"]>(down) space\n"
         "    block:desktop:3\n"
-        "        shell[\"Ferrix shell\"] wayfire[\"Wayfire\"] pipewire[\"PipeWire\"]\n"
+        "        shell[\"Zirah shell\"] wayfire[\"Wayfire\"] pipewire[\"PipeWire\"]\n"
         "    end\n"
         "    block:guard:3\n"
         "        columns 2\n"
@@ -3889,7 +3889,7 @@ QString templateArchitecture()
 {
     return QStringLiteral(
         "architecture-beta\n"
-        "    %% How a Ferrix release reaches a USB stick\n"
+        "    %% How a Zirah release reaches a USB stick\n"
         "    group build(cloud)[Build machine]\n"
         "    service repo(server)[Git repo] in build\n"
         "    service vm(server)[Lima VM] in build\n"
@@ -4251,7 +4251,7 @@ QString templateRequirement()
         "requirementDiagram\n"
         "    requirement signed_boot {\n"
         "        id: 1\n"
-        "        text: \"Ferrix boots only signed images\"\n"
+        "        text: \"Zirah boots only signed images\"\n"
         "        risk: high\n"
         "        verifymethod: test\n"
         "    }\n"
@@ -4432,7 +4432,7 @@ Result readC4(const Source &s, const Options &o)
                 bounds[pendingOpen].lines << st.line;
                 pendingOpen = -1;
             } else {
-                r.diagnostics << problem(st.line, st.col, 1, tr("A { opens a boundary. Write it after one, like: System_Boundary(app, \"Ferrix\") {"));
+                r.diagnostics << problem(st.line, st.col, 1, tr("A { opens a boundary. Write it after one, like: System_Boundary(app, \"Zirah\") {"));
             }
             continue;
         }
@@ -4559,7 +4559,7 @@ Result readC4(const Source &s, const Options &o)
         static const QStringList nodeNames = {"Node", "Node_L", "Node_R", "Deployment_Node", "Deployment_Node_L", "Deployment_Node_R"};
         if (boundaryNames.contains(name) || nodeNames.contains(name)) {
             if (pos.size() < 2 && !kw.contains(QStringLiteral("label"))) {
-                r.diagnostics << problem(st.line, st.col, n, tr("%1 needs a short name and words, like: %1(app, \"Ferrix\") {").arg(name));
+                r.diagnostics << problem(st.line, st.col, n, tr("%1 needs a short name and words, like: %1(app, \"Zirah\") {").arg(name));
                 continue;
             }
             if (open.size() >= kMaxDepth) {
@@ -4813,9 +4813,9 @@ QString templateC4()
 {
     return QStringLiteral(
         "C4Container\n"
-        "    title Screenshot and Whiteboard on Ferrix\n"
-        "    Person(sam, \"Sam\", \"Uses a Ferrix laptop\")\n"
-        "    System_Boundary(desktop, \"Ferrix desktop\") {\n"
+        "    title Screenshot and Whiteboard on Zirah\n"
+        "    Person(sam, \"Sam\", \"Uses a Zirah laptop\")\n"
+        "    System_Boundary(desktop, \"Zirah desktop\") {\n"
         "        Container(shot, \"Screenshot\", \"Qt 6\", \"Captures and marks up the screen\")\n"
         "        Container(board, \"Whiteboard\", \"Qt 6\", \"Boards, shapes and Mermaid\")\n"
         "        ContainerDb(boards, \"Boards folder\", \"fxboard files\", \"Every saved board\")\n"

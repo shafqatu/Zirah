@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The shortcut sheet (keysheet.h; docs/design.md "The shortcut sheet"): while
 // Super is held, a drawn keyboard whose keys show what they would do now, or
@@ -38,7 +38,7 @@ Window {
     height: Math.max(300, Math.round(screenHeight - barHeight - 12))
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, 0, Layer.KeyboardNone, "ferrix-shortcuts", 6, 0, 0, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, 0, Layer.KeyboardNone, "zirah-shortcuts", 6, 0, 0, 0)
         if (up !== "") wasKept = up === "kept"
         presence.ready = true
         takeKeys()

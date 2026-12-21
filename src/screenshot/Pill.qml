@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A dark chip with white words, readable on any screen: sizes, names, hints.
 // swatch: a colour square before the words (the colour picker's chip).

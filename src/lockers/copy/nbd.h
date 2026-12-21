@@ -1,6 +1,6 @@
 #pragma once
 // A small NBD client, enough to read a disk QEMU exports on a Unix socket
-// (ferrix-lockers backup reads a running VM's still picture of its disk this
+// (zirah-lockers backup reads a running VM's still picture of its disk this
 // way: copy.cpp). Fixed newstyle handshake, NBD_OPT_EXPORT_NAME, simple
 // replies to NBD_CMD_READ, then NBD_CMD_DISC. Blocking, with time limits.
 // 13 December 2026.

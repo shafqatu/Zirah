@@ -22,7 +22,7 @@
 namespace {
 QString sessionPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/session.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/session.json");
 }
 
 // Wayfire options that hold key bindings but aren't in the table, by section
@@ -59,7 +59,7 @@ InputSettings::InputSettings(QObject *parent) : QObject(parent)
         rescanDevices();
         QTimer::singleShot(2500, this, &InputSettings::rescanDevices);
     });
-    if (qEnvironmentVariableIsEmpty("FERRIX_INPUT_SAMPLE")) {
+    if (qEnvironmentVariableIsEmpty("ZIRAH_INPUT_SAMPLE")) {
         m_devWatch.addPath(QStringLiteral("/dev/input"));
         connect(&m_devWatch, &QFileSystemWatcher::directoryChanged, &m_rescan, qOverload<>(&QTimer::start));
     }
@@ -70,10 +70,10 @@ InputSettings::InputSettings(QObject *parent) : QObject(parent)
 QList<InputSettings::Device> InputSettings::scanDevices()
 {
     QList<Device> out;
-    // Pictures of the page (FERRIX_INPUT_SAMPLE): made-up devices, a comma-separated
+    // Pictures of the page (ZIRAH_INPUT_SAMPLE): made-up devices, a comma-separated
     // list of Apple keyboards by product id ("029a", "0321"), "trackpad" (a Magic
     // Trackpad), "touchpad" (a laptop's) and "keychron" (a keyboard of another make)
-    if (const QString sample = qEnvironmentVariable("FERRIX_INPUT_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_INPUT_SAMPLE"); !sample.isEmpty()) {
         for (const QString &raw : sample.split(u',', Qt::SkipEmptyParts)) {
             const QString s = raw.trimmed().toLower();
             Device d;
@@ -138,7 +138,7 @@ QStringList extraMacKeyboards(const QString &option)
 bool InputSettings::isMacKeyboard(const Device &d) const
 {
     if (!d.keyboard || d.touchpad || d.mouse) return false;
-    return appleVendor(d.vendor) || extraMacKeyboards(value(QStringLiteral("ferrix-input/mac_keyboards"))).contains(d.name);
+    return appleVendor(d.vendor) || extraMacKeyboards(value(QStringLiteral("zirah-input/mac_keyboards"))).contains(d.name);
 }
 
 bool InputSettings::touchpad() const
@@ -156,7 +156,7 @@ bool InputSettings::magicTrackpad() const
 QVariantList InputSettings::macKeyboards() const
 {
     // Apple's keyboards by product id; Linux 6.12's driver doesn't know the
-    // USB-C ones with Touch ID yet, so their fn key never reaches Ferrix
+    // USB-C ones with Touch ID yet, so their fn key never reaches Zirah
     static const QHash<QString, const char *> models{
         {"0267", QT_TR_NOOP("Magic Keyboard (2015)")}, {"026c", QT_TR_NOOP("Magic Keyboard (2015)")},
         {"029c", QT_TR_NOOP("Magic Keyboard")}, {"029a", QT_TR_NOOP("Magic Keyboard with Touch ID")},
@@ -180,7 +180,7 @@ QVariantList InputSettings::macKeyboards() const
 
 QVariantList InputSettings::otherKeyboards() const
 {
-    const QStringList extra = extraMacKeyboards(value(QStringLiteral("ferrix-input/mac_keyboards")));
+    const QStringList extra = extraMacKeyboards(value(QStringLiteral("zirah-input/mac_keyboards")));
     QVariantList out;
     QStringList seen;
     for (const Device &d : m_devices) {
@@ -196,10 +196,10 @@ QVariantList InputSettings::otherKeyboards() const
 void InputSettings::setMacKeyboard(const QString &name, bool on)
 {
     if (name.isEmpty() || name.contains(u',')) return;
-    QStringList extra = extraMacKeyboards(value(QStringLiteral("ferrix-input/mac_keyboards")));
+    QStringList extra = extraMacKeyboards(value(QStringLiteral("zirah-input/mac_keyboards")));
     if (on == extra.contains(name)) return;
     if (on) extra << name; else extra.removeAll(name);
-    setOption(QStringLiteral("ferrix-input/mac_keyboards"), extra.join(u','));
+    setOption(QStringLiteral("zirah-input/mac_keyboards"), extra.join(u','));
 }
 
 void InputSettings::load()
@@ -218,9 +218,9 @@ QString InputSettings::value(const QString &key) const
 QString InputSettings::callShell(const QString &method, const QVariantList &args)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) return QStringLiteral("no-shell");
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                    QStringLiteral("org.ferrix.Shell"), method);
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) return QStringLiteral("no-shell");
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), method);
     m.setArguments(args);
     const QDBusMessage r = bus.call(m, QDBus::Block, 3000);
     if (r.type() == QDBusMessage::ErrorMessage) return r.errorMessage();
@@ -229,7 +229,7 @@ QString InputSettings::callShell(const QString &method, const QVariantList &args
 
 QString InputSettings::setOption(const QString &key, const QString &v)
 {
-    // Back to Ferrix's own value: no override at all
+    // Back to Zirah's own value: no override at all
     const QString stored = v == WayfireIni::shipped(key) ? QString() : v;
     QString why = callShell(QStringLiteral("SetCompositorOption"), {key, stored});
     if (why == QLatin1String("no-shell")) {
@@ -255,8 +255,8 @@ void InputSettings::set(const QString &name, const QVariant &v)
         {"mouseSpeed", "input/mouse_cursor_speed"}, {"mouseNatural", "input/mouse_natural_scroll"}, {"leftHanded", "input/left_handed_mode"},
         {"cursorSize", "input/cursor_size"}, {"tapToClick", "input/tap_to_click"}, {"touchNatural", "input/natural_scroll"},
         {"typingOff", "input/disable_touchpad_while_typing"}, {"touchSpeed", "input/touchpad_cursor_speed"},
-        {"macKeys", "ferrix-input/mac_keys"}, {"fnKeysFirst", "ferrix-input/fkeys_first"}, {"gestures", "ferrix-input/gestures"},
-        {"threeFingerDrag", "ferrix-input/three_finger_drag"}};
+        {"macKeys", "zirah-input/mac_keys"}, {"fnKeysFirst", "zirah-input/fkeys_first"}, {"gestures", "zirah-input/gestures"},
+        {"threeFingerDrag", "zirah-input/three_finger_drag"}};
     // Three fingers drag: the swipes take four, Wayfire's desktop swipe (vswipe) too
     if (name == QLatin1String("threeFingerDrag")) setOption(QStringLiteral("vswipe/fingers"), v.toBool() ? QStringLiteral("4") : QStringLiteral("3"));
     // Gestures off: the left/right desktop swipe (Wayfire's vswipe) stops too
@@ -461,8 +461,8 @@ void InputSettings::waitForKeys(bool on) { callShell(QStringLiteral("SuspendShor
 
 void InputSettings::readStartupLayout()
 {
-    // localed's X11 layout: the login screen's keyboard, and (sealed Ferrix
-    // on a disk) the start-up screen's, which ferrix-settings-helper keeps the same
+    // localed's X11 layout: the login screen's keyboard, and (sealed Zirah
+    // on a disk) the start-up screen's, which zirah-settings-helper keeps the same
     auto prop = [](const char *name) {
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.locale1"), QStringLiteral("/org/freedesktop/locale1"),
                                                         QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
@@ -509,5 +509,5 @@ void InputSettings::useAtStartup(const QString &code)
         p->deleteLater();
         emit changed();
     });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-settings-helper"), QStringLiteral("keyboard"), code});
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-settings-helper"), QStringLiteral("keyboard"), code});
 }

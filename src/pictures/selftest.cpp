@@ -88,9 +88,9 @@ int runSelfTest(const QString &dirArg)
     const QString home = QDir::homePath();
     const QString base = QDir(dirArg).absolutePath().startsWith(home + '/') ? QDir(dirArg).absolutePath() : home + "/.cache";
     QDir().mkpath(base);
-    QTemporaryDir work(base + "/ferrix-pictures-selftest-XXXXXX");
+    QTemporaryDir work(base + "/zirah-pictures-selftest-XXXXXX");
     const QString dir = work.path();
-    std::printf("Ferrix Pictures self-test, work folder %s\n", qPrintable(dir));
+    std::printf("Zirah Pictures self-test, work folder %s\n", qPrintable(dir));
 
     // ---- every kind we can write, read back --------------------------------------------------
     const QImage src = testPicture(640, 480);
@@ -297,7 +297,7 @@ int runSelfTest(const QString &dirArg)
     }
 
     // ---- the samples: every kind on this system ------------------------------------------------
-    QString samples = qEnvironmentVariable("FERRIX_PICTURES_SAMPLES");
+    QString samples = qEnvironmentVariable("ZIRAH_PICTURES_SAMPLES");
     if (samples.isEmpty()) samples = QStringLiteral("/var/tmp/fp-samples");
     if (QDir(samples).exists()) {
         QDirIterator it(samples, QDir::Files);

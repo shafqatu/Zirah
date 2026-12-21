@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Keyring
+Exec=@KEYRING_HELPER@ --daemon
+SystemdService=zirah-keyring.service

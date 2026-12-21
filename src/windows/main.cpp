@@ -1,10 +1,10 @@
-// ferrix-windows: Windows apps on Ferrix (src/windows/CONTRACT.md).
+// zirah-windows: Windows apps on Zirah (src/windows/CONTRACT.md).
 //
 // People never meet this command: the Installer, the shell, Control Panel and
 // the apps' own entries in Applications call it. It keeps one small Windows
 // drive per app (its changes over the account's one empty drive), starts the
-// app's programs behind its walls (ferrix-windows-wall), and writes the
-// desktop entries that make them ordinary Ferrix apps.
+// app's programs behind its walls (zirah-windows-wall), and writes the
+// desktop entries that make them ordinary Zirah apps.
 #include "peglue.h"
 #include "regfile.h"
 #include "screens.h"
@@ -52,17 +52,17 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
-using namespace ferrixwindows;
+using namespace zirahwindows;
 
 namespace
 {
-const QString kRuntime = QStringLiteral("/usr/lib/ferrix/windows");
+const QString kRuntime = QStringLiteral("/usr/lib/zirah/windows");
 const QString kWine = kRuntime + QStringLiteral("/bin/wine");
-const QString kWall = QStringLiteral("/usr/libexec/ferrix-windows-wall");
-const QString kLink = QStringLiteral("/usr/libexec/ferrix-windows-link");
+const QString kWall = QStringLiteral("/usr/libexec/zirah-windows-wall");
+const QString kLink = QStringLiteral("/usr/libexec/zirah-windows-link");
 const QStringList kFolderKeys{"Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"};
 
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Windows", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Windows", s); }
 
 // ---- Output --------------------------------------------------------------------------
 
@@ -89,17 +89,17 @@ const passwd *me()
 
 QString home() { return me() && me()->pw_dir ? QFile::decodeName(me()->pw_dir) : QDir::homePath(); }
 QString userName() { return me() && me()->pw_name ? QFile::decodeName(me()->pw_name) : qEnvironmentVariable("USER"); }
-QString winDir() { return home() + QStringLiteral("/.local/share/ferrix/windows"); }
+QString winDir() { return home() + QStringLiteral("/.local/share/zirah/windows"); }
 QString appsDir() { return winDir() + QStringLiteral("/apps"); }
 QString appDir(const QString &id) { return appsDir() + u'/' + id; }
 QString baseDir(const QString &version) { return winDir() + QStringLiteral("/bases/") + version; }
 QString insideDrive() { return home() + QStringLiteral("/.windows"); }
 QString runDir() { return QStringLiteral("/run/user/%1").arg(::getuid()); }
-QString doorPath(const QString &id) { return runDir() + QStringLiteral("/ferrix-windows/") + id + QStringLiteral(".door"); }
+QString doorPath(const QString &id) { return runDir() + QStringLiteral("/zirah-windows/") + id + QStringLiteral(".door"); }
 QString entriesDir() { return home() + QStringLiteral("/.local/share/applications"); }
 
-// The Windows runtime's version (its package's, "11.16-0ferrix6"), which names the empty
-// drive made with it (bases/), or "" when this copy of Ferrix has none
+// The Windows runtime's version (its package's, "11.16-0zirah6"), which names the empty
+// drive made with it (bases/), or "" when this copy of Zirah has none
 QString runtimeVersion() { return windowsDriveName(); }
 
 QString arch()
@@ -326,7 +326,7 @@ bool waitForDoor(const QString &id, int ms)
 
 // ---- Settings that become the drive's registry --------------------------------------
 
-QJsonObject shellPrefs() { return readJson(home() + QStringLiteral("/.config/ferrix/shell.json")); }
+QJsonObject shellPrefs() { return readJson(home() + QStringLiteral("/.config/zirah/shell.json")); }
 
 // The largest size the screens are shown at now (2 = twice). Wine draws Windows apps in
 // the screen's own pixels, so they are only as large as their DPI makes them. As
@@ -339,11 +339,11 @@ double largestScale()
         QProcess p;
         p.start(QStringLiteral("wlr-randr"), {QStringLiteral("--json")});
         if (p.waitForFinished(3000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0)
-            for (const ferrix::screens::Output &o : ferrix::screens::parse(p.readAllStandardOutput()))
+            for (const zirah::screens::Output &o : zirah::screens::parse(p.readAllStandardOutput()))
                 if (o.enabled) best = std::max(best, o.scale);
     }
     if (best <= 0) {
-        const QJsonObject screens = readJson(home() + QStringLiteral("/.config/ferrix/displays.json")).value("screens").toObject();
+        const QJsonObject screens = readJson(home() + QStringLiteral("/.config/zirah/displays.json")).value("screens").toObject();
         for (auto it = screens.begin(); it != screens.end(); ++it) best = std::max(best, it.value().toObject().value("scale").toDouble(1));
     }
     return std::clamp(best, 1.0, 4.0);
@@ -482,7 +482,7 @@ void applySettings(QJsonObject &app)
             const QString dst = up + to + u'/' + dll + QStringLiteral(".dll");
             const QString src = kRuntime + QStringLiteral("/share/dxvk/") + from + u'/' + dll + QStringLiteral(".dll");
             if (!dxvk) {
-                // Only Ferrix's own copy goes (the runtime's own DLLs are below it, on the empty drive)
+                // Only Zirah's own copy goes (the runtime's own DLLs are below it, on the empty drive)
                 if (app.value("dxvk").toBool()) QFile::remove(dst);
                 continue;
             }
@@ -535,17 +535,17 @@ QHash<QString, QString> wineEnv(const QJsonObject &app)
     // Quiet, but for Wine's own diagnoses ("no display driver could be loaded"), which
     // go to the journal with the walls' unit
     env.insert("WINEDEBUG", "-all,err+winediag");
-    // For finding faults: FERRIX_WINDOWS_DEBUG=<channels> (Wine's WINEDEBUG) on the
+    // For finding faults: ZIRAH_WINDOWS_DEBUG=<channels> (Wine's WINEDEBUG) on the
     // command that starts an app's walls
-    if (qEnvironmentVariableIsSet("FERRIX_WINDOWS_DEBUG")) env.insert("WINEDEBUG", qEnvironmentVariable("FERRIX_WINDOWS_DEBUG"));
+    if (qEnvironmentVariableIsSet("ZIRAH_WINDOWS_DEBUG")) env.insert("WINEDEBUG", qEnvironmentVariable("ZIRAH_WINDOWS_DEBUG"));
     QString overrides = QStringLiteral("winemenubuilder.exe=d");
     if (app.value("dxvk").toBool()) overrides += u';' + kDxvkDlls.join(u',') + QStringLiteral("=n,b");
     env.insert("WINEDLLOVERRIDES", overrides);
-    env.insert("FERRIX_WINDOWS_FRAME", app.value("settings").toObject().value("frame").toBool(true) ? "1" : "0");
+    env.insert("ZIRAH_WINDOWS_FRAME", app.value("settings").toObject().value("frame").toBool(true) ? "1" : "0");
     // On the walls' own processes too (Task Manager and the firewall group them by it)
-    env.insert("FERRIX_WINDOWS_APP", app.value("id").toString());
+    env.insert("ZIRAH_WINDOWS_APP", app.value("id").toString());
 #ifdef __aarch64__
-    // Hangover's own choice is FEX for 64-bit programs and Box64 for 32-bit ones. Ferrix
+    // Hangover's own choice is FEX for 64-bit programs and Box64 for 32-bit ones. Zirah
     // takes FEX for both: under Box64 a memory fault never comes back to the program, so
     // one that crashes hangs, and so does a .NET app that trips over an empty value
     env.insert("HODLL", "libwow64fex.dll");
@@ -673,7 +673,7 @@ void baseSettings(const QString &dir)
     // Links the app opens go to the person's browser, through its walls' link socket
     reg.set(QStringLiteral("Software\\Wine\\WineBrowser"), QStringLiteral("Browsers"), RegFile::str(kLink));
     reg.set(QStringLiteral("Software\\Wine\\WineBrowser"), QStringLiteral("Mailers"), RegFile::str(kLink));
-    // Windows' fonts by the metric-compatible ones Ferrix has
+    // Windows' fonts by the metric-compatible ones Zirah has
     const QString fonts = QStringLiteral("Software\\Wine\\Fonts\\Replacements");
     for (const auto &[from, to] : QList<QPair<QString, QString>>{{"Arial", "Liberation Sans"},
                                                                  {"Helvetica", "Liberation Sans"},
@@ -722,7 +722,7 @@ bool prepare(const QString &version, bool loud)
     const QString dir = baseDir(version);
     const int lock = lockFile(winDir() + QStringLiteral("/bases/.lock"));
     auto unlock = qScopeGuard([lock] { if (lock >= 0) ::close(lock); });
-    if (QFileInfo::exists(dir + QStringLiteral("/.ferrix-base.json"))) {
+    if (QFileInfo::exists(dir + QStringLiteral("/.zirah-base.json"))) {
         linkShared(dir);
         return true;
     }
@@ -758,13 +758,13 @@ bool prepare(const QString &version, bool loud)
     const bool half64 = QFileInfo::exists(windows + QStringLiteral("system32/kernel32.dll"));
     const bool half32 = QFileInfo::exists(windows + QStringLiteral("syswow64/kernel32.dll"));
     if (code != 0 || !QFileInfo::exists(making + QStringLiteral("/system.reg")) || !half64 || !half32) {
-        qWarning("ferrix-windows: the empty drive wasn't made (code %d, 64-bit half %s, 32-bit half %s)", code,
+        qWarning("zirah-windows: the empty drive wasn't made (code %d, 64-bit half %s, 32-bit half %s)", code,
                  half64 ? "there" : "missing", half32 ? "there" : "missing");
         removeTree(making);
         return false;
     }
     baseSettings(making);
-    writeJson(making + QStringLiteral("/.ferrix-base.json"),
+    writeJson(making + QStringLiteral("/.zirah-base.json"),
               {{"runtime", version}, {"made", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}, {"arch", arch()}});
     removeTree(dir);
     if (!QDir().rename(making, dir)) return false;
@@ -777,7 +777,7 @@ bool prepare(const QString &version, bool loud)
 QString needBase(bool loud)
 {
     const QString version = runtimeVersion();
-    if (version.isEmpty()) quit(tr("Windows apps aren’t included in this copy of Ferrix."), "runtime");
+    if (version.isEmpty()) quit(tr("Windows apps aren’t included in this copy of Zirah."), "runtime");
     if (!prepare(version, loud)) quit(tr("Windows apps couldn’t be made ready on this computer."), "failed");
     return version;
 }
@@ -845,22 +845,22 @@ QString entryText(const QJsonObject &app, const QJsonObject &prog)
     QString t = QStringLiteral("[Desktop Entry]\nType=Application\n");
     t += QStringLiteral("Name=") + clean(prog.value("name").toString()) + u'\n';
     if (const QString c = clean(prog.value("comment").toString()); !c.isEmpty()) t += QStringLiteral("Comment=") + c + u'\n';
-    t += QStringLiteral("Exec=/usr/bin/ferrix-windows run %1 --program %2 %F\n").arg(id, n);
+    t += QStringLiteral("Exec=/usr/bin/zirah-windows run %1 --program %2 %F\n").arg(id, n);
     t += QStringLiteral("Icon=") + icon + u'\n';
     t += QStringLiteral("StartupWMClass=") + prog.value("wmclass").toString() + u'\n';
     t += QStringLiteral("Categories=") + (prog.value("categories").toString().isEmpty() ? QStringLiteral("Utility;") : prog.value("categories").toString()) + u'\n';
     QStringList mime;
     for (const QJsonValue &m : prog.value("mime").toArray()) mime << m.toString();
     if (!mime.isEmpty()) t += QStringLiteral("MimeType=") + mime.join(u';') + QStringLiteral(";\n");
-    t += QStringLiteral("X-Ferrix-Windows=") + id + u'\n';
-    t += QStringLiteral("X-Ferrix-Installed=windows\n");
+    t += QStringLiteral("X-Zirah-Windows=") + id + u'\n';
+    t += QStringLiteral("X-Zirah-Installed=windows\n");
     return t;
 }
 
 void removeEntries(const QString &id)
 {
     const QDir d(entriesDir());
-    for (const QString &f : d.entryList({QStringLiteral("ferrix-windows-") + id + QStringLiteral("-*.desktop")}, QDir::Files)) QFile::remove(d.filePath(f));
+    for (const QString &f : d.entryList({QStringLiteral("zirah-windows-") + id + QStringLiteral("-*.desktop")}, QDir::Files)) QFile::remove(d.filePath(f));
 }
 
 void writeEntries(const QJsonObject &app)
@@ -922,8 +922,8 @@ QJsonObject program(const QJsonObject &app, int n, const QString &name, const QS
             {"workdir", workdir},
             {"icon", hasIcon ? iconRel : QString()},
             {"comment", description == name ? QString() : description},
-            {"desktop", QStringLiteral("ferrix-windows-%1-%2").arg(id).arg(n)},
-            {"wmclass", QStringLiteral("ferrix.windows.%1.%2").arg(id, winExe.section(u'\\', -1).toLower())},
+            {"desktop", QStringLiteral("zirah-windows-%1-%2").arg(id).arg(n)},
+            {"wmclass", QStringLiteral("zirah.windows.%1.%2").arg(id, winExe.section(u'\\', -1).toLower())},
             {"mime", QJsonArray()},
             {"extensions", QJsonArray()}};
 }
@@ -1073,7 +1073,7 @@ int cmdResetDrive(const QJsonObject &app)
     const QString id = app.value("id").toString();
     if (running(id)) quit(tr("Close %1 first, then reset it.").arg(app.value("name").toString()), "running");
     const QString keep = appDir(id) + QStringLiteral("/as-added");
-    if (!QFileInfo::exists(keep)) quit(tr("Ferrix has no copy of how it was when it was added."), "failed");
+    if (!QFileInfo::exists(keep)) quit(tr("Zirah has no copy of how it was when it was added."), "failed");
     for (const char *reg : {"user.reg", "system.reg", "userdef.reg"}) {
         const QString now = drivePath(app) + u'/' + QLatin1String(reg);
         QFile::remove(now);
@@ -1101,7 +1101,7 @@ bool askPassword()
 {
     say({{"step", "password"}});
     QProcess p;
-    p.start(QStringLiteral("pkcheck"), {"--action-id", "org.ferrix.software.windows", "--process", QString::number(::getpid()),
+    p.start(QStringLiteral("pkcheck"), {"--action-id", "org.zirah.software.windows", "--process", QString::number(::getpid()),
                                          "--allow-user-interaction"});
     if (!p.waitForStarted(5000)) return false;
     p.waitForFinished(10 * 60 * 1000);
@@ -1125,7 +1125,7 @@ bool startWallsAside(const QJsonObject &app)
     const QHash<QString, QString> env = wineEnv(app);
     QStringList run{"--user", "--quiet", "--collect", "--slice=app.slice",
                     // Named as the shell names its entries' units (Task Manager reads it)
-                    QStringLiteral("--unit=app-ferrix-ferrix-windows-%1-0-%2").arg(id).arg(QRandomGenerator::global()->bounded(100000, 999999))};
+                    QStringLiteral("--unit=app-zirah-zirah-windows-%1-0-%2").arg(id).arg(QRandomGenerator::global()->bounded(100000, 999999))};
     for (const char *keep : {"WAYLAND_DISPLAY", "LANG", "LC_ALL", "LC_MESSAGES", "XDG_ACTIVATION_TOKEN"})
         if (qEnvironmentVariableIsSet(keep)) run << QStringLiteral("--setenv=%1=%2").arg(QString::fromLatin1(keep), qEnvironmentVariable(keep));
     for (auto it = env.begin(); it != env.end(); ++it) run << QStringLiteral("--setenv=%1=%2").arg(it.key(), it.value());
@@ -1217,22 +1217,22 @@ void tellDiary(const QStringList &args)
     QProcess p;
     p.setStandardInputFile(QProcess::nullDevice());
     p.setStandardOutputFile(QProcess::nullDevice());
-    p.start(QStringLiteral("/usr/bin/ferrix-diary"), args);
+    p.start(QStringLiteral("/usr/bin/zirah-diary"), args);
     p.waitForFinished(60 * 60 * 1000);   // (a big box's copy takes a while; cut short is safe)
 }
 
 // A putting back to an earlier day that was left in the middle is finished before
 // anything is done with the app. When it can't be, it stays closed: what's done in
-// it now would be thrown away when it's finished later. ferrix-diary says why
+// it now would be thrown away when it's finished later. zirah-diary says why
 void finishPutBack(const QString &id)
 {
-    if (qEnvironmentVariableIsSet("FERRIX_DIARY_CHECKING") || !ferrix::putBackLeft(QStringLiteral("windows_") + id, home())) return;
+    if (qEnvironmentVariableIsSet("ZIRAH_DIARY_CHECKING") || !zirah::putBackLeft(QStringLiteral("windows_") + id, home())) return;
     QProcess p;
     p.setStandardInputFile(QProcess::nullDevice());
     p.setStandardOutputFile(QProcess::nullDevice());
-    p.start(QStringLiteral("/usr/bin/ferrix-diary"), {QStringLiteral("ready"), QStringLiteral("windows:") + id});
+    p.start(QStringLiteral("/usr/bin/zirah-diary"), {QStringLiteral("ready"), QStringLiteral("windows:") + id});
     p.waitForFinished(60 * 60 * 1000);
-    if (!ferrix::putBackLeft(QStringLiteral("windows_") + id, home())) return;
+    if (!zirah::putBackLeft(QStringLiteral("windows_") + id, home())) return;
     const QString why = QString::fromUtf8(p.readAllStandardError()).trimmed().section(u'\n', -1);
     quit(why.isEmpty() ? tr("The app couldn’t be started.") : why, "unfinished");
 }
@@ -1247,11 +1247,11 @@ int cmdInstall(const QStringList &args, bool keep)
         else if (file.isEmpty()) file = args[i];
     }
     if (file.isEmpty() || sha.isEmpty()) quit(tr("Nothing to install was named."), "usage");
-    if (runtimeVersion().isEmpty()) quit(tr("Windows apps aren’t included in this copy of Ferrix."), "runtime");
+    if (runtimeVersion().isEmpty()) quit(tr("Windows apps aren’t included in this copy of Zirah."), "runtime");
     file = QFileInfo(file).absoluteFilePath();
     if (!QFileInfo(file).isFile()) quit(tr("The file isn’t there any more."), "failed");
     if (sha256Of(file) != sha) quit(tr("The file changed since it was opened. Open it again."), "checksum");
-    const QJsonObject facts = ferrixwindows::facts(file);
+    const QJsonObject facts = zirahwindows::facts(file);
     if (facts.value("verdict").toString() == QLatin1String("refused")) quit(facts.value("why").toString(), "refused");
     if (!into.isEmpty()) finishPutBack(loadApp(into).value("id").toString());
     if (!askPassword()) quit(tr("Nothing was added: the password wasn’t given."), "password");
@@ -1362,7 +1362,7 @@ int cmdInstall(const QStringList &args, bool keep)
     return 0;
 }
 
-// Brings an app's drive up to the runtime it starts with (once after a Ferrix update)
+// Brings an app's drive up to the runtime it starts with (once after a Zirah update)
 void updateDrive(QJsonObject &app, const QString &version)
 {
     {
@@ -1375,7 +1375,7 @@ void updateDrive(QJsonObject &app, const QString &version)
     if (app.value("runtime").toString() == version) return;
     const QString id = app.value("id").toString();
     // It moves onto today's empty drive first (made by now: needBase), so the update
-    // finds Wine's libraries already there and leaves them be (Ferrix's Wine writes
+    // finds Wine's libraries already there and leaves them be (Zirah's Wine writes
     // only what changed): the app's own layer keeps only its own files and settings,
     // not a gigabyte of copies, and the old empty drive can go
     const QString was = app.value("base").toString();
@@ -1391,7 +1391,7 @@ void updateDrive(QJsonObject &app, const QString &version)
         const int lock = lockFile(winDir() + QStringLiteral("/bases/.lock"));
         tidyBases();
         if (lock >= 0) ::close(lock);
-    } else if (was != version && QFileInfo::exists(baseDir(was) + QStringLiteral("/.ferrix-base.json"))) {
+    } else if (was != version && QFileInfo::exists(baseDir(was) + QStringLiteral("/.zirah-base.json"))) {
         app.insert("base", was);   // tried again next start, from where it was
     }
 }
@@ -1431,8 +1431,8 @@ int cmdRun(const QStringList &args)
         finishPutBack(id);
         app = loadApp(id);
         const QString version = needBase(false);
-        if (!QFileInfo::exists(lowerPath(app) + QStringLiteral("/.ferrix-base.json"))) {
-            // Its empty drive went (an older Ferrix's): today's, brought up to date below
+        if (!QFileInfo::exists(lowerPath(app) + QStringLiteral("/.zirah-base.json"))) {
+            // Its empty drive went (an older Zirah's): today's, brought up to date below
             app.insert("base", version);
         }
         applySettings(app);
@@ -1474,21 +1474,21 @@ int cmdOpen(const QStringList &args)
     if (rest.isEmpty()) quit(tr("Nothing to open was named."), "usage");
     const QString file = QFileInfo(rest[0]).absoluteFilePath();
     if (!QFileInfo(file).isFile()) quit(tr("The file isn’t there any more."), "failed");
-    const QJsonObject facts = ferrixwindows::facts(file);
+    const QJsonObject facts = zirahwindows::facts(file);
     if (facts.value("verdict").toString() == QLatin1String("refused")) quit(facts.value("why").toString(), "refused");
     const QString version = needBase(!here);
 
     if (!here) {
         // On its own, so it outlives the window that asked
         QStringList run{"--user", "--quiet", "--collect", "--slice=app.slice",
-                        QStringLiteral("--unit=app-ferrix-windows-once-%1").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'))};
+                        QStringLiteral("--unit=app-zirah-windows-once-%1").arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'))};
         for (const char *keep : {"WAYLAND_DISPLAY", "LANG", "LC_ALL", "LC_MESSAGES", "XDG_ACTIVATION_TOKEN"})
             if (qEnvironmentVariableIsSet(keep)) run << QStringLiteral("--setenv=%1=%2").arg(QString::fromLatin1(keep), qEnvironmentVariable(keep));
-        run << QStringLiteral("--") << QStringLiteral("/usr/bin/ferrix-windows") << QStringLiteral("open") << QStringLiteral("--here") << rest;
+        run << QStringLiteral("--") << QStringLiteral("/usr/bin/zirah-windows") << QStringLiteral("open") << QStringLiteral("--here") << rest;
         QProcess p;
         p.start(QStringLiteral("systemd-run"), run);
         if (!p.waitForFinished(15000) || p.exitCode() != 0) {
-            if (!QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-windows"), QStringList{"open", "--here"} + rest))
+            if (!QProcess::startDetached(QStringLiteral("/usr/bin/zirah-windows"), QStringList{"open", "--here"} + rest))
                 quit(tr("It couldn’t be opened."), "failed");
         }
         say({{"done", true}});
@@ -1552,7 +1552,7 @@ int cmdRemove(const QStringList &args)
         tidyBases();
         if (lock >= 0) ::close(lock);
     }
-    QDir(runDir() + QStringLiteral("/ferrix-apps/windows-") + id).removeRecursively();
+    QDir(runDir() + QStringLiteral("/zirah-apps/windows-") + id).removeRecursively();
     say({{"done", true}});
     return 0;
 }
@@ -1560,7 +1560,7 @@ int cmdRemove(const QStringList &args)
 int cmdList()
 {
     const QString version = runtimeVersion();
-    if (const QString sample = qEnvironmentVariable("FERRIX_WINDOWS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_WINDOWS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             std::fwrite(f.readAll().constData(), 1, size_t(f.size()), stdout);
@@ -1595,7 +1595,7 @@ int cmdList()
         apps.append(app);
     }
     QJsonObject out{{"runtime", version.isEmpty() ? QJsonValue() : QJsonValue(version)},
-                    {"base", !version.isEmpty() && QFileInfo::exists(baseDir(version) + QStringLiteral("/.ferrix-base.json"))},
+                    {"base", !version.isEmpty() && QFileInfo::exists(baseDir(version) + QStringLiteral("/.zirah-base.json"))},
                     {"apps", apps}};
     std::fputs(QJsonDocument(out).toJson(QJsonDocument::Indented).constData(), stdout);
     return 0;
@@ -1603,7 +1603,7 @@ int cmdList()
 
 int cmdSet(const QStringList &args)
 {
-    if (args.size() < 3) quit(tr("usage: ferrix-windows set ID KEY VALUE"), "usage");
+    if (args.size() < 3) quit(tr("usage: zirah-windows set ID KEY VALUE"), "usage");
     QJsonObject app = loadApp(args[0]);
     QJsonObject s = app.value("settings").toObject();
     const QString key = args[1], value = args[2];
@@ -1660,7 +1660,7 @@ int cmdState(const QStringList &args)
     QJsonObject kept = app;
     kept.remove("settings");   // what the person allowed it stays as it is
     say({{"done", true}, {"id", id}, {"name", app.value("name").toString()}, {"icon", icon}, {"version", version.isEmpty() ? app.value("version").toString() : version},
-         {"made", app.value("made").toString()}, {"drive", drivePath(app)}, {"lock", runDir() + QStringLiteral("/ferrix-windows/") + id + QStringLiteral(".lock")},
+         {"made", app.value("made").toString()}, {"drive", drivePath(app)}, {"lock", runDir() + QStringLiteral("/zirah-windows/") + id + QStringLiteral(".lock")},
          {"running", running(id)}, {"app", kept}});
     return 0;
 }
@@ -1675,7 +1675,7 @@ int cmdStop(const QStringList &args)
 }
 
 // Its programs and their entries as they were then (cmdState's "app", on standard
-// input); its drive was put in its place by ferrix-diary, its settings are today's
+// input); its drive was put in its place by zirah-diary, its settings are today's
 int cmdRestored(const QStringList &args)
 {
     if (args.isEmpty()) quit(tr("No app was named."), "usage");
@@ -1701,13 +1701,13 @@ int cmdPrepare()
 int cmdInfo(const QStringList &args)
 {
     if (args.isEmpty()) quit(tr("No file was named."), "usage");
-    std::fputs(QJsonDocument(ferrixwindows::facts(QFileInfo(args[0]).absoluteFilePath())).toJson(QJsonDocument::Indented).constData(), stdout);
+    std::fputs(QJsonDocument(zirahwindows::facts(QFileInfo(args[0]).absoluteFilePath())).toJson(QJsonDocument::Indented).constData(), stdout);
     return 0;
 }
 
 int usage()
 {
-    std::fputs("usage: ferrix-windows info FILE | install FILE --sha256 HEX [--into ID] [--name NAME] | keep FILE --sha256 HEX [--name NAME]\n"
+    std::fputs("usage: zirah-windows info FILE | install FILE --sha256 HEX [--into ID] [--name NAME] | keep FILE --sha256 HEX [--name NAME]\n"
                "                     | open FILE [FILES…] | run ID [--program N] [FILES…] | remove ID [--keep-settings] | list\n"
                "                     | set ID KEY VALUE | reset ID | prepare | state ID | stop ID | restored ID\n",
                stderr);
@@ -1718,7 +1718,7 @@ int usage()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("ferrix-windows"));
+    QCoreApplication::setApplicationName(QStringLiteral("zirah-windows"));
     ::umask(077);
     QStringList args = app.arguments().mid(1);
     if (args.isEmpty()) return usage();

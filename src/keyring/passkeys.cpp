@@ -188,11 +188,11 @@ QString Passkeys::detailFor(const Caller &caller) const
 {
     // In a box, or not the file it shows
     if (const QString other = CallerResolver::askedByOther(caller); !other.isEmpty()) return other;
-    if (caller.exe.isEmpty()) return tr("Asked by a program Ferrix couldn’t identify");
+    if (caller.exe.isEmpty()) return tr("Asked by a program Zirah couldn’t identify");
     if (caller.speaksFor.startsWith(QLatin1String("flatpak:")))
-        return tr("Asked by %1 from the Ferrix Store (%2), through the Ferrix Passwords extension").arg(caller.app, caller.speaksFor.mid(8));
-    if (!caller.storeApp().isEmpty()) return tr("Asked by %1 from the Ferrix Store (%2)").arg(caller.app, caller.storeApp());
-    if (caller.via == QLatin1String("ferrix-passwords-bridge")) return tr("Asked by %1, through the Ferrix Passwords add-on").arg(caller.app);
+        return tr("Asked by %1 from the Zirah Store (%2), through the Zirah Passwords extension").arg(caller.app, caller.speaksFor.mid(8));
+    if (!caller.storeApp().isEmpty()) return tr("Asked by %1 from the Zirah Store (%2)").arg(caller.app, caller.storeApp());
+    if (caller.via == QLatin1String("zirah-passwords-bridge")) return tr("Asked by %1, through the Zirah Passwords add-on").arg(caller.app);
     if (!caller.via.isEmpty()) return tr("Asked by %1, started by %2").arg(caller.exe, caller.app);
     return tr("Asked by %1").arg(caller.exe);
 }
@@ -212,7 +212,7 @@ QJsonObject Passkeys::saveCard(const Caller &caller, const Request &r, const QSt
                      {"siteLabel", tr("keeps a lock")},
                      {"pairLabel", tr("a new key pair")},
                      {"hereLabel", tr("keeps the key, here")},
-                     {"lines", QJsonArray{QJsonObject{{"icon", "lock"}, {"text", tr("The site keeps only a lock. The key stays here, in Ferrix Passwords.")}},
+                     {"lines", QJsonArray{QJsonObject{{"icon", "lock"}, {"text", tr("The site keeps only a lock. The key stays here, in Zirah Passwords.")}},
                                           QJsonObject{{"icon", "globe"}, {"text", tr("No phone and no cloud: nothing is copied anywhere.")}}}},
                      {"fields", QJsonArray{"password"}},
                      {"labels", QJsonObject{{"password", tr("Your login password (%1)").arg(Broker::personName())}}},
@@ -245,8 +245,8 @@ QJsonObject Passkeys::accountsCard(const Caller &caller, const Request &r, const
                      {"icon", "passkey"},
                      {"app", caller.app},
                      {"title", tr("Sign in to %1").arg(r.rpId)},
-                     {"message", items.size() > 1 ? tr("With a passkey from Ferrix Passwords. Pick the account:")
-                                                  : tr("With your passkey from Ferrix Passwords.")},
+                     {"message", items.size() > 1 ? tr("With a passkey from Zirah Passwords. Pick the account:")
+                                                  : tr("With your passkey from Zirah Passwords.")},
                      {"site", r.rpId},
                      {"accounts", accounts},
                      {"fields", needPassword ? QJsonArray{"password"} : QJsonArray{}},
@@ -262,14 +262,14 @@ QJsonObject Passkeys::accountsCard(const Caller &caller, const Request &r, const
 QJsonObject Passkeys::otherCard(const Caller &caller, const Request &r, bool creating, bool noPasskey) const
 {
     QJsonArray ways;
-    // Firefox ESR, or a Chrome-type browser from the Ferrix Store (whose own
+    // Firefox ESR, or a Chrome-type browser from the Zirah Store (whose own
     // sign-in also does phones: they hand it back the same way as security keys)
     const bool chromeType = !caller.speaksFor.isEmpty();
     QString keyText = creating ? tr("Make the passkey on a security key instead. Firefox asks the key itself.")
                                : tr("Plug it in and touch it. Firefox asks the key itself, as today.");
     if (chromeType)
         keyText = creating ? tr("Make the passkey on a security key instead. %1 asks the key itself.").arg(caller.app)
-                           : tr("Plug it in and touch it. %1 asks the key itself, as it does without Ferrix.").arg(caller.app);
+                           : tr("Plug it in and touch it. %1 asks the key itself, as it does without Zirah.").arg(caller.app);
     ways.append(QJsonObject{{"id", "usekey"},
                             {"title", tr("Security key")},
                             {"text", keyText},
@@ -290,7 +290,7 @@ QJsonObject Passkeys::otherCard(const Caller &caller, const Request &r, bool cre
     if (!creating)
         ways.append(QJsonObject{{"id", "usepassword"},
                                 {"title", tr("Password")},
-                                {"text", tr("If the site still has one, Ferrix Passwords fills it.")},
+                                {"text", tr("If the site still has one, Zirah Passwords fills it.")},
                                 {"chip", tr("Works")}, {"tone", "ok"}, {"icon", "key"}, {"tint", tileColor(r.rpName.isEmpty() ? r.rpId : r.rpName)},
                                 {"button", tr("Use the password")}, {"enabled", true}});
     QString title = creating ? tr("Other ways to make a passkey") : tr("Other ways to sign in");
@@ -428,7 +428,7 @@ void Passkeys::create(const Caller &caller, const QJsonObject &request, Reply re
                                    {"icon", "passkey"},
                                    {"app", caller.app},
                                    {"title", tr("You already have a passkey for %1").arg(r->rpId)},
-                                   {"message", tr("Ferrix Passwords keeps one for this account already: sign in with it. To make a new "
+                                   {"message", tr("Zirah Passwords keeps one for this account already: sign in with it. To make a new "
                                                   "one, delete the old one in Passwords first.")},
                                    {"choices", QJsonArray{QJsonObject{{"action", "ok"}, {"label", tr("OK")}, {"primary", true}}}},
                                    {"detail", detailFor(caller)}};

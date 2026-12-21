@@ -1,0 +1,58 @@
+# Zirah: Zirah Clocks' alarm keeper (src/clocks, zirah-clocks-agent). It
+# keeps your alarms, timers, stopwatch and world clocks
+# (~/.local/share/zirah/clocks) and rings them: it plays a sound through
+# PipeWire (pw-play) and turns the speakers up for the ring when they're off
+# or very low (wpctl), and tells the wake helper the times (only times) over
+# /run/zirah-wake.socket. No network at all. It reads the alarm sounds and,
+# for an alarm that plays a song, the song (your visible folders, read only).
+# It starts again behind zirah-seal's walls (src/seal, spec "clocks"): no
+# session or system bus, no screen.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-clocks-agent /usr/libexec/zirah-clocks-agent {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/audio>
+
+  # No network: only Unix sockets (its own, PipeWire's, the wake helper's).
+  # D-Bus rules for a kernel that enforces them; 6.12 relies on the walls.
+  network unix,
+  deny network inet,
+  deny network inet6,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  # ---- The system --------------------------------------------------------
+  /usr/libexec/zirah-clocks-agent mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  @{PROC}/@{pid}/** r,
+  @{sys}/devices/system/cpu/** r,
+  # Whether the person is logged in (logind's file): while nobody is, the login screen rings
+  /run/systemd/users/@{uid} r,
+  /run/zirah-wake.socket rw,
+  # Its walls (src/seal): it starts again through zirah-seal, which gives it
+  # back this profile (px)
+  /usr/libexec/zirah-seal Px,
+
+  # ---- Sound -------------------------------------------------------------
+  /usr/bin/pw-play rix,
+  /usr/bin/pw-cat rix,
+  /usr/bin/wpctl rix,
+  owner @{run}/user/@{uid}/pipewire-* rw,
+  # An alarm that plays a song from your visible folders
+  owner @{HOME}/[^.]** r,
+  owner /media/*/** r,
+
+  # ---- Its own files -------------------------------------------------------
+  owner @{HOME}/.local/share/ r,
+  owner @{HOME}/.local/share/zirah/ rw,
+  owner @{HOME}/.local/share/zirah/clocks/{,**} rwkl,
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/zirah-clocks/{,**} rwkl,
+  owner @{run}/user/@{uid}/zirah-apps/clocks/{,**} rwk,
+  owner /tmp/** rwk,
+}

@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Contacts
 
 // Editing a person (or a new one), as on the board "Edit": the picture cut to
 // a circle (drag it, zoom it), plain fields with labels you can change, + phone
@@ -94,7 +94,7 @@ Item {
     function choosePicture(path) {
         const data = Pim.readPicture(path)
         const s = data ? Contacts.pictureSize(data) : {}
-        if (!s.w) { toast(qsTr("That file isn’t a picture Ferrix can read.")); return }
+        if (!s.w) { toast(qsTr("That file isn’t a picture Zirah can read.")); return }
         photoData = data; photoW = s.w; photoH = s.h
         zoom = 1; dx = 0; dy = 0
         photoState = "new"
@@ -266,7 +266,7 @@ Item {
                         icon: "photo"; text: qsTr("Choose a picture…")
                         onClicked: edit.fileDialog.openIn("open", Contacts.lastFolder, "", (path) => edit.choosePicture(path), ["jpg", "jpeg", "png", "webp", "gif", "bmp"])
                     }
-                    // Ferrix Camera's one-picture sheet: Contacts gets only the picture kept
+                    // Zirah Camera's one-picture sheet: Contacts gets only the picture kept
                     IconBtn {
                         width: edit.box
                         icon: "photo"; text: qsTr("Take one…")
@@ -501,7 +501,7 @@ Item {
                     const first = moved ? qsTr("Saving moves %1 to %2: the card leaves %3.").arg(edit.card.name || qsTr("them")).arg(where).arg(edit.bookWords(edit.card.book))
                                         : (where === qsTr("this computer") ? qsTr("Kept on this computer only (and in Backup); nothing is sent anywhere.")
                                                                            : qsTr("Saving sends the change to %1 only.").arg(where))
-                    return first + " " + qsTr("Fields Ferrix doesn’t show (a phonetic name, a custom field from another app) are kept as they were.")
+                    return first + " " + qsTr("Fields Zirah doesn’t show (a phonetic name, a custom field from another app) are kept as they were.")
                 }
                 color: Theme.c.muted; font.family: edit.t.font; font.pixelSize: Theme.fs(11)
             }

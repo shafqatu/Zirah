@@ -1,11 +1,11 @@
 #pragma once
 // What the person said about each app, and what it last saw.
 //
-//   ~/.config/ferrix/screen-apps.json          {"<app key>": "ask" | "allow"}
+//   ~/.config/zirah/screen-apps.json          {"<app key>": "ask" | "allow"}
 //       the "Next time" choice; Control Panel's "Apps that can see your
 //       screen" lists and edits it. An app gets a line the first time it's
 //       allowed to see the screen.
-//   ~/.local/state/ferrix/screen-apps-history.json
+//   ~/.local/state/zirah/screen-apps-history.json
 //       {"<app key>": {"name", "icon", "what": "window"|"screen"|"screenshot",
 //                      "when": unix seconds, "exe", "last": {kind, output, appId, title}}}
 //       what each app last saw (Control Panel's "Shared a window today at

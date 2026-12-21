@@ -125,7 +125,7 @@ public:
         (from → to, "HH:MM"); temperature in kelvin at night (3000–5500). */
     void setNightLightOptions(const QString &mode, const QString &from, const QString &to, int temperature);
     QString mainScreen() const { return m_mainScreen; }
-    /** Screens as ~/.config/ferrix/displays.json has them: sizes, places, the main screen, mirroring. */
+    /** Screens as ~/.config/zirah/displays.json has them: sizes, places, the main screen, mirroring. */
     void applyDisplays();
     /** A window made after start-up (another screen's wallpaper, the bar on a new main screen):
         keep its frames complete like the others (see fullframes.h). */
@@ -141,7 +141,7 @@ public:
     /** Give memory the shell has freed back to the system, once things have settled. */
     void trimSoon(int ms = 3000);
     QString wallpaper() const;
-    /** A theme's wallpaper: a Ferrix wallpaper id, a picture's path, "pattern" for the theme's own, or "" for the default. */
+    /** A theme's wallpaper: a Zirah wallpaper id, a picture's path, "pattern" for the theme's own, or "" for the default. */
     Q_INVOKABLE void setWallpaper(const QString &theme, const QString &value);
     /** Copy a picture into your wallpapers and show it on the current theme; "" or why not. */
     Q_INVOKABLE QString setWallpaperFromFile(const QString &path);
@@ -208,7 +208,7 @@ public:
     Q_INVOKABLE void launchOrFocus(const QString &appId);
     // An app with arguments (the Look up card's "Open in Dictionary": the word)
     Q_INVOKABLE bool launchArgs(const QString &appId, const QStringList &args);
-    // A web app's own menu (org.ferrix.Site.*): back, forward, reload, open (in Firefox), home
+    // A web app's own menu (org.zirah.Site.*): back, forward, reload, open (in Firefox), home
     Q_INVOKABLE void siteCommand(const QString &appId, const QString &what);
     Q_INVOKABLE QVariantMap app(const QString &appId) const;
     Q_INVOKABLE QString appIdForWindow(const QString &waylandAppId) const;
@@ -346,8 +346,8 @@ private:
     WayfireIpc *m_ipc;
     SessionSettings *m_session;          // keyboard, mouse, shortcuts, idle (session.json)
     OnBattery *m_onBattery;              // the darker, slower, plainer screen on battery (onbattery.h)
-    ferrix::MinuteClock m_clock;         // once a minute
-    ferrix::KernelNews m_news;           // the charger, the brightness and the network, as they change
+    zirah::MinuteClock m_clock;         // once a minute
+    zirah::KernelNews m_news;           // the charger, the brightness and the network, as they change
     QElapsedTimer m_brightnessAt;        // when the shell itself last set the brightness
     QTimer m_factsSoon;
     QTimer m_facts, m_viewRefresh, m_appsRefresh, m_slideTimer;

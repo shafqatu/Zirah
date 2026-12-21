@@ -1,22 +1,22 @@
 #pragma once
-// ferrix-aid: Ferrix's AI service, on the system bus as org.ferrix.AI
-// (/org/ferrix/AI, interface org.ferrix.AI1). docs/design.md, "Built-in AI".
+// zirah-aid: Zirah's AI service, on the system bus as org.zirah.AI
+// (/org/zirah/AI, interface org.zirah.AI1). docs/design.md, "Built-in AI".
 //
-// It keeps the assistant's switches, Ferrix's list of models
-// (/usr/share/ferrix/ai/models.json, sealed), downloads and checks model files
-// into /var/lib/ferrix-ai/models, starts and stops the engine (Debian's
-// llama-server in ferrix-ai-engine.service or ferrix-ai-engine-gpu.service,
+// It keeps the assistant's switches, Zirah's list of models
+// (/usr/share/zirah/ai/models.json, sealed), downloads and checks model files
+// into /var/lib/zirah-ai/models, starts and stops the engine (Debian's
+// llama-server in zirah-ai-engine.service or zirah-ai-engine-gpu.service,
 // walled off: no network, a throwaway user, only its model to read), and
 // passes people's questions to it over its unix socket. It never runs model
 // code itself, and the engine never sees anything but what is asked here.
 //
-// Who may do what is polkit's (org.ferrix.ai.policy): the person at the
+// Who may do what is polkit's (org.zirah.ai.policy): the person at the
 // computer turns it on (an administrator at Strict), downloads listed models,
 // switches and asks; removing a model and reading everyone's log ask for an
 // administrator's password.
 //
 // Answers stream back to the asker only (targeted signals Token, Done,
-// Failed), never to everyone on the bus. The log (/var/lib/ferrix-ai/log,
+// Failed), never to everyone on the bus. The log (/var/lib/zirah-ai/log,
 // 30 days, root only) keeps who asked from where, what kind of thing was
 // handed and how big, which model answered, and which suggestion was used:
 // never the words.
@@ -41,7 +41,7 @@ class QNetworkReply;
 class AiService : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.AI1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.AI1")
 
 public:
     explicit AiService(QObject *parent = nullptr);
@@ -63,10 +63,10 @@ public slots:
     void Remove(const QString &id);
     // Minutes without questions before the engine gives its memory back (0: never)
     void SetIdle(int minutes);
-    // What people may hand it: selection, files, explain, office (Ferrix AI in
-    // Ferrix Office; at Strict turning it on asks an administrator)
+    // What people may hand it: selection, files, explain, office (Zirah AI in
+    // Zirah Office; at Strict turning it on asks an administrator)
     void SetSee(const QString &key, bool on);
-    // Ferrix AI in Ferrix Office: draftFirst (a draft in the panel before
+    // Zirah AI in Zirah Office: draftFirst (a draft in the panel before
     // anything goes into the document), calc (formulas), impress (slides)
     void SetOffice(const QString &key, bool on);
     // Use the graphics chip when there is a real one: auto | off
@@ -115,7 +115,7 @@ private:
         QString text;       // answer so far
         bool stopped = false;
         qint64 logAt = 0;
-        // The professor (16 Dec 2026): what Ferrix does for the person before
+        // The professor (16 Dec 2026): what Zirah does for the person before
         // the answer, chosen from the asker's list, and the buttons it offers
         bool chose = false;
         QJsonArray did;     // [{do, …}] the asker carries out at once (signal Chose)
@@ -126,7 +126,7 @@ private:
         int tries = 0;
         int thought = 0;    // pieces of a reasoning model's thinking so far
         bool choosing = false;
-        // Ferrix's own question: the words for a picture (the paint id); its
+        // Zirah's own question: the words for a picture (the paint id); its
         // answer goes to the painting, never to anyone on the bus
         QString paintFor;
     };
@@ -214,7 +214,7 @@ private:
     void paintEnded(const QString &id, const QString &why, const QByteArray &png = {}, const QJsonObject &info = {});
     void stopPainter();
     void paintProgress(PaintJob &p, const QString &stage, int done, int total);
-    // polkit's org.ferrix.ai.use for a caller, without asking (the person at the computer has it)
+    // polkit's org.zirah.ai.use for a caller, without asking (the person at the computer has it)
     void allowedToUse(const QDBusMessage &msg, uint uid, const std::function<void(bool)> &then);
 
     // ---- the log
@@ -226,7 +226,7 @@ private:
     void authorize(const QString &action, const std::function<QString()> &then);
     void authorizeValue(const QString &action, const std::function<QString()> &value);
 
-    QJsonObject m_state;           // /var/lib/ferrix-ai/state.json
+    QJsonObject m_state;           // /var/lib/zirah-ai/state.json
     QJsonObject m_today;           // today's counts
     QString m_phase = QStringLiteral("asleep");   // asleep, starting, ready, working, broken
     QString m_brokenWhy;
@@ -265,7 +265,7 @@ private:
     QStringList m_pictureQueue;    // picture files still to download, after the one downloading
     QList<PaintJob> m_paints;      // the first one is being painted
     QString m_paintPhase;          // "", words, starting, painting
-    QString m_paintUnit;           // ferrix-ai-paint(-gpu).service, while it runs
+    QString m_paintUnit;           // zirah-ai-paint(-gpu).service, while it runs
     bool m_painterUp = false;      // listening, its model configured
     bool m_painterProbe = false;   // a readiness check is out
     bool m_paintPolling = false;   // a progress check is out

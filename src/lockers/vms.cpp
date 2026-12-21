@@ -43,7 +43,7 @@ QString readText(const QString &path, qint64 max = 65536)
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll().left(max)).trimmed() : QString();
 }
-QString unitOf(const QString &name) { return QStringLiteral("ferrix-vm@%1.service").arg(name); }
+QString unitOf(const QString &name) { return QStringLiteral("zirah-vm@%1.service").arg(name); }
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 // A shared folder's name inside the VM (virtio-fs tag): the folder's name
 QString tagFor(const QString &path, const QJsonArray &taken)
@@ -60,9 +60,9 @@ QString tagFor(const QString &path, const QJsonArray &taken)
         tag = base + u'-' + QString::number(n);
     }
 }
-const char *kUpdates = "org.ferrix.Updates";
-const char *kUpdatesPath = "/org/ferrix/Updates";
-const char *kUpdatesIface = "org.ferrix.Updates1";
+const char *kUpdates = "org.zirah.Updates";
+const char *kUpdatesPath = "/org/zirah/Updates";
+const char *kUpdatesIface = "org.zirah.Updates1";
 }   // namespace
 
 Machines *Machines::instance()
@@ -73,8 +73,8 @@ Machines *Machines::instance()
 
 Machines::Machines(QObject *parent) : QObject(parent)
 {
-    // Pictures without QEMU (FERRIX_LOCKERS_SAMPLE, as for containers)
-    const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE");
+    // Pictures without QEMU (ZIRAH_LOCKERS_SAMPLE, as for containers)
+    const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE");
     if (!sample.isEmpty()) {
         loadSample();
         return;
@@ -99,7 +99,7 @@ Machines::Machines(QObject *parent) : QObject(parent)
 void Machines::loadSample()
 {
     m_sample = true;
-    QFile f(qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"));
+    QFile f(qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"));
     QJsonObject o;
     if (f.open(QIODevice::ReadOnly)) o = QJsonDocument::fromJson(f.readAll()).object();
     const QString base = QFileInfo(f.fileName()).absolutePath();
@@ -198,7 +198,7 @@ void Machines::tick()
     for (auto it = m_cfg.constBegin(); it != m_cfg.constEnd(); ++it) {
         const QString &name = it.key();
         Live &l = m_live[name];
-        // Running: the pid ferrix-vm wrote is QEMU's (it became QEMU)
+        // Running: the pid zirah-vm wrote is QEMU's (it became QEMU)
         int pid = readText(vm::runDir(name) + QStringLiteral("/pid"), 32).toInt();
         if (pid > 0 && !QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid)).contains(QLatin1String("qemu-system-"))) pid = 0;
         if (pid != l.pid) {
@@ -221,7 +221,7 @@ void Machines::tick()
                 emit usbChanged();
             }
         }
-        // Starting: the unit failed before QEMU ran (ferrix-vm or QEMU said why)
+        // Starting: the unit failed before QEMU ran (zirah-vm or QEMU said why)
         if (m_starting.contains(name) && pid == 0) {
             const QJsonObject c = vm::load(name);
             const QString why = c.value(QLatin1String("lastError")).toString();
@@ -343,7 +343,7 @@ QVariantMap Machines::row(const QString &name, const QJsonObject &cfg) const
     r[QStringLiteral("lastError")] = cfg.value(QLatin1String("lastError")).toString();
     r[QStringLiteral("created")] = cfg.value(QLatin1String("created")).toDouble();
     r[QStringLiteral("atLogin")] = QFileInfo::exists(QDir::homePath() + QStringLiteral("/.config/systemd/user/default.target.wants/") + unitOf(name));
-    r[QStringLiteral("look")] = kind == QLatin1String("windows") ? QStringLiteral("win") : kind == QLatin1String("ferrix") ? QStringLiteral("ferrix")
+    r[QStringLiteral("look")] = kind == QLatin1String("windows") ? QStringLiteral("win") : kind == QLatin1String("zirah") ? QStringLiteral("zirah")
                               : kind == QLatin1String("linux") && !cfg.value(QLatin1String("ready")).toString().isEmpty() ? QStringLiteral("console")
                                                                                                                              : QStringLiteral("linux");
     // Its screen: live while it runs, the last one when it's stopped
@@ -399,7 +399,7 @@ void Machines::rebuild()
     m_list = list;
     QVariantList hist;
     if (anyCpu) for (double v : sum) hist << v;
-    // What else uses the memory: Ferrix and its apps (MemTotal − MemAvailable, less the VMs)
+    // What else uses the memory: Zirah and its apps (MemTotal − MemAvailable, less the VMs)
     const QString meminfo = readText(QStringLiteral("/proc/meminfo"));
     static const QRegularExpression avail(QStringLiteral("MemAvailable:\\s+(\\d+)"));
     const double available = avail.match(meminfo).captured(1).toDouble() * 1024.0;
@@ -509,7 +509,7 @@ void Machines::onEvent(const QString &name, const QString &event, const QJsonObj
         if (dev.startsWith(QLatin1String("share-")) && l.qmp) {
             const QString tag = dev.mid(6);
             l.qmp->call(QStringLiteral("chardev-remove"), {{"id", QStringLiteral("fs-") + tag}});
-            systemctl({QStringLiteral("stop"), QStringLiteral("ferrix-vmfs-%1-%2.service").arg(name, tag)});
+            systemctl({QStringLiteral("stop"), QStringLiteral("zirah-vmfs-%1-%2.service").arg(name, tag)});
         }
     }
 }
@@ -938,7 +938,7 @@ void Machines::addShare(const QString &name, const QString &pathIn, bool readOnl
     // While it runs: its own virtiofsd, tied to the VM's unit, then plugged in
     const QString rt = vm::runDir(name), sock = rt + QStringLiteral("/fs-%1.sock").arg(tag);
     QStringList args{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"),
-                     QStringLiteral("--unit=ferrix-vmfs-%1-%2").arg(name, tag),
+                     QStringLiteral("--unit=zirah-vmfs-%1-%2").arg(name, tag),
                      QStringLiteral("--property=BindsTo=%1").arg(unitOf(name)), QStringLiteral("--property=After=%1").arg(unitOf(name)),
                      QStringLiteral("/usr/libexec/virtiofsd"), QStringLiteral("--socket-path=") + sock, QStringLiteral("--shared-dir=") + path,
                      QStringLiteral("--sandbox=namespace"), QStringLiteral("--cache=auto"), QStringLiteral("--log-level=warn")};
@@ -1065,10 +1065,10 @@ void Machines::giveUsb(const QString &name, const QString &path)
     // computer, on the shell's card: vmusb.cpp), and handed to QEMU
     // The person says Give on the shell's card (a minute), and types their
     // password for a keyboard, mouse or security key: up to five minutes
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.VmUsb"), QStringLiteral("/org/ferrix/VmUsb"), QStringLiteral("org.ferrix.VmUsb1"), QStringLiteral("OpenFor"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.VmUsb"), QStringLiteral("/org/zirah/VmUsb"), QStringLiteral("org.zirah.VmUsb1"), QStringLiteral("OpenFor"));
     m.setArguments({path, name});
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 5 * 60 * 1000), this);
-    emit done(QStringLiteral("usb-ask"), true, tr("Answer Ferrix’s question to give it."));
+    emit done(QStringLiteral("usb-ask"), true, tr("Answer Zirah’s question to give it."));
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, name, path] {
         w->deleteLater();
         QDBusPendingReply<QDBusUnixFileDescriptor> r = *w;
@@ -1135,7 +1135,7 @@ void Machines::readAddon()
         const bool had = qemu();
         QVariantMap a;
         if (r.isError()) {
-            // No add-ons here (a development image: ferrix-updated runs only on sealed Ferrix)
+            // No add-ons here (a development image: zirah-updated runs only on sealed Zirah)
             a = QVariantMap{{"service", false}, {"state", qemu() ? "on" : "none"}};
         } else {
             a = QVariantMap{{"service", true}, {"state", "none"}};
@@ -1168,7 +1168,7 @@ void Machines::getQemu()
     m.setArguments({QStringLiteral("vm")});
     // An administrator's password first (polkit, through the shell's agent);
     // the service gives up on a slow password before we do (passwordwait.h)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         m_asking = false;
@@ -1202,7 +1202,7 @@ QVariantMap Machines::probe(const QString &path) const
 
 QString Machines::suggestName(const QString &os, const QString &kind) const
 {
-    QString base = kind == QLatin1String("windows") ? QStringLiteral("win11") : kind == QLatin1String("ferrix") ? QStringLiteral("ferrix-try") : QString();
+    QString base = kind == QLatin1String("windows") ? QStringLiteral("win11") : kind == QLatin1String("zirah") ? QStringLiteral("zirah-try") : QString();
     if (base.isEmpty()) {
         base = os.section(u' ', 0, 0).toLower();
         base.remove(QRegularExpression(QStringLiteral("[^a-z0-9-]")));
@@ -1226,12 +1226,12 @@ QString Machines::problemWith(const QVariantMap &spec) const
         if (disc.isEmpty()) return source == QLatin1String("windows") ? tr("Choose the Windows 11 disc image you downloaded.") : tr("Choose a disc image.");
         if (!m_sample && !QFileInfo(disc).isFile()) return tr("That disc image isn’t there.");
     }
-    if (source == QLatin1String("ferrix") && spec.value(QStringLiteral("image")).toString().isEmpty()) return tr("Choose a Ferrix image.");
+    if (source == QLatin1String("zirah") && spec.value(QStringLiteral("image")).toString().isEmpty()) return tr("Choose a Zirah image.");
     if (source == QLatin1String("ready") && spec.value(QStringLiteral("password")).toString().size() < 6) return tr("Choose a password for your account inside (6 characters or more).");
     const QString arch = spec.value(QStringLiteral("arch")).toString();
     if (!arch.isEmpty() && arch != vm::hostArch())
         return tr("It’s made for %1 chips. Virtual machines for other chips come later, as a second add-on.").arg(vm::archWords(arch));
-    if (spec.value(QStringLiteral("memoryMB")).toDouble() * 1048576.0 > hostMemory() - 1.5 * 1073741824.0) return tr("Leave at least 1.5 GB of memory for Ferrix.");
+    if (spec.value(QStringLiteral("memoryMB")).toDouble() * 1048576.0 > hostMemory() - 1.5 * 1073741824.0) return tr("Leave at least 1.5 GB of memory for Zirah.");
     const double disk = spec.value(QStringLiteral("diskGB")).toDouble() * 1073741824.0;
     if (disk < 4.0 * 1073741824.0) return tr("Give it at least 4 GB of disk.");
     return {};
@@ -1302,7 +1302,7 @@ void Machines::makeDisk(const QVariantMap &spec, const QString &name)
         setMaking(name, QStringLiteral("failed"), QString(), -1, why);
         QDir(vm::dirOf(name)).removeRecursively();
     };
-    // A copy of an image (Ferrix's, or a downloaded ready-made one), made
+    // A copy of an image (Zirah's, or a downloaded ready-made one), made
     // into a growing disk, then made as big as asked
     auto convert = [this, name, disk, size, spec, failed](const QString &from, const QString &fmt, bool removeAfter) {
         setMaking(name, QStringLiteral("convert"), tr("Making its disk…"), 0);
@@ -1338,7 +1338,7 @@ void Machines::makeDisk(const QVariantMap &spec, const QString &name)
         p->start(vm::qemuImg(), args);
     };
 
-    if (source == QLatin1String("ferrix")) {
+    if (source == QLatin1String("zirah")) {
         convert(spec.value(QStringLiteral("image")).toString(), QString(), false);
         return;
     }
@@ -1462,7 +1462,7 @@ void Machines::refreshDiscs()
     const QStringList folders{QDir::homePath() + QStringLiteral("/Downloads"), vm::homeDir() + QStringLiteral("/Disc images"),
                               QDir::homePath() + QStringLiteral("/Documents"), QDir::homePath()};
     for (const QString &f : folders) {
-        for (const QFileInfo &fi : QDir(f).entryInfoList({QStringLiteral("*.iso"), QStringLiteral("*.ISO"), QStringLiteral("*ferrix*.raw"), QStringLiteral("*ferrix*.img")},
+        for (const QFileInfo &fi : QDir(f).entryInfoList({QStringLiteral("*.iso"), QStringLiteral("*.ISO"), QStringLiteral("*zirah*.raw"), QStringLiteral("*zirah*.img")},
                                                        QDir::Files, QDir::Time)) {
             if (seen.contains(fi.absoluteFilePath())) continue;
             seen.insert(fi.absoluteFilePath());

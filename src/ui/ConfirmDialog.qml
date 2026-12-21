@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Asks before something that can't be undone (deleting for good, closing
 // without saving). Options: { danger (default true), alt, onAlt } adds a third

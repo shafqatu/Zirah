@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 import "Icons.js" as Icons
 
 // The list of the group picked in the sidebar: a tile with the site's letter,
@@ -26,7 +26,7 @@ Item {
         codes: qsTr("Verification codes for two-step sign-in, made on this computer. Add one by pasting the setup key or the link a website shows."),
         security: qsTr("Checked on this computer only: passwords that are weak, easy to guess, or used on more than one website. Nothing is ever sent anywhere."),
         deleted: qsTr("Deleted passwords stay here for 30 days, then they are removed for good."),
-        wifi: qsTr("Wi-Fi passwords aren’t in this list. Ferrix keeps them with your saved networks, and Passwords doesn’t read those.")
+        wifi: qsTr("Wi-Fi passwords aren’t in this list. Zirah keeps them with your saved networks, and Passwords doesn’t read those.")
     })[group] || ""
     // Passkeys are made on the site, in Firefox: nothing to add here.
     readonly property bool canAdd: group !== "deleted" && group !== "wifi" && group !== "passkeys"
@@ -266,7 +266,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: Passwords.search !== "" ? qsTr("Search looks at titles, websites and user names in this group.")
                   : ({ all: qsTr("Add one with +, or bring yours over with Import…"),
-                       passkeys: qsTr("When a website offers a passkey in Firefox, Ferrix asks whether to save it here."),
+                       passkeys: qsTr("When a website offers a passkey in Firefox, Zirah asks whether to save it here."),
                        codes: qsTr("Edit a password and paste the setup key its website shows when you turn on two-step sign-in."),
                        notes: qsTr("Keep anything private here: it’s encrypted with your login password."),
                        security: qsTr("None of your passwords is weak or used on more than one website."),

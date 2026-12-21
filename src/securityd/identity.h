@@ -15,15 +15,15 @@ struct Identity {
                         // | tool:<program>[|<script it was started from>] (kind "program")
                         // | windows:<app id> (a Windows app, kind "app": src/windows/CONTRACT.md)
                         // | windows-once:<run id or "unknown">/<program, lower case> (one opened once)
-    QString name;       // "Firefox", "sync-photos", "Ferrix", "web", "python3 running backup.py"
+    QString name;       // "Firefox", "sync-photos", "Zirah", "web", "python3 running backup.py"
     QString icon;       // theme icon name, or ""
     QString kind;       // app | program | appimage | system | container | site | flatpak | once
     QString exe;        // the program's file, as OpenSnitch reports it
     QString file;       // the file a decision is tied to: the AppImage, or the program
     QString from;       // programs: the app they were started from ("Terminal"), or ""
-    QString origin;     // "Came with Ferrix", "Installed by you, a single-file app", …
+    QString origin;     // "Came with Zirah", "Installed by you, a single-file app", …
     uint uid = 0;
-    bool builtin = false;   // came with Ferrix (/usr/share/ferrix/base-programs)
+    bool builtin = false;   // came with Zirah (/usr/share/zirah/base-programs)
     // Podman's network helper (pasta, rootlessport), not matched to a container:
     // it carries containers' traffic, so it's never let through as a whole
     bool helper = false;
@@ -67,7 +67,7 @@ private:
         quint64 ns = 0;         // its network namespace (net:[inode])
         bool hostNet = false;   // on the host's network
         bool online = false;    // has a network besides loopback
-        bool box = false;       // a Linux box (Lockers' org.ferrix.box annotation)
+        bool box = false;       // a Linux box (Lockers' org.zirah.box annotation)
     };
     struct Scan {
         qint64 at = 0;
@@ -110,8 +110,8 @@ private:
     Identity scriptIdentity(uint pid, uint uid, const QString &exe, const QString &real, const QHash<QString, QString> &env,
                             const QStringList &args, const QString &cwd);
     Identity toolIdentity(uint pid, uint uid, const QString &exe, const QString &real);
-    // A process of the Windows apps' runtime (/usr/lib/ferrix/windows): named after
-    // its app (FERRIX_WINDOWS_APP and the app's app.json), never after the runtime
+    // A process of the Windows apps' runtime (/usr/lib/zirah/windows): named after
+    // its app (ZIRAH_WINDOWS_APP and the app's app.json), never after the runtime
     Identity windowsIdentity(uint pid, uint uid, const QString &exe, const QHash<QString, QString> &env);
     Containers m_containers;
     QHash<QString, QPair<qint64, Identity>> m_windows;   // "pid/start time" → its Windows app

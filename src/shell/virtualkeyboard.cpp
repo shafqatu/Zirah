@@ -59,14 +59,14 @@ void VirtualKeyboard::connectToCompositor()
     // this one like any other, by the program at its other end
     m_display = wl_display_connect(nullptr);
     if (!m_display) {
-        qWarning() << "ferrix-shell: virtual keyboard: no Wayland display";
+        qWarning() << "zirah-shell: virtual keyboard: no Wayland display";
         return;
     }
     m_registry = wl_display_get_registry(m_display);
     wl_registry_add_listener(m_registry, &registryListener, this);
     wl_display_roundtrip(m_display);
     if (!m_seat || !m_manager) {
-        qWarning() << "ferrix-shell: virtual keyboard: the compositor didn't offer one (ferrix-capture's gate)";
+        qWarning() << "zirah-shell: virtual keyboard: the compositor didn't offer one (zirah-capture's gate)";
         return;
     }
     m_keyboard = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(m_manager, m_seat);
@@ -84,7 +84,7 @@ void VirtualKeyboard::connectToCompositor()
 void VirtualKeyboard::dispatch()
 {
     if (wl_display_dispatch(m_display) < 0) {
-        qWarning() << "ferrix-shell: virtual keyboard: the connection broke";
+        qWarning() << "zirah-shell: virtual keyboard: the connection broke";
         m_notifier->setEnabled(false);
         if (m_keyboard) zwp_virtual_keyboard_v1_destroy(m_keyboard);
         m_keyboard = nullptr;
@@ -101,7 +101,7 @@ bool VirtualKeyboard::sendKeymap()
     char *text = xkb_keymap_get_as_string(m_keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
     if (!text) return false;
     const size_t size = strlen(text) + 1;
-    const int fd = memfd_create("ferrix-shell-keymap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    const int fd = memfd_create("zirah-shell-keymap", MFD_CLOEXEC | MFD_ALLOW_SEALING);
     bool ok = fd >= 0 && ftruncate(fd, off_t(size)) == 0;
     for (size_t done = 0; ok && done < size;) {
         const ssize_t n = write(fd, text + done, size - done);
@@ -167,7 +167,7 @@ bool VirtualKeyboard::press(const QString &combo)
     uint32_t code = 0;
     bool shift = false;
     if (sym == XKB_KEY_NoSymbol || !findKey(sym, &code, &shift)) {
-        qWarning() << "ferrix-shell: virtual keyboard: no key for" << combo;
+        qWarning() << "zirah-shell: virtual keyboard: no key for" << combo;
         return false;
     }
     if (shift) mods |= m_shift;

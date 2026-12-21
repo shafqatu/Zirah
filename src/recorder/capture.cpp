@@ -253,7 +253,7 @@ bool Capture::start(const QList<CaptureInput> &inputs, int channels, Sink sink, 
     d->sink = std::move(sink);
     d->stopping = d->lostSent = d->flowed = false;
     d->fifo.clear();
-    d->loop = pw_thread_loop_new("ferrix-recorder", nullptr);
+    d->loop = pw_thread_loop_new("zirah-recorder", nullptr);
     d->context = d->loop ? pw_context_new(pw_thread_loop_get_loop(d->loop), nullptr, 0) : nullptr;
     if (!d->context) return fail(tr("PipeWire couldn't be started."));
     // Connected before the loop runs, so nothing needs the loop's lock yet
@@ -274,9 +274,9 @@ bool Capture::start(const QList<CaptureInput> &inputs, int channels, Sink sink, 
         // Named so the top bar's microphone light says who listens
         pw_properties *props = pw_properties_new(
             PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Production",
-            PW_KEY_APP_NAME, "Ferrix Recorder", PW_KEY_APP_ID, "org.ferrix.Recorder", PW_KEY_APP_ICON_NAME, "org.ferrix.Recorder",
-            PW_KEY_NODE_NAME, in.cfg.monitor ? "ferrix-recorder-sound" : "ferrix-recorder",
-            PW_KEY_NODE_DESCRIPTION, "Ferrix Recorder",
+            PW_KEY_APP_NAME, "Zirah Recorder", PW_KEY_APP_ID, "org.zirah.Recorder", PW_KEY_APP_ICON_NAME, "org.zirah.Recorder",
+            PW_KEY_NODE_NAME, in.cfg.monitor ? "zirah-recorder-sound" : "zirah-recorder",
+            PW_KEY_NODE_DESCRIPTION, "Zirah Recorder",
             PW_KEY_MEDIA_NAME, in.cfg.monitor ? "Recording the computer's sound" : "Recording",
             PW_KEY_NODE_LATENCY, "1024/48000", nullptr);
         if (in.cfg.monitor) pw_properties_set(props, PW_KEY_STREAM_CAPTURE_SINK, "true");
@@ -285,7 +285,7 @@ bool Capture::start(const QList<CaptureInput> &inputs, int channels, Sink sink, 
             // Not moved to another microphone when this one goes: the recording stops instead
             pw_properties_set(props, PW_KEY_NODE_DONT_RECONNECT, "true");
         }
-        in.stream = pw_stream_new(d->core, "Ferrix Recorder", props);
+        in.stream = pw_stream_new(d->core, "Zirah Recorder", props);
         if (!in.stream) return fail(tr("PipeWire wouldn't open a recording stream."));
         pw_stream_add_listener(in.stream, &in.listener, &kStreamEvents, &in);
 
@@ -328,9 +328,9 @@ void Capture::setMonitor(bool on)
     if (on && !d->out) {
         pw_properties *props = pw_properties_new(
             PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Playback", PW_KEY_MEDIA_ROLE, "Production",
-            PW_KEY_APP_NAME, "Ferrix Recorder", PW_KEY_APP_ID, "org.ferrix.Recorder", PW_KEY_NODE_NAME, "ferrix-recorder-monitor",
+            PW_KEY_APP_NAME, "Zirah Recorder", PW_KEY_APP_ID, "org.zirah.Recorder", PW_KEY_NODE_NAME, "zirah-recorder-monitor",
             PW_KEY_MEDIA_NAME, "Listening while recording", PW_KEY_NODE_LATENCY, "1024/48000", nullptr);
-        d->out = pw_stream_new(d->core, "Ferrix Recorder", props);
+        d->out = pw_stream_new(d->core, "Zirah Recorder", props);
         if (d->out) {
             pw_stream_add_listener(d->out, &d->outListener, &kPlayEvents, d.get());
             uint8_t buffer[1024];

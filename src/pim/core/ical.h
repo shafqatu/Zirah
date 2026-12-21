@@ -1,7 +1,7 @@
 #pragma once
-// iCalendar (RFC 5545) for Ferrix Calendar, on libical: reading events,
+// iCalendar (RFC 5545) for Zirah Calendar, on libical: reading events,
 // working out the times a repeating one happens, changing an event while
-// keeping every line Ferrix doesn't show, and invitations (iMIP, RFC 6047).
+// keeping every line Zirah doesn't show, and invitations (iMIP, RFC 6047).
 //
 // An event is kept as the text the server sent (one VCALENDAR per UID, with
 // its exceptions and time zones); everything here reads or rewrites that

@@ -2,11 +2,11 @@
 // What Network Monitor works out by itself, on this computer only. Nothing
 // here is ever looked up online:
 //  - an address's country, from the tor-geoipdb lists the image copies to
-//    /usr/share/ferrix/geoip/geoip{,6} (or Debian's /usr/share/tor/geoip{,6});
+//    /usr/share/zirah/geoip/geoip{,6} (or Debian's /usr/share/tor/geoip{,6});
 //  - a country's English name and rough place, from the time zone tables
 //    (iso3166.tab; the average of the country's zones in zone.tab);
 //  - this computer's place, from its time zone (zone1970.tab, zone.tab);
-//  - the company and service behind a site name, from Ferrix's own list
+//  - the company and service behind a site name, from Zirah's own list
 //    (data/services.json);
 //  - what a port is for, in plain words.
 // Places are in the dotted map's units: 760 x 344.8, Miller projection, 78N..56S

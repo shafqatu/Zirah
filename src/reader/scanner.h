@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Reader's scanner: SANE's scanimage (sane-utils), as Control Panel's
+// Zirah Reader's scanner: SANE's scanimage (sane-utils), as Control Panel's
 // Printers & Scanners scans (src/controlpanel/scanning.*), with what scanning
 // into a PDF adds:
 //   - the feeder, one side or both, with blank backs left out;
@@ -7,8 +7,8 @@
 //     straight by itself, or several photos and receipts are found as
 //     separate items;
 //   - every page goes into the scan's pages (ScanSession), straightened.
-// Network scanners speak eSCL over HTTP and Ferrix Reader itself has no network
-// (AppArmor), so scanimage runs in ferrix-reader-scanhelper when it's there.
+// Network scanners speak eSCL over HTTP and Zirah Reader itself has no network
+// (AppArmor), so scanimage runs in zirah-reader-scanhelper when it's there.
 #include <QImage>
 #include <QObject>
 #include <QPointer>
@@ -130,7 +130,7 @@ class Scanner : public QObject
     QPointer<QProcess> m_proc;
     QNetworkAccessManager *m_net = nullptr;
     std::unique_ptr<QTemporaryDir> m_tmp;       // where scanimage writes (the helper's folder in $XDG_RUNTIME_DIR)
-    std::unique_ptr<QTemporaryDir> m_store;     // where finished pages wait (Ferrix's cache, on disk)
+    std::unique_ptr<QTemporaryDir> m_store;     // where finished pages wait (Zirah's cache, on disk)
     HelperLink *m_helper = nullptr;
     int m_helperJob = -1;
     int m_helperState = 0;                      // 0 not looked yet, 1 there, -1 not there

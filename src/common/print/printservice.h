@@ -1,12 +1,12 @@
 #pragma once
-// Ferrix.Print, the C++ side of the one print sheet every app shows
+// Zirah.Print, the C++ side of the one print sheet every app shows
 // (PrintSheet.qml): the printers this computer's CUPS knows or finds, what
 // each one can do, printing a PDF with the sheet's choices, and Save as PDF.
-// Ferrix uses driverless printers only (IPP Everywhere, AirPrint, Mopria and
+// Zirah uses driverless printers only (IPP Everywhere, AirPrint, Mopria and
 // IPP over USB): it carries no printer drivers. Everything that waits on CUPS
 // or a printer runs off the UI thread and answers with a signal.
 //
-// After CUPS takes a job, a note goes to $XDG_RUNTIME_DIR/ferrix-print-jobs/
+// After CUPS takes a job, a note goes to $XDG_RUNTIME_DIR/zirah-print-jobs/
 // <job>.json for the shell's printing card (src/shell/printjobs.h). The note
 // only names the job; the shell reads its title, owner and progress from
 // CUPS, so an app can't make the card say what it likes.

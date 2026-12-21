@@ -23,7 +23,7 @@ inline constexpr qint64 kMostFile = 2LL << 30, kMostPerson = 8LL << 30;
 class Store
 {
 public:
-    explicit Store(const QString &root = QStringLiteral("/var/lib/ferrix-viruses")) : m_root(root) {}
+    explicit Store(const QString &root = QStringLiteral("/var/lib/zirah-viruses")) : m_root(root) {}
 
     /** Copies what's open as fd, scrambled. Returns its id, or "" with a reason. about: {name, place, virus, marks}. */
     QString lockAway(uid_t who, int fd, const QJsonObject &about, QString *why) const;

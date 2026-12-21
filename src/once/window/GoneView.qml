@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.Once
 
 // It's gone: what went with it, the files it made that may be wanted, and,
 // for a program, installing it for real.

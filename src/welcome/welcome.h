@@ -7,23 +7,23 @@
 // without the chip), then the account made and everything chosen set, then
 // the person logged in (greetd, through src/greeter's Greeter).
 //
-//   pkexec /usr/libexec/ferrix/ferrix-welcome-helper disk-status | set-pin | set-password | make-recovery-key | finish
+//   pkexec /usr/libexec/zirah/zirah-welcome-helper disk-status | set-pin | set-password | make-recovery-key | finish
 //
-// The helper (src/admin/welcome-helper.cpp) runs only for the ferrix-welcome
+// The helper (src/admin/welcome-helper.cpp) runs only for the zirah-welcome
 // user greetd runs Welcome as, and only while nobody has an account here.
 // For pictures there's a demo (--demo): an encrypted disk with a security
 // chip, a made-up recovery key, a USB stick, and finishing that only
 // pretends; --disk plain shows a disk without encryption (the USB stick, the
 // development image), --disk nochip an encrypted one without a security
-// chip. FERRIX_WELCOME_HELPER names a program run in place of pkexec and the
+// chip. ZIRAH_WELCOME_HELPER names a program run in place of pkexec and the
 // helper (a wrapper around a test build, say).
 //
-// On the install stick (/run/ferrix/install-stick) the first screen asks what
-// to do: install (Install Ferrix runs inside this screen, --stick, with what
+// On the install stick (/run/zirah/install-stick) the first screen asks what
+// to do: install (Install Zirah runs inside this screen, --stick, with what
 // was picked here to carry to the computer), try (a guest desktop: the
-// helper's "guest", then greetd logs it in with no password) or keep Ferrix
-// on the stick (the usual steps). On the computer Ferrix was installed on
-// from the stick, what it carried (/run/ferrix/carried, ferrix-carried.service)
+// helper's "guest", then greetd logs it in with no password) or keep Zirah
+// on the stick (the usual steps). On the computer Zirah was installed on
+// from the stick, what it carried (/run/zirah/carried, zirah-carried.service)
 // is picked already. For pictures: --stick, --carried, --arch arm64.
 #include <QObject>
 #include <QSize>
@@ -43,7 +43,7 @@ class Welcome : public QObject
     Q_PROPERTY(QSize size READ size CONSTANT)                      // --size, for pictures of the whole screen
     // Started by greetd (it hands over GREETD_SOCK): full screen, logs the person in at the end
     Q_PROPERTY(bool session READ session CONSTANT)
-    // {known, encrypted, tpm, chip, hasPin, hasPassword, emptyKey, hasRecoveryKey, error} (ferrix-disk-helper status)
+    // {known, encrypted, tpm, chip, hasPin, hasPassword, emptyKey, hasRecoveryKey, error} (zirah-disk-helper status)
     Q_PROPERTY(QVariantMap disk READ disk NOTIFY diskChanged)
     Q_PROPERTY(QString recoveryKey READ recoveryKey NOTIFY keyChanged)
     Q_PROPERTY(bool keyBusy READ keyBusy NOTIFY keyChanged)
@@ -61,11 +61,11 @@ class Welcome : public QObject
     // The keyboard this session types with: {layout, variant}
     Q_PROPERTY(QVariantMap keyboardNow READ keyboardNow CONSTANT)
     // The language Welcome was started in ("de_DE"; "" for none, as in C.UTF-8):
-    // the computer's, or the one picked on the stick (ferrix-welcome-session)
+    // the computer's, or the one picked on the stick (zirah-welcome-session)
     Q_PROPERTY(QString languageNow READ languageNow CONSTANT)
-    // {computer, version, development, arch, mac (Ferrix for Mac: Apple's Virtualization framework)}
+    // {computer, version, development, arch, mac (Zirah for Mac: Apple's Virtualization framework)}
     Q_PROPERTY(QVariantMap facts READ facts CONSTANT)
-    // Ferrix for Mac: what the Mac said (/run/ferrix-mac/host.json, src/mac/macd.h):
+    // Zirah for Mac: what the Mac said (/run/zirah-mac/host.json, src/mac/macd.h):
     // {connected, language, region, keyboard {layout, variant}, timeZone, dark}; {} elsewhere.
     // It may come a moment after Welcome starts (the Mac app connects then)
     Q_PROPERTY(QVariantMap mac READ mac NOTIFY macChanged)
@@ -73,9 +73,9 @@ class Welcome : public QObject
     Q_PROPERTY(bool stick READ stick CONSTANT)
     // What the stick carried to this computer: {language, keyboard, variant, timezone, wifi (its name)}
     Q_PROPERTY(QVariantMap carried READ carried CONSTANT)
-    // A Ferrix already on a disk here (the stick's "Repair it…"): {found, disk, model, version, beside}
-    Q_PROPERTY(QVariantMap ferrixFound READ ferrixFound NOTIFY ferrixFoundChanged)
-    // Install Ferrix runs inside this screen now
+    // A Zirah already on a disk here (the stick's "Repair it…"): {found, disk, model, version, beside}
+    Q_PROPERTY(QVariantMap zirahFound READ zirahFound NOTIFY zirahFoundChanged)
+    // Install Zirah runs inside this screen now
     Q_PROPERTY(bool installerRunning READ installerRunning NOTIFY installerChanged)
 
   public:
@@ -104,7 +104,7 @@ class Welcome : public QObject
     QVariantMap facts() const { return m_facts; }
     bool stick() const;
     QVariantMap carried() const { return m_carried; }
-    QVariantMap ferrixFound() const { return m_ferrixFound; }
+    QVariantMap zirahFound() const { return m_zirahFound; }
     bool installerRunning() const { return m_installer != nullptr; }
     /** Before the window: --stick, --carried, --arch (pictures) */
     static void configureStick(bool stick, bool carried, const QString &arch);
@@ -125,7 +125,7 @@ class Welcome : public QObject
         keyboard, and in LANGUAGE ("de_DE") unless that's "" */
     Q_INVOKABLE void restartWith(const QString &layout, const QString &variant, const QString &language,
                                  const QString &step, const QVariantMap &choices);
-    /** Which of its translations Welcome (and Install Ferrix) speaks for LOCALE:
+    /** Which of its translations Welcome (and Install Zirah) speaks for LOCALE:
         "de", "pt_BR"; "en" when none (programs.txt, src/language) */
     Q_INVOKABLE QString speaksFor(const QString &locale) const;
     /** The PIN (Strict on an encrypted disk), then the account and every choice */
@@ -133,15 +133,15 @@ class Welcome : public QObject
     Q_INVOKABLE void clearError();
     Q_INVOKABLE void restart();
     Q_INVOKABLE void powerOff();
-    /** The stick: is Ferrix on a disk here already? (ferrixFound) */
-    Q_INVOKABLE void findFerrix();
-    /** The stick: Install Ferrix inside this screen, carrying CARRY to the computer
+    /** The stick: is Zirah on a disk here already? (zirahFound) */
+    Q_INVOKABLE void findZirah();
+    /** The stick: Install Zirah inside this screen, carrying CARRY to the computer
         ({language, languageLabel, keyboard, variant, keyboardLabel, timezone, zoneLabel});
         or its Repair. installerEnded(code) when it's gone: 10 back to the language, 11 to the start */
     Q_INVOKABLE void runInstaller(const QVariantMap &carry, bool repair);
-    /** The stick: Try Ferrix. The guest is made (state "guest" while it is), then guestReady() */
-    Q_INVOKABLE void tryFerrix(const QVariantMap &choices);
-    /** A guest from before (Try Ferrix, logged out): gone */
+    /** The stick: Try Zirah. The guest is made (state "guest" while it is), then guestReady() */
+    Q_INVOKABLE void tryZirah(const QVariantMap &choices);
+    /** A guest from before (Try Zirah, logged out): gone */
     Q_INVOKABLE void endGuest();
     /** The time zone a language's country most likely has ("de_DE" → "Europe/Berlin"), or "" */
     Q_INVOKABLE QString zoneForLanguage(const QString &language) const;
@@ -152,7 +152,7 @@ class Welcome : public QObject
     void sticksChanged();
     void stateChanged();
     void macChanged();
-    void ferrixFoundChanged();
+    void zirahFoundChanged();
     void installerChanged();
     void installerEnded(int code);
     void guestReady();
@@ -179,6 +179,6 @@ class Welcome : public QObject
     QString m_state, m_error;
     QStringList m_notes;
     QVariantMap m_resumed, m_facts;
-    QVariantMap m_carried, m_ferrixFound;
+    QVariantMap m_carried, m_zirahFound;
     QProcess *m_installer = nullptr;
 };

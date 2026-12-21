@@ -1,11 +1,11 @@
-// Ferrix USB Maker: the window (ui/) and its commands. The engine that finds
-// sticks, writes and verifies is ferrix-usb-core (../core).
+// Zirah USB Maker: the window (ui/) and its commands. The engine that finds
+// sticks, writes and verifies is zirah-usb-core (../core).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cli;
 
-use ferrix_usb_core::write::{self, Event, Job};
-use ferrix_usb_core::{disks, image, precheck, FailCode, Failure};
+use zirah_usb_core::write::{self, Event, Job};
+use zirah_usb_core::{disks, image, precheck, FailCode, Failure};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,16 +46,16 @@ struct AppInfo {
     version: String,
     computer: &'static str,
     theme: String,
-    /// Whether Ferrix releases can be downloaded (this build knows where
+    /// Whether Zirah releases can be downloaded (this build knows where
     /// they're published).
     releases: bool,
-    /// The kind of Ferrix this computer runs: "x86-64" or "arm64". Any Mac
-    /// gets "x86-64" (Ferrix doesn't start on Apple's own chips), so the
+    /// The kind of Zirah this computer runs: "x86-64" or "arm64". Any Mac
+    /// gets "x86-64" (Zirah doesn't start on Apple's own chips), so the
     /// stick is most likely for a PC.
     arch: &'static str,
-    /// Where downloads go (Downloads/Ferrix).
+    /// Where downloads go (Downloads/Zirah).
     downloads: String,
-    /// FERRIX_USB_AUTOTEST_IMAGE: go through the flow by itself, then quit.
+    /// ZIRAH_USB_AUTOTEST_IMAGE: go through the flow by itself, then quit.
     autotest: Option<String>,
 }
 
@@ -69,10 +69,10 @@ fn computer() -> &'static str {
     }
 }
 
-/// FERRIX_THEME, else the Ferrix desktop's theme when running on Ferrix
-/// (~/.config/ferrix/shell.json), else Frosted.
+/// ZIRAH_THEME, else the Zirah desktop's theme when running on Zirah
+/// (~/.config/zirah/shell.json), else Frosted.
 fn theme() -> String {
-    if let Ok(t) = std::env::var("FERRIX_THEME") {
+    if let Ok(t) = std::env::var("ZIRAH_THEME") {
         if THEMES.contains(&t.as_str()) {
             return t;
         }
@@ -81,7 +81,7 @@ fn theme() -> String {
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")));
     if let Some(dir) = config {
-        if let Ok(text) = std::fs::read_to_string(dir.join("ferrix/shell.json")) {
+        if let Ok(text) = std::fs::read_to_string(dir.join("zirah/shell.json")) {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
                 if let Some(t) = v.get("theme").and_then(|t| t.as_str()).filter(|t| THEMES.contains(t)) {
                     return t.to_string();
@@ -101,7 +101,7 @@ fn app_info(app: AppHandle) -> AppInfo {
         releases: releases_source().is_some(),
         arch: if cfg!(target_arch = "aarch64") && !cfg!(target_os = "macos") { "arm64" } else { "x86-64" },
         downloads: downloads_folder(),
-        autotest: std::env::var("FERRIX_USB_AUTOTEST_IMAGE").ok(),
+        autotest: std::env::var("ZIRAH_USB_AUTOTEST_IMAGE").ok(),
     }
 }
 
@@ -113,8 +113,8 @@ async fn inspect_image(path: String) -> Result<image::ImageInfo, Failure> {
 }
 
 #[cfg(feature = "download")]
-fn releases_source() -> Option<ferrix_usb_core::download::Source> {
-    ferrix_usb_core::download::Source::configured()
+fn releases_source() -> Option<zirah_usb_core::download::Source> {
+    zirah_usb_core::download::Source::configured()
 }
 #[cfg(not(feature = "download"))]
 fn releases_source() -> Option<()> {
@@ -122,7 +122,7 @@ fn releases_source() -> Option<()> {
 }
 #[cfg(feature = "download")]
 fn downloads_folder() -> String {
-    ferrix_usb_core::download::folder().display().to_string()
+    zirah_usb_core::download::folder().display().to_string()
 }
 #[cfg(not(feature = "download"))]
 fn downloads_folder() -> String {
@@ -171,20 +171,20 @@ fn start_precheck(app: AppHandle, checks: State<Prechecks>, path: String) -> Res
     Ok(())
 }
 
-/// The newest release, its list checked against both of Ferrix's keys, and
+/// The newest release, its list checked against both of Zirah's keys, and
 /// a download of it that was started and not finished.
 #[cfg(feature = "download")]
 #[tauri::command]
 async fn release_info() -> Result<serde_json::Value, Failure> {
-    use ferrix_usb_core::download;
+    use zirah_usb_core::download;
     let Some(src) = download::Source::configured() else { return Ok(serde_json::Value::Null) };
     tauri::async_runtime::spawn_blocking(move || {
-        let rel = download::latest(&src, &ferrix_usb_core::signed::Keys::release())?;
+        let rel = download::latest(&src, &zirah_usb_core::signed::Keys::release())?;
         let pending = download::pending(&download::folder());
         Ok(serde_json::json!({ "release": rel, "pending": pending }))
     })
     .await
-    .map_err(|e| Failure::new(FailCode::Io, "Ferrix’s releases couldn’t be looked up.").detail(e.to_string()))?
+    .map_err(|e| Failure::new(FailCode::Io, "Zirah’s releases couldn’t be looked up.").detail(e.to_string()))?
 }
 
 /// Downloads `arch`'s image of the newest release ("usb-download" events).
@@ -192,11 +192,11 @@ async fn release_info() -> Result<serde_json::Value, Failure> {
 #[cfg(feature = "download")]
 #[tauri::command]
 fn start_download(app: AppHandle, dl: State<Downloader>, arch: String) -> Result<(), Failure> {
-    use ferrix_usb_core::download::{self, Event as D, Stage};
-    let src = download::Source::configured().ok_or_else(|| Failure::new(FailCode::Download, "This build can’t download Ferrix."))?;
+    use zirah_usb_core::download::{self, Event as D, Stage};
+    let src = download::Source::configured().ok_or_else(|| Failure::new(FailCode::Download, "This build can’t download Zirah."))?;
     let mut slot = dl.cancel.lock().unwrap();
     if slot.is_some() {
-        return Err(Failure::new(FailCode::Download, "Ferrix is being downloaded already."));
+        return Err(Failure::new(FailCode::Download, "Zirah is being downloaded already."));
     }
     let cancel = Arc::new(AtomicBool::new(false));
     *slot = Some(cancel.clone());
@@ -206,8 +206,8 @@ fn start_download(app: AppHandle, dl: State<Downloader>, arch: String) -> Result
             let _ = app.emit("usb-download", &e);
         };
         emit(D::Stage { stage: Stage::List });
-        let result = download::latest(&src, &ferrix_usb_core::signed::Keys::release()).and_then(|rel| {
-            let rel = rel.ok_or_else(|| Failure::new(FailCode::Download, "No Ferrix release is published yet."))?;
+        let result = download::latest(&src, &zirah_usb_core::signed::Keys::release()).and_then(|rel| {
+            let rel = rel.ok_or_else(|| Failure::new(FailCode::Download, "No Zirah release is published yet."))?;
             download::download(&src, &rel, &arch, &download::folder(), &cancel, &mut emit)
         });
         if let Some(state) = tauri::Manager::try_state::<Downloader>(&app) {
@@ -232,14 +232,14 @@ fn cancel_download(dl: State<Downloader>) {
     }
 }
 
-/// Deletes a download's files from Downloads/Ferrix (only the files it made).
+/// Deletes a download's files from Downloads/Zirah (only the files it made).
 #[cfg(feature = "download")]
 #[tauri::command]
 fn delete_download(dl: State<Downloader>, version: String) -> Result<(), Failure> {
     if dl.cancel.lock().unwrap().is_some() {
         return Err(Failure::new(FailCode::Download, "Stop the download first."));
     }
-    ferrix_usb_core::download::delete(&ferrix_usb_core::download::folder(), &version);
+    zirah_usb_core::download::delete(&zirah_usb_core::download::folder(), &version);
     Ok(())
 }
 
@@ -251,7 +251,7 @@ async fn release_info() -> Result<serde_json::Value, Failure> {
 #[cfg(not(feature = "download"))]
 #[tauri::command]
 fn start_download(_arch: String) -> Result<(), Failure> {
-    Err(Failure::new(FailCode::Download, "This build can’t download Ferrix."))
+    Err(Failure::new(FailCode::Download, "This build can’t download Zirah."))
 }
 #[cfg(not(feature = "download"))]
 #[tauri::command]
@@ -294,7 +294,7 @@ fn start_write(app: AppHandle, writer: State<Writer>, checks: State<Prechecks>, 
             let _ = app.emit("usb-write", &e);
         };
         #[cfg(windows)]
-        let result = ferrix_usb_core::helper::run_elevated(&job, &cancel, &mut emit);
+        let result = zirah_usb_core::helper::run_elevated(&job, &cancel, &mut emit);
         #[cfg(not(windows))]
         let result = write::run(&job, &cancel, &mut emit);
         let last = match result {
@@ -342,7 +342,7 @@ fn show_files(path: String) -> Result<(), Failure> {
 
 #[tauri::command]
 fn autotest_finish(app: AppHandle, ok: bool, message: String) {
-    if std::env::var_os("FERRIX_USB_AUTOTEST_IMAGE").is_none() {
+    if std::env::var_os("ZIRAH_USB_AUTOTEST_IMAGE").is_none() {
         return;
     }
     println!("autotest {}: {message}", if ok { "passed" } else { "FAILED" });
@@ -353,7 +353,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     #[cfg(windows)]
     if args.get(1).map(|a| a == "--helper").unwrap_or(false) {
-        std::process::exit(ferrix_usb_core::helper::helper_main(&args[2..]));
+        std::process::exit(zirah_usb_core::helper::helper_main(&args[2..]));
     }
     if let Some(code) = cli::run(&args) {
         std::process::exit(code);
@@ -379,5 +379,5 @@ fn main() {
             autotest_finish
         ])
         .run(tauri::generate_context!())
-        .expect("Ferrix USB Maker couldn’t start");
+        .expect("Zirah USB Maker couldn’t start");
 }

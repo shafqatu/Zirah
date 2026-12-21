@@ -1,5 +1,5 @@
 {
-  "_comment": "Made-up jobs for pictures (FERRIX_JOBS_SAMPLE). The time is fixed at Friday 4 December 2026, 16:40. Past runs come from each job's schedule; 'took' are seconds, 'bad' counts back from the newest run (0 = the last).",
+  "_comment": "Made-up jobs for pictures (ZIRAH_JOBS_SAMPLE). The time is fixed at Friday 4 December 2026, 16:40. Past runs come from each job's schedule; 'took' are seconds, 'bad' counts back from the newest run (0 = the last).",
   "linger": true,
   "lockersRun": {"startAgo": 880, "endAgo": 874, "by": "job", "rows": [
     {"name": "fedora-45", "kind": "box", "result": "ok", "why": "Home and software, while it ran", "seconds": 100, "added": 84000000, "read": 3600000000},
@@ -26,7 +26,7 @@
      "cron": "*/15 9-17 * * 1-5", "catchUp": false, "limitMinutes": 10, "days": 4, "took": [6, 5, 7, 6, 6, 5, 8, 6, 31, 6, 5, 6, 7], "bad": [9], "badCode": 1, "badTook": 3,
      "badTail": ["CONFLICT (content): Merge conflict in posts/winter-sale.md", "Automatic merge failed; fix conflicts and then commit the result."],
      "source": "crontab", "sourceDetail": "*/15 9-17 * * 1-5 cd ~/site && git pull -q && make", "running": true},
-    {"id": "back-up-lockers", "name": "Back up lockers", "command": "ferrix-lockers backup fedora-45 electronics postgres project:shop win11",
+    {"id": "back-up-lockers", "name": "Back up lockers", "command": "zirah-lockers backup fedora-45 electronics postgres project:shop win11",
      "cron": "0 2 * * *", "catchUp": true, "limitMinutes": 360, "took": [384, 402, 371, 366, 395, 410, 377, 388, 362, 401, 379, 391, 368, 386]},
     {"id": "tidy-downloads", "name": "Tidy Downloads", "command": "~/bin/tidy-downloads.sh --older-than 30d", "cron": "0 17 * * *", "took": [1, 1, 2, 1, 1, 1, 3]},
     {"id": "shop-database-copy", "name": "Shop database copy", "command": "pg_dump -U shop shop > /backups/shop.sql", "where": "container", "target": "shop-db",
@@ -35,11 +35,11 @@
      "cron": "0 16 * * 5", "days": 120, "took": [11, 12, 14, 11, 12, 13]},
     {"id": "clear-old-thumbnails", "name": "Clear old thumbnails", "command": "rm -rf ~/.cache/thumbnails/large", "cron": "0 10 * * 1", "paused": true, "pausedSince": "1 Dec",
      "days": 90, "took": [2, 2, 3]},
-    {"id": "usb-backup", "kind": "system", "name": "Night backup to the USB drive", "command": "/etc/ferrix/jobs/usb-backup.sh", "cron": "30 1 * * *", "wake": true,
+    {"id": "usb-backup", "kind": "system", "name": "Night backup to the USB drive", "command": "/etc/zirah/jobs/usb-backup.sh", "cron": "30 1 * * *", "wake": true,
      "took": [190, 185, 201, 188, 192, 187, 195]},
-    {"id": "ferrix-store-update", "kind": "own", "name": "Update the store’s apps", "unitName": "ferrix-store-update.timer", "icon": "download", "every": "Every 6 hours", "lastAgo": 215, "nextIn": 145},
-    {"id": "ferrix-apps-box-update", "kind": "own", "user": true, "name": "Update the apps in your boxes", "unitName": "ferrix-apps-box-update.timer", "icon": "box", "every": "Every day", "lastAgo": 448, "nextIn": 992},
-    {"id": "ferrix-backup", "kind": "own", "user": true, "name": "See whether a backup is due", "unitName": "ferrix-backup.timer", "icon": "refresh", "every": "Every 15 minutes", "lastAgo": 10, "nextIn": 5},
+    {"id": "zirah-store-update", "kind": "own", "name": "Update the store’s apps", "unitName": "zirah-store-update.timer", "icon": "download", "every": "Every 6 hours", "lastAgo": 215, "nextIn": 145},
+    {"id": "zirah-apps-box-update", "kind": "own", "user": true, "name": "Update the apps in your boxes", "unitName": "zirah-apps-box-update.timer", "icon": "box", "every": "Every day", "lastAgo": 448, "nextIn": 992},
+    {"id": "zirah-backup", "kind": "own", "user": true, "name": "See whether a backup is due", "unitName": "zirah-backup.timer", "icon": "refresh", "every": "Every 15 minutes", "lastAgo": 10, "nextIn": 5},
     {"id": "systemd-tmpfiles-clean", "kind": "own", "name": "Clean up temporary files", "unitName": "systemd-tmpfiles-clean.timer", "icon": "trash", "every": "Every day", "lastAgo": 463, "nextIn": 977},
     {"id": "dpkg-db-backup", "kind": "own", "name": "Keep a copy of the package list", "unitName": "dpkg-db-backup.timer", "icon": "list", "every": "Every day at 0:00", "lastAgo": 1000, "nextIn": 440},
     {"id": "fstrim", "kind": "own", "name": "Trim the SSD", "unitName": "fstrim.timer", "icon": "layers", "every": "Every Monday at 0:00", "lastAgo": 6760, "nextIn": 3320},
@@ -47,7 +47,7 @@
   ],
   "logs": {
     "u:website": [
-      {"t": "16:39:56", "text": "Started Ferrix job: Website: pull and rebuild.", "sys": true},
+      {"t": "16:39:56", "text": "Started Zirah job: Website: pull and rebuild.", "sys": true},
       {"t": "16:39:57", "text": "From example.com:alex/site"},
       {"t": "16:39:57", "text": "   3f2a1c9..8b4e0d2  main       -> origin/main"},
       {"t": "16:39:58", "text": "Updating 3f2a1c9..8b4e0d2"},
@@ -58,12 +58,12 @@
       {"t": "16:40:00", "text": "build: 2 pictures resized"}
     ],
     "u:back-up-projects": [
-      {"t": "03:00:01", "text": "Started Ferrix job: Back up Projects to the NAS.", "sys": true},
+      {"t": "03:00:01", "text": "Started Zirah job: Back up Projects to the NAS.", "sys": true},
       {"t": "03:00:01", "text": "ssh: connect to host nas.example.com port 22: Connection refused", "err": true},
       {"t": "03:00:05", "text": "rsync: connection unexpectedly closed (0 bytes received so far) [sender]"},
       {"t": "03:00:05", "text": "rsync error: error in rsync protocol data stream (code 12) at io.c(232) [sender=3.4.1]", "err": true},
-      {"t": "03:00:05", "text": "Ferrix: didn't finish: code 12 after 4 s.", "sys": true},
-      {"t": "03:00:05", "text": "ferrix-job-back-up-projects.service: Main process exited, code=exited, status=12/n/a", "sys": true}
+      {"t": "03:00:05", "text": "Zirah: didn't finish: code 12 after 4 s.", "sys": true},
+      {"t": "03:00:05", "text": "zirah-job-back-up-projects.service: Main process exited, code=exited, status=12/n/a", "sys": true}
     ]
   }
 }

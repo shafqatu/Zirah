@@ -28,7 +28,7 @@ namespace Paint
 namespace
 {
 const QStringList kBrushTools{QStringLiteral("brush"), QStringLiteral("pencil"), QStringLiteral("spray"), QStringLiteral("eraser"), QStringLiteral("shapes")};
-const char *kOriginMime = "application/x-ferrix-paint-origin";
+const char *kOriginMime = "application/x-zirah-paint-origin";
 
 QVariantMap defaults()
 {
@@ -54,7 +54,7 @@ QVariantMap defaults()
     };
 }
 
-// A setting from the settings file or a picture's ferrix/paint.json, kept to what its slider can
+// A setting from the settings file or a picture's zirah/paint.json, kept to what its slider can
 // set: a crafted file's huge blur, brush or text size would take minutes or all the memory to draw
 // (and a blur's margin, three times its radius, would overflow)
 QVariant inRange(const QString &key, const QVariant &value)
@@ -143,7 +143,7 @@ PaintApp *PaintApp::create(QQmlEngine *, QJSEngine *)
 
 PaintApp::PaintApp(QObject *parent) : QObject(parent), m_doc(new Document(this))
 {
-    m_settingsPath = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/paint.json");
+    m_settingsPath = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/paint.json");
     loadSettings();
     m_adjust = identityAdjust();
     m_writeTimer.setSingleShot(true);
@@ -503,7 +503,7 @@ QVariantMap PaintApp::pictureExtra() const
     for (const QString &k : {QStringLiteral("colour"), QStringLiteral("colour2"), QStringLiteral("recent"), QStringLiteral("tool"),
                              QStringLiteral("brush.preset"), QStringLiteral("brush.size"), QStringLiteral("brush.opacity"), QStringLiteral("brush.softness")})
         extra[k] = m_settings.value(k);
-    extra[QStringLiteral("app")] = QStringLiteral("Ferrix Paint");
+    extra[QStringLiteral("app")] = QStringLiteral("Zirah Paint");
     return extra;
 }
 
@@ -718,7 +718,7 @@ void PaintApp::paste(const QPoint &visibleCentre)
         emit toast(tr("There's no picture to paste."), tr("Copy a picture first, here or in another app."));
         return;
     }
-    const QImage img = ferrix::clipboardPicture(mime);
+    const QImage img = zirah::clipboardPicture(mime);
     if (img.isNull()) return;
     QPoint at;
     const QList<QByteArray> origin = mime->data(QString::fromLatin1(kOriginMime)).split(',');
@@ -1012,10 +1012,10 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return false;
     // org.freedesktop.Application too: a second start hands over its activation token
-    new ferrix::AppActivation(this);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Paint"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Paint"))) {
-        bus.unregisterObject(QStringLiteral("/org/ferrix/Paint"));
+    new zirah::AppActivation(this);
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Paint"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Paint"))) {
+        bus.unregisterObject(QStringLiteral("/org/zirah/Paint"));
         return false;
     }
     return true;

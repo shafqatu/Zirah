@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The code didn't get anybody in, or the visit broke off: what happened, and
 // what to do now.
@@ -30,7 +30,7 @@ SorryBody {
                text: qsTr("It’s turned off in Control Panel › Sharing. On the same network it works all the same."),
                rows: [here, { d: FriendLook.icons.network, hue: FriendLook.blue, title: qsTr("Is your friend somewhere else?"), text: qsTr("Then turn it on first, and make a code after that."), link: qsTr("Open Sharing"), act: () => Asked.openSharing() }] },
         rubbish: { move: "surprised", sign: "cross", hue: FriendLook.red, title: qsTr("The other side didn’t speak as it should"),
-                   text: qsTr("What came from there made no sense, so Ferrix stopped at once. Nobody sees your screen."),
+                   text: qsTr("What came from there made no sense, so Zirah stopped at once. Nobody sees your screen."),
                    rows: [{ d: again.d, hue: again.hue, title: qsTr("Was it your friend?"), text: qsTr("Ask them to update their computer, then make a new code.") },
                           { d: FriendLook.icons.warn, hue: FriendLook.amber, title: qsTr("If it happens again, leave it"), text: qsTr("Then something isn’t right at the other end.") }] },
         setup: { move: "sad", sign: "warn", hue: FriendLook.amber, title: qsTr("It couldn’t be set up"),

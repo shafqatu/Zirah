@@ -190,7 +190,7 @@ OAuthClient oauthClient(const QString &provider)
 {
     OAuthClient c;
     c.provider = provider;
-    const QString file = qEnvironmentVariable("FERRIX_MAIL_OAUTH_CONF", "/etc/ferrix/mail-oauth.conf");
+    const QString file = qEnvironmentVariable("ZIRAH_MAIL_OAUTH_CONF", "/etc/zirah/mail-oauth.conf");
     QSettings s(file, QSettings::IniFormat);
     s.beginGroup(provider);
     c.clientId = s.value("client_id").toString().trimmed();

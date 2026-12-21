@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A tick box with its words: the recovery key's "I've kept it somewhere
 // safe", the first account's "administrator" (ticked, and fixed)

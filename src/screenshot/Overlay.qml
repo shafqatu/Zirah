@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Screenshot
+import Zirah.Ui
+import Zirah.Screenshot
 
 // One screen's capture overlay: a full-screen layer surface in the overlay
-// layer, namespace "ferrix-capture-hidden-overlay", so the capture plugin
+// layer, namespace "zirah-capture-hidden-overlay", so the capture plugin
 // leaves it out of every picture and recording.
 //
 // Like the shell's panels it is mapped once at the screen's size and stays
@@ -68,7 +68,7 @@ Window {
     // ---- The layer surface ----------------------------------------------------
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,
-                    -1, Layer.KeyboardNone, "ferrix-capture-hidden-overlay")
+                    -1, Layer.KeyboardNone, "zirah-capture-hidden-overlay")
         updateInput()
         visible = true
         ScreenshotApp.paintWhole(win)

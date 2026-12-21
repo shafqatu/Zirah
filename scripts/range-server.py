@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A local web server for Ferrix's update tests that answers byte ranges as
+"""A local web server for Zirah's update tests that answers byte ranges as
 GitHub's release downloads do (docs/design.md, "Smaller updates"):
 one range per request (206), several in one request refused (501), and,
 with --redirect, every download sent on to a signed address that stops
@@ -65,7 +65,7 @@ def log(line):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "Ferrix-range-server"
+    server_version = "Zirah-range-server"
 
     def log_message(self, *a):
         pass

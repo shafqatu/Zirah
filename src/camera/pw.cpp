@@ -391,17 +391,17 @@ Pw::~Pw()
 bool Pw::connect()
 {
     if (m_connected) return true;
-    if (qEnvironmentVariableIsSet("FERRIX_CAMERA_NO_PIPEWIRE")) return false;
+    if (qEnvironmentVariableIsSet("ZIRAH_CAMERA_NO_PIPEWIRE")) return false;
     initPipeWire();
     if (!d->loop) {
-        d->loop = pw_thread_loop_new("ferrix-camera", nullptr);
+        d->loop = pw_thread_loop_new("zirah-camera", nullptr);
         if (!d->loop) return false;
         d->context = pw_context_new(pw_thread_loop_get_loop(d->loop), nullptr, 0);
         if (!d->context) return false;
         if (pw_thread_loop_start(d->loop) < 0) return false;
     }
     pw_thread_loop_lock(d->loop);
-    d->core = pw_context_connect(d->context, pw_properties_new(PW_KEY_APP_NAME, "Ferrix Camera", PW_KEY_APP_ID, "org.ferrix.Camera", nullptr), 0);
+    d->core = pw_context_connect(d->context, pw_properties_new(PW_KEY_APP_NAME, "Zirah Camera", PW_KEY_APP_ID, "org.zirah.Camera", nullptr), 0);
     if (d->core) {
         pw_core_add_listener(d->core, &d->coreListener, &kCoreEvents, d.get());
         d->registry = pw_core_get_registry(d->core, PW_VERSION_REGISTRY, 0);
@@ -467,10 +467,10 @@ void Pw::watch(const QString &camera)
     if (!camera.isEmpty()) {
         pw_properties *props = pw_properties_new(
             PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Camera",
-            PW_KEY_APP_NAME, "Ferrix Camera", PW_KEY_APP_ID, "org.ferrix.Camera", PW_KEY_APP_ICON_NAME, "org.ferrix.Camera",
-            PW_KEY_NODE_NAME, "ferrix-camera", PW_KEY_NODE_DESCRIPTION, "Ferrix Camera", PW_KEY_MEDIA_NAME, "Camera",
+            PW_KEY_APP_NAME, "Zirah Camera", PW_KEY_APP_ID, "org.zirah.Camera", PW_KEY_APP_ICON_NAME, "org.zirah.Camera",
+            PW_KEY_NODE_NAME, "zirah-camera", PW_KEY_NODE_DESCRIPTION, "Zirah Camera", PW_KEY_MEDIA_NAME, "Camera",
             PW_KEY_TARGET_OBJECT, camera.toUtf8().constData(), PW_KEY_NODE_DONT_RECONNECT, "true", nullptr);
-        d->video = pw_stream_new(d->core, "Ferrix Camera", props);
+        d->video = pw_stream_new(d->core, "Zirah Camera", props);
         if (d->video) {
             pw_stream_add_listener(d->video, &d->videoListener, &kVideoEvents, d.get());
             // Sizes in the order we want them. Cameras list their sizes in their own order
@@ -535,11 +535,11 @@ bool Pw::soundOn(const QString &microphone, SoundSink sink)
     d->soundSink = std::move(sink);
     pw_properties *props = pw_properties_new(
         PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Camera",
-        PW_KEY_APP_NAME, "Ferrix Camera", PW_KEY_APP_ID, "org.ferrix.Camera", PW_KEY_APP_ICON_NAME, "org.ferrix.Camera",
-        PW_KEY_NODE_NAME, "ferrix-camera-sound", PW_KEY_NODE_DESCRIPTION, "Ferrix Camera", PW_KEY_MEDIA_NAME, "Filming",
+        PW_KEY_APP_NAME, "Zirah Camera", PW_KEY_APP_ID, "org.zirah.Camera", PW_KEY_APP_ICON_NAME, "org.zirah.Camera",
+        PW_KEY_NODE_NAME, "zirah-camera-sound", PW_KEY_NODE_DESCRIPTION, "Zirah Camera", PW_KEY_MEDIA_NAME, "Filming",
         PW_KEY_NODE_LATENCY, "960/48000", nullptr);
     if (!microphone.isEmpty()) pw_properties_set(props, PW_KEY_TARGET_OBJECT, microphone.toUtf8().constData());
-    d->sound = pw_stream_new(d->core, "Ferrix Camera", props);
+    d->sound = pw_stream_new(d->core, "Zirah Camera", props);
     bool ok = d->sound != nullptr;
     if (ok) {
         pw_stream_add_listener(d->sound, &d->soundListener, &kSoundEvents, d.get());

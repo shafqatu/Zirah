@@ -1,20 +1,20 @@
 #!/bin/sh
-# Sealed Ferrix's initrd: ferrix-pass-tpm, the firmware pass's chip tool
-# (src/admin/ferrix-pass-tpm.c and firmware-pass-tpm.c, mounted at
-# $SRCDIR/ferrix), for ferrix-unlock and ferrix-pass-end. The main image
-# builds its own copy with CMake (/usr/libexec/ferrix). Soft: without it the
+# Sealed Zirah's initrd: zirah-pass-tpm, the firmware pass's chip tool
+# (src/admin/zirah-pass-tpm.c and firmware-pass-tpm.c, mounted at
+# $SRCDIR/zirah), for zirah-unlock and zirah-pass-end. The main image
+# builds its own copy with CMake (/usr/libexec/zirah). Soft: without it the
 # initrd still starts, and a firmware pass simply isn't used (the disk asks
 # for its recovery key once after a firmware update, as without the pass).
 set -u
-SRC="$SRCDIR/ferrix/admin"
-mkdir -p "$DESTDIR/usr/lib/ferrix"
-if gcc -std=gnu11 -O2 -Wall -Wextra -o "$DESTDIR/usr/lib/ferrix/ferrix-pass-tpm" \
-       "$SRC/ferrix-pass-tpm.c" "$SRC/firmware-pass-tpm.c"; then
-    strip "$DESTDIR/usr/lib/ferrix/ferrix-pass-tpm" || true
-    chmod 0755 "$DESTDIR/usr/lib/ferrix/ferrix-pass-tpm"
-    echo "ferrix-pass-tpm built for the initrd"
+SRC="$SRCDIR/zirah/admin"
+mkdir -p "$DESTDIR/usr/lib/zirah"
+if gcc -std=gnu11 -O2 -Wall -Wextra -o "$DESTDIR/usr/lib/zirah/zirah-pass-tpm" \
+       "$SRC/zirah-pass-tpm.c" "$SRC/firmware-pass-tpm.c"; then
+    strip "$DESTDIR/usr/lib/zirah/zirah-pass-tpm" || true
+    chmod 0755 "$DESTDIR/usr/lib/zirah/zirah-pass-tpm"
+    echo "zirah-pass-tpm built for the initrd"
 else
-    rm -f "$DESTDIR/usr/lib/ferrix/ferrix-pass-tpm"
-    echo "WARNING: ferrix-pass-tpm didn't compile; the initrd has no firmware pass" >&2
+    rm -f "$DESTDIR/usr/lib/zirah/zirah-pass-tpm"
+    echo "WARNING: zirah-pass-tpm didn't compile; the initrd has no firmware pass" >&2
 fi
 exit 0

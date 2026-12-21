@@ -1,4 +1,4 @@
-# The recorder's part of ferrix-screenshot (src/screenshot/recorder): screen
+# The recorder's part of zirah-screenshot (src/screenshot/recorder): screen
 # recording, the recording bar, drawing on the screen, the camera bubble and
 # the trim window. Included by src/screenshot/CMakeLists.txt, which puts
 #   SCREENSHOT_RECORDER_QML       into its QML module's QML_FILES
@@ -37,11 +37,11 @@ set(SCREENSHOT_RECORDER_SOURCES
 
 # QuickPrivate: whole-frame painting with the software renderer (common/fullframes.h)
 set(SCREENSHOT_RECORDER_LIBS Qt6::Quick Qt6::QuickPrivate Qt6::Multimedia LayerShellQt::Interface)
-# The screen comes through Ferrix's capture plugin; without its client library
+# The screen comes through Zirah's capture plugin; without its client library
 # (a build of the app alone) the recorder builds, and start() reports that it
 # can't see the screen.
-if(TARGET ferrix-capture-client)
-    list(APPEND SCREENSHOT_RECORDER_LIBS ferrix-capture-client)
+if(TARGET zirah-capture-client)
+    list(APPEND SCREENSHOT_RECORDER_LIBS zirah-capture-client)
     set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/framepump.cpp PROPERTIES
-                                COMPILE_DEFINITIONS FERRIX_RECORDER_HAVE_CAPTURE=1)
+                                COMPILE_DEFINITIONS ZIRAH_RECORDER_HAVE_CAPTURE=1)
 endif()

@@ -5,7 +5,7 @@
 // Checks what differs from Firefox: start-up, the pages' scripts registered
 // only while the helper is on (the passkeys one in the page's world), the
 // browser's own password saving off while it's on, "turned off for this
-// browser" (ferrix-browser-host's {"event":"off"}), asking again a minute
+// browser" (zirah-browser-host's {"event":"off"}), asking again a minute
 // later, sendResponse answers, the toolbar button drawn without a page and
 // set without the arguments Chrome refuses, and a Downloads hand-over with
 // scripting.executeScript and the browser named in the panel.
@@ -25,7 +25,7 @@ function check(cond, what, detail) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MB = 1000 * 1000;
 
-/** A stand-in Chrome for one extension. `answer(m)` is the bridge; returning "off" plays ferrix-browser-host's switch. */
+/** A stand-in Chrome for one extension. `answer(m)` is the bridge; returning "off" plays zirah-browser-host's switch. */
 function makeChrome({ id, manifest, answer, brands = ["Google Chrome", "Chromium"] }) {
   const log = { bridge: [], connects: 0, registered: [], saving: [], alarms: [], action: [], tabMessages: [], executed: [], cancelled: [], erased: [], icons: [] };
   const on = { message: [], alarm: [], committed: [], history: [], removed: [], clicked: [], created: [], changed: [] };
@@ -54,7 +54,7 @@ function makeChrome({ id, manifest, answer, brands = ["Google Chrome", "Chromium
             setTimeout(() => {
               const a = answer(copy);
               if (a === "off") {
-                // ferrix-browser-host: one message, then the host exits
+                // zirah-browser-host: one message, then the host exits
                 onMsg.forEach((f) => f({ v: 1, event: "off" }));
                 open = false;
                 lastError.value = { message: "Native host has exited." };
@@ -67,7 +67,7 @@ function makeChrome({ id, manifest, answer, brands = ["Google Chrome", "Chromium
           },
           disconnect() { open = false; }
         };
-        // ferrix-browser-helpers disable: the bridge is stopped from outside
+        // zirah-browser-helpers disable: the bridge is stopped from outside
         ports.push(() => {
           if (!open) return;
           open = false;
@@ -149,7 +149,7 @@ function makeChrome({ id, manifest, answer, brands = ["Google Chrome", "Chromium
     get registered() { return registered; },
     get alarm() { return alarm; },
     stopBridges() { ports.splice(0).forEach((stop) => stop()); },
-    tick() { on.alarm.forEach((f) => f({ name: "ferrix-helper" })); },
+    tick() { on.alarm.forEach((f) => f({ name: "zirah-helper" })); },
     later(ms) { offset += ms; },
     load(dir, file) {
       context.importScripts = (...files) => {
@@ -176,7 +176,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
 }
 
 // =============================================================================================================
-// Ferrix Passwords
+// Zirah Passwords
 // =============================================================================================================
 {
   const manifest = JSON.parse(readFileSync(new URL("manifest.chrome.json", passwordsDir), "utf8"));
@@ -212,7 +212,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   check(c.log.saving.join() === "false", "Passwords: the browser's own password saving is off while it's on", c.log.saving);
   check(c.log.action.includes("enable"), "Passwords: the toolbar button is on", c.log.action);
   check(c.log.icons.length >= 1 && c.log.icons[0].imageData[16].width === 16, "Passwords: the toolbar icon is drawn without a page (OffscreenCanvas)", c.log.icons[0]);
-  check(c.alarm && c.alarm.name === "ferrix-helper" && c.alarm.periodInMinutes === 1, "Passwords: a once-a-minute alarm", c.alarm);
+  check(c.alarm && c.alarm.name === "zirah-helper" && c.alarm.periodInMinutes === 1, "Passwords: a once-a-minute alarm", c.alarm);
   let connects = c.log.connects;
   const hellos = () => c.log.bridge.filter((m) => m.type === "hello").length;
   let said = hellos();
@@ -237,12 +237,12 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   c.context.setIcon(7, true);
   c.context.setIcon(7, false);
   await sleep(5);
-  check(c.log.action.includes("title:Ferrix Passwords: save this password?@7") && c.log.action.includes("title:Ferrix Passwords@7"),
+  check(c.log.action.includes("title:Zirah Passwords: save this password?@7") && c.log.action.includes("title:Zirah Passwords@7"),
         "Passwords: the tab's title set and put back without a null title", c.log.action);
 
   // Turned off for this browser: `disable` stops the bridge, and within a
   // minute, without any page asking, the alarm's hello hears "off" from
-  // ferrix-browser-host (which then hangs up)
+  // zirah-browser-host (which then hangs up)
   mode = "off";
   c.log.action.length = 0;
   c.stopBridges();
@@ -254,7 +254,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   check(c.registered.length === 0, "Passwords: off: the pages' scripts are taken off", c.registered);
   check(c.log.saving[c.log.saving.length - 1] === "cleared", "Passwords: off: the browser's own password saving is back", c.log.saving);
   check(c.alarm && c.alarm.periodInMinutes === 1, "Passwords: off: it asks again every minute", c.alarm);
-  check(c.log.action.includes("disable") && c.log.action.includes("title:Ferrix Passwords is turned off for this browser"), "Passwords: off: the button says so", c.log.action);
+  check(c.log.action.includes("disable") && c.log.action.includes("title:Zirah Passwords is turned off for this browser"), "Passwords: off: the button says so", c.log.action);
   connects = c.log.connects;
   r = await c.ask({ type: "logins" }, sender("https://www.fieldnote.example/"));
   check(r && r.ok === false && r.error === "unavailable", "Passwords: off: a page still open gets nothing", r);
@@ -292,7 +292,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   await sleep(20);
   check(old.registered.length === 3 && old.registered.every((s) => s.id.endsWith(manifest.version)), "Passwords: an older version's scripts are replaced", old.registered.map((s) => s.id));
 
-  // Ferrix's side missing (no host manifest): the browser says so, nothing changes, nothing registered
+  // Zirah's side missing (no host manifest): the browser says so, nothing changes, nothing registered
   const missing = makeChrome({ id, manifest, answer });
   missing.chrome.runtime.connectNative = () => { throw new Error("Specified native messaging host not found."); };
   missing.load(passwordsDir, "chrome-background.js");
@@ -301,7 +301,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
 }
 
 // =============================================================================================================
-// Ferrix Downloads
+// Zirah Downloads
 // =============================================================================================================
 {
   const manifest = JSON.parse(readFileSync(new URL("manifest.chrome.json", downloadsDir), "utf8"));
@@ -331,7 +331,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   const c = makeChrome({ id, manifest, answer, brands: ["Not=A?Brand", "Microsoft Edge", "Chromium"] });
   c.load(downloadsDir, "chrome-background.js");
   await sleep(20);
-  check(c.context.ferrixBrowserName === "Microsoft Edge", "Downloads: the browser named from its brands", c.context.ferrixBrowserName);
+  check(c.context.zirahBrowserName === "Microsoft Edge", "Downloads: the browser named from its brands", c.context.zirahBrowserName);
   check(c.log.bridge[0] && c.log.bridge[0].type === "hello" && c.log.icons.length >= 1, "Downloads: hello and the toolbar icon at start", c.log.bridge[0]);
 
   c.on.created.forEach((f) => f({ ...big }));
@@ -341,7 +341,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   check(hand && hand.cookies.length === 1 && hand.cookies[0].name === "session", "Downloads: with its cookies", hand && hand.cookies);
   check(hand && hand.checksum === "sha256:" + "a".repeat(64), "Downloads: with the page's checksum (scripting.executeScript)", hand && hand.checksum);
   const sum = c.log.executed.find((d) => d.func);
-  check(sum && sum.target.tabId === 5 && sum.func.name === "ferrixFindChecksum" && sum.args[0].names.includes("nu.iso"), "Downloads: the checksum finder run as a function with arguments", sum && { tab: sum.target, args: sum.args });
+  check(sum && sum.target.tabId === 5 && sum.func.name === "zirahFindChecksum" && sum.args[0].names.includes("nu.iso"), "Downloads: the checksum finder run as a function with arguments", sum && { tab: sum.target, args: sum.args });
   check(c.log.cancelled.includes(41) && c.log.erased.includes(41), "Downloads: the browser's copy stopped and taken off its list", c.log);
   const files = c.log.executed.filter((d) => d.files).map((d) => d.files.join());
   check(files.join("|") === "look.js|panel.js", "Downloads: the panel's files injected", files);
@@ -374,7 +374,7 @@ function sender(url, { tab = 7, frameId = 0, top = url, id = "kpasswordsextensio
   c.later(61 * 1000);
   c.tick();
   await sleep(20);
-  check(c.log.action[c.log.action.length - 1] === "title:Ferrix Downloads", "Downloads: on again", c.log.action);
+  check(c.log.action[c.log.action.length - 1] === "title:Zirah Downloads", "Downloads: on again", c.log.action);
 
   // Off again with no download: `disable` stops the bridge, the next minute's alarm hears "off"
   mode = "off";

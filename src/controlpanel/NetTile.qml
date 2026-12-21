@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // One choice of a few, as a tile with a ring when picked (the boards' tiles:

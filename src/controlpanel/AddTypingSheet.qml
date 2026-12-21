@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // "Add a way to type" (canvas board TypingCJK, step "Add Chinese"): the
 // language first (Chinese, Japanese, Korean), then its ways, each with an
-// example and its size. Ferrix's own ways are on this computer already;
+// example and its size. Zirah's own ways are on this computer already;
 // Mozc (Japanese) and the CJK fonts are signed add-ons for everyone on the
 // computer, so they ask an administrator's password once. Cloud pinyin,
 // which sends what you type to a web service, is never offered.
@@ -95,10 +95,10 @@ NetSheet {
                                 }
                             }
                         }
-                        // Where it is: added already (then nothing else), its download size, or in Ferrix
+                        // Where it is: added already (then nothing else), its download size, or in Zirah
                         Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                text: way.modelData.added ? "✓ " + qsTr("Added")
-                                   : way.modelData.addon === "" ? qsTr("In Ferrix")
+                                   : way.modelData.addon === "" ? qsTr("In Zirah")
                                    : way.modelData.installed ? qsTr("On this computer") : way.modelData.size
                                color: way.modelData.added ? sheet.c.text : sheet.c.muted
                                font.family: sheet.t.font; font.pixelSize: Theme.fs(10.5); font.weight: way.modelData.added ? Font.DemiBold : Font.Normal }
@@ -133,7 +133,7 @@ NetSheet {
                 let s = o && o.addon !== "" && !o.installed
                         ? qsTr("<b>Comes as a signed add-on</b> for everyone on this computer, so it asks an administrator’s password once.")
                         : o && o.addon !== "" ? qsTr("<b>On this computer already</b> (a signed add-on). It types here.")
-                        : qsTr("<b>Already in Ferrix.</b> It types on this computer.")
+                        : qsTr("<b>Already in Zirah.</b> It types on this computer.")
                 if (!TypingSettings.fonts) s += " " + qsTr("The fonts for Chinese, Japanese and Korean (55 MB) follow in the background; until they’re here, the letters may show as boxes.")
                 // Chinese: the one way that would send what you type away is left out
                 if (sheet.lang === "zh") s += " " + qsTr("<b>Cloud pinyin</b>, which sends what you type to a web service for better guesses, is never included.")

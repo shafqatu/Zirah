@@ -1,5 +1,5 @@
-// ferrix-updated: Ferrix's update service (see updated.h). Runs as root,
-// started by systemd (ferrix-updated.service) on sealed Ferrix.
+// zirah-updated: Zirah's update service (see updated.h). Runs as root,
+// started by systemd (zirah-updated.service) on sealed Zirah.
 #include "updated.h"
 
 #include <QCoreApplication>
@@ -17,7 +17,7 @@ void onSignal(int) { const char c = 1; (void)!::write(g_signalFd[0], &c, 1); }
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-updated"));
+    app.setApplicationName(QStringLiteral("zirah-updated"));
 
     ::socketpair(AF_UNIX, SOCK_STREAM, 0, g_signalFd);
     QSocketNotifier notifier(g_signalFd[1], QSocketNotifier::Read);

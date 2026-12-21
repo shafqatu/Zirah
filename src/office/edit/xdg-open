@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ferrix: "xdg-open" inside Ferrix Office's editor (first on LibreOffice's PATH,
-# set by ferrix-office-edit). A link someone clicked goes to Ferrix's question,
-# "Open this website?" (ferrix-office-link), and only on a yes to ferrix-open.
-exec /usr/libexec/ferrix-office-link "$1"
+# Zirah: "xdg-open" inside Zirah Office's editor (first on LibreOffice's PATH,
+# set by zirah-office-edit). A link someone clicked goes to Zirah's question,
+# "Open this website?" (zirah-office-link), and only on a yes to zirah-open.
+exec /usr/libexec/zirah-office-link "$1"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A pretend Android phone with KDE Connect (protocol 8), for testing Ferrix
+"""A pretend Android phone with KDE Connect (protocol 8), for testing Zirah
 Phone without a phone: discovery (UDP), the TCP and TLS handshake both ways
 (identity before and inside TLS, targetDeviceId), pairing with the
 timestamp and the key both screens show, packets, and payloads (the phone
@@ -67,7 +67,7 @@ def verification_key(cert_a_der, cert_b_der, timestamp):
 
 
 class Phone:
-    def __init__(self, home="/tmp/ferrix-phone-peer", name="Alex’s phone", device_id=None, new_key=False):
+    def __init__(self, home="/tmp/zirah-phone-peer", name="Alex’s phone", device_id=None, new_key=False):
         os.makedirs(home, exist_ok=True)
         self.home, self.name = home, name
         idf = os.path.join(home, "id")
@@ -121,12 +121,12 @@ class Phone:
         c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         c.load_cert_chain(self.cert_path, self.key_path)
         if other_cert_pem:
-            # Ask for Ferrix's certificate and check it's the one it says (self-signed)
+            # Ask for Zirah's certificate and check it's the one it says (self-signed)
             c.verify_mode = ssl.CERT_REQUIRED
             c.load_verify_locations(cadata=other_cert_pem)
         return c
 
-    # ---- the phone hears Ferrix (we're the TCP server, TLS client) ----
+    # ---- the phone hears Zirah (we're the TCP server, TLS client) ----
     def listen(self):
         self.server = socket.socket()
         self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -161,11 +161,11 @@ class Phone:
         u.sendto(line("kdeconnect.identity", self.identity(tcpPort=self.tcp_port)), (host, 1716))
         u.close()
 
-    # ---- the phone connects to Ferrix (TCP client, TLS server) ----
-    def connect(self, host, port, target_id, ferrix_cert_pem=None):
+    # ---- the phone connects to Zirah (TCP client, TLS server) ----
+    def connect(self, host, port, target_id, zirah_cert_pem=None):
         s = socket.create_connection((host, port), timeout=5)
         s.sendall(line("kdeconnect.identity", self.identity(targetDeviceId=target_id, targetProtocolVersion=8)))
-        tls = self.server_ctx(ferrix_cert_pem).wrap_socket(s, server_side=True)
+        tls = self.server_ctx(zirah_cert_pem).wrap_socket(s, server_side=True)
         self._after_tls(tls)
 
     def _after_tls(self, tls):
@@ -222,7 +222,7 @@ class Phone:
             pass
 
     # ---- payloads: served on a port of 1739–1764 for one TLS connection ----
-    def send_with_payload(self, t, body, data, ferrix_cert_pem):
+    def send_with_payload(self, t, body, data, zirah_cert_pem):
         srv = socket.socket()
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         for port in range(1739, 1765):
@@ -239,7 +239,7 @@ class Phone:
             srv.settimeout(10)
             try:
                 s, _ = srv.accept()
-                tls = self.server_ctx(ferrix_cert_pem).wrap_socket(s, server_side=True)
+                tls = self.server_ctx(zirah_cert_pem).wrap_socket(s, server_side=True)
                 result["client_cert"] = tls.getpeercert(binary_form=True)
                 tls.sendall(data)
                 tls.close()
@@ -256,7 +256,7 @@ class Phone:
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "announce":
-        p = Phone(home=os.environ.get("PHONE_HOME", "/tmp/ferrix-phone-peer"))
+        p = Phone(home=os.environ.get("PHONE_HOME", "/tmp/zirah-phone-peer"))
         p.listen()
         p.announce(sys.argv[2])
         print("announced", p.id, "port", p.tcp_port)

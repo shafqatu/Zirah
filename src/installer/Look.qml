@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The Installer's tones for each theme: amber (who made it), the box's own
 // colour (the Debian apps box's red, the Fedora box's blue), good and bad,

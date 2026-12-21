@@ -2,7 +2,7 @@
 // The shell's virtual keyboard (typing.h): a Wayland connection of its own,
 // apart from Qt's, with zwp_virtual_keyboard_v1 on the first seat. The
 // compositor's gate (src/capture/gate.cpp) offers that global to
-// /usr/bin/ferrix-shell, remote desktop and Fcitx only.
+// /usr/bin/zirah-shell, remote desktop and Fcitx only.
 //
 // Keys are sent with a US keymap of its own (xkbcommon, evdev rules): Ctrl+V
 // and the on-screen keyboard's keys outside text boxes. Text boxes get typing

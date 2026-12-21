@@ -7,15 +7,15 @@
 #include <string>
 #include <string_view>
 
-namespace ferrix_friend
+namespace zirah_friend
 {
 // The desktop's own places that only the person at the computer answers: the
 // visit's bar, questions and marks; administrator questions, passwords and the
 // power question (the overlay); security questions and notifications; the
 // clipboard's history; the lock screen; and this feature's window
 constexpr std::array<std::string_view, 8> never_prefixes = {
-    "ferrix-friend", "ferrix-capture-hidden", "ferrix-overlay", "ferrix-security",
-    "ferrix-keyring", "ferrix-clipboard", "ferrix-lock", "org.ferrix.Friend",
+    "zirah-friend", "zirah-capture-hidden", "zirah-overlay", "zirah-security",
+    "zirah-keyring", "zirah-clipboard", "zirah-lock", "org.zirah.Friend",
 };
 
 /** May the friend's clicks and keys go to a window or layer with this app id?

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // Installed, as on the board: the space store apps take (one copy for every
 // account) as a bar, then every app biggest first with the runtimes they
@@ -11,7 +11,7 @@ Item {
     readonly property var info: Store.revision >= 0 ? Store.installedPage() : ({})
     readonly property var hero: Look.heroOf("#2563EB")
     readonly property var segHues: ["#94A3B8", "#DB2777", "#0284C7", "#E11D48", "#4F46E5", "#F59E0B"]
-    // Apps on their way from outside this window (Control Panel › Browser: ferrix-browser)
+    // Apps on their way from outside this window (Control Panel › Browser: zirah-browser)
     readonly property var arriving: Object.keys(Store.jobs || {}).filter((k) => Store.jobs[k].outside === true)
         .map((k) => ({ id: k, name: Store.jobs[k].name || k, developer: qsTr("On its way from Flathub") }))
 
@@ -33,7 +33,7 @@ Item {
         function goBack(row) {
             const a = Store.app(row.id)
             win.ask(qsTr("Go back to %1 %2?").arg(a.name).arg(a.backVersion),
-                    qsTr("Ferrix gets %1 again from Flathub and keeps %2 at it until you let it update. Its data stays where it is; if the newer version saved it in a new way, the older one may not open the newest.").arg(a.backVersion).arg(a.name),
+                    qsTr("Zirah gets %1 again from Flathub and keeps %2 at it until you let it update. Its data stays where it is; if the newer version saved it in a new way, the older one may not open the newest.").arg(a.backVersion).arg(a.name),
                     qsTr("Go back"), () => Store.goBack(row.id), { danger: false })
         }
     }
@@ -55,8 +55,8 @@ Item {
                 spacing: 2
                 Text { text: qsTr("Installed"); color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold }
                 Text {
-                    text: Store.autoUpdate ? qsTr("From Ferrix Store, for everyone on this computer. They update by themselves.")
-                                           : qsTr("From Ferrix Store, for everyone on this computer.")
+                    text: Store.autoUpdate ? qsTr("From Zirah Store, for everyone on this computer. They update by themselves.")
+                                           : qsTr("From Zirah Store, for everyone on this computer.")
                     color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
             }
@@ -210,7 +210,7 @@ Item {
                         text: qsTr("Open Software")
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Open Software")
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Store.startProgram("ferrix-control-panel", ["--page", "software"]) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Store.startProgram("zirah-control-panel", ["--page", "software"]) }
                     }
                 }
             }

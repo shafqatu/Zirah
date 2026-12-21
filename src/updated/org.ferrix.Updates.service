@@ -1,5 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Updates
-Exec=/bin/false
-User=root
-SystemdService=ferrix-updated.service

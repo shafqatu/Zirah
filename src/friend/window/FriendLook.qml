@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The colours of "Get help from a friend" in each look, from its boards
 // (HelpGet, HelpGive): washed cards, the friend's green and the person's blue,

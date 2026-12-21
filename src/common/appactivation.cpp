@@ -6,7 +6,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 
-namespace ferrix
+namespace zirah
 {
 AppActivation::AppActivation(QObject *object) : QDBusAbstractAdaptor(object) {}
 

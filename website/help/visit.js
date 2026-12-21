@@ -7,7 +7,7 @@ import { isCode } from "./code.js";
 import { APP, prove } from "./proof.js";
 import { FRIEND, HELPED, Meter, PIECE, goodName, read, readDetails, readVersion, version, withoutRelays, write } from "./rules.js";
 
-const CHANNEL = "ferrix-help";
+const CHANNEL = "zirah-help";
 // How long each step may take
 export const TIMES = { nobody: 35000, proof: 40000, details: 45000, gather: 1500, more: 120, link: 25000 };
 

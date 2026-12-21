@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// ferrix-vpn-run ID: one VPN of the kinds Ferrix doesn't set up by itself
+// zirah-vpn-run ID: one VPN of the kinds Zirah doesn't set up by itself
 // (WireGuard) or hand to OpenVPN: company gateways (gateway.cpp), IKEv2,
 // L2TP with IPsec (strongSwan, xl2tpd, pppd) and SSTP (sstpc, pppd).
 //
-// It speaks OpenVPN's management language on /run/ferrix-security/vpn-ID.mgmt,
+// It speaks OpenVPN's management language on /run/zirah-security/vpn-ID.mgmt,
 // so the security service (vpn.cpp) watches every kind the same way:
 //   >STATE:time,CONNECTED|RECONNECTING|EXITING,why    >FATAL:why
-//   >FERRIX:ASK,base64(json)    something for the person (the sign-in, a
+//   >ZIRAH:ASK,base64(json)    something for the person (the sign-in, a
 //                               certificate, a page to sign in on)
-//   >FERRIX:DONE                it isn't needed any more
-//   >FERRIX:KEEP,base64(json)   remembered with the VPN (group, user name)
-//   >FERRIX:SENDS,all|some,nets what goes through it, once known
+//   >ZIRAH:DONE                it isn't needed any more
+//   >ZIRAH:KEEP,base64(json)   remembered with the VPN (group, user name)
+//   >ZIRAH:SENDS,all|some,nets what goes through it, once known
 // and is told: answer base64(json) | web base64(json) | hold release…
 #include "tunnel.h"
 
@@ -55,7 +55,7 @@ private:
     void startSstp();
     bool startPpp(QProcess *p, const QString &program, const QStringList &args);
     QByteArray pppOptions(bool sstp) const;
-    void listenForHook();                 // what strongSwan and pppd say through ferrix-vpn-hook
+    void listenForHook();                 // what strongSwan and pppd say through zirah-vpn-hook
     void hook(const QJsonObject &o);
     void askPassword(const QString &error);
     void again(const QString &why, int ms);   // dropped: from the start, after a while
@@ -88,5 +88,5 @@ private:
     QByteArray m_pppWords, m_ikeWords;
 };
 
-// ferrix-vpn-hook: strongSwan's updown script and pppd's ip-up and ip-down
+// zirah-vpn-hook: strongSwan's updown script and pppd's ip-up and ip-down
 int runHook(int argc, char **argv);

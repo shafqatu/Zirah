@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small square button with a line icon (the title bar's History and New,
 // the field's paper clip), with its words for screen readers and as a tip.

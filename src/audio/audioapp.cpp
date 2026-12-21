@@ -54,8 +54,8 @@ AudioApp *AudioApp::create(QQmlEngine *, QJSEngine *)
 
 void AudioApp::setPersist(bool on) { g_persist = on; }
 
-QString AudioApp::settingsPath() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/audio.json"); }
-QString AudioApp::queuePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/audio/queue.json"); }
+QString AudioApp::settingsPath() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/audio.json"); }
+QString AudioApp::queuePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/audio/queue.json"); }
 
 AudioApp::AudioApp(QObject *parent) : QObject(parent)
 {
@@ -432,10 +432,10 @@ QString AudioApp::addToLibrary(const QString &path)
 
 void AudioApp::showInFiles(const QString &path)
 {
-    // Files at the folder with the song picked, started by ferrix-open (the app's walls let it start no other)
+    // Files at the folder with the song picked, started by zirah-open (the app's walls let it start no other)
     const QFileInfo info(localPath(path));
-    if (info.isDir()) ferrix::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
-    else ferrix::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
+    if (info.isDir()) zirah::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
+    else zirah::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
 }
 
 QString AudioApp::clock(double seconds) const { return clockText(seconds); }
@@ -480,10 +480,10 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return false;
     // org.freedesktop.Application too: a second start hands over its activation token
-    new ferrix::AppActivation(this);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Audio"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Audio"))) {
-        bus.unregisterObject(QStringLiteral("/org/ferrix/Audio"));
+    new zirah::AppActivation(this);
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Audio"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Audio"))) {
+        bus.unregisterObject(QStringLiteral("/org/zirah/Audio"));
         return false;
     }
     return true;

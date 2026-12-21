@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A flat icon button for Files' toolbar: lit on hover, tinted when on
 // (checked), greyed when it can't be used.

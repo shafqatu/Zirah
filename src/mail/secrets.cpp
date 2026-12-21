@@ -85,13 +85,13 @@ class FileSecretStore : public SecretStore
 };
 }
 
-#ifndef FERRIX_SECRETS_FOLDER
-#define FERRIX_SECRETS_FOLDER "mail"   // the calendar service (src/pim) keeps its own in "pim"
+#ifndef ZIRAH_SECRETS_FOLDER
+#define ZIRAH_SECRETS_FOLDER "mail"   // the calendar service (src/pim) keeps its own in "pim"
 #endif
 
 QString defaultSecretsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/" FERRIX_SECRETS_FOLDER "/secrets.json";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/" ZIRAH_SECRETS_FOLDER "/secrets.json";
 }
 
 std::unique_ptr<SecretStore> makeFileSecretStore(const QString &path) { return std::make_unique<FileSecretStore>(path); }
@@ -99,7 +99,7 @@ std::unique_ptr<SecretStore> makeFileSecretStore(const QString &path) { return s
 SecretStore &SecretStore::instance()
 {
     static std::unique_ptr<SecretStore> store = [] {
-        const QString forced = qEnvironmentVariable("FERRIX_MAIL_SECRETS");   // "file" for tests
+        const QString forced = qEnvironmentVariable("ZIRAH_MAIL_SECRETS");   // "file" for tests
         if (forced != "file" && keyringAvailable())
             if (auto keyring = makeKeyringSecretStore()) return keyring;
         return makeFileSecretStore(defaultSecretsFile());

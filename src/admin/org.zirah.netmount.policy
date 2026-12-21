@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Files > Network: opening and closing a Windows/Samba shared folder. The person at the computer needs no password, as with plugging in a stick; the share is theirs alone, and nothing on it can run (src/admin/netmount-helper.cpp). -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.netmount.mount">
+    <description>Open a shared folder from another computer</description>
+    <message>Opening a shared folder.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-netmount-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">mount</annotate>
+  </action>
+  <action id="org.zirah.netmount.unmount">
+    <description>Close a shared folder from another computer</description>
+    <message>Closing a shared folder.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-netmount-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">unmount</annotate>
+  </action>
+</policyconfig>

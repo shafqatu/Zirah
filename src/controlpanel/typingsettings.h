@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Language & Region › Typing (canvas board TypingCJK, steps
 // "Language & Region" and "Add Chinese"): the ways to type, from the shell's
-// typing service (src/shell/typing.cpp, org.ferrix.Shell.Typing on the
+// typing service (src/shell/typing.cpp, org.zirah.Shell.Typing on the
 // session bus), and adding one.
 //
 // Adding Japanese fetches the Mozc add-on first (Fcitx can't have it before).
@@ -9,7 +9,7 @@
 // Region › Languages), fetches the CJK fonts add-on (the user's answer, 4 Dec
 // 2026: fonts only when such a language is added) in the background: the way
 // to type is added at once and works; its letters show as boxes until the
-// fonts are here. Both add-ons go through ferrix-updated's InstallAddon (an
+// fonts are here. Both add-ons go through zirah-updated's InstallAddon (an
 // administrator's password, as for every add-on), which queues the download
 // and answers; this follows it in Addons() until it joins the running system
 // (Live=yes). Without the update service (a development image, offline, no
@@ -35,7 +35,7 @@ class TypingSettings : public QObject
     // [{id, short, name, sub, native, lang}] in order, and the one in use
     Q_PROPERTY(QVariantList methods READ methods NOTIFY changed)
     Q_PROPERTY(QString current READ current NOTIFY changed)
-    // Ways to type Ferrix offers in "Add a way to type": [{id, short, name,
+    // Ways to type Zirah offers in "Add a way to type": [{id, short, name,
     // lang, langName, script, about, sample, addon, size, installed, added}]
     Q_PROPERTY(QVariantList offers READ offers NOTIFY changed)
     // Noto CJK is on this computer (the fonts add-on, or a full image)
@@ -76,7 +76,7 @@ public:
     Q_INVOKABLE void getFonts();
     /** A language code ("zh_CN", "ja", "ko_KR") that needs the CJK fonts */
     Q_INVOKABLE static bool needsCjkFonts(const QString &lang);
-    // A language's pack (scripts/language-addons.py): Firefox and Ferrix
+    // A language's pack (scripts/language-addons.py): Firefox and Zirah
     // Office in it, fetched in the background when the language is added.
     // "sv_SE" → lang-sv, "pt_BR" → lang-pt_BR; nothing when there's none.
     Q_INVOKABLE void getLanguagePack(const QString &lang);

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Ferrix AI's commands (vnd.ferrix.ai:open, :versions, :write, :rewrite:…): the toolbar
+<!-- Zirah AI's commands (vnd.zirah.ai:open, :versions, :write, :rewrite:…): the toolbar
      button and the right-click submenu -->
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema"
                     oor:name="ProtocolHandler" oor:package="org.openoffice.Office">
   <node oor:name="HandlerSet">
-    <node oor:name="org.ferrix.ai.Dispatch" oor:op="replace">
-      <prop oor:name="Protocols" oor:type="oor:string-list"><value>vnd.ferrix.ai:*</value></prop>
+    <node oor:name="org.zirah.ai.Dispatch" oor:op="replace">
+      <prop oor:name="Protocols" oor:type="oor:string-list"><value>vnd.zirah.ai:*</value></prop>
     </node>
   </node>
 </oor:component-data>

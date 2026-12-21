@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
 // Edit tags: one song or many. "All" shows what they share (a field they
@@ -238,7 +238,7 @@ Item {
                 spacing: 8
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
-                    text: qsTr("Ferrix Audio measures how loud each song is (the EBU R128 way) and writes it into the files as ReplayGain, so songs, and whole albums, play at an even loudness here and in other players.")
+                    text: qsTr("Zirah Audio measures how loud each song is (the EBU R128 way) and writes it into the files as ReplayGain, so songs, and whole albums, play at an even loudness here and in other players.")
                     color: Tokens.ink
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }

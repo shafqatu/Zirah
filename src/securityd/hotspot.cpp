@@ -13,7 +13,7 @@
 namespace {
 const QString kIwd = QStringLiteral("net.connman.iwd");
 const QString kApDir = QStringLiteral("/var/lib/iwd/ap");
-const QString kNetwork = QStringLiteral("/run/systemd/network/70-ferrix-hotspot.network");
+const QString kNetwork = QStringLiteral("/run/systemd/network/70-zirah-hotspot.network");
 const QString kForward = QStringLiteral("/proc/sys/net/ipv4/ip_forward");
 const QString kSubnet = QStringLiteral("10.42.0.");
 
@@ -110,7 +110,7 @@ void Hotspot::load(const QJsonObject &s)
     if (m_ssid.isEmpty()) {
         // A name from the computer's: "Alex's laptop" stays the person's to choose
         QString host = tools::readLine(QStringLiteral("/etc/hostname"));
-        m_ssid = host.isEmpty() ? QStringLiteral("Ferrix hotspot") : host.left(28);
+        m_ssid = host.isEmpty() ? QStringLiteral("Zirah hotspot") : host.left(28);
     }
     if (m_password.size() < 8) m_password = newPassword();
 }
@@ -227,7 +227,7 @@ QJsonObject Hotspot::status() const
 
 void Hotspot::writeNetwork(bool metered)
 {
-    QByteArray n = "# Ferrix hotspot (ferrix-securityd)\n[Match]\nName=" + m_iface.toLatin1() + "\nWLANInterfaceType=ap\n\n"
+    QByteArray n = "# Zirah hotspot (zirah-securityd)\n[Match]\nName=" + m_iface.toLatin1() + "\nWLANInterfaceType=ap\n\n"
                    "[Link]\nRequiredForOnline=no\n\n[Network]\nAddress=10.42.0.1/24\nDHCPServer=yes\nIPMasquerade=ipv4\nIPv4Forwarding=yes\n"
                    "IPv6AcceptRA=no\nLinkLocalAddressing=no\nConfigureWithoutCarrier=yes\n\n[DHCPServer]\nPoolOffset=10\nPoolSize=200\nEmitDNS=yes\n";
     if (metered) n += "SendOption=43:string:ANDROID_METERED\n";
@@ -237,14 +237,14 @@ void Hotspot::writeNetwork(bool metered)
 
 void Hotspot::setSets()
 {
-    QByteArray script = "flush set inet ferrix hotspot_if\nflush set inet ferrix hotspot_open_if\nflush set inet ferrix hotspot_blocked\n";
+    QByteArray script = "flush set inet zirah hotspot_if\nflush set inet zirah hotspot_open_if\nflush set inet zirah hotspot_blocked\n";
     if (m_on) {
-        script += "add element inet ferrix hotspot_if { \"" + m_iface.toLatin1() + "\" }\n";
-        if (m_reach == QLatin1String("all")) script += "add element inet ferrix hotspot_open_if { \"" + m_iface.toLatin1() + "\" }\n";
+        script += "add element inet zirah hotspot_if { \"" + m_iface.toLatin1() + "\" }\n";
+        if (m_reach == QLatin1String("all")) script += "add element inet zirah hotspot_open_if { \"" + m_iface.toLatin1() + "\" }\n";
     }
-    if (!m_blocked.isEmpty()) script += "add element inet ferrix hotspot_blocked { " + m_blocked.join(QStringLiteral(", ")).toLatin1() + " }\n";
+    if (!m_blocked.isEmpty()) script += "add element inet zirah hotspot_blocked { " + m_blocked.join(QStringLiteral(", ")).toLatin1() + " }\n";
     const tools::Ran r = tools::run(QStringLiteral("/usr/sbin/nft"), {QStringLiteral("-f"), QStringLiteral("-")}, script);
-    if (!r.ok) qWarning("ferrix-securityd: hotspot firewall: %s", r.err.constData());
+    if (!r.ok) qWarning("zirah-securityd: hotspot firewall: %s", r.err.constData());
 }
 
 QString Hotspot::turnOn()

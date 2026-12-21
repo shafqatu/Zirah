@@ -1,12 +1,12 @@
 #pragma once
-// ferrix-open for the sealed apps (src/seal). Inside their walls there's no
-// session bus, so ferrix-open run there (by askopener.h, as always) hands the
-// request on: to the ferrix-open systemd --user starts for each connection on
-// $XDG_RUNTIME_DIR/ferrix-open/socket (ferrix-open.socket, Accept=yes; the
+// zirah-open for the sealed apps (src/seal). Inside their walls there's no
+// session bus, so zirah-open run there (by askopener.h, as always) hands the
+// request on: to the zirah-open systemd --user starts for each connection on
+// $XDG_RUNTIME_DIR/zirah-open/socket (zirah-open.socket, Accept=yes; the
 // sealed apps see that socket and nothing else of systemd's). That one checks
 // who asks, then the request as always (opencheck.h), and answers.
 //
-// Who may ask there: the ferrix-open program itself (its executable), run by
+// Who may ask there: the zirah-open program itself (its executable), run by
 // one of the sealed apps (the parent's executable and its AppArmor profile);
 // a request for the printers page from any of them (it passes nothing on).
 // Told by SO_PEERCRED and SO_PEERPIDFD, the process still alive after its
@@ -17,7 +17,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrixopen
+namespace zirahopen
 {
 struct Outcome
 {
@@ -26,7 +26,7 @@ struct Outcome
     QString out;     // --dry-run's lines
 };
 
-/** $XDG_RUNTIME_DIR/ferrix-open/socket, by the user's number. */
+/** $XDG_RUNTIME_DIR/zirah-open/socket, by the user's number. */
 QString relaySocketPath();
 
 /** Inside the walls: send the request, wait for the answer (20 s). */

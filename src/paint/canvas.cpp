@@ -879,7 +879,7 @@ void Canvas::holdCheck()
 {
     Document *d = doc();
     if (m_action != Action::Paint || !d->strokeActive() || d->strokeTidied()) return;
-    const FerrixDraw::Shapes::Result shape = FerrixDraw::Shapes::recognize(d->strokePoints());
+    const ZirahDraw::Shapes::Result shape = ZirahDraw::Shapes::recognize(d->strokePoints());
     if (!shape.recognized) return;
     PaintApp *app = PaintApp::instance();
     const ShapeFill fill = shapeFillFromId(app->settings().value(QStringLiteral("tidy.fill")).toString());

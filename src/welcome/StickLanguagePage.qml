@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.App
+import Zirah.Welcome
 
 // The install stick's step 2, Language & keyboard: the only questions before
 // installing (or trying). The language from the whole list, the keyboard
 // with a place to try it, and the time zone (guessed from the language's
 // country while this computer's clock knows nothing better). All of it goes
-// to the computer with Ferrix, so its first start won't ask again. A new
+// to the computer with Zirah, so its first start won't ask again. A new
 // keyboard starts this screen again with it (as in the usual Language step).
 Item {
     id: page
@@ -31,8 +31,8 @@ Item {
         width: parent.width
         eyebrow: page.host ? page.host.stepText("stickregion") : ""
         title: qsTr("Language and keyboard")
-        sub: page.trying ? qsTr("For the desktop you try. Should you install Ferrix from there, they go with it to the computer.")
-                         : qsTr("For the installer, and carried over to the computer: when Ferrix first starts from its own disk, it won’t ask again.")
+        sub: page.trying ? qsTr("For the desktop you try. Should you install Zirah from there, they go with it to the computer.")
+                         : qsTr("For the installer, and carried over to the computer: when Zirah first starts from its own disk, it won’t ask again.")
     }
 
     Row {
@@ -269,10 +269,10 @@ Item {
         text: Welcome.error !== "" ? Welcome.error
               : page.keyboardChanges ? qsTr("A new keyboard: this screen starts again with it, so everything after is typed on it.")
               : page.trying ? qsTr("Nothing on this computer changes while you try.")
-              : qsTr("Nothing on this computer changes yet: Install Ferrix asks where, next.")
+              : qsTr("Nothing on this computer changes yet: Install Zirah asks where, next.")
         Btn { text: qsTr("Back"); enabled: Welcome.state === "" && !Welcome.installerRunning; onClicked: page.host.step = "choice" }
         Btn {
-            text: Welcome.state === "guest" ? qsTr("Getting it ready…") : page.trying ? qsTr("Try Ferrix") : qsTr("Continue")
+            text: Welcome.state === "guest" ? qsTr("Getting it ready…") : page.trying ? qsTr("Try Zirah") : qsTr("Continue")
             kind: "primary"; pad: 26
             enabled: Welcome.state === "" && !Welcome.installerRunning
             onClicked: page.host.next()

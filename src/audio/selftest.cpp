@@ -88,14 +88,14 @@ int runSelfTest(const QString &folder)
     qputenv("XDG_CACHE_HOME", QFile::encodeName(home + QStringLiteral("/.cache")));
     qputenv("XDG_STATE_HOME", QFile::encodeName(home + QStringLiteral("/.local/state")));
     const QString music = home + QStringLiteral("/Music");
-    const QString albumDir = music + QStringLiteral("/Ferrix Test Band/Selftest Album");
-    const QString gaplessDir = music + QStringLiteral("/Ferrix Test Band/Gapless");
-    const QString loudDir = music + QStringLiteral("/Ferrix Test Band/Loudness Test");
+    const QString albumDir = music + QStringLiteral("/Zirah Test Band/Selftest Album");
+    const QString gaplessDir = music + QStringLiteral("/Zirah Test Band/Gapless");
+    const QString loudDir = music + QStringLiteral("/Zirah Test Band/Loudness Test");
     const QString outsideDir = d + QStringLiteral("/outside");
     QDir(outsideDir).removeRecursively();
     for (const QString &dir : {albumDir, gaplessDir, loudDir, music + QStringLiteral("/Recordings"), music + QStringLiteral("/Playlists"), outsideDir})
         QDir().mkpath(dir);
-    std::printf("Ferrix Audio self-test, in %s\n", qPrintable(d));
+    std::printf("Zirah Audio self-test, in %s\n", qPrintable(d));
     std::printf("scanner: %s\n", qPrintable(ScanClient::program()));
 
     // ---- sample files, one per format ----------------------------------------------------------
@@ -155,8 +155,8 @@ int runSelfTest(const QString &folder)
     writeFile(d + QStringLiteral("/cover.jpg"), cover);
     for (int i = 0; i < formats.size(); ++i) {
         const Format &f = formats[i];
-        const QVariantMap tags{{"title", f.name + QStringLiteral(" sample")}, {"artist", "Ferrix Test Band"}, {"album", "Selftest Album"},
-                               {"albumArtist", "Ferrix Test Band"}, {"track", i + 1}, {"tracks", int(formats.size())}, {"disc", 1}, {"discs", 1},
+        const QVariantMap tags{{"title", f.name + QStringLiteral(" sample")}, {"artist", "Zirah Test Band"}, {"album", "Selftest Album"},
+                               {"albumArtist", "Zirah Test Band"}, {"track", i + 1}, {"tracks", int(formats.size())}, {"disc", 1}, {"discs", 1},
                                {"year", 2026}, {"genre", "Ambient"}, {"composer", "A. Composer"}, {"comment", "Made by the self-test"},
                                {"lyrics", "First words\nSecond words"}};
         QString why;
@@ -165,7 +165,7 @@ int runSelfTest(const QString &folder)
         const QVariantMap back = TagEditor::read(pathOf(f));
         const bool same = back.value("title").toString() == tags.value("title").toString() && back.value("track").toInt() == i + 1
                           && back.value("tracks").toInt() == formats.size() && back.value("year").toInt() == 2026
-                          && back.value("genre").toString() == QLatin1String("Ambient") && back.value("albumArtist").toString() == QLatin1String("Ferrix Test Band")
+                          && back.value("genre").toString() == QLatin1String("Ambient") && back.value("albumArtist").toString() == QLatin1String("Zirah Test Band")
                           && back.value("lyrics").toString().startsWith(QLatin1String("First words"));
         check(QStringLiteral("read tags back: %1").arg(f.name), same,
               QStringLiteral("title “%1”, track %2/%3, year %4, %5 picture(s)").arg(back.value("title").toString()).arg(back.value("track").toInt())
@@ -173,9 +173,9 @@ int runSelfTest(const QString &folder)
     }
     int n = 0;
     for (const QString &g : {g1, g2, g3})
-        TagEditor::write(g, {{"title", QStringLiteral("Gapless %1").arg(++n)}, {"artist", "Ferrix Test Band"}, {"album", "Gapless"}, {"track", n}}, nullptr, nullptr);
-    TagEditor::write(loud, {{"title", "Loud"}, {"artist", "Ferrix Test Band"}, {"album", "Loudness Test"}, {"track", 1}}, nullptr, nullptr);
-    TagEditor::write(quiet, {{"title", "Quiet"}, {"artist", "Ferrix Test Band"}, {"album", "Loudness Test"}, {"track", 2}}, nullptr, nullptr);
+        TagEditor::write(g, {{"title", QStringLiteral("Gapless %1").arg(++n)}, {"artist", "Zirah Test Band"}, {"album", "Gapless"}, {"track", n}}, nullptr, nullptr);
+    TagEditor::write(loud, {{"title", "Loud"}, {"artist", "Zirah Test Band"}, {"album", "Loudness Test"}, {"track", 1}}, nullptr, nullptr);
+    TagEditor::write(quiet, {{"title", "Quiet"}, {"artist", "Zirah Test Band"}, {"album", "Loudness Test"}, {"track", 2}}, nullptr, nullptr);
     TagEditor::write(outside, {{"title", "Somewhere else"}, {"artist", "Visitor"}, {"album", "Away"}}, &cover, nullptr);
     const QString flac = pathOf(formats[3]), mp3 = pathOf(formats[0]), ogg = pathOf(formats[6]), wv = pathOf(formats[9]), aac = pathOf(formats[1]);
     writeFile(albumDir + QStringLiteral("/04 flac.lrc"), "[ti:FLAC sample]\n[offset:+200]\n[00:00.50][00:01.50]Hello <00:00.70>there\n[00:01.00]Middle line\n");
@@ -199,7 +199,7 @@ int runSelfTest(const QString &folder)
     for (int i = 0; i < formats.size(); ++i) {
         const Format &f = formats[i];
         const Song s = lib->song(pathOf(f));
-        const bool tagsOk = s.id > 0 && s.title == f.name + QStringLiteral(" sample") && s.artist == QLatin1String("Ferrix Test Band")
+        const bool tagsOk = s.id > 0 && s.title == f.name + QStringLiteral(" sample") && s.artist == QLatin1String("Zirah Test Band")
                             && s.album == QLatin1String("Selftest Album") && s.track == i + 1 && s.year == 2026 && s.genre == QLatin1String("Ambient");
         check(QStringLiteral("scanned: %1").arg(f.name), tagsOk && s.length > 1.5 && s.codec == f.scanned,
               QStringLiteral("%1 · %2 s · %3").arg(s.codec, num(s.length), qualityText(s)));
@@ -225,7 +225,7 @@ int runSelfTest(const QString &folder)
               QStringLiteral("%1 albums; badge “%2”").arg(albums.count()).arg(selftest.value("badge").toString()));
         ArtistsModel artists;
         artists.reload();
-        check(QStringLiteral("artists: one album artist"), artists.count() == 2 && artists.get(0).value("name").toString().contains(QLatin1String("Ferrix")),
+        check(QStringLiteral("artists: one album artist"), artists.count() == 2 && artists.get(0).value("name").toString().contains(QLatin1String("Zirah")),
               QStringLiteral("%1 artists").arg(artists.count()));
         SongsModel songs;
         songs.setSort(QStringLiteral("name"));
@@ -251,8 +251,8 @@ int runSelfTest(const QString &folder)
 
     // ---- search (FTS5) ------------------------------------------------------------------------------
     {
-        const QVariantMap r = lib->search(QStringLiteral("ferrix tes"));
-        check(QStringLiteral("search: “ferrix tes” finds the band"), r.value("songs").toList().size() > 0 && r.value("artists").toList().size() == 1,
+        const QVariantMap r = lib->search(QStringLiteral("zirah tes"));
+        check(QStringLiteral("search: “zirah tes” finds the band"), r.value("songs").toList().size() > 0 && r.value("artists").toList().size() == 1,
               QStringLiteral("%1 songs, %2 albums, %3 artists").arg(r.value("songs").toList().size()).arg(r.value("albums").toList().size()).arg(r.value("artists").toList().size()));
         SongsModel found;
         found.setSource(QStringLiteral("search"));
@@ -309,8 +309,8 @@ int runSelfTest(const QString &folder)
     // ---- playlists ----------------------------------------------------------------------------------
     {
         writeFile(music + QStringLiteral("/Playlists/Old.m3u"),
-                  QByteArray("#EXTM3U\n#EXTINF:2,Caf\xe9 song\n../Ferrix Test Band/Selftest Album/01 mp3.mp3\nhttp://example.com/x.mp3\n"
-                             "../Ferrix Test Band/Selftest Album/04 flac.flac\n"));
+                  QByteArray("#EXTM3U\n#EXTINF:2,Caf\xe9 song\n../Zirah Test Band/Selftest Album/01 mp3.mp3\nhttp://example.com/x.mp3\n"
+                             "../Zirah Test Band/Selftest Album/04 flac.flac\n"));
         writeFile(music + QStringLiteral("/Playlists/Party.pls"),
                   QStringLiteral("[playlist]\nFile2=%1\nFile1=%2\nNumberOfEntries=2\n").arg(g2, g1).toUtf8());
         const QStringList old = lib->playlistPaths(music + QStringLiteral("/Playlists/Old.m3u"));
@@ -323,7 +323,7 @@ int runSelfTest(const QString &folder)
         const QByteArray text = f.readAll();
         f.close();
         check(QStringLiteral("playlist: created as .m3u8"), made.endsWith(QLatin1String("/Playlists/Road trip.m3u8")) && text.startsWith("#EXTM3U")
-                                                               && text.contains("../Ferrix Test Band/Selftest Album/01 mp3.mp3") && text.contains("#EXTINF:2,Ferrix Test Band - MP3 sample"));
+                                                               && text.contains("../Zirah Test Band/Selftest Album/01 mp3.mp3") && text.contains("#EXTINF:2,Zirah Test Band - MP3 sample"));
         const QString renamed = lib->renamePlaylist(made, QStringLiteral("Road trip 2"));
         check(QStringLiteral("playlist: renamed"), QFileInfo::exists(renamed) && !QFileInfo::exists(made), QFileInfo(renamed).fileName());
         lib->addToPlaylist(renamed, {g2});
@@ -579,7 +579,7 @@ int runSelfTest(const QString &folder)
         const QString art = md.value("mpris:artUrl").toString();
         check(QStringLiteral("MPRIS: metadata"), md.value("xesam:title").toString() == QLatin1String("FLAC sample")
                                                      && md.value("xesam:album").toString() == QLatin1String("Selftest Album")
-                                                     && md.value("xesam:artist").toStringList() == QStringList{"Ferrix Test Band"}
+                                                     && md.value("xesam:artist").toStringList() == QStringList{"Zirah Test Band"}
                                                      && md.value("mpris:length").toLongLong() > 1500000 && md.value("xesam:trackNumber").toInt() == 4,
               QStringLiteral("%1 · %2 µs").arg(md.value("xesam:title").toString()).arg(md.value("mpris:length").toLongLong()));
         check(QStringLiteral("MPRIS: the 512 px cover as a file"), art.startsWith(QLatin1String("file://")) && QImage(QUrl(art).toLocalFile()).width() == 512, art.right(30));

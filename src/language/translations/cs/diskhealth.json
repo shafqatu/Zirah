@@ -16,7 +16,7 @@
  "Healthy": "V pořádku",
  "Healthy · %1% life left": "V pořádku · zbývá %1 % životnosti",
  "Healthy · no bad blocks": "V pořádku · žádné vadné bloky",
- "It gives no health readings Ferrix can read.": "Nedává žádné hodnoty stavu, které by Ferrix přečetl.",
+ "It gives no health readings Zirah can read.": "Nedává žádné hodnoty stavu, které by Zirah přečetl.",
  "It has no bad blocks.": "Nemá žádné vadné bloky.",
  "It reports no warnings.": "Nehlásí žádná varování.",
  "Its USB case doesn’t pass the disk’s readings through.": "Jeho pouzdro USB nepřenáší hodnoty disku.",

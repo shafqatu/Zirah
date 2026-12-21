@@ -1,7 +1,7 @@
-// A stand-in for Ferrix Downloads on the session bus, for tests/bridge_test.py
-// (built as ferrix-downloads-fake, never installed):
+// A stand-in for Zirah Downloads on the session bus, for tests/bridge_test.py
+// (built as zirah-downloads-fake, never installed):
 //
-//   ferrix-downloads-fake CONFIG LOG
+//   zirah-downloads-fake CONFIG LOG
 //
 // CONFIG is JSON, read again on every call:
 //   enabled, minBytes   FirefoxSettings' answer ("settingsShape": "bad" answers {"enabled": "yes"})
@@ -81,7 +81,7 @@ QJsonValue typed(const QVariant &v)
 class Fake : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Downloads")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Downloads")
 
   public:
     Fake(QString config, QString log) : m_config(std::move(config)), m_log(std::move(log)) {}
@@ -136,7 +136,7 @@ class Fake : public QObject, protected QDBusContext
     void SpeakFor(const QDBusUnixFileDescriptor &socket)
     {
         const char *why = "no socket";
-        const ferrix_browser *b = socket.isValid() ? ferrix_browser_peer(socket.fileDescriptor(), &why) : nullptr;
+        const zirah_browser *b = socket.isValid() ? zirah_browser_peer(socket.fileDescriptor(), &why) : nullptr;
         record("SpeakFor", QJsonObject{{"browser", b ? QString::fromUtf8(b->id) : QString()}, {"why", b ? QString() : QString::fromUtf8(why)}});
     }
 
@@ -177,8 +177,8 @@ int main(int argc, char *argv[])
     Fake fake(QString::fromLocal8Bit(argv[1]), QString::fromLocal8Bit(argv[2]));
     if (const int delay = fake.config().value("startDelayMs").toInt(0); delay > 0) QThread::msleep(ulong(delay));
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.registerObject("/org/ferrix/Downloads", &fake, QDBusConnection::ExportAllSlots)) return 1;
-    if (!bus.registerService("org.ferrix.Downloads")) return 1;
+    if (!bus.registerObject("/org/zirah/Downloads", &fake, QDBusConnection::ExportAllSlots)) return 1;
+    if (!bus.registerService("org.zirah.Downloads")) return 1;
     return app.exec();
 }
 

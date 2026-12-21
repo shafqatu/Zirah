@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "SearchSettings.js" as SearchSettings
 
 // The right half of the search box: what the picked row is. A file's words
@@ -167,7 +167,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, page.width - showBtn.width - openBtn.width - 24)
                 elide: Text.ElideRight
-                text: (pane.row || {}).filter === "pdf" && pane.kind === "inside" ? qsTr("Ferrix Reader opens it at this page, with the words marked.") : ""
+                text: (pane.row || {}).filter === "pdf" && pane.kind === "inside" ? qsTr("Zirah Reader opens it at this page, with the words marked.") : ""
                 color: pane.t.muted; font.family: pane.t.font; font.pixelSize: Theme.fs(10.5)
             }
             FButton { id: showBtn; text: qsTr("Show in Files"); onClicked: pane.view.activate(pane.row, true) }
@@ -338,7 +338,7 @@ Item {
                 text: qsTr("He would answer “%1” here on this computer, or do it with an Undo. He gets your words and nothing from search’s index.").arg(pane.view ? pane.view.query : "")
                 color: AiLook.mono ? "#000000" : "#FFFFFF"; font.family: pane.t.font; font.pixelSize: Theme.fs(12)
             }
-            FButton { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; text: qsTr("Ask Professor"); onClicked: pane.view.launcher.askFerrix() }
+            FButton { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; text: qsTr("Ask Professor"); onClicked: pane.view.launcher.askZirah() }
         }
         Repeater {
             model: [[qsTr("Search never feeds the AI"), qsTr("The index, your recent things and the other results stay out of it.")],

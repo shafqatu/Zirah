@@ -82,8 +82,8 @@
  "Take back %1": "Retrage %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Textul dintr-un fișier poate încerca să dea ordine asistentului. Aici nu poate face rău: răspunsurile sale sunt doar cuvinte și sugestii, iar dumneavoastră decideți pe ce faceți clic.",
  "That couldn’t be opened.": "Nu s-a putut deschide.",
- "That isn’t one of Ferrix’s themes.": "Aceasta nu este una dintre temele Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktopul Ferrix nu rulează aici, așa că setarea nu poate fi schimbată acum. O găsiți și în Panoul de control.",
+ "That isn’t one of Zirah’s themes.": "Aceasta nu este una dintre temele Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Desktopul Zirah nu rulează aici, așa că setarea nu poate fi schimbată acum. O găsiți și în Panoul de control.",
  "The answer is on the clipboard.": "Răspunsul este în clipboard.",
  "The app the selected text comes from": "Aplicația din care provine textul selectat",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asistentul răspunde chiar pe acest computer. Nimic din ce întrebați nu pleacă de aici.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Nu mai este loc. Retrageți mai întâi ceva.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Nu mai este loc: asistentul poate citi aproximativ %1 de caractere deodată. Retrageți mai întâi ceva.",
  "Things people ask": "Întrebări frecvente",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Această copie Ferrix a venit fără serviciul AI, așa că nu aveți pe cine întreba. Răspunsurile anterioare rămân lizibile în Istoric.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Această copie Zirah a venit fără serviciul AI, așa că nu aveți pe cine întreba. Răspunsurile anterioare rămân lizibile în Istoric.",
  "What to ask": "Ce să întrebați",
  "What would you like to know?": "Ce doriți să aflați?",
  "What you type, select or drop here. Nothing else.": "Ce tastați, selectați sau lăsați aici. Nimic altceva.",
  "Why does my laptop get warm?": "De ce se încălzește laptopul meu?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Cu FERRIX_AI_SAMPLE: un pas al designului, pentru imagini",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Cu ZIRAH_AI_SAMPLE: un pas al designului, pentru imagini",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Ați ales să nu păstrați răspunsurile. Setările istoricului le pot păstra o zi, o săptămână sau 30 de zile.",
  "You stopped it after %1 s · not kept": "Ați oprit răspunsul după %1 s · nepăstrat",
  "You used: %1. Suggestions aren’t offered again from history.": "Ați folosit: %1. Sugestiile nu mai sunt oferite din istoric.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "păstrat în istoric %1 zile",
  "kept in your history for a day": "păstrat în istoric o zi",
  "kept in your history for a week": "păstrat în istoric o săptămână",
- "not kept: your keyring is locked": "nepăstrat: inelul de chei este blocat"
+ "not kept: your keyring is locked": "nepăstrat: inelul de chei este blocat",
+ "Made by AI": "Creat de AI"
 }

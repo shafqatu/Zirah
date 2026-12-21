@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Four things people ask, answered before they go (board TravelHome, "If
 // something goes wrong").
@@ -26,10 +26,10 @@ Column {
         spacing: 14
         Repeater {
             id: cards
-            model: [{ id: "gone", hue: "#DC2626", title: qsTr("The computer is lost or taken"), text: view.place ? qsTr("Nothing that stayed home was on it. Any computer with Ferrix opens “%1” with the trip password.").arg(view.place) : qsTr("Nothing that stayed home was on it. Any computer with Ferrix opens the trip’s drive with the trip password.") },
-                    { id: "drive", hue: "#B45309", title: view.place ? qsTr("“%1” breaks").arg(view.place) : qsTr("The trip’s drive breaks"), text: qsTr("Your backup has the same files. If you have no backup, Ferrix says so before it seals, and offers a second drive.") },
-                    { id: "key", hue: "#7C3AED", title: qsTr("The trip password is forgotten"), text: qsTr("Then nobody opens it, and that includes Ferrix. That’s what the paper in the drawer is for.") },
-                    { id: "ask", hue: "#0F766E", title: qsTr("Someone asks to look inside"), text: qsTr("You can open the computer and tell the truth: the rest is at home. Ferrix hides nothing and never lies for you.") }]
+            model: [{ id: "gone", hue: "#DC2626", title: qsTr("The computer is lost or taken"), text: view.place ? qsTr("Nothing that stayed home was on it. Any computer with Zirah opens “%1” with the trip password.").arg(view.place) : qsTr("Nothing that stayed home was on it. Any computer with Zirah opens the trip’s drive with the trip password.") },
+                    { id: "drive", hue: "#B45309", title: view.place ? qsTr("“%1” breaks").arg(view.place) : qsTr("The trip’s drive breaks"), text: qsTr("Your backup has the same files. If you have no backup, Zirah says so before it seals, and offers a second drive.") },
+                    { id: "key", hue: "#7C3AED", title: qsTr("The trip password is forgotten"), text: qsTr("Then nobody opens it, and that includes Zirah. That’s what the paper in the drawer is for.") },
+                    { id: "ask", hue: "#0F766E", title: qsTr("Someone asks to look inside"), text: qsTr("You can open the computer and tell the truth: the rest is at home. Zirah hides nothing and never lies for you.") }]
             PlainCard {
                 id: card
                 required property var modelData
@@ -96,5 +96,5 @@ Column {
             }
         }
     }
-    Line { x: 2; width: parent.width - 4; size: 12.5; soft: true; text: qsTr("Rules about searches differ from country to country. This isn’t legal advice: Ferrix isn’t a lawyer. It keeps to one rule: what isn’t there isn’t there, and it says so.") }
+    Line { x: 2; width: parent.width - 4; size: 12.5; soft: true; text: qsTr("Rules about searches differ from country to country. This isn’t legal advice: Zirah isn’t a lawyer. It keeps to one rule: what isn’t there isn’t there, and it says so.") }
 }

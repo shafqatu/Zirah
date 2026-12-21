@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes Ferrix's illustrated icons as SVG files, one folder per theme:
+// Writes Zirah's illustrated icons as SVG files, one folder per theme:
 //   branding/icons/<theme>/<id>.svg      theme: frosted glass gel unix gray mono
 // The drawings and the way each theme paints them live in FxIcon.dc.html, the
 // icon component exported from the design canvas, so the desktop shows exactly

@@ -1,0 +1,24 @@
+# Zirah: unpacks the pictures of a friend's screen (src/friend,
+# zirah-friend-view) for the window "Help a friend". A picture that comes from
+# another computer can be made to fool what unpacks it, so this program has
+# nothing: bytes come in on its standard input and pictures go out on its
+# standard output, behind zirah-seal's walls (src/seal, spec "friend-view").
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-friend-view /usr/libexec/zirah/zirah-friend-view {
+  include <abstractions/base>
+
+  deny network,
+  deny dbus,
+  deny @{run}/user/@{uid}/** rw,
+  deny @{HOME}/** rw,
+
+  /usr/libexec/zirah/zirah-friend-view mr,
+  /usr/lib/@{multiarch}/** mr,
+  @{sys}/devices/system/cpu/** r,
+  # (whether it's behind its walls already: src/common/seal.h)
+  @{PROC}/@{pid}/mountinfo r,
+
+  include if exists <local/zirah.friend-view>
+}

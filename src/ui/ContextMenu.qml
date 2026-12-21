@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A pop-up menu in the theme's style, for right clicks and menu bars.
 // Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, submenu? },

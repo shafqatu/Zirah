@@ -1,17 +1,17 @@
-// ferrix-network-monitor: Network Monitor. Which apps use the network, how
+// zirah-network-monitor: Network Monitor. Which apps use the network, how
 // fast and how much, and a map of where they went; an app's sites with the
 // company and country behind each; blocklists; Quiet mode and what waits in
-// Decide later. Everything comes from Ferrix's security service on the
-// system bus (org.ferrix.Security); this app never goes online itself.
+// Decide later. Everything comes from Zirah's security service on the
+// system bus (org.zirah.Security); this app never goes online itself.
 //
-//   ferrix-network-monitor                         the window (one per session)
-//   ferrix-network-monitor --app app:firefox-esr   open at an app's sites
-//   ferrix-network-monitor --app app:firefox-esr --site fonts.gstatic.com
+//   zirah-network-monitor                         the window (one per session)
+//   zirah-network-monitor --app app:firefox-esr   open at an app's sites
+//   zirah-network-monitor --app app:firefox-esr --site fonts.gstatic.com
 //                                                  … with "What is this?" open (for pictures of it)
-//   ferrix-network-monitor --range today           now, today or month
-//   FERRIX_NETMON_SAMPLE=sample.json ferrix-network-monitor   made-up data (see networkdata.h)
+//   zirah-network-monitor --range today           now, today or month
+//   ZIRAH_NETMON_SAMPLE=sample.json zirah-network-monitor   made-up data (see networkdata.h)
 #include "appactivation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "networkdata.h"
 #include "themeicon.h"
@@ -25,24 +25,24 @@
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 
-// org.ferrix.NetworkMonitor on the session bus: Show("app:…") from another start
+// org.zirah.NetworkMonitor on the session bus: Show("app:…") from another start
 // (the top bar's network meter, a prompt's "Open Network Monitor").
 class NetworkMonitorBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.NetworkMonitor")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.NetworkMonitor")
   public slots:
     void Show(const QString &appKey) { NetworkData::instance()->requestShow(appKey); }
 };
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-network-monitor");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-network-monitor");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Network Monitor"));
-    app.setDesktopFileName("org.ferrix.NetworkMonitor");
+    app.setDesktopFileName("org.zirah.NetworkMonitor");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -56,11 +56,11 @@ int main(int argc, char *argv[])
     parser.process(app);
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.NetworkMonitor")) {
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.NetworkMonitor")) {
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning("org.ferrix.NetworkMonitor", "/org/ferrix/NetworkMonitor");
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.NetworkMonitor", "/org/ferrix/NetworkMonitor",
-                                                        "org.ferrix.NetworkMonitor", "Show");
+        zirah::activateRunning("org.zirah.NetworkMonitor", "/org/zirah/NetworkMonitor");
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.NetworkMonitor", "/org/zirah/NetworkMonitor",
+                                                        "org.zirah.NetworkMonitor", "Show");
         m.setArguments({parser.value(appOption)});
         bus.call(m, QDBus::Block, 3000);
         return 0;
@@ -72,18 +72,18 @@ int main(int argc, char *argv[])
     data->setStartSite(parser.value(siteOption));
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider("themeicon", new ferrix::ThemeIconProvider);
-    engine.loadFromModule("Ferrix.NetworkMonitor", "Main");
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider("themeicon", new zirah::ThemeIconProvider);
+    engine.loadFromModule("Zirah.NetworkMonitor", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     NetworkMonitorBus object;
     if (bus.isConnected()) {
-        new ferrix::AppActivation(&object);   // org.freedesktop.Application: a second start's token
-        bus.registerObject("/org/ferrix/NetworkMonitor", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.NetworkMonitor");
+        new zirah::AppActivation(&object);   // org.freedesktop.Application: a second start's token
+        bus.registerObject("/org/zirah/NetworkMonitor", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.NetworkMonitor");
     }
     return app.exec();
 }

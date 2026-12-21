@@ -1,22 +1,22 @@
 #pragma once
-// Control Panel › Software: everything installed, wherever it lives (Ferrix
+// Control Panel › Software: everything installed, wherever it lives (Zirah
 // Store's apps, the Debian apps box and the Fedora box, the person's own Linux
-// boxes, signed add-ons, Ferrix's own apps), with sizes; which app opens what
+// boxes, signed add-ons, Zirah's own apps), with sizes; which app opens what
 // (~/.config/mimeapps.list) and what starts when you log in (XDG autostart,
 // which the shell runs).
 //
 // Where each comes from:
-//   Ferrix Store   flatpak list --system/--user (sizes, origin flathub = checked,
+//   Zirah Store   flatpak list --system/--user (sizes, origin flathub = checked,
 //                  flathub-community = Community), metainfo for the publisher and
 //                  a proprietary licence
-//   boxes          the Installer's two: /usr/libexec/ferrix/ferrix-apps-box list
+//   boxes          the Installer's two: /usr/libexec/zirah/zirah-apps-box list
 //                  (src/lockers/appsbox.cpp); the person's own, made in Lockers:
-//                  their apps' entries (ferrix-box-BOX-APP.desktop, X-Ferrix-Box*)
+//                  their apps' entries (zirah-box-BOX-APP.desktop, X-Zirah-Box*)
 //                  and podman ps, which starts none of them
-//   add-ons        ferrix-updated's Addons() on the system bus (Stage C), else
-//                  /run/ferrix/addons.json
-//   Ferrix's own   the app entries the image came with
-//   Windows apps   ferrix-windows list (WindowsApps, below; src/windows/CONTRACT.md)
+//   add-ons        zirah-updated's Addons() on the system bus (Stage C), else
+//                  /run/zirah/addons.json
+//   Zirah's own   the app entries the image came with
+//   Windows apps   zirah-windows list (WindowsApps, below; src/windows/CONTRACT.md)
 // Removing goes through the shell's dialog (the same as dragging to the Trash);
 // Windows apps are removed here, after asking (no password: they're the person's own).
 #include <QObject>
@@ -44,7 +44,7 @@ class SoftwareCatalog : public QObject
     // the person's own: { own, os, title, letter, hue, made, folders, home, exists, known (Podman said so) }
     Q_PROPERTY(QVariantMap boxes READ boxes NOTIFY installedChanged)
     Q_PROPERTY(bool installedReady READ installedReady NOTIFY installedChanged)
-    // For pictures: the filter and order to start with (FERRIX_SOFTWARE_FILTER, FERRIX_SOFTWARE_SORT)
+    // For pictures: the filter and order to start with (ZIRAH_SOFTWARE_FILTER, ZIRAH_SOFTWARE_SORT)
     Q_PROPERTY(QString startFilter READ startFilter CONSTANT)
     Q_PROPERTY(QString startSort READ startSort CONSTANT)
 
@@ -58,11 +58,11 @@ class SoftwareCatalog : public QObject
     QVariantList installed() const { return m_installed; }
     QVariantMap boxes() const { return m_boxes; }
     bool installedReady() const { return m_installedReady; }
-    QString startFilter() const { return qEnvironmentVariable("FERRIX_SOFTWARE_FILTER"); }
-    QString startSort() const { return qEnvironmentVariable("FERRIX_SOFTWARE_SORT"); }
+    QString startFilter() const { return qEnvironmentVariable("ZIRAH_SOFTWARE_FILTER"); }
+    QString startSort() const { return qEnvironmentVariable("ZIRAH_SOFTWARE_SORT"); }
 
     Q_INVOKABLE void refreshInstalled();
-    /** A box package with no window of its own (pkg:BOX:PACKAGE): taken out by ferrix-apps-box; removed() says how it went */
+    /** A box package with no window of its own (pkg:BOX:PACKAGE): taken out by zirah-apps-box; removed() says how it went */
     Q_INVOKABLE void removePackage(const QString &removeId);
     Q_INVOKABLE QString openStore();
     Q_INVOKABLE QString openInLockers(const QString &box);
@@ -93,10 +93,10 @@ class SoftwareCatalog : public QObject
 class QProcess;
 
 // Control Panel › Software › Windows apps (src/windows/CONTRACT.md): what
-// `ferrix-windows list` says (each app's app.json with its size and whether
+// `zirah-windows list` says (each app's app.json with its size and whether
 // it's open), and its page's changes through `set`, `reset` and `remove`,
 // one command at a time and never waited for. The words never name the
-// runtime. FERRIX_WINDOWS_SAMPLE (src/windows/sample.json) gives pictures
+// runtime. ZIRAH_WINDOWS_SAMPLE (src/windows/sample.json) gives pictures
 // without it: the list comes from the file and changes stay in memory.
 class WindowsAppsCatalog : public QObject
 {
@@ -105,7 +105,7 @@ class WindowsAppsCatalog : public QObject
     QML_SINGLETON
     // The list was read once
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
-    // Windows apps are part of this copy of Ferrix (list's "runtime" isn't null)
+    // Windows apps are part of this copy of Zirah (list's "runtime" isn't null)
     Q_PROPERTY(bool available READ available NOTIFY changed)
     // app.json + {size, running, sizeText, addedText, iconPath, dir}; each program + {iconPath}
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
@@ -124,7 +124,7 @@ class WindowsAppsCatalog : public QObject
     Q_INVOKABLE void refresh();
     /** One of its settings (frame, scale, graphics, windows, network, folders, drives); shown at once */
     Q_INVOKABLE void setSetting(const QString &id, const QString &key, const QVariant &value);
-    /** Forget its settings (ferrix-windows reset); finished() says how it went */
+    /** Forget its settings (zirah-windows reset); finished() says how it went */
     Q_INVOKABLE void reset(const QString &id);
     /** Remove the app, its programs and its drive: no password, it's the person's own */
     Q_INVOKABLE void remove(const QString &id);

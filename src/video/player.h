@@ -1,5 +1,5 @@
 #pragma once
-// The mpv core behind Ferrix Video: one per app, shared by the window's video
+// The mpv core behind Zirah Video: one per app, shared by the window's video
 // and the picture-in-picture window (only one of them draws at a time: an
 // mpv core takes one render context). Everything QML shows is a property
 // here, kept up to date from mpv's property observers; everything it does is

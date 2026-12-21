@@ -7,7 +7,7 @@
 #include <QImage>
 #include <QMimeData>
 
-namespace ferrix
+namespace zirah
 {
 inline QImage clipboardPicture(const QMimeData *mime)
 {

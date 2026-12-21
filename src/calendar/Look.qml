@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Calendar's colours in each theme, from the design's boards (the same
+// Zirah Calendar's colours in each theme, from the design's boards (the same
 // rules as the other must-have boards): an event is its calendar's colour,
 // washed (picked: deep); people get a colour of their own; Mono stays one
 // bit, black and white.

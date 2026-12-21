@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// KeyboardEvent.code → the key's number on the Ferrix side (evdev, linux/input-event-codes.h).
+// KeyboardEvent.code → the key's number on the Zirah side (evdev, linux/input-event-codes.h).
 // A code names a place on the keyboard, whatever is printed there; what it types goes
 // with it as "s", so that two different layouts still give the letter that was meant.
 

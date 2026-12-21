@@ -39,17 +39,17 @@
 #include <unistd.h>
 
 namespace {
-const char *kOrca = "/usr/libexec/ferrix-orca";
+const char *kOrca = "/usr/libexec/zirah-orca";
 const char *kManagerName = "org.freedesktop.a11y.Manager";
 const char *kManagerPath = "/org/freedesktop/a11y/Manager";
 const char *kMonitorIface = "org.freedesktop.a11y.KeyboardMonitor";
-const char *kUpdates = "org.ferrix.Updates";
-const char *kUpdatesPath = "/org/ferrix/Updates";
-const char *kUpdatesIface = "org.ferrix.Updates1";
+const char *kUpdates = "org.zirah.Updates";
+const char *kUpdatesPath = "/org/zirah/Updates";
+const char *kUpdatesIface = "org.zirah.Updates1";
 ScreenReader *s_instance = nullptr;
 
-QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/reader.json"); }
-QString orcaPrefsDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/reader/orca"); }
+QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/reader.json"); }
+QString orcaPrefsDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/reader/orca"); }
 }   // namespace
 
 // ---- org.freedesktop.a11y.KeyboardMonitor -------------------------------------------
@@ -76,7 +76,7 @@ bool KeyboardMonitor::handleMessage(const QDBusMessage &message, const QDBusConn
     auto reply = [&](const QDBusMessage &m) { connection.send(m); return true; };
     // Only the Orca the shell started (by its PID, as the bus knows it)
     if (!m_reader->allowed(sender))
-        return reply(message.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix's screen reader may watch the keyboard")));
+        return reply(message.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's screen reader may watch the keyboard")));
     if (member == QLatin1String("WatchKeyboard")) m_reader->watch(sender, true);
     else if (member == QLatin1String("UnwatchKeyboard")) m_reader->watch(sender, false);
     else if (member == QLatin1String("GrabKeyboard")) m_reader->grabAll(sender, true);
@@ -112,7 +112,7 @@ bool KeyboardMonitor::handleMessage(const QDBusMessage &message, const QDBusConn
     return reply(message.createReply());
 }
 
-// ---- org.ferrix.Shell.Reader ----------------------------------------------------------
+// ---- org.zirah.Shell.Reader ----------------------------------------------------------
 
 ReaderBus::ReaderBus(ScreenReader *reader) : QObject(reader), m_reader(reader) {}
 void ReaderBus::Toggle() { m_reader->toggle(); }
@@ -161,9 +161,9 @@ ScreenReader::ScreenReader(QObject *parent) : QObject(parent), m_monitor(new Key
     connect(files, &QFileSystemWatcher::fileChanged, this, settingsMayHaveChanged);
     m_settingsStamp = QFileInfo(configPath()).lastModified().toMSecsSinceEpoch();
     // Super+Alt+S (src/common/shortcuts.h calls Toggle with busctl) and Control Panel
-    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/ferrix/Shell/Reader"), new ReaderBus(this), QDBusConnection::ExportAllSlots);
-    // Pictures (FERRIX_SHELL_PICTURE): the reader at work, "heading|detail", without Orca
-    if (const QString sample = qEnvironmentVariable("FERRIX_READER_SAMPLE"); !sample.isEmpty()) {
+    QDBusConnection::sessionBus().registerObject(QStringLiteral("/org/zirah/Shell/Reader"), new ReaderBus(this), QDBusConnection::ExportAllSlots);
+    // Pictures (ZIRAH_SHELL_PICTURE): the reader at work, "heading|detail", without Orca
+    if (const QString sample = qEnvironmentVariable("ZIRAH_READER_SAMPLE"); !sample.isEmpty()) {
         m_state = QStringLiteral("on");
         m_heading = sample.section(QLatin1Char('|'), 0, 0);
         m_detail = sample.section(QLatin1Char('|'), 1);
@@ -268,19 +268,19 @@ void ScreenReader::getAddon()
     QDBusMessage m = QDBusMessage::createMethodCall(QString::fromLatin1(kUpdates), QString::fromLatin1(kUpdatesPath),
                                                     QString::fromLatin1(kUpdatesIface), QStringLiteral("InstallAddon"));
     m.setArguments({QStringLiteral("orca")});
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         m_asking = false;
         QDBusPendingReply<> r = *w;
         if (r.isError()) {
             // D-Bus's own words go to the journal, never to the person
-            qInfo().noquote() << "ferrix-shell: the screen reader add-on wasn't fetched:" << r.error().name() << r.error().message();
+            qInfo().noquote() << "zirah-shell: the screen reader add-on wasn't fetched:" << r.error().name() << r.error().message();
             const bool password = r.error().type() == QDBusError::AccessDenied || r.error().name().startsWith(QLatin1String("org.freedesktop.PolicyKit1.Error"))
                                || r.error().message().contains(QLatin1String("uthoriz"));
             if (!m_wanted) { setState(QStringLiteral("off")); return; }   // turned off meanwhile
             addonFailed(password ? tr("Getting the screen reader needs an administrator’s password.")
-                                 : tr("Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
+                                 : tr("Zirah couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
             return;
         }
         // Queued: follow it until it's here
@@ -290,7 +290,7 @@ void ScreenReader::getAddon()
     });
 }
 
-// The add-on in ferrix-updated's Addons(), every 2 s while it comes
+// The add-on in zirah-updated's Addons(), every 2 s while it comes
 void ScreenReader::checkAddon()
 {
     if (!m_follow.isActive() || m_checking) return;
@@ -325,9 +325,9 @@ void ScreenReader::checkAddon()
             return;
         }
         if (o.contains(QLatin1String("error")) || state == QLatin1String("bad")) {
-            qInfo().noquote() << "ferrix-shell: the screen reader add-on failed:" << o.value(QLatin1String("error")).toString()
+            qInfo().noquote() << "zirah-shell: the screen reader add-on failed:" << o.value(QLatin1String("error")).toString()
                               << o.value(QLatin1String("reason")).toString();
-            addonFailed(tr("Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
+            addonFailed(tr("Zirah couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
             return;
         }
         if (state == QLatin1String("waiting") || state == QLatin1String("ready")) {
@@ -345,7 +345,7 @@ void ScreenReader::checkAddon()
         }
         // The service went away, or forgot it
         if (waited > (r.isError() ? 60000 : 15000))
-            addonFailed(tr("Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
+            addonFailed(tr("Zirah couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while."));
     });
 }
 
@@ -363,12 +363,12 @@ void ScreenReader::addonFailed(const QString &why)
     if (NotificationServer *n = NotificationServer::instance())
         m_failNote = n->notify(tr("Screen reader"), m_failNote, QStringLiteral("preferences-desktop-accessibility"), tr("The screen reader didn’t start"), why,
                                {QStringLiteral("retry"), tr("Try again"), QStringLiteral("settings"), tr("Settings…")},
-                               {{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.ControlPanel")}, {QStringLiteral("urgency"), 2}}, 0);
+                               {{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")}, {QStringLiteral("urgency"), 2}}, 0);
     attentionSound();
 }
 
 // Two falling notes, for something that went wrong where nothing reads it
-// aloud: the sound theme's warning when it's installed (Ferrix's images have
+// aloud: the sound theme's warning when it's installed (Zirah's images have
 // no sound theme), else a chime made here once (a 48 kHz WAV in the runtime
 // folder), played with PipeWire's pw-play
 static void attentionSound()
@@ -377,7 +377,7 @@ static void attentionSound()
     if (player.isEmpty()) return;
     QString file = QStringLiteral("/usr/share/sounds/freedesktop/stereo/dialog-warning.oga");
     if (!QFileInfo::exists(file)) {
-        file = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-attention.wav");
+        file = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-attention.wav");
         if (!QFileInfo::exists(file)) {
             const int rate = 48000;
             QByteArray pcm;
@@ -421,7 +421,7 @@ void ScreenReader::start()
     // The key monitor first: libatspi looks for its name once, when Orca starts
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.registerVirtualObject(QString::fromLatin1(kManagerPath), m_monitor, QDBusConnection::SingleNode))
-        qWarning("ferrix-shell: the reader's key monitor couldn't be registered");
+        qWarning("zirah-shell: the reader's key monitor couldn't be registered");
     m_nameOwned = bus.registerService(QString::fromLatin1(kManagerName));
     if (!m_nameOwned) {
         bus.unregisterObject(QString::fromLatin1(kManagerPath));
@@ -444,7 +444,7 @@ void ScreenReader::start()
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("DISPLAY"));
     env.insert(QStringLiteral("GDK_BACKEND"), QStringLiteral("wayland"));
-    env.insert(QStringLiteral("FERRIX_READER_FD"), QStringLiteral("3"));
+    env.insert(QStringLiteral("ZIRAH_READER_FD"), QStringLiteral("3"));
     // Orca's own speech settings come from the file written above, not from
     // GNOME's settings; the accessibility bus finds apps by itself
     env.insert(QStringLiteral("GSETTINGS_BACKEND"), QStringLiteral("memory"));
@@ -461,7 +461,7 @@ void ScreenReader::start()
     });
     connect(m_orca, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         const bool meant = m_state == QLatin1String("stopping") || !m_wanted;
-        if (!meant) qWarning("ferrix-shell: the screen reader stopped by itself (%s %d)", st == QProcess::CrashExit ? "crash" : "exit", code);
+        if (!meant) qWarning("zirah-shell: the screen reader stopped by itself (%s %d)", st == QProcess::CrashExit ? "crash" : "exit", code);
         m_orca->deleteLater();
         m_orca = nullptr;
         if (!meant) {
@@ -508,7 +508,7 @@ void ScreenReader::stop()
     if (m_wanted) QTimer::singleShot(0, this, &ScreenReader::start);
 }
 
-// Orca's settings, from Ferrix's (reader.json): only what Ferrix offers; the
+// Orca's settings, from Zirah's (reader.json): only what Zirah offers; the
 // rest are Orca's defaults. Written at each start and on each change.
 void ScreenReader::writeOrcaSettings()
 {
@@ -530,7 +530,7 @@ void ScreenReader::writeOrcaSettings()
         {"voices", QJsonObject{{"default", voice}, {"uppercase", QJsonObject{{"average-pitch", 7.0}}}, {"hyperlink", QJsonObject{}}, {"system", QJsonObject{}}}},
         {"speechServerFactory", "speechdispatcherfactory"},
         {"enableSpeech", true},
-        {"enableBraille", false},          // no BRLTTY in Ferrix yet
+        {"enableBraille", false},          // no BRLTTY in Zirah yet
         {"enableBrailleMonitor", false},
         {"enableMouseReview", false},      // needs X11's window list
         {"keyboardLayout", laptop ? 2 : 1},
@@ -623,7 +623,7 @@ bool ScreenReader::allowed(const QString &sender)
         m_watcher->addWatchedService(sender);
     }
     if (it.value() != m_orcaPid) {
-        qWarning("ferrix-shell: refused the keyboard monitor to %s (pid %lld): not the screen reader", qPrintable(sender), it.value());
+        qWarning("zirah-shell: refused the keyboard monitor to %s (pid %lld): not the screen reader", qPrintable(sender), it.value());
         return false;
     }
     return true;
@@ -663,18 +663,18 @@ void ScreenReader::sendKeyMonitor()
     for (uint k : std::as_const(m_modifiers)) mods.append(double(k));
     for (const auto &g : std::as_const(m_grabs)) grabs.append(QJsonArray{double(g.first), double(g.second)});
     const bool on = m_orcaPid && (!m_watchers.isEmpty() || !m_grabbers.isEmpty());
-    m_ipc->call(QStringLiteral("ferrix-a11y/key-monitor"),
+    m_ipc->call(QStringLiteral("zirah-a11y/key-monitor"),
                 QJsonObject{{"watch", on}, {"grab_all", on && !m_grabbers.isEmpty()},
                             {"modifiers", on ? mods : QJsonArray()}, {"grabs", on ? grabs : QJsonArray()}},
                 [](const QJsonObject &r) {
                     if (r.contains(QLatin1String("error")))
-                        qWarning("ferrix-shell: the compositor's key monitor: %s", qPrintable(QJsonDocument(r).toJson(QJsonDocument::Compact)));
+                        qWarning("zirah-shell: the compositor's key monitor: %s", qPrintable(QJsonDocument(r).toJson(QJsonDocument::Compact)));
                 });
 }
 
 void ScreenReader::onIpcEvent(const QString &name, const QJsonObject &d)
 {
-    if (name != QLatin1String("ferrix-a11y-key") || !m_orcaPid) return;
+    if (name != QLatin1String("zirah-a11y-key") || !m_orcaPid) return;
     QSet<QString> to = m_watchers;
     to.unite(m_grabbers);
     for (const QString &dest : std::as_const(to)) {

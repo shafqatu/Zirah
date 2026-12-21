@@ -325,5 +325,5 @@
    "fullName": "Sam Lee"
   }
  ],
- "comment": "Made-up status for pictures (FERRIX_AI_SAMPLE). Set state to off, nomodel, starting, working or paused; download {id, state, done, total, rate} for the other steps. sampleUsedGB and samplePeople stand in for this computer's memory in use and its accounts."
+ "comment": "Made-up status for pictures (ZIRAH_AI_SAMPLE). Set state to off, nomodel, starting, working or paused; download {id, state, done, total, rate} for the other steps. sampleUsedGB and samplePeople stand in for this computer's memory in use and its accounts."
 }

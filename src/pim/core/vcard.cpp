@@ -650,7 +650,7 @@ QByteArray make(const QJsonObject &fields, const QByteArray &photo, const QStrin
     if (uid) *uid = id;
     Card c;
     QList<QByteArray> lines;
-    lines << "PRODID:-//Ferrix//Ferrix Contacts 1.0//EN";
+    lines << "PRODID:-//Zirah//Zirah Contacts 1.0//EN";
     lines << "UID:" + id.toUtf8();
     QStringList keys{"name", "nickname", "org", "title", "emails", "phones", "addresses", "urls", "birthday", "note", "categories"};
     lines += fieldLines(fields, keys, v4);

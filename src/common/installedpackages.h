@@ -1,12 +1,12 @@
 #pragma once
 // Software packages you installed, remembered so that (as the InstallDrag
 // board designs) the package in Downloads shows as installed and faded in
-// Files, and a day later Ferrix offers to move it to the Trash, since it's no
-// longer needed. ~/.local/state/ferrix/installed-packages.json, yours alone.
+// Files, and a day later Zirah offers to move it to the Trash, since it's no
+// longer needed. ~/.local/state/zirah/installed-packages.json, yours alone.
 #include <QList>
 #include <QString>
 
-namespace ferrix
+namespace zirah
 {
 struct InstalledPackage {
     QString path, name, appId;

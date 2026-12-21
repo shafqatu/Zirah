@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // Linking an Android phone (canvas board PhoneAnswer, steps "Android: the
@@ -64,7 +64,7 @@ Flickable {
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 text: Phone.step === "android-key" ? qsTr("The same eight characters must show on the phone and here. Then only these two can talk: each keeps the other’s key.")
-                    : Phone.step === "android-allow" ? qsTr("Pick what it shares. Some parts also need a yes on the phone; Ferrix waits and says so.")
+                    : Phone.step === "android-allow" ? qsTr("Pick what it shares. Some parts also need a yes on the phone; Zirah waits and says so.")
                     : qsTr("Over your Wi-Fi, with the KDE Connect app. The phone and this computer talk directly, encrypted.")
             }
         }
@@ -183,7 +183,7 @@ Flickable {
                         x: 16; y: 16; width: parent.width - 32; spacing: 12
                         Row {
                             spacing: 10
-                            AppIcon { appId: "org.ferrix.Phone"; size: 34 }
+                            AppIcon { appId: "org.zirah.Phone"; size: 34 }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text { text: page.pending ? qsTr("Pair with %1?").arg(page.pending.name) : qsTr("Waiting for the phone…"); color: page.c.text
@@ -252,7 +252,7 @@ Flickable {
             }
             PhoneMock {
                 id: allowMock
-                caption: qsTr("Android asks once for texts. Ferrix waits and says so.")
+                caption: qsTr("Android asks once for texts. Zirah waits and says so.")
                 Column {
                     width: parent.width; spacing: 8; y: 60
                     Text { text: "KDE Connect"; color: "#0F172A"; font.pixelSize: 12; font.weight: Font.Bold }

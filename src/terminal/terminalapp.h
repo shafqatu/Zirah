@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Terminal as a whole: its windows and the settings they share (zoom,
+// Zirah Terminal as a whole: its windows and the settings they share (zoom,
 // the colour scheme, type, cursor, scrollback and bell), the saved commands
 // and the computers in ~/.ssh/config for the Commands button.
 #include <QElapsedTimer>
@@ -70,7 +70,7 @@ class TerminalApp : public QObject
     Q_INVOKABLE QString lastCommand() const;
     /** The computers named in ~/.ssh/config (and the files it includes): [{ name, detail }]. */
     Q_INVOKABLE QVariantList sshHosts() const;
-    /** Open a folder in Ferrix Files. */
+    /** Open a folder in Zirah Files. */
     Q_INVOKABLE void openInFiles(const QString &folder) const;
     /** The bell's sound (Settings › Bell › Sound), at most a few times a second. */
     Q_INVOKABLE void ringBell();

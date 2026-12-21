@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 hat Ferrix nicht angemeldet. Sicherungen brauchen einen SSH-Schlüssel, der ohne Passworteingabe funktioniert.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 hat Zirah nicht angemeldet. Sicherungen brauchen einen SSH-Schlüssel, der ohne Passworteingabe funktioniert.",
  "A backup is running already.": "Eine Sicherung läuft bereits.",
  "Backups aren’t set up yet.": "Sicherungen sind noch nicht eingerichtet.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Sicherungen sind nicht eingerichtet: Wähle in der Systemsteuerung › Sicherung, wohin gesichert werden soll.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Die Sicherung ist gesperrt: Etwas anderes verwendet sie, oder eine Sicherung wurde auf halbem Weg abgebrochen und hat ihre Sperre zurückgelassen. Wenn nichts anderes sie verwendet, entsperre sie.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Die Sicherung ist nicht mehr auf dem Laufwerk. Wurde das Laufwerk gelöscht oder sein Ordner „%1“ verschoben?",
  "The backup password doesn’t open this backup.": "Das Sicherungspasswort öffnet diese Sicherung nicht.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Das Sicherungspasswort ist nicht in deinem Schlüsselbund, daher kann Ferrix die Sicherung nicht öffnen. Gib es erneut ein, um fortzufahren.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Das Sicherungspasswort ist nicht in deinem Schlüsselbund, daher kann Zirah die Sicherung nicht öffnen. Gib es erneut ein, um fortzufahren.",
  "The drive %1 isn’t plugged in.": "Das Laufwerk %1 ist nicht angeschlossen.",
  "The drive can only be read, not written to.": "Das Laufwerk kann nur gelesen, nicht beschrieben werden.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Das Laufwerk hatte einen Lese- oder Schreibfehler. Es ist vielleicht defekt oder wurde abgezogen.",

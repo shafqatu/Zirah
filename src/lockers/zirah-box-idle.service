@@ -1,0 +1,13 @@
+# Lockers: stops the Linux boxes with "Stop when I'm not using it" on once
+# nothing of yours has run in them for the minutes you chose
+# (src/lockers/boxidle.cpp). Runs as you. Started by zirah-box-idle.path
+# while some box has the switch on; it ends by itself once none has.
+[Unit]
+Description=Zirah Lockers: stop Linux boxes that aren't in use
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+ExecStart=/usr/libexec/zirah/zirah-box-idle
+Restart=on-failure
+RestartSec=10
+LockPersonality=yes

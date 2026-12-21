@@ -1,14 +1,14 @@
 #pragma once
-// Control Panel › Drivers (and Updates & Recovery's add-on lines): Ferrix's
-// system add-ons, from its update service (ferrix-updated, src/updated:
-// org.ferrix.Updates1 on the system bus, Addons() and Status()). An add-on is
-// a signed piece of the system built for one Ferrix version, such as NVIDIA's
+// Control Panel › Drivers (and Updates & Recovery's add-on lines): Zirah's
+// system add-ons, from its update service (zirah-updated, src/updated:
+// org.zirah.Updates1 on the system bus, Addons() and Status()). An add-on is
+// a signed piece of the system built for one Zirah version, such as NVIDIA's
 // driver (docs/design.md, "System add-ons"). Installing and removing ask for
 // an administrator's password (the shell's polkit prompt); either takes
 // effect at the next restart.
 //
 // For pictures of states a computer can't show (an NVIDIA card in a virtual
-// machine), FERRIX_DRIVERS_SAMPLE=<file.json> reads {"list": [...], "held":
+// machine), ZIRAH_DRIVERS_SAMPLE=<file.json> reads {"list": [...], "held":
 // {...}, "current": "…", "load": [...], "loadNow": "…"} from a file instead.
 #include <QObject>
 #include <QQmlEngine>

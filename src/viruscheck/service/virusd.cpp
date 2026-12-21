@@ -26,10 +26,10 @@
 
 namespace
 {
-const QString kList = QStringLiteral("/var/lib/ferrix-viruslist");
-const QString kFetch = QStringLiteral("ferrix-virus-list.service");
-const QString kEngine = QStringLiteral("/usr/libexec/ferrix/ferrix-virus-engine"), kFresh = QStringLiteral("/usr/libexec/ferrix/freshclam");
-const QString kAddon = QStringLiteral("/var/lib/ferrix/addons/viruscheck");
+const QString kList = QStringLiteral("/var/lib/zirah-viruslist");
+const QString kFetch = QStringLiteral("zirah-virus-list.service");
+const QString kEngine = QStringLiteral("/usr/libexec/zirah/zirah-virus-engine"), kFresh = QStringLiteral("/usr/libexec/zirah/freshclam");
+const QString kAddon = QStringLiteral("/var/lib/zirah/addons/viruscheck");
 constexpr qint64 kDay = 24 * 3600, kPause = 10 * 60;
 constexpr double kFirstSize = 113e6;                          // main 89, daily 23.5, bytecode 0.3 MB (18 Dec 2026)
 
@@ -71,7 +71,7 @@ List listHere()
 // add-on writes it beside the engine
 QString version()
 {
-    QFile f(QStringLiteral("/usr/share/ferrix/viruscheck/version"));
+    QFile f(QStringLiteral("/usr/share/zirah/viruscheck/version"));
     return f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.read(40)).trimmed() : QString();
 }
 
@@ -103,9 +103,9 @@ Viruses::Viruses(QObject *parent) : QObject(parent)
 bool Viruses::start()
 {
     QDBusConnection bus = QDBusConnection::systemBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Viruses"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.Viruses"))) {
-        qWarning("ferrix-virusd: the bus name is taken");
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Viruses"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.Viruses"))) {
+        qWarning("zirah-virusd: the bus name is taken");
         return false;
     }
     return true;
@@ -114,7 +114,7 @@ bool Viruses::start()
 int Viruses::tidy()
 {
     const int left = viruses::Store().tidy(QDateTime::currentSecsSinceEpoch());
-    qInfo("ferrix-virusd: %d locked away", left);
+    qInfo("zirah-virusd: %d locked away", left);
     return 0;
 }
 
@@ -268,7 +268,7 @@ QString Viruses::LockAway(const QDBusUnixFileDescriptor &file, const QString &ab
                 return;
             }
             conn.send(msg.createReply(id));
-            systemd(QStringLiteral("StartUnit"), QStringLiteral("ferrix-viruses-tidy.timer"));
+            systemd(QStringLiteral("StartUnit"), QStringLiteral("zirah-viruses-tidy.timer"));
             emit Changed();
         });
     });
@@ -282,7 +282,7 @@ QString Viruses::Away() { return QString::fromUtf8(QJsonDocument(m_store.list(ca
 QDBusUnixFileDescriptor Viruses::PutBack(const QString &id)
 {
     const uint who = callerUid();
-    authorize(QStringLiteral("org.ferrix.viruses.put-back"), [this, who, id](const QDBusMessage &msg, QDBusConnection conn) {
+    authorize(QStringLiteral("org.zirah.viruses.put-back"), [this, who, id](const QDBusMessage &msg, QDBusConnection conn) {
         ++m_busy;
         auto *thread = QThread::create([this, who, id, msg, conn]() mutable {
             QString why;
@@ -333,10 +333,10 @@ void Viruses::authorize(const QString &action, const std::function<void(const QD
     details.beginMap(QMetaType::fromType<QString>(), QMetaType::fromType<QString>());
     details.endMap();
     static uint asked = 0;
-    const QString cancelId = QStringLiteral("ferrix-virusd-%1").arg(++asked);
+    const QString cancelId = QStringLiteral("zirah-virusd-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(1) << cancelId;
     ++m_busy;
-    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, FerrixPassword::kServiceWaitMs), this);
+    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         --m_busy;

@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Half a year of made-up weeks for the weekly report's pictures and tries.
 
-    pretend.py FERRIX-WEEKLY HOME [UNTIL]
+    pretend.py ZIRAH-WEEKLY HOME [UNTIL]
 
 Writes the records of a made-up computer day by day (traffic, camera log,
 updates, backups) and runs the real counter after each, as the timer does. HOME
-gets the weeks: FERRIX_WEEKLY_HOME=HOME FERRIX_WEEKLY_NOW=2026-12-28T08:40:00
+gets the weeks: ZIRAH_WEEKLY_HOME=HOME ZIRAH_WEEKLY_NOW=2026-12-28T08:40:00
 shows them. UNTIL is the last day it ran, 2026-12-28 by default (the Monday
 after week 52, when Tiny Tasks began to go to new places); 2027-01-04 ends with
 a quiet week. The places are made up; the addresses are public ones that only
@@ -42,15 +42,15 @@ def main():
     last = dt.date.fromisoformat(sys.argv[3]) if len(sys.argv) == 4 else dt.date(2026, 12, 28)
     first = dt.date(2026, 6, 25)
     rng = random.Random(52)
-    if not any(os.path.exists(d + "/geoip") for d in (os.environ.get("FERRIX_NETMON_GEOIP", ""), "/usr/share/ferrix/geoip", "/usr/share/tor") if d):
-        print("pretend.py: the country lists aren't on this computer (/usr/share/ferrix/geoip): these weeks have no countries", file=sys.stderr)
+    if not any(os.path.exists(d + "/geoip") for d in (os.environ.get("ZIRAH_NETMON_GEOIP", ""), "/usr/share/zirah/geoip", "/usr/share/tor") if d):
+        print("pretend.py: the country lists aren't on this computer (/usr/share/zirah/geoip): these weeks have no countries", file=sys.stderr)
     trackers = ["t%d.%s.example" % (i, n) for i, n in enumerate(
         "adsquare pixelate clickpath admeter beaconry trackly audiencer spotrank tagwell heatlog bannerly cohortly".split() * 5 + ["lastads"])]
     with tempfile.TemporaryDirectory() as src:
         def put(name, value):
             with open(os.path.join(src, name), "w", encoding="utf-8") as f:
                 json.dump(value, f)
-        env = dict(os.environ, FERRIX_WEEKLY_SOURCES=src, FERRIX_WEEKLY_HOME=home, TZ="Europe/Berlin")
+        env = dict(os.environ, ZIRAH_WEEKLY_SOURCES=src, ZIRAH_WEEKLY_HOME=home, TZ="Europe/Berlin")
         uses, history, times, missed, boots = [], [], [], {}, 0
         stopped = {"2026-12-22": 1, "2026-12-26": 2} if os.environ.get("PRETEND_STOPPED") else {}
         used = 190 * GB
@@ -67,12 +67,12 @@ def main():
             sites += [site(trackers[i], AMERICA, 0, c, c, "list:trackers") for i in range(n) if (c := per // n + (1 if i < per % n else 0))]
             net = [
                 app("app:firefox-esr", "Firefox", "firefox-esr", "app", sites),
-                app("ferrix:clouds", "Files", "org.ferrix.Files", "app", [site("cloud.home.example", GERMANY, 2300 * MB / 7 * rng.uniform(0.9, 1.1), 12)]),
-                app("app:org.ferrix.Mail", "Mail", "org.ferrix.Mail", "app", [site("imap.post.example", IRELAND, 310 * MB / 7, 30)]),
-                app("ferrix:weather", "Weather", "org.ferrix.Weather", "app", [site("api.met.no", NORWAY, 0.57 * MB, 8)]),
+                app("zirah:clouds", "Files", "org.zirah.Files", "app", [site("cloud.home.example", GERMANY, 2300 * MB / 7 * rng.uniform(0.9, 1.1), 12)]),
+                app("app:org.zirah.Mail", "Mail", "org.zirah.Mail", "app", [site("imap.post.example", IRELAND, 310 * MB / 7, 30)]),
+                app("zirah:weather", "Weather", "org.zirah.Weather", "app", [site("api.met.no", NORWAY, 0.57 * MB, 8)]),
             ]
             if wd == 1:
-                net.append(app("system", "Ferrix", "", "system", [site("github.com", AMERICA, 40 * MB), site("objects.githubusercontent.com", AMERICA, 1260 * MB)]))
+                net.append(app("system", "Zirah", "", "system", [site("github.com", AMERICA, 40 * MB), site("objects.githubusercontent.com", AMERICA, 1260 * MB)]))
             tiny = [site("tinytasks.example", HOLLAND, 0.4 * MB, 10), site("sync.tinytasks.example", HOLLAND, 0.04 * MB, 6)]
             new = day >= dt.date(2026, 12, 22)
             if new and not quiet:

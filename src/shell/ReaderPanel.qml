@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The screen reader's speech panel (canvas board AccessibilityMore, step
 // "Screen reader"): what Orca is saying, for people who see too — the focus
@@ -24,7 +24,7 @@ Window {
 
     Component.onCompleted: {
         // Above the dock (its tiles and gap), centred
-        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom, -1, Layer.KeyboardNone, "ferrix-screenreader", 0, 0, 88, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom, -1, Layer.KeyboardNone, "zirah-screenreader", 0, 0, 88, 0)
         Layer.setInputRect(win, 0, 0, 1, 1)
         presence.ready = true
     }

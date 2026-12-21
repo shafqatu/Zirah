@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Afterwards: how long the friend was here, what they did, and the way back
 // from a setting they changed.

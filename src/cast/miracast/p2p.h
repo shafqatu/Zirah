@@ -1,5 +1,5 @@
 #pragma once
-// Wi-Fi Direct through iwd (3.8): Ferrix's own Wi-Fi service already does
+// Wi-Fi Direct through iwd (3.8): Zirah's own Wi-Fi service already does
 // P2P (net.connman.iwd.p2p.*), so Miracast needs neither wpa_supplicant nor
 // NetworkManager. While someone looks for screens, the P2P device is switched
 // on and discovers; displays (peers with a WFD sink, net.connman.iwd.p2p.Display)

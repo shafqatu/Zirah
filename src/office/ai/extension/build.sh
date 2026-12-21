@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds Ferrix AI, the C++ LibreOffice extension, into OUT as LibreOffice's
-# bundled extension folder: OUT/usr/lib/libreoffice/share/extensions/ferrix-ai.
+# Builds Zirah AI, the C++ LibreOffice extension, into OUT as LibreOffice's
+# bundled extension folder: OUT/usr/lib/libreoffice/share/extensions/zirah-ai.
 #
 #   build.sh SRC OUT        (SRC: this folder)
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 SRC=${1:?SRC}; OUT=${2:?OUT}
 LO=/usr/lib/libreoffice
 SDK=$LO/sdk
-B=$(mktemp -d /tmp/ferrix-ai-build.XXXXXX)
+B=$(mktemp -d /tmp/zirah-ai-build.XXXXXX)
 trap 'rm -rf "$B"' EXIT
 
 offapi=$LO/program/types/offapi.rdb
@@ -53,28 +53,28 @@ for f in "$SRC"/source/*.cxx; do
     g++ "${CXXFLAGS[@]}" -c "$f" -o "$o" || failed=1
 done
 [ "$failed" = 0 ] || { echo "The extension didn't compile" >&2; exit 1; }
-g++ -shared -o "$B/libferrixai.so" "$B"/obj/*.o -Wl,--no-undefined -Wl,-z,defs -Wl,-z,relro,-z,now -Wl,--as-needed \
+g++ -shared -o "$B/libzirahai.so" "$B"/obj/*.o -Wl,--no-undefined -Wl,-z,defs -Wl,-z,relro,-z,now -Wl,--as-needed \
     -L"$LIBDIR" -L"$LO/program" -luno_cppuhelpergcc3 -luno_cppu -luno_sal -lstdc++
-strip --strip-unneeded "$B/libferrixai.so"
+strip --strip-unneeded "$B/libzirahai.so"
 # What it needs: LibreOffice's own libraries (from the add-on) and the C and
 # C++ libraries (the base image), nothing else
-needed=$(readelf -d "$B/libferrixai.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')
+needed=$(readelf -d "$B/libzirahai.so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')
 echo "  needs: $needed"
 for n in $needed; do
     case "$n" in libuno_*|libc.so.*|libstdc++.so.*|libgcc_s.so.*|libm.so.*|ld-linux*) ;;
-        *) echo "libferrixai.so needs $n, which isn't LibreOffice's or the C/C++ library" >&2; exit 1 ;; esac
+        *) echo "libzirahai.so needs $n, which isn't LibreOffice's or the C/C++ library" >&2; exit 1 ;; esac
 done
-readelf -d "$B/libferrixai.so" | grep -q 'BIND_NOW\|FLAGS.*NOW' || { echo "libferrixai.so isn't bound now (-z now)" >&2; exit 1; }
-readelf -lW "$B/libferrixai.so" | grep -q GNU_RELRO || { echo "libferrixai.so has no RELRO" >&2; exit 1; }
+readelf -d "$B/libzirahai.so" | grep -q 'BIND_NOW\|FLAGS.*NOW' || { echo "libzirahai.so isn't bound now (-z now)" >&2; exit 1; }
+readelf -lW "$B/libzirahai.so" | grep -q GNU_RELRO || { echo "libzirahai.so has no RELRO" >&2; exit 1; }
 
-D=$OUT/usr/lib/libreoffice/share/extensions/ferrix-ai
+D=$OUT/usr/lib/libreoffice/share/extensions/zirah-ai
 rm -rf "$D"
 mkdir -p "$D/META-INF" "$D/registry" "$D/icons"
-install -m 644 "$SRC/description.xml" "$SRC/ferrix-ai.components" "$D/"
+install -m 644 "$SRC/description.xml" "$SRC/zirah-ai.components" "$D/"
 install -m 644 "$SRC/META-INF/manifest.xml" "$D/META-INF/"
 install -m 644 "$SRC"/registry/*.xcu "$D/registry/"
 install -m 644 "$SRC"/icons/*.png "$D/icons/"
-install -m 644 "$B/libferrixai.so" "$D/"
+install -m 644 "$B/libzirahai.so" "$D/"
 # The folder's time is the build's: LibreOffice takes in its bundled
 # extensions again when share/extensions is newer than a profile's last look
 touch "$OUT/usr/lib/libreoffice/share/extensions"

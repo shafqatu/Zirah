@@ -1,7 +1,7 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Words for a trip's password (TravelInfo::newPassword): short, everyday,
-// easy to write down and to tell apart. Picked for Ferrix, from no list of
+// easy to write down and to tell apart. Picked for Zirah, from no list of
 // anybody's: 1157 of them, so five are over 50 bits.
 inline constexpr const char *kTripWords[] = {
     "acorn", "actor", "adobe", "agent", "alarm", "album", "alley", "almond", "alpine", "amber", "anchor", "angle", "ankle", "antler", "anvil", "apple", "apricot", "apron",

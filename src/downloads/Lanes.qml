@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A download's bar: the file in equal parts, each filled as far as it has
 // arrived, so pieces coming in at once show side by side.

@@ -24,7 +24,7 @@ void writeJson(const QString &path, const QJsonObject &obj)
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
-        qWarning("xdg-desktop-portal-ferrix: can't write %s", qPrintable(path));
+        qWarning("xdg-desktop-portal-zirah: can't write %s", qPrintable(path));
         return;
     }
     // What the person allowed is their business only
@@ -36,7 +36,7 @@ void writeJson(const QString &path, const QJsonObject &obj)
 
 QString Rules::rulesPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/screen-apps.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/screen-apps.json");
 }
 
 QString Rules::historyPath()
@@ -44,7 +44,7 @@ QString Rules::historyPath()
     // XDG_STATE_HOME has no QStandardPaths name
     QString state = qEnvironmentVariable("XDG_STATE_HOME");
     if (state.isEmpty() || !QDir::isAbsolutePath(state)) state = QDir::homePath() + QStringLiteral("/.local/state");
-    return state + QStringLiteral("/ferrix/screen-apps-history.json");
+    return state + QStringLiteral("/zirah/screen-apps-history.json");
 }
 
 QString Rules::rule(const QString &key)

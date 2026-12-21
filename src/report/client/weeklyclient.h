@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // The weekly report for QML: Monday's card and the professor in the shell, the
-// report's own windows (ferrix-report) and his Mondays in Control Panel. Reads
+// report's own windows (zirah-report) and his Mondays in Control Panel. Reads
 // the same files in each (../core/store.h) and sees at once when another of them
 // marks a week read or a thing fine.
 //
-// For pictures: FERRIX_WEEKLY_HOME is another home folder with made-up weeks in
-// it, and FERRIX_WEEKLY_NOW ("2026-12-28T09:05:00") another now.
+// For pictures: ZIRAH_WEEKLY_HOME is another home folder with made-up weeks in
+// it, and ZIRAH_WEEKLY_NOW ("2026-12-28T09:05:00") another now.
 #include "store.h"
 
 #include <QDateTime>
@@ -76,16 +76,16 @@ public:
     /** "It's fine, don't bring it up again", and the other way round. */
     Q_INVOKABLE void setFine(const QString &id, const QString &name, bool fine);
     Q_INVOKABLE void remove(const QString &key);
-    /** Counts what isn't counted yet (ferrix-weekly.service), then counted(). */
+    /** Counts what isn't counted yet (zirah-weekly.service), then counted(). */
     Q_INVOKABLE void count();
-    /** Blocks one place for one app in Ferrix's firewall, or takes that back; done(). */
+    /** Blocks one place for one app in Zirah's firewall, or takes that back; done(). */
     Q_INVOKABLE void block(const QString &key, const QString &host, bool block);
     Q_INVOKABLE void readBlocked();
-    /** Now, in milliseconds (FERRIX_WEEKLY_NOW in pictures). */
+    /** Now, in milliseconds (ZIRAH_WEEKLY_NOW in pictures). */
     Q_INVOKABLE double clock() const { return double(now().toMSecsSinceEpoch()); }
     /** Whether the screen is locked: nobody would see a card. */
     Q_INVOKABLE bool locked() const;
-    /** "app:org.ferrix.Backup", "page:hardware/storage": a strip's button. */
+    /** "app:org.zirah.Backup", "page:hardware/storage": a strip's button. */
     Q_INVOKABLE void open(const QString &what);
     /** The locker diary's page for this app, if it has one ("" if not): src/diary/CONTRACT.md. */
     Q_INVOKABLE QString diaryPage(const QString &key) const;

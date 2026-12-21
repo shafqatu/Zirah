@@ -1,4 +1,4 @@
-// Ferrix AI's sidebar panels: the factory LibreOffice's sidebar asks for each
+// Zirah AI's sidebar panels: the factory LibreOffice's sidebar asks for each
 // panel (Sidebar.xcu, Factories.xcu) and the panel, a window of LibreOffice's
 // own controls (ui.hxx) inside the sidebar's frame. What a panel does is its
 // Section: Write, Rewrite and Ask about this document in Writer; Formula from
@@ -32,7 +32,7 @@
 
 #include <memory>
 
-namespace ferrixai
+namespace zirahai
 {
 Reference<css::uno::XInterface> SAL_CALL PanelFactory_create(const Reference<css::uno::XComponentContext> &ctx);
 OUString SAL_CALL PanelFactory_name();
@@ -120,7 +120,7 @@ public:
     // Runs a .uno: command on this window (accept and reject tracked changes,
     // open the deck)
     void dispatch(const char *command, const Sequence<css::beans::PropertyValue> &args = Sequence<css::beans::PropertyValue>());
-    // An action asked of this window's Ferrix AI deck (the toolbar, the
+    // An action asked of this window's Zirah AI deck (the toolbar, the
     // right-click menu); a panel made later picks it up
     static bool runOn(const Reference<css::frame::XFrame> &frame, const OUString &action);
 

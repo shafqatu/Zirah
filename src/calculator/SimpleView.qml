@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.App
+import Zirah.Calculator
 
 // The simple calculator: the sum so far over the big answer (with the last
 // result above), a 4 × 5 keypad, and the way into the advanced layout.

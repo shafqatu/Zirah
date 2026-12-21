@@ -1,13 +1,13 @@
 #pragma once
-// Ferrix Dictionary's words, from the files on this computer: WordNet 3.0
+// Zirah Dictionary's words, from the files on this computer: WordNet 3.0
 // (meanings, examples, similar words, opposites, word families) and GCIDE
 // (Webster's 1913 with additions: older meanings, syllables, origins), both
-// in the image under /usr/share/ferrix/dictionary; FreeDict's language
-// dictionaries come as add-ons into its freedict/ folder, and Ferrix's own
+// in the image under /usr/share/zirah/dictionary; FreeDict's language
+// dictionaries come as add-ons into its freedict/ folder, and Zirah's own
 // Urdu, Pashto and English are in the image under ur-ps/. Nothing here goes
-// online (Wiktionary is asked by ferrix-dictionary-fetch, behind its walls).
+// online (Wiktionary is asked by zirah-dictionary-fetch, behind its walls).
 //
-// FERRIX_DICTIONARY_DATA=DIR reads another folder (tests).
+// ZIRAH_DICTIONARY_DATA=DIR reads another folder (tests).
 #include "dictd.h"
 #include "wordnet.h"
 
@@ -40,7 +40,7 @@ public:
     QStringList suggestions(const QString &word, int limit = 8);
 
     /** The language dictionaries on this computer: [{id, from, to, name, title, three?}];
-        Ferrix's Urdu, Pashto and English first, as one ("ferrix-three") */
+        Zirah's Urdu, Pashto and English first, as one ("zirah-three") */
     QVariantList languages();
     QVariantList listIn(const QString &id, const QString &prefix, int limit = 200);
     QVariantMap entryIn(const QString &id, const QString &word);
@@ -54,8 +54,8 @@ public:
 
 private:
     Dictd *freedict(const QString &id);
-    QVariantMap ferrixPair(const QString &id, const QString &word);
-    /** The headwords a form or other spelling belongs under (ur-ps/ferrix-CODE.forms.gz) */
+    QVariantMap zirahPair(const QString &id, const QString &word);
+    /** The headwords a form or other spelling belongs under (ur-ps/zirah-CODE.forms.gz) */
     QStringList formsOf(const QString &code, const QString &word);
 
     QString m_root;

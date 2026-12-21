@@ -23,8 +23,8 @@ QString AskedApp::s_sample;
 bool AskedApp::takeSocket()
 {
     bool ok = false;
-    const int fd = qEnvironmentVariableIntValue("FERRIX_FRIEND_FD", &ok);
-    qunsetenv("FERRIX_FRIEND_FD");
+    const int fd = qEnvironmentVariableIntValue("ZIRAH_FRIEND_FD", &ok);
+    qunsetenv("ZIRAH_FRIEND_FD");
     int type = 0;
     socklen_t n = sizeof type;
     if (!ok || fd < 3 || ::getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &n) != 0 || type != SOCK_STREAM) return false;
@@ -143,14 +143,14 @@ void AskedApp::letIn(const QString &may, bool oneWindow, int window)
 void AskedApp::sendAway() { send({{"do", "send-away"}}); }
 void AskedApp::lookForWindows() { send({{"do", "windows"}}); }
 void AskedApp::putBack(int row) { send({{"do", "put-back"}, {"n", row}}); }
-void AskedApp::openSecurity() { ferrix::launchDetached({QStringLiteral("ferrix-control-panel"), QStringLiteral("--page"), QStringLiteral("security/visits")}, QStringLiteral("ferrix-control-panel")); }
-void AskedApp::openSharing() { ferrix::launchDetached({QStringLiteral("ferrix-control-panel"), QStringLiteral("--page"), QStringLiteral("sharing/help")}, QStringLiteral("ferrix-control-panel")); }
-void AskedApp::openNetwork() { ferrix::launchDetached({QStringLiteral("ferrix-control-panel"), QStringLiteral("--page"), QStringLiteral("network")}, QStringLiteral("ferrix-control-panel")); }
+void AskedApp::openSecurity() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("security/visits")}, QStringLiteral("zirah-control-panel")); }
+void AskedApp::openSharing() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("sharing/help")}, QStringLiteral("zirah-control-panel")); }
+void AskedApp::openNetwork() { zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("network")}, QStringLiteral("zirah-control-panel")); }
 
 void AskedApp::helpAFriend()
 {
     if (m_leaving) return;
-    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, this, [this] { if (m_leaving) close(); });
+    m_leaving = friendwindow::openInstead({QStringLiteral("zirah-friend"), QStringLiteral("--give")}, this, [this] { if (m_leaving) close(); });
 }
 
 void AskedApp::cancel()
@@ -165,7 +165,7 @@ void AskedApp::close()
     QCoreApplication::quit();
 }
 
-// Pictures of each page without a friend (FERRIX_FRIEND_SAMPLE), for the looks
+// Pictures of each page without a friend (ZIRAH_FRIEND_SAMPLE), for the looks
 void AskedApp::sample()
 {
     const QString kind = s_sample.section(u'-', 0, 0);
@@ -175,11 +175,11 @@ void AskedApp::sample()
     m_state = {{"page", own ? QStringLiteral("ask") : kind}, {"me", "Anna"}, {"friend", "Sam"}, {"number", "42"},
                {"pictures", QStringList{"teapot", "lantern", "anchor"}}, {"total", 600}, {"far", !s_sample.endsWith(u"-near")}, {"near", true},
                {"farWhy", s_sample.endsWith(u"-near") ? "unreachable" : ""}, {"trouble", s_sample.section(u'-', 1)},
-               {"site", s_sample.endsWith(u"-site") ? "https://ferrix.example/help" : ""}};
+               {"site", s_sample.endsWith(u"-site") ? "https://zirah.example/help" : ""}};
     m_left = 564;
     if (kind == u"door")
-        m_state.insert(QStringLiteral("windows"), QVariantList{QVariantMap{{"id", 1}, {"title", tr("Printers")}, {"app", tr("Control Panel")}, {"icon", "ferrix-control-panel"}, {"thumb", ""}},
-                                                               QVariantMap{{"id", 2}, {"title", QStringLiteral("Letter to the school")}, {"app", tr("Ferrix Office")}, {"icon", "ferrix-office"}, {"thumb", ""}}});
+        m_state.insert(QStringLiteral("windows"), QVariantList{QVariantMap{{"id", 1}, {"title", tr("Printers")}, {"app", tr("Control Panel")}, {"icon", "zirah-control-panel"}, {"thumb", ""}},
+                                                               QVariantMap{{"id", 2}, {"title", QStringLiteral("Letter to the school")}, {"app", tr("Zirah Office")}, {"icon", "zirah-office"}, {"thumb", ""}}});
     if (kind == u"after") {
         const qint64 end = QDateTime(QDate(2026, 12, 18), QTime(15, 29)).toSecsSinceEpoch();
         const auto span = [](const char *k, double from, double to) { return QVariantMap{{"kind", k}, {"from", from}, {"to", to}}; };

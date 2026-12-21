@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-once-net PID: the name lookup inside one once-locker's network
+// zirah-once-net PID: the name lookup inside one once-locker's network
 // (CONTRACT.md). Started by its keeper, outside the walls, as the person; it
 // joins the user and network namespaces of PID, the locker's first process.
 //
@@ -63,7 +63,7 @@ std::mutex g_out;
 
 [[noreturn]] void fail(const std::string &what)
 {
-    std::fprintf(stderr, "ferrix-once-net: %s: %s\n", what.c_str(), std::strerror(errno));
+    std::fprintf(stderr, "zirah-once-net: %s: %s\n", what.c_str(), std::strerror(errno));
     std::_Exit(1);
 }
 
@@ -208,7 +208,7 @@ int makeDeadEnd()
     std::strncpy(r.ifr_name, "once0", IFNAMSIZ - 1);
     r.ifr_flags = IFF_TUN | IFF_NO_PI;
     if (fd >= 0 && ::ioctl(fd, TUNSETIFF, &r) == 0) return fd;
-    std::fprintf(stderr, "ferrix-once-net: no once0 (addresses tried aren't noted): %s\n", std::strerror(errno));
+    std::fprintf(stderr, "zirah-once-net: no once0 (addresses tried aren't noted): %s\n", std::strerror(errno));
     if (fd >= 0) ::close(fd);
     return -1;
 }
@@ -346,7 +346,7 @@ void turnBack(int fd, const uint8_t *p, size_t n)
 int main(int argc, char *argv[])
 {
     if (argc != 2 || std::string(argv[1]).find_first_not_of("0123456789") != std::string::npos) {
-        std::fprintf(stderr, "usage: ferrix-once-net PID   (started by ferrix-once)\n");
+        std::fprintf(stderr, "usage: zirah-once-net PID   (started by zirah-once)\n");
         return 2;
     }
     ::prctl(PR_SET_PDEATHSIG, SIGTERM);

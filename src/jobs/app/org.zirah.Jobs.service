@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.zirah.Jobs
+Exec=/usr/bin/zirah-jobs

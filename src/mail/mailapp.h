@@ -23,7 +23,7 @@
 #include <functional>
 #include <memory>
 
-namespace ferrix { class RowsModel; }
+namespace zirah { class RowsModel; }
 class PimClient;
 class QAbstractItemModel;
 
@@ -112,7 +112,7 @@ class MailApp : public QObject
 
     // ---- a message another app started ("Send by email", the Email portal) ----
     /**
-     * The files of a message an app started (~/.local/share/ferrix/mail/from-apps/<id>) are
+     * The files of a message an app started (~/.local/share/zirah/mail/from-apps/<id>) are
      * removed once it's sent or thrown away; a draft keeps them.
      */
     Q_INVOKABLE void forgetFromApp(const QString &requestId);
@@ -125,7 +125,7 @@ class MailApp : public QObject
     Q_INVOKABLE bool isPicture(const QString &path) const;
 
     // ---- printing the open message ----
-    /** The open message as a PDF for Ferrix's print sheet ({paper, landscape}): its path, or "". */
+    /** The open message as a PDF for Zirah's print sheet ({paper, landscape}): its path, or "". */
     Q_INVOKABLE QString printPdf(const QVariantMap &options) const;
 
     // ---- accounts ----
@@ -139,7 +139,7 @@ class MailApp : public QObject
     Q_INVOKABLE void setSaveSent(const QString &id, bool on);
     Q_INVOKABLE void updatePassword(const QString &id, const QString &password);
     Q_INVOKABLE void removeAccount(const QString &id);
-    // ---- Calendar and Contacts (ferrix-pim, over Mail's narrow socket) ----
+    // ---- Calendar and Contacts (zirah-pim, over Mail's narrow socket) ----
     /** Answer the open message's invitation: ACCEPTED, TENTATIVE or DECLINED (quiet: tell nobody). */
     Q_INVOKABLE void answerInvitation(const QString &how, const QString &comment, bool quiet, const QString &calendar);
     /** "Keep it anyway" after a cancellation took the event off. */
@@ -259,7 +259,7 @@ class MailApp : public QObject
     std::shared_ptr<SenderQuestion> m_sender;
     void setStatusFor(Account *a, const QString &problem, bool signIn);
 
-    ferrix::RowsModel *m_rows;
+    zirah::RowsModel *m_rows;
     QList<Account *> m_accounts;
     QHash<QString, Folder *> m_folders;
     QVariantList m_boxes;

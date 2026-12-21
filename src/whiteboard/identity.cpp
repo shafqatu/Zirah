@@ -31,7 +31,7 @@ const QByteArray kP256Spki = QByteArray::fromHex("3059301306072a8648ce3d02010608
     if (!given.isEmpty()) return given;
     QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/whiteboard-device.pem");
+    return base + QStringLiteral("/zirah/whiteboard-device.pem");
 }
 
 QList<QString> identityFiles()
@@ -43,7 +43,7 @@ QList<QString> identityFiles()
 #else
     QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return {base + QStringLiteral("/ferrix/whiteboard-identity.p12"), base + QStringLiteral("/ferrix/whiteboard-identity.pem")};
+    return {base + QStringLiteral("/zirah/whiteboard-identity.p12"), base + QStringLiteral("/zirah/whiteboard-identity.pem")};
 #endif
 }
 
@@ -82,7 +82,7 @@ QByteArray fingerprint(const QByteArray &der) { return QCryptographicHash::hash(
 
 QByteArray challenge(const QByteArray &nonce, const QByteArray &session, const QByteArray &publicKey)
 {
-    return QByteArrayLiteral("ferrix-whiteboard-join/1\n") + nonce.toBase64() + '\n' + session + '\n' + fingerprint(publicKey).toBase64();
+    return QByteArrayLiteral("zirah-whiteboard-join/1\n") + nonce.toBase64() + '\n' + session + '\n' + fingerprint(publicKey).toBase64();
 }
 
 QString shortCode(const QByteArray &nonce, const QByteArray &session, const QByteArray &publicKey)
@@ -119,7 +119,7 @@ QString errorText(CFErrorRef e)
     return QString::fromCFString(s);
 }
 
-const char kTag[] = "org.ferrix.Whiteboard.device";
+const char kTag[] = "org.zirah.Whiteboard.device";
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -191,7 +191,7 @@ SecKeyRef deviceKey(QString *error)
     Cf<CFMutableDictionaryRef> priv(dict());
     CFDictionarySetValue(priv, kSecAttrIsPermanent, kCFBooleanTrue);
     CFDictionarySetValue(priv, kSecAttrApplicationTag, tag);
-    CFDictionarySetValue(priv, kSecAttrLabel, CFSTR("Ferrix Whiteboard: this computer, for shared boards"));
+    CFDictionarySetValue(priv, kSecAttrLabel, CFSTR("Zirah Whiteboard: this computer, for shared boards"));
     Cf<CFMutableDictionaryRef> a(dict());
     CFDictionarySetValue(a, kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom);
     CFDictionarySetValue(a, kSecAttrKeySizeInBits, size);
@@ -469,7 +469,7 @@ Checked checkCertificate(const QList<QByteArray> &chain, const QByteArray &messa
 }
 
 #else
-// ---- Ferrix: OpenSSL's libcrypto, loaded when first needed ------------------------------------
+// ---- Zirah: OpenSSL's libcrypto, loaded when first needed ------------------------------------
 namespace
 {
 using Ptr = void *;

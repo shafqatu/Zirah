@@ -1,20 +1,20 @@
-// ferrix-reader-book: Ferrix Reader's safe book reader (/usr/libexec/ferrix-reader-book).
-// Ferrix Reader and Files never open an EPUB in their own process: they
+// zirah-reader-book: Zirah Reader's safe book reader (/usr/libexec/zirah-reader-book).
+// Zirah Reader and Files never open an EPUB in their own process: they
 // start this with a socket as fd 3 and nothing else (the same client as
-// ferrix-pdf-render's, src/common/pdfrender/client.h), send it the book's
+// zirah-pdf-render's, src/common/pdfrender/client.h), send it the book's
 // bytes and ask for laid-out pages, words, links, chapters, search hits and
 // the cover. MuPDF runs here, in a process that seals itself before it reads
 // a byte of the book (sandbox.h) and that AppArmor confines too
-// (ferrix.reader-book), so a book that takes it over can't read your files,
+// (zirah.reader-book), so a book that takes it over can't read your files,
 // write anything, use the network or start programs. It never opens a
 // person's file itself, never runs a book's scripts and never fetches
 // anything a book names (fonts, pictures, audio on the web).
 //
 // MuPDF is AGPL-3.0; it is linked here and nowhere else (docs/design.md,
-// "Ferrix Reader", says what that means for Ferrix).
+// "Zirah Reader", says what that means for Zirah).
 //
-//   ferrix-reader-book --serve [--data-mb N] [--test-ops]   what the client runs
-//   ferrix-reader-book --check-sandbox [--data-mb N]        seal, try what an attacker
+//   zirah-reader-book --serve [--data-mb N] [--test-ops]   what the client runs
+//   zirah-reader-book --check-sandbox [--data-mb N]        seal, try what an attacker
 //                                                           would, say what was refused
 //
 // Its memory limit (RLIMIT_DATA, --data-mb) comes from the client: the same
@@ -35,9 +35,9 @@ namespace
 {
 int usage()
 {
-    fprintf(stderr, "usage: ferrix-reader-book --serve [--data-mb N] [--test-ops]\n"
-                    "       ferrix-reader-book --check-sandbox [--data-mb N]\n"
-                    "Ferrix Reader's safe book reader: Ferrix Reader and Files start it; it talks on fd 3.\n");
+    fprintf(stderr, "usage: zirah-reader-book --serve [--data-mb N] [--test-ops]\n"
+                    "       zirah-reader-book --check-sandbox [--data-mb N]\n"
+                    "Zirah Reader's safe book reader: Zirah Reader and Files start it; it talks on fd 3.\n");
     return 2;
 }
 }
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
     if (serve) {
         struct stat st{};
         if (fstat(3, &st) != 0 || !S_ISSOCK(st.st_mode)) {
-            fprintf(stderr, "ferrix-reader-book: fd 3 isn't a socket; it is started by Ferrix Reader and Files\n");
+            fprintf(stderr, "zirah-reader-book: fd 3 isn't a socket; it is started by Zirah Reader and Files\n");
             return 2;
         }
     }
@@ -67,7 +67,7 @@ int main(int argc, char **argv)
 
     BookDoc doc;
     if (!doc.warmUp()) {
-        fprintf(stderr, "ferrix-reader-book: MuPDF couldn't lay out its own small book\n");
+        fprintf(stderr, "zirah-reader-book: MuPDF couldn't lay out its own small book\n");
         return 3;
     }
     if (check) return sandbox::check(dataMB, &doc);

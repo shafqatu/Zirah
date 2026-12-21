@@ -1,0 +1,7 @@
+# Live captions' speech models (src/captions): zirah-captions-fetch@.service
+# runs as this user and writes only /var/lib/zirah-captions, where the models
+# are readable by everyone (the engine reads them through a read-only view).
+u zirah-captions - "Zirah live captions models" /var/lib/zirah-captions /usr/sbin/nologin
+# The listener runs setgid this group, the only one that may connect to the
+# engine's socket (zirah-captions-engine.socket); no members, no files
+g zirah-captions-listen -

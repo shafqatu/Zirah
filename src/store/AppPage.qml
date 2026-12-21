@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // An app's page, as on the board: its name, maker and labels, Install (or
 // Open, Update, Remove), its pictures, what it can reach drawn as its walls
@@ -141,7 +141,7 @@ Item {
                 }
             }
 
-            // ---- it won't open on Ferrix ----
+            // ---- it won't open on Zirah ----
             Rectangle {
                 visible: !!page.app.x11Only
                 width: parent.width; height: x11Text.implicitHeight + 20
@@ -151,7 +151,7 @@ Item {
                 Text {
                     id: x11Text
                     x: 12; y: 10; width: parent.width - 24; wrapMode: Text.Wrap
-                    text: qsTr("This app only draws its windows the old X11 way, which Ferrix doesn’t run (it keeps apps from watching each other). It would install, but not open.")
+                    text: qsTr("This app only draws its windows the old X11 way, which Zirah doesn’t run (it keeps apps from watching each other). It would install, but not open.")
                     color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                 }
             }

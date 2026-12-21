@@ -1,9 +1,9 @@
 #pragma once
 // One window per session, without D-Bus: the running copy of an app listens
 // on /run/user/<uid>/<name>.instance, and a new start hands it its arguments
-// (a JSON list of strings, one line) and quits once it answers "ok". Ferrix
+// (a JSON list of strings, one line) and quits once it answers "ok". Zirah
 // PDF and Mail use it: they're kept off the session bus (their AppArmor
-// profiles), because on Ferrix's kernel AppArmor can't limit what an app
+// profiles), because on Zirah's kernel AppArmor can't limit what an app
 // says there. The folder is the user's alone (0700), so only the user's own
 // programs reach the socket, as with the bus before. Header only.
 //
@@ -25,12 +25,12 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 class InstanceSocket : public QObject
 {
   public:
-    /** `name` is the socket's file name before ".instance" ("ferrix-reader"). */
+    /** `name` is the socket's file name before ".instance" ("zirah-reader"). */
     explicit InstanceSocket(const QString &name, QObject *parent = nullptr) : QObject(parent)
     {
         const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
@@ -75,9 +75,9 @@ class InstanceSocket : public QObject
                     s->write("ok\n");
                     s->disconnectFromServer();
                     // The app's own raise (or the window it opens) passes the token on
-                    ferrix::offerActivationToken(token);
+                    zirah::offerActivationToken(token);
                     if (m_onRequest) m_onRequest(args);
-                    ferrix::finishActivation(token);
+                    zirah::finishActivation(token);
                 });
             }
         });
@@ -94,7 +94,7 @@ class InstanceSocket : public QObject
         if (!s.waitForConnected(1000)) return false;
         QJsonObject request{{QStringLiteral("args"), QJsonArray::fromStringList(args)}};
         // Read, not taken: if no copy answers, this one shows the window with it
-        if (const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN"); ferrix::plausibleActivationToken(token))
+        if (const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN"); zirah::plausibleActivationToken(token))
             request.insert(QStringLiteral("activation-token"), token);
         s.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
         if (!s.waitForBytesWritten(2000)) return false;

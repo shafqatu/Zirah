@@ -9,7 +9,7 @@
 #include <QPolygonF>
 #include <QRectF>
 
-namespace FerrixDraw::Sketch
+namespace ZirahDraw::Sketch
 {
 class Rng
 {

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "AiPaint.js" as AiPaint
 
-// Memory, drawn: what Ferrix and the apps use now, what the model would take
+// Memory, drawn: what Zirah and the apps use now, what the model would take
 // while it's awake, and what's left (Control Panel › AI Assistant).
 Column {
     id: bar
@@ -15,7 +15,7 @@ Column {
     readonly property var ai: AiPaint.ai(t, c)
     readonly property real freeGB: Math.max(0, totalGB - usedGB - modelGB)
     readonly property var segs: [
-        { label: qsTr("Ferrix and your apps"), gb: usedGB, fill: ai.system, hatch: c.mono },
+        { label: qsTr("Zirah and your apps"), gb: usedGB, fill: ai.system, hatch: c.mono },
         { label: modelLabel, gb: modelGB, fill: ai.mid, hatch: false },
         { label: qsTr("Left free"), gb: freeGB, fill: ai.track, hatch: false }]
     spacing: 6

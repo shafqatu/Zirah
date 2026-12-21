@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// A desktop in a theme, small: its wallpaper (Ferrix's own picture for the
+// A desktop in a theme, small: its wallpaper (Zirah's own picture for the
 // theme, or its drawn pattern), the top bar, a window with its sidebar and a
 // button in the accent, and the dock. Drawn from the theme's tokens, as
 // Control Panel › Appearance draws its pictures.
@@ -54,7 +54,7 @@ Item {
     Image {
         id: picture
         anchors.fill: parent
-        source: shot.wall !== "" ? "file:///usr/share/ferrix/wallpapers/" + shot.wall + ".webp" : ""
+        source: shot.wall !== "" ? "file:///usr/share/zirah/wallpapers/" + shot.wall + ".webp" : ""
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(360, 225)
         asynchronous: true

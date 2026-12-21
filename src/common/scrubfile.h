@@ -14,7 +14,7 @@
 
 #include <vector>
 
-namespace ferrix
+namespace zirah
 {
 /** Written over and removed. False (errno says why): it couldn't be written over; it's removed all the same. */
 inline bool scrubAndRemove(const char *path)

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Last week on one page: what's worth a look, where the apps went and what was
 // stopped at the wall, the camera and the microphone, the files, the computer.

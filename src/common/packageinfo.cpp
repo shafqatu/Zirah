@@ -31,16 +31,16 @@
 #include <mutex>
 #include <set>
 
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
 #include <archive.h>
 #include <archive_entry.h>
 #endif
 
-namespace ferrix
+namespace zirah
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::PackageInfo", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::PackageInfo", s); }
 
 constexpr qint64 kMaxDesktopBytes = 256 * 1024;
 constexpr qint64 kMaxIconBytes = 2 * 1024 * 1024;
@@ -76,7 +76,7 @@ QHash<QString, PackageInfo> s_memory;
 
 QString cacheRoot()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/packages");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/packages");
 }
 
 QString cacheKey(const QFileInfo &fi)
@@ -91,7 +91,7 @@ PackageInfo fromDisk(const QString &key)
     QFile f(cacheRoot() + u'/' + key + QStringLiteral("/info.json"));
     if (!f.open(QIODevice::ReadOnly) || f.size() > 512 * 1024) return {};
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
-    // Read by an older Ferrix, which didn't look for what a package adds to the system
+    // Read by an older Zirah, which didn't look for what a package adds to the system
     if (o.value(QStringLiteral("format")).toInt() < 2) return {};
     PackageInfo info = PackageInfo::fromJson(o);
     if (!info.iconPath.isEmpty()) {
@@ -570,13 +570,13 @@ void readOther(PackageInfo &info)
             }
         }
     }
-    info.appId = QStringLiteral("ferrix-app-") + appIdPart(info.name);
+    info.appId = QStringLiteral("zirah-app-") + appIdPart(info.name);
     info.complete = info.kind == QStringLiteral("appimage");
     info.hasApp = info.kind == QStringLiteral("appimage");
 }
 
 // ---- reading an RPM package -----------------------------------------------------------
-// Its header, by hand (Ferrix has no rpm tools): the lead (96 bytes), the
+// Its header, by hand (Zirah has no rpm tools): the lead (96 bytes), the
 // signature header (padded to 8 bytes), then the main header. Each header:
 // magic 8e ad e8 01, 4 reserved bytes, the entry count and the data size
 // (big-endian), the entries (tag, type, offset, count), then the data.
@@ -702,7 +702,7 @@ void readRpm(PackageInfo &info, QByteArray &iconBytes, QString &iconExt)
     info.needsDetails = needs.details;
     if (!needs.codes.isEmpty()) info.needsWhat = needsWhatFor(info, needs.codes);
 
-#ifdef FERRIX_HAVE_ARCHIVE
+#ifdef ZIRAH_HAVE_ARCHIVE
     // The app's entry and icon from the payload (a cpio archive, compressed;
     // libarchive's rpm filter skips the headers)
     archive *a = archive_read_new();
@@ -776,7 +776,7 @@ void readWindows(PackageInfo &info, QByteArray &iconBytes, QString &iconExt)
     info.windows = f.toMap();
     info.complete = !f.kind.isEmpty();
     info.hasApp = f.verdict == QLatin1String("ok");
-    info.appId = QStringLiteral("ferrix-windows-") + appIdPart(info.name);
+    info.appId = QStringLiteral("zirah-windows-") + appIdPart(info.name);
     if (!f.icon.isNull()) {
         QBuffer buf(&iconBytes);
         buf.open(QIODevice::WriteOnly);
@@ -857,13 +857,13 @@ void refuseForSystem(PackageInfo &info)
     const bool driver = info.needs.contains(QStringLiteral("kernel")) || info.needs.contains(QStringLiteral("firmware"))
                      || info.needs.contains(QStringLiteral("printer")) || info.needs.contains(QStringLiteral("scanner"));
     info.reason = needsSentence(info.needs) + u' '
-                + (driver ? tr("Ferrix’s system is sealed, so nothing can be added to it, and a Linux box can’t hold a driver.")
-                          : tr("Ferrix’s system is sealed, so nothing can be added to it, and inside a Linux box it wouldn’t reach the rest of the computer."));
+                + (driver ? tr("Zirah’s system is sealed, so nothing can be added to it, and a Linux box can’t hold a driver.")
+                          : tr("Zirah’s system is sealed, so nothing can be added to it, and inside a Linux box it wouldn’t reach the rest of the computer."));
     info.details = info.needsDetails.join(QStringLiteral(", "));
 }
 
 // A Debian package goes into the person's Debian apps box (Debian 13, like
-// Ferrix, for this computer's chip); apt there fetches what it needs
+// Zirah, for this computer's chip); apt there fetches what it needs
 void checkDeb(PackageInfo &info)
 {
     info.box = QStringLiteral("debian");
@@ -1144,11 +1144,11 @@ PackageInfo checkPackage(const QString &path)
         info.forMe = true;
         info.canInstall = f.verdict == QLatin1String("ok");
         info.reason = f.why;
-        // The other way for what can't go in: drivers (Control Panel › Hardware), store packages (Ferrix Store)
+        // The other way for what can't go in: drivers (Control Panel › Hardware), store packages (Zirah Store)
         info.needsWhat = f.refusal == QLatin1String("driver") ? QStringLiteral("drivers")
                        : f.refusal == QLatin1String("msix") ? QStringLiteral("store") : QString();
     } else if (!info.kind.isEmpty()) {
-        info.reason = tr("Ferrix can’t install this kind of software package yet.");
+        info.reason = tr("Zirah can’t install this kind of software package yet.");
     } else {
         info.reason = tr("This file isn’t a software package.");
     }
@@ -1159,4 +1159,4 @@ PackageInfo checkPackage(const QString &path)
     }
     return info;
 }
-}   // namespace ferrix
+}   // namespace zirah

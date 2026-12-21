@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Words on a page: names of files and drives are always plain text.
 Text {

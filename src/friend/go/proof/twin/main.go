@@ -20,7 +20,7 @@ import (
 	"os"
 	"strconv"
 
-	"ferrix.local/friend/proof"
+	"zirah.local/friend/proof"
 )
 
 // numbers is a row of bytes that's always the same for the same name, and keeps what was read

@@ -82,8 +82,8 @@
  "Take back %1": "Bawiin ang %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Ang text sa isang file ay maaaring subukang utusan ang assistant. Walang masamang mangyayari rito: mga salita at mungkahi lang ang sagot nito, at ikaw ang magpapasya kung ano ang iki-click.",
  "That couldn’t be opened.": "Hindi ito mabuksan.",
- "That isn’t one of Ferrix’s themes.": "Hindi iyan isa sa mga tema ng Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Hindi tumatakbo rito ang desktop ng Ferrix, kaya hindi mababago ang setting ngayon. Nandoon din ito sa Control Panel.",
+ "That isn’t one of Zirah’s themes.": "Hindi iyan isa sa mga tema ng Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Hindi tumatakbo rito ang desktop ng Zirah, kaya hindi mababago ang setting ngayon. Nandoon din ito sa Control Panel.",
  "The answer is on the clipboard.": "Nasa clipboard ang sagot.",
  "The app the selected text comes from": "Ang app kung saan galing ang piniling text",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Sumasagot ang assistant dito mismo sa computer na ito. Walang lumalabas dito sa itinatanong mo.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Wala nang lugar para sa iba. Bawiin muna ang isa.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Wala nang lugar para sa iba: nababasa ng assistant ang humigit-kumulang %1 character nang sabay-sabay. Bawiin muna ang isa.",
  "Things people ask": "Mga tinatanong ng mga tao",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ang kopyang ito ng Ferrix ay walang AI service, kaya walang mapagtatanungan. Nababasa pa rin ang mga nakaraang sagot sa History.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Ang kopyang ito ng Zirah ay walang AI service, kaya walang mapagtatanungan. Nababasa pa rin ang mga nakaraang sagot sa History.",
  "What to ask": "Ano ang itatanong",
  "What would you like to know?": "Ano ang gusto mong malaman?",
  "What you type, select or drop here. Nothing else.": "Ang tina-type, pinipili o dina-drop mo rito. Wala nang iba.",
  "Why does my laptop get warm?": "Bakit umiinit ang laptop ko?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Kapag may FERRIX_AI_SAMPLE: isang hakbang ng disenyo, para sa mga larawan",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Kapag may ZIRAH_AI_SAMPLE: isang hakbang ng disenyo, para sa mga larawan",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Pinili mong huwag itago ang mga sagot. Maitatago ito ng mga setting ng History nang isang araw, isang linggo o 30 araw.",
  "You stopped it after %1 s · not kept": "Itinigil mo ito pagkalipas ng %1 s · hindi itinago",
  "You used: %1. Suggestions aren’t offered again from history.": "Ginamit mo: %1. Hindi na iaalok muli ang mga mungkahi mula sa history.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "itatago sa history mo nang %1 araw",
  "kept in your history for a day": "itatago sa history mo nang isang araw",
  "kept in your history for a week": "itatago sa history mo nang isang linggo",
- "not kept: your keyring is locked": "hindi itinago: naka-lock ang keyring mo"
+ "not kept: your keyring is locked": "hindi itinago: naka-lock ang keyring mo",
+ "Made by AI": "Gawa ng AI"
 }

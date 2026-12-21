@@ -1,5 +1,5 @@
 #!/bin/bash
-# Renders every Ferrix 3D wallpaper and its classic variants.
+# Renders every Zirah 3D wallpaper and its classic variants.
 #
 #   render-all.sh BUILD_DIR OUT_DIR [PREVIEW_DIR] [scene ...]
 #

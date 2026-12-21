@@ -2,7 +2,7 @@
 // Control Panel › Security Center › Viruses (src/viruscheck/CONTRACT.md, the
 // canvas board VirusAround): the list of known viruses and its age, when a
 // check is made or offered, the last checks, and what's locked away. The
-// checker is an add-on; ferrix-virusd (org.ferrix.Viruses) fetches its list
+// checker is an add-on; zirah-virusd (org.zirah.Viruses) fetches its list
 // and keeps the locked-away files. All of that is src/common/viruscheck.h;
 // this puts it in words.
 #include "../common/viruscheck.h"
@@ -71,8 +71,8 @@ private:
     /** inside: in the middle of a line ("today, 10:21") */
     QString when(qint64 seconds, bool inside = false) const;
 
-    ferrix::viruses::Service m_service;
-    ferrix::viruses::Settings m_settings;
+    zirah::viruses::Service m_service;
+    zirah::viruses::Settings m_settings;
     QVariantList m_checks, m_away;
     QFileSystemWatcher m_watcher;
     bool m_listNext = false, m_moving = false, m_sample = false;

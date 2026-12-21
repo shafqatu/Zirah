@@ -1,14 +1,14 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 
 // Control Panel › AI Assistant (the canvas board AISetup): one page in the
-// states of Ferrix's AI service (Ai, src/common/aiclient.h).
+// states of Zirah's AI service (Ai, src/common/aiclient.h).
 //   Off: the assistant drawn in its room (what you can hand it, what it can
-//        never reach), what Ferrix found about this computer with the memory
+//        never reach), what Zirah found about this computer with the memory
 //        a model would take, and things people ask it.
 //   Choose a model: the listed models with their size, speed and answers,
 //        and whether each fits this computer (too-big ones greyed, with why).
@@ -282,7 +282,7 @@ Column {
             id: absentText
             x: 14; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 28; wrapMode: Text.Wrap
-            text: qsTr("Ferrix’s AI service isn’t answering, so the professor’s AI can’t be turned on from here just now. Restarting the computer usually brings it back.")
+            text: qsTr("Zirah’s AI service isn’t answering, so the professor’s AI can’t be turned on from here just now. Restarting the computer usually brings it back.")
             color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }
@@ -347,7 +347,7 @@ Column {
         }
     }
 
-    // This computer: what Ferrix found, and the room a model would take
+    // This computer: what Zirah found, and the room a model would take
     Card {
         visible: page.mode === "off" && Ai.present
         width: parent.width
@@ -355,7 +355,7 @@ Column {
         spacing: 12
         Item {
             width: parent.width; height: 24
-            Heading { anchors.verticalCenter: parent.verticalCenter; title: qsTr("This computer"); sub: qsTr("· what Ferrix found") }
+            Heading { anchors.verticalCenter: parent.verticalCenter; title: qsTr("This computer"); sub: qsTr("· what Zirah found") }
             Rectangle {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 width: fitRow.implicitWidth + 16; height: 22
@@ -549,7 +549,7 @@ Column {
         Small {
             width: parent.width - 21
             text: (page.models.length === 5 ? qsTr("All five are %1: free to use, at home or at work.") : qsTr("Every one is %1: free to use, at home or at work.")).arg((page.models[0] || {}).license || "Apache 2.0")
-                  + " " + qsTr("Speed is a guess until the model has run here once. The list comes with Ferrix updates.")
+                  + " " + qsTr("Speed is a guess until the model has run here once. The list comes with Zirah updates.")
         }
     }
 
@@ -572,13 +572,13 @@ Column {
                     width: parent.width; wrapMode: Text.Wrap
                     text: !parent.parent.m ? qsTr("Choose a model that fits")
                         : parent.parent.m.installed ? qsTr("%1 is on this computer already, checked").arg(parent.parent.m.name)
-                        : qsTr("From %1 own page, the exact file Ferrix checked").arg(page.ownerOf(parent.parent.m))
+                        : qsTr("From %1 own page, the exact file Zirah checked").arg(page.ownerOf(parent.parent.m))
                     color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                 }
                 Text {
                     visible: !!parent.parent.m
                     width: parent.width; elide: Text.ElideRight
-                    text: parent.parent.m ? "huggingface.co/" + parent.parent.m.repo + " · " + parent.parent.m.file + " · " + qsTr("SHA-256 in Ferrix’s list") : ""
+                    text: parent.parent.m ? "huggingface.co/" + parent.parent.m.repo + " · " + parent.parent.m.file + " · " + qsTr("SHA-256 in Zirah’s list") : ""
                     color: page.c.muted; font.family: page.t.monoFont; font.pixelSize: Theme.fs(11)
                 }
                 Small {
@@ -669,7 +669,7 @@ Column {
                     text: {
                         const got = qsTr("%1 of %2").arg(Ai.bytes(dh.done).replace(/ GB$/, "")).arg(Ai.bytes(dh.total))
                         if (dh.st === "waiting") return qsTr("%1 so far. This network is metered, so it goes on by itself on one that isn’t.").arg(got)
-                        if (dh.st === "checking") return qsTr("All %1 here. Comparing its fingerprint with Ferrix’s list.").arg(Ai.bytes(dh.total))
+                        if (dh.st === "checking") return qsTr("All %1 here. Comparing its fingerprint with Zirah’s list.").arg(Ai.bytes(dh.total))
                         if (dh.st === "failed") return page.dl.error || qsTr("It stopped.")
                         const rate = page.dl.rate || 0
                         if (rate <= 0) return got
@@ -686,7 +686,7 @@ Column {
                     spacing: 6
                     DeepChip { deep: dh.d; icon: page.ic.meter; text: qsTr("Pauses on metered networks") }
                     DeepChip { deep: dh.d; icon: page.ic.restart; text: qsTr("Goes on after a restart") }
-                    DeepChip { deep: dh.d; icon: page.ic.wifi; text: qsTr("Network Monitor shows it as “Ferrix AI”") }
+                    DeepChip { deep: dh.d; icon: page.ic.wifi; text: qsTr("Network Monitor shows it as “Zirah AI”") }
                 }
             }
             Column {
@@ -738,7 +738,7 @@ Column {
                 model: [
                     { d: page.ic.globe, title: "huggingface.co", sub: page.capital(qsTr("%1 own page, at a fixed version").arg(page.ownerOf(pathRow.m))), hot: false },
                     { arrow: true },
-                    { d: page.ic.shield, title: qsTr("Ferrix’s AI service"), sub: qsTr("Downloads and checks. Never runs the model"), hot: true },
+                    { d: page.ic.shield, title: qsTr("Zirah’s AI service"), sub: qsTr("Downloads and checks. Never runs the model"), hot: true },
                     { arrow: true },
                     { d: page.ic.lock, title: qsTr("The models folder"), sub: qsTr("Read-only to the AI; never leaves"), hot: false }]
                 delegate: Item {
@@ -793,18 +793,18 @@ Column {
         readonly property string err: page.dl.error || ""
         Item {
             width: parent.width; height: 36
-            Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Ferrix checks the file before the AI may read it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
+            Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Zirah checks the file before the AI may read it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading; Accessible.name: text }
         }
         Repeater {
             model: [
-                { kind: "done", title: qsTr("From the address Ferrix lists"), sub: qsTr("huggingface.co/%1, pinned to one version").arg(checks.m.repo), state: qsTr("Done") },
+                { kind: "done", title: qsTr("From the address Zirah lists"), sub: qsTr("huggingface.co/%1, pinned to one version").arg(checks.m.repo), state: qsTr("Done") },
                 { kind: "done", title: qsTr("A model file and nothing else"), sub: qsTr("GGUF: numbers and words, no program code inside"), state: qsTr("Done") },
                 { kind: checks.st === "failed" && /size|bigger/i.test(checks.err) ? "bad" : checks.sizeDone ? "done" : "now",
                   title: qsTr("Exactly the right size"), sub: qsTr("%1 bytes").arg(AiPaint.grouped(checks.m.bytes || 0)),
                   state: checks.st === "failed" && /size|bigger/i.test(checks.err) ? qsTr("Wrong") : checks.sizeDone ? qsTr("Done")
                        : qsTr("%1 of %2").arg(Ai.bytes(page.dl.done || 0).replace(/ GB$/, "")).arg(Ai.bytes(page.dl.total || checks.m.bytes || 0)) },
                 { kind: checks.st === "failed" && /fingerprint/i.test(checks.err) ? "bad" : checks.st === "checking" ? "now" : "wait",
-                  title: qsTr("Exactly the right fingerprint"), sub: qsTr("SHA-256, compared with the list inside Ferrix’s sealed system"),
+                  title: qsTr("Exactly the right fingerprint"), sub: qsTr("SHA-256, compared with the list inside Zirah’s sealed system"),
                   state: checks.st === "failed" && /fingerprint/i.test(checks.err) ? qsTr("Didn’t match") : checks.st === "checking" ? qsTr("Checking…") : qsTr("At the end") }]
             delegate: Item {
                 required property var modelData
@@ -1070,10 +1070,10 @@ Column {
                         { key: "selection", d: page.ic.text, title: qsTr("Text you select"), sub: qsTr("Select text anywhere, then press Super+Shift+Space") },
                         { key: "files", d: page.ic.file, title: qsTr("Files you drop on Ask Professor"), sub: qsTr("Text, Markdown and code, up to 1 MB each") },
                         { key: "explain", d: page.ic.shield, title: qsTr("Explain this request"), sub: qsTr("On security questions: the app, the site and the port") },
-                        { key: "office", d: page.ic.doc, title: qsTr("In Ferrix Office"),
+                        { key: "office", d: page.ic.doc, title: qsTr("In Zirah Office"),
                           sub: page.strict ? ((page.s.office || {}).on ? qsTr("Writes in documents; turned on at Strict by an administrator")
                                                                         : qsTr("Writes in documents; at Strict an administrator turns it on"))
-                                           : qsTr("Writes in documents, marked as a change by “Professor (Ferrix AI)” until you keep it") },
+                                           : qsTr("Writes in documents, marked as a change by “Professor (Zirah AI)” until you keep it") },
                         { key: "", d: page.ic.eye, title: qsTr("Your screen"), sub: qsTr("Not in this version") }]
                     delegate: Item {
                         id: seeRow
@@ -1102,7 +1102,7 @@ Column {
                         }
                     }
                 }
-                // Ferrix AI in Ferrix Office: how it writes, and where
+                // Zirah AI in Zirah Office: how it writes, and where
                 Item {
                     id: officeRow
                     readonly property var o: page.s.office || ({})
@@ -1114,20 +1114,20 @@ Column {
                         x: 14; y: 10
                         width: parent.width - 28
                         spacing: 8
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("In Ferrix Office: when it writes"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("In Zirah Office: when it writes"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                         Segmented {
                             itemHeight: 26; fontSize: 11.5
                             enabled: !page.strict
                             options: [{ label: qsTr("Marked in the document"), value: false }, { label: qsTr("A draft in the panel first"), value: true }]
                             current: officeRow.o.draftFirst === true
-                            Accessible.name: qsTr("In Ferrix Office: when it writes")
+                            Accessible.name: qsTr("In Zirah Office: when it writes")
                             onPicked: (v) => Ai.setOffice("draftFirst", v)
                         }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
-                            text: page.strict ? qsTr("At Strict, Ferrix Office always shows a draft first.")
+                            text: page.strict ? qsTr("At Strict, Zirah Office always shows a draft first.")
                                   : officeRow.o.draftFirst ? qsTr("Nothing changes in the document until you press Insert.")
-                                  : qsTr("It writes in place as a change by “Professor (Ferrix AI)”; Keep or Undo.")
+                                  : qsTr("It writes in place as a change by “Professor (Zirah AI)”; Keep or Undo.")
                             color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
                         }
                         Repeater {
@@ -1345,7 +1345,7 @@ Column {
                 Small {
                     visible: !picCard.cant && picCard.ps.painter !== true && picCard.addon.system !== true
                     width: parent.width
-                    text: qsTr("Pictures come as an add-on on an installed Ferrix; this copy can’t fetch add-ons.")
+                    text: qsTr("Pictures come as an add-on on an installed Zirah; this copy can’t fetch add-ons.")
                 }
             }
             Row {
@@ -1478,7 +1478,7 @@ Column {
                 model: [
                     { d: page.ic.check, ok: true, text: page.inUse ? qsTr("%1 stays in use, so nothing else changes.").arg(page.inUse.name) : qsTr("Nothing else changes.") },
                     { d: page.ic.history, ok: false, text: qsTr("Past answers stay in each person’s history.") },
-                    { d: page.ic.down, ok: false, text: qsTr("You can download it again from the list; Ferrix checks it again.") }]
+                    { d: page.ic.down, ok: false, text: qsTr("You can download it again from the list; Zirah checks it again.") }]
                 delegate: Row {
                     required property var modelData
                     spacing: 10

@@ -1,13 +1,13 @@
-//! Ferrix's signed lists of files, as `scripts/publish.sh` makes them: a
+//! Zirah's signed lists of files, as `scripts/publish.sh` makes them: a
 //! `SHA256SUMS` (sha256sum's format) with two detached signatures beside it,
 //!
-//! - `SHA256SUMS.gpg`: GnuPG, with Ferrix's release key (ed25519), and
+//! - `SHA256SUMS.gpg`: GnuPG, with Zirah's release key (ed25519), and
 //! - `SHA256SUMS.mldsa`: ML-DSA-65 (FIPS 204), with a context string that
-//!   says what the list is for (`ferrix-images` for stick images), so an
+//!   says what the list is for (`zirah-images` for stick images), so an
 //!   update list never passes as an image list or the other way round.
 //!
 //! Both must check out. The keys are the release ones from `keys/release`,
-//! built in; lists signed with Ferrix's development keys don't pass.
+//! built in; lists signed with Zirah's development keys don't pass.
 //!
 //! The GnuPG signature is read here rather than with a full OpenPGP library:
 //! only one kind is ever accepted (a version 4 signature of a binary
@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 /// The ML-DSA context string of stick image lists.
-pub const IMAGES: &[u8] = b"ferrix-images";
+pub const IMAGES: &[u8] = b"zirah-images";
 
 const ED25519_OID: &[u8] = &[0x2B, 0x06, 0x01, 0x04, 0x01, 0xDA, 0x47, 0x0F, 0x01];
 const PK_ALGO_EDDSA: u8 = 22;
@@ -41,7 +41,7 @@ pub struct Keys {
 }
 
 impl Keys {
-    /// Ferrix's release keys (keys/release in the repository).
+    /// Zirah's release keys (keys/release in the repository).
     pub fn release() -> Keys {
         let fpr = include_str!("../../../keys/release/FINGERPRINTS")
             .lines()
@@ -50,10 +50,10 @@ impl Keys {
             .unwrap_or("");
         Keys::from_files(
             include_bytes!("../../../keys/release/import-pubring.gpg"),
-            include_str!("../../../keys/release/ferrix-mldsa.pem"),
+            include_str!("../../../keys/release/zirah-mldsa.pem"),
             Some(fpr),
         )
-        .expect("Ferrix's release keys are readable")
+        .expect("Zirah's release keys are readable")
     }
 
     /// Keys from a GnuPG public key ring (the first key in it) and an ML-DSA
@@ -91,7 +91,7 @@ pub fn check_mldsa(list: &[u8], sig: &[u8], keys: &Keys, context: &[u8]) -> Resu
     if pk.verify(list, &sig, context) {
         Ok(())
     } else {
-        Err("the ML-DSA signature doesn’t match Ferrix’s release key".into())
+        Err("the ML-DSA signature doesn’t match Zirah’s release key".into())
     }
 }
 
@@ -108,7 +108,7 @@ pub fn check_gpg(list: &[u8], sig: &[u8], keys: &Keys) -> Result<(), String> {
         return Err(bad("isn’t a signature of a file"));
     }
     if body[2] != PK_ALGO_EDDSA {
-        return Err(bad("isn’t made with an Ed25519 key, as Ferrix’s is"));
+        return Err(bad("isn’t made with an Ed25519 key, as Zirah’s is"));
     }
     let hash_algo = body[3];
     let hashed_len = u16::from_be_bytes([body[4], body[5]]) as usize;
@@ -137,7 +137,7 @@ pub fn check_gpg(list: &[u8], sig: &[u8], keys: &Keys) -> Result<(), String> {
     }
     if let (Some(want), Some(got)) = (keys.fingerprint.as_ref(), issuer_fpr) {
         if got != want {
-            return Err(bad(&format!("is made with another key ({}), not Ferrix’s release key", hex(got))));
+            return Err(bad(&format!("is made with another key ({}), not Zirah’s release key", hex(got))));
         }
     }
     let left16 = rest.get(0..2).ok_or_else(|| bad("is cut short"))?;
@@ -157,14 +157,14 @@ pub fn check_gpg(list: &[u8], sig: &[u8], keys: &Keys) -> Result<(), String> {
         8 => Sha256::new().chain_update(list).chain_update(&body[..hashed_end]).chain_update([0x04, 0xFF]).chain_update(trailer_len).finalize().to_vec(),
         9 => Sha384::new().chain_update(list).chain_update(&body[..hashed_end]).chain_update([0x04, 0xFF]).chain_update(trailer_len).finalize().to_vec(),
         10 => Sha512::new().chain_update(list).chain_update(&body[..hashed_end]).chain_update([0x04, 0xFF]).chain_update(trailer_len).finalize().to_vec(),
-        _ => return Err(bad("uses a hash Ferrix doesn’t sign with")),
+        _ => return Err(bad("uses a hash Zirah doesn’t sign with")),
     };
     if digest[..2] != *left16 {
         return Err("the GnuPG signature doesn’t match the list".into());
     }
     ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &keys.ed25519)
         .verify(&digest, &sig64)
-        .map_err(|_| "the GnuPG signature doesn’t match Ferrix’s release key".to_string())
+        .map_err(|_| "the GnuPG signature doesn’t match Zirah’s release key".to_string())
 }
 
 /// One OpenPGP packet: (tag, body, bytes used).
@@ -180,7 +180,7 @@ fn packet(d: &[u8]) -> Result<(u8, &[u8], usize), String> {
             0..=191 => (b & 0x3F, l0, 2),
             192..=223 => ((b & 0x3F), ((l0 - 192) << 8) + *d.get(2).ok_or_else(short)? as usize + 192, 3),
             255 => (b & 0x3F, u32::from_be_bytes(d.get(2..6).ok_or_else(short)?.try_into().unwrap()) as usize, 6),
-            _ => return Err("the GnuPG data uses partial lengths, which Ferrix’s never does".into()),
+            _ => return Err("the GnuPG data uses partial lengths, which Zirah’s never does".into()),
         }
     } else {
         let tag = (b >> 2) & 0x0F;
@@ -295,7 +295,7 @@ pub fn parse_sums(text: &str) -> Result<Vec<(String, String)>, String> {
     Ok(out)
 }
 
-/// `ferrix_<version>_<arch>.json`: the stick image of a release, as
+/// `zirah_<version>_<arch>.json`: the stick image of a release, as
 /// `scripts/image-pack.py` describes it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ImageList {
@@ -310,7 +310,7 @@ pub struct ImageList {
     /// The .zst split into parts, when it's too big for one release file
     /// (empty when it isn't split).
     pub parts: Vec<Entry>,
-    /// What the release calls itself ("Ferrix 0.9 Beta"); older
+    /// What the release calls itself ("Zirah 0.9 Beta"); older
     /// descriptions have none. Shown through [`release_name`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -321,13 +321,13 @@ pub struct ImageList {
 
 /// The name to show for a release, and its stage ("beta", "rc" or none).
 ///
-/// A description's `name` is shown only when it's what Ferrix's releases
-/// call themselves: "Ferrix", this version's number (x.y.0 may be x.y), and
+/// A description's `name` is shown only when it's what Zirah's releases
+/// call themselves: "Zirah", this version's number (x.y.0 may be x.y), and
 /// " Beta" or " RC" matching `stage`, so a description beside a local image
-/// can't put other words in the window. Otherwise: "Ferrix <version>".
+/// can't put other words in the window. Otherwise: "Zirah <version>".
 pub fn release_name(version: &str, name: Option<&str>, stage: Option<&str>) -> (String, Option<&'static str>) {
-    let fallback = (format!("Ferrix {version}"), None);
-    let Some(rest) = name.and_then(|n| n.strip_prefix("Ferrix ")) else { return fallback };
+    let fallback = (format!("Zirah {version}"), None);
+    let Some(rest) = name.and_then(|n| n.strip_prefix("Zirah ")) else { return fallback };
     let (number, shown) = if let Some(n) = rest.strip_suffix(" Beta") {
         (n, Some("beta"))
     } else if let Some(n) = rest.strip_suffix(" RC") {
@@ -362,8 +362,8 @@ impl ImageList {
 
     pub fn parse(text: &[u8]) -> Result<ImageList, String> {
         let j: ImageList = serde_json::from_slice(text).map_err(|e| format!("the image description can’t be read: {e}"))?;
-        let base = format!("ferrix_{}_{}.raw", j.version, j.arch);
-        let ok_name = |n: &str| !n.is_empty() && !n.contains('/') && !n.contains('\\') && n.starts_with("ferrix_");
+        let base = format!("zirah_{}_{}.raw", j.version, j.arch);
+        let ok_name = |n: &str| !n.is_empty() && !n.contains('/') && !n.contains('\\') && n.starts_with("zirah_");
         let ok_sum = |s: &str| s.len() == 64 && unhex(s).is_some();
         if j.raw.name != base || j.zst.name != format!("{base}.zst") || !ok_sum(&j.raw.sha256) || !ok_sum(&j.zst.sha256) {
             return Err("the image description names files it shouldn’t".into());
@@ -379,16 +379,16 @@ impl ImageList {
         Ok(j)
     }
 
-    /// `ferrix_<version>_<arch>.json`, the file that describes an image file
-    /// of this name (the .zst or one of its parts), if it's a Ferrix one.
+    /// `zirah_<version>_<arch>.json`, the file that describes an image file
+    /// of this name (the .zst or one of its parts), if it's a Zirah one.
     pub fn name_for(image_file: &str) -> Option<String> {
-        let stem = image_file.strip_prefix("ferrix_")?;
+        let stem = image_file.strip_prefix("zirah_")?;
         let stem = match stem.rsplit_once(".raw.zst") {
             Some((s, tail)) if tail.is_empty() || (tail.len() == 4 && tail.starts_with('.') && tail[1..].bytes().all(|c| c.is_ascii_digit())) => s,
             _ => return None,
         };
         let (version, arch) = stem.rsplit_once('_')?;
-        (matches!(arch, "x86-64" | "arm64") && !version.is_empty()).then(|| format!("ferrix_{version}_{arch}.json"))
+        (matches!(arch, "x86-64" | "arm64") && !version.is_empty()).then(|| format!("zirah_{version}_{arch}.json"))
     }
 }
 
@@ -483,7 +483,7 @@ pub(crate) mod tests {
     }
 
     /// Real signatures made by GnuPG and OpenSSL (a development update list
-    /// of 15 Dec 2026, signed with Ferrix's development keys).
+    /// of 15 Dec 2026, signed with Zirah's development keys).
     #[test]
     fn checks_real_gnupg_and_openssl_signatures() {
         let pem = String::from_utf8(fixture("dev-mldsa.pem")).unwrap();
@@ -491,18 +491,18 @@ pub(crate) mod tests {
         let list = fixture("dev-SHA256SUMS");
         let gpg = fixture("dev-SHA256SUMS.gpg");
         let ml = fixture("dev-SHA256SUMS.mldsa");
-        check(&list, &gpg, &ml, &keys, b"ferrix-updates").expect("both signatures");
+        check(&list, &gpg, &ml, &keys, b"zirah-updates").expect("both signatures");
         // Another context string: an update list isn't an image list.
         assert!(check_mldsa(&list, &ml, &keys, IMAGES).is_err());
         // One changed byte in the list.
         let mut changed = list.clone();
         changed[0] ^= 1;
         assert!(check_gpg(&changed, &gpg, &keys).is_err());
-        assert!(check_mldsa(&changed, &ml, &keys, b"ferrix-updates").is_err());
+        assert!(check_mldsa(&changed, &ml, &keys, b"zirah-updates").is_err());
         // The release keys don't take development signatures.
         let release = Keys::release();
         assert!(check_gpg(&list, &gpg, &release).unwrap_err().contains("another key"));
-        assert!(check_mldsa(&list, &ml, &release, b"ferrix-updates").is_err());
+        assert!(check_mldsa(&list, &ml, &release, b"zirah-updates").is_err());
     }
 
     #[test]
@@ -515,26 +515,26 @@ pub(crate) mod tests {
     #[test]
     fn test_signer_matches_the_checker() {
         let s = TestSigner::new();
-        let list = b"0000000000000000000000000000000000000000000000000000000000000000  ferrix_1_x86-64.json\n";
+        let list = b"0000000000000000000000000000000000000000000000000000000000000000  zirah_1_x86-64.json\n";
         check(list, &s.gpg(list), &s.mldsa(list, IMAGES), &s.keys, IMAGES).unwrap();
-        assert!(check(list, &s.gpg(list), &s.mldsa(list, b"ferrix-updates"), &s.keys, IMAGES).is_err());
+        assert!(check(list, &s.gpg(list), &s.mldsa(list, b"zirah-updates"), &s.keys, IMAGES).is_err());
     }
 
     #[test]
     fn release_names() {
         let n = |v, name, stage| release_name(v, name, stage);
-        assert_eq!(n("0.9.0", Some("Ferrix 0.9 Beta"), Some("beta")), ("Ferrix 0.9 Beta".into(), Some("beta")));
-        assert_eq!(n("0.9.2", Some("Ferrix 0.9.2 Beta"), Some("beta")), ("Ferrix 0.9.2 Beta".into(), Some("beta")));
-        assert_eq!(n("1.0.0", Some("Ferrix 1.0 RC"), Some("rc")), ("Ferrix 1.0 RC".into(), Some("rc")));
-        assert_eq!(n("1.0.0", Some("Ferrix 1.0"), None), ("Ferrix 1.0".into(), None));
-        assert_eq!(n("1.0.0", Some("Ferrix 1.0"), Some("")), ("Ferrix 1.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Zirah 0.9 Beta"), Some("beta")), ("Zirah 0.9 Beta".into(), Some("beta")));
+        assert_eq!(n("0.9.2", Some("Zirah 0.9.2 Beta"), Some("beta")), ("Zirah 0.9.2 Beta".into(), Some("beta")));
+        assert_eq!(n("1.0.0", Some("Zirah 1.0 RC"), Some("rc")), ("Zirah 1.0 RC".into(), Some("rc")));
+        assert_eq!(n("1.0.0", Some("Zirah 1.0"), None), ("Zirah 1.0".into(), None));
+        assert_eq!(n("1.0.0", Some("Zirah 1.0"), Some("")), ("Zirah 1.0".into(), None));
         // Missing, another number, other words, or a stage the name doesn't say: the version.
-        assert_eq!(n("0.22.0", None, None), ("Ferrix 0.22.0".into(), None));
-        assert_eq!(n("0.9.0", Some("Ferrix 1.0"), None), ("Ferrix 0.9.0".into(), None));
-        assert_eq!(n("0.9.0", Some("Ferrix 0.9 — signed by someone"), None), ("Ferrix 0.9.0".into(), None));
-        assert_eq!(n("0.9.0", Some("Ferrix 0.9 Beta"), None), ("Ferrix 0.9.0".into(), None));
-        assert_eq!(n("0.9.0", Some("Ferrix 0.9"), Some("beta")), ("Ferrix 0.9.0".into(), None));
-        assert_eq!(n("0.9.0", Some("Other 0.9 Beta"), Some("beta")), ("Ferrix 0.9.0".into(), None));
+        assert_eq!(n("0.22.0", None, None), ("Zirah 0.22.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Zirah 1.0"), None), ("Zirah 0.9.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Zirah 0.9 — signed by someone"), None), ("Zirah 0.9.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Zirah 0.9 Beta"), None), ("Zirah 0.9.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Zirah 0.9"), Some("beta")), ("Zirah 0.9.0".into(), None));
+        assert_eq!(n("0.9.0", Some("Other 0.9 Beta"), Some("beta")), ("Zirah 0.9.0".into(), None));
     }
 
     #[test]
@@ -543,9 +543,9 @@ pub(crate) mod tests {
         assert_eq!(l, vec![("a.json".into(), "ab".repeat(32))]);
         assert_eq!(parse_sums(&format!("{} *b.zst.001\n", "CD".repeat(32))).unwrap()[0], ("b.zst.001".into(), "cd".repeat(32)));
         assert!(parse_sums(&format!("{}  ../etc/x\n", "ab".repeat(32))).is_err());
-        assert_eq!(ImageList::name_for("ferrix_0.22.0_x86-64.raw.zst.002").as_deref(), Some("ferrix_0.22.0_x86-64.json"));
-        assert_eq!(ImageList::name_for("ferrix_0.22.0_arm64.raw.zst").as_deref(), Some("ferrix_0.22.0_arm64.json"));
-        assert_eq!(ImageList::name_for("ferrix_0.22.0_x86-64.raw"), None);
+        assert_eq!(ImageList::name_for("zirah_0.22.0_x86-64.raw.zst.002").as_deref(), Some("zirah_0.22.0_x86-64.json"));
+        assert_eq!(ImageList::name_for("zirah_0.22.0_arm64.raw.zst").as_deref(), Some("zirah_0.22.0_arm64.json"));
+        assert_eq!(ImageList::name_for("zirah_0.22.0_x86-64.raw"), None);
         assert_eq!(ImageList::name_for("other.raw.zst"), None);
     }
 }

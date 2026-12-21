@@ -54,14 +54,14 @@ QString readText(const QString &path)
 
 QString sys(const QString &path)
 {
-    static const QString root = qEnvironmentVariable("FERRIX_POWER_TEST_ROOT");
+    static const QString root = qEnvironmentVariable("ZIRAH_POWER_TEST_ROOT");
     return root + path;
 }
 
 QVariantMap button(const QString &key, const QString &label) { return {{"key", key}, {"label", label}}; }
 QVariantMap part(double share, const QString &tone) { return {{"part", share}, {"tone", tone}}; }
 
-// "97 GB", "4.7 GB", "640 MB": decimal, as everywhere in Ferrix
+// "97 GB", "4.7 GB", "640 MB": decimal, as everywhere in Zirah
 QString sizeWords(double bytes)
 {
     const QLocale loc;
@@ -189,10 +189,10 @@ bool hasPowerSaver()
     return epp.contains(QLatin1String("power")) || profiles.contains(QLatin1String("low-power")) || profiles.contains(QLatin1String("quiet"));
 }
 // The one in force now (on battery it's another than plugged in, and Power
-// saver comes on by itself at 20%), as ferrix-power-helper says it
+// saver comes on by itself at 20%), as zirah-power-helper says it
 QString powerMode()
 {
-    for (const QString &file : {QStringLiteral("/run/ferrix/power"), QStringLiteral("/var/lib/ferrix/power.conf")})
+    for (const QString &file : {QStringLiteral("/run/zirah/power"), QStringLiteral("/var/lib/zirah/power.conf")})
         for (const QString &line : readText(file).split(u'\n'))
             if (line.startsWith(QLatin1String("mode="))) return line.mid(5).trimmed();
     return QStringLiteral("balanced");
@@ -211,7 +211,7 @@ Warnings::Warnings(QObject *parent) : QObject(parent)
     s_instance = this;
     m_tick.setInterval(1000);
     connect(&m_tick, &QTimer::timeout, this, &Warnings::tick);
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) return;   // pictures: sample() only
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;   // pictures: sample() only
     noteOom();
     // The kernel also says so in the people's control group, at once: the
     // battery's reading, which looks too, comes every 30 s on battery
@@ -409,11 +409,11 @@ void Warnings::press(const QString &idRef, const QString &key)
 
     if (key == QLatin1String("open")) openAgain(*c);
     else if (key == QLatin1String("why")) whyStopped(*c);
-    else if (key == QLatin1String("report")) { shell->launchArgs(QStringLiteral("org.ferrix.Console"), {QStringLiteral("--crashes")}); remove(id); return; }
+    else if (key == QLatin1String("report")) { shell->launchArgs(QStringLiteral("org.zirah.Console"), {QStringLiteral("--crashes")}); remove(id); return; }
     else if (key == QLatin1String("tasks")) { shell->openTaskManager(); remove(id); return; }
     else if (key == QLatin1String("update")) {
         const bool store = c->data.value("store").toBool();
-        if (store) shell->launchArgs(QStringLiteral("org.ferrix.Store"), {QStringLiteral("--page"), QStringLiteral("updates")});
+        if (store) shell->launchArgs(QStringLiteral("org.zirah.Store"), {QStringLiteral("--page"), QStringLiteral("updates")});
         else shell->openSettingsPage(QStringLiteral("updates"));
         remove(id);
         return;
@@ -434,7 +434,7 @@ void Warnings::press(const QString &idRef, const QString &key)
             {button("emptyNow", tr("Empty Trash")), button("ok", tr("Keep it"))});
     }
     else if (key == QLatin1String("emptyNow")) { emptyTrash(id); return; }
-    else if (key == QLatin1String("usage")) { shell->launchOrFocus(QStringLiteral("org.ferrix.DiskUsage")); remove(id); return; }
+    else if (key == QLatin1String("usage")) { shell->launchOrFocus(QStringLiteral("org.zirah.DiskUsage")); remove(id); return; }
     else if (key == QLatin1String("diskpass")) { shell->openSettingsPage(QStringLiteral("security/startpassword")); remove(id); return; }
     arrange();
 }
@@ -594,7 +594,7 @@ void Warnings::desktopCameBack(int signal)
     c.priority = 70;
     c.since = nowSecs();
     c.data = {{"desktop", true}, {"signal", signal}};
-    c.view = {{"icon", QStringLiteral("ferrix")}};
+    c.view = {{"icon", QStringLiteral("zirah")}};
     QString body = tr("The bar, the dock and the menus were gone for a moment. Your open apps are just as you left them.");
     QVariantList buttons{button("ok", tr("OK")), button("why", tr("What happened?"))};
     if (times >= 3) {
@@ -620,17 +620,17 @@ void Warnings::whyStopped(Card &c)
     }
     QString what;
     switch (c.data.value("signal").toInt()) {
-    case 11: what = tr("It tried to use memory that wasn’t its own, so Ferrix stopped it."); break;
+    case 11: what = tr("It tried to use memory that wasn’t its own, so Zirah stopped it."); break;
     case 7: what = tr("It tried to read something that wasn’t there any more, such as a file that changed."); break;
     case 8: what = tr("It tried a sum that can’t be done, such as dividing by zero."); break;
     case 4: what = tr("It tried something this processor can’t do. It may be made for another kind of computer."); break;
-    case 31: what = tr("It tried something its walls don’t allow, so Ferrix stopped it."); break;
+    case 31: what = tr("It tried something its walls don’t allow, so Zirah stopped it."); break;
     case 9: what = tr("Something else ended it; most often that’s the computer running out of memory."); break;
     default: what = tr("It found a problem it couldn’t get past and stopped itself."); break;
     }
     buttons << button("report", tr("Full report"));
     if (c.data.value("desktop").toBool()) {
-        say(c, QStringLiteral("why"), QStringLiteral("talking"), tr("The fault is in Ferrix’s desktop, not in anything you did."),
+        say(c, QStringLiteral("why"), QStringLiteral("talking"), tr("The fault is in Zirah’s desktop, not in anything you did."),
             tr("%1 Nothing else was touched.").arg(what), buttons, 0);
         return;
     }
@@ -768,7 +768,7 @@ QString Warnings::batteryBody(int minutes) const
 void Warnings::batteryRead()
 {
     ShellController *shell = ShellController::instance();
-    if (!shell || !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) return;
+    if (!shell || !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;
     noteOom();                                             // (a reading of the kernel's count every few seconds)
     const QVariantMap bat = shell->battery();
     const QString id = QStringLiteral("battery");
@@ -894,7 +894,7 @@ void Warnings::restorePower()
 
 void Warnings::checkDisk()
 {
-    if (ferrix::travel::sweeping()) return;      // (it only looks full: travel mode writes over the empty space)
+    if (zirah::travel::sweeping()) return;      // (it only looks full: travel mode writes over the empty space)
     const QStorageInfo disk(QDir::homePath());
     if (!disk.isValid() || disk.isReadOnly()) return;
     const double total = double(disk.bytesTotal()), freeNow = double(disk.bytesAvailable()), low = qMin(kDiskLow, total * 0.1);
@@ -923,12 +923,12 @@ void Warnings::checkDisk()
 
 // ---- a disk that opens without a password -------------------------------------
 // No security chip, and no start-up password yet: the disk is encrypted, but anyone can open it.
-// Ferrix 0.9.1 and 0.9.2 left some disks so (on computers with little memory Welcome couldn't read
+// Zirah 0.9.1 and 0.9.2 left some disks so (on computers with little memory Welcome couldn't read
 // the disk's state, and skipped the password). Once a day, a minute after signing in, until it's
 // set; the button opens Security Center's "Set a start-up password".
 void Warnings::diskLockRead(bool open)
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE")) return;
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;
     const QString id = QStringLiteral("disklock");
     if (!open) {
         m_openSeenAt = 0;
@@ -950,7 +950,7 @@ void Warnings::diskLockRead(bool open)
     c.since = t;
     c.view["glyph"] = "lock";
     say(c, QStringLiteral("main"), QStringLiteral("surprised"), tr("Your disk opens without a password."),
-        tr("Anyone who has this computer can read your files. Set a start-up password and Ferrix asks for it at every start."),
+        tr("Anyone who has this computer can read your files. Set a start-up password and Zirah asks for it at every start."),
         {button("diskpass", tr("Set a password…")), button("ok", tr("Not now"))});
     put(c);
     arrange();
@@ -1045,7 +1045,7 @@ void Warnings::emptyTrash(const QString &id)
 
 // ---- kept ---------------------------------------------------------------------------
 
-static QString statePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/professor.json"); }
+static QString statePath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/professor.json"); }
 
 QVariantMap Warnings::state() const
 {
@@ -1068,7 +1068,7 @@ void Warnings::sample(const QString &what)
 {
     m_cards.clear();
     Window w;
-    w.pid = 1234; w.app = "org.ferrix.Paint"; w.name = tr("Paint"); w.icon = "org.ferrix.Paint";
+    w.pid = 1234; w.app = "org.zirah.Paint"; w.name = tr("Paint"); w.icon = "org.zirah.Paint";
     w.files = {"/home/alex/Pictures/Harbour.png"};
     auto again = [&](const QString &key) { if (!m_cards.isEmpty()) press(QString(m_cards.last().id), key); };
     auto paint = [&](const QString &id, const QString &kind) {

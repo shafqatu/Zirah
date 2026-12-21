@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // What a card of a friend's visit throws on the screen: hard in the classic
 // looks, soft in the others. Its window keeps 8 points free for it.

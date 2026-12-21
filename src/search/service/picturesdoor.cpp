@@ -39,7 +39,7 @@ QJsonArray pictures(const QJsonArray &found)
 }
 }
 
-PicturesDoor::PicturesDoor(ferrix::meaning::Meaning *meaning, std::function<QJsonObject(QJsonObject)> shown, QObject *parent)
+PicturesDoor::PicturesDoor(zirah::meaning::Meaning *meaning, std::function<QJsonObject(QJsonObject)> shown, QObject *parent)
     : QObject(parent), m_meaning(meaning), m_shown(std::move(shown))
 {
     connect(&m_server, &QLocalServer::newConnection, this, [this] {
@@ -74,14 +74,14 @@ bool PicturesDoor::listen(const QString &folder)
     if (at.isEmpty()) {
         const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
         if (run.isEmpty()) return false;
-        at = run + QStringLiteral("/ferrix-search-pictures");
+        at = run + QStringLiteral("/zirah-search-pictures");
     }
     // The person's own folder, for no one else: /run/user/<uid> is theirs already
     if (::mkdir(QFile::encodeName(at).constData(), 0700) != 0 && !QFileInfo(at).isDir()) return false;
     const QString socket = at + QStringLiteral("/socket");
     QLocalServer::removeServer(socket);
     if (m_server.listen(socket)) return true;
-    qWarning("ferrix-search: Pictures can't ask: %s", qPrintable(m_server.errorString()));
+    qWarning("zirah-search: Pictures can't ask: %s", qPrintable(m_server.errorString()));
     return false;
 }
 
@@ -125,8 +125,8 @@ void PicturesDoor::serve(QLocalSocket *s, const QJsonObject &question)
         const QString path = QDir::cleanPath(question.value(QLatin1String("path")).toString());
         if (path.startsWith(QLatin1Char('/')) && path.size() < 4096 && QFileInfo(path).isFile()
             && qstrcmp(kinds::of(QFileInfo(path).fileName()).reader, "photo") == 0) {
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                            QStringLiteral("org.ferrix.Shell"), QStringLiteral("FindSimilar"));
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                            QStringLiteral("org.zirah.Shell"), QStringLiteral("FindSimilar"));
             m << path;
             QDBusConnection::sessionBus().call(m, QDBus::NoBlock);
             answer({{"state", "ready"}});

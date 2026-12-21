@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Scrolling (Look › Layout): each chapter laid out as one long column, like
 // a web page, the chapters one after another. Each is drawn in strips as it

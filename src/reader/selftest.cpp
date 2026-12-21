@@ -32,7 +32,7 @@
 #include <QTextStream>
 #include <QThread>
 
-// `ferrix-reader --selftest DIR`: headless checks of what Ferrix Reader does to
+// `zirah-reader --selftest DIR`: headless checks of what Zirah Reader does to
 // files (straightening, a folder as one document, and scanning's pages), with
 // pictures of the results in DIR for a person to look at. Exit code 0 = all passed.
 namespace
@@ -79,7 +79,7 @@ void writeFile(const QString &path, const QByteArray &bytes)
 
 QCborValue at(const QCborValue &v, const char *key) { return v.toMap().value(QLatin1String(key)); }
 
-// What a PDF holds, asked of a safe reader (Ferrix Reader parses no PDF itself;
+// What a PDF holds, asked of a safe reader (Zirah Reader parses no PDF itself;
 // the checks trust their own reader)
 struct Inspect
 {
@@ -547,19 +547,19 @@ void bomb(const QString &dir, const QString &what, const QString &file, const QB
                    : QString("reader stopped (%1), limit %2 MB").arg(st.error).arg(limit);
     const qint64 grew = (selfKB("VmHWM") - before) / 1024;
     const bool fine = ms < pdfrender::kOpenTimeout * 2 + 5000 && grew < 400 && (doc.status() == "ok" || doc.status() == "error");
-    check(fine, QString("%1: %2 in %3 ms; document %4%5; %6; Ferrix Reader grew %7 MB")
+    check(fine, QString("%1: %2 in %3 ms; document %4%5; %6; Zirah Reader grew %7 MB")
                     .arg(what, opened ? "opened" : "not opened").arg(ms).arg(doc.status(), opened ? ", " + drawn : QString(), memory).arg(grew));
 }
 
 void testSafeReader(const QString &dir)
 {
     out << "The safe reader\n";
-    // Ferrix Reader itself: no Poppler, no qpdf
+    // Zirah Reader itself: no Poppler, no qpdf
     {
         QFile maps("/proc/self/maps");
         maps.open(QIODevice::ReadOnly);
         const QByteArray m = maps.readAll();
-        check(!m.contains("libpoppler") && !m.contains("libqpdf"), "Ferrix Reader has neither Poppler nor qpdf loaded");
+        check(!m.contains("libpoppler") && !m.contains("libqpdf"), "Zirah Reader has neither Poppler nor qpdf loaded");
     }
     // Its seal, tried from inside
     {
@@ -569,7 +569,7 @@ void testSafeReader(const QString &dir)
         const QString said = QString::fromUtf8(p.readAllStandardOutput());
         for (const QString &line : said.split('\n', Qt::SkipEmptyParts)) out << "        " << line << "\n";
         check(p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0 && said.contains("all refused"),
-              "ferrix-pdf-render --check-sandbox: everything refused, and it still draws text" + QString::fromUtf8(p.readAllStandardError()).trimmed().prepend(' '));
+              "zirah-pdf-render --check-sandbox: everything refused, and it still draws text" + QString::fromUtf8(p.readAllStandardError()).trimmed().prepend(' '));
     }
     // Not PDFs
     {
@@ -591,7 +591,7 @@ void testSafeReader(const QString &dir)
         PdfDocument empty;
         check(!empty.load(dir + "/empty.pdf") && empty.status() == "error", "an empty file: a clean error (" + empty.error() + ")");
     }
-    // A reader killed while it draws: the document says so; Ferrix Reader goes on, and can open again
+    // A reader killed while it draws: the document says so; Zirah Reader goes on, and can open again
     {
         QByteArray strokes = "0.2 w\n";
         QRandomGenerator rng(7);
@@ -693,12 +693,12 @@ void testSafeReader(const QString &dir)
               QString("two PDFs combined into one of %1 pages").arg(both.pageCount()) + (both.error().isEmpty() ? QString() : ": " + both.error()));
         check(both.extractPages({1}, dir + "/one.pdf").value("ok").toBool() && PdfDocument::describeFile(dir + "/one.pdf").startsWith("pages: 1"),
               "a page extracted to a new PDF");
-        const QVariantMap shared = both.saveShareable(dir + "/locked.pdf", {{"flatten", true}, {"strip", true}, {"password", "ferrix"}});
+        const QVariantMap shared = both.saveShareable(dir + "/locked.pdf", {{"flatten", true}, {"strip", true}, {"password", "zirah"}});
         check(shared.value("ok").toBool() && PdfDocument::describeFile(dir + "/locked.pdf").startsWith("encrypted: yes (locked"),
               "Finalize for sharing with a password: " + PdfDocument::describeFile(dir + "/locked.pdf").trimmed());
         PdfDocument locked;
         locked.load(dir + "/locked.pdf");
-        check(locked.status() == "password" && !locked.unlock("wrong") && locked.unlock("ferrix") && locked.status() == "ok" && locked.pageCount() == 2
+        check(locked.status() == "password" && !locked.unlock("wrong") && locked.unlock("zirah") && locked.status() == "ok" && locked.pageCount() == 2
                   && locked.rotatePages({0}, 90).value("ok").toBool(),
               "it asks for the password, refuses a wrong one, opens with the right one, and its pages can be turned");
     }
@@ -777,7 +777,7 @@ void testSafeReader(const QString &dir)
             const pdfrender::Reply r = core->reader.render({{"page", i}, {"scale", 1.5}, {"x", 0}, {"y", 0}, {"w", w}, {"h", h}}, w, h, false, &picture);
             if (r.ok && !picture.isNull()) ++good;
         }
-        check(good == 20, QString("20 pages drawn through the reader at 150% in %1 ms (twenty.pdf; ferrix-pdf-render-bench compares)").arg(t.elapsed()));
+        check(good == 20, QString("20 pages drawn through the reader at 150% in %1 ms (twenty.pdf; zirah-pdf-render-bench compares)").arg(t.elapsed()));
         // And once through the window's page provider: drawn, then from its cache
         PageProvider provider;
         const QString id = QString("%1/0/%2/1500").arg(doc.docId()).arg(doc.pageRevision(0));

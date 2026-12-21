@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-reader-scanhelper's tests: what scanimage may be given, the phone door's
+// zirah-reader-scanhelper's tests: what scanimage may be given, the phone door's
 // refusals and limits, a locked page's round trip (and that the phone page's
 // TweetNaCl box opens with libsodium), and the helper process itself.
 #include "phonedoor.h"
@@ -103,7 +103,7 @@ QByteArray unlock(const QByteArray &locked, const QByteArray &key)
     return out;
 }
 
-// The helper as Ferrix Reader runs it: commands in, events out
+// The helper as Zirah Reader runs it: commands in, events out
 struct HelperProcess {
     QProcess p;
     QList<QJsonObject> events;
@@ -149,7 +149,7 @@ class TestScanHelper : public QObject
     Q_OBJECT
 
     QTemporaryDir m_tmp;
-    QString m_dir;   // like $XDG_RUNTIME_DIR/ferrix-reader
+    QString m_dir;   // like $XDG_RUNTIME_DIR/zirah-reader
 
     std::unique_ptr<PhoneDoor> door(const PhoneDoor::Limits &limits = {})
     {
@@ -167,7 +167,7 @@ private slots:
     {
         QVERIFY(sodium_init() >= 0);
         QVERIFY(m_tmp.isValid());
-        m_dir = m_tmp.path() + "/ferrix-reader";
+        m_dir = m_tmp.path() + "/zirah-reader";
         QVERIFY(QDir().mkpath(m_dir + "/phone"));
         QVERIFY(QDir().mkpath(m_dir + "/sane"));
     }
@@ -260,7 +260,7 @@ private slots:
         HelperProcess h(runtime.path());
         QVERIFY(h.p.waitForStarted());
         QVERIFY(!h.wait([](const QJsonObject &e) { return e.value("event").toString() == "hello"; }).isEmpty());
-        h.send(R"({"cmd":"run","id":1,"argv":["/bin/sh","-c","touch /tmp/ferrix-scanhelper-test"]})");
+        h.send(R"({"cmd":"run","id":1,"argv":["/bin/sh","-c","touch /tmp/zirah-scanhelper-test"]})");
         h.send(R"({"cmd":"run","id":2,"argv":["scanimage","-o","/etc/x"]})");
         h.send(R"({"cmd":"run","id":3,"argv":["scanimage","--output-file=../../x"]})");
         h.send(R"({"cmd":"run","id":4,"argv":["scanimage","-L"],"env":{"LD_PRELOAD":"/tmp/x.so"}})");
@@ -273,7 +273,7 @@ private slots:
             QCOMPARE(e.value("code").toInt(99), -3);
             QVERIFY(!e.value("error").toString().isEmpty());
         }
-        QVERIFY(!QFile::exists("/tmp/ferrix-scanhelper-test"));
+        QVERIFY(!QFile::exists("/tmp/zirah-scanhelper-test"));
         // Allowed: it really starts scanimage, or says it isn't installed
         const QJsonObject version = h.exitOf(6);
         QVERIFY(!version.isEmpty());
@@ -281,7 +281,7 @@ private slots:
         qInfo("scanimage --version: code %d %s", version.value("code").toInt(), qPrintable(version.value("error").toString()));
         QVERIFY(!h.exitOf(-1).isEmpty());   // no id: refused
         QVERIFY(!h.wait([](const QJsonObject &e) { return e.value("event").toString() == "error"; }).isEmpty());
-        // Ferrix Reader quitting: stdin closes, the helper goes
+        // Zirah Reader quitting: stdin closes, the helper goes
         h.p.closeWriteChannel();
         QVERIFY(h.p.waitForFinished(3000));
         QCOMPARE(h.p.exitCode(), 0);
@@ -438,7 +438,7 @@ private slots:
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QByteArray stored = f.readAll();
         QCOMPARE(stored, locked);                        // as sent: the helper can't open it
-        QCOMPARE(unlock(stored, key), photo);            // Ferrix Reader can
+        QCOMPARE(unlock(stored, key), photo);            // Zirah Reader can
         QVERIFY(unlock(stored, randomBytes(32)).isEmpty());   // and nothing else can
         // A second page: page 2, and the door's time starts again
         QSignalSpy time(d.get(), &PhoneDoor::expiresChanged);
@@ -607,7 +607,7 @@ private slots:
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         QVERIFY(open.value("expires").toInteger() > now + 590 && open.value("expires").toInteger() <= now + 601);
         const QUrl url(open.value("url").toString());
-        QVERIFY(!url.hasFragment());   // the key is Ferrix Reader's to add
+        QVERIFY(!url.hasFragment());   // the key is Zirah Reader's to add
         QVERIFY(QRegularExpression("^/p/[A-Za-z0-9_-]{22}$").match(url.path()).hasMatch());
         const quint16 port = quint16(url.port());
         const QByteArray host = "127.0.0.1:" + QByteArray::number(port), b = url.path().toLatin1();
@@ -620,7 +620,7 @@ private slots:
         const QJsonObject page = h.wait([](const QJsonObject &e) { return e.value("event").toString() == "phone-page"; });
         QCOMPARE(page.value("n").toInt(), 1);
         const QString file = page.value("file").toString();
-        QCOMPARE(file, runtime.path() + "/ferrix-reader/phone/page-1.locked");
+        QCOMPARE(file, runtime.path() + "/zirah-reader/phone/page-1.locked");
         QFile f(file);
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(unlock(f.readAll(), key), photo);
@@ -642,10 +642,10 @@ private slots:
         QCOMPARE(again.value("state").toString(), QStringLiteral("open"));
         QVERIFY(again.value("url").toString() != open.value("url").toString());
 
-        // Ferrix Reader quits: the door closes and nothing the phone sent is left
+        // Zirah Reader quits: the door closes and nothing the phone sent is left
         h.p.closeWriteChannel();
         QVERIFY(h.p.waitForFinished(3000));
-        QVERIFY(!QFileInfo::exists(runtime.path() + "/ferrix-reader/phone"));
+        QVERIFY(!QFileInfo::exists(runtime.path() + "/zirah-reader/phone"));
         QCOMPARE(request(quint16(QUrl(again.value("url").toString()).port()), req("GET", "/", host)).status, 0);
     }
 

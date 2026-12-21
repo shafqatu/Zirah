@@ -1,4 +1,4 @@
-// ferrix-jobs-agent: Ferrix Jobs' part of the session (XDG autostart).
+// zirah-jobs-agent: Zirah Jobs' part of the session (XDG autostart).
 //
 // - Starts the person's "when I log in" jobs.
 // - Watches the jobs' histories (yours and the system's) and says when a job
@@ -6,7 +6,7 @@
 //   choice: the first time (then quiet until it works again), every time,
 //   every run, or never. Runs that ended while nobody was logged in are told
 //   once at login, together when there are several.
-// - Keeps the count of jobs whose last run didn't finish on the dock's Ferrix
+// - Keeps the count of jobs whose last run didn't finish on the dock's Zirah
 //   Jobs icon (com.canonical.Unity.LauncherEntry; the count goes with the agent).
 #include "control.h"
 #include "job.h"
@@ -98,7 +98,7 @@ class Agent : public QObject
         QStringList args;
         if (jobId == QLatin1String("*")) args << QStringLiteral("--page") << QStringLiteral("failed");
         else args << QStringLiteral("--job") << ((system ? QStringLiteral("system:") : QString()) + jobId);
-        QProcess::startDetached(QStringLiteral("ferrix-jobs"), args);
+        QProcess::startDetached(QStringLiteral("zirah-jobs"), args);
     }
 
   private:
@@ -223,7 +223,7 @@ class Agent : public QObject
             for (const Missed &m : told) failed += bad(m.run.result);
             if (failed > 1) {
                 notify(QStringLiteral("*"), false, tr("%1 jobs didn’t finish while you were away").arg(failed),
-                       tr("Ferrix Jobs shows which, and why."), true, 1);
+                       tr("Zirah Jobs shows which, and why."), true, 1);
                 told.erase(std::remove_if(told.begin(), told.end(), [](const Missed &m) { return bad(m.run.result); }), told.end());
             }
         }
@@ -244,8 +244,8 @@ class Agent : public QObject
         actions << QStringLiteral("show") << tr("Show");
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                         QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-        m << tr("Ferrix Jobs") << uint(0) << QStringLiteral("org.ferrix.Jobs") << summary << body << actions
-          << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Jobs")}, {QStringLiteral("urgency"), QVariant::fromValue(uchar(urgency))}}
+        m << tr("Zirah Jobs") << uint(0) << QStringLiteral("org.zirah.Jobs") << summary << body << actions
+          << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Jobs")}, {QStringLiteral("urgency"), QVariant::fromValue(uchar(urgency))}}
           << int(-1);
         const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
         if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty())
@@ -257,8 +257,8 @@ class Agent : public QObject
         m_count = n;
         if (n == m_sentCount) return;
         m_sentCount = n;
-        QDBusMessage s = QDBusMessage::createSignal(QStringLiteral("/org/ferrix/Jobs/launcher"), QStringLiteral("com.canonical.Unity.LauncherEntry"), QStringLiteral("Update"));
-        s << QStringLiteral("application://org.ferrix.Jobs.desktop")
+        QDBusMessage s = QDBusMessage::createSignal(QStringLiteral("/org/zirah/Jobs/launcher"), QStringLiteral("com.canonical.Unity.LauncherEntry"), QStringLiteral("Update"));
+        s << QStringLiteral("application://org.zirah.Jobs.desktop")
           << QVariantMap{{QStringLiteral("count"), qint64(n)}, {QStringLiteral("count-visible"), n > 0}};
         QDBusConnection::sessionBus().send(s);
     }
@@ -277,11 +277,11 @@ class Agent : public QObject
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-jobs-agent"));
+    app.setApplicationName(QStringLiteral("zirah-jobs-agent"));
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return 1;
     // One per session
-    if (!bus.registerService(QStringLiteral("org.ferrix.JobsAgent"))) return 0;
+    if (!bus.registerService(QStringLiteral("org.zirah.JobsAgent"))) return 0;
     Agent agent;
     QTimer::singleShot(3000, &agent, &Agent::start);   // let the shell's notifications come up first
     return app.exec();

@@ -9,8 +9,8 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     Engine engine;
-    if (const QString why = engine.start(); !why.isEmpty()) { qCritical("ferrix-nearby: %s", qPrintable(why)); return 1; }
+    if (const QString why = engine.start(); !why.isEmpty()) { qCritical("zirah-nearby: %s", qPrintable(why)); return 1; }
     NearbyService service(&engine);
-    if (const QString why = service.registerOnBus(); !why.isEmpty()) { qCritical("ferrix-nearby: %s", qPrintable(why)); return 1; }
+    if (const QString why = service.registerOnBus(); !why.isEmpty()) { qCritical("zirah-nearby: %s", qPrintable(why)); return 1; }
     return app.exec();
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// ferrix-report's window (../CONTRACT.md): which page it shows, of which week,
+// zirah-report's window (../CONTRACT.md): which page it shows, of which week,
 // and what its buttons do. The weeks themselves are Weekly's (../client).
 #include "weeklyclient.h"
 
@@ -16,7 +16,7 @@ class ReportApp : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Report)
     QML_SINGLETON
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.WeeklyReport1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.WeeklyReport1")
     Q_PROPERTY(QString page READ page NOTIFY changed)              // report, look, quiet, weeks, how
     Q_PROPERTY(QString week READ week NOTIFY changed)
     Q_PROPERTY(QVariantMap report READ report NOTIFY changed)
@@ -59,7 +59,7 @@ public:
     Q_INVOKABLE void say(const QString &text) { tell(text, {}); }
 
 public slots:
-    // org.ferrix.WeeklyReport1 on the session bus: a second start hands over what it wants
+    // org.zirah.WeeklyReport1 on the session bus: a second start hands over what it wants
     Q_SCRIPTABLE void Show(const QStringList &args, const QString &token);
 
 signals:

@@ -23,14 +23,14 @@
 #include <algorithm>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Updates");
-const QString kPath = QStringLiteral("/org/ferrix/Updates");
-const QString kInterface = QStringLiteral("org.ferrix.Updates1");
+const QString kService = QStringLiteral("org.zirah.Updates");
+const QString kPath = QStringLiteral("/org/zirah/Updates");
+const QString kInterface = QStringLiteral("org.zirah.Updates1");
 
-// What this page remembers: ~/.local/state/ferrix/updates-page.json
+// What this page remembers: ~/.local/state/zirah/updates-page.json
 QString pageStatePath()
 {
-    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix/updates-page.json");
+    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah/updates-page.json");
 }
 
 QJsonObject readPageState()
@@ -55,7 +55,7 @@ QString plainError(const QDBusMessage &r)
     if (name == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") || name.startsWith(QLatin1String("org.freedesktop.PolicyKit1.Error")))
         return UpdatesInfo::tr("That needs an administrator’s password.");
     if (name == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown") || name == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner"))
-        return UpdatesInfo::tr("Ferrix’s update service isn’t running.");
+        return UpdatesInfo::tr("Zirah’s update service isn’t running.");
     if (name == QLatin1String("org.freedesktop.DBus.Error.NoReply") || name == QLatin1String("org.freedesktop.DBus.Error.Timeout"))
         return UpdatesInfo::tr("The update service didn’t answer.");
     const QString msg = r.errorMessage().trimmed();
@@ -67,8 +67,8 @@ UpdatesInfo::UpdatesInfo(QObject *parent) : QObject(parent)
 {
     m_dismissedWentBack = readPageState().value(QStringLiteral("dismissedWentBack")).toString();
     // Pictures of states a test computer can't easily reach (an update held
-    // for its add-ons): FERRIX_UPDATES_SAMPLE=<file.json>, Status() as JSON
-    if (const QString sample = qEnvironmentVariable("FERRIX_UPDATES_SAMPLE"); !sample.isEmpty()) {
+    // for its add-ons): ZIRAH_UPDATES_SAMPLE=<file.json>, Status() as JSON
+    if (const QString sample = qEnvironmentVariable("ZIRAH_UPDATES_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             m_status = QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
@@ -93,7 +93,7 @@ QString UpdatesInfo::built() const
 {
     // scripts/build.sh writes it down in a release; a development build has
     // none (every file in an image has the same fixed time, so none can tell)
-    const QDate day = ferrix::osBuilt();
+    const QDate day = zirah::osBuilt();
     return day.isValid() ? QLocale().toString(day, QStringLiteral("d MMMM yyyy")) : QString();
 }
 
@@ -144,7 +144,7 @@ void UpdatesInfo::prepareRecovery()
         p->deleteLater();
         emit changed();
     });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-settings-helper"), QStringLiteral("recovery")});
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-settings-helper"), QStringLiteral("recovery")});
 }
 
 // ---- "Save a report" ------------------------------------------------------------------------
@@ -161,7 +161,7 @@ QVariantList UpdatesInfo::reportPlaces() const
             out << QVariantMap{{"name", name}, {"path", path}, {"drive", false}};
     }
     // Drives plugged in (udisks2 mounts them under /run/media/<you>/ or /media/<you>/)
-    for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(qEnvironmentVariable("USER")))) {
+    for (const QStorageInfo &v : zirah::drivesBelow(zirah::driveFolders(qEnvironmentVariable("USER")))) {
         const QString root = v.rootPath();
         if (v.isReadOnly() || !QFileInfo(root).isWritable()) continue;
         out << QVariantMap{{"name", v.name().isEmpty() ? QFileInfo(root).fileName() : v.name()}, {"path", root}, {"drive", true}};
@@ -191,7 +191,7 @@ void UpdatesInfo::saveReport(const QString &folder)
         m_reportBusy = false;
         const QByteArray text = p->readAllStandardOutput();
         if (st == QProcess::NormalExit && code == 0 && !text.isEmpty()) {
-            const QString name = QStringLiteral("ferrix-report-%1.txt").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd-HHmm")));
+            const QString name = QStringLiteral("zirah-report-%1.txt").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd-HHmm")));
             const QString path = QDir(folder).filePath(name);
             QSaveFile f(path);
             if (f.open(QIODevice::WriteOnly) && f.write(text) == text.size() && f.commit()) m_reportSaved = path;
@@ -212,7 +212,7 @@ void UpdatesInfo::saveReport(const QString &folder)
         p->deleteLater();
         emit changed();
     });
-    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/ferrix/ferrix-settings-helper"), QStringLiteral("report")});
+    p->start(QStringLiteral("pkexec"), {QStringLiteral("/usr/libexec/zirah/zirah-settings-helper"), QStringLiteral("report")});
 }
 
 void UpdatesInfo::restart()
@@ -245,7 +245,7 @@ void UpdatesInfo::read()
         } else {
             const QString name = r.errorName();
             // Gone (or never there): the page says updates come with the sealed
-            // Ferrix. A slow answer keeps what was shown.
+            // Zirah. A slow answer keeps what was shown.
             if (!m_service || name == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
                 || name == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")
                 || name == QLatin1String("org.freedesktop.DBus.Error.UnknownObject")
@@ -275,7 +275,7 @@ void UpdatesInfo::call(const QString &method, const QVariantList &args, const QS
     m_pending = what;
     m_error.clear();
     emit changed();
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, what](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage r = w->reply();

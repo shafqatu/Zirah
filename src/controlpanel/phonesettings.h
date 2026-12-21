@@ -1,8 +1,8 @@
 #pragma once
 // Control Panel › Phones (canvas board PhoneSettings): the linked phones,
 // what each shares, where the link works, how long messages stay. All of it
-// is Ferrix Phone's service (org.ferrix.Phone, src/phone); nothing is kept
-// here. FERRIX_PHONE_SAMPLE=FILE shows made-up data (the page's renders).
+// is Zirah Phone's service (org.zirah.Phone, src/phone); nothing is kept
+// here. ZIRAH_PHONE_SAMPLE=FILE shows made-up data (the page's renders).
 #include <QObject>
 #include <QTimer>
 #include <QVariantMap>

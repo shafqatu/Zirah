@@ -98,7 +98,7 @@ int runSelfTest(const QString &folder)
     QDir().mkpath(folder);
     const QString d = QDir(folder).absolutePath();
     auto at = [&d](const QString &name) { return d + QLatin1Char('/') + name; };
-    std::printf("Ferrix Video self-test, samples in %s\n", qPrintable(d));
+    std::printf("Zirah Video self-test, samples in %s\n", qPrintable(d));
 
     // ---- sample media ----------------------------------------------------------------------------
     write(at("chapters.txt"), ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=4000\ntitle=Into the blue\n"

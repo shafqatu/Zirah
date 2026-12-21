@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
+import Zirah.Ui
 
 // One question and its answer, as the board's Ask window shows them: what
 // was handed (chips), the question in a bubble on the right, the answer
@@ -21,7 +21,7 @@ Column {
     property bool live: false
     // Done for the person: [{a, said, sub, state: pend|done|failed|undoing|undone, why, undo}]
     property var did: []
-    // The page of Ferrix Help it came from (id, its question)
+    // The page of Zirah Help it came from (id, its question)
     property string help: ""
     property string src: ""
     // Failed, the last one, and nothing done for it: "Try again" asks it once more
@@ -93,7 +93,7 @@ Column {
             Image {
                 id: face
                 anchors.fill: parent
-                source: "file:///usr/share/ferrix/professor/face-" + (Look.mono ? "pen" : "ink") + ".webp"
+                source: "file:///usr/share/zirah/professor/face-" + (Look.mono ? "pen" : "ink") + ".webp"
                 sourceSize: Qt.size(32 * Screen.devicePixelRatio, 32 * Screen.devicePixelRatio)
                 smooth: true; mipmap: true
                 // A slow pulse while it wakes or thinks (none with Reduce motion).
@@ -261,7 +261,7 @@ Column {
         onShowSavedPressed: turn.picturePressed("showSaved")
     }
 
-    // From Help › …: the page it came from; a click opens it in Ferrix Help
+    // From Help › …: the page it came from; a click opens it in Zirah Help
     Row {
         visible: turn.src !== "" && !turn.live && !turn.did.some(d => d.state === "done" || d.state === "pend" || d.state === "undoing")
         x: 42

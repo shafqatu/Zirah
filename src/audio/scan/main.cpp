@@ -1,5 +1,5 @@
-// ferrix-audio-scan: Ferrix Audio's sealed reader of sound files
-// (/usr/libexec/ferrix-audio-scan). Ferrix Audio never parses a tag or a
+// zirah-audio-scan: Zirah Audio's sealed reader of sound files
+// (/usr/libexec/zirah-audio-scan). Zirah Audio never parses a tag or a
 // cover picture in its own process: it starts this with the music folders as
 // --root, writes file paths to its stdin (one a line) and reads one JSON line
 // back for each (reader.h). TagLib, Qt's picture decoders and FFmpeg run here,
@@ -8,10 +8,10 @@
 // music folders, write anything, use the network or start programs. The app
 // writes the library and the picture cache itself.
 //
-//   ferrix-audio-scan --root DIR… [--data-mb N]               tags, sound and cover art
-//   ferrix-audio-scan --root DIR… --loudness [--data-mb N]    EBU R128 loudness (loudness.h);
+//   zirah-audio-scan --root DIR… [--data-mb N]               tags, sound and cover art
+//   zirah-audio-scan --root DIR… --loudness [--data-mb N]    EBU R128 loudness (loudness.h);
 //                                                             an empty line ends an album
-//   ferrix-audio-scan --check-sandbox --root DIR…             seal, try what an attacker would,
+//   zirah-audio-scan --check-sandbox --root DIR…             seal, try what an attacker would,
 //                                                             say what was refused
 #include "loudness.h"
 #include "reader.h"
@@ -31,9 +31,9 @@ namespace
 {
 int usage()
 {
-    fprintf(stderr, "usage: ferrix-audio-scan --root DIR [--root DIR…] [--loudness] [--data-mb N]\n"
-                    "       ferrix-audio-scan --check-sandbox --root DIR [--data-mb N]\n"
-                    "Ferrix Audio's sealed reader of sound files: paths on stdin, JSON lines on stdout.\n");
+    fprintf(stderr, "usage: zirah-audio-scan --root DIR [--root DIR…] [--loudness] [--data-mb N]\n"
+                    "       zirah-audio-scan --check-sandbox --root DIR [--data-mb N]\n"
+                    "Zirah Audio's sealed reader of sound files: paths on stdin, JSON lines on stdout.\n");
     return 2;
 }
 

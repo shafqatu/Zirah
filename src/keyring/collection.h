@@ -1,5 +1,5 @@
 #pragma once
-// One collection file (~/.local/share/ferrix/keyring/<id>.keyring): its
+// One collection file (~/.local/share/zirah/keyring/<id>.keyring): its
 // header, its wrapped keys and its sealed items. FORMAT.md describes the
 // layout byte by byte; this class reads it, checks it and writes it.
 //

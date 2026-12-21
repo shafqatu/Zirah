@@ -1,6 +1,6 @@
 #pragma once
-// Cast on the session bus: org.ferrix.Cast at /org/ferrix/Cast. The shell's
-// Cast panel and top-bar light, Ferrix Video's and Ferrix Pictures' TV
+// Cast on the session bus: org.zirah.Cast at /org/zirah/Cast. The shell's
+// Cast panel and top-bar light, Zirah Video's and Zirah Pictures' TV
 // buttons all go through here. Answers are JSON strings, like securityd's.
 //
 //   Look(b on)                         look for screens while on (per caller; ends when the caller goes)
@@ -27,7 +27,7 @@
 //   StopAll()
 //   signal Changed()                   anything above changed
 //
-// Errors: org.ferrix.Cast.Error.NotProven (ask the person, then again with
+// Errors: org.zirah.Cast.Error.NotProven (ask the person, then again with
 // trust), .NoScreen, .Refused, .Failed.
 #include "discovery.h"
 
@@ -47,7 +47,7 @@ class P2P;
 class CastService : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Cast")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Cast")
 
   public:
     explicit CastService(QObject *parent = nullptr);

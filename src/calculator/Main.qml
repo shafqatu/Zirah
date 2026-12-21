@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.App
+import Zirah.Calculator
 
 // Calculator: a simple keypad for everyone that opens up, in the same
 // window, into a worksheet with graphs, solving, units and programmer tools.

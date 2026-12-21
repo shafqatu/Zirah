@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // A Linux box's tag: its letter on its colour (the badge Lockers puts on its
 // apps), D for the Debian apps box, F for the Fedora box.

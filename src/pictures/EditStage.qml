@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Draw
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Draw
+import Zirah.Pictures
 import "PicIcons.js" as Icons
 
 // The picture being edited (board PicturesEdit): the live preview, with the

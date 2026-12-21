@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.App
+import Zirah.Workflows
 import "Icons.js" as Icons
 
-// Ferrix Workflows, as the canvas board "Workflows" draws it (USB Maker's
+// Zirah Workflows, as the canvas board "Workflows" draws it (USB Maker's
 // frame: the theme's backdrop with floating panels). The sidebar is the
 // app's own list, or in a workflow its actions and the picked box; the
 // content is your workflows, or the diagram with what's under it: trying it
@@ -23,7 +23,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: Workflows.view === "editor" && editor.valid ? qsTr("%1 — Ferrix Workflows").arg(editor.name) : qsTr("Ferrix Workflows")
+    title: Workflows.view === "editor" && editor.valid ? qsTr("%1 — Zirah Workflows").arg(editor.name) : qsTr("Zirah Workflows")
 
     // The desktop's look, live (or the one --screenshot asks for)
     Binding { target: Theme; property: "name"; value: root.demoMode ? root.demo.theme : Appearance.theme }
@@ -65,7 +65,7 @@ Window {
             root.shownRun = null
         }
     }
-    // A different workflow (opened from the library, from Ferrix Jobs or Files,
+    // A different workflow (opened from the library, from Zirah Jobs or Files,
     // or straight at start): its own panel underneath, "What it can reach" for
     // one from someone else
     property string shownId: ""

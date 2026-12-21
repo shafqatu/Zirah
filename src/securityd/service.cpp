@@ -35,30 +35,30 @@
 namespace {
 
 const QString kRules = QStringLiteral("/etc/opensnitchd/rules");
-const QString kState = QStringLiteral("/var/lib/ferrix-security");
-const QString kSocket = QStringLiteral("/run/ferrix-security/opensnitch.sock");
-const QString kResolved = QStringLiteral("/etc/systemd/resolved.conf.d/60-ferrix-security.conf");
-const QString kBlocklists = QStringLiteral("/usr/share/ferrix/blocklists");
+const QString kState = QStringLiteral("/var/lib/zirah-security");
+const QString kSocket = QStringLiteral("/run/zirah-security/opensnitch.sock");
+const QString kResolved = QStringLiteral("/etc/systemd/resolved.conf.d/60-zirah-security.conf");
+const QString kBlocklists = QStringLiteral("/usr/share/zirah/blocklists");
 const QString kIdle = QStringLiteral("/etc/xdg/swayidle/config");
 constexpr int kAskSeconds = 24;
-// Ferrix Reader's helper for scanners and phone scanning (src/reader/scanhelper),
-// and its name while the app was Ferrix Reader (answers given then are moved at start)
-const QString kPhoneHelper = QStringLiteral("/usr/bin/ferrix-reader-scanhelper");
-const QString kOldPhoneHelper = QStringLiteral("/usr/bin/ferrix-pdf-scanhelper");
+// Zirah Reader's helper for scanners and phone scanning (src/reader/scanhelper),
+// and its name while the app was Zirah Reader (answers given then are moved at start)
+const QString kPhoneHelper = QStringLiteral("/usr/bin/zirah-reader-scanhelper");
+const QString kOldPhoneHelper = QStringLiteral("/usr/bin/zirah-pdf-scanhelper");
 const QString kPhoneKey = QStringLiteral("phone-scanning:");   // + uid, its row in Security Center
 // Nearby Share (src/nearby): its background service's door, LocalSend's port
-const QString kNearbyProgram = QStringLiteral("/usr/bin/ferrix-nearby");
+const QString kNearbyProgram = QStringLiteral("/usr/bin/zirah-nearby");
 // Cast (src/cast): the TV fetches the picture from it, a Miracast display calls its RTSP server
-const QString kCastProgram = QStringLiteral("/usr/bin/ferrix-cast");
+const QString kCastProgram = QStringLiteral("/usr/bin/zirah-cast");
 constexpr quint16 kNearbyPort = 53317;
 // Help from a friend (src/friend/CONTRACT.md): the line between the two computers
-const QString kFriendLine = QStringLiteral("/usr/libexec/ferrix/ferrix-friend-line");
+const QString kFriendLine = QStringLiteral("/usr/libexec/zirah/zirah-friend-line");
 constexpr quint16 kFriendPort = 53319;
-// Ferrix Phone (src/phone): the engine that listens for phones (KDE Connect), and
+// Zirah Phone (src/phone): the engine that listens for phones (KDE Connect), and
 // the bridge that may open its door elsewhere; the phones' own hotspots said yes to
-const QString kPhoneEngine = QStringLiteral("/usr/libexec/ferrix-phone-engine");
-const QString kPhoneBridge = QStringLiteral("/usr/libexec/ferrix-phone-bridge");
-const QString kPhoneHotspots = QStringLiteral("/var/lib/ferrix-security/phone-hotspots.json");
+const QString kPhoneEngine = QStringLiteral("/usr/libexec/zirah-phone-engine");
+const QString kPhoneBridge = QStringLiteral("/usr/libexec/zirah-phone-bridge");
+const QString kPhoneHotspots = QStringLiteral("/var/lib/zirah-security/phone-hotspots.json");
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 // Seconds that only go by while the computer is awake: a corrected clock or a
@@ -147,12 +147,12 @@ QString portWords(quint16 port, const QString &proto)
 // The engine's rule name says why a connection was let through or not
 QString whyOf(const QString &rule, const QString &action)
 {
-    if (rule == QLatin1String("ferrix-answer") || rule.startsWith(QLatin1String("500-ferrix-")) || rule.startsWith(QLatin1String("400-ferrix-"))
-        || rule.startsWith(QLatin1String("050-ferrix-")))
+    if (rule == QLatin1String("zirah-answer") || rule.startsWith(QLatin1String("500-zirah-")) || rule.startsWith(QLatin1String("400-zirah-"))
+        || rule.startsWith(QLatin1String("050-zirah-")))
         return QStringLiteral("you");
-    if (rule.startsWith(QLatin1String("100-ferrix-builtin"))) return QStringLiteral("builtin");
-    if (rule.startsWith(QLatin1String("010-ferrix-system"))) return QStringLiteral("system");
-    if (rule.startsWith(QLatin1String("000-ferrix-list-"))) return QStringLiteral("list:") + rule.mid(16);
+    if (rule.startsWith(QLatin1String("100-zirah-builtin"))) return QStringLiteral("builtin");
+    if (rule.startsWith(QLatin1String("010-zirah-system"))) return QStringLiteral("system");
+    if (rule.startsWith(QLatin1String("000-zirah-list-"))) return QStringLiteral("list:") + rule.mid(16);
     // The cloud engine's walls (CloudHosts): its drives' servers, nothing else
     if (rule.contains(QLatin1String("-fxclouds-"))) return QStringLiteral("clouds");
     if (rule.isEmpty()) return action == QLatin1String("allow") ? QStringLiteral("you") : QStringLiteral("noanswer");
@@ -237,38 +237,38 @@ bool Service::start()
     applyBlocklists();
     applyLevel();
     dropEndedRules();
-    // Ferrix PDF became Ferrix Reader (0.21): answers given to its scan helper
+    // Zirah PDF became Zirah Reader (0.21): answers given to its scan helper
     // (a network scanner, say) follow the helper to its new name
-    for (const QString &file : QDir(kRules).entryList({QStringLiteral("*-ferrix-*.json")}, QDir::Files)) {
+    for (const QString &file : QDir(kRules).entryList({QStringLiteral("*-zirah-*.json")}, QDir::Files)) {
         QFile f(kRules + u'/' + file);
         if (!f.open(QIODevice::ReadOnly) || f.size() > (1 << 20)) continue;
         QByteArray text = f.readAll();
         f.close();
         if (!text.contains(kOldPhoneHelper.toUtf8())) continue;
         text.replace(kOldPhoneHelper.toUtf8(), kPhoneHelper.toUtf8());
-        text.replace("Ferrix PDF", "Ferrix Reader");
-        text.replace("org.ferrix.PDF", "org.ferrix.Reader");
+        text.replace("Zirah PDF", "Zirah Reader");
+        text.replace("org.zirah.PDF", "org.zirah.Reader");
         const QJsonDocument moved = QJsonDocument::fromJson(text);
         if (moved.isObject()) writeRuleFile(kRules + u'/' + file, moved);
     }
     // Podman's helpers (pasta, rootlessport) carry every container's traffic:
-    // an engine rule for one lets all containers through, so Ferrix's own
+    // an engine rule for one lets all containers through, so Zirah's own
     // standing permission for them goes, and answers move to handleAsk
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const QJsonObject m = r.value(QLatin1String("meta")).toObject();
         if (!Containers::isHelper(m.value(QLatin1String("exe")).toString()) && m.value(QLatin1String("kind")).toString() != QLatin1String("container")) continue;
-        if (r.value(QLatin1String("name")).toString().startsWith(QLatin1String("100-ferrix-builtin"))) QFile::remove(r.value(QLatin1String("file")).toString());
+        if (r.value(QLatin1String("name")).toString().startsWith(QLatin1String("100-zirah-builtin"))) QFile::remove(r.value(QLatin1String("file")).toString());
         else if (r.value(QLatin1String("enabled")).toBool())
             writeRule(r.value(QLatin1String("name")).toString(), r.value(QLatin1String("action")).toString(), false, r.value(QLatin1String("ops")).toArray(), m);
     }
     // Interpreters and network tools ask one script at a time now (identity.h):
-    // to the engine every Python script is the same python3, so Ferrix's
+    // to the engine every Python script is the same python3, so Zirah's
     // standing permission for one, or a person's "allow" for one as a whole,
     // would let every script through. Those go; blocks stay (they only keep
     // things offline). Single-file apps' answers move here too: the engine
     // matched them by a variable any program can set.
     QStringList cleared;
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         QJsonObject m = r.value(QLatin1String("meta")).toObject();
         const QString name = r.value(QLatin1String("name")).toString();
         const QString key = m.value(QLatin1String("key")).toString();
@@ -280,7 +280,7 @@ bool Service::start()
         }
         if (key.startsWith(QLatin1String("script:")) || key.startsWith(QLatin1String("tool:")) || !Identities::sharedProgram(m.value(QLatin1String("exe")).toString()))
             continue;
-        if (name.startsWith(QLatin1String("100-ferrix-builtin"))) {
+        if (name.startsWith(QLatin1String("100-zirah-builtin"))) {
             QFile::remove(r.value(QLatin1String("file")).toString());
         } else if (m.value(QLatin1String("verdict")).toString() == QLatin1String("allow")) {
             QFile::remove(r.value(QLatin1String("file")).toString());
@@ -350,8 +350,8 @@ bool Service::start()
 
     QDBusConnection bus = QDBusConnection::systemBus();
     // Another copy running: its engine socket stays as it is
-    if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Security"))) {
-        qCritical("ferrix-securityd: org.ferrix.Security is taken already");
+    if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Security"))) {
+        qCritical("zirah-securityd: org.zirah.Security is taken already");
         return false;
     }
     // The engine's socket listens before the bus name is taken: systemd calls
@@ -361,12 +361,12 @@ bool Service::start()
     m_startedAt = awake();
     QDir().mkpath(QFileInfo(kSocket).path());
     if (!m_server.start(kSocket.toStdString())) {
-        qCritical("ferrix-securityd: can't listen on %s", qPrintable(kSocket));
+        qCritical("zirah-securityd: can't listen on %s", qPrintable(kSocket));
         return false;
     }
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Security"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
-        || !bus.registerService(QStringLiteral("org.ferrix.Security"))) {
-        qCritical("ferrix-securityd: can't take org.ferrix.Security on the system bus: %s", qPrintable(bus.lastError().message()));
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Security"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals)
+        || !bus.registerService(QStringLiteral("org.zirah.Security"))) {
+        qCritical("zirah-securityd: can't take org.zirah.Security on the system bus: %s", qPrintable(bus.lastError().message()));
         return false;
     }
     // USB control's own service tells what it blocked and allowed (the shell asks)
@@ -439,12 +439,12 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
     const QHostAddress dst(c.dstIp);
     if (dst.isLoopback()) { p->set_value({QStringLiteral("allow")}); return; }
     const Identity who = m_ids.identify(c.pid, c.uid, c.path, c.env, c.args, c.cwd);
-    if (who.kind == QLatin1String("system")) { p->set_value({QStringLiteral("allow")}); return; }   // 010-ferrix-system covers these
+    if (who.kind == QLatin1String("system")) { p->set_value({QStringLiteral("allow")}); return; }   // 010-zirah-system covers these
 
     // Containers (Lockers): Podman's helpers carry every container's traffic,
     // so the engine has no rule for them and asks about each connection. The
     // answers given for a container are kept here; at Standard containers go
-    // online like Ferrix's own programs (making one was the person's say-so),
+    // online like Zirah's own programs (making one was the person's say-so),
     // at Strict they ask. A helper not matched to a container is never let
     // through as a whole.
     // Web apps (Firefox in a profile of its own) are kept the same way: every
@@ -456,12 +456,12 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
     // window was the person's say-so, for that once only.
     // Scripts (python3 running backup.py), network tools and single-file apps
     // are kept the same way (identity.h, Identity::kept), but they ask at
-    // Standard too, unless they came with Ferrix (below).
+    // Standard too, unless they came with Zirah (below).
     const bool walled = who.kind == QLatin1String("container") || who.kind == QLatin1String("site") || who.kind == QLatin1String("flatpak") || who.kind == QLatin1String("once") || who.helper;
     if (walled || who.kept) {
         const qint64 ms = QDateTime::currentMSecsSinceEpoch();
         if (ms - g_keptAt > 1000) {
-            g_kept = ferrixRules();
+            g_kept = zirahRules();
             g_keptAt = ms;
         }
         // A script (or single-file app) edited since it was allowed doesn't
@@ -478,7 +478,7 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
                 if (fi.isFile() && (fi.size() != m.value(QLatin1String("size")).toInteger()
                                     || fi.lastModified().toSecsSinceEpoch() != m.value(QLatin1String("mtime")).toInteger())) {
                     checkChangedApps();
-                    g_kept = ferrixRules();
+                    g_kept = zirahRules();
                     g_keptAt = ms;
                     break;
                 }
@@ -489,15 +489,15 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
         if (walled && m_level == QLatin1String("standard")) { p->set_value({QStringLiteral("allow")}); return; }
     }
 
-    // Programs that came with Ferrix go online without a question at the
+    // Programs that came with Zirah go online without a question at the
     // Standard level, and are remembered so the engine doesn't ask again;
-    // a script of Ferrix's isn't: a rule would let its interpreter's every
+    // a script of Zirah's isn't: a rule would let its interpreter's every
     // script through, so each of its connections is let through here
     if (who.builtin && who.kept && m_level == QLatin1String("standard")) { p->set_value({QStringLiteral("allow")}); return; }
     if (who.builtin && m_level == QLatin1String("standard")) {
-        const QJsonObject meta{{"ferrix", 1}, {"key", who.key}, {"uid", qint64(who.uid)}, {"name", who.name}, {"icon", who.icon},
+        const QJsonObject meta{{"zirah", 1}, {"key", who.key}, {"uid", qint64(who.uid)}, {"name", who.name}, {"icon", who.icon},
                                {"kind", who.kind}, {"exe", who.exe}, {"scope", "any"}, {"verdict", "allow"}, {"why", "builtin"}, {"since", now()}};
-        writeRule(QStringLiteral("100-ferrix-builtin-%1-%2").arg(who.uid).arg(shortHash(who.exe)), QStringLiteral("allow"), true, matcher(who), meta);
+        writeRule(QStringLiteral("100-zirah-builtin-%1-%2").arg(who.uid).arg(shortHash(who.exe)), QStringLiteral("allow"), true, matcher(who), meta);
         p->set_value({QStringLiteral("allow")});
         return;
     }
@@ -508,7 +508,7 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
     q.kind = QStringLiteral("out");
     // An app whose file changed since it was allowed asks again
     QJsonObject changed;
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const QJsonObject m = r.value(QLatin1String("meta")).toObject();
         if (m.value(QLatin1String("key")).toString() == who.key && uint(m.value(QLatin1String("uid")).toInteger()) == who.uid
             && m.value(QLatin1String("changed")).toBool()) { changed = m; break; }
@@ -523,7 +523,7 @@ void Service::handleAsk(const snitch::Connection &c, const Promise &p)
             if (l.who.key == who.key && l.who.uid == who.uid && (l.c.host.isEmpty() ? l.c.dstIp : l.c.host) == site) { ++l.tries; merged = true; break; }
         if (!merged) {
             LaterItem l{QUuid::createUuid().toString(QUuid::WithoutBraces), QString(), who, c, 1, now()};
-            for (const QJsonObject &r : ferrixRules()) {   // allowed elsewhere already: say so
+            for (const QJsonObject &r : zirahRules()) {   // allowed elsewhere already: say so
                 const QJsonObject m = r.value(QLatin1String("meta")).toObject();
                 if (m.value(QLatin1String("key")).toString() == who.key && m.value(QLatin1String("scope")).toString() == QLatin1String("site")
                     && m.value(QLatin1String("verdict")).toString() == QLatin1String("allow")) {
@@ -621,7 +621,7 @@ void Service::Answer(const QString &id, const QString &json)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("This question is for someone else."));
         return;
     }
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, id, json] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, id, json] {
         auto it = m_questions.find(id);
         if (it == m_questions.end()) return;
         const QJsonObject a = QJsonDocument::fromJson(json.toUtf8()).object();
@@ -646,7 +646,7 @@ void Service::Answer(const QString &id, const QString &json)
         }
         if (q.kind == QLatin1String("changed")) {
             // Allow the new version, or keep it offline (its answers become blocks)
-            for (QJsonObject r : ferrixRules()) {
+            for (QJsonObject r : zirahRules()) {
                 QJsonObject m = r.value(QLatin1String("meta")).toObject();
                 if (m.value(QLatin1String("key")).toString() != q.who.key || uint(m.value(QLatin1String("uid")).toInteger()) != q.who.uid) continue;
                 const QString file = m.value(QLatin1String("file")).toString();
@@ -701,8 +701,8 @@ QJsonArray Service::matcher(const Identity &who) const
     QJsonArray ops{simple(QStringLiteral("user.id"), QString::number(who.uid))};
     ops.append(simple(QStringLiteral("process.path"), who.exe));
     // Firefox's answers are for the browser, not for the web apps, which run
-    // the same program with FERRIX_SITE set (ferrix-site) and answer for themselves
-    if (who.exe == QLatin1String("/usr/lib/firefox-esr/firefox-esr")) ops.append(simple(QStringLiteral("process.env.FERRIX_SITE"), QString()));
+    // the same program with ZIRAH_SITE set (zirah-site) and answer for themselves
+    if (who.exe == QLatin1String("/usr/lib/firefox-esr/firefox-esr")) ops.append(simple(QStringLiteral("process.env.ZIRAH_SITE"), QString()));
     return ops;
 }
 
@@ -724,15 +724,15 @@ void Service::writeRule(const QString &name, const QString &action, bool enabled
     writeRuleFile(kRules + u'/' + name + QStringLiteral(".json"), QJsonDocument(rule));
 }
 
-// Ferrix's answers in the rules folder, each with its meta (the rule's description)
-QList<QJsonObject> Service::ferrixRules() const
+// Zirah's answers in the rules folder, each with its meta (the rule's description)
+QList<QJsonObject> Service::zirahRules() const
 {
     QList<QJsonObject> out;
     const QDir dir(kRules);
-    for (const QString &file : dir.entryList({QStringLiteral("*-ferrix-*.json")}, QDir::Files, QDir::Name)) {
+    for (const QString &file : dir.entryList({QStringLiteral("*-zirah-*.json")}, QDir::Files, QDir::Name)) {
         const QJsonObject r = readJson(dir.filePath(file));
         const QJsonObject meta = QJsonDocument::fromJson(r.value(QLatin1String("description")).toString().toUtf8()).object();
-        if (meta.value(QLatin1String("ferrix")).toInt() != 1) continue;
+        if (meta.value(QLatin1String("zirah")).toInt() != 1) continue;
         const QJsonObject op = r.value(QLatin1String("operator")).toObject();
         out.append(QJsonObject{{"name", r.value(QLatin1String("name"))}, {"file", dir.filePath(file)}, {"action", r.value(QLatin1String("action"))},
                                {"enabled", r.value(QLatin1String("enabled"))}, {"meta", meta},
@@ -746,7 +746,7 @@ void Service::decide(const Identity &who, const snitch::Connection &c, const QSt
     const QString site = c.host.isEmpty() ? c.dstIp : c.host;
     QJsonArray ops = matcher(who);
     if (scope == QLatin1String("site")) ops.append(simple(c.host.isEmpty() ? QStringLiteral("dest.ip") : QStringLiteral("dest.host"), site));
-    QJsonObject meta{{"ferrix", 1}, {"key", who.key}, {"uid", qint64(who.uid)}, {"name", who.name}, {"icon", who.icon}, {"kind", who.kind},
+    QJsonObject meta{{"zirah", 1}, {"key", who.key}, {"uid", qint64(who.uid)}, {"name", who.name}, {"icon", who.icon}, {"kind", who.kind},
                      {"exe", who.exe}, {"scope", scope}, {"host", scope == QLatin1String("site") ? site : QString()}, {"verdict", verdict},
                      {"why", "you"}, {"since", now()}};
     if (who.kind == QLatin1String("appimage")) meta.insert(QStringLiteral("appimage"), who.file);
@@ -767,7 +767,7 @@ void Service::decide(const Identity &who, const snitch::Connection &c, const QSt
     }
     // "Any site" replaces this app's answers for single sites
     if (scope == QLatin1String("any") && duration == QLatin1String("always")) {
-        for (const QJsonObject &r : ferrixRules()) {
+        for (const QJsonObject &r : zirahRules()) {
             const QJsonObject m = r.value(QLatin1String("meta")).toObject();
             if (m.value(QLatin1String("key")).toString() == who.key && uint(m.value(QLatin1String("uid")).toInteger()) == who.uid
                 && r.value(QLatin1String("name")).toString().startsWith(QLatin1String("500-")))
@@ -780,13 +780,13 @@ void Service::decide(const Identity &who, const snitch::Connection &c, const QSt
     const bool engine = !who.kept && !keptRule(meta);
     if (!engine) meta.insert(QStringLiteral("kept"), true);
     g_keptAt = 0;
-    writeRule(QStringLiteral("%1-ferrix-%2-%3").arg(prefix).arg(who.uid).arg(shortHash(who.key + u'|' + scope + u'|' + site)), verdict, engine, ops, meta);
+    writeRule(QStringLiteral("%1-zirah-%2-%3").arg(prefix).arg(who.uid).arg(shortHash(who.key + u'|' + scope + u'|' + site)), verdict, engine, ops, meta);
 }
 
 void Service::checkChangedApps()
 {
     QSet<QString> told;
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         QJsonObject m = r.value(QLatin1String("meta")).toObject();
         const QString file = m.value(QLatin1String("file")).toString();
         const bool kept = keptRule(m);   // written off for the engine, so "enabled" says nothing
@@ -818,7 +818,7 @@ void Service::checkChangedApps()
 // "Until it quits" answers end with the app
 void Service::dropEndedRules()
 {
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const qint64 pid = r.value(QLatin1String("meta")).toObject().value(QLatin1String("pid")).toInteger();
         if (pid > 0 && !QFileInfo::exists(QStringLiteral("/proc/%1").arg(pid))) QFile::remove(r.value(QLatin1String("file")).toString());
     }
@@ -828,23 +828,23 @@ void Service::applyLevel()
 {
     const bool strict = m_level == QLatin1String("strict"), soon = strict || m_travel.anyone(QStringLiteral("idle"));
     // The camera: at Strict only PipeWire may open it, so every use is asked about (camerastrict.h)
-    if (!camerastrict::apply(strict)) qWarning("ferrix-securityd: the group ferrix-camera is missing, so cameras stay open at Strict");
-    // Strict: Ferrix's own apps ask too, so their standing permissions go
+    if (!camerastrict::apply(strict)) qWarning("zirah-securityd: the group zirah-camera is missing, so cameras stay open at Strict");
+    // Strict: Zirah's own apps ask too, so their standing permissions go
     if (strict) {
-        for (const QJsonObject &r : ferrixRules())
-            if (r.value(QLatin1String("name")).toString().startsWith(QLatin1String("100-ferrix-builtin"))) QFile::remove(r.value(QLatin1String("file")).toString());
+        for (const QJsonObject &r : zirahRules())
+            if (r.value(QLatin1String("name")).toString().startsWith(QLatin1String("100-zirah-builtin"))) QFile::remove(r.value(QLatin1String("file")).toString());
     }
     // The screen locks after 5 minutes idle (Standard) or 2 (Strict, and while
     // travelling); the shell restarts swayidle when that changes
-    const QByteArray idle = QByteArrayLiteral("# Written by Ferrix's security service: the screen locks after 5 minutes\n"
+    const QByteArray idle = QByteArrayLiteral("# Written by Zirah's security service: the screen locks after 5 minutes\n"
                                               "# idle at the Standard level, 2 at Strict (Control Panel > Security Center)\n"
                                               "# and while travelling (Control Panel > Travel).\n"
                                               "# \"loginctl lock-session\" (Super+L, the shell's Lock button) locks it at once;\n"
-                                              "# ferrix-shell --repaint makes Wayfire show the lock screen straight away.\n"
+                                              "# zirah-shell --repaint makes Wayfire show the lock screen straight away.\n"
                                               "timeout ") + (soon ? "120" : "300")
-                            + " 'ferrix-lock -f && ferrix-shell --repaint'\n"
-                              "before-sleep 'ferrix-lock -f && ferrix-shell --repaint'\n"
-                              "lock 'ferrix-lock -f && ferrix-shell --repaint'\n";
+                            + " 'zirah-lock -f && zirah-shell --repaint'\n"
+                              "before-sleep 'zirah-lock -f && zirah-shell --repaint'\n"
+                              "lock 'zirah-lock -f && zirah-shell --repaint'\n";
     QFile oldIdle(kIdle);
     if (!oldIdle.open(QIODevice::ReadOnly) || oldIdle.readAll() != idle) {
         oldIdle.close();
@@ -856,7 +856,7 @@ void Service::applyLevel()
         }
     }
     // Names looked up encrypted: when the network allows (Standard), or always (Strict)
-    const QByteArray conf = QByteArrayLiteral("# Written by Ferrix's security service (Security Center's level)\n[Resolve]\nDNSOverTLS=")
+    const QByteArray conf = QByteArrayLiteral("# Written by Zirah's security service (Security Center's level)\n[Resolve]\nDNSOverTLS=")
                             + (strict ? "yes" : "opportunistic") + "\n";
     QFile old(kResolved);
     const QByteArray before = old.open(QIODevice::ReadOnly) ? old.readAll() : QByteArray();
@@ -875,13 +875,13 @@ void Service::applyBlocklists()
     for (const BlocklistInfo &l : kLists) {
         const QString id = QString::fromLatin1(l.id);
         const QString dir = kBlocklists + u'/' + id;
-        const QString file = kRules + QStringLiteral("/000-ferrix-list-") + id + QStringLiteral(".json");
+        const QString file = kRules + QStringLiteral("/000-zirah-list-") + id + QStringLiteral(".json");
         const bool installed = !QDir(dir).entryList(QDir::Files).isEmpty();
         if (!installed) { QFile::remove(file); continue; }
         const QJsonObject op{{"type", "lists"}, {"operand", "lists.domains"}, {"sensitive", false}, {"data", dir}, {"list", QJsonValue::Null}};
         const QString stamp = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-        const QJsonObject rule{{"created", stamp}, {"updated", stamp}, {"name", QStringLiteral("000-ferrix-list-") + id},
-                               {"description", QStringLiteral("Ferrix blocklist: %1").arg(QString::fromLatin1(l.name))},
+        const QJsonObject rule{{"created", stamp}, {"updated", stamp}, {"name", QStringLiteral("000-zirah-list-") + id},
+                               {"description", QStringLiteral("Zirah blocklist: %1").arg(QString::fromLatin1(l.name))},
                                {"enabled", m_blocklists.value(id).toBool()}, {"precedence", true}, {"nolog", false},
                                {"action", "reject"}, {"duration", "always"}, {"operator", op}};
         writeRuleFile(file, QJsonDocument(rule));
@@ -1029,7 +1029,7 @@ void Service::scanListeners()
     bool friendHere = false;       // a friend may come in (src/friend)
     for (const Listener &l : std::as_const(m_listeners)) {
         if (m_remote.ownsListener(l.proto, l.port, l.who.uid)) continue;   // remote desktop's door: its own rules below
-        // Phone scanning: the person started it on purpose in Ferrix Reader, and
+        // Phone scanning: the person started it on purpose in Zirah Reader, and
         // its helper listens only while the one-time code shows, so it isn't
         // asked about. Its port opens on a network they trust, and nowhere
         // else; elsewhere it stays shut (the helper doesn't listen there).
@@ -1056,7 +1056,7 @@ void Service::scanListeners()
             }
             continue;
         }
-        // Ferrix Phone: phones (KDE Connect) reach its engine on networks the
+        // Zirah Phone: phones (KDE Connect) reach its engine on networks the
         // person trusts, on a linked phone's own hotspot they said yes to, and
         // elsewhere only while they opened it for a while; it's never asked about
         if (isPhoneLinkDoor(l)) {
@@ -1140,7 +1140,7 @@ void Service::scanListeners()
         std::sort(tudp.begin(), tudp.end());
         if (!m_tailSet || reach != m_tailReach || ttcp != m_tailTcp || tudp != m_tailUdp) {
             // (a firewall from before 4 Dec has no tailnet sets: tried once, not every tick)
-            if (!netfilter::setTailnet(reach, ttcp, tudp) && !m_tailSet) qWarning("ferrix-securityd: the firewall has no tailnet sets");
+            if (!netfilter::setTailnet(reach, ttcp, tudp) && !m_tailSet) qWarning("zirah-securityd: the firewall has no tailnet sets");
             m_tailSet = true;
             m_tailReach = reach;
             m_tailTcp = ttcp;
@@ -1197,8 +1197,8 @@ void Service::scanListeners()
     }
     if (phoneLink != m_phoneLinkOpen) {
         const bool was = !m_phoneLinkOpen.isEmpty(), is = !phoneLink.isEmpty();
-        if (is && !was) log(QStringLiteral("allowed"), QStringLiteral("Ferrix Phone may be reached on %1 (%2)").arg(net.second, phoneLink.cbegin().value()));
-        if (was && !is) log(QStringLiteral("rule"), QStringLiteral("Ferrix Phone's door closed"));
+        if (is && !was) log(QStringLiteral("allowed"), QStringLiteral("Zirah Phone may be reached on %1 (%2)").arg(net.second, phoneLink.cbegin().value()));
+        if (was && !is) log(QStringLiteral("rule"), QStringLiteral("Zirah Phone's door closed"));
         m_phoneLinkOpen = phoneLink;
         emit Changed();
     }
@@ -1228,7 +1228,7 @@ bool Service::isCastDoor(const Listener &l) const
     return isCastProgram(l.pid);
 }
 
-// /usr/bin/ferrix-cast itself, not traced, and started without LD_ variables
+// /usr/bin/zirah-cast itself, not traced, and started without LD_ variables
 bool Service::isCastProgram(uint pid) const { return isProgram(pid, kCastProgram); }
 
 bool Service::isProgram(uint pid, const QString &program) const
@@ -1255,7 +1255,7 @@ void Service::CastDoor(uint port, const QString &peer, bool open)
     const uint uid = callerUid();
     const QHostAddress address(peer);
     if (!pid.isValid() || uid < 1000 || !isCastProgram(pid.value())) {
-        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix's Cast opens Cast's doors."));
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's Cast opens Cast's doors."));
         return;
     }
     if (port < 1024 || port > 65535 || address.protocol() != QAbstractSocket::IPv4Protocol || address.isLoopback() || address.isMulticast()
@@ -1300,9 +1300,9 @@ bool Service::isNearbyDoor(const Listener &l) const
     return true;
 }
 
-// Ferrix Phone's engine, as installed, run by a person, on KDE Connect's
+// Zirah Phone's engine, as installed, run by a person, on KDE Connect's
 // ports, and not steered (as isPhoneDoor checks). It runs behind
-// ferrix-seal's walls; root still reads its /proc entries.
+// zirah-seal's walls; root still reads its /proc entries.
 bool Service::isPhoneLinkDoor(const Listener &l) const
 {
     const bool port = (l.proto == QLatin1String("tcp") && l.port >= 1716 && l.port <= 1764) || (l.proto == QLatin1String("udp") && l.port == 1716);
@@ -1322,9 +1322,9 @@ bool Service::isPhoneLinkDoor(const Listener &l) const
 // ---- Cloud drives' hosts ---------------------------------------------------
 
 namespace {
-const QString kCloudService = QStringLiteral("/usr/libexec/ferrix-clouds");
-const QString kCloudEngine = QStringLiteral("/usr/libexec/ferrix/ferrix-rclone");
-const QString kCloudHosts = QStringLiteral("/usr/share/ferrix/cloud-hosts.json");
+const QString kCloudService = QStringLiteral("/usr/libexec/zirah-clouds");
+const QString kCloudEngine = QStringLiteral("/usr/libexec/zirah/zirah-rclone");
+const QString kCloudHosts = QStringLiteral("/usr/share/zirah/cloud-hosts.json");
 
 // "www.example.com" or "*.example.com" (the domain and every name under it)
 // as part of a regular expression; "" for anything else
@@ -1340,7 +1340,7 @@ QString hostPattern(QString h)
 }
 }
 
-// The caller is ferrix-clouds, as installed and unsteered
+// The caller is zirah-clouds, as installed and unsteered
 bool Service::fromCloudService()
 {
     if (!calledFromDBus()) return true;
@@ -1356,14 +1356,14 @@ bool Service::fromCloudService()
         for (const QByteArray &kv : environ.read(1 << 20).split('\0'))
             if (kv.startsWith("LD_")) ok = false;
     }
-    if (!ok) sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix's cloud drives service sets its hosts."));
+    if (!ok) sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah's cloud drives service sets its hosts."));
     return ok;
 }
 
 // The cloud engine's walls in the app firewall (OpenSnitch rules, in the
 // engine's own files, not the person's answers): for this person, the engine
 // may reach its drives' hosts (allow, first: "precedence"), and is refused
-// everywhere else (reject; a refusal beats the allow Ferrix's own programs
+// everywhere else (reject; a refusal beats the allow Zirah's own programs
 // get at Standard). Nothing set: the three rules go.
 void Service::CloudHosts(const QString &json)
 {
@@ -1403,9 +1403,9 @@ void Service::CloudHosts(const QString &json)
     // The person blocked Cloud drives altogether (Network Monitor, the app
     // firewall): that stays; nothing is let through here
     bool blocked = false;
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const QJsonObject m = r.value(QLatin1String("meta")).toObject();
-        if (m.value(QLatin1String("key")).toString() == QLatin1String("ferrix:clouds") && uint(m.value(QLatin1String("uid")).toInteger()) == uid
+        if (m.value(QLatin1String("key")).toString() == QLatin1String("zirah:clouds") && uint(m.value(QLatin1String("uid")).toInteger()) == uid
             && m.value(QLatin1String("verdict")).toString() == QLatin1String("deny") && m.value(QLatin1String("scope")).toString() == QLatin1String("any")
             && r.value(QLatin1String("enabled")).toBool())
             blocked = true;
@@ -1433,7 +1433,7 @@ void Service::CloudHosts(const QString &json)
     log(QStringLiteral("rules"), QStringLiteral("Cloud drives may reach only %1.").arg(shown.join(QStringLiteral(", "))));
 }
 
-// The caller is Ferrix Phone's bridge, as installed and unsteered
+// The caller is Zirah Phone's bridge, as installed and unsteered
 bool Service::fromPhoneBridge()
 {
     if (!calledFromDBus()) return true;
@@ -1449,7 +1449,7 @@ bool Service::fromPhoneBridge()
         for (const QByteArray &kv : environ.read(1 << 20).split('\0'))
             if (kv.startsWith("LD_")) ok = false;
     }
-    if (!ok) sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix Phone opens its door."));
+    if (!ok) sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah Phone opens its door."));
     return ok;
 }
 
@@ -1483,7 +1483,7 @@ void Service::PhoneHotspot(const QString &network, bool on)
     all.insert(QString::number(uid), mine);
     writeJson(kPhoneHotspots, QJsonDocument(all));
     log(on ? QStringLiteral("allowed") : QStringLiteral("rule"),
-        on ? QStringLiteral("Ferrix Phone may be reached on %1 (a linked phone's hotspot)").arg(net.second) : QStringLiteral("Ferrix Phone forgot a phone's hotspot"));
+        on ? QStringLiteral("Zirah Phone may be reached on %1 (a linked phone's hotspot)").arg(net.second) : QStringLiteral("Zirah Phone forgot a phone's hotspot"));
     scanListeners();
 }
 
@@ -1495,7 +1495,7 @@ void Service::PhoneHere(int seconds)
     const auto net = currentNetwork();
     if (net.first.isEmpty() || net.first == QLatin1String("none")) return;
     m_phoneHere.insert(uid, {net.first, now() + qBound(60, seconds, 3600)});
-    log(QStringLiteral("allowed"), QStringLiteral("Ferrix Phone may be reached on %1 for %2 minutes").arg(net.second).arg(qBound(60, seconds, 3600) / 60));
+    log(QStringLiteral("allowed"), QStringLiteral("Zirah Phone may be reached on %1 for %2 minutes").arg(net.second).arg(qBound(60, seconds, 3600) / 60));
     scanListeners();
 }
 
@@ -1514,7 +1514,7 @@ void Service::NearbyHere(int seconds)
     scanListeners();
 }
 
-// The helper Ferrix Reader starts for phone scanning, as installed, run by a
+// The helper Zirah Reader starts for phone scanning, as installed, run by a
 // person, and not steered by something else (being traced, or with libraries
 // slipped in): a copy elsewhere, or a steered one, is asked about like any
 // other program.
@@ -1543,7 +1543,7 @@ void Service::events(std::vector<snitch::Event> evs)
             const Identity who = m_ids.identify(e.c.pid, e.c.uid, e.c.path, e.c.env, e.c.args, e.c.cwd);
             const QString action = e.action == QLatin1String("allow") ? QStringLiteral("allow") : QStringLiteral("deny");
             QString why = whyOf(e.rule, action);
-            // A script of Ferrix's let through by handleAsk (no rule of its own) wasn't the person's say-so
+            // A script of Zirah's let through by handleAsk (no rule of its own) wasn't the person's say-so
             if (why == QLatin1String("you") && who.kept && who.builtin && action == QLatin1String("allow") && m_level == QLatin1String("standard"))
                 why = QStringLiteral("builtin");
             m_traffic.seen(who, toTraffic(e.c), action, why, e.nano / 1000000000);
@@ -1627,7 +1627,7 @@ QString Service::Status()
         nearby = QJsonObject{{"open", true}, {"port", kNearbyPort}, {"network", net.second}, {"forAWhile", it.value()},
                              {"until", it.value() ? m_nearbyHere.value(it.key().section(u'|', 0, 0).toUInt()).second : 0}};
     }
-    // Ferrix Phone's door here (for the bridge, and Control Panel › Phones › Where it works)
+    // Zirah Phone's door here (for the bridge, and Control Panel › Phones › Where it works)
     const QString phoneWhy = phoneLinkWhy(caller, net.first);
     const auto phoneHere = m_phoneHere.value(caller);
     const QJsonObject phoneLink{{"networkId", net.first}, {"trusted", m_remote.trusted(net.first)}, {"open", !phoneWhy.isEmpty()}, {"why", phoneWhy},
@@ -1650,7 +1650,7 @@ void Service::SetLevel(const QString &level)
         sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("The level is standard or strict."));
         return;
     }
-    authorize(QStringLiteral("org.ferrix.security.level"), [this, level] {
+    authorize(QStringLiteral("org.zirah.security.level"), [this, level] {
         if (level == m_level) return;
         m_level = level;
         applyLevel();
@@ -1658,7 +1658,7 @@ void Service::SetLevel(const QString &level)
         if (level == QLatin1String("strict")) {
             m_remote.allOff(QStringLiteral("by choosing Strict"));
             // and nobody logs in by itself (Control Panel › Users)
-            QProcess::execute(QStringLiteral("/usr/libexec/ferrix/ferrix-users-helper"), {QStringLiteral("autologin-clear")});
+            QProcess::execute(QStringLiteral("/usr/libexec/zirah/zirah-users-helper"), {QStringLiteral("autologin-clear")});
         }
         saveState();
         // Fingers: everyone's password comes first again
@@ -1701,9 +1701,9 @@ void Service::SetTravel(bool away)
         applyTravel();
     };
     const QDBusReply<uint> pid = connection().interface()->servicePid(message().service());
-    const bool engine = pid.isValid() && ferrix_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/ferrix/ferrix-travel-engine");
+    const bool engine = pid.isValid() && zirah_trust::runs_plainly(pid_t(pid.value()), "/usr/libexec/zirah/zirah-travel-engine");
     if (!away && engine) return set();
-    authorize(away ? QStringLiteral("org.ferrix.security.answer") : QStringLiteral("org.ferrix.security.travel"), set, !away);
+    authorize(away ? QStringLiteral("org.zirah.security.answer") : QStringLiteral("org.zirah.security.travel"), set, !away);
 }
 
 void Service::SetTravelLock(const QString &lock, bool on)
@@ -1711,7 +1711,7 @@ void Service::SetTravelLock(const QString &lock, bool on)
     if (!travel::Locks::names().contains(lock)) { sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Not one of the locks.")); return; }
     const uint uid = callerUid();
     const bool less = m_travel.loosens(uid, lock, on);
-    authorize(less ? QStringLiteral("org.ferrix.security.travel") : QStringLiteral("org.ferrix.security.answer"), [this, uid, lock, on] {
+    authorize(less ? QStringLiteral("org.zirah.security.travel") : QStringLiteral("org.zirah.security.answer"), [this, uid, lock, on] {
         if (m_travel.setWanted(uid, lock, on)) applyTravel();
     }, less);
 }
@@ -1723,14 +1723,14 @@ void Service::AnswerCamera(const QString &node, bool allow)
     bool numeric = false;
     node.toUInt(&numeric);
     if (!numeric || caller == 0) return;
-    authorize(QStringLiteral("org.ferrix.security.answer"), [caller, node, allow] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [caller, node, allow] {
         camerastrict::answer(caller, node, allow);
     }, false);
 }
 
 void Service::SetOffline(bool on)
 {
-    authorize(QStringLiteral("org.ferrix.security.offline"), [this, on] {
+    authorize(QStringLiteral("org.zirah.security.offline"), [this, on] {
         if (!netfilter::setOffline(on)) return;
         m_offline = on;
         saveState();
@@ -1741,7 +1741,7 @@ void Service::SetOffline(bool on)
 
 void Service::SetQuiet(uint minutes)
 {
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, minutes] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, minutes] {
         m_quietUntil = minutes == 0 ? 0 : minutes == UINT_MAX ? -1 : now() + qint64(minutes) * 60;
         saveState();
         log(QStringLiteral("quiet"), minutes ? QStringLiteral("Quiet mode on") : QStringLiteral("Quiet mode off"));
@@ -1760,7 +1760,7 @@ QString Service::Monitor(const QString &range)
     // the traffic says how each connection went, so a site blocked after its
     // last connection would still read "Allowed" there (10 Dec 2026)
     QJsonArray rules;
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const QJsonObject m = r.value(QLatin1String("meta")).toObject();
         if (m.value(QLatin1String("pid")).toInteger() > 0 || m.value(QLatin1String("changed")).toBool()) continue;
         const QString key = m.value(QLatin1String("key")).toString();
@@ -1802,7 +1802,7 @@ QString Service::Later()
 void Service::DecideLater(const QString &id, const QString &verdict)
 {
     const uint caller = callerUid();
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, id, verdict, caller] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, id, verdict, caller] {
         for (int i = 0; i < m_later.size(); ++i) {
             const LaterItem l = m_later.at(i);
             if (l.id != id || (caller != 0 && l.who.uid != caller)) continue;
@@ -1821,7 +1821,7 @@ QString Service::Apps()
 {
     const uint caller = callerUid();
     QMap<QString, QJsonObject> apps;   // key → app
-    for (const QJsonObject &r : ferrixRules()) {
+    for (const QJsonObject &r : zirahRules()) {
         const QJsonObject m = r.value(QLatin1String("meta")).toObject();
         const uint uid = uint(m.value(QLatin1String("uid")).toInteger());
         if (caller != 0 && uid != caller) continue;
@@ -1862,7 +1862,7 @@ QString Service::Apps()
     for (const PhoneDoor &d : std::as_const(m_phoneDoors)) {
         if (caller != 0 && d.uid != caller) continue;
         const QString key = kPhoneKey + QString::number(d.uid);
-        QJsonObject a = apps.value(key, QJsonObject{{"key", key}, {"name", "Phone scanning (Ferrix Reader)"}, {"icon", "org.ferrix.Reader"}, {"kind", "app"},
+        QJsonObject a = apps.value(key, QJsonObject{{"key", key}, {"name", "Phone scanning (Zirah Reader)"}, {"icon", "org.zirah.Reader"}, {"kind", "app"},
                                                     {"why", "you"}, {"since", d.since}, {"answer", ""}, {"sites", QJsonArray{}}});
         QJsonArray accepts = a.value(QLatin1String("accepts")).toArray();
         accepts.append(QJsonObject{{"proto", "tcp"}, {"port", d.port}, {"answer", "allow"}, {"networks", QJsonArray{d.network}}, {"anywhere", false}});
@@ -1886,7 +1886,7 @@ QString Service::Apps()
 void Service::SetAppRule(const QString &key, const QString &verdict)
 {
     const uint caller = callerUid();
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, key, verdict, caller] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, key, verdict, caller] {
         if (key.startsWith(kPhoneKey)) {
             if (verdict != QLatin1String("deny")) return;
             for (const PhoneDoor &d : std::as_const(m_phoneDoors))
@@ -1895,7 +1895,7 @@ void Service::SetAppRule(const QString &key, const QString &verdict)
             return;
         }
         QJsonObject meta;
-        for (const QJsonObject &r : ferrixRules()) {
+        for (const QJsonObject &r : zirahRules()) {
             const QJsonObject m = r.value(QLatin1String("meta")).toObject();
             if (m.value(QLatin1String("key")).toString() != key) continue;
             if (caller != 0 && uint(m.value(QLatin1String("uid")).toInteger()) != caller) continue;
@@ -1928,18 +1928,18 @@ void Service::SetSiteRule(const QString &key, const QString &host, const QString
 {
     const uint caller = callerUid();
     if (host.isEmpty()) { sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Which site?")); return; }
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, key, host, verdict, caller] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, key, host, verdict, caller] {
         if (key == QLatin1String("*")) {
             // Every app: a block that comes before any app's own answer
-            const QString file = kRules + QStringLiteral("/050-ferrix-all-") + shortHash(host) + QStringLiteral(".json");
+            const QString file = kRules + QStringLiteral("/050-zirah-all-") + shortHash(host) + QStringLiteral(".json");
             if (verdict != QLatin1String("deny")) {
                 QFile::remove(file);
             } else {
-                const QJsonObject meta{{"ferrix", 1}, {"key", "*"}, {"uid", qint64(caller)}, {"name", "Every app"}, {"scope", "site"}, {"host", host},
+                const QJsonObject meta{{"zirah", 1}, {"key", "*"}, {"uid", qint64(caller)}, {"name", "Every app"}, {"scope", "site"}, {"host", host},
                                        {"verdict", "deny"}, {"why", "you"}, {"since", now()}};
                 // A site known only by its address is matched by address (names only match named connections)
                 const bool address = !QHostAddress(host).isNull();
-                writeRule(QStringLiteral("050-ferrix-all-") + shortHash(host), QStringLiteral("deny"), true,
+                writeRule(QStringLiteral("050-zirah-all-") + shortHash(host), QStringLiteral("deny"), true,
                           {simple(address ? QStringLiteral("dest.ip") : QStringLiteral("dest.host"), address ? QHostAddress(host).toString() : host)}, meta);
             }
             log(QStringLiteral("rule"), QStringLiteral("%1: %2 for every app").arg(host, verdict == QLatin1String("deny") ? QStringLiteral("blocked") : QStringLiteral("unblocked")));
@@ -1947,14 +1947,14 @@ void Service::SetSiteRule(const QString &key, const QString &host, const QString
             return;
         }
         QJsonObject meta;
-        for (const QJsonObject &r : ferrixRules()) {
+        for (const QJsonObject &r : zirahRules()) {
             const QJsonObject m = r.value(QLatin1String("meta")).toObject();
             if (m.value(QLatin1String("key")).toString() == key && (caller == 0 || uint(m.value(QLatin1String("uid")).toInteger()) == caller)) { meta = m; break; }
         }
         // "forget": the site goes back to how the app's other sites are answered
         // (Undo in the weekly report and at the professor's)
         if (verdict == QLatin1String("forget")) {
-            for (const QJsonObject &r : ferrixRules()) {
+            for (const QJsonObject &r : zirahRules()) {
                 const QJsonObject m = r.value(QLatin1String("meta")).toObject();
                 if (m.value(QLatin1String("key")).toString() == key && m.value(QLatin1String("scope")).toString() == QLatin1String("site")
                     && m.value(QLatin1String("host")).toString() == host && m.value(QLatin1String("why")).toString() == QLatin1String("you")
@@ -1972,7 +1972,7 @@ void Service::SetSiteRule(const QString &key, const QString &host, const QString
         if (meta.isEmpty()) {
             const Identity id = m_traffic.known(key, caller);
             if (id.kind == QLatin1String("flatpak") || id.kind == QLatin1String("site") || id.kind == QLatin1String("container"))
-                meta = QJsonObject{{"ferrix", 1}, {"key", id.key}, {"uid", qint64(id.uid)}, {"name", id.name}, {"icon", id.icon}, {"kind", id.kind}};
+                meta = QJsonObject{{"zirah", 1}, {"key", id.key}, {"uid", qint64(id.uid)}, {"name", id.name}, {"icon", id.icon}, {"kind", id.kind}};
         }
         if (meta.isEmpty()) return;
         Identity who;
@@ -2020,7 +2020,7 @@ QString Service::Blocklists()
 void Service::SetBlocklist(const QString &id, bool on)
 {
     // Turning protection on is anyone's call; turning it off is the administrator's
-    authorize(on ? QStringLiteral("org.ferrix.security.answer") : QStringLiteral("org.ferrix.security.level"), [this, id, on] {
+    authorize(on ? QStringLiteral("org.zirah.security.answer") : QStringLiteral("org.zirah.security.level"), [this, id, on] {
         m_blocklists.insert(id, on);
         applyBlocklists();
         saveState();
@@ -2044,7 +2044,7 @@ QString Service::Activity()
 void Service::ClearHistory()
 {
     const uint caller = callerUid();
-    authorize(QStringLiteral("org.ferrix.security.answer"), [this, caller] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [this, caller] {
         m_traffic.clear(caller);
         emit Changed();
     });
@@ -2076,14 +2076,14 @@ void Service::usbPolicy(uint, uint oldTarget, uint newTarget, const QString &rul
     if (oldTarget == newTarget) return;
     // A known probe or board let in without the question (Standard, hardware
     // work on: the shell's security.cpp and common/devboard.h decide alike)
-    if (newTarget == 0 && m_level != QLatin1String("strict") && ferrix::devboard::hardwareOn()
-        && ferrix::devboard::quietInterfaces(ferrix::devboard::attribute(rule, attributes, QStringLiteral("with-interface")))) {
+    if (newTarget == 0 && m_level != QLatin1String("strict") && zirah::devboard::hardwareOn()
+        && zirah::devboard::quietInterfaces(zirah::devboard::attribute(rule, attributes, QStringLiteral("with-interface")))) {
         QString kind;
-        if (ferrix::devboard::listed(ferrix::devboard::attribute(rule, attributes, QStringLiteral("via-port")),
-                                     ferrix::devboard::attribute(rule, attributes, QStringLiteral("id")), &kind)
-            == ferrix::devboard::Listed::Yes) {
+        if (zirah::devboard::listed(zirah::devboard::attribute(rule, attributes, QStringLiteral("via-port")),
+                                     zirah::devboard::attribute(rule, attributes, QStringLiteral("id")), &kind)
+            == zirah::devboard::Listed::Yes) {
             log(QStringLiteral("allowed"), QStringLiteral("%1 (%2): allowed without asking, hardware work is on")
-                                               .arg(deviceName(rule, attributes), ferrix::devboard::kindWords(kind)));
+                                               .arg(deviceName(rule, attributes), zirah::devboard::kindWords(kind)));
             return;
         }
     }
@@ -2114,7 +2114,7 @@ void Service::SetRemoteLogin(bool on, const QString &choices)
     const uint uid = callerUid();
     const QJsonObject c = QJsonDocument::fromJson(choices.toUtf8()).object();
     // Turning on needs the administrator; turning off, anyone at the computer
-    authorizeWhy(on ? QStringLiteral("org.ferrix.security.remote") : QStringLiteral("org.ferrix.security.remote-off"), [this, on, c, uid] {
+    authorizeWhy(on ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, on, c, uid] {
         const auto net = currentNetwork();
         return m_remote.setLogin(on, c, uid, net.first, net.second, m_level == QLatin1String("strict"));
     }, true);
@@ -2132,7 +2132,7 @@ void Service::SetRemoteDesktop(bool on, const QString &choices)
     }
     const uint uid = callerUid();
     const QJsonObject c = QJsonDocument::fromJson(choices.toUtf8()).object();
-    authorizeWhy(on ? QStringLiteral("org.ferrix.security.remote") : QStringLiteral("org.ferrix.security.remote-off"), [this, on, c, uid] {
+    authorizeWhy(on ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, on, c, uid] {
         const auto net = currentNetwork();
         return m_remote.setDesktop(on, c, uid, net.first, net.second, m_level == QLatin1String("strict"));
     }, true);
@@ -2146,7 +2146,7 @@ QString Service::Network()
 
 void Service::SetTrusted(bool on)
 {
-    authorize(on ? QStringLiteral("org.ferrix.security.remote") : QStringLiteral("org.ferrix.security.remote-off"), [this, on] {
+    authorize(on ? QStringLiteral("org.zirah.security.remote") : QStringLiteral("org.zirah.security.remote-off"), [this, on] {
         const auto net = currentNetwork();
         m_remote.setTrusted(net.first, net.second, on);
     }, true);
@@ -2154,12 +2154,12 @@ void Service::SetTrusted(bool on)
 
 void Service::KeepRemoteOn(const QString &which)
 {
-    authorize(QStringLiteral("org.ferrix.security.remote"), [this, which] { m_remote.keepOn(which); }, true);
+    authorize(QStringLiteral("org.zirah.security.remote"), [this, which] { m_remote.keepOn(which); }, true);
 }
 
 void Service::DisconnectRemote(const QString &session)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.remote-off"), [this, session] {
+    authorizeWhy(QStringLiteral("org.zirah.security.remote-off"), [this, session] {
         return m_remote.disconnect(session) ? QString() : QStringLiteral("That isn't a remote login.");
     }, true);
 }
@@ -2195,7 +2195,7 @@ QString Service::VpnRead(const QString &text, const QString &fileName) { return 
 // joining Wi-Fi, the person at the computer
 static QString vpnAddAction(const QString &level)
 {
-    return level == QLatin1String("strict") ? QStringLiteral("org.ferrix.security.vpn-admin") : QStringLiteral("org.ferrix.security.network");
+    return level == QLatin1String("strict") ? QStringLiteral("org.zirah.security.vpn-admin") : QStringLiteral("org.zirah.security.network");
 }
 
 QString Service::VpnAdd(const QString &text, const QString &fileName, const QString &name)
@@ -2246,7 +2246,7 @@ QString Service::VpnPlaces(const QString &id) { return QString::fromUtf8(QJsonDo
 
 void Service::VpnPlace(const QString &id, int index)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, index] { return m_vpns.place(id, index); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, id, index] { return m_vpns.place(id, index); });
 }
 
 void Service::VpnAskAgain() { m_vpns.askAgain(); }
@@ -2261,12 +2261,12 @@ void Service::VpnWebResult(const QString &token, const QString &json)
 
 void Service::VpnConnect(const QString &id)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id] { return m_vpns.connectTo(id); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, id] { return m_vpns.connectTo(id); });
 }
 
 void Service::VpnDisconnect()
 {
-    authorize(QStringLiteral("org.ferrix.security.network"), [this] { m_vpns.disconnect(); });
+    authorize(QStringLiteral("org.zirah.security.network"), [this] { m_vpns.disconnect(); });
 }
 
 void Service::VpnRemove(const QString &id)
@@ -2276,47 +2276,47 @@ void Service::VpnRemove(const QString &id)
 
 void Service::VpnSet(const QString &id, const QString &json)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, json] { return m_vpns.set(id, tools::object(json)); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, id, json] { return m_vpns.set(id, tools::object(json)); });
 }
 
 void Service::VpnAnswer(const QString &id, const QString &json)
 {
     if (!fromShell()) return;
-    authorize(QStringLiteral("org.ferrix.security.network"), [this, id, json] { m_vpns.answer(id, tools::object(json)); });
+    authorize(QStringLiteral("org.zirah.security.network"), [this, id, json] { m_vpns.answer(id, tools::object(json)); });
 }
 
 // ---- Post-quantum keys (Rosenpass) and Tailscale ----------------------------------------
 
 void Service::VpnPqKeys(const QString &id, bool again)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, again] { return m_vpns.pqKeys(id, again); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, id, again] { return m_vpns.pqKeys(id, again); });
 }
 
 QByteArray Service::VpnPqPublic(const QString &id) { return m_vpns.pqPublic(id); }
 
 void Service::VpnPqPeer(const QString &id, const QByteArray &key)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, key] { return m_vpns.pqPeer(id, key); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, id, key] { return m_vpns.pqPeer(id, key); });
 }
 
 void Service::VpnPqRetry()
 {
-    authorize(QStringLiteral("org.ferrix.security.network"), [this] { m_vpns.pqRetry(); });
+    authorize(QStringLiteral("org.zirah.security.network"), [this] { m_vpns.pqRetry(); });
 }
 
 void Service::TsUp(const QString &json)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, json] { return m_tailscale.up(tools::object(json)); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, json] { return m_tailscale.up(tools::object(json)); });
 }
 
 void Service::TsDown()
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this] { return m_tailscale.down(); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this] { return m_tailscale.down(); });
 }
 
 void Service::TsLogout()
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this] { return m_tailscale.logout(); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this] { return m_tailscale.logout(); });
 }
 
 void Service::TsSet(const QString &json)
@@ -2324,45 +2324,45 @@ void Service::TsSet(const QString &json)
     // Letting the tailnet in opens this computer to other devices: at Strict, an administrator
     const QJsonObject o = tools::object(json);
     const bool opens = o.value(QLatin1String("reach")).toBool();
-    authorizeWhy(opens && m_level == QLatin1String("strict") ? QStringLiteral("org.ferrix.security.vpn-admin") : QStringLiteral("org.ferrix.security.network"),
+    authorizeWhy(opens && m_level == QLatin1String("strict") ? QStringLiteral("org.zirah.security.vpn-admin") : QStringLiteral("org.zirah.security.network"),
                  [this, o] { return m_tailscale.set(o); }, opens);
 }
 
 void Service::HotspotOn()
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this] { return m_hotspot.turnOn(); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this] { return m_hotspot.turnOn(); });
 }
 
 void Service::HotspotOff()
 {
-    authorize(QStringLiteral("org.ferrix.security.network"), [this] { m_hotspot.turnOff(); });
+    authorize(QStringLiteral("org.zirah.security.network"), [this] { m_hotspot.turnOff(); });
 }
 
 void Service::HotspotSet(const QString &json)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, json] { return m_hotspot.set(tools::object(json)); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, json] { return m_hotspot.set(tools::object(json)); });
 }
 
 QString Service::HotspotPassword() { return m_hotspot.newPassword(); }
 
 void Service::HotspotBlock(const QString &mac, bool on)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, mac, on] { return m_hotspot.block(mac, on); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, mac, on] { return m_hotspot.block(mac, on); });
 }
 
 void Service::SetMetered(const QString &network, const QString &choice)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, network, choice] { return m_netUse.setChoice(network, choice); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, network, choice] { return m_netUse.setChoice(network, choice); });
 }
 
 void Service::SetPlan(const QString &network, const QString &json)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, network, json] { return m_netUse.setPlan(network, tools::object(json)); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, network, json] { return m_netUse.setPlan(network, tools::object(json)); });
 }
 
 void Service::SetMeteredWaits(const QString &json)
 {
-    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, json] { return m_netUse.setWaits(tools::object(json)); });
+    authorizeWhy(QStringLiteral("org.zirah.security.network"), [this, json] { return m_netUse.setWaits(tools::object(json)); });
 }
 
 uint Service::callerUid() const
@@ -2379,7 +2379,7 @@ uint Service::callerUid() const
 bool Service::fromShell()
 {
     if (!calledFromDBus() || callerUid() == 0) return true;
-    if (ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell)) return true;
+    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop's own cards can answer this."));
     return false;
 }
@@ -2393,7 +2393,7 @@ void Service::AnswerUsb(uint device, bool allow, bool remember)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
         return;
     }
-    authorize(QStringLiteral("org.ferrix.security.answer"), [device, allow, remember] {
+    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember] {
         // USBGuard's targets: 0 allow, 1 block (as the shell's own call did)
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"),
                                                         QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));
@@ -2437,9 +2437,9 @@ void Service::authorizeWhy(const QString &action, const std::function<QString()>
     // A prompt nobody answers in time is withdrawn (see passwordwait.h): a
     // password typed after this service gave up would do nothing here
     static uint asked = 0;
-    const QString cancelId = QStringLiteral("ferrix-securityd-%1").arg(++asked);
+    const QString cancelId = QStringLiteral("zirah-securityd-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(interactive ? 1 : 0) << cancelId;
-    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, FerrixPassword::kServiceWaitMs), this);
+    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         bool authorized = false;

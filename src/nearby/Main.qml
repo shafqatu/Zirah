@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.App
+import Zirah.Nearby
 import "Glyphs.js" as G
 
 // Nearby Share, as on the canvas board "Nearby Share", in the window USB
@@ -183,7 +183,7 @@ Window {
                 spacing: 2
                 Item {
                     width: parent.width; height: 56
-                    AppIcon { id: mark; x: 4; anchors.verticalCenter: parent.verticalCenter; appId: "org.ferrix.Nearby"; size: 40 }
+                    AppIcon { id: mark; x: 4; anchors.verticalCenter: parent.verticalCenter; appId: "org.zirah.Nearby"; size: 40 }
                     Column {
                         anchors.left: mark.right; anchors.leftMargin: 11; anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter

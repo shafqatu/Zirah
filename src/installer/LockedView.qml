@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // A locked package: Downloads found its checksum didn't match what its site
 // published, and took every permission away. Drawn like the package's
@@ -157,8 +157,8 @@ FocusScope {
                     width: parent.width; wrapMode: Text.Wrap
                     lineHeight: 1.12
                     text: view.site !== ""
-                          ? qsTr("What arrived isn’t the file %1 published: it may have been damaged on the way, or changed by someone. Downloads locked it, and Ferrix doesn’t install a locked package.").arg(view.site)
-                          : qsTr("What arrived isn’t the file its site published: it may have been damaged on the way, or changed by someone. Downloads locked it, and Ferrix doesn’t install a locked package.")
+                          ? qsTr("What arrived isn’t the file %1 published: it may have been damaged on the way, or changed by someone. Downloads locked it, and Zirah doesn’t install a locked package.").arg(view.site)
+                          : qsTr("What arrived isn’t the file its site published: it may have been damaged on the way, or changed by someone. Downloads locked it, and Zirah doesn’t install a locked package.")
                     color: view.c.text
                     font.family: view.t.font; font.pixelSize: Theme.fs(12)
                 }

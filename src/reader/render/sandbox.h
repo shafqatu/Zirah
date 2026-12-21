@@ -14,8 +14,8 @@
 //     io_uring or kernel modules, no opening files for writing, no making
 //     memory executable
 //
-// AppArmor's ferrix-pdf-render profile (mkosi.extra/etc/apparmor.d/
-// ferrix.pdf-render) says the same from outside.
+// AppArmor's zirah-pdf-render profile (mkosi.extra/etc/apparmor.d/
+// zirah.pdf-render) says the same from outside.
 #include <QtGlobal>
 
 namespace sandbox

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The recorder's windows on their own, for pictures in every theme
-// (ferrix-recorder-ui-test). mode "trim" opens the trim window on `file`;
+// (zirah-recorder-ui-test). mode "trim" opens the trim window on `file`;
 // mode "rec" starts a test recording so the bar, the frame, the drawing
 // surface and the camera bubble show.
 Item {

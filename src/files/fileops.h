@@ -33,8 +33,8 @@ class FileOps : public QObject
     Q_PROPERTY(QString homePath READ homePath CONSTANT)
     Q_PROPERTY(QString trashPath READ trashPath CONSTANT)
     Q_PROPERTY(bool diskEncrypted READ diskEncrypted CONSTANT)
-    // Ferrix for Mac (src/mac): the folders the Mac shares, [{ label, path, readOnly, … }] as
-    // places are, and whether FileVault protects the Mac's disk (Ferrix's disk is a file on it)
+    // Zirah for Mac (src/mac): the folders the Mac shares, [{ label, path, readOnly, … }] as
+    // places are, and whether FileVault protects the Mac's disk (Zirah's disk is a file on it)
     Q_PROPERTY(bool onMac READ onMac CONSTANT)
     Q_PROPERTY(QVariantList macFolders READ macFolders NOTIFY macChanged)
     Q_PROPERTY(bool macFileVault READ macFileVault NOTIFY macChanged)
@@ -63,7 +63,7 @@ class FileOps : public QObject
     // busy: "", "opening", "ejecting" or "formatting".
     Q_PROPERTY(QVariantList drives READ drives NOTIFY drivesChanged)
     // The disk your home folder is on: { total, free, freeText, totalText, used }, and its health
-    // when it needs care (Ferrix's disk watcher): health (warn | bad), healthText, healthKey. A
+    // when it needs care (Zirah's disk watcher): health (warn | bad), healthText, healthKey. A
     // plugged-in drive's row carries the same three.
     Q_PROPERTY(QVariantMap disk READ disk NOTIFY drivesChanged)
 
@@ -133,7 +133,7 @@ class FileOps : public QObject
     /** A choice in the menu: this file in a locker of its own, thrown away when it closes
         (src/once)? Reads a little of it, so only for the one that's chosen. */
     Q_INVOKABLE bool canOpenOnce(const QString &path) const;
-    /** Open it just this once (ferrix-once shows what happens from there); "" or why not. */
+    /** Open it just this once (zirah-once shows what happens from there); "" or why not. */
     Q_INVOKABLE QString openOnce(const QString &path);
     /** "Check for viruses" (src/viruscheck) is here; and: compare these with the list of known
         viruses, in a window of its own. "" or why not. */
@@ -303,7 +303,7 @@ class FileOps : public QObject
     QString moveToTrashQuiet(const QStringList &paths);   // (not itself undoable)
     void watchPins();
     QFileSystemWatcher m_pinWatch;
-    QFileSystemWatcher m_macWatch;   // /run/ferrix-mac, where host.json is replaced
+    QFileSystemWatcher m_macWatch;   // /run/zirah-mac, where host.json is replaced
     void readMac();
     bool m_onMac = false, m_macFileVault = false;
     QVariantList m_macFolders;

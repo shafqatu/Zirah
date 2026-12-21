@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Ferrix Jobs
-Comment=Says when a scheduled job didn't finish, keeps the count on Ferrix Jobs' dock icon, and starts your "when I log in" jobs
-Exec=/usr/libexec/ferrix-jobs-agent
-NoDisplay=true
-OnlyShowIn=Ferrix;
-X-Ferrix-Part-Of=org.ferrix.Jobs

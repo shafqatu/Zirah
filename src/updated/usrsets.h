@@ -2,14 +2,14 @@
 // Which set of add-ons a process sees in /usr.
 //
 // systemd-sysext merges add-ons by laying an overlay ("sysext") over /usr.
-// When the set changes while Ferrix runs (an add-on with Live=yes), the new
+// When the set changes while Zirah runs (an add-on with Live=yes), the new
 // overlay takes the old one's place for the system and everything started from
 // then on. A service that was running already and has a mount namespace of its
 // own (most do: PrivateTmp, ProtectHome…) gets the new one *under* the old
 // one it was started with, and goes on seeing the old set until the next
 // start. (Found on 20 Dec 2026: on a computer with an NVIDIA or any other
 // add-on, Tailscale came and joined, and Control Panel went on offering to
-// get it, because neither ferrix-updated nor ferrix-securityd could see it.)
+// get it, because neither zirah-updated nor zirah-securityd could see it.)
 #include <QByteArray>
 #include <QHash>
 #include <QList>

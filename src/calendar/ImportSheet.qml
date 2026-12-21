@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Calendar
 
 // Adding events from a file, as on the board: what's in it (new, already in
 // a calendar, already a holiday), which calendar they go in, and the offer
@@ -193,7 +193,7 @@ Sheet {
                         }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
-                            text: qsTr("The file says where it comes from. Subscribing checks %1 twice a day and adds a read-only calendar. Ferrix connects to that site for it, nothing else.").arg(im.sourceHost)
+                            text: qsTr("The file says where it comes from. Subscribing checks %1 twice a day and adds a read-only calendar. Zirah connects to that site for it, nothing else.").arg(im.sourceHost)
                             color: im.c.muted; font.family: im.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.15
                         }
                         IconBtn {

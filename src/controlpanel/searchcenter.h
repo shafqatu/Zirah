@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Search (canvas board SearchSettings): asks each person's
-// search service (ferrix-search, org.ferrix.Search on the session bus) how
-// its index is and changes its settings through it (~/.config/ferrix/search.json
+// search service (zirah-search, org.zirah.Search on the session bus) how
+// its index is and changes its settings through it (~/.config/zirah/search.json
 // is the service's own; this page never writes it). Every call is
 // asynchronous; the service's Changed signal brings a fresh status.
 //

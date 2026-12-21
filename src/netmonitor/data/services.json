@@ -1,5 +1,5 @@
 {
-  "about": "Well-known services, for Network Monitor's Company column and \"What is this?\". A site matches an entry when its name is one of the domains or ends in \".\" plus one; the longest match wins. \"what\" follows the service's name after a comma; \"use\" (optional) says what the app did with it, %1 being the app's name. Ferrix's own list: nothing is looked up online.",
+  "about": "Well-known services, for Network Monitor's Company column and \"What is this?\". A site matches an entry when its name is one of the domains or ends in \".\" plus one; the longest match wins. \"what\" follows the service's name after a comma; \"use\" (optional) says what the app did with it, %1 being the app's name. Zirah's own list: nothing is looked up online.",
   "services": [
     { "domains": ["fonts.gstatic.com", "fonts.googleapis.com"], "company": "Google", "service": "Google Fonts",
       "what": "Google’s service for the type on web pages.", "use": "%1 fetched fonts from it because a page you opened uses Google’s fonts." },
@@ -95,15 +95,15 @@
     { "domains": ["wikimedia.org", "wikidata.org", "wiktionary.org", "wikibooks.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org", "mediawiki.org"],
       "company": "Wikimedia", "service": "Wikimedia", "what": "the non-profit Wikimedia Foundation’s sites and servers, which also carry Wikipedia’s pictures." },
 
-    { "domains": ["debian.org", "debian.net"], "company": "Debian", "service": "Debian", "what": "the free operating system Ferrix is built on." },
+    { "domains": ["debian.org", "debian.net"], "company": "Debian", "service": "Debian", "what": "the free operating system Zirah is built on." },
     { "domains": ["deb.debian.org", "ftp.debian.org", "debian.map.fastlydns.net"], "company": "Debian", "service": "Debian software",
       "what": "Debian’s servers for software and its updates." },
     { "domains": ["security.debian.org"], "company": "Debian", "service": "Debian security updates", "what": "Debian’s servers for urgent security fixes." },
     { "domains": ["pool.ntp.org"], "company": "NTP Pool Project", "service": "Time", "what": "volunteers’ servers that tell computers the exact time." },
-    { "domains": ["flathub.org"], "company": "Flathub", "service": "Flathub", "what": "the app store most of Ferrix’s apps come from." },
+    { "domains": ["flathub.org"], "company": "Flathub", "service": "Flathub", "what": "the app store most of Zirah’s apps come from." },
     { "domains": ["odrs.gnome.org"], "company": "GNOME Foundation", "service": "App reviews (ODRS)",
-      "what": "the Open Desktop Ratings Service, run by the GNOME Foundation, where Ferrix Store reads apps’ stars and reviews.",
-      "use": "Turning off Show reviews in Ferrix Store’s settings stops %1 asking it." },
+      "what": "the Open Desktop Ratings Service, run by the GNOME Foundation, where Zirah Store reads apps’ stars and reviews.",
+      "use": "Turning off Show reviews in Zirah Store’s settings stops %1 asking it." },
     { "domains": ["gnome.org"], "company": "GNOME Foundation", "service": "GNOME", "what": "the non-profit GNOME Foundation’s sites and servers." },
     { "domains": ["kde.org"], "company": "KDE e.V.", "service": "KDE", "what": "the non-profit KDE community’s sites and servers." },
     { "domains": ["freedesktop.org"], "company": "freedesktop.org", "service": "freedesktop.org", "what": "the shared home of many of Linux’s desktop standards and projects." },

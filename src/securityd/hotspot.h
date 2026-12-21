@@ -7,8 +7,8 @@
 //   from a profile in /var/lib/iwd/ap (name, password, channel). iwd offers
 //   WPA2 Personal only, and uses a card for one job at a time, so a computer
 //   online only through that card has nothing to share.
-// - iwd's own DHCP needs EnableNetworkConfiguration, which Ferrix leaves to
-//   systemd-networkd: /run/systemd/network/70-ferrix-hotspot.network gives
+// - iwd's own DHCP needs EnableNetworkConfiguration, which Zirah leaves to
+//   systemd-networkd: /run/systemd/network/70-zirah-hotspot.network gives
 //   the card 10.42.0.1/24, hands out addresses (with the uplink's names
 //   servers) and shares the connection (IPMasquerade).
 // - The firewall (/etc/nftables.conf): the card's name goes in the set

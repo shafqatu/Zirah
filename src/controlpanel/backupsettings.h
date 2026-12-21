@@ -2,15 +2,15 @@
 // Control Panel › Backup: where the backup goes (a drive, found by its
 // filesystem UUID, or another computer over SSH), what and when, first-time
 // setup, Back up now, the status the background program writes
-// (ferrix-backup, run by a user timer: src/backup), the backups you can go
+// (zirah-backup, run by a user timer: src/backup), the backups you can go
 // back to, and getting files back from them (Restore a file).
 //
-// Every restic run goes through `ferrix-backup restic …`, which takes the
+// Every restic run goes through `zirah-backup restic …`, which takes the
 // password from the keyring and hands it to restic in restic's environment.
 // The password reaches this process only to be shown: once, from
-// `ferrix-backup init`, to be written down; and on "Show the password…",
+// `zirah-backup init`, to be written down; and on "Show the password…",
 // read from the keyring here (the keyring asks the person, as the password
-// was saved by ferrix-backup). All of it asynchronous: the window never
+// was saved by zirah-backup). All of it asynchronous: the window never
 // waits on restic or the keyring.
 #include "../backup/backupcore.h"
 
@@ -139,7 +139,7 @@ class BackupSettings : public QObject
     Q_INVOKABLE void setLeaveOut(const QStringList &topLevel);
 
     // ---- Running ----
-    // first: after a disk warning, the most important folders first (ferrix-backup run --first)
+    // first: after a disk warning, the most important folders first (zirah-backup run --first)
     Q_INVOKABLE void backUpNow(bool first = false);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void unlock();
@@ -202,7 +202,7 @@ class BackupSettings : public QObject
 
     QProcess *spawn(const QString &program, const QStringList &args, Done done, const QString &outFile = {},
                     const QByteArray &input = {});
-    /** ferrix-backup with these arguments */
+    /** zirah-backup with these arguments */
     QProcess *tool(const QStringList &args, Done done, const QString &outFile = {}) { return spawn(program(), args, std::move(done), outFile); }
     static QString program();
     void cancel(QPointer<QProcess> &p);
@@ -214,7 +214,7 @@ class BackupSettings : public QObject
     void applyTimer();
     void setBusy(const QString &what);
     void setError(const QString &words, const QString &kind = {});
-    ferrix::backup::Problem problem(int code, const QByteArray &err) const;
+    zirah::backup::Problem problem(int code, const QByteArray &err) const;
     QString rootOf(const QString &snapshot) const;
     QDateTime timeOf(const QString &snapshot) const;
     QVariantList withToday(QVariantList list, const QString &root) const;
@@ -224,14 +224,14 @@ class BackupSettings : public QObject
 
     bool m_active = false;
     bool m_keepEscape = false;
-    ferrix::backup::Config m_config;
+    zirah::backup::Config m_config;
     QString m_busy, m_error, m_errorKind;
     QVariantMap m_status;
     QVariantList m_drives, m_snapshots;
     bool m_loadingSnapshots = false;
     QString m_snapshotsError;
     bool m_plugged = false;
-    ferrix::backup::Drive m_drive;   // the backup's drive, while it's plugged in
+    zirah::backup::Drive m_drive;   // the backup's drive, while it's plugged in
     bool m_wasRunning = false;
     QDateTime m_startingUntil;       // "Back up now" clicked; the backup hasn't written its status yet
 

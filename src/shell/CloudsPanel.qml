@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Shell
+import Zirah.Clouds
 
 // The panel under the top bar's cloud capsule (CloudsLight.qml): what goes
 // up to each cloud drive, with Pause, and what needs the person: files

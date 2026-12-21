@@ -47,11 +47,11 @@ QString AiBridge::socketPath()
     const QString given = qEnvironmentVariable("WB_AI_SOCKET");
     if (!given.isEmpty()) return given;
 #ifdef Q_OS_MACOS
-    return QDir::homePath() + QStringLiteral("/Library/Application Support/Ferrix Whiteboard/ai.sock");
+    return QDir::homePath() + QStringLiteral("/Library/Application Support/Zirah Whiteboard/ai.sock");
 #else
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    if (!run.isEmpty() && QFileInfo(run).isDir()) return run + QStringLiteral("/ferrix-whiteboard-ai.sock");
-    return QDir::tempPath() + QStringLiteral("/ferrix-whiteboard-ai-%1.sock").arg(getuid());
+    if (!run.isEmpty() && QFileInfo(run).isDir()) return run + QStringLiteral("/zirah-whiteboard-ai.sock");
+    return QDir::tempPath() + QStringLiteral("/zirah-whiteboard-ai-%1.sock").arg(getuid());
 #endif
 }
 

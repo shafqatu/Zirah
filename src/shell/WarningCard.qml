@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One of the helper's warnings (Warnings, warnings.h), top right under the
 // security questions (SecurityPrompts.qml): the professor acting it out, what

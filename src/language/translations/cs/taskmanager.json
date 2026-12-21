@@ -12,7 +12,7 @@
  "100% busy": "100 % vytížení",
  "90 seconds": "90 sekund",
  "Accessibility bus": "Sběrnice přístupnosti",
- "Apps, background tasks and Ferrix itself": "Aplikace, úlohy na pozadí a samotný Ferrix",
+ "Apps, background tasks and Zirah itself": "Aplikace, úlohy na pozadí a samotný Zirah",
  "Asked %1 to close.": "Požádáno o zavření: %1.",
  "At start": "Při spuštění",
  "Available": "Dostupná",
@@ -58,11 +58,11 @@
  "Sound devices": "Zvuková zařízení",
  "Sound for older apps": "Zvuk pro starší aplikace",
  "Sound server": "Zvukový server",
- "Started by Ferrix": "Spouští Ferrix",
+ "Started by Zirah": "Spouští Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Spouštění a zastavování systémových služeb vyžaduje správce a přijde později; do té doby použijte v Terminálu příkaz „systemctl“. Aplikace, které jste otevřeli, jsou na kartě Procesy.",
  "Starts": "Spuštění",
  "Swap used": "Využitý odkládací prostor",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Toto je součást Ferrixu nebo patří systému, takže to odsud nelze ukončit.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Toto je součást Zirahu nebo patří systému, takže to odsud nelze ukončit.",
  "Threads": "Vlákna",
  "Up for": "Doba běhu",
  "Used": "Využitá",
@@ -74,5 +74,5 @@
  "When needed": "Při potřebě",
  "Window manager": "Správce oken",
  "Yours: started for your login": "Vaše: spouští se při přihlášení",
- "part of Ferrix or the system": "součást Ferrixu nebo systému"
+ "part of Zirah or the system": "součást Zirahu nebo systému"
 }

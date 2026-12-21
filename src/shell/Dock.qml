@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "DockOrder.js" as Order
 
 // The dock: pinned and running apps, then the Trash, along the bottom edge or
@@ -171,12 +171,12 @@ Window {
     function anchorsFor(e) { return e === "left" ? Layer.AnchorLeft : (e === "right" ? Layer.AnchorRight : Layer.AnchorBottom) }
     Component.onCompleted: {
         syncItems()
-        Layer.setup(win, Layer.Top, anchorsFor(edge), 0, Layer.KeyboardNone, "ferrix-dock")
+        Layer.setup(win, Layer.Top, anchorsFor(edge), 0, Layer.KeyboardNone, "zirah-dock")
         updateInput()
         visible = true
     }
     onEdgeChanged: {
-        Layer.setup(win, Layer.Top, anchorsFor(edge), 0, Layer.KeyboardNone, "ferrix-dock")
+        Layer.setup(win, Layer.Top, anchorsFor(edge), 0, Layer.KeyboardNone, "zirah-dock")
         shown = true
         updateInput(); report(); remount()
     }
@@ -314,11 +314,11 @@ Window {
         DropArea {
             id: dropArea
             anchors.fill: parent
-            keys: ["application/x-ferrix-app"]
+            keys: ["application/x-zirah-app"]
             property string appId: ""
             onEntered: (drag) => {
                 win.shown = true
-                appId = drag.getDataAsString("application/x-ferrix-app")
+                appId = drag.getDataAsString("application/x-zirah-app")
                 win.dragAt(appId, drag.x, drag.y)
             }
             onPositionChanged: (drag) => win.dragAt(appId, drag.x, drag.y)
@@ -496,12 +496,12 @@ Window {
                     // An app dropped here is uninstalled (after the dialog asks)
                     DropArea {
                         anchors.fill: parent
-                        keys: ["application/x-ferrix-app"]
+                        keys: ["application/x-zirah-app"]
                         onEntered: (drag) => { win.dropping = true; drag.accept(Qt.MoveAction) }
                         onExited: win.dropping = false
                         onDropped: (drop) => {
                             win.dropping = false
-                            const id = drop.getDataAsString("application/x-ferrix-app")
+                            const id = drop.getDataAsString("application/x-zirah-app")
                             drop.accept(Qt.MoveAction)
                             if (id) Uninstall.ask(id, "Trash")
                         }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Open With: the apps that say they open this kind of file (the one it
 // opens in now first, marked), and "Always open … with this app", which

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 
 // The folder's other pictures under the stage (board step Picture): where you
 // are ("7 of 24"), how they're sorted, and the pictures, the current one ringed.

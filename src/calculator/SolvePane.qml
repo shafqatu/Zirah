@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.Calculator
 
 // Solve: type an equation, get the answer. Linear and quadratic equations
 // come with their steps (worked out here, exactly); anything else gets the

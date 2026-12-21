@@ -8,7 +8,7 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 QString readLine(const QString &path)
 {
@@ -77,14 +77,14 @@ static QString osRelease(const QString &key)
 QString osPrettyName()
 {
     const QString n = osRelease("PRETTY_NAME");
-    return n.isEmpty() ? QStringLiteral("Ferrix") : n;
+    return n.isEmpty() ? QStringLiteral("Zirah") : n;
 }
 
 QString osVersion() { return osRelease("VERSION_ID"); }
 
-QString osStage() { return osRelease("FERRIX_STAGE"); }
+QString osStage() { return osRelease("ZIRAH_STAGE"); }
 
-QDate osBuilt() { return QDate::fromString(osRelease("FERRIX_BUILT"), Qt::ISODate); }
+QDate osBuilt() { return QDate::fromString(osRelease("ZIRAH_BUILT"), Qt::ISODate); }
 
 QString plural(qint64 n, const QString &one, const QString &many)
 {

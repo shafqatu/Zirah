@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // One virtual machine: Overview (live processor and memory, what it may
 // take and how it starts, its firmware, chip and screen in plain words),
@@ -139,7 +139,7 @@ Item {
                     }
                     Text {
                         x: 14; y: 64; width: parent.width - 28; elide: Text.ElideRight
-                        text: qsTr("Given %1 · Ferrix keeps %2").arg(Machines.niceSize(page.v.mem || 0)).arg(Machines.niceSize(Machines.hostMemory - (page.v.mem || 0)))
+                        text: qsTr("Given %1 · Zirah keeps %2").arg(Machines.niceSize(page.v.mem || 0)).arg(Machines.niceSize(Machines.hostMemory - (page.v.mem || 0)))
                         color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                     Row {
@@ -191,7 +191,7 @@ Item {
                         model: [
                             [qsTr("Firmware"), page.v.secureBoot ? qsTr("UEFI with Secure Boot (Microsoft’s keys)") : qsTr("UEFI")],
                             [qsTr("Security chip"), page.v.tpm ? qsTr("TPM 2.0, virtual, kept with this VM") : qsTr("None")],
-                            [qsTr("Screen"), qsTr("In a Ferrix window, through QEMU’s D-Bus display")],
+                            [qsTr("Screen"), qsTr("In a Zirah window, through QEMU’s D-Bus display")],
                             [qsTr("Network"), page.v.network === "none" ? qsTr("None") : qsTr("Online, through the app firewall as “%1”").arg(page.name)],
                             [qsTr("Its files"), qsTr("~/Virtual machines/%1 · %2 with snapshots").arg(page.name).arg(Machines.niceSize(page.v.diskUsed || 0))],
                             [qsTr("Chip"), page.v.fits ? (Machines.kvm ? qsTr("%1, the same as this computer: full speed").arg(page.v.archWords) : qsTr("%1, emulated: this computer has no hardware virtualisation for it").arg(page.v.archWords))
@@ -339,7 +339,7 @@ Item {
             }
         }
 
-        // ================= Copies (Ferrix Backup) =================
+        // ================= Copies (Zirah Backup) =================
         Loader {
             id: copyCol
             active: win.tab === "copies"

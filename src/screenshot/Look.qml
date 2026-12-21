@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The capture surfaces' own tokens, worked out from the theme the way the
 // design boards (Screenshot, ScreenshotEdit) do: square corners in the

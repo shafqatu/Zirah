@@ -26,7 +26,7 @@ QCborArray ints(const QList<int> &list)
     return a;
 }
 
-// The reader's words, in Ferrix Reader's
+// The reader's words, in Zirah Reader's
 QString describe(const pdfrender::Reply &r)
 {
     if (r.died) return pdfrender::Client::diedMessage();
@@ -42,7 +42,7 @@ pdfops::Result run(const QString &op, QCborMap args, qint64 bytesIn)
     pdfops::Result out;
     auto reader = std::make_unique<pdfrender::Client>();
     if (!reader->ensure(bytesIn)) {
-        out.error = tr("Ferrix Reader's safe reader couldn't start.");
+        out.error = tr("Zirah Reader's safe reader couldn't start.");
         return out;
     }
     const pdfrender::Reply r = reader->call(op, args, pdfrender::kReshapeTimeout, pdfrender::kPdfReply);
@@ -168,7 +168,7 @@ int pageCount(const QByteArray &pdf, const QByteArray &password, QString *error,
         reader = own.get();
     }
     if (!reader->ensure(pdf.size())) {
-        if (error) *error = tr("Ferrix Reader's safe reader couldn't start.");
+        if (error) *error = tr("Zirah Reader's safe reader couldn't start.");
         return -1;
     }
     const pdfrender::Reply r = reader->call(QStringLiteral("pageCount"), withPdf(pdf, password), pdfrender::kOpenTimeout);
@@ -217,7 +217,7 @@ QByteArray commentSummary(const QString &title, const QVariantList &rows)
         writer.setPageSize(QPageSize(QPageSize::A4));
         writer.setPageMargins(QMarginsF(18, 18, 18, 18), QPageLayout::Millimeter);
         writer.setTitle(tr("Comments"));
-        writer.setCreator(QStringLiteral("Ferrix Reader"));
+        writer.setCreator(QStringLiteral("Zirah Reader"));
         doc.print(&writer);
     }
     return buffer.data();
@@ -230,7 +230,7 @@ QByteArray fromImages(const QStringList &paths, QString *error)
     int pages = 0;
     {
         QPdfWriter writer(&buffer);
-        writer.setCreator(QStringLiteral("Ferrix Reader"));
+        writer.setCreator(QStringLiteral("Zirah Reader"));
         writer.setResolution(300);
         writer.setPageSize(QPageSize(QPageSize::A4));
         writer.setPageMargins(QMarginsF(0, 0, 0, 0));
@@ -240,7 +240,7 @@ QByteArray fromImages(const QStringList &paths, QString *error)
             reader.setAutoTransform(true);
             const QImage image = reader.read();
             if (image.isNull()) {
-                if (error) *error = tr("Ferrix Reader can't read “%1” as a picture.").arg(QFileInfo(path).fileName());
+                if (error) *error = tr("Zirah Reader can't read “%1” as a picture.").arg(QFileInfo(path).fileName());
                 continue;
             }
             writer.setPageOrientation(image.width() > image.height() ? QPageLayout::Landscape : QPageLayout::Portrait);
@@ -267,7 +267,7 @@ QByteArray fromScans(const QList<ScanPicture> &pictures, QString *error)
     buffer.open(QIODevice::WriteOnly);
     {
         QPdfWriter pdf(&buffer);
-        pdf.setCreator(QStringLiteral("Ferrix Reader"));
+        pdf.setCreator(QStringLiteral("Zirah Reader"));
         QPainter painter;
         for (int i = 0; i < pictures.size(); ++i) {
             const QImage img(pictures[i].path);

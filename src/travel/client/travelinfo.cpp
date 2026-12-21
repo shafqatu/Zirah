@@ -25,11 +25,11 @@
 #include <string.h>
 #include <unistd.h>
 
-using namespace ferrix::travel;
+using namespace zirah::travel;
 
 namespace
 {
-const QString kSecurity = QStringLiteral("org.ferrix.Security");
+const QString kSecurity = QStringLiteral("org.zirah.Security");
 TravelInfo *s_instance = nullptr;
 
 QVariantMap map(const QString &json) { return QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap(); }
@@ -41,7 +41,7 @@ QDBusMessage call(const QString &method)
 }
 QDBusMessage security(const QString &method)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(kSecurity, QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), method);
+    QDBusMessage m = QDBusMessage::createMethodCall(kSecurity, QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), method);
     m.setInteractiveAuthorizationAllowed(true);
     return m;
 }
@@ -50,7 +50,7 @@ QDBusMessage security(const QString &method)
 TravelInfo::TravelInfo(QObject *parent) : QObject(parent)
 {
     if (!s_instance) s_instance = this;
-    const QString sampled = qEnvironmentVariable("FERRIX_TRAVEL_SAMPLE");
+    const QString sampled = qEnvironmentVariable("ZIRAH_TRAVEL_SAMPLE");
     if (!sampled.isEmpty()) { m_sample = true; sample(sampled); return; }
     m_reread.setSingleShot(true);
     m_reread.setInterval(80);
@@ -261,7 +261,7 @@ void TravelInfo::setHidden(bool hidden)
     ask(QStringLiteral("SetHidden"), {hidden}, [this](const QString &) { readTrip(); });
 }
 
-// ---- the stricter locks (ferrix-securityd) ----------------------------------------------------------
+// ---- the stricter locks (zirah-securityd) ----------------------------------------------------------
 
 void TravelInfo::onSecurity() { readLocks(); }
 
@@ -271,9 +271,9 @@ void TravelInfo::readLocks()
     static bool listening = false;
     if (!listening) {
         listening = true;
-        QDBusConnection::systemBus().connect(kSecurity, QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QStringLiteral("Changed"), this, SLOT(onSecurity()));
+        QDBusConnection::systemBus().connect(kSecurity, QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QStringLiteral("Changed"), this, SLOT(onSecurity()));
     }
-    QFile f(QStringLiteral("/run/ferrix/disk.json"));
+    QFile f(QStringLiteral("/run/zirah/disk.json"));
     if (f.open(QIODevice::ReadOnly)) m_disk = QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(security(QStringLiteral("Travel")), 10000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -324,20 +324,20 @@ void TravelInfo::setPinForTrip(bool on)
 void TravelInfo::openWindow(const QStringList &args)
 {
     if (m_sample) return;
-    ferrix::launchDetached(QStringList{QStringLiteral("ferrix-travel")} + args, QStringLiteral("ferrix-travel"));
+    zirah::launchDetached(QStringList{QStringLiteral("zirah-travel")} + args, QStringLiteral("zirah-travel"));
 }
 
 void TravelInfo::openPage(const QString &page)
 {
     if (m_sample) return;
-    ferrix::launchDetached(QStringList{QStringLiteral("ferrix-control-panel"), QStringLiteral("--page"), page}, QStringLiteral("ferrix-control-panel"));
+    zirah::launchDetached(QStringList{QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), page}, QStringLiteral("zirah-control-panel"));
 }
 
 void TravelInfo::turnOff()
 {
     // The shell's own menu: what's still open is closed first, as always
     if (m_sample) return;
-    ferrix::launchDetached(QStringList{QStringLiteral("ferrix-shell"), QStringLiteral("--power-menu")}, QStringLiteral("ferrix-shell"));
+    zirah::launchDetached(QStringList{QStringLiteral("zirah-shell"), QStringLiteral("--power-menu")}, QStringLiteral("zirah-shell"));
 }
 
 // ---- words ------------------------------------------------------------------------------------------
@@ -440,7 +440,7 @@ void TravelInfo::countMade()
     t->start(QThread::LowPriority);
 }
 
-// ---- made up, for pictures (FERRIX_TRAVEL_SAMPLE=pack, sealing, away…) ------------------------------
+// ---- made up, for pictures (ZIRAH_TRAVEL_SAMPLE=pack, sealing, away…) ------------------------------
 
 void TravelInfo::sample(const QString &name)
 {
@@ -465,7 +465,7 @@ void TravelInfo::sample(const QString &name)
               {"clouds", QVariantList{QVariantMap{{"id", "x"}, {"label", "Nimbus"}, {"detail", "anna@post.example"}}}}, {"ssh", "anna@desk"},
               {"backup", QVariantMap{{"ready", true}, {"kind", "drive"}, {"drive", "Archive"}, {"last", "2026-12-30"}}}};
     m_drives = {QVariantMap{{"uuid", "AA"}, {"label", tr("Blue drive")}, {"free", gb(812)}, {"size", gb(1000)}, {"usb", true}, {"backup", false}}};
-    m_found = {QVariantMap{{"id", "b"}, {"label", tr("Blue drive")}, {"sealedText", dayText(left)}, {"driveUuid", "AA"}, {"folder", "Ferrix Travel/b"}, {"mine", true}}};
+    m_found = {QVariantMap{{"id", "b"}, {"label", tr("Blue drive")}, {"sealedText", dayText(left)}, {"driveUuid", "AA"}, {"folder", "Zirah Travel/b"}, {"mine", true}}};
     const auto size = [](double bytes) { return QVariantMap{{"bytes", bytes}, {"files", 100}}; };
     m_sizes = {{"Documents", size(gb(0.3))}, {"Downloads", size(gb(6))}, {"Music", size(gb(38))}, {"Pictures", size(gb(95))}, {"Pictures/2026", size(gb(64))}, {"Pictures/Family", size(gb(31))},
                {"Taxes", size(gb(2.1))}, {"Trips", size(gb(1.2))}, {"Work", size(gb(9.4))}};

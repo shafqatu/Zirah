@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 import "Icons.js" as Icons
 
 // The selected item: its title and when it changed, the fields (user name,

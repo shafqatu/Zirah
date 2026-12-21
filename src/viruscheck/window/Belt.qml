@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Files go along under the lens, where their pattern is compared with the list's.
 HeroCard {

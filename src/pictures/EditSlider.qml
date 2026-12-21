@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the Edit panel's sliders: its name and value above a track. Centred
 // ones (exposure, contrast …) fill from the middle; double-click resets.

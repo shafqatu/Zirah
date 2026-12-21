@@ -1,18 +1,18 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "HowTo.js" as HowTo
 import "ProfessorFacts.js" as Facts
 
 // The professor's card under his face in the top bar: one helper (16 Dec 2026,
-// "the AI and Ask Professor are kind of mixed"). He answers, knows Ferrix and
+// "the AI and Ask Professor are kind of mixed"). He answers, knows Zirah and
 // does what he's asked:
 //
-//   - With the AI on, a question goes to it with what Ferrix looked up first
-//     (ProfessorFacts.js: Ferrix Help's pages; AiClient: the settings now;
-//     ferrix-aid: the Control Panel pages and apps it's about). A plain
+//   - With the AI on, a question goes to it with what Zirah looked up first
+//     (ProfessorFacts.js: Zirah Help's pages; AiClient: the settings now;
+//     zirah-aid: the Control Panel pages and apps it's about). A plain
 //     how-to question he knows by heart (HowTo.js) is answered at once.
-//   - Asked to do something, ferrix-aid picks it from Ferrix's own list and
+//   - Asked to do something, zirah-aid picks it from Zirah's own list and
 //     he does it at once (Acts, professoracts.h), each thing with a tick and
 //     an Undo; anything that can't be undone asks first (the shell's own
 //     question); passwords, protections and commands he never touches.
@@ -46,9 +46,9 @@ Item {
         if (busy) return aiState === "starting" ? qsTr("Waking up…") : qsTr("Thinking…")
         if (week !== "") return about.about || ""
         switch (aiState) {
-        case "absent": return qsTr("Answers from Ferrix Help")
-        case "off": return qsTr("Answers from Ferrix Help · the AI is off")
-        case "nomodel": return qsTr("Answers from Ferrix Help · no AI model yet")
+        case "absent": return qsTr("Answers from Zirah Help")
+        case "off": return qsTr("Answers from Zirah Help · the AI is off")
+        case "nomodel": return qsTr("Answers from Zirah Help · no AI model yet")
         case "working": return qsTr("Busy with %1").arg((s.working || {}).source || qsTr("another question"))
         case "starting": return qsTr("Waking up…")
         case "ready": return qsTr("Ready, on this computer")
@@ -99,7 +99,7 @@ Item {
         const chart = Weekly.daysOf(week, q)
         if (chart.days) setTurn(i, { chart: chart })
         if (canAsk) { askAi(i); return }
-        setTurn(i, { a: qsTr("The AI on this computer answers this, and it isn’t on. The report says everything I counted."), state: "answer", place: { app: "org.ferrix.NetworkMonitor" }, placeLabel: qsTr("Open Network Monitor") })
+        setTurn(i, { a: qsTr("The AI on this computer answers this, and it isn’t on. The report says everything I counted."), state: "answer", place: { app: "org.zirah.NetworkMonitor" }, placeLabel: qsTr("Open Network Monitor") })
     }
 
     onOpenChanged: {
@@ -206,7 +206,7 @@ Item {
         setTurn(i, { a: (why ? why + (a ? "\n\n" : "") : "") + a, state: "answer", fromAi: false, place: place, placeLabel: label, failedAi: !!why && !p })
         save()
     }
-    function readWeek(key) { Shell.closePanels(); Weekly.open("app:org.ferrix.WeeklyReport " + key) }
+    function readWeek(key) { Shell.closePanels(); Weekly.open("app:org.zirah.WeeklyReport " + key) }
     function go(place) {
         if (!place) return
         if (place.page) Shell.openSettingsPage(place.page)
@@ -244,7 +244,7 @@ Item {
                         facts: looked.facts, suggest: week !== "" ? about.suggest : catalog(notAFile !== true) })
     }
 
-    // ---- one of the person's files (search by meaning, when it's on): ferrix-aid
+    // ---- one of the person's files (search by meaning, when it's on): zirah-aid
     // tells that they ask for one, search finds it, and he gets names only
     function catalog(files) {
         const c = Ai.suggestCatalog()
@@ -429,7 +429,7 @@ Item {
         }
     }
 
-    // Ferrix Help's "Ask Professor", the launcher's row and Super+F1 hand him a question
+    // Zirah Help's "Ask Professor", the launcher's row and Super+F1 hand him a question
     Connections {
         target: Guide
         function onAsked(q) {
@@ -534,13 +534,13 @@ Item {
                     width: parent.width; wrapMode: Text.Wrap
                     text: panel.week !== "" ? qsTr("Ask me about any line of this report. I see the report, and nothing else.")
                         : panel.canAsk ? qsTr("Ask me anything, or tell me what to do: “turn on night light”, “set a timer for 10 minutes”, “put the dock on the left”. I do it at once, and Undo is right there.")
-                                       : qsTr("Ask me how to do something on Ferrix. I know Ferrix Help by heart.")
+                                       : qsTr("Ask me how to do something on Zirah. I know Zirah Help by heart.")
                     color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(14); lineHeight: 1.15
                 }
                 Repeater {
                     // (the last one opens Help itself: 120 pages, in the person's own words)
                     model: panel.week !== "" ? (panel.about.starters || []).map(q => ({ q: q, ask: true }))
-                        : (Weekly.waiting !== "" ? [{ q: qsTr("Read my report of last week"), week: Weekly.waiting }] : []).concat(HowTo.starters(), [{ q: qsTr("Everything else is in Ferrix Help"), help: true }])
+                        : (Weekly.waiting !== "" ? [{ q: qsTr("Read my report of last week"), week: Weekly.waiting }] : []).concat(HowTo.starters(), [{ q: qsTr("Everything else is in Zirah Help"), help: true }])
                     delegate: Rectangle {
                         id: topic
                         required property var modelData
@@ -840,7 +840,7 @@ Item {
             x: panel.week !== "" ? 36 : 14; y: 62
             width: parent.width - x - 14 - windowLink.width
             elide: Text.ElideRight
-            text: panel.week !== "" ? qsTr("He sees this report, and nothing else.") : panel.canAsk && panel.modelName !== "" ? qsTr("%1, on this computer · nothing leaves it").arg(panel.modelName) : qsTr("Ferrix Help, on this computer")
+            text: panel.week !== "" ? qsTr("He sees this report, and nothing else.") : panel.canAsk && panel.modelName !== "" ? qsTr("%1, on this computer · nothing leaves it").arg(panel.modelName) : qsTr("Zirah Help, on this computer")
             color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
         }
         LinkText {
@@ -876,7 +876,7 @@ Item {
                     { id: "past", text: qsTr("Past answers"), show: Ai.present },
                     { id: "weeks", text: qsTr("His weekly reports"), show: Weekly.latest !== "" },
                     { id: "settings", text: qsTr("The professor’s settings"), show: true },
-                    { id: "help", text: qsTr("Ferrix Help"), show: true }
+                    { id: "help", text: qsTr("Zirah Help"), show: true }
                 ].filter(m => m.show)
                 delegate: Rectangle {
                     required property var modelData
@@ -901,7 +901,7 @@ Item {
                             case "sleep": Ai.sleep(); break
                             case "new": panel.fresh(); break
                             case "past": Shell.closePanels(); AiShell.openHistory(); break
-                            case "weeks": Shell.closePanels(); Weekly.open("app:org.ferrix.WeeklyReport --weeks"); break
+                            case "weeks": Shell.closePanels(); Weekly.open("app:org.zirah.WeeklyReport --weeks"); break
                             case "settings": Shell.openSettingsPage("ai"); break
                             case "help": Guide.openHelp(""); break
                             }

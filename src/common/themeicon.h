@@ -6,7 +6,7 @@
 #include <QMutex>
 #include <QQuickImageProvider>
 
-namespace ferrix
+namespace zirah
 {
 /** Held by whoever asks QIcon's themes for something: they may only be asked from one thread at once (themeicon.cpp). */
 QMutex &iconThemes();

@@ -1,18 +1,18 @@
-// ferrix-browser: your browser (src/common/browsers.h; Control Panel › Browser).
+// zirah-browser: your browser (src/common/browsers.h; Control Panel › Browser).
 //
-//   ferrix-browser login                     at sign-in (wayfire.ini's autostart): a browser
+//   zirah-browser login                     at sign-in (wayfire.ini's autostart): a browser
 //                                            picked in Welcome (Pending=true) is fetched, and
-//                                            Ferrix's helpers set up in each installed browser
-//   ferrix-browser get ID [--make-default]   fetch Chrome, Edge, Brave or Chromium through
-//                                            Ferrix Store's helper, in a user service of its own
-//                                            (ferrix-browser-get-ID), so it carries on when
-//                                            windows close; Ferrix Store shows it as its own job
-//   ferrix-browser stop ID                   stop fetching it
-//   ferrix-browser use ID                    make an installed browser (or Firefox) yours
-//   ferrix-browser status                    everything, as JSON
-//   ferrix-browser fetch ID [--make-default] the service's own work (get starts it)
+//                                            Zirah's helpers set up in each installed browser
+//   zirah-browser get ID [--make-default]   fetch Chrome, Edge, Brave or Chromium through
+//                                            Zirah Store's helper, in a user service of its own
+//                                            (zirah-browser-get-ID), so it carries on when
+//                                            windows close; Zirah Store shows it as its own job
+//   zirah-browser stop ID                   stop fetching it
+//   zirah-browser use ID                    make an installed browser (or Firefox) yours
+//   zirah-browser status                    everything, as JSON
+//   zirah-browser fetch ID [--make-default] the service's own work (get starts it)
 //
-// While it fetches, $XDG_RUNTIME_DIR/ferrix/store-jobs/<flatpak id>.json says
+// While it fetches, $XDG_RUNTIME_DIR/zirah/store-jobs/<flatpak id>.json says
 // how far it is ({"state": "starting|waiting|running|stopping|failed",
 // "progress", "done", "total", "error"…}); it goes when the browser is there
 // or the fetch was stopped, and stays with "failed" until the next try.
@@ -41,13 +41,13 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-using namespace ferrix::browsers;
+using namespace zirah::browsers;
 
 namespace
 {
-constexpr const char *kHelper = "/usr/libexec/ferrix-store-helper";
+constexpr const char *kHelper = "/usr/libexec/zirah-store-helper";
 
-QString tr(const char *s) { return QCoreApplication::translate("ferrix-browser", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah-browser", s); }
 
 void say(const QJsonObject &o)
 {
@@ -58,7 +58,7 @@ void say(const QJsonObject &o)
 
 int usage()
 {
-    std::fputs("usage: ferrix-browser login | get ID [--make-default] | stop ID | use ID | status\n"
+    std::fputs("usage: zirah-browser login | get ID [--make-default] | stop ID | use ID | status\n"
                "       (ID: firefox, chrome, edge, brave or chromium)\n", stderr);
     return 2;
 }
@@ -100,21 +100,21 @@ bool unitActive(const QString &unit)
                                                            unit + QStringLiteral(".service")}) == 0;
 }
 
-// A note from Ferrix, as the desktop's other notes (org.freedesktop.Notifications)
+// A note from Zirah, as the desktop's other notes (org.freedesktop.Notifications)
 void notify(const QString &summary, const QString &body)
 {
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                     QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.ControlPanel")}};
-    m << tr("Control Panel") << uint(0) << QStringLiteral("org.ferrix.ControlPanel") << summary << body << QStringList() << hints << int(-1);
+    QVariantMap hints{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")}};
+    m << tr("Control Panel") << uint(0) << QStringLiteral("org.zirah.ControlPanel") << summary << body << QStringList() << hints << int(-1);
     QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
 }
 
 // After a browser arrives: Wayland's and typing switches (chromiumflags.h),
-// Ferrix's helpers, and yours if it was asked for
+// Zirah's helpers, and yours if it was asked for
 void afterInstall(const Browser &b, bool makeIt)
 {
-    ferrix::chromium::applyToFlatpak(b.flatpakId);
+    zirah::chromium::applyToFlatpak(b.flatpakId);
     setupHelpers(b);
     const Choice c = readChoice();
     const bool yoursNow = makeIt || (c.pending && c.browser == b.id);
@@ -125,7 +125,7 @@ void afterInstall(const Browser &b, bool makeIt)
                                                             : tr("Links open in %1 now.").arg(b.name));
             return;
         }
-        std::fprintf(stderr, "ferrix-browser: %s\n", qPrintable(error));
+        std::fprintf(stderr, "zirah-browser: %s\n", qPrintable(error));
     }
     notify(tr("%1 is ready").arg(b.name), tr("It’s in your apps. To make it your browser, open Control Panel › Browser."));
 }
@@ -136,7 +136,7 @@ int get(const Browser &b, bool makeIt)
 {
     if (b.builtIn()) return 0;
     if (!availableHere(b)) {
-        std::fprintf(stderr, "ferrix-browser: %s isn't made for this computer's kind of chip\n", qPrintable(b.name));
+        std::fprintf(stderr, "zirah-browser: %s isn't made for this computer's kind of chip\n", qPrintable(b.name));
         return 1;
     }
     if (installed(b)) {
@@ -146,9 +146,9 @@ int get(const Browser &b, bool makeIt)
     if (unitActive(jobUnit(b))) return 0;   // on its way already
     QStringList args{QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--unit=") + jobUnit(b),
                      QStringLiteral("--slice=app.slice"), QStringLiteral("--description=Getting ") + b.name + QStringLiteral(" from Flathub"),
-                     // Stop: only ferrix-browser hears it, and closes the helper's pipe (the helper is root's)
+                     // Stop: only zirah-browser hears it, and closes the helper's pipe (the helper is root's)
                      QStringLiteral("--property=KillMode=mixed"), QStringLiteral("--property=TimeoutStopSec=45"),
-                     QStringLiteral("--"), QStringLiteral("/usr/bin/ferrix-browser"), QStringLiteral("fetch"), b.id};
+                     QStringLiteral("--"), QStringLiteral("/usr/bin/zirah-browser"), QStringLiteral("fetch"), b.id};
     if (makeIt) args << QStringLiteral("--make-default");
     // Shown at once, before the service starts
     writeJob(b, {{"id", b.flatpakId}, {"browser", b.id}, {"name", b.name}, {"state", QStringLiteral("starting")}, {"progress", 0},
@@ -263,16 +263,16 @@ int fetch(const Browser &b, bool makeIt)
         return 0;
     }
     QString why = lastError;
-    if (code == 126 || code == 127) why = tr("Ferrix wasn’t allowed to install it.");
+    if (code == 126 || code == 127) why = tr("Zirah wasn’t allowed to install it.");
     else if (why.isEmpty()) why = tr("Flathub couldn’t be reached.");
     job.insert(QStringLiteral("state"), QStringLiteral("failed"));
     job.insert(QStringLiteral("error"), why);
     writeJob(b, job);
     // Picked in Welcome: tried again at the next sign-in; where links open now until then
     notify(tr("%1 couldn’t be downloaded").arg(b.name),
-           c.pending && c.browser == b.id ? tr("Links keep opening in %1, and Ferrix tries again next time you sign in. %2").arg(nowName(), why)
+           c.pending && c.browser == b.id ? tr("Links keep opening in %1, and Zirah tries again next time you sign in. %2").arg(nowName(), why)
                                           : tr("Links keep opening where they did. %1").arg(why));
-    std::fprintf(stderr, "ferrix-browser: getting %s failed (%d): %s\n", qPrintable(b.name), code, qPrintable(why));
+    std::fprintf(stderr, "zirah-browser: getting %s failed (%d): %s\n", qPrintable(b.name), code, qPrintable(why));
     return 1;
 }
 
@@ -298,7 +298,7 @@ int login()
         // Changed elsewhere (Control Panel › Software's "Web pages and links")
         setChoice(y, false);
     }
-    // Ferrix's helpers in every browser that's here (they set themselves up again if needed)
+    // Zirah's helpers in every browser that's here (they set themselves up again if needed)
     for (const Browser &b : all())
         if (!b.builtIn() && installed(b)) setupHelpers(b);
     // A job whose service is gone (the computer turned off while it ran) isn't running
@@ -333,7 +333,7 @@ int status()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-browser"));
+    app.setApplicationName(QStringLiteral("zirah-browser"));
     const QStringList args = app.arguments().mid(1);
     const QString cmd = args.value(0);
     if (cmd == QLatin1String("login")) return login();
@@ -349,13 +349,13 @@ int main(int argc, char *argv[])
             // Firefox: the default for web pages again
             for (const QString &t : {QStringLiteral("x-scheme-handler/https"), QStringLiteral("x-scheme-handler/http"), QStringLiteral("text/html"),
                                      QStringLiteral("application/xhtml+xml")})
-                ferrix::setDefaultApp(t, b->desktopId);
+                zirah::setDefaultApp(t, b->desktopId);
             setChoice(b->id, false);
             return 0;
         }
         QString error;
         if (!makeDefault(*b, &error)) {
-            std::fprintf(stderr, "ferrix-browser: %s\n", qPrintable(error));
+            std::fprintf(stderr, "zirah-browser: %s\n", qPrintable(error));
             return 1;
         }
         return 0;

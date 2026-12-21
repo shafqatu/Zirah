@@ -501,7 +501,7 @@ Loaded load(const QString &path, int page, int maxSide)
     if (l.frames.isEmpty()) {
         const QString why = reader.errorString();
         l.error = reader.error() == QImageReader::UnsupportedFormatError
-                      ? QObject::tr("Ferrix Pictures doesn't know this kind of file.")
+                      ? QObject::tr("Zirah Pictures doesn't know this kind of file.")
                       : QObject::tr("This picture couldn't be read (%1).").arg(why);
         return l;
     }

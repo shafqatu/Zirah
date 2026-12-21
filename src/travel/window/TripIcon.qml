@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// What a tile shows: one of Ferrix's drawn icons, or a line icon in its box.
+// What a tile shows: one of Zirah's drawn icons, or a line icon in its box.
 Item {
     id: icon
     property var what: ({})

@@ -1,6 +1,6 @@
 #pragma once
-// The keyring's link to the finger broker in ferrix-securityd
-// (/run/ferrix-finger/pam.sock; src/securityd/fingerbroker.h).
+// The keyring's link to the finger broker in zirah-securityd
+// (/run/zirah-finger/pam.sock; src/securityd/fingerbroker.h).
 //
 //   - After a password login the keyring derives its two keys (Argon2id, the
 //     login and the passwords collection's) and, when a finger may log this

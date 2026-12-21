@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 n’a pas laissé Ferrix se connecter. Les sauvegardes nécessitent une clé SSH qui fonctionne sans saisir de mot de passe.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 n’a pas laissé Zirah se connecter. Les sauvegardes nécessitent une clé SSH qui fonctionne sans saisir de mot de passe.",
  "A backup is running already.": "Une sauvegarde est déjà en cours.",
  "Backups aren’t set up yet.": "Les sauvegardes ne sont pas encore configurées.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Les sauvegardes ne sont pas configurées : choisissez où sauvegarder dans le Panneau de configuration › Sauvegarde.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "La sauvegarde est verrouillée : quelque chose d’autre l’utilise, ou une sauvegarde s’est arrêtée en route et a laissé son verrou. Si rien d’autre ne l’utilise, déverrouillez-la.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "La sauvegarde n’est plus sur le lecteur. Le lecteur a-t-il été effacé, ou son dossier « %1 » déplacé ?",
  "The backup password doesn’t open this backup.": "Le mot de passe de sauvegarde n’ouvre pas cette sauvegarde.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Le mot de passe de sauvegarde n’est pas dans votre trousseau : Ferrix ne peut donc pas ouvrir la sauvegarde. Saisissez-le de nouveau pour continuer.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Le mot de passe de sauvegarde n’est pas dans votre trousseau : Zirah ne peut donc pas ouvrir la sauvegarde. Saisissez-le de nouveau pour continuer.",
  "The drive %1 isn’t plugged in.": "Le lecteur %1 n’est pas branché.",
  "The drive can only be read, not written to.": "Le lecteur est en lecture seule : on ne peut pas y écrire.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Le lecteur a rencontré une erreur de lecture ou d’écriture. Il est peut-être défaillant, ou il a été débranché.",

@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "A(z) %1 nem engedte be a Ferrixet. A biztonsági mentésekhez jelszó beírása nélkül működő SSH-kulcs kell.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "A(z) %1 nem engedte be a Zirahet. A biztonsági mentésekhez jelszó beírása nélkül működő SSH-kulcs kell.",
  "A backup is running already.": "Már fut egy biztonsági mentés.",
  "Backups aren’t set up yet.": "A biztonsági mentések még nincsenek beállítva.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "A biztonsági mentések nincsenek beállítva: a Vezérlőpult › Biztonsági mentés oldalán válassza ki, hová mentsen.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "A biztonsági mentés zárolva van: valami más használja, vagy egy mentés félúton megszakadt, és ott maradt a zárolása. Ha semmi más nem használja, oldja fel a zárolást.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "A biztonsági mentés már nincs a meghajtón. Törölték a meghajtót, vagy áthelyezték a(z) „%1” mappát?",
  "The backup password doesn’t open this backup.": "A biztonsági mentés jelszava nem nyitja meg ezt a mentést.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "A biztonsági mentés jelszava nincs a kulcskarikában, ezért a Ferrix nem tudja megnyitni a mentést. A folytatáshoz írja be újra.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "A biztonsági mentés jelszava nincs a kulcskarikában, ezért a Zirah nem tudja megnyitni a mentést. A folytatáshoz írja be újra.",
  "The drive %1 isn’t plugged in.": "A(z) %1 meghajtó nincs csatlakoztatva.",
  "The drive can only be read, not written to.": "A meghajtó csak olvasható, nem írható.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "A meghajtón olvasási vagy írási hiba történt. Lehet, hogy meghibásodik, vagy kihúzták.",

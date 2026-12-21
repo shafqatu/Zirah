@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-reader-scanhelper: scanners and phone scanning for Ferrix Reader, which
+// zirah-reader-scanhelper: scanners and phone scanning for Zirah Reader, which
 // itself has no network (helper.h has why, and the protocol).
 #include "helper.h"
 
@@ -14,11 +14,11 @@ int main(int argc, char *argv[])
 {
     // Pages and scans are the person's own: only their account may read them
     umask(077);
-    // Ferrix Reader going away shows as stdin closing; a write to it then mustn't kill
+    // Zirah Reader going away shows as stdin closing; a write to it then mustn't kill
     std::signal(SIGPIPE, SIG_IGN);
 
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("ferrix-reader-scanhelper"));
+    QCoreApplication::setApplicationName(QStringLiteral("zirah-reader-scanhelper"));
 
     QHostAddress testAddress;
     const QStringList args = QCoreApplication::arguments();
@@ -29,12 +29,12 @@ int main(int argc, char *argv[])
             // to a real network without the trusted-network check.
             testAddress = QHostAddress(args[++i]);
             if (!testAddress.isLoopback()) {
-                std::fprintf(stderr, "ferrix-reader-scanhelper: --test-address takes a loopback address\n");
+                std::fprintf(stderr, "zirah-reader-scanhelper: --test-address takes a loopback address\n");
                 return 2;
             }
         } else {
-            std::fprintf(stderr, "Usage: ferrix-reader-scanhelper [--test-address 127.0.0.1]\n"
-                                 "Started by Ferrix Reader; commands on stdin, events on stdout, one JSON object a line.\n");
+            std::fprintf(stderr, "Usage: zirah-reader-scanhelper [--test-address 127.0.0.1]\n"
+                                 "Started by Zirah Reader; commands on stdin, events on stdout, one JSON object a line.\n");
             return 2;
         }
     }

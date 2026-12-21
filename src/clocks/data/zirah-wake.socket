@@ -1,0 +1,15 @@
+# Zirah Clocks' wake helper (src/clocks/wake): people logged in here hand it
+# their next alarm times (times only), the login screen asks it which alarms
+# ring for people who aren't logged in. One JSON line per request.
+[Unit]
+Description=Zirah Clocks: wake times
+
+[Socket]
+ListenStream=/run/zirah-wake.socket
+SocketMode=0666
+Accept=no
+# Not zirah-wake.service (the timer's log line), which its name would pick
+Service=zirah-wake-helper.service
+
+[Install]
+WantedBy=sockets.target

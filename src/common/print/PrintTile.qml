@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the print sheet's picture choices (one side / book / notepad, pages
 // on a sheet, the turn of the paper): a small line drawing over its name, a

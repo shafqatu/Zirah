@@ -17,7 +17,7 @@ Two sites from one server, told apart by the Host header:
                       /account/security   "Add a passkey"
   otherfield.example  /                   tries to use fieldnote.example's passkey
                                           (must fail: SecurityError), and asks for
-                                          its own (Ferrix has none)
+                                          its own (Zirah has none)
 
 Everything a site should check, it checks itself (WebAuthn §7.1 and §7.2): the
 client data's type, challenge and origin; the RP ID hash; the user-present

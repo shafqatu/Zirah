@@ -1,0 +1,8 @@
+[Unit]
+Description=Wake for alarms
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah-wake-helper --woke
+StateDirectory=zirah/wake
+StateDirectoryMode=0700

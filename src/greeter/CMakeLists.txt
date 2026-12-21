@@ -1,23 +1,23 @@
-qt_add_executable(ferrix-greeter
+qt_add_executable(zirah-greeter
     main.cpp
     greeter.cpp greeter.h
-    # Alarms of people who aren't logged in ring here, the time only (Ferrix Clocks' wake helper)
+    # Alarms of people who aren't logged in ring here, the time only (Zirah Clocks' wake helper)
     greeteralarm.cpp greeteralarm.h
 )
-qt_add_qml_module(ferrix-greeter
-    URI Ferrix.Greeter
+qt_add_qml_module(zirah-greeter
+    URI Zirah.Greeter
     VERSION 1.0
     QML_FILES
         Main.qml
 )
-target_include_directories(ferrix-greeter PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(ferrix-greeter PRIVATE
+target_include_directories(zirah-greeter PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-greeter PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Svg Qt6::Network
-    ferrixuiplugin
+    zirahuiplugin
 )
-install(TARGETS ferrix-greeter RUNTIME DESTINATION bin)
+install(TARGETS zirah-greeter RUNTIME DESTINATION bin)
 
-# ferrix-wait-screen: the start-up screen's picture and blocks bar while the
+# zirah-wait-screen: the start-up screen's picture and blocks bar while the
 # login screen (inside cage) or the desktop (inside Wayfire) is still loading.
 # Plain C++ with Cairo and Pango, no Qt, so it is up in a moment even on a slow
 # disk (docs/design.md, "Start-up on slow disks").
@@ -43,8 +43,8 @@ foreach(xml ${WAYLAND_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml
         DEPENDS ${xml} COMMENT "wayland-scanner private-code ${name}")
     list(APPEND WAIT_SOURCES ${WAIT_GEN}/${name}-client-protocol.h ${WAIT_GEN}/${name}-protocol.c)
 endforeach()
-add_executable(ferrix-wait-screen waitscreen.cpp stopped.cpp waitwords.h ${WAIT_SOURCES})
-set_target_properties(ferrix-wait-screen PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
-target_include_directories(ferrix-wait-screen PRIVATE ${WAIT_GEN})
-target_link_libraries(ferrix-wait-screen PRIVATE PkgConfig::WAIT_SCREEN)
-install(TARGETS ferrix-wait-screen RUNTIME DESTINATION bin)
+add_executable(zirah-wait-screen waitscreen.cpp stopped.cpp waitwords.h ${WAIT_SOURCES})
+set_target_properties(zirah-wait-screen PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+target_include_directories(zirah-wait-screen PRIVATE ${WAIT_GEN})
+target_link_libraries(zirah-wait-screen PRIVATE PkgConfig::WAIT_SCREEN)
+install(TARGETS zirah-wait-screen RUNTIME DESTINATION bin)

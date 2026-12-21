@@ -18,20 +18,20 @@
 
 namespace {
 
-const char *kList = "/usr/share/ferrix/captions/models.json";
-const char *kModels = "/var/lib/ferrix-captions";
+const char *kList = "/usr/share/zirah/captions/models.json";
+const char *kModels = "/var/lib/zirah-captions";
 const char *kSystemd = "org.freedesktop.systemd1";
 const char *kSystemdPath = "/org/freedesktop/systemd1";
 const char *kManager = "org.freedesktop.systemd1.Manager";
 
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/captions.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/captions.json");
 }
 
 QString unitFor(const char *kind, const QString &id)
 {
-    return QStringLiteral("ferrix-captions-%1@%2.service").arg(QLatin1String(kind), id);
+    return QStringLiteral("zirah-captions-%1@%2.service").arg(QLatin1String(kind), id);
 }
 
 QVariant unitProperty(const QString &path, const char *iface, const char *name)
@@ -159,7 +159,7 @@ void CaptionsModels::fetch(const QString &id)
                                                     QStringLiteral("StartUnit"));
     m.setArguments({unitFor("fetch", id), QStringLiteral("replace")});
     m.setInteractiveAuthorizationAllowed(true);
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, id] {
         w->deleteLater();
         QDBusPendingReply<QDBusObjectPath> r = *w;
@@ -190,7 +190,7 @@ void CaptionsModels::remove(const QString &id)
     m.setArguments({unitFor("remove", id), QStringLiteral("replace")});
     m.setInteractiveAuthorizationAllowed(true);
     // An administrator's password first (polkit, through the shell's agent)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         QDBusPendingReply<QDBusObjectPath> r = *w;

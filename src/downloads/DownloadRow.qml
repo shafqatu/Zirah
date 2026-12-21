@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Downloads
+import Zirah.Ui
+import Zirah.Downloads
 
 // One download in the list: its tile, name and tag, the bar of pieces, the
 // line under it, speed and time left, and one button (pause, resume, start

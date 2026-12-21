@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A top-bar button: a quiet rounded highlight on hover, filled while its panel is open.
 Item {

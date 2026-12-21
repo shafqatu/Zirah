@@ -26,7 +26,7 @@
 
 #include <functional>
 
-namespace ferrix::passwords
+namespace zirah::passwords
 {
 class Bridge : public QObject
 {
@@ -34,7 +34,7 @@ class Bridge : public QObject
     static constexpr int kProtocol = 1;
     static constexpr int kMaxPending = 64;
 
-    Bridge(Framing &io, ferrix::keyring::Client &keyring, LookWatcher &look, QObject *parent = nullptr);
+    Bridge(Framing &io, zirah::keyring::Client &keyring, LookWatcher &look, QObject *parent = nullptr);
 
     void handle(QByteArray &json);
     void oversized(quint32 length);
@@ -79,12 +79,12 @@ class Bridge : public QObject
     void passkey(qint64 id, const QJsonObject &request, bool creating);
     /** Run `then` with the login when the keyring lists it for origin; fail with notForSite otherwise. */
     void withLogin(qint64 id, const QString &origin, const QString &login,
-                   std::function<void(const ferrix::keyring::Login &)> then);
+                   std::function<void(const zirah::keyring::Login &)> then);
 
     Framing &m_io;
-    ferrix::keyring::Client &m_keyring;
+    zirah::keyring::Client &m_keyring;
     LookWatcher &m_look;
-    const bool m_once;   // FERRIX_ONCE: in a once-locker (src/once)
+    const bool m_once;   // ZIRAH_ONCE: in a once-locker (src/once)
     QSet<qint64> m_open;   // requests not answered yet
     QList<Job> m_prompts;
     bool m_prompting = false;

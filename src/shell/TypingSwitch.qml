@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Ctrl+Space (canvas board TypingCJK, step "Switching"): for a moment after
 // it, a strip of the ways to type with the one you landed on marked, and
@@ -22,7 +22,7 @@ Window {
     height: 150
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom, -1, Layer.KeyboardNone, "ferrix-typing-switch", 0, 0, 220, 0)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorBottom, -1, Layer.KeyboardNone, "zirah-typing-switch", 0, 0, 220, 0)
         Layer.setInputRect(win, 0, 0, 1, 1)
         presence.ready = true
     }

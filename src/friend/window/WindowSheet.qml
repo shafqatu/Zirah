@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Which window the friend sees: the open ones, with a small picture of each.
 // Only that window is sent then, wherever it is on the screen.

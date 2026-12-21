@@ -1,0 +1,120 @@
+# Zirah web apps: what every web app's Firefox may reach (included by each
+# profile in /etc/apparmor.d/zirah.sites, which adds the app's own folder and
+# what that app needs). zirah-site starts Firefox with aa-exec -p zirah.site.<id>.
+#
+# Not here, so out of reach: your files (only apps that send files get them
+# read-only, see zirah.sites), the main Firefox (~/.config/mozilla, ~/.mozilla), the
+# other web apps' folders, the keyring's files, ~/.ssh and anything else hidden
+# in your home, and every program but Firefox's own and two Zirah helpers.
+# Debian 13's kernel 6.12 doesn't enforce the unix-socket and D-Bus rules below
+# yet; the file, network, program and capability rules are enforced.
+
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/gnome>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/audio>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/dbus-session-strict>
+
+  # Firefox's own sandbox: user namespaces and a chroot per content process
+  userns,
+  capability sys_admin,
+  capability sys_chroot,
+  capability sys_ptrace,
+  capability setuid,
+  capability setgid,
+  capability dac_override,
+  owner @{PROC}/@{pid}/{uid_map,gid_map,setgroups} rw,
+  ptrace (read, trace) peer=@{profile_name},
+  signal (send, receive) peer=@{profile_name},
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network netlink dgram,
+  network unix,
+
+  # The session bus (notifications under the app's name, the screen-sharing portal)
+  dbus bus=session,
+  @{run}/user/@{uid}/bus rw,
+
+  # Firefox itself, and its helpers in its own folder
+  /usr/lib/firefox-esr/ r,
+  /usr/lib/firefox-esr/** mr,
+  /usr/lib/firefox-esr/firefox-esr ix,
+  /usr/lib/firefox-esr/{glxtest,vaapitest,v4l2test,crashhelper,pingsender} ix,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/lib/mozilla/** r,
+  /etc/** r,
+  /dev/ r,
+  /dev/dri/* rw,
+  /dev/udmabuf rw,
+  /dev/shm/ r,
+  owner /dev/shm/** rwk,
+  @{sys}/devices/** r,
+  @{sys}/bus/** r,
+  @{sys}/class/** r,
+  @{sys}/fs/cgroup/** r,
+  @{PROC}/ r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/@{pid}/oom_score_adj rw,
+  @{PROC}/sys/** r,
+  @{PROC}/{cpuinfo,meminfo,stat,filesystems,version} r,
+  @{PROC}/pressure/memory r,
+  owner /tmp/ r,
+  owner /tmp/** rwkl,
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner @{run}/user/@{uid}/{pipewire-0,pipewire-0-manager} rw,
+  owner @{run}/user/@{uid}/pulse/{,native} rw,
+  owner @{run}/user/@{uid}/firefox*/{,**} rwk,
+  owner @{run}/user/@{uid}/mozilla*/{,**} rwk,
+  # Firefox's go-between for the Wayland connection (it survives a compositor hiccup)
+  owner @{run}/user/@{uid}/wayland-proxy-* rw,
+  # dconf's "settings changed" flag; settings themselves change over D-Bus
+  owner @{run}/user/@{uid}/dconf/ rw,
+  owner @{run}/user/@{uid}/dconf/user rw,
+  owner @{HOME}/.config/dconf/user r,
+
+  # Home: only what Firefox reads to look right
+  owner @{HOME}/ r,
+  owner @{HOME}/.config/zirah/shell.json r,
+  owner @{HOME}/.config/{mimeapps.list,zirah-mimeapps.list} r,
+  owner @{HOME}/.config/gtk-3.0/{,**} r,
+  owner @{HOME}/.cache/fontconfig/{,**} r,
+  owner @{HOME}/.local/share/zirah/wallpapers/{,**} r,
+  owner @{HOME}/.local/share/zirah/ r,
+  owner @{HOME}/.local/share/zirah/sites/ r,
+
+  # Links out go to the main Firefox through zirah-open; Passwords and
+  # Downloads talk to their bridges, which stay inside this wall
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+  /usr/libexec/zirah/zirah-passwords-bridge ix,
+  /usr/libexec/zirah/zirah-downloads-bridge ix,
+  owner @{run}/user/@{uid}/zirah-keyring/control rw,
+
+  # The main Firefox's folders: each web app keeps its own list of profiles and
+  # crash reports in its own folder (zirah-site sets XDG_CONFIG_HOME). Denied
+  # quietly: Firefox still looks for them, and the log stays readable.
+  deny @{HOME}/.mozilla/{,**} rwlk,
+  deny @{HOME}/.config/mozilla/{,**} rwlk,
+  deny @{HOME}/.cache/mozilla/{,**} rwlk,
+  deny /usr/lib/firefox-esr/crashreporter x,
+
+  # Never: things another app could use to run code later
+  deny /**.desktop wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart}/{,**} wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,

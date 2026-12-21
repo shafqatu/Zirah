@@ -1,5 +1,5 @@
 .pragma library
-// Stroke icons on a 24-unit grid (PathIcon), as on the Ferrix Camera boards.
+// Stroke icons on a 24-unit grid (PathIcon), as on the Zirah Camera boards.
 var photo = "M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M12 9a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z"
 var video = "M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M16 10l5-3v10l-5-3"
 var qr = "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 18h2 M18 14h2"

@@ -10,7 +10,7 @@
 #include <QTranslator>
 #include <unistd.h>
 
-namespace ferrix::language
+namespace zirah::language
 {
 namespace
 {
@@ -71,7 +71,7 @@ QString pashtoWords(QString s)
     return s;
 }
 
-/** The languages a program speaks: "ferrix-files ur ps" in programs.txt. */
+/** The languages a program speaks: "zirah-files ur ps" in programs.txt. */
 QStringList spokenBy(const QString &program, const QString &folder)
 {
     QFile f(folder + QStringLiteral("/programs.txt"));
@@ -176,10 +176,10 @@ void start()
     // (LANGUAGE means nothing in the C locale, as in gettext)
     if (wanted.isEmpty() || wanted.startsWith(u"C.") || wanted == u"C" || wanted == u"POSIX") wanted.clear();
     else if (const QString list = qEnvironmentVariable("LANGUAGE"); !list.isEmpty()) wanted = list;
-    QString folder = QStringLiteral("/usr/share/ferrix/translations");
+    QString folder = QStringLiteral("/usr/share/zirah/translations");
     // For trying translations out; never for a program with more rights than the person
-    if (getuid() == geteuid() && getgid() == getegid() && qEnvironmentVariableIsSet("FERRIX_TRANSLATIONS"))
-        folder = qEnvironmentVariable("FERRIX_TRANSLATIONS");
+    if (getuid() == geteuid() && getgid() == getegid() && qEnvironmentVariableIsSet("ZIRAH_TRANSLATIONS"))
+        folder = qEnvironmentVariable("ZIRAH_TRANSLATIONS");
     const QString program = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
     const QStringList languages = wanted.split(u':', Qt::SkipEmptyParts);
     const QStringList spoken = spokenBy(program, folder);
@@ -191,7 +191,7 @@ void start()
         for (const QString &c : {full, code}) {
             if (!spoken.contains(c)) continue;
             auto *translator = new Words(QCoreApplication::instance());
-            if (!translator->load(folder + QStringLiteral("/ferrix_") + c + QStringLiteral(".qm"))) { delete translator; continue; }
+            if (!translator->load(folder + QStringLiteral("/zirah_") + c + QStringLiteral(".qm"))) { delete translator; continue; }
             s_current = c;
             s_rightToLeft = QLocale(code).textDirection() == Qt::RightToLeft;
             QCoreApplication::installTranslator(translator);

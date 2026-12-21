@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Home: what came back, what is there twice, what the drive couldn't give
 // back, and the copy it keeps.
@@ -21,8 +21,8 @@ StepPage {
     leastHeight: 480
     Component.onCompleted: { Travel.readLocks(); if (otherName !== "") Travel.lookForDrives() }
     Timer { interval: 2500; repeat: true; running: page.visible && page.otherName !== ""; onTriggered: Travel.lookForDrives() }
-    note: Travel.problem || (trip.keepText ? (drive ? (second ? qsTr("“%1” and “%2” keep their sealed copies until %3. Then Ferrix asks if it may empty them.").arg(trip.place || "").arg(second).arg(trip.keepText)
-                                                                      : qsTr("“%1” keeps its sealed copy until %2. Then Ferrix asks if it may empty it.").arg(trip.place || "").arg(trip.keepText)) : qsTr("The sealed copy stays on “%1”.").arg(trip.place || "")) : "")
+    note: Travel.problem || (trip.keepText ? (drive ? (second ? qsTr("“%1” and “%2” keep their sealed copies until %3. Then Zirah asks if it may empty them.").arg(trip.place || "").arg(second).arg(trip.keepText)
+                                                                      : qsTr("“%1” keeps its sealed copy until %2. Then Zirah asks if it may empty it.").arg(trip.place || "").arg(trip.keepText)) : qsTr("The sealed copy stays on “%1”.").arg(trip.place || "")) : "")
     noteBad: Travel.problem !== ""
     buttons: [
         PushButton { height: 32; visible: page.trip.phase === "home"; text: page.drive ? (page.second ? qsTr("Empty the drives’ copies…") : qsTr("Empty the drive’s copy…")) : qsTr("Forget the copy…"); onClicked: page.win.askEmpty() },

@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 släppte inte in Ferrix. Säkerhetskopiering behöver en SSH-nyckel som fungerar utan att du skriver ett lösenord.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 släppte inte in Zirah. Säkerhetskopiering behöver en SSH-nyckel som fungerar utan att du skriver ett lösenord.",
  "A backup is running already.": "En säkerhetskopiering pågår redan.",
  "Backups aren’t set up yet.": "Säkerhetskopiering är inte inställd än.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Säkerhetskopiering är inte inställd: välj var du vill säkerhetskopiera i Kontrollpanelen › Säkerhetskopiering.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Säkerhetskopian är låst: något annat använder den, eller så stoppades en säkerhetskopiering halvvägs och lämnade kvar sitt lås. Om inget annat använder den kan du låsa upp den.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Säkerhetskopian finns inte på enheten längre. Har enheten rensats, eller mappen ”%1” flyttats?",
  "The backup password doesn’t open this backup.": "Lösenordet till säkerhetskopian öppnar inte den här säkerhetskopian.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Lösenordet till säkerhetskopian finns inte i din nyckelring, så Ferrix kan inte öppna säkerhetskopian. Skriv in det igen för att fortsätta.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Lösenordet till säkerhetskopian finns inte i din nyckelring, så Zirah kan inte öppna säkerhetskopian. Skriv in det igen för att fortsätta.",
  "The drive %1 isn’t plugged in.": "Enheten %1 är inte ansluten.",
  "The drive can only be read, not written to.": "Enheten kan bara läsas, inte skrivas till.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Enheten fick ett läs- eller skrivfel. Den kan vara på väg att gå sönder, eller så drogs den ut.",

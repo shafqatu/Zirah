@@ -1,36 +1,36 @@
-# The language Ferrix speaks (docs/design.md, "Urdu and Pashto"): part of every
-# program with windows, through ferrixuiplugin (src/ui), which puts these
+# The language Zirah speaks (docs/design.md, "Urdu and Pashto"): part of every
+# program with windows, through zirahuiplugin (src/ui), which puts these
 # objects into each of them, so their start-up function runs by itself.
-add_library(ferrixlanguage OBJECT
+add_library(zirahlanguage OBJECT
     language.cpp language.h
     languagegui.cpp
     turner.cpp turner.h
 )
-target_include_directories(ferrixlanguage PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrixlanguage PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PRIVATE Qt6::QuickPrivate)
-target_sources(ferrixuiplugin INTERFACE $<TARGET_OBJECTS:ferrixlanguage>)
-# What's mirrored and what isn't: ferrix-turner-tests (scripts/dev.sh tests turner)
+target_include_directories(zirahlanguage PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirahlanguage PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PRIVATE Qt6::QuickPrivate)
+target_sources(zirahuiplugin INTERFACE $<TARGET_OBJECTS:zirahlanguage>)
+# What's mirrored and what isn't: zirah-turner-tests (scripts/dev.sh tests turner)
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(ferrix-turner-tests EXCLUDE_FROM_ALL tests/tst_turner.cpp turner.cpp turner.h)
-target_include_directories(ferrix-turner-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrix-turner-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::Test)
-# The same words for programs without windows (src/CMakeLists.txt, FERRIX_WINDOWLESS)
-add_library(ferrixlanguagecore OBJECT language.cpp language.h languagecore.cpp)
-target_include_directories(ferrixlanguagecore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrixlanguagecore PUBLIC Qt6::Core)
-target_include_directories(ferrixuiplugin INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+add_executable(zirah-turner-tests EXCLUDE_FROM_ALL tests/tst_turner.cpp turner.cpp turner.h)
+target_include_directories(zirah-turner-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-turner-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::Test)
+# The same words for programs without windows (src/CMakeLists.txt, ZIRAH_WINDOWLESS)
+add_library(zirahlanguagecore OBJECT language.cpp language.h languagecore.cpp)
+target_include_directories(zirahlanguagecore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirahlanguagecore PUBLIC Qt6::Core)
+target_include_directories(zirahuiplugin INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# The words in other languages: ferrix_<language>.qm for each folder of
+# The words in other languages: zirah_<language>.qm for each folder of
 # translations/ (words.py's LANGS) and programs.txt (which programs speak
-# which), made by words.py, into /usr/share/ferrix/translations
+# which), made by words.py, into /usr/share/zirah/translations
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-file(GLOB FERRIX_WORDS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/translations/*/*.json)
-set(FERRIX_WORDS_OUT ${CMAKE_CURRENT_BINARY_DIR}/translations)
+file(GLOB ZIRAH_WORDS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/translations/*/*.json)
+set(ZIRAH_WORDS_OUT ${CMAKE_CURRENT_BINARY_DIR}/translations)
 add_custom_command(
-    OUTPUT ${FERRIX_WORDS_OUT}/programs.txt
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/words.py build ${FERRIX_WORDS_OUT}
-    DEPENDS ${FERRIX_WORDS} ${CMAKE_CURRENT_SOURCE_DIR}/translations/programs.txt ${CMAKE_CURRENT_SOURCE_DIR}/words.py
-    COMMENT "Ferrix's words in other languages"
+    OUTPUT ${ZIRAH_WORDS_OUT}/programs.txt
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/words.py build ${ZIRAH_WORDS_OUT}
+    DEPENDS ${ZIRAH_WORDS} ${CMAKE_CURRENT_SOURCE_DIR}/translations/programs.txt ${CMAKE_CURRENT_SOURCE_DIR}/words.py
+    COMMENT "Zirah's words in other languages"
     VERBATIM)
-add_custom_target(ferrixwords ALL DEPENDS ${FERRIX_WORDS_OUT}/programs.txt)
-install(DIRECTORY ${FERRIX_WORDS_OUT}/ DESTINATION share/ferrix/translations)
+add_custom_target(zirahwords ALL DEPENDS ${ZIRAH_WORDS_OUT}/programs.txt)
+install(DIRECTORY ${ZIRAH_WORDS_OUT}/ DESTINATION share/zirah/translations)

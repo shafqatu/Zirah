@@ -1,14 +1,14 @@
-// ferrix-cast: the Cast service (see service.h), and a few commands for
+// zirah-cast: the Cast service (see service.h), and a few commands for
 // testing without the desktop:
 //
-//   ferrix-cast                                   the service on the session bus (D-Bus activated)
-//   ferrix-cast --list [SECONDS]                  screens on this network, each checked if genuine
-//   ferrix-cast --play FILE --to NAME|IP[:PORT] [--trust] [--at SECONDS] [--subtitle ID]
-//   ferrix-cast --photos FILE... --to NAME|IP[:PORT] [--trust] [--slideshow SECONDS]
-//   ferrix-cast --plan FILE [--model MODEL]       how FILE would get to such a TV (JSON), nothing sent
-//   ferrix-cast --live --to NAME|IP[:PORT]        a live test picture, as the screen goes (tests the live path)
-//   ferrix-cast --prove IP[:PORT]                 only the genuine-device check (nothing shows on the TV)
-//   ferrix-cast --mice IP[:PORT]                  a live test picture to a network Miracast display (MS-MICE)
+//   zirah-cast                                   the service on the session bus (D-Bus activated)
+//   zirah-cast --list [SECONDS]                  screens on this network, each checked if genuine
+//   zirah-cast --play FILE --to NAME|IP[:PORT] [--trust] [--at SECONDS] [--subtitle ID]
+//   zirah-cast --photos FILE... --to NAME|IP[:PORT] [--trust] [--slideshow SECONDS]
+//   zirah-cast --plan FILE [--model MODEL]       how FILE would get to such a TV (JSON), nothing sent
+//   zirah-cast --live --to NAME|IP[:PORT]        a live test picture, as the screen goes (tests the live path)
+//   zirah-cast --prove IP[:PORT]                 only the genuine-device check (nothing shows on the TV)
+//   zirah-cast --mice IP[:PORT]                  a live test picture to a network Miracast display (MS-MICE)
 #include "channel.h"
 #include "googlecast.h"
 #include "httpserver.h"
@@ -87,7 +87,7 @@ bool findScreen(CastService &service, const QString &to, std::function<void(cons
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-cast"));
+    app.setApplicationName(QStringLiteral("zirah-cast"));
     std::signal(SIGPIPE, SIG_IGN);   // a TV hanging up mid-stream is not a reason to die
 
     QCommandLineParser p;
@@ -258,11 +258,11 @@ int main(int argc, char **argv)
     }
 
     if (!service.registerOnBus()) {
-        std::fprintf(stderr, "ferrix-cast: couldn't take org.ferrix.Cast on the session bus (already running?)\n");
+        std::fprintf(stderr, "zirah-cast: couldn't take org.zirah.Cast on the session bus (already running?)\n");
         return 1;
     }
     // Photos left by a service that didn't end cleanly
-    QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-cast")).removeRecursively();
+    QDir(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-cast")).removeRecursively();
     // Logging out (SIGTERM from systemd): the TVs go back to their own screens
     static int sigFds[2];
     if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sigFds) == 0) {

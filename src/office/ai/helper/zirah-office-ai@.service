@@ -1,0 +1,19 @@
+# One request from Zirah AI inside Zirah Office (a status, a question and
+# its streamed answer, or "open the settings"), on the connection
+# zirah-office-ai.socket took (stdin)
+[Unit]
+Description=Zirah AI's door for Zirah Office (one request)
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/libexec/zirah-office-ai --serve
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# An answer the panel waits on (Keep or Undo comes after it): two hours at most
+RuntimeMaxSec=7200
+NoNewPrivileges=yes
+# Unix sockets only (the editor's connection, the system bus). No
+# PrivateNetwork: in a user service that means a user namespace of its own,
+# where the caller's identity can't be checked any more
+RestrictAddressFamilies=AF_UNIX

@@ -1,4 +1,4 @@
-// ferrix-lockers-copy: what backing up and putting back share (copytool.h)
+// zirah-lockers-copy: what backing up and putting back share (copytool.h)
 #include "copytool.h"
 
 #include <QCoreApplication>
@@ -54,16 +54,16 @@ QString home() { return QDir::homePath(); }
 
 QString stateFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/lockers-copies.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/lockers-copies.json");
 }
 
-QString settingsFile() { return home() + QStringLiteral("/.config/ferrix/lockers/copies.json"); }
+QString settingsFile() { return home() + QStringLiteral("/.config/zirah/lockers/copies.json"); }
 
 QString progressFile()
 {
     QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (run.isEmpty()) run = QDir::tempPath();
-    return run + QStringLiteral("/ferrix-lockers/copy-progress.json");
+    return run + QStringLiteral("/zirah-lockers/copy-progress.json");
 }
 
 QJsonObject readJson(const QString &path)
@@ -139,7 +139,7 @@ bool validName(const QString &name)
 Upload::Upload(const QString &locker, const QString &part, const QString &copy, const QString &kind)
     : m_locker(locker), m_part(part), m_copy(copy), m_kind(kind)
 {
-    m_p.setProgram(QStringLiteral("ferrix-backup"));
+    m_p.setProgram(QStringLiteral("zirah-backup"));
 }
 
 Upload::~Upload()
@@ -152,7 +152,7 @@ bool Upload::startStdin(const QString &file)
     m_p.setArguments({QStringLiteral("locker"), QStringLiteral("put"), m_locker, m_part, m_copy, m_kind, QStringLiteral("--stdin"), file});
     m_p.start();
     if (!m_p.waitForStarted(30000)) {
-        m_why = QStringLiteral("ferrix-backup couldn’t be started");
+        m_why = QStringLiteral("zirah-backup couldn’t be started");
         return false;
     }
     return true;
@@ -167,7 +167,7 @@ bool Upload::startPaths(const QStringList &paths, const QStringList &excludes)
     m_p.start();
     m_p.closeWriteChannel();
     if (!m_p.waitForStarted(30000)) {
-        m_why = QStringLiteral("ferrix-backup couldn’t be started");
+        m_why = QStringLiteral("zirah-backup couldn’t be started");
         return false;
     }
     return true;

@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.App
+import Zirah.Calculator
 import "Palette.js" as Palette
 
 // The worksheet: lines worked out as you type, top to bottom. Names and

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Console
+import Zirah.Ui
+import Zirah.App
+import Zirah.Console
 
 // Console: crash reports, problems, everything, and logs by topic. Reports
 // and logs stay on this computer. The window as USB Maker draws it: the
@@ -104,7 +104,7 @@ Window {
                     AppIcon {
                         id: appMark
                         x: 4; anchors.verticalCenter: parent.verticalCenter
-                        appId: "org.ferrix.Console"
+                        appId: "org.zirah.Console"
                         size: 42
                     }
                     Column {

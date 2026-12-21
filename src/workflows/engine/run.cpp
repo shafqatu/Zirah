@@ -124,7 +124,7 @@ RunResult runFlow(const Flow &flow, const QStringList &inputs, const RunOptions 
         return res;
     };
     if (!opt.tryOnly && !isAllowed(flow.id))
-        return refuse(QStringLiteral("It isn’t allowed to run yet: open it in Ferrix Workflows, look it over and allow it."), QStringLiteral("refused"));
+        return refuse(QStringLiteral("It isn’t allowed to run yet: open it in Zirah Workflows, look it over and allow it."), QStringLiteral("refused"));
     const QStringList steps = order(flow);
     if (steps.isEmpty()) return refuse(QStringLiteral("It has no start."), QStringLiteral("refused"));
 

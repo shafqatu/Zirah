@@ -1,19 +1,19 @@
 #pragma once
-// How Ferrix's calendar and contacts service (ferrix-pim) and the apps talk:
+// How Zirah's calendar and contacts service (zirah-pim) and the apps talk:
 // over Unix sockets in the person's runtime folder, never the session bus.
 //
-//   $XDG_RUNTIME_DIR/ferrix-pim/socket        everything: Calendar, Contacts,
+//   $XDG_RUNTIME_DIR/zirah-pim/socket        everything: Calendar, Contacts,
 //                                             Control Panel › Accounts, the
 //                                             shell (today, reminders), Nearby
-//   $XDG_RUNTIME_DIR/ferrix-pim-mail/socket   Mail's narrow door: who matches
+//   $XDG_RUNTIME_DIR/zirah-pim-mail/socket   Mail's narrow door: who matches
 //                                             what was typed (8 at most),
 //                                             "I wrote to these", and
 //                                             invitations handed over
 //
 // Mail is sealed (src/seal): its walls show only the second folder, so a
 // taken-over Mail can ask those few questions and nothing else. Both sockets
-// are held by systemd (ferrix-pim.socket), so connecting starts the service.
-// FERRIX_PIM_SOCKET / FERRIX_PIM_MAIL_SOCKET point elsewhere for tests.
+// are held by systemd (zirah-pim.socket), so connecting starts the service.
+// ZIRAH_PIM_SOCKET / ZIRAH_PIM_MAIL_SOCKET point elsewhere for tests.
 //
 // A frame is a 4-byte big-endian length and that many bytes of compact JSON
 // (8 MB at most). Requests: {"op": "...", "id": n, ...}; replies carry the
@@ -39,14 +39,14 @@ inline QString runtimeDir()
 
 inline QString socketPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_PIM_SOCKET");
-    return env.isEmpty() ? runtimeDir() + QStringLiteral("/ferrix-pim/socket") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_PIM_SOCKET");
+    return env.isEmpty() ? runtimeDir() + QStringLiteral("/zirah-pim/socket") : env;
 }
 
 inline QString mailSocketPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_PIM_MAIL_SOCKET");
-    return env.isEmpty() ? runtimeDir() + QStringLiteral("/ferrix-pim-mail/socket") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_PIM_MAIL_SOCKET");
+    return env.isEmpty() ? runtimeDir() + QStringLiteral("/zirah-pim-mail/socket") : env;
 }
 
 inline QByteArray frame(const QJsonObject &o)

@@ -1,12 +1,12 @@
 #pragma once
 // Commands from your boxes (design: BoxCommands, BoxCommandsLockers; built
-// 18 December 2026): who answers when a command is typed in Ferrix Terminal,
+// 18 December 2026): who answers when a command is typed in Zirah Terminal,
 // and which of the person's folders a box may open while it does.
 //
 // Who answers, in this order (decide()):
 //   1. the box named with the command (box fedora gcc …);
-//   2. Ferrix's own command, unless it was changed in Lockers. A few can't be
-//      changed at all (sudo, ssh, passwords: ferrixOnly());
+//   2. Zirah's own command, unless it was changed in Lockers. A few can't be
+//      changed at all (sudo, ssh, passwords: zirahOnly());
 //   3. the box this folder uses (Terminal's button, or: box use fedora);
 //   4. the box chosen for that command, or for one that belongs with it (gcc's
 //      box also answers make and g++, so a project doesn't mix two boxes);
@@ -19,13 +19,13 @@
 // home folder but drives (rules: allowed(), projectFolder()).
 //
 // This file is the part without Podman, shared by the program that answers
-// (boxcmd.cpp), Lockers (commands.cpp) and Ferrix Terminal (boxfolders.cpp):
-//   ~/.config/ferrix/lockers/box-commands.json   the choices and the folders
-//   ~/.config/ferrix/lockers/box-folders         the folders' boxes again, for the prompt (ferrix.zsh)
-//   ~/.cache/ferrix/lockers/commands/BOX.json    the commands each box has
-//   ~/.local/share/ferrix/box-commands/          a link for each that Ferrix doesn't have, last in
+// (boxcmd.cpp), Lockers (commands.cpp) and Zirah Terminal (boxfolders.cpp):
+//   ~/.config/zirah/lockers/box-commands.json   the choices and the folders
+//   ~/.config/zirah/lockers/box-folders         the folders' boxes again, for the prompt (zirah.zsh)
+//   ~/.cache/zirah/lockers/commands/BOX.json    the commands each box has
+//   ~/.local/share/zirah/box-commands/          a link for each that Zirah doesn't have, last in
 //                                                the search path, so scripts and Tab find them too
-//   ~/.local/bin/NAME                            only for a command of Ferrix's own that was changed
+//   ~/.local/bin/NAME                            only for a command of Zirah's own that was changed
 #include <QHash>
 #include <QList>
 #include <QMap>
@@ -41,9 +41,9 @@ QString settingsFile();
 QString promptFile();
 QString indexDir();
 QString linksDir();
-QString runtimeDir();    // $XDG_RUNTIME_DIR/ferrix-lockers, made if it isn't there
+QString runtimeDir();    // $XDG_RUNTIME_DIR/zirah-lockers, made if it isn't there
 /** The program every link points at (it reads its own name to know what was typed). */
-inline const QString kProgram = QStringLiteral("/usr/libexec/ferrix/ferrix-box-commands");
+inline const QString kProgram = QStringLiteral("/usr/libexec/zirah/zirah-box-commands");
 
 /** A box's letter and colour, from its system's name (Lockers' tiles). */
 struct Tile { QString letter, hue; };
@@ -62,9 +62,9 @@ struct Box
 };
 QList<Box> readBoxes();
 bool writeBox(const Box &box);
-/** Ferrix's own commands, the same way (their versions, for Lockers' table). */
-Box readFerrix();
-bool writeFerrix(const Box &ferrix);
+/** Zirah's own commands, the same way (their versions, for Lockers' table). */
+Box readZirah();
+bool writeZirah(const Box &zirah);
 /** Forgets the boxes that aren't in `names` any more: what they have, their
  *  choices and their folders. True when there was one. */
 bool keepOnly(const QStringList &names);
@@ -99,36 +99,36 @@ class Settings
     /** The nearest folder at or above `path` with a box of its own, or "". */
     QString folderWithBox(const QString &path) const;
     QString boxOf(const QString &path) const;
-    /** This box answers `command` from now on; "" goes back to Ferrix's own,
-     *  or to asking. `command` may be one of Ferrix's own (not ferrixOnly). */
+    /** This box answers `command` from now on; "" goes back to Zirah's own,
+     *  or to asking. `command` may be one of Zirah's own (not zirahOnly). */
     void choose(const QString &command, const QString &box);
     void forgetBox(const QString &box);
 
   private:
     bool write() const;
 };
-/** The small scripts in ~/.local/bin for changed commands of Ferrix's own. */
+/** The small scripts in ~/.local/bin for changed commands of Zirah's own. */
 void writeChanged(const Settings &settings);
 /** Commands added by hand before this (a script in ~/.local/bin that runs one
  *  box's) become choices, so they follow the same rules and see the folder. */
 void adoptOldScripts(const QList<Box> &boxes);
 
 // ---- who answers
-/** Commands that stay Ferrix's, whatever a box has: they hold or hand out the
- *  person's passwords and keys, run Ferrix itself, or would break it. */
-bool ferrixOnly(const QString &command);
-/** Ferrix's own program for a command, or "" (never one of the links or scripts here). */
-QString ferrixProgram(const QString &command, const QString &searchPath = {});
+/** Commands that stay Zirah's, whatever a box has: they hold or hand out the
+ *  person's passwords and keys, run Zirah itself, or would break it. */
+bool zirahOnly(const QString &command);
+/** Zirah's own program for a command, or "" (never one of the links or scripts here). */
+QString zirahProgram(const QString &command, const QString &searchPath = {});
 /** Commands that belong together ("c": gcc, g++, make, gdb…), or "" */
 QString familyOf(const QString &command);
 struct Answer
 {
-    enum Who { Ferrix, Box, Ask, Nobody } who = Nobody;
+    enum Who { Zirah, Box, Ask, Nobody } who = Nobody;
     enum Why { Own, FolderBox, Chosen, With, Only } why = Own;
     QString box;
     QStringList boxes;             // Ask: those that have it, the last used first
 };
-Answer decide(const QString &command, const QString &folderBox, const Settings &settings, const QList<Box> &boxes, bool ferrixHas);
+Answer decide(const QString &command, const QString &folderBox, const Settings &settings, const QList<Box> &boxes, bool zirahHas);
 
 /** The package that brings a command, for "No box has cargo yet. Get it?".
  *  Only for commands known here: a mistyped word is never looked up. */
@@ -141,8 +141,8 @@ enum class Place {
     Hidden,      // in a hidden folder: settings, keys
     BoxHomes,    // ~/Linux files: the boxes' own homes
     Drive,       // a whole drive, not a folder on it
-    Backup,      // Ferrix Backup's copies
-    System,      // Ferrix's own files, /tmp, anything else
+    Backup,      // Zirah Backup's copies
+    System,      // Zirah's own files, /tmp, anything else
     Others,      // somebody else's
     Missing
 };

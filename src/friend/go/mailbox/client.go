@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package mailbox is the meeting point, seen from a visitor: Magic Wormhole's
-// mailbox protocol, with the promises Ferrix made to the people who run the
+// mailbox protocol, with the promises Zirah made to the people who run the
 // public one (../../CONTRACT.md, "Good manners"):
 //
 //   - one mailbox for one call for help, made when a code is made and closed as
@@ -48,7 +48,7 @@ var (
 	ErrUnreachable = errors.New("the meeting point can't be reached")
 	// ErrCrowded: two others are in this mailbox already
 	ErrCrowded = errors.New("somebody else used this number already")
-	// ErrNobody: there's no mailbox with this number (only Ferrix's own meeting point says so)
+	// ErrNobody: there's no mailbox with this number (only Zirah's own meeting point says so)
 	ErrNobody  = errors.New("nobody waits with this number")
 	ErrClosed  = errors.New("closed")
 	ErrTooMuch = errors.New("more than belongs in a mailbox")
@@ -326,7 +326,7 @@ type incoming struct {
 // Appid is the application's name at the meeting point (proof.AppID).
 var AppID string
 
-// where: Ferrix's own meeting point (../../meeting) has places all over the world, and the
+// where: Zirah's own meeting point (../../meeting) has places all over the world, and the
 // number says which one has the mailbox. Its address is a locked one (wss); the public one's isn't.
 func (b *Box) where() string {
 	b.mu.Lock()
@@ -522,12 +522,12 @@ func (b *Box) visit(ctx context.Context) error {
 				}
 				if len(m.Welcome.Permission) > 0 {
 					if _, none := m.Welcome.Permission["none"]; !none {
-						b.log("the meeting point wants a permission Ferrix doesn't have")
+						b.log("the meeting point wants a permission Zirah doesn't have")
 						return ErrRefused
 					}
 				}
 				welcomed = true
-				if err := send(outgoing{Type: "bind", AppID: AppID, Side: b.side, ClientVersion: []string{"ferrix-help", "1"}}); err != nil {
+				if err := send(outgoing{Type: "bind", AppID: AppID, Side: b.side, ClientVersion: []string{"zirah-help", "1"}}); err != nil {
 					return err
 				}
 				b.mu.Lock()

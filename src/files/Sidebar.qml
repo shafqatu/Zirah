@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
-// The sidebar panel: places with Ferrix's illustrated folders, the drives
+// The sidebar panel: places with Zirah's illustrated folders, the drives
 // that are plugged in (how full, eject; open, format), the Trash and the
 // Computer; at the bottom, this computer's disk: free space and whether
 // it's encrypted.
@@ -87,7 +87,7 @@ Item {
         }
     }
 
-    // A place's picture: Ferrix's illustrated icon, or its line drawing on a tile
+    // A place's picture: Zirah's illustrated icon, or its line drawing on a tile
     component PlaceIcon: Item {
         property string fx: ""
         property string line: ""
@@ -144,11 +144,11 @@ Item {
         DropArea {
             id: drop
             anchors.fill: parent
-            keys: row.apps ? ["text/uri-list"] : (row.trash ? ["application/x-ferrix-app", "text/uri-list"] : ["text/uri-list"])
+            keys: row.apps ? ["text/uri-list"] : (row.trash ? ["application/x-zirah-app", "text/uri-list"] : ["text/uri-list"])
             property bool ok: false
             onEntered: (drag) => {
                 if (row.apps) ok = FileOps.packagesIn(drag.urls).length > 0
-                else if (row.trash) ok = drag.formats.indexOf("application/x-ferrix-app") >= 0 || FileOps.localPaths(drag.urls).some(p => !p.startsWith(FileOps.trashPath + "/"))
+                else if (row.trash) ok = drag.formats.indexOf("application/x-zirah-app") >= 0 || FileOps.localPaths(drag.urls).some(p => !p.startsWith(FileOps.trashPath + "/"))
                 else ok = FileOps.canTransfer(FileOps.localPaths(drag.urls), row.modelData.path)
                 if (!ok) drag.accepted = false
             }
@@ -162,8 +162,8 @@ Item {
                     side.host.installPackages(pkgs)
                     return
                 }
-                if (row.trash && drop.formats.indexOf("application/x-ferrix-app") >= 0) {
-                    const id = drop.getDataAsString("application/x-ferrix-app")
+                if (row.trash && drop.formats.indexOf("application/x-zirah-app") >= 0) {
+                    const id = drop.getDataAsString("application/x-zirah-app")
                     drop.accept(Qt.MoveAction)
                     const why = id ? FileOps.uninstallApp(id) : ""
                     if (why) side.host.toast(why)
@@ -279,7 +279,7 @@ Item {
                 font.family: side.t.font; font.pixelSize: Theme.fs(11)
             }
         }
-        // A drive that needs care (Ferrix's disk watcher): a dot in its colour; Hardware › Storage says why
+        // A drive that needs care (Zirah's disk watcher): a dot in its colour; Hardware › Storage says why
         Rectangle {
             id: healthDot
             visible: drive.modelData.health === "warn" || drive.modelData.health === "bad"
@@ -346,7 +346,7 @@ Item {
             Repeater { model: FileOps.pins; delegate: PlaceRow {} }
             Item { width: 1; height: FileOps.pins.length ? 4 : 0 }
             PinTarget {}
-            // Ferrix for Mac: folders the Mac shares (Shared folders in the Mac app)
+            // Zirah for Mac: folders the Mac shares (Shared folders in the Mac app)
             SectionLabel { visible: FileOps.macFolders.length > 0; text: qsTr("Mac") }
             Repeater { model: FileOps.macFolders; delegate: PlaceRow {} }
             SectionLabel { visible: FileOps.drives.length > 0; text: qsTr("Drives") }
@@ -372,7 +372,7 @@ Item {
         height: diskColumn.height + 22
         radius: side.square ? 0 : 10
         readonly property bool classic: side.t.bevel === true
-        // This disk needs care (Ferrix's disk watcher): the card turns red (or amber), with a line that says so
+        // This disk needs care (Zirah's disk watcher): the card turns red (or amber), with a line that says so
         readonly property string care: FileOps.disk.health || ""
         readonly property color careInk: care === "bad" ? (side.t.danger || "#DC2626") : (side.t.dark ? "#FBBF24" : "#B45309")
         color: side.mono ? "transparent" : (classic ? side.t.cardBg : (side.t.dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, side.t.style === "frosted" ? 0.55 : 0.6)))
@@ -416,7 +416,7 @@ Item {
                 PathIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 13; lineWidth: 2
-                    // In Ferrix for Mac, FileVault on the Mac keeps Ferrix's disk (a file there) locked
+                    // In Zirah for Mac, FileVault on the Mac keeps Zirah's disk (a file there) locked
                     readonly property bool locked: FileOps.diskEncrypted || FileOps.macFileVault
                     color: locked ? (side.mono ? side.t.sideText : side.t.okDot) : side.t.warnDot
                     path: locked ? "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3" : "M6 11h12v9H6z M8 11V8a4 4 0 0 1 7.5-2"

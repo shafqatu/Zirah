@@ -27,7 +27,7 @@ void WayfireIpc::connectToCompositor()
 {
     if (m_socket.state() != QLocalSocket::UnconnectedState) return;
     const QString path = qEnvironmentVariable("WAYFIRE_SOCKET");
-    if (path.isEmpty()) { qWarning("ferrix-shell: WAYFIRE_SOCKET is not set; window features are off"); return; }
+    if (path.isEmpty()) { qWarning("zirah-shell: WAYFIRE_SOCKET is not set; window features are off"); return; }
     m_socket.connectToServer(path);
 }
 

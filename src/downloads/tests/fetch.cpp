@@ -1,7 +1,7 @@
-// ferrix-downloads-fetch: the Downloads engine without its window, for tests
+// zirah-downloads-fetch: the Downloads engine without its window, for tests
 // and measurements. Its settings and list live in a folder of their own.
 //
-//   ferrix-downloads-fetch URL [--connections N] [--to DIR] [--checksum SUM]
+//   zirah-downloads-fetch URL [--connections N] [--to DIR] [--checksum SUM]
 //                              [--limit MBps] [--stop-after SECONDS] [--home DIR] [--via NAME]
 //
 // --connections 1 fetches on one connection (what a single-connection
@@ -22,12 +22,12 @@
 
 int main(int argc, char *argv[])
 {
-    QString home = QDir::tempPath() + QStringLiteral("/ferrix-fetch");
+    QString home = QDir::tempPath() + QStringLiteral("/zirah-fetch");
     for (int i = 1; i + 1 < argc; ++i)
         if (QByteArray(argv[i]) == "--home") home = QString::fromLocal8Bit(argv[i + 1]);
     QDir().mkpath(home + QStringLiteral("/config"));
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(home + QStringLiteral("/config")));
-    qputenv("FERRIX_DOWNLOADS_HOME", QFile::encodeName(home + QStringLiteral("/state")));
+    qputenv("ZIRAH_DOWNLOADS_HOME", QFile::encodeName(home + QStringLiteral("/state")));
 
     QCoreApplication app(argc, argv);
     QStringList args = app.arguments().mid(1);
@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
         if (d->hasWork() && (url.isEmpty() || d->url.toString() == url)) { id = d->id; resumed = true; break; }
     if (id.isEmpty()) {
         if (url.isEmpty()) {
-            std::fprintf(stderr, "usage: ferrix-downloads-fetch URL [--connections N] [--to DIR] [--checksum SUM] [--limit MBps] [--stop-after S] [--home DIR]\n");
+            std::fprintf(stderr, "usage: zirah-downloads-fetch URL [--connections N] [--to DIR] [--checksum SUM] [--limit MBps] [--stop-after S] [--home DIR]\n");
             return 2;
         }
         Engine::NewDownload n;

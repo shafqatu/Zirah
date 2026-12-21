@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // A sheet over the window (Import, Export, Duplicates): the window dims and a
 // card floats in the middle, as on the boards.

@@ -105,8 +105,8 @@ QString attrQ(const QXmlStreamAttributes &at, const char *qualified)
     return {};
 }
 
-// Fonts Office files ask for, as Ferrix has them (same widths)
-QString ferrixFont(const QString &f)
+// Fonts Office files ask for, as Zirah has them (same widths)
+QString zirahFont(const QString &f)
 {
     static const QHash<QString, QString> same{{"calibri", "Carlito"}, {"calibri light", "Carlito"}, {"cambria", "Caladea"},
                                               {"arial", "Liberation Sans"}, {"helvetica", "Liberation Sans"},
@@ -269,7 +269,7 @@ QHash<QString, WordStyle> wordStyles(const QByteArray &xml, QString *font, const
             }
         }
     }
-    *font = ferrixFont(defaultFont.isEmpty() ? QStringLiteral("Calibri") : defaultFont);
+    *font = zirahFont(defaultFont.isEmpty() ? QStringLiteral("Calibri") : defaultFont);
     return out;
 }
 
@@ -1100,7 +1100,7 @@ void readOdf(Doc &d, const Parts &parts, const QStringList &names)
             const auto t = r.readNext();
             if (t == QXmlStreamReader::StartElement && r.name() == QLatin1String("default-style") && attr(r.attributes(), "family") == QLatin1String("paragraph")) inDefault = true;
             else if (t == QXmlStreamReader::StartElement && inDefault && r.name() == QLatin1String("text-properties")) {
-                d.font = ferrixFont(attr(r.attributes(), "font-name"));
+                d.font = zirahFont(attr(r.attributes(), "font-name"));
                 break;
             }
         }

@@ -52,7 +52,7 @@ void toDisk(QImage image, const QString &file, const QString &uri, qint64 mtime,
     image.setText("Thumb::URI", uri);
     image.setText("Thumb::MTime", QString::number(mtime));
     image.setText("Thumb::Size", QString::number(size));
-    image.setText("Software", "Ferrix Pictures");
+    image.setText("Software", "Zirah Pictures");
     QSaveFile out(file);
     if (!out.open(QIODevice::WriteOnly)) return;
     out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);

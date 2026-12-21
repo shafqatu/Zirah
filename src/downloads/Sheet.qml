@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A sheet that drops from under the title bar, over a dimmed window, as in
 // the design's Add downloads and Settings.

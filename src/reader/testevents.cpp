@@ -83,7 +83,7 @@ namespace testevents
 {
 void playIfAsked(QWindow *window)
 {
-    const QString path = qEnvironmentVariable("FERRIX_READER_TEST_EVENTS");
+    const QString path = qEnvironmentVariable("ZIRAH_READER_TEST_EVENTS");
     if (path.isEmpty() || !window) return;
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) return;

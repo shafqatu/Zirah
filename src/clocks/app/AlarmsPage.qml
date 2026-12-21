@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 import "Sun.js" as Sun
 
 // Alarms (board "Alarms"): the next alarm leads on a deep card with the

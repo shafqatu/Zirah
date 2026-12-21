@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // The helper types what the friend reads out: a number and the names of three
 // pictures, in their own language, or picks the pictures below. A whole code
@@ -73,7 +73,7 @@ PageBody {
     }
     function eatNumber(text) {
         if (whole(text)) return
-        // (digits of every kind Ferrix writes; QML's expressions don't know \p{Nd})
+        // (digits of every kind Zirah writes; QML's expressions don't know \p{Nd})
         const m = text.match(/^\s*([0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF\uFF10-\uFF19]*)([\s\S]*)$/)
         Give.number = m[1]
         const rest = m[2]

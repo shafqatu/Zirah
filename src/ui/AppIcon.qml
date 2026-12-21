@@ -2,14 +2,14 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Effects
 
-// An app's icon for the current theme. Ferrix's own apps show their
+// An app's icon for the current theme. Zirah's own apps show their
 // illustrated drawing (FxIcon, branding/icons: one drawing, painted the way
 // each theme paints), so the dock and launcher look designed in every theme.
 // Other apps keep their own icon on a tinted tile; Mono shows it in black and
 // white and Unix Classic in muted colours, so it doesn't shout over the rest.
-// Web apps (org.ferrix.Site.*, Control Panel › Web Apps) show the site's own
+// Web apps (org.zirah.Site.*, Control Panel › Web Apps) show the site's own
 // icon whole and exactly as the site made it, in every theme; one with no icon
-// of its own has a Ferrix letter tile (letter.svg), which is toned like ours.
+// of its own has a Zirah letter tile (letter.svg), which is toned like ours.
 Item {
     id: tile
     property string appId: ""
@@ -25,26 +25,26 @@ Item {
     readonly property var t: Theme.t
     width: size; height: size
 
-    // Ferrix's apps and their drawings (desktop id → FxIcon id)
+    // Zirah's apps and their drawings (desktop id → FxIcon id)
     readonly property var drawings: ({
-        "org.ferrix.Files": "files", "org.ferrix.Notes": "notes", "org.ferrix.Terminal": "terminal",
-        "org.ferrix.ControlPanel": "controlpanel", "org.ferrix.TaskManager": "taskmanager", "org.ferrix.Console": "console",
-        "org.ferrix.DiskUsage": "diskusage", "org.ferrix.Calculator": "calculator", "org.ferrix.Mail": "mail",
-        "org.ferrix.Passwords": "passwords", "org.ferrix.Reader": "reader", "org.ferrix.PDF": "reader", "org.ferrix.Installer": "installer",
-        "org.ferrix.NetworkMonitor": "netmonitor", "org.ferrix.Downloads": "downloadmanager", "org.ferrix.Screenshot": "screenshot", "org.ferrix.Whiteboard": "whiteboard", "org.ferrix.Paint": "paint", "org.ferrix.Lockers": "containers", "org.ferrix.Pictures": "imageviewer", "org.ferrix.Video": "videoplayer", "org.ferrix.Audio": "audioplayer", "org.ferrix.Recorder": "recorder", "org.ferrix.Camera": "camera", "org.ferrix.Nearby": "nearby", "org.ferrix.Store": "store", "org.ferrix.Jobs": "jobs", "org.ferrix.Workflows": "workflows", "org.ferrix.Calendar": "calendar", "org.ferrix.Office": "office", "org.ferrix.Contacts": "contacts", "org.ferrix.Ask": "ai", "org.ferrix.Phone": "phone", "org.ferrix.Clocks": "clocks", "org.ferrix.Weather": "weather", "org.ferrix.Dictionary": "dictionary", "org.ferrix.Help": "help", "org.ferrix.Once": "once", "org.ferrix.VirusCheck": "viruscheck", "org.ferrix.Friend": "friend", "org.ferrix.Travel": "travel", "org.ferrix.FilePicker": "files", "user-trash": "trash", "user-trash-full": "trash", "trash": "trash"
+        "org.zirah.Files": "files", "org.zirah.Notes": "notes", "org.zirah.Terminal": "terminal",
+        "org.zirah.ControlPanel": "controlpanel", "org.zirah.TaskManager": "taskmanager", "org.zirah.Console": "console",
+        "org.zirah.DiskUsage": "diskusage", "org.zirah.Calculator": "calculator", "org.zirah.Mail": "mail",
+        "org.zirah.Passwords": "passwords", "org.zirah.Reader": "reader", "org.zirah.PDF": "reader", "org.zirah.Installer": "installer",
+        "org.zirah.NetworkMonitor": "netmonitor", "org.zirah.Downloads": "downloadmanager", "org.zirah.Screenshot": "screenshot", "org.zirah.Whiteboard": "whiteboard", "org.zirah.Paint": "paint", "org.zirah.Lockers": "containers", "org.zirah.Pictures": "imageviewer", "org.zirah.Video": "videoplayer", "org.zirah.Audio": "audioplayer", "org.zirah.Recorder": "recorder", "org.zirah.Camera": "camera", "org.zirah.Nearby": "nearby", "org.zirah.Store": "store", "org.zirah.Jobs": "jobs", "org.zirah.Workflows": "workflows", "org.zirah.Calendar": "calendar", "org.zirah.Office": "office", "org.zirah.Contacts": "contacts", "org.zirah.Ask": "ai", "org.zirah.Phone": "phone", "org.zirah.Clocks": "clocks", "org.zirah.Weather": "weather", "org.zirah.Dictionary": "dictionary", "org.zirah.Help": "help", "org.zirah.Once": "once", "org.zirah.VirusCheck": "viruscheck", "org.zirah.Friend": "friend", "org.zirah.Travel": "travel", "org.zirah.FilePicker": "files", "user-trash": "trash", "user-trash-full": "trash", "trash": "trash"
     })
     readonly property string drawing: drawings[appId.replace(/\.desktop$/, "")] || drawings[icon] || ""
-    // True when the illustrated drawing shows (a Ferrix app, and the picture is installed)
+    // True when the illustrated drawing shows (a Zirah app, and the picture is installed)
     readonly property bool illustrated: fx.available || professor
     // Ask Professor: his own face (branding/professor), in pen and ink in Mono
-    readonly property bool professor: appId.replace(/\.desktop$/, "") === "org.ferrix.Ask" && face.status === Image.Ready
-    readonly property bool site: appId.replace(/\.desktop$/, "").startsWith("org.ferrix.Site.")
+    readonly property bool professor: appId.replace(/\.desktop$/, "") === "org.zirah.Ask" && face.status === Image.Ready
+    readonly property bool site: appId.replace(/\.desktop$/, "").startsWith("org.zirah.Site.")
     readonly property bool siteLetter: site && icon.endsWith("/letter.svg")
 
     Image {
         id: face
         anchors.fill: parent
-        source: tile.appId.startsWith("org.ferrix.Ask") ? "file:///usr/share/ferrix/professor/face-" + (tile.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
+        source: tile.appId.startsWith("org.zirah.Ask") ? "file:///usr/share/zirah/professor/face-" + (tile.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
         sourceSize: Qt.size(Math.max(tile.size, tile.maxSize) * Screen.devicePixelRatio, Math.max(tile.size, tile.maxSize) * Screen.devicePixelRatio)
         smooth: true; mipmap: true
     }
@@ -92,7 +92,7 @@ Item {
             id: picture
             anchors.centerIn: parent
             width: tile.site ? tile.size : Math.round(tile.size * 0.62); height: width
-            source: tile.icon !== "" ? "image://themeicon/" + tile.icon : ""   // every Ferrix program registers this provider
+            source: tile.icon !== "" ? "image://themeicon/" + tile.icon : ""   // every Zirah program registers this provider
             // Sharp at 300% too, at the largest size it's drawn
             sourceSize: {
                 const most = Math.max(tile.size, tile.maxSize)

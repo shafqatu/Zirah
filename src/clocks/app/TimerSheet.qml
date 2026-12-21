@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
 // A new timer or changing one: a name and how long (hours, minutes, seconds,
 // or one of the quick lengths); "Start now" saves it and starts it.

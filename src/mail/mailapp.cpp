@@ -170,7 +170,7 @@ struct MailApp::Worker
 
 MailApp::MailApp(QObject *parent)
     : QObject(parent),
-      m_rows(new ferrix::RowsModel({"key", "account", "accountLabel", "folder", "uid", "from", "fromEmail", "to", "subject",
+      m_rows(new zirah::RowsModel({"key", "account", "accountLabel", "folder", "uid", "from", "fromEmail", "to", "subject",
                                     "snippet", "when", "time", "unread", "flagged", "signed", "encrypted", "attachment",
                                     "msProtected", "draft"}, this))
 {
@@ -196,7 +196,7 @@ MailApp *MailApp::create(QQmlEngine *, QJSEngine *)
 MailApp::~MailApp()
 {
     const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (!runtime.isEmpty() && !demo()) QDir(runtime + "/ferrix-mail").removeRecursively();
+    if (!runtime.isEmpty() && !demo()) QDir(runtime + "/zirah-mail").removeRecursively();
     for (Account *a : m_accounts) a->cancel->store(true);
     for (Account *a : m_accounts) {
         a->pool->clear();
@@ -225,7 +225,7 @@ void MailApp::setOptions(const QStringList &args)
         else if (a.startsWith("mailto:", Qt::CaseInsensitive)) {
             m_startup["mailto"] = a;
             // Started for another app's message: only its New message shows (Main.qml)
-            if (QUrlQuery(QUrl(a)).hasQueryItem("x-ferrix-compose")) m_startup["fromApp"] = true;
+            if (QUrlQuery(QUrl(a)).hasQueryItem("x-zirah-compose")) m_startup["fromApp"] = true;
         }
     }
 }
@@ -237,7 +237,7 @@ void MailApp::start()
     net::init();
     // Attachments opened last time (decrypted copies among them) don't stay
     const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (!runtime.isEmpty()) QDir(runtime + "/ferrix-mail").removeRecursively();
+    if (!runtime.isEmpty()) QDir(runtime + "/zirah-mail").removeRecursively();
     if (demo()) {
         loadDemo();
     } else {
@@ -359,7 +359,7 @@ QVariantList MailApp::accounts() const
 
 QString MailApp::cacheDir(const QString &accountId) const
 {
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix/mail";
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zirah/mail";
     privateDir(base);
     return base + "/" + accountId;
 }
@@ -626,10 +626,10 @@ void MailApp::rebuildList()
 {
     // As search compares text (textfold.h): no capitals or accents, Arabic and
     // Urdu letter forms alike (ك ک, ي ی, ه ہ), vowel marks left out
-    const QStringList words = ferrix::fold(m_search.simplified()).split(' ', Qt::SkipEmptyParts);
+    const QStringList words = zirah::fold(m_search.simplified()).split(' ', Qt::SkipEmptyParts);
     auto matches = [&](const QVariantMap &r) {
         if (words.isEmpty()) return true;
-        const QString hay = ferrix::fold(r.value("from").toString() + " " + r.value("fromEmail").toString() + " " + r.value("to").toString()
+        const QString hay = zirah::fold(r.value("from").toString() + " " + r.value("fromEmail").toString() + " " + r.value("to").toString()
                                          + " " + r.value("subject").toString() + " " + r.value("snippet").toString());
         for (const QString &w : words)
             if (!hay.contains(w)) return false;
@@ -1131,9 +1131,9 @@ void MailApp::showCurrent()
     if (!protectedMsg) {
         for (int i = 0; i < m_currentAttachments.size(); ++i) {
             const mime::Part &p = m_currentAttachments[i];
-            const QString app = ferrix::defaultAppForType(p.type);
-            atts << QVariantMap{{"index", i}, {"name", p.name}, {"size", ferrix::humanSize(p.data.size())},
-                                {"opensWith", app.isEmpty() ? QString() : tr("opens in %1").arg(ferrix::appName(app))}};
+            const QString app = zirah::defaultAppForType(p.type);
+            atts << QVariantMap{{"index", i}, {"name", p.name}, {"size", zirah::humanSize(p.data.size())},
+                                {"opensWith", app.isEmpty() ? QString() : tr("opens in %1").arg(zirah::appName(app))}};
         }
     }
     c["attachments"] = atts;
@@ -1288,9 +1288,9 @@ void MailApp::openPart(const mime::Part &p, const QString &from, bool newSender)
 {
     // A private folder in memory when there is one (decrypted files shouldn't linger on disk)
     QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (base.isEmpty()) base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix";
-    const QString dir = base + "/ferrix-mail/" + QString::number(QRandomGenerator::system()->generate64(), 36);
-    if (!privateDir(base + "/ferrix-mail") || !privateDir(dir)) {
+    if (base.isEmpty()) base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zirah";
+    const QString dir = base + "/zirah-mail/" + QString::number(QRandomGenerator::system()->generate64(), 36);
+    if (!privateDir(base + "/zirah-mail") || !privateDir(dir)) {
         emit toast(tr("Couldn't make a place to open “%1”.").arg(p.name));
         return;
     }
@@ -1299,11 +1299,11 @@ void MailApp::openPart(const mime::Part &p, const QString &from, bool newSender)
         emit toast(tr("Couldn't open “%1”.").arg(p.name));
         return;
     }
-    // Who sent it goes with the file: ferrix-open may ask first
-    ferrix::once::markMail(path, from, newSender);
-    // In its default app, started by ferrix-open, which refuses programs (Mail's
+    // Who sent it goes with the file: zirah-open may ask first
+    zirah::once::markMail(path, from, newSender);
+    // In its default app, started by zirah-open, which refuses programs (Mail's
     // profile lets it run that and nothing else)
-    const QString problem = ferrix::askOpener({QStringLiteral("file"), path});
+    const QString problem = zirah::askOpener({QStringLiteral("file"), path});
     if (!problem.isEmpty()) emit toast(problem);
 }
 
@@ -1324,7 +1324,7 @@ void MailApp::savePart(const mime::Part &p, const QString &from, bool newSender)
         emit toast(tr("Couldn't save “%1” in Downloads.").arg(p.name));
         return;
     }
-    ferrix::once::markMail(path, from, newSender);   // (Files says so, and what opens it may ask)
+    zirah::once::markMail(path, from, newSender);   // (Files says so, and what opens it may ask)
     emit toast(tr("Saved in Downloads as “%1”.").arg(QFileInfo(path).fileName()));
 }
 
@@ -1422,9 +1422,9 @@ QVariantMap MailApp::draftFor(const QString &mode, const QString &key) const
     QStringList to, cc;
     QString subject, text;
     QVariantList attachments;
-    if (mode == "mailto" && QUrlQuery(QUrl(key)).hasQueryItem("x-ferrix-compose")) {
+    if (mode == "mailto" && QUrlQuery(QUrl(key)).hasQueryItem("x-zirah-compose")) {
         // A message another app started: what it asked for, read from Mail's own folder
-        QVariantMap fromApp = fromAppDraft(QUrlQuery(QUrl(key)).queryItemValue("x-ferrix-compose"));
+        QVariantMap fromApp = fromAppDraft(QUrlQuery(QUrl(key)).queryItemValue("x-zirah-compose"));
         if (!fromApp.isEmpty()) {
             fromApp["id"] = QString();
             fromApp["mode"] = mode;
@@ -1458,9 +1458,9 @@ QVariantMap MailApp::draftFor(const QString &mode, const QString &key) const
             text = mime::forwardedHeader(env) + original;
             // The attachments go along: written to a private folder for the draft
             QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-            if (base.isEmpty()) base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix";
-            const QString dir = base + "/ferrix-mail/fwd-" + QString::number(QRandomGenerator::system()->generate64(), 36);
-            if (privateDir(base + "/ferrix-mail") && privateDir(dir))
+            if (base.isEmpty()) base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zirah";
+            const QString dir = base + "/zirah-mail/fwd-" + QString::number(QRandomGenerator::system()->generate64(), 36);
+            if (privateDir(base + "/zirah-mail") && privateDir(dir))
                 for (const mime::Part &p : m_currentAttachments) {
                     const QString path = uniquePath(dir, safeFileName(p.name));
                     if (writePrivate(path, p.data)) attachments << fileInfo(path);
@@ -1500,7 +1500,7 @@ QVariantMap MailApp::draftFor(const QString &mode, const QString &key) const
 QVariantMap MailApp::fileInfo(const QString &path) const
 {
     const QFileInfo fi(path);
-    return {{"path", fi.absoluteFilePath()}, {"name", fi.fileName()}, {"size", fi.size()}, {"sizeText", ferrix::humanSize(fi.size())},
+    return {{"path", fi.absoluteFilePath()}, {"name", fi.fileName()}, {"size", fi.size()}, {"sizeText", zirah::humanSize(fi.size())},
             {"exists", fi.isFile()}};
 }
 
@@ -1512,7 +1512,7 @@ QVariantList MailApp::listFolder(const QString &path) const
     for (const QFileInfo &fi : entries) {
         if (out.size() >= 3000) break;
         out << QVariantMap{{"name", fi.fileName()}, {"path", fi.absoluteFilePath()}, {"isDir", fi.isDir()},
-                           {"size", fi.isDir() ? QString() : ferrix::humanSize(fi.size())}};
+                           {"size", fi.isDir() ? QString() : zirah::humanSize(fi.size())}};
     }
     return out;
 }
@@ -1577,7 +1577,7 @@ void MailApp::send(const QVariantMap &draft)
     const QStringList sentPath = sent ? sent->path : QStringList();
     const QString draftId = draft.value("id").toString();
     const bool isDemo = a->account.provider == "demo";
-    const QString demoOut = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix/mail/demo-sent";
+    const QString demoOut = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zirah/mail/demo-sent";
     busyStep(1, tr("Sending…"));
     runOn(a, [this, o, files, sign, encrypt, plainFor, sentPath, draftId, isDemo, demoOut](Worker &w) mutable {
         try {
@@ -1708,12 +1708,12 @@ void MailApp::send(const QVariantMap &draft)
 
 QString MailApp::draftsDir() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/mail/drafts";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/mail/drafts";
 }
 
 QString MailApp::fromAppsDir() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/mail/from-apps";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/mail/from-apps";
 }
 
 QVariantMap MailApp::fromAppDraft(const QString &requestId) const
@@ -1781,7 +1781,7 @@ QVariantMap MailApp::smallerPictures(const QVariantList &attachments, const QStr
     static const QRegularExpression idForm("^[a-z2-7]{26}$");
     QString dir;
     if (idForm.match(requestId).hasMatch()) dir = fromAppsDir() + "/" + requestId + "/smaller";
-    else dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/ferrix-mail/smaller";
+    else dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/zirah-mail/smaller";
     privateDir(QFileInfo(dir).path());
     privateDir(dir);
     QVariantList files;
@@ -1829,7 +1829,7 @@ QVariantMap MailApp::smallerPictures(const QVariantList &attachments, const QStr
         after += QFileInfo(out).size();
     }
     return {{"files", files}, {"before", before}, {"after", after}, {"pictures", pictures},
-            {"beforeText", ferrix::humanSize(before)}, {"afterText", ferrix::humanSize(after)}};
+            {"beforeText", zirah::humanSize(before)}, {"afterText", zirah::humanSize(after)}};
 }
 
 QString MailApp::printPdf(const QVariantMap &options) const
@@ -1901,10 +1901,10 @@ QVariantMap MailApp::providerInfo(const QString &provider) const
     QVariantMap out{{"oauth", oauth}, {"passwords", provider != "microsoft"}};
     if (provider == "google")
         out["note"] = oauth ? tr("Sign in on Google's page in Firefox. Mail gets permission to read and send your mail, never your password.")
-                            : tr("Ferrix isn't registered with Google yet, so signing in on Google's own page isn't available. For now, use an app password: Google Account › Security › App passwords (it needs 2-Step Verification). Your normal password won't work here.");
+                            : tr("Zirah isn't registered with Google yet, so signing in on Google's own page isn't available. For now, use an app password: Google Account › Security › App passwords (it needs 2-Step Verification). Your normal password won't work here.");
     else if (provider == "microsoft")
         out["note"] = oauth ? tr("Sign in on Microsoft's page in Firefox. Mail gets permission to read and send your mail, never your password.")
-                            : tr("Outlook.com and Microsoft 365 no longer accept passwords for mail apps. Microsoft accounts will work in Mail once Ferrix is registered with Microsoft. Until then, Outlook on the web works in Firefox.");
+                            : tr("Outlook.com and Microsoft 365 no longer accept passwords for mail apps. Microsoft accounts will work in Mail once Zirah is registered with Microsoft. Until then, Outlook on the web works in Firefox.");
     else
         out["note"] = tr("Any provider with IMAP and SMTP. Mail guessed the servers from your address; your provider's help pages have the right ones.");
     return out;
@@ -2201,7 +2201,7 @@ void MailApp::applyStartup()
         for (const QString &key : m_folders.keys()) {
             const Folder *f = m_folders.value(key);
             for (const QVariantMap &r : f->rows)
-                if (ferrix::fold(r.value("subject").toString()).contains(ferrix::fold(text))) {
+                if (zirah::fold(r.value("subject").toString()).contains(zirah::fold(text))) {
                     if (f->use != "inbox") setBox(f->key);
                     open(displayRow(r, f).value("key").toString());
                     return;
@@ -2210,7 +2210,7 @@ void MailApp::applyStartup()
     }
 }
 
-// ---- Calendar and Contacts (ferrix-pim) ----------------------------------------
+// ---- Calendar and Contacts (zirah-pim) ----------------------------------------
 
 PimClient *MailApp::pim()
 {

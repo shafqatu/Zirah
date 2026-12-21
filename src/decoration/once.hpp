@@ -1,5 +1,5 @@
 #pragma once
-// "Open it just this once" (src/once/CONTRACT.md), what Ferrix's window frames
+// "Open it just this once" (src/once/CONTRACT.md), what Zirah's window frames
 // and desktop plugin (src/desktop-plugin) share. (18 Dec 2026)
 #include "../once/onceclient.hpp"
 
@@ -14,7 +14,7 @@
 #include <optional>
 #include <string>
 
-namespace ferrix_once
+namespace zirah_once
 {
 /**
  * The "Just this once" chip on a window's title bar was clicked or tapped.
@@ -29,7 +29,7 @@ struct chip_signal
 
 /**
  * The Wayland connections that belong to once-lockers, through
- * wf::shared_data::ref_ptr_t<ferrix_once::clients_t> (one list for both plugins).
+ * wf::shared_data::ref_ptr_t<zirah_once::clients_t> (one list for both plugins).
  *
  * Each connection is looked up once, as it's made, not when the answer is
  * needed: all the compositor ever learns is the process that connected, and a
@@ -122,7 +122,7 @@ class clients_t
     {
         pid_t pid = 0;
         wl_client_get_credentials(client, &pid, nullptr, nullptr);
-        std::string id = ferrix_once_id(pid);
+        std::string id = zirah_once_id(pid);
         if (id.empty() && !((pid > 0) && (kill(pid, 0) == -1) && (errno == ESRCH)))
         {
             return;

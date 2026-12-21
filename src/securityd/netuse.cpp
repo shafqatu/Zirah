@@ -11,8 +11,8 @@
 #include <sys/stat.h>
 
 namespace {
-const QString kState = QStringLiteral("/var/lib/ferrix-security/netuse.json");
-const QString kPublic = QStringLiteral("/run/ferrix-net");
+const QString kState = QStringLiteral("/var/lib/zirah-security/netuse.json");
+const QString kPublic = QStringLiteral("/run/zirah-net");
 constexpr int kKeepDays = 400;
 
 QString driverOf(const QString &iface)
@@ -308,7 +308,7 @@ QJsonObject NetUse::data() const
 QString NetUse::setChoice(const QString &id, const QString &choice)
 {
     if (choice != QLatin1String("auto") && choice != QLatin1String("yes") && choice != QLatin1String("no")) return tr("That isn’t a choice.");
-    if (!m_known.contains(id)) return tr("Ferrix doesn’t know that network.");
+    if (!m_known.contains(id)) return tr("Zirah doesn’t know that network.");
     QJsonObject k = m_known.value(id).toObject();
     k.insert(QStringLiteral("choice"), choice);
     m_known.insert(id, k);
@@ -320,7 +320,7 @@ QString NetUse::setChoice(const QString &id, const QString &choice)
 
 QString NetUse::setPlan(const QString &id, const QJsonObject &plan)
 {
-    if (!m_known.contains(id)) return tr("Ferrix doesn’t know that network.");
+    if (!m_known.contains(id)) return tr("Zirah doesn’t know that network.");
     QJsonObject k = m_known.value(id).toObject();
     const double gb = plan.value(QLatin1String("gb")).toDouble();
     if (gb <= 0) k.remove(QStringLiteral("plan"));

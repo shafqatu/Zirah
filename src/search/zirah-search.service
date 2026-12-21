@@ -1,0 +1,29 @@
+# Search's service (zirah-search), one per person: started by D-Bus
+# activation when the shell first asks (a few seconds after logging in), so
+# nothing has to be enabled. It reads only the person's own files, through its
+# sealed reader, and keeps its index in their home on the encrypted disk.
+[Unit]
+Description=Zirah Search
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=dbus
+BusName=org.zirah.Search
+ExecStart=/usr/bin/zirah-search
+Restart=on-failure
+RestartSec=10
+Slice=background.slice
+# The lowest priority for the processor and the disk: anything the person
+# does comes first
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+MemoryHigh=400M
+MemoryMax=900M
+# No network at all: local sockets only (the session bus), and no IP traffic
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes

@@ -1,4 +1,4 @@
-# Ferrix's security service (ferrix-securityd): answers OpenSnitch's engine,
+# Zirah's security service (zirah-securityd): answers OpenSnitch's engine,
 # keeps the firewall's switches, asks about apps accepting connections,
 # counts traffic for Network Monitor, and runs VPNs (with post-quantum keys:
 # Rosenpass), Tailscale (an add-on), the hotspot and metered networks
@@ -18,12 +18,12 @@ add_custom_command(
             --plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN} ${CMAKE_CURRENT_SOURCE_DIR}/proto/ui.proto
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/proto/ui.proto
     COMMENT "OpenSnitch's protocol (proto/ui.proto)")
-add_library(ferrix-opensnitch-proto STATIC ${GEN}/ui.pb.cc ${GEN}/ui.grpc.pb.cc)
-set_target_properties(ferrix-opensnitch-proto PROPERTIES AUTOMOC OFF POSITION_INDEPENDENT_CODE ON)
-target_include_directories(ferrix-opensnitch-proto PUBLIC ${GEN})
-target_link_libraries(ferrix-opensnitch-proto PUBLIC protobuf::libprotobuf PkgConfig::GRPCPP)
+add_library(zirah-opensnitch-proto STATIC ${GEN}/ui.pb.cc ${GEN}/ui.grpc.pb.cc)
+set_target_properties(zirah-opensnitch-proto PROPERTIES AUTOMOC OFF POSITION_INDEPENDENT_CODE ON)
+target_include_directories(zirah-opensnitch-proto PUBLIC ${GEN})
+target_link_libraries(zirah-opensnitch-proto PUBLIC protobuf::libprotobuf PkgConfig::GRPCPP)
 
-add_executable(ferrix-securityd main.cpp service.cpp service.h remote.cpp remote.h snitch.cpp snitch.h identity.cpp identity.h
+add_executable(zirah-securityd main.cpp service.cpp service.h remote.cpp remote.h snitch.cpp snitch.h identity.cpp identity.h
                traffic.cpp traffic.h netfilter.cpp netfilter.h tools.h vpn.cpp vpn.h hotspot.cpp hotspot.h netuse.cpp netuse.h
                downloadwatch.cpp downloadwatch.h rosenpass.cpp rosenpass.h tailscale.cpp tailscale.h
                # The camera at Strict: only PipeWire may open it (camerastrict.h)
@@ -38,41 +38,41 @@ add_executable(ferrix-securityd main.cpp service.cpp service.h remote.cpp remote
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
 find_path(FINGER_PAM_INCLUDE_DIR security/pam_modules.h REQUIRED)
 find_library(FINGER_PAM_LIBRARY pam REQUIRED)
-target_include_directories(ferrix-securityd PRIVATE ${FINGER_PAM_INCLUDE_DIR})
-target_link_libraries(ferrix-securityd PRIVATE Qt6::Core Qt6::DBus Qt6::Network ferrix-opensnitch-proto OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
-install(TARGETS ferrix-securityd RUNTIME DESTINATION libexec/ferrix)
-install(FILES ferrix-securityd.service DESTINATION lib/systemd/system)
+target_include_directories(zirah-securityd PRIVATE ${FINGER_PAM_INCLUDE_DIR})
+target_link_libraries(zirah-securityd PRIVATE Qt6::Core Qt6::DBus Qt6::Network zirah-opensnitch-proto OpenSSL::Crypto ${FINGER_PAM_LIBRARY})
+install(TARGETS zirah-securityd RUNTIME DESTINATION libexec/zirah)
+install(FILES zirah-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
-install(FILES ferrix-vpn@.service DESTINATION lib/systemd/system)
-install(PROGRAMS ferrix-vpn-names DESTINATION libexec/ferrix)
-# Every other kind (company gateways, IKEv2, L2TP, SSTP): ferrix-vpn-run, one
+install(FILES zirah-vpn@.service DESTINATION lib/systemd/system)
+install(PROGRAMS zirah-vpn-names DESTINATION libexec/zirah)
+# Every other kind (company gateways, IKEv2, L2TP, SSTP): zirah-vpn-run, one
 # unit per VPN (vpnrun/runner.h), and the same program as the script that
 # strongSwan and pppd run. libopenconnect is opened when it's needed, so
 # nothing here links to it.
-add_executable(ferrix-vpn-run vpnrun/main.cpp vpnrun/runner.cpp vpnrun/runner.h vpnrun/tunnel.cpp vpnrun/tunnel.h vpnrun/gateway.cpp vpnrun/gateway.h
+add_executable(zirah-vpn-run vpnrun/main.cpp vpnrun/runner.cpp vpnrun/runner.h vpnrun/tunnel.cpp vpnrun/tunnel.h vpnrun/gateway.cpp vpnrun/gateway.h
                vpnrun/names.cpp vpnrun/names.h vpnrun/probe.cpp vpnrun/probe.h vpnrun/link.h vpnrun/openconnect.h tools.h)
 find_package(Threads REQUIRED)
-target_link_libraries(ferrix-vpn-run PRIVATE Qt6::Core Qt6::Network Threads::Threads ${CMAKE_DL_LIBS})
-target_compile_options(ferrix-vpn-run PRIVATE -Wall -Wextra)
-install(TARGETS ferrix-vpn-run RUNTIME DESTINATION libexec/ferrix)
-install(CODE "file(CREATE_LINK ferrix-vpn-run \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libexec/ferrix/ferrix-vpn-hook\" SYMBOLIC)")
-install(FILES ferrix-vpn-run@.service ferrix-vpn-lookup@.service DESTINATION lib/systemd/system)
-install(FILES ferrix-vpn.sysusers DESTINATION lib/sysusers.d RENAME ferrix-vpn.conf)
+target_link_libraries(zirah-vpn-run PRIVATE Qt6::Core Qt6::Network Threads::Threads ${CMAKE_DL_LIBS})
+target_compile_options(zirah-vpn-run PRIVATE -Wall -Wextra)
+install(TARGETS zirah-vpn-run RUNTIME DESTINATION libexec/zirah)
+install(CODE "file(CREATE_LINK zirah-vpn-run \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libexec/zirah/zirah-vpn-hook\" SYMBOLIC)")
+install(FILES zirah-vpn-run@.service zirah-vpn-lookup@.service DESTINATION lib/systemd/system)
+install(FILES zirah-vpn.sysusers DESTINATION lib/sysusers.d RENAME zirah-vpn.conf)
 # Post-quantum keys for a WireGuard VPN: one Rosenpass unit per VPN (started by the service)
-install(FILES ferrix-rosenpass@.service DESTINATION lib/systemd/system)
-install(FILES ferrix-rosenpass.sysusers DESTINATION lib/sysusers.d RENAME ferrix-rosenpass.conf)
-install(FILES org.ferrix.Security.conf DESTINATION share/dbus-1/system.d)
-install(FILES org.ferrix.security.policy DESTINATION share/polkit-1/actions)
+install(FILES zirah-rosenpass@.service DESTINATION lib/systemd/system)
+install(FILES zirah-rosenpass.sysusers DESTINATION lib/sysusers.d RENAME zirah-rosenpass.conf)
+install(FILES org.zirah.Security.conf DESTINATION share/dbus-1/system.d)
+install(FILES org.zirah.security.policy DESTINATION share/polkit-1/actions)
 
 # "Password or finger": the one PAM step greetd, polkit and the lock screen
-# share (pam/pam_ferrix_finger.c). It hands the keyring's keys over the way
+# share (pam/pam_zirah_finger.c). It hands the keyring's keys over the way
 # the keyring's own module hands the password (src/keyring/pam/handoff.c).
 enable_language(C)
 include(GNUInstallDirs)
-add_library(pam_ferrix_finger MODULE pam/pam_ferrix_finger.c ${CMAKE_SOURCE_DIR}/keyring/pam/handoff.c)
-set_target_properties(pam_ferrix_finger PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden AUTOMOC OFF)
-target_include_directories(pam_ferrix_finger PRIVATE ${FINGER_PAM_INCLUDE_DIR})
-target_compile_definitions(pam_ferrix_finger PRIVATE FERRIX_KEYRING_HELPER="/usr/libexec/ferrix/ferrix-keyring")
-target_compile_options(pam_ferrix_finger PRIVATE -Wall -Wextra)
-target_link_libraries(pam_ferrix_finger PRIVATE ${FINGER_PAM_LIBRARY})
-install(TARGETS pam_ferrix_finger LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/security)
+add_library(pam_zirah_finger MODULE pam/pam_zirah_finger.c ${CMAKE_SOURCE_DIR}/keyring/pam/handoff.c)
+set_target_properties(pam_zirah_finger PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden AUTOMOC OFF)
+target_include_directories(pam_zirah_finger PRIVATE ${FINGER_PAM_INCLUDE_DIR})
+target_compile_definitions(pam_zirah_finger PRIVATE ZIRAH_KEYRING_HELPER="/usr/libexec/zirah/zirah-keyring")
+target_compile_options(pam_zirah_finger PRIVATE -Wall -Wextra)
+target_link_libraries(pam_zirah_finger PRIVATE ${FINGER_PAM_LIBRARY})
+install(TARGETS pam_zirah_finger LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/security)

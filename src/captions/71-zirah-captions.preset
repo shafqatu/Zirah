@@ -1,0 +1,3 @@
+# Live captions (src/captions): the engine's socket listens from start-up; an
+# engine starts only when captions are turned on and a listener connects
+enable zirah-captions-engine.socket

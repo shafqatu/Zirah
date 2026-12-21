@@ -3,7 +3,7 @@
 // along the wires. Each box takes everything that reaches it, one file at a
 // time (Make a PDF, Combine and .zip take them all at once and give one), and
 // an If sends each file out of yes or no. What boxes make goes into the run's
-// own folder (~/.cache/ferrix/workflows/RUN) until a Save, Copy or Move puts
+// own folder (~/.cache/zirah/workflows/RUN) until a Save, Copy or Move puts
 // it somewhere.
 //
 // Trying a workflow with a file changes nothing outside the run's folder:
@@ -11,7 +11,7 @@
 //
 // A run that stops keeps its folder for 7 days with the files still waiting,
 // so "Run again from here" doesn't do the finished boxes twice. Each run is
-// one JSON line in ~/.local/state/ferrix/workflows/runs/ID.jsonl.
+// one JSON line in ~/.local/state/zirah/workflows/runs/ID.jsonl.
 #include "flow.h"
 
 #include <QJsonObject>

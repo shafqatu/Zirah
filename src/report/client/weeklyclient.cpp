@@ -28,11 +28,11 @@ using namespace weekly;
 
 namespace
 {
-const QString kSecurity = QStringLiteral("org.ferrix.Security");
-const QString kSecurityPath = QStringLiteral("/org/ferrix/Security");
-const QString kSecurity1 = QStringLiteral("org.ferrix.Security1");
+const QString kSecurity = QStringLiteral("org.zirah.Security");
+const QString kSecurityPath = QStringLiteral("/org/zirah/Security");
+const QString kSecurity1 = QStringLiteral("org.zirah.Security1");
 QString str(const QJsonObject &o, const char *k) { return o.value(QLatin1String(k)).toString(); }
-bool sample() { return qEnvironmentVariableIsSet("FERRIX_WEEKLY_HOME"); }
+bool sample() { return qEnvironmentVariableIsSet("ZIRAH_WEEKLY_HOME"); }
 }
 
 WeeklyClient *WeeklyClient::instance()
@@ -64,7 +64,7 @@ WeeklyClient::WeeklyClient(QObject *parent) : QObject(parent)
 
 QDateTime WeeklyClient::now() const
 {
-    const QDateTime given = QDateTime::fromString(qEnvironmentVariable("FERRIX_WEEKLY_NOW"), Qt::ISODate);
+    const QDateTime given = QDateTime::fromString(qEnvironmentVariable("ZIRAH_WEEKLY_NOW"), Qt::ISODate);
     return given.isValid() ? given : QDateTime::currentDateTime();
 }
 
@@ -89,13 +89,13 @@ QString WeeklyClient::fileStamp() const
     return s;
 }
 
-// ferrix-lock runs while the screen is locked (src/lock)
+// zirah-lock runs while the screen is locked (src/lock)
 bool WeeklyClient::locked() const
 {
     const uint me = ::getuid();
     for (const QString &pid : QDir(QStringLiteral("/proc")).entryList({QStringLiteral("[0-9]*")}, QDir::Dirs)) {
         QFile f(QStringLiteral("/proc/%1/comm").arg(pid));
-        if (f.open(QIODevice::ReadOnly) && f.readAll().trimmed() == "ferrix-lock" && QFileInfo(f.fileName()).ownerId() == me) return true;
+        if (f.open(QIODevice::ReadOnly) && f.readAll().trimmed() == "zirah-lock" && QFileInfo(f.fileName()).ownerId() == me) return true;
     }
     return false;
 }
@@ -175,7 +175,7 @@ QString WeeklyClient::firstDay() const
     Week w = Week::of(since);
     if (w.monday() < since) w = w.after();
     while (w.sunday() < today) w = w.after();
-    return ferrix::language::date(w.sunday().addDays(1), QStringLiteral("dddd d MMMM"));
+    return zirah::language::date(w.sunday().addDays(1), QStringLiteral("dddd d MMMM"));
 }
 
 QVariantList WeeklyClient::fine() const
@@ -246,7 +246,7 @@ QVariantMap WeeklyClient::forProfessor(const QString &key) const
     return {{"key", key}, {"title", report.value(QStringLiteral("title"))}, {"about", Words::tr("About week %1").arg(Words::number(w.number))},
             {"facts", Words::forAi(w, o, fine)}, {"starters", starters.mid(0, 3)},
             {"suggest", QVariantMap{{"pages", QVariantList()}, {"settings", QVariantList()}, {"actions", actions},
-                                    {"apps", QVariantList{QVariantMap{{"id", "org.ferrix.NetworkMonitor"}, {"name", "Network Monitor"}, {"words", "which sites where online connections traffic companies countries"}}}}}}};
+                                    {"apps", QVariantList{QVariantMap{{"id", "org.zirah.NetworkMonitor"}, {"name", "Network Monitor"}, {"words", "which sites where online connections traffic companies countries"}}}}}}};
 }
 
 // The app a question names, and its seven days: the small chart under an answer
@@ -264,7 +264,7 @@ QVariantMap WeeklyClient::daysOf(const QString &key, const QString &question) co
         const QJsonArray d = a.value(QLatin1String("days")).toArray();
         for (const QJsonValue &b : d) {
             if (b.toDouble() > d.at(peak).toDouble()) peak = i;
-            days << QVariantMap{{"day", ferrix::language::date(w.monday().addDays(i), QStringLiteral("ddd"))}, {"bytes", b.toDouble()}, {"size", Words::size(b.toDouble())}};
+            days << QVariantMap{{"day", zirah::language::date(w.monday().addDays(i), QStringLiteral("ddd"))}, {"bytes", b.toDouble()}, {"size", Words::size(b.toDouble())}};
             ++i;
         }
         return {{"name", name}, {"days", days}, {"peak", peak}};
@@ -350,7 +350,7 @@ void WeeklyClient::count()
     connect(p, &QProcess::finished, this, [this, p] { p->deleteLater(); load(); emit changed(); emit counted(); });
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { p->deleteLater(); emit counted(); } });
     // (its own service, with its limits; systemctl waits until it's done)
-    p->start(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("ferrix-weekly.service")});
+    p->start(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("zirah-weekly.service")});
 }
 
 void WeeklyClient::block(const QString &key, const QString &host, bool block, std::function<void(bool, const QString &)> then)
@@ -377,7 +377,7 @@ void WeeklyClient::block(const QString &key, const QString &host, bool block, st
         w->deleteLater();
         if (w->isError()) {
             const bool no = w->error().type() == QDBusError::AccessDenied;
-            finish(false, no ? Words::tr("Nothing was changed.") : Words::tr("Ferrix’s firewall didn’t answer."));
+            finish(false, no ? Words::tr("Nothing was changed.") : Words::tr("Zirah’s firewall didn’t answer."));
             return;
         }
         // The firewall says what it has now: "blocked" is only said once it is
@@ -393,7 +393,7 @@ void WeeklyClient::block(const QString &key, const QString &host, bool block, st
                 const QJsonObject o = v.toObject();
                 there |= str(o, "key") == key && str(o, "host") == host && str(o, "verdict") == QLatin1String("deny");
             }
-            finish(there == block, there == block ? QString() : Words::tr("Ferrix’s firewall didn’t take it."));
+            finish(there == block, there == block ? QString() : Words::tr("Zirah’s firewall didn’t take it."));
         });
     });
 }
@@ -422,10 +422,10 @@ void WeeklyClient::open(const QString &what)
 {
     const QString kind = what.section(u':', 0, 0), rest = what.section(u':', 1);
     if (kind == QLatin1String("page")) {
-        ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), rest});
+        zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), rest});
     } else if (kind == QLatin1String("app")) {
         const QStringList w = rest.split(u' ');
-        ferrix::launchApp(w.first(), w.mid(1));
+        zirah::launchApp(w.first(), w.mid(1));
     }
 }
 
@@ -434,7 +434,7 @@ void WeeklyClient::open(const QString &what)
 static bool hasDiary(const QString &key)
 {
     static const QRegularExpression fits(QStringLiteral("^(windows|flatpak):[A-Za-z0-9._@+-]{1,290}$"));
-    return fits.match(key).hasMatch() && QFileInfo(QStringLiteral("/usr/bin/ferrix-diary")).isExecutable();
+    return fits.match(key).hasMatch() && QFileInfo(QStringLiteral("/usr/bin/zirah-diary")).isExecutable();
 }
 QString WeeklyClient::diaryPage(const QString &key) const { return hasDiary(key) ? QStringLiteral("page:security/diary/") + key : QString(); }
 
@@ -464,5 +464,5 @@ void WeeklyClient::findWayBack(const QString &key, const QString &day)
         if (!fits.match(way).hasMatch()) way.clear();
         emit wayBack(key, way, way.isEmpty() ? QString() : Words::dayName(at));
     });
-    p->start(QStringLiteral("/usr/bin/ferrix-diary"), {QStringLiteral("ways"), key});
+    p->start(QStringLiteral("/usr/bin/zirah-diary"), {QStringLiteral("ways"), key});
 }

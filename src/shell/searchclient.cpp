@@ -14,9 +14,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Search");
-const QString kPath = QStringLiteral("/org/ferrix/Search");
-const QString kInterface = QStringLiteral("org.ferrix.Search");
+const QString kService = QStringLiteral("org.zirah.Search");
+const QString kPath = QStringLiteral("/org/zirah/Search");
+const QString kInterface = QStringLiteral("org.zirah.Search");
 }
 
 SearchClient::SearchClient(QObject *parent) : QObject(parent)
@@ -230,25 +230,25 @@ void SearchClient::openFile(const QString &path, const QString &text)
 {
     if (path.isEmpty()) return;
     noteUsed(QStringLiteral("file"), path, QFileInfo(path).fileName());
-    // A PDF opens in Ferrix Reader with the words found marked (org.ferrix.PDF:
-    // its name before 0.21, still in some people's choices until ferrix-migrate runs)
-    const QString reader = ferrix::defaultAppFor(path);
+    // A PDF opens in Zirah Reader with the words found marked (org.zirah.PDF:
+    // its name before 0.21, still in some people's choices until zirah-migrate runs)
+    const QString reader = zirah::defaultAppFor(path);
     if (path.endsWith(QLatin1String(".pdf"), Qt::CaseInsensitive) && !text.trimmed().isEmpty()
-        && (reader == QLatin1String("org.ferrix.Reader") || reader == QLatin1String("org.ferrix.PDF"))) {
-        if (ferrix::launchDetached({QStringLiteral("ferrix-reader"), QStringLiteral("--find"), text.trimmed(), path}, QStringLiteral("org.ferrix.Reader"))) return;
+        && (reader == QLatin1String("org.zirah.Reader") || reader == QLatin1String("org.zirah.PDF"))) {
+        if (zirah::launchDetached({QStringLiteral("zirah-reader"), QStringLiteral("--find"), text.trimmed(), path}, QStringLiteral("org.zirah.Reader"))) return;
     }
     if (QFileInfo(path).isDir()) {
-        ferrix::launchDetached({QStringLiteral("ferrix-files"), path}, QStringLiteral("org.ferrix.Files"));
+        zirah::launchDetached({QStringLiteral("zirah-files"), path}, QStringLiteral("org.zirah.Files"));
         return;
     }
-    ferrix::openDocument(path);
+    zirah::openDocument(path);
 }
 
 void SearchClient::openAt(const QString &path, int page)
 {
-    const QString reader = ferrix::defaultAppFor(path);
-    if (page > 1 && path.endsWith(QLatin1String(".pdf"), Qt::CaseInsensitive) && (reader == QLatin1String("org.ferrix.Reader") || reader == QLatin1String("org.ferrix.PDF"))
-        && ferrix::launchDetached({QStringLiteral("ferrix-reader"), QStringLiteral("--page"), QString::number(page), path}, QStringLiteral("org.ferrix.Reader"))) {
+    const QString reader = zirah::defaultAppFor(path);
+    if (page > 1 && path.endsWith(QLatin1String(".pdf"), Qt::CaseInsensitive) && (reader == QLatin1String("org.zirah.Reader") || reader == QLatin1String("org.zirah.PDF"))
+        && zirah::launchDetached({QStringLiteral("zirah-reader"), QStringLiteral("--page"), QString::number(page), path}, QStringLiteral("org.zirah.Reader"))) {
         noteUsed(QStringLiteral("file"), path, QFileInfo(path).fileName());
         return;
     }
@@ -258,25 +258,25 @@ void SearchClient::openAt(const QString &path, int page)
 void SearchClient::showInFiles(const QString &path)
 {
     const QFileInfo fi(path);
-    ferrix::launchDetached({QStringLiteral("ferrix-files"), fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()}, QStringLiteral("org.ferrix.Files"));
+    zirah::launchDetached({QStringLiteral("zirah-files"), fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath()}, QStringLiteral("org.zirah.Files"));
 }
 
 void SearchClient::searchMail(const QString &text)
 {
     // Mail searches its own messages: they're never in search's index
-    ferrix::launchDetached({QStringLiteral("ferrix-mail"), QStringLiteral("--search"), text.trimmed()}, QStringLiteral("org.ferrix.Mail"));
+    zirah::launchDetached({QStringLiteral("zirah-mail"), QStringLiteral("--search"), text.trimmed()}, QStringLiteral("org.zirah.Mail"));
 }
 
 void SearchClient::searchWeb(const QString &text)
 {
     // Only when the person presses it: the words go to Firefox's search engine
-    ferrix::launchDetached({QStringLiteral("firefox-esr"), QStringLiteral("--search"), text.trimmed()}, QStringLiteral("firefox-esr"));
+    zirah::launchDetached({QStringLiteral("firefox-esr"), QStringLiteral("--search"), text.trimmed()}, QStringLiteral("firefox-esr"));
 }
 
 void SearchClient::openCalculator(const QString &expression)
 {
     if (QClipboard *c = QGuiApplication::clipboard()) c->setText(expression);
-    ferrix::launchDetached({QStringLiteral("ferrix-calculator")}, QStringLiteral("org.ferrix.Calculator"));
+    zirah::launchDetached({QStringLiteral("zirah-calculator")}, QStringLiteral("org.zirah.Calculator"));
 }
 
 void SearchClient::copy(const QString &text)
@@ -286,7 +286,7 @@ void SearchClient::copy(const QString &text)
 
 void SearchClient::openSettings(const QString &page)
 {
-    ferrix::launchDetached({QStringLiteral("ferrix-control-panel"), QStringLiteral("--page"), page}, QStringLiteral("org.ferrix.ControlPanel"));
+    zirah::launchDetached({QStringLiteral("zirah-control-panel"), QStringLiteral("--page"), page}, QStringLiteral("org.zirah.ControlPanel"));
 }
 
 void SearchClient::noteUsed(const QString &kind, const QString &key, const QString &title, const QString &detail)

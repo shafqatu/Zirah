@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import QtMultimedia
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // Trim, then save (board "ScreenshotRecord", step Trim). Opens when a
 // recording stops: the recording plays on the left, the yellow ends under it

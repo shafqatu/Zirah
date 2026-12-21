@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Pictures' editing engine (canvas board PicturesEdit): everything the
+// Zirah Pictures' editing engine (canvas board PicturesEdit): everything the
 // Edit panel does to the pixels, kept apart from the window so the self-test
 // can check it. An edit is a Recipe; the original picture is never changed in
 // memory, and the same recipe renders the small preview while you drag a
@@ -8,7 +8,7 @@
 // The order is fixed: retouch spots (on the original's pixels), then turn and
 // flip, straighten, lean (perspective) and crop, then light and colour, the
 // look, detail (sharpen, less noise, vignette), and last the new size. Mark-up
-// (Ferrix.Draw) is laid on the result by the app.
+// (Zirah.Draw) is laid on the result by the app.
 //
 // Pictures are QImage::Format_ARGB32_Premultiplied (or RGB32); the engine keeps
 // transparency where the picture has it. Nothing here uses AI: retouching is

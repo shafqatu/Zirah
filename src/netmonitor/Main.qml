@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.App
+import Zirah.NetworkMonitor
 
 // Network Monitor, as on the design's board: the apps using the network on
 // the left; a map of where they went; below it the blocklists and where the

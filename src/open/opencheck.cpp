@@ -17,11 +17,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace ferrixopen
+namespace zirahopen
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Open", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Open", s); }
 
 constexpr qsizetype kMaxUrl = 32 * 1024;   // a long search or sign-in link fits; a document doesn't
 
@@ -120,7 +120,7 @@ Places Places::forUser()
     // Compared with real paths, so real themselves (a home folder may be a link)
     p.home = p.home.startsWith(u'/') && p.home != QLatin1String("/") ? realOr(p.home) : QString();
     if (!user.isEmpty() && !user.contains(u'/') && !user.startsWith(u'.')) p.media = realOr("/media/" + user);
-    p.mailRun = realOr(QStringLiteral("/run/user/%1/ferrix-mail").arg(uid));
+    p.mailRun = realOr(QStringLiteral("/run/user/%1/zirah-mail").arg(uid));
     return p;
 }
 
@@ -147,7 +147,7 @@ Verdict checkUrl(const QString &text)
     if (scheme != QLatin1String("http") && scheme != QLatin1String("https") && scheme != QLatin1String("mailto"))
         return {{}, tr("Only web links (http and https) and email links (mailto) are opened from here.")};
     // mailto: needs someone to write to, or what to write ("mailto:?subject=…", RFC 6068;
-    // Mail's New message for another app is mailto:?x-ferrix-compose=…)
+    // Mail's New message for another app is mailto:?x-zirah-compose=…)
     if (scheme == QLatin1String("mailto") ? url.path().isEmpty() && url.query().isEmpty() : url.host().isEmpty()) return {{}, wrong};
     // Passed on in one plain form: ASCII only, no spaces, and starting with the scheme
     const QString out = url.toString(QUrl::FullyEncoded);
@@ -161,13 +161,13 @@ QString programReason(const QString &realPath, bool removable)
     const QString program = tr("“%1” is a program or a script, so it isn't started from here. "
                                "If you trust it, save it and start it from Terminal.").arg(name);
     // What Files refuses too: programs by type, and downloads that didn't match their checksum
-    if (const QString why = ferrix::refusalFor(realPath); !why.isEmpty()) return why;
+    if (const QString why = zirah::refusalFor(realPath); !why.isEmpty()) return why;
     // Files opens packages and Windows programs in the installer when the person
     // chooses them there; not from here
-    if (!ferrix::windowsProgramKind(realPath).isEmpty())
+    if (!zirah::windowsProgramKind(realPath).isEmpty())
         return tr("“%1” is a Windows program, so it isn't opened from here. "
                   "Save it, then open it from Files if you trust it.").arg(name);
-    if (!ferrix::packageKind(realPath).isEmpty())
+    if (!zirah::packageKind(realPath).isEmpty())
         return tr("“%1” is a software package, so it isn't opened from here. "
                   "Save it, then open it from Files if you trust it.").arg(name);
     QFile f(realPath);
@@ -199,7 +199,7 @@ QString programReason(const QString &realPath, bool removable)
 
 Verdict checkFile(const QString &path, const Places &places)
 {
-    if (!path.startsWith(u'/')) return {{}, tr("Ferrix's opener needs a file's full path.")};
+    if (!path.startsWith(u'/')) return {{}, tr("Zirah's opener needs a file's full path.")};
     const QFileInfo given(path);
     const QString name = given.fileName();
     // Everything is decided on the real file (every link followed), and that is what's passed on
@@ -226,7 +226,7 @@ Verdict checkTextFile(const QString &path, const Places &places)
 
 Verdict checkFolder(const QString &path, const Places &places)
 {
-    if (!path.startsWith(u'/')) return {{}, tr("Ferrix's opener needs a folder's full path.")};
+    if (!path.startsWith(u'/')) return {{}, tr("Zirah's opener needs a folder's full path.")};
     const QString name = QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName();
     const QString real = QFileInfo(path).canonicalFilePath();
     if (real.isEmpty()) return {{}, tr("“%1” isn't there any more.").arg(name)};
@@ -237,7 +237,7 @@ Verdict checkFolder(const QString &path, const Places &places)
 
 Verdict checkFolderItem(const QString &folderReal, const QString &item, const Places &places)
 {
-    if (item.isEmpty()) return {{}, tr("Ferrix's opener was asked to show nothing.")};
+    if (item.isEmpty()) return {{}, tr("Zirah's opener was asked to show nothing.")};
     const QString path = item.startsWith(u'/') ? item : folderReal + u'/' + item;
     const QString name = QFileInfo(path).fileName();
     const QString real = QFileInfo(path).canonicalFilePath();

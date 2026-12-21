@@ -18,7 +18,7 @@ namespace
 {
 QString rulesPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/camera-access.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/camera-access.json");
 }
 
 QVariantMap readRules()
@@ -55,15 +55,15 @@ CameraAccess::CameraAccess(QObject *parent) : QObject(parent) { refresh(); }
 void CameraAccess::refresh()
 {
     QVariantList apps;
-    apps << QVariantMap{{"key", "ferrix"}, {"name", tr("Ferrix Camera")}, {"kind", "ferrix"}, {"answer", "allow"},
-                        {"sub", tr("Came with Ferrix · doesn't ask at Standard")}};
+    apps << QVariantMap{{"key", "zirah"}, {"name", tr("Zirah Camera")}, {"kind", "zirah"}, {"answer", "allow"},
+                        {"sub", tr("Came with Zirah · doesn't ask at Standard")}};
     const QVariantMap rules = readRules();
     // Firefox first, then the other programs that have an answer
     apps << QVariantMap{{"key", "firefox-esr"}, {"name", QStringLiteral("Firefox")}, {"kind", "program"},
                         {"answer", rules.value(QStringLiteral("firefox-esr"), QStringLiteral("ask")).toString()},
                         {"sub", tr("Program · each website asks in Firefox")}};
     for (auto it = rules.cbegin(); it != rules.cend(); ++it) {
-        if (it.key() == QLatin1String("firefox-esr") || it.key().startsWith(QLatin1String("ferrix-"))) continue;
+        if (it.key() == QLatin1String("firefox-esr") || it.key().startsWith(QLatin1String("zirah-"))) continue;
         apps << QVariantMap{{"key", it.key()}, {"name", it.key()}, {"kind", "program"}, {"answer", it.value().toString()},
                             {"sub", tr("Program · asked through PipeWire")}};
     }

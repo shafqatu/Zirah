@@ -1,14 +1,14 @@
 #pragma once
 // Right-click › Look Up “word” (Notes, Terminal): the shell's Look up card,
-// Ferrix Dictionary's (src/shell/lookup.h), for a selection of a word or a
-// few. It runs "ferrix-shell --look-up WORD", as Super+Shift+D does without
+// Zirah Dictionary's (src/shell/lookup.h), for a selection of a word or a
+// few. It runs "zirah-shell --look-up WORD", as Super+Shift+D does without
 // the word; the card reads the dictionaries on this computer only.
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QString>
 
-namespace ferrix
+namespace zirah
 {
 /** The selection when it's a word or a few (up to three, 40 letters), else "" */
 inline QString lookUpWord(const QString &selection)
@@ -25,7 +25,7 @@ inline QString lookUpWord(const QString &selection)
 inline void lookUp(const QString &selection)
 {
     const QString w = lookUpWord(selection);
-    const QString shell = QStandardPaths::findExecutable(QStringLiteral("ferrix-shell"));
+    const QString shell = QStandardPaths::findExecutable(QStringLiteral("zirah-shell"));
     if (!w.isEmpty() && !shell.isEmpty()) QProcess::startDetached(shell, {QStringLiteral("--look-up"), w});
 }
-}   // namespace ferrix
+}   // namespace zirah

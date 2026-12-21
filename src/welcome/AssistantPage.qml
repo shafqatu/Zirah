@@ -1,14 +1,14 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.Welcome
 import "AiPaint.js" as AiPaint
 
 // Step 8, the AI assistant, as the board AISetup ("Welcome") has it: the
 // assistant drawn in its room (what you can hand it, what it can never
-// reach), the switch (off unless turned on), the model Ferrix picked for this
+// reach), the switch (off unless turned on), the model Zirah picked for this
 // computer with the others that fit a click away, three promises, and things
 // people ask it. Turned on, it's switched on at Done and its model downloads
-// after setup (ferrix-welcome-helper: the AI service, as root).
+// after setup (zirah-welcome-helper: the AI service, as root).
 Item {
     id: page
     property var host
@@ -20,7 +20,7 @@ Item {
     readonly property var picked: models.find((m) => m.id === page.h.aiModel) || null
     readonly property bool can: Ai.present && models.length > 0
     property bool choosing: false
-    // The model Ferrix picked for this computer, until another is chosen
+    // The model Zirah picked for this computer, until another is chosen
     function fill() {
         if (!host) return
         if (host.aiModel === "" && s.recommended) host.aiModel = s.recommended
@@ -98,7 +98,7 @@ Item {
                 color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
             }
         }
-        // The model Ferrix picked: Change… shows the others that fit
+        // The model Zirah picked: Change… shows the others that fit
         Rectangle {
             id: modelCard
             visible: !!page.picked
@@ -142,7 +142,7 @@ Item {
         Repeater {
             model: [[AiPaint.icons.lock, qsTr("Only on this computer"), qsTr("The AI has no way to the internet. The system cuts it off; it isn’t a setting.")],
                     [AiPaint.icons.hand, qsTr("Sees what you give it"), qsTr("What you type, select or drop on it. Never your files or your screen by itself.")],
-                    [AiPaint.icons.click, qsTr("An Undo for each thing"), qsTr("Only what you ask, from Ferrix’s own list. Never passwords or protections.")]]
+                    [AiPaint.icons.click, qsTr("An Undo for each thing"), qsTr("Only what you ask, from Zirah’s own list. Never passwords or protections.")]]
             delegate: Tile {
                 id: promise
                 required property var modelData

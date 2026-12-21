@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "Server %1 Ferrix nepřihlásil. Zálohy potřebují klíč SSH, který funguje bez zadávání hesla.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Server %1 Zirah nepřihlásil. Zálohy potřebují klíč SSH, který funguje bez zadávání hesla.",
  "A backup is running already.": "Záloha už probíhá.",
  "Backups aren’t set up yet.": "Zálohování zatím není nastaveno.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Zálohování není nastaveno: místo zálohování vyberte v Ovládacích panelech › Zálohování.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Záloha je zamčená: používá ji něco jiného, nebo se nějaká záloha zastavila v půlce a nechala po sobě zámek. Pokud ji nic jiného nepoužívá, odemkněte ji.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Záloha už na jednotce není. Byla jednotka vymazána, nebo se přesunula její složka „%1“?",
  "The backup password doesn’t open this backup.": "Heslo k záloze tuto zálohu neotevře.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Heslo k záloze není ve vaší klíčence, takže Ferrix nemůže zálohu otevřít. Chcete-li pokračovat, zadejte ho znovu.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Heslo k záloze není ve vaší klíčence, takže Zirah nemůže zálohu otevřít. Chcete-li pokračovat, zadejte ho znovu.",
  "The drive %1 isn’t plugged in.": "Jednotka %1 není připojena.",
  "The drive can only be read, not written to.": "Jednotku lze jen číst, nelze na ni zapisovat.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Při čtení nebo zápisu na jednotku došlo k chybě. Možná selhává, nebo byla odpojena.",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nearby Share's engine against a LocalSend peer (peer.py), over the real
 network stack of the machine it runs on. Run by run-tests.sh inside
-dbus-run-session; the engine is the test build (FERRIX_NEARBY_TESTING), so
+dbus-run-session; the engine is the test build (ZIRAH_NEARBY_TESTING), so
 these calls stand in for the window and the shell's card.
 
     python3 test_nearby.py BUILD_DIR
@@ -13,9 +13,9 @@ from peer import Peer
 
 build = sys.argv[1]
 home = tempfile.mkdtemp(prefix="nearby-test-")
-env = dict(os.environ, HOME=home, FERRIX_NEARBY_ANY_NETWORK="1", FERRIX_NEARBY_DEBUG="1", XDG_CACHE_HOME=home + "/.cache", XDG_DOWNLOAD_DIR=home + "/Downloads")
+env = dict(os.environ, HOME=home, ZIRAH_NEARBY_ANY_NETWORK="1", ZIRAH_NEARBY_DEBUG="1", XDG_CACHE_HOME=home + "/.cache", XDG_DOWNLOAD_DIR=home + "/Downloads")
 os.makedirs(home + "/Downloads")
-service = subprocess.Popen([os.path.join(build, "nearby", "ferrix-nearby-service")], env=env,
+service = subprocess.Popen([os.path.join(build, "nearby", "zirah-nearby-service")], env=env,
                            stdout=open(home + "/service.log", "w"), stderr=subprocess.STDOUT)
 results = []
 
@@ -34,8 +34,8 @@ def arg(a):
 
 
 def call(method, *args):
-    out = subprocess.run(["gdbus", "call", "--session", "--dest", "org.ferrix.Nearby", "--object-path", "/org/ferrix/Nearby",
-                          "--method", "org.ferrix.Nearby1." + method] + [arg(a) for a in args], capture_output=True, text=True, env=env)
+    out = subprocess.run(["gdbus", "call", "--session", "--dest", "org.zirah.Nearby", "--object-path", "/org/zirah/Nearby",
+                          "--method", "org.zirah.Nearby1." + method] + [arg(a) for a in args], capture_output=True, text=True, env=env)
     if out.returncode != 0:
         raise RuntimeError(method + ": " + out.stderr.strip())
     s = out.stdout.strip()
@@ -62,7 +62,7 @@ def wait(cond, secs=10):
 
 
 try:
-    cert = home + "/.local/share/ferrix/nearby/cert.pem"
+    cert = home + "/.local/share/zirah/nearby/cert.pem"
     check("service starts and makes its key", wait(lambda: os.path.exists(cert) and status()))
     os.environ["NEARBY_CERT"] = cert
     st = status()
@@ -169,7 +169,7 @@ try:
         bad = [p for p in [home + "/evil.sh", home + "/Downloads/evil.sh"] if os.path.exists(p)]
         check("a name with ../ can't leave the folder", not bad and os.path.exists(home + "/Downloads/Nearby/evil.sh") is False, bad)
         attrs = {a: os.getxattr(saved, a).decode() for a in os.listxattr(saved)}
-        check("marked with where it came from", attrs.get("user.ferrix.via") == "nearby" and attrs.get("user.ferrix.saved-by") == "Nearby Share" and "Sam" in attrs.get("user.ferrix.from", ""), attrs)
+        check("marked with where it came from", attrs.get("user.zirah.via") == "nearby" and attrs.get("user.zirah.saved-by") == "Nearby Share" and "Sam" in attrs.get("user.zirah.from", ""), attrs)
         hist = wait(lambda: [h for h in status()["history"] if h["dir"] == "in" and h.get("status") == "done"])
         check("the history has it", bool(hist), status()["history"][-1:])
         check("kept as a device you know", any(k["fingerprint"] == peer.fingerprint for k in status()["known"]), status()["known"])
@@ -302,7 +302,7 @@ try:
     # ---- a network that isn't trusted: shut, until "Everyone here" opens it
     service.terminate()
     service.wait(5)
-    service = subprocess.Popen([os.path.join(build, "nearby", "ferrix-nearby-service")], env=dict(env, FERRIX_NEARBY_ANY_NETWORK="untrusted"),
+    service = subprocess.Popen([os.path.join(build, "nearby", "zirah-nearby-service")], env=dict(env, ZIRAH_NEARBY_ANY_NETWORK="untrusted"),
                                stdout=open(home + "/service.log", "a"), stderr=subprocess.STDOUT)
     wait(lambda: status()["network"]["id"])
     call("SetMode", "known")

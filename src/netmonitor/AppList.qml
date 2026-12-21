@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // The sidebar: Network Monitor itself, then the apps using the network, each
 // with its tile, colour on the map, what it did and how fast it goes now.
@@ -29,7 +29,7 @@ Item {
         AppIcon {
             id: appMark
             anchors.verticalCenter: parent.verticalCenter
-            appId: "org.ferrix.NetworkMonitor"
+            appId: "org.zirah.NetworkMonitor"
             size: 42
         }
         Column {
@@ -122,7 +122,7 @@ Item {
                 x: 8; anchors.verticalCenter: parent.verticalCenter
                 size: 28
                 letter: row.model.letter; icon: row.model.icon; hasIcon: row.model.hasIcon
-                appId: /^(container|project|containers):/.test(row.model.key || "") ? "org.ferrix.Lockers" : (row.model.key || "").replace(/^app:/, "")
+                appId: /^(container|project|containers):/.test(row.model.key || "") ? "org.zirah.Lockers" : (row.model.key || "").replace(/^app:/, "")
                 light: row.model.light; dark: row.model.dark
             }
             Column {

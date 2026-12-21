@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Most weeks: nothing new, nothing odd, nothing to do.
 PageBody {

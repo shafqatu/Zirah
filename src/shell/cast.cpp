@@ -26,19 +26,19 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Cast");
-const QString kPath = QStringLiteral("/org/ferrix/Cast");
-const QString kIface = QStringLiteral("org.ferrix.Cast");
-constexpr const char *kCastExe = "/usr/bin/ferrix-cast";
-const QString kMirror = QStringLiteral("/usr/libexec/ferrix-cast-mirror");
+const QString kService = QStringLiteral("org.zirah.Cast");
+const QString kPath = QStringLiteral("/org/zirah/Cast");
+const QString kIface = QStringLiteral("org.zirah.Cast");
+constexpr const char *kCastExe = "/usr/bin/zirah-cast";
+const QString kMirror = QStringLiteral("/usr/libexec/zirah-cast-mirror");
 
-bool dev() { return qEnvironmentVariableIntValue("FERRIX_CAST_DEV") == 1; }
+bool dev() { return qEnvironmentVariableIntValue("ZIRAH_CAST_DEV") == 1; }
 
 QString mirrorProgram()
 {
     // A build tree's mirror, for development only (it can't capture unless
     // the plugin was built to let it, and it still checks its parent)
-    const QString own = qEnvironmentVariable("FERRIX_CAST_MIRROR");
+    const QString own = qEnvironmentVariable("ZIRAH_CAST_MIRROR");
     return dev() && !own.isEmpty() ? own : kMirror;
 }
 
@@ -51,7 +51,7 @@ QDBusMessage call(const QString &method, const QVariantList &args = {})
 
 QString thumbDir()
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-cast-thumbs");
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-cast-thumbs");
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     return dir;
@@ -203,11 +203,11 @@ bool CastAgent::serviceGenuine()
     const QDBusReply<uint> pid = bus->servicePid(kService);
     if (!pid.isValid()) return false;
     if (dev()) return true;
-    if (!ferrix_trust::runs(pid_t(pid.value()), kCastExe)) {
-        qWarning("cast: org.ferrix.Cast isn't Ferrix's Cast service (pid %u); the screen isn't handed to it", pid.value());
+    if (!zirah_trust::runs(pid_t(pid.value()), kCastExe)) {
+        qWarning("cast: org.zirah.Cast isn't Zirah's Cast service (pid %u); the screen isn't handed to it", pid.value());
         return false;
     }
-    const std::string why = ferrix_trust::distrust(pid_t(pid.value()), kCastExe);
+    const std::string why = zirah_trust::distrust(pid_t(pid.value()), kCastExe);
     if (!why.empty()) {
         qWarning("cast: not trusting the Cast service (pid %u): it %s", pid.value(), why.c_str());
         return false;

@@ -35,14 +35,14 @@ bool insist(const char *what, const std::function<QDBusMessage()> &ask, int paus
         if (i) QThread::msleep(ulong(pause));
         const QDBusMessage r = ask();
         if (r.type() == QDBusMessage::ReplyMessage || fine(r)) return true;
-        qWarning("ferrix-travel-engine: %s: %s", what, qPrintable(r.errorMessage()));
+        qWarning("zirah-travel-engine: %s: %s", what, qPrintable(r.errorMessage()));
     }
     return false;
 }
 
 QDBusMessage OlderVersions::ask(const QString &method, const QVariantList &with)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Versions"), QStringLiteral("/org/ferrix/Versions"), QStringLiteral("org.ferrix.Versions1"), method);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Versions"), QStringLiteral("/org/zirah/Versions"), QStringLiteral("org.zirah.Versions1"), method);
     m.setArguments(with);
     return m_bus.call(m, QDBus::Block, 120000);
 }

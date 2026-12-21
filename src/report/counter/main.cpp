@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-weekly: counts for the professor's weekly report (../CONTRACT.md), as
-// the person, for that person only. Run by ferrix-weekly.timer and by the shell
+// zirah-weekly: counts for the professor's weekly report (../CONTRACT.md), as
+// the person, for that person only. Run by zirah-weekly.timer and by the shell
 // before it shows a report.
-//   ferrix-weekly          count what isn't counted yet
-//   ferrix-weekly forget   take the names of sites out of every report
+//   zirah-weekly          count what isn't counted yet
+//   zirah-weekly forget   take the names of sites out of every report
 #include "count.h"
 
 #include <QCoreApplication>
@@ -20,21 +20,21 @@ int main(int argc, char *argv[])
 {
     ::umask(0077);
     if (::getuid() == 0) {
-        std::fprintf(stderr, "ferrix-weekly: run it as the person it's for\n");
+        std::fprintf(stderr, "zirah-weekly: run it as the person it's for\n");
         return 2;
     }
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-weekly"));
+    app.setApplicationName(QStringLiteral("zirah-weekly"));
     const QStringList args = app.arguments().mid(1);
     if (args.size() > 1 || (args.size() == 1 && args.first() != QLatin1String("forget") && args.first() != QLatin1String("count"))) {
-        std::fprintf(stderr, "usage: ferrix-weekly [count|forget]\n");
+        std::fprintf(stderr, "usage: zirah-weekly [count|forget]\n");
         return 2;
     }
     ::setpriority(PRIO_PROCESS, 0, 10);
 
     const weekly::Store store;
     if (!QDir().mkpath(store.folder())) {
-        std::fprintf(stderr, "ferrix-weekly: there's no room for the report's days\n");
+        std::fprintf(stderr, "zirah-weekly: there's no room for the report's days\n");
         return 1;
     }
     QLockFile lock(store.folder() + QStringLiteral("/count.lock"));

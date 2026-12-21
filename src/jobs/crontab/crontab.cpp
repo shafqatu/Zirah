@@ -1,6 +1,6 @@
-// crontab: Ferrix's own, for people who type it. There is no cron on Ferrix:
-// this shows and changes your Ferrix jobs (systemd timers, the same jobs as in
-// Ferrix Jobs) written as cron lines.
+// crontab: Zirah's own, for people who type it. There is no cron on Zirah:
+// this shows and changes your Zirah jobs (systemd timers, the same jobs as in
+// Zirah Jobs) written as cron lines.
 //
 //   crontab -l          your jobs as a crontab
 //   crontab -e          edit them in $VISUAL, $EDITOR or nano
@@ -59,8 +59,8 @@ QString attrs(const Job &j)
 QString crontabText()
 {
     QString t;
-    t += QStringLiteral("# Your Ferrix jobs, written as cron lines. There is no cron on Ferrix: these are\n"
-                        "# systemd timers, the same jobs as in Ferrix Jobs. Change them here or there.\n"
+    t += QStringLiteral("# Your Zirah jobs, written as cron lines. There is no cron on Zirah: these are\n"
+                        "# systemd timers, the same jobs as in Zirah Jobs. Change them here or there.\n"
                         "# A job's \"# job:\" line keeps it the same job, a line without one becomes a new\n"
                         "# job, and deleting a job's lines deletes it.\n"
                         "#\n"
@@ -69,7 +69,7 @@ QString crontabText()
         const QString cron = toCron(j.schedule);
         t += QStringLiteral("\n# job: %1  %2%3\n").arg(j.id, j.name, attrs(j));
         if (cron.isEmpty()) {
-            t += QStringLiteral("#   (%1: not something cron can say; change it in Ferrix Jobs)\n")
+            t += QStringLiteral("#   (%1: not something cron can say; change it in Zirah Jobs)\n")
                      .arg(j.schedule.kind == Schedule::Login ? tr("runs when you log in") : tr("systemd: ") + toCalendar(j.schedule).join(QStringLiteral("; ")));
             continue;
         }
@@ -83,7 +83,7 @@ struct Entry
     int line = 0;
     QString id;        // from its "# job:" line
     QString name;
-    QString where = QStringLiteral("ferrix"), target;
+    QString where = QStringLiteral("zirah"), target;
     bool paused = false;
     bool keep = false; // a job cron can't say: left as it is
     QString cronText, command;
@@ -130,7 +130,7 @@ bool parse(const QString &text, QList<Entry> *entries, QStringList *problems, QS
         }
         if (!commented && env.match(body).hasMatch()) {
             const QString var = body.section(QLatin1Char('='), 0, 0).trimmed();
-            if (var == QLatin1String("MAILTO")) notes->append(tr("line %1: MAILTO is left out. Ferrix shows a notification when a job doesn’t finish, and keeps its output in the log.").arg(i + 1));
+            if (var == QLatin1String("MAILTO")) notes->append(tr("line %1: MAILTO is left out. Zirah shows a notification when a job doesn’t finish, and keeps its output in the log.").arg(i + 1));
             else notes->append(tr("line %1: %2 is left out; set it in the command, or in Control Panel › Environment & Aliases.").arg(i + 1).arg(var));
             continue;
         }
@@ -222,9 +222,9 @@ bool apply(const QList<Entry> &entries, bool askBeforeDeleting)
     for (const QString &id : gone) deleteJob(id, &e);
     out << tr("crontab: %1 new, %2 changed, %3 deleted.").arg(added).arg(changed).arg(gone.size()) << Qt::endl;
     // Cron's jobs run whether you're logged in or not; so do these, as a job
-    // made in Ferrix Jobs does (it turns on "Run while logged out" the same way)
+    // made in Zirah Jobs does (it turns on "Run while logged out" the same way)
     if (added > 0 && !lingerOn() && setLinger(true, &e))
-        out << tr("crontab: your jobs now run while you’re logged out too, like cron’s. Ferrix Jobs can turn that off (Run while logged out).") << Qt::endl;
+        out << tr("crontab: your jobs now run while you’re logged out too, like cron’s. Zirah Jobs can turn that off (Run while logged out).") << Qt::endl;
     return true;
 }
 
@@ -287,11 +287,11 @@ int main(int argc, char **argv)
     QStringList a = app.arguments().mid(1);
     if (const int u = a.indexOf(QStringLiteral("-u")); u >= 0) {
         if (u + 1 >= a.size()) { err << "crontab: -u needs a user" << Qt::endl; return 1; }
-        if (a[u + 1] != qEnvironmentVariable("USER")) { err << tr("crontab: only your own jobs. Other people’s and the system’s are in Ferrix Jobs.") << Qt::endl; return 1; }
+        if (a[u + 1] != qEnvironmentVariable("USER")) { err << tr("crontab: only your own jobs. Other people’s and the system’s are in Zirah Jobs.") << Qt::endl; return 1; }
         a.remove(u, 2);
     }
     if (::geteuid() == 0) {
-        err << tr("crontab: root has no crontab on Ferrix. System jobs are made in Ferrix Jobs (they ask for the administrator’s password).") << Qt::endl;
+        err << tr("crontab: root has no crontab on Zirah. System jobs are made in Zirah Jobs (they ask for the administrator’s password).") << Qt::endl;
         return 1;
     }
     if (a == QStringList{QStringLiteral("-l")}) { out << crontabText() << Qt::flush; return 0; }
@@ -324,6 +324,6 @@ int main(int argc, char **argv)
         return install(QString::fromUtf8(data), false);
     }
     err << tr("usage: crontab -l | -e | -r [-i] | FILE | -\n"
-              "Ferrix's own crontab: your Ferrix jobs (systemd timers), written as cron lines.") << Qt::endl;
+              "Zirah's own crontab: your Zirah jobs (systemd timers), written as cron lines.") << Qt::endl;
     return 1;
 }

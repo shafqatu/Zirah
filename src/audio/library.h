@@ -1,6 +1,6 @@
 #pragma once
 // The music library: ~/Music (and any folder added) in SQLite at
-// ~/.local/share/ferrix/audio/library.sqlite.
+// ~/.local/share/zirah/audio/library.sqlite.
 //
 //   songs       one row per file: tags, sound, cover key, ReplayGain, when added
 //   albums      title + album artist (the album artist, else the artist)
@@ -9,7 +9,7 @@
 //   loved       loved songs, by path
 //   playlists   ~/Music/Playlists/*.m3u8 (and .m3u, .pls) as last read
 //   songs_fts   FTS5 over title, artist, album and genre
-// "Recently added" is songs.added. ~/Music/Recordings (Ferrix Recorder's)
+// "Recently added" is songs.added. ~/Music/Recordings (Zirah Recorder's)
 // is kept as recordings: listed only under "Recordings", never among songs,
 // albums or artists.
 //

@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // "Record the sound this computer plays?": asked before the computer's
-// sound is recorded, drawn by Ferrix Recorder itself. Just this time, or
-// always (kept in ~/.config/ferrix/recorder.json).
+// sound is recorded, drawn by Zirah Recorder itself. Just this time, or
+// always (kept in ~/.config/zirah/recorder.json).
 Item {
     id: card
     property bool both: true          // with the microphone
@@ -44,7 +44,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text { text: qsTr("Record the sound this computer plays?"); color: card.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.Bold }
-                Text { text: card.both ? qsTr("Ferrix Recorder · with your microphone") : qsTr("Ferrix Recorder"); color: card.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+                Text { text: card.both ? qsTr("Zirah Recorder · with your microphone") : qsTr("Zirah Recorder"); color: card.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
             }
         }
         Text {
@@ -56,7 +56,7 @@ Item {
             font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
         }
         Repeater {
-            model: [{ label: qsTr("Just this time"), always: false }, { label: qsTr("Always for Ferrix Recorder"), always: true }]
+            model: [{ label: qsTr("Just this time"), always: false }, { label: qsTr("Always for Zirah Recorder"), always: true }]
             Item {
                 id: choice
                 required property var modelData

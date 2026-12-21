@@ -1,9 +1,0 @@
-# Wayfire's test plugins stay out of Ferrix, also when Wayfire is updated:
-# stipc types keys, clicks and starts programs for anything that asks over
-# IPC, and demo-ipc is an example. So does its ipc plugin, which answers
-# every program in the session: Ferrix's capture plugin serves the socket
-# instead, to Ferrix's own programs only (mkosi.postinst.chroot removes the
-# copies the first install left).
-path-exclude=/usr/lib/*/wayfire/libstipc.so
-path-exclude=/usr/lib/*/wayfire/libdemo-ipc.so
-path-exclude=/usr/lib/*/wayfire/libipc.so

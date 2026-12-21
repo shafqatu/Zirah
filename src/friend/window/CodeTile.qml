@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A part of the code, to be read out: the number, or one of the pictures.
 Rectangle {

@@ -1,19 +1,19 @@
-// ferrix-power-helper: the power settings that need root, for Control Panel
+// zirah-power-helper: the power settings that need root, for Control Panel
 // › Power & Battery. Run through pkexec (polkit actions in
-// org.ferrix.power.policy: the person at the computer needs no password), or
-// as root at startup (ferrix-power.service):
+// org.zirah.power.policy: the person at the computer needs no password), or
+// as root at startup (zirah-power.service):
 //
-//   ferrix-power-helper mode power-saver|balanced|performance
-//   ferrix-power-helper on-battery mode power-saver|balanced|performance
-//   ferrix-power-helper on-battery saver-at 0|10|20|30|50
-//   ferrix-power-helper on-battery saver-now
-//   ferrix-power-helper on-battery background wait|go
-//   ferrix-power-helper on-battery refresh
-//   ferrix-power-helper charge-limit on|off
-//   ferrix-power-helper buttons sleep|lock|nothing menu|sleep|shutdown
-//   ferrix-power-helper apply
+//   zirah-power-helper mode power-saver|balanced|performance
+//   zirah-power-helper on-battery mode power-saver|balanced|performance
+//   zirah-power-helper on-battery saver-at 0|10|20|30|50
+//   zirah-power-helper on-battery saver-now
+//   zirah-power-helper on-battery background wait|go
+//   zirah-power-helper on-battery refresh
+//   zirah-power-helper charge-limit on|off
+//   zirah-power-helper buttons sleep|lock|nothing menu|sleep|shutdown
+//   zirah-power-helper apply
 //
-// Power modes set what Ferrix needs no extra service for: the processor's
+// Power modes set what Zirah needs no extra service for: the processor's
 // energy preference (intel_pstate and amd-pstate's EPP) and, where the
 // computer has one, its platform profile. A laptop has two: one plugged in
 // ("mode") and one on battery ("mode-battery", Balanced unless it was Power
@@ -21,14 +21,14 @@
 // At "saver-at" percent (20; 0: never) Power saver comes on by itself until
 // the computer is plugged in; a mode picked by hand meanwhile stands.
 // The charge limit stops a laptop's battery at 80% where the battery allows
-// it. All are kept in /var/lib/ferrix/power.conf and applied again at every
+// it. All are kept in /var/lib/zirah/power.conf and applied again at every
 // start, because the firmware forgets them, and whenever the charger comes or
-// goes (90-ferrix-power.rules starts ferrix-power.service then; the shell asks
+// goes (90-zirah-power.rules starts zirah-power.service then; the shell asks
 // for "refresh" when the battery reaches saver-at, which the kernel doesn't
-// always tell). What's in force now is in /run/ferrix/power, for everyone to
+// always tell). What's in force now is in /run/zirah/power, for everyone to
 // read: mode=, why= (chosen|low|asked), on-battery=, low=, saver-at=.
 // The lid and the power button are logind's
-// (/etc/systemd/logind.conf.d/60-ferrix-power.conf); "menu" leaves the power
+// (/etc/systemd/logind.conf.d/60-zirah-power.conf); "menu" leaves the power
 // button to the desktop, which shows its power menu.
 #include "helperutil.h"
 
@@ -39,11 +39,11 @@
 using namespace helper;
 
 namespace {
-const char *kState = "/var/lib/ferrix/power.conf";
-const char *kLogind = "/etc/systemd/logind.conf.d/60-ferrix-power.conf";
-const char *kNow = "/run/ferrix/power";                        // what's in force (above)
-const char *kPicked = "/run/ferrix/power-picked";              // a mode picked by hand for this time on battery
-const char *kStoreWaits = "/run/ferrix/store-waits-for-power"; // app updates put off until there's power (src/store/helper)
+const char *kState = "/var/lib/zirah/power.conf";
+const char *kLogind = "/etc/systemd/logind.conf.d/60-zirah-power.conf";
+const char *kNow = "/run/zirah/power";                        // what's in force (above)
+const char *kPicked = "/run/zirah/power-picked";              // a mode picked by hand for this time on battery
+const char *kStoreWaits = "/run/zirah/store-waits-for-power"; // app updates put off until there's power (src/store/helper)
 // TESTS ONLY (src/admin/tests; pkexec drops it): a folder with a made-up
 // /sys, /var and /run. Nothing is run then
 std::string g_root;
@@ -68,9 +68,9 @@ std::map<std::string, std::string> state(const char *path = kState)
 
 bool saveState(const std::map<std::string, std::string> &s)
 {
-    std::string out = "# Ferrix's power settings (Control Panel › Power & Battery), applied at every start\n";
+    std::string out = "# Zirah's power settings (Control Panel › Power & Battery), applied at every start\n";
     for (const auto &[k, v] : s) out += k + "=" + v + "\n";
-    mkdir((g_root + "/var/lib/ferrix").c_str(), 0755);
+    mkdir((g_root + "/var/lib/zirah").c_str(), 0755);
     return writeFile(g_root + kState, out, 0644);
 }
 
@@ -168,7 +168,7 @@ int saverAt(const std::map<std::string, std::string> &s)
     return n < 0 || n > 50 ? 20 : n;
 }
 
-// Works out the mode for right now, sets it and says so in /run/ferrix/power.
+// Works out the mode for right now, sets it and says so in /run/zirah/power.
 // Returns how many places took it (-1: nothing to set, a desktop computer
 // nobody ever chose a mode on keeps its firmware's)
 int refresh()
@@ -190,11 +190,11 @@ int refresh()
     } else {
         unlink((g_root + kPicked).c_str());
     }
-    mkdir((g_root + "/run/ferrix").c_str(), 0755);
+    mkdir((g_root + "/run/zirah").c_str(), 0755);
     writeFile(g_root + kNow, "mode=" + mode + "\nwhy=" + why + "\non-battery=" + (now.onBattery ? "1" : "0") + "\nlow=" + (low ? "1" : "0")
                         + "\nsaver-at=" + std::to_string(at) + "\n", 0644);
     if (!now.onBattery && unlink((g_root + kStoreWaits).c_str()) == 0 && g_root.empty())
-        run({"/usr/bin/systemctl", "start", "--no-block", "ferrix-store-update.service"});
+        run({"/usr/bin/systemctl", "start", "--no-block", "zirah-store-update.service"});
     if (!now.battery && !s.count("mode")) return -1;
     return applyMode(mode, now.onBattery);
 }
@@ -223,9 +223,9 @@ int buttons(const std::string &lid, const std::string &power)
     // screen) is to shut down; a desktop session shows the power menu
     const std::string powerAction = power == "sleep" ? "suspend" : "poweroff";
     const std::string text =
-        "# Written by Ferrix (Control Panel › Power & Battery)\n"
-        "# ferrix-lid: " + lid + "\n"
-        "# ferrix-power-button: " + power + "\n"
+        "# Written by Zirah (Control Panel › Power & Battery)\n"
+        "# zirah-lid: " + lid + "\n"
+        "# zirah-power-button: " + power + "\n"
         "[Login]\n"
         "HandleLidSwitch=" + lidAction + "\n"
         "HandleLidSwitchExternalPower=" + lidAction + "\n"
@@ -242,7 +242,7 @@ int main(int argc, char **argv)
 {
     const std::vector<std::string> a(argv + 1, argv + argc);
     if (!std::getenv("PKEXEC_UID"))
-        if (const char *root = std::getenv("FERRIX_POWER_TEST_ROOT")) g_root = root;
+        if (const char *root = std::getenv("ZIRAH_POWER_TEST_ROOT")) g_root = root;
     if (a.size() == 2 && a[0] == "mode" && known(a[1])) {
         auto s = state();
         // The one on battery was never chosen: it stays what it is now
@@ -259,7 +259,7 @@ int main(int argc, char **argv)
         }
         if (a.size() == 2 && a[1] == "saver-now") {
             if (!supply().onBattery) return refuse("The computer isn’t on battery.");
-            mkdir((g_root + "/run/ferrix").c_str(), 0755);
+            mkdir((g_root + "/run/zirah").c_str(), 0755);
             if (!writeFile(g_root + kPicked, "power-saver\n", 0644)) return 4;
             return refresh() == 0 ? refuse("This computer doesn’t offer power modes.") : 0;
         }
@@ -270,7 +270,7 @@ int main(int argc, char **argv)
             // is plugged in. Chosen earlier, Power saver still comes on at saver-at
             const Supply now = supply();
             if (now.onBattery && now.percent <= saverAt(s)) {
-                mkdir((g_root + "/run/ferrix").c_str(), 0755);
+                mkdir((g_root + "/run/zirah").c_str(), 0755);
                 writeFile(g_root + kPicked, a[2] + "\n", 0644);
             } else {
                 unlink((g_root + kPicked).c_str());
@@ -304,5 +304,5 @@ int main(int argc, char **argv)
         if (s.count("charge-limit")) applyLimit(s.at("charge-limit") == "on");
         return 0;
     }
-    return refuse("usage: ferrix-power-helper mode|on-battery|charge-limit|buttons|apply …", 2);
+    return refuse("usage: zirah-power-helper mode|on-battery|charge-limit|buttons|apply …", 2);
 }

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "DrawIcons.js" as Icons
 
 // The marks' colours: 24 px dots (squares in the square themes), the chosen

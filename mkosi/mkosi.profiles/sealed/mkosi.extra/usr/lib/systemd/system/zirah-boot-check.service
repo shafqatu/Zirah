@@ -1,0 +1,19 @@
+# Sealed Zirah: decides whether this start of Zirah counts as good (see
+# /usr/lib/zirah/zirah-boot-check). systemd-bless-boot marks a new version
+# good after boot-complete.target, which requires this check; it runs on
+# every start (graphical.target) and only acts on a version still on trial.
+[Unit]
+Description=Zirah start check (login screen and desktop stay up)
+Documentation=file:///usr/share/doc/zirah/design.md
+After=greetd.service display-manager.service systemd-user-sessions.service
+Before=boot-complete.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-boot-check
+TimeoutStartSec=12min
+
+[Install]
+RequiredBy=boot-complete.target
+WantedBy=graphical.target

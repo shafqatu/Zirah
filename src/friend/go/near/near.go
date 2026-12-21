@@ -2,7 +2,7 @@
 
 // Package near finds the computer that asks for help on the same network, by
 // its number, with the usual way devices on a home network find each other
-// (multicast DNS, RFC 6762, port 5353, which Ferrix's firewall lets in).
+// (multicast DNS, RFC 6762, port 5353, which Zirah's firewall lets in).
 //
 // The computer that asks for help never announces itself: it answers, while
 // its code lives, and only somebody who asks for its very number. The number
@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	service   = "._ferrix-help._tcp.local."
+	service   = "._zirah-help._tcp.local."
 	maxPacket = 1500
 	maxFound  = 4
 )

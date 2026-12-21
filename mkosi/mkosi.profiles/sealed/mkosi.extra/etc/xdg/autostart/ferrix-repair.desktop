@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Repair Ferrix
-Comment=Opens Install Ferrix's Repair page when the install stick was started with "Repair Ferrix"
-Exec=/usr/lib/ferrix/ferrix-repair-start
-OnlyShowIn=Ferrix;
-NoDisplay=true

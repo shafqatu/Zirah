@@ -1,6 +1,6 @@
-// Ferrix AI inside Ferrix Office: a panel's controls. They're LibreOffice's
+// Zirah AI inside Zirah Office: a panel's controls. They're LibreOffice's
 // own (AWT: labels, buttons, fields, list boxes, check boxes), drawn by its Qt
-// window plugin in Ferrix's style; only the answer card's tint is the
+// window plugin in Zirah's style; only the answer card's tint is the
 // extension's (a flat box behind its lines). Laid out top to bottom, a few to
 // a row, again whenever the sidebar changes the width.
 #pragma once
@@ -15,10 +15,10 @@
 
 #include <vector>
 
-namespace ferrixai
+namespace zirahai
 {
 // The colours of the answer card and its words for the desktop's look
-// (~/.config/ferrix/shell.json: the theme, dark or not), as the AI boards
+// (~/.config/zirah/shell.json: the theme, dark or not), as the AI boards
 // draw them (src/shell/AiLook.qml)
 struct Palette
 {

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The card of the tour and of "Show me on my screen" (GuideHost.qml): him, what
 // to do, and the buttons. In the middle of the screen it asks; beside the dock
@@ -59,7 +59,7 @@ Window {
     Component.onCompleted: {
         const gap = 14
         Layer.setup(win, Layer.Overlay, spot === "mid" ? Layer.AnchorNone : spot === "up" ? Layer.AnchorTop | Layer.AnchorRight : Layer.AnchorBottom | Layer.AnchorRight,
-                    0, Layer.KeyboardNone, "ferrix-guide", spot === "up" ? 8 : 0, gap, gap, 0)
+                    0, Layer.KeyboardNone, "zirah-guide", spot === "up" ? 8 : 0, gap, gap, 0)
         place()
         presence.ready = true
     }

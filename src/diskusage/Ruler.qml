@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "parts.js" as PJ
 
 // A disk drawn as a ruler of its parts, to scale: each part's used room solid

@@ -1,13 +1,13 @@
-# Ferrix Weather, the window (Qt Quick, in the desktop's look; no GTK or KDE)
-qt_add_executable(ferrix-weather
+# Zirah Weather, the window (Qt Quick, in the desktop's look; no GTK or KDE)
+qt_add_executable(zirah-weather
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     ${CMAKE_SOURCE_DIR}/common/places.cpp ${CMAKE_SOURCE_DIR}/common/places.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-qt_add_qml_module(ferrix-weather
-    URI Ferrix.Weather
+qt_add_qml_module(zirah-weather
+    URI Zirah.Weather
     VERSION 1.0
     DEPENDENCIES QtQuick
     QML_FILES
@@ -27,13 +27,13 @@ qt_add_qml_module(ferrix-weather
     SOURCES
         weatherapp.cpp weatherapp.h
 )
-target_include_directories(ferrix-weather PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrix-weather PRIVATE
+target_include_directories(zirah-weather PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-weather PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus
-    ferrix-weather-core
-    ferrixuiplugin
+    zirah-weather-core
+    zirahuiplugin
 )
-target_compile_options(ferrix-weather PRIVATE -Wall -Wextra)
-install(TARGETS ferrix-weather RUNTIME DESTINATION bin)
-install(FILES org.ferrix.Weather.desktop DESTINATION share/applications)
-install(FILES org.ferrix.Weather.service DESTINATION share/dbus-1/services)
+target_compile_options(zirah-weather PRIVATE -Wall -Wextra)
+install(TARGETS zirah-weather RUNTIME DESTINATION bin)
+install(FILES org.zirah.Weather.desktop DESTINATION share/applications)
+install(FILES org.zirah.Weather.service DESTINATION share/dbus-1/services)

@@ -160,9 +160,9 @@ private slots:
         qputenv("XDG_CONFIG_HOME", QFile::encodeName(m_home.path() + QStringLiteral("/config")));
         qputenv("XDG_DATA_HOME", QFile::encodeName(m_home.path() + QStringLiteral("/data")));
         // (this program under another name: fakeLine)
-        const QString fake = m_home.path() + QStringLiteral("/ferrix-friend-line");
+        const QString fake = m_home.path() + QStringLiteral("/zirah-friend-line");
         QVERIFY(QFile::link(QCoreApplication::applicationFilePath(), fake));
-        qputenv("FERRIX_FRIEND_LINE", QFile::encodeName(fake));
+        qputenv("ZIRAH_FRIEND_LINE", QFile::encodeName(fake));
     }
 
     // ---- the code ----
@@ -195,10 +195,10 @@ private slots:
         QCOMPARE(friendpictures::code("42-teapot-lantern-anchor"), code);
         QCOMPARE(friendpictures::code("  42, Teapot,  LANTERN; anchor. "), code);
         // (the page's whole link, as a friend sends it on)
-        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#42-teapot-lantern-anchor"), code);
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Zirah/help.html#42-teapot-lantern-anchor"), code);
         QCOMPARE(friendpictures::code("Here: 42-teapot-lantern-anchor\n"), code);
-        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#42-teapot-lantern-nosuch"), QStringList());
-        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#1234567-teapot-lantern-anchor"), QStringList());
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Zirah/help.html#42-teapot-lantern-nosuch"), QStringList());
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Zirah/help.html#1234567-teapot-lantern-anchor"), QStringList());
         QCOMPARE(friendpictures::code("teapot lantern anchor"), QStringList());
         QCOMPARE(friendpictures::code("42 teapot lantern"), QStringList());
         QCOMPARE(friendpictures::code("42 teapot lantern nosuch"), QStringList());
@@ -316,21 +316,21 @@ private slots:
 
     void coveredPlaces()
     {
-        using ferrix_friend::reachable;
-        QVERIFY(reachable("org.ferrix.Files", false));
+        using zirah_friend::reachable;
+        QVERIFY(reachable("org.zirah.Files", false));
         QVERIFY(reachable("firefox-esr", false));
-        QVERIFY(reachable("ferrix-dock", false));
-        QVERIFY(reachable("ferrix-panel", false));
-        QVERIFY(!reachable("ferrix-panel", true));          // the clock's, with the notifications
-        QVERIFY(!reachable("org.ferrix.Passwords", true));
-        for (const char *never : {"ferrix-overlay", "ferrix-security", "ferrix-capture-hidden-friend-bar", "ferrix-capture-hidden-friend-ask", "ferrix-keyring-prompt", "ferrix-keyring",
-                                  "ferrix-clipboard", "ferrix-lock", "org.ferrix.Friend"})
+        QVERIFY(reachable("zirah-dock", false));
+        QVERIFY(reachable("zirah-panel", false));
+        QVERIFY(!reachable("zirah-panel", true));          // the clock's, with the notifications
+        QVERIFY(!reachable("org.zirah.Passwords", true));
+        for (const char *never : {"zirah-overlay", "zirah-security", "zirah-capture-hidden-friend-bar", "zirah-capture-hidden-friend-ask", "zirah-keyring-prompt", "zirah-keyring",
+                                  "zirah-clipboard", "zirah-lock", "org.zirah.Friend"})
             QVERIFY2(!reachable(never, false), never);
     }
 
     void forbiddenKeys()
     {
-        using ferrix_friend::key_allowed;
+        using zirah_friend::key_allowed;
         for (int code : {1, 28, 30, 42, 57, 103, 104, 111, 59, 88}) QVERIFY2(key_allowed(code, false, false), qPrintable(QString::number(code)));
         QVERIFY(key_allowed(59, false, true));              // Alt+F1
         for (int code : {0, -5, 249, 100000, 99, 116, 125, 126, 142, 143, 152, 205}) QVERIFY2(!key_allowed(code, false, false), qPrintable(QString::number(code)));
@@ -340,12 +340,12 @@ private slots:
 
     void ownMouse()
     {
-        ferrix_friend::shake_t s;
+        zirah_friend::shake_t s;
         QVERIFY(!s.mine(1, 1, 1000));                       // a desk that shakes
         QVERIFY(!s.mine(2, -2, 1100));
         QVERIFY(!s.mine(1, 1, 5000));
         QVERIFY(s.mine(9, 4, 5100));
-        ferrix_friend::shake_t b;
+        zirah_friend::shake_t b;
         QVERIFY(b.mine(100, 0, 0));                         // a button
     }
 
@@ -461,10 +461,10 @@ private slots:
         for (const char *bad : {"x", "x:0", "x:99999", ":5", "a b:3", "http://x:3"}) QVERIFY2(!goodFinder(QString::fromLatin1(bad)), bad);
         s.meeting = QStringLiteral("http://x");
         QVERIFY(!save(s));
-        // The page for a friend without Ferrix
+        // The page for a friend without Zirah
         s = r;
         QCOMPARE(s.page, kPage);
-        for (const char *good : {"", "https://shafqatu.github.io/Ferrix/help.html", "http://localhost/help.html"}) QVERIFY2(goodPage(QString::fromLatin1(good)), good);
+        for (const char *good : {"", "https://shafqatu.github.io/Zirah/help.html", "http://localhost/help.html"}) QVERIFY2(goodPage(QString::fromLatin1(good)), good);
         for (const char *bad : {"http://x/help.html", "javascript:alert(1)", "https://x/?a=b", "https://x/#a", "https://u:p@x/", "https://x/help4.html", "help.html"}) QVERIFY2(!goodPage(QString::fromLatin1(bad)), bad);
         s.page = QStringLiteral("https://meet.example.org/help.html");
         QVERIFY(save(s));
@@ -485,18 +485,18 @@ private slots:
 
     void goParts()
     {
-#ifdef FERRIX_FRIEND_GO
+#ifdef ZIRAH_FRIEND_GO
         QProcess go;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert("GO111MODULE", "off");
-        env.insert("GOPATH", FERRIX_FRIEND_GOPATH);
-        env.insert("GOCACHE", FERRIX_FRIEND_GOCACHE);
+        env.insert("GOPATH", ZIRAH_FRIEND_GOPATH);
+        env.insert("GOCACHE", ZIRAH_FRIEND_GOCACHE);
         env.insert("GOPROXY", "off");
         env.insert("GOTOOLCHAIN", "local");
         env.insert("CGO_ENABLED", "0");
         go.setProcessEnvironment(env);
         go.setProcessChannelMode(QProcess::MergedChannels);
-        go.start(FERRIX_FRIEND_GO, {"test", "ferrix.local/friend/proof", "ferrix.local/friend/mailbox", "ferrix.local/friend/near", "ferrix.local/friend/wire", "ferrix.local/friend/visit"});
+        go.start(ZIRAH_FRIEND_GO, {"test", "zirah.local/friend/proof", "zirah.local/friend/mailbox", "zirah.local/friend/near", "zirah.local/friend/wire", "zirah.local/friend/visit"});
         QVERIFY(go.waitForFinished(540000));
         const QByteArray said = go.readAll();
         QVERIFY2(go.exitCode() == 0, said.constData());
@@ -506,7 +506,7 @@ private slots:
         QProcess fixes;
         fixes.setProcessEnvironment(env);
         fixes.setProcessChannelMode(QProcess::MergedChannels);
-        fixes.start(FERRIX_FRIEND_GO, {"test", "-vet=off", "-run", "Ferrix", "github.com/pion/dtls/v2", "github.com/pion/stun"});
+        fixes.start(ZIRAH_FRIEND_GO, {"test", "-vet=off", "-run", "Zirah", "github.com/pion/dtls/v2", "github.com/pion/stun"});
         QVERIFY(fixes.waitForFinished(540000));
         const QByteArray fixed = fixes.readAll();
         QVERIFY2(fixes.exitCode() == 0 && !fixed.contains("no tests to run"), fixed.constData());
@@ -519,7 +519,7 @@ private slots:
 int main(int argc, char *argv[])
 {
     // Started by FriendLine as a line
-    if (QByteArray(argv[0]).endsWith("/ferrix-friend-line")) return fakeLine();
+    if (QByteArray(argv[0]).endsWith("/zirah-friend-line")) return fakeLine();
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);
     FriendTests t;

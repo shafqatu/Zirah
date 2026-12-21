@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.Once
 
 // While its locker is made: what's happening, in a line. Or why it couldn't be.
 FocusScope {

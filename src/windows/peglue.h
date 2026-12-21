@@ -1,4 +1,4 @@
-// What ferrix-windows reads from Windows program files: the shortcuts an
+// What zirah-windows reads from Windows program files: the shortcuts an
 // installer made, the programs' icons and names. A thin layer over
 // src/common/peinfo.h, so the rest doesn't depend on its exact names.
 #pragma once
@@ -7,7 +7,7 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace ferrixwindows
+namespace zirahwindows
 {
 struct LinkFacts
 {
@@ -28,6 +28,6 @@ bool readLink(const QString &path, LinkFacts *out);
 // A program's icon (index as in "file.exe,-101": negative = the resource id), or a null image
 QImage programIcon(const QString &path, int index = 0);
 VersionFacts versionOf(const QString &path);
-// Everything the Installer shows, as `ferrix-windows info` prints it
+// Everything the Installer shows, as `zirah-windows info` prints it
 QJsonObject facts(const QString &path);
 }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // A choice with a round button, a label and a line under it (Export's who and how)
 Rectangle {

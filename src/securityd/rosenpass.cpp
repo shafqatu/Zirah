@@ -20,11 +20,11 @@
 
 namespace {
 const QString kBin = QStringLiteral("/usr/bin/rosenpass");
-const QString kLib = QStringLiteral("/var/lib/ferrix-rosenpass");   // keys, per VPN
-const QString kRunDir = QStringLiteral("/run/ferrix-rosenpass");    // settings, keys made, what it said
-const QString kKeys = QStringLiteral("/etc/ferrix/vpn");            // WireGuard's keys (networkd reads them)
+const QString kLib = QStringLiteral("/var/lib/zirah-rosenpass");   // keys, per VPN
+const QString kRunDir = QStringLiteral("/run/zirah-rosenpass");    // settings, keys made, what it said
+const QString kKeys = QStringLiteral("/etc/zirah/vpn");            // WireGuard's keys (networkd reads them)
 const QString kWgIf = QStringLiteral("wgfx0");
-const char *kUser = "ferrix-rosenpass";
+const char *kUser = "zirah-rosenpass";
 constexpr int kMark = 0x5846;          // the tunnel's own packets (vpn.cpp)
 constexpr int kFirstKey = 90;          // seconds to the first key before calling the server silent
 constexpr int kStaleKey = 180;         // Rosenpass's own REJECT_AFTER_TIME
@@ -40,7 +40,7 @@ Ids rosenpassUser()
 void own(const QString &path, uid_t uid, gid_t gid, mode_t mode)
 {
     const QByteArray p = QFile::encodeName(path);
-    if (::chown(p.constData(), uid, gid) != 0) qWarning("ferrix-securityd: rosenpass: chown %s failed", p.constData());
+    if (::chown(p.constData(), uid, gid) != 0) qWarning("zirah-securityd: rosenpass: chown %s failed", p.constData());
     ::chmod(p.constData(), mode);
 }
 
@@ -68,7 +68,7 @@ QByteArray noKey() { return QByteArray(32, '\0').toBase64(); }
 
 bool isKey(const QByteArray &b64) { return b64.size() == 44 && QByteArray::fromBase64(b64, QByteArray::AbortOnBase64DecodingErrors).size() == 32; }
 
-QString unitOf(const QString &vpn) { return QStringLiteral("ferrix-rosenpass@%1.service").arg(vpn); }
+QString unitOf(const QString &vpn) { return QStringLiteral("zirah-rosenpass@%1.service").arg(vpn); }
 
 QString systemdUnit(const QString &method, const QString &unit)
 {
@@ -81,7 +81,7 @@ QString systemdUnit(const QString &method, const QString &unit)
 
 qint64 midnight() { return QDateTime(QDate::currentDate(), QTime(0, 0)).toSecsSinceEpoch(); }
 
-// A quoted TOML string (paths and addresses Ferrix made: no quotes in them)
+// A quoted TOML string (paths and addresses Zirah made: no quotes in them)
 QByteArray tomlString(const QString &s) { return '"' + s.toUtf8().replace('\\', "\\\\").replace('"', "\\\"") + '"'; }
 }   // namespace
 
@@ -97,7 +97,7 @@ QString Rosenpass::makeKeys(const QString &vpn, bool again)
 {
     if (!installed()) return tr("Rosenpass isn’t on this computer.");
     const Ids ids = rosenpassUser();
-    if (!ids.ok) return tr("Rosenpass’s account is missing (ferrix-rosenpass).");
+    if (!ids.ok) return tr("Rosenpass’s account is missing (zirah-rosenpass).");
     const QString dir = kLib + u'/' + vpn;
     if (!again && QFileInfo(dir + QStringLiteral("/pqpk")).size() == kPublicKeySize && QFileInfo::exists(dir + QStringLiteral("/pqsk"))) return {};
     QDir().mkpath(dir);
@@ -108,7 +108,7 @@ QString Rosenpass::makeKeys(const QString &vpn, bool again)
     const tools::Ran r = tools::run(kBin, {QStringLiteral("gen-keys"), QStringLiteral("--force"), QStringLiteral("--public-key"), dir + QStringLiteral("/pqpk.new"),
                                            QStringLiteral("--secret-key"), dir + QStringLiteral("/pqsk.new")}, {}, 60000);
     if (!r.ok || QFileInfo(dir + QStringLiteral("/pqpk.new")).size() != kPublicKeySize) {
-        qWarning("ferrix-securityd: rosenpass gen-keys: %s", r.err.constData());
+        qWarning("zirah-securityd: rosenpass gen-keys: %s", r.err.constData());
         return tr("Couldn’t make this computer’s Rosenpass key.");
     }
     own(dir + QStringLiteral("/pqsk.new"), 0, ids.gid, 0640);
@@ -134,7 +134,7 @@ QString Rosenpass::setPeer(const QString &vpn, const QByteArray &key)
     if (key.size() != kPublicKeySize) return tr("That isn’t a Rosenpass public key (they are exactly 524,160 bytes).");
     if (key == publicKey(vpn)) return tr("That’s this computer’s own key. Open the server’s key instead.");
     const Ids ids = rosenpassUser();
-    if (!ids.ok) return tr("Rosenpass’s account is missing (ferrix-rosenpass).");
+    if (!ids.ok) return tr("Rosenpass’s account is missing (zirah-rosenpass).");
     const QString dir = kLib + u'/' + vpn;
     QDir().mkpath(dir);
     own(kLib, 0, ids.gid, 0750);
@@ -205,7 +205,7 @@ QString Rosenpass::start(const QString &vpn, const QString &name, const Choice &
     if (!ready(vpn)) return tr("Post-quantum needs this computer’s key and the server’s.");
     if (serverIp.isEmpty()) return tr("Couldn’t find the server’s Rosenpass.");
     const Ids ids = rosenpassUser();
-    if (!ids.ok) return tr("Rosenpass’s account is missing (ferrix-rosenpass).");
+    if (!ids.ok) return tr("Rosenpass’s account is missing (zirah-rosenpass).");
     if (m_vpn != vpn) m_keys.clear();
     m_vpn = vpn;
     m_name = name;
@@ -219,7 +219,7 @@ QString Rosenpass::start(const QString &vpn, const QString &name, const Choice &
     QFile::remove(kRunDir + u'/' + vpn + QStringLiteral("/osk"));
     const QString dir = kLib + u'/' + vpn;
     const QString host = serverIp.contains(u':') ? u'[' + serverIp + u']' : serverIp;
-    QByteArray conf = "# Ferrix VPN " + tomlString(name).replace('\n', ' ') + " (ferrix-securityd): Rosenpass with its server\n"
+    QByteArray conf = "# Zirah VPN " + tomlString(name).replace('\n', ' ') + " (zirah-securityd): Rosenpass with its server\n"
                       "public_key = " + tomlString(dir + QStringLiteral("/pqpk")) + "\nsecret_key = " + tomlString(dir + QStringLiteral("/pqsk"))
                       + "\nlisten = []\nverbosity = \"Quiet\"\n\n[[peers]]\npublic_key = " + tomlString(dir + QStringLiteral("/server.pqpk"))
                       + "\nendpoint = " + tomlString(QStringLiteral("%1:%2").arg(host).arg(c.port > 0 ? c.port : 9999))
@@ -305,7 +305,7 @@ void Rosenpass::readEvents()
     if (end < 0) return;
     m_eventsAt += end + 1;
     for (const QByteArray &line : data.left(end).split('\n')) {
-        // output-key peer <id> key-file "/run/ferrix-rosenpass/ID/osk" exchanged|stale
+        // output-key peer <id> key-file "/run/zirah-rosenpass/ID/osk" exchanged|stale
         if (!line.startsWith("output-key ")) continue;
         if (line.endsWith(" exchanged")) {
             const QByteArray key = tools::readFile(kRunDir + u'/' + m_vpn + QStringLiteral("/osk"), 128).trimmed();
@@ -361,12 +361,12 @@ void Rosenpass::setState(const QString &state)
 
 void Rosenpass::markTable(bool on)
 {
-    QByteArray script = "add table inet ferrix_rosenpass\ndelete table inet ferrix_rosenpass\n";
+    QByteArray script = "add table inet zirah_rosenpass\ndelete table inet zirah_rosenpass\n";
     const Ids ids = rosenpassUser();
     if (on && ids.ok) {
         // Before the kill switch (-160) looks: a route chain, so the packet
         // is routed again with the mark (beside the tunnel, as WireGuard's own)
-        script += "table inet ferrix_rosenpass {\n  chain out {\n    type route hook output priority -170; policy accept;\n    meta skuid "
+        script += "table inet zirah_rosenpass {\n  chain out {\n    type route hook output priority -170; policy accept;\n    meta skuid "
                   + QByteArray::number(ids.uid) + " meta mark set " + QByteArray::number(kMark) + "\n  }\n}\n";
     }
     QProcess p;
@@ -375,7 +375,7 @@ void Rosenpass::markTable(bool on)
     p.write(script);
     p.closeWriteChannel();
     p.waitForFinished(10000);
-    if (p.exitCode() != 0) qWarning("ferrix-securityd: rosenpass mark: %s", p.readAllStandardError().constData());
+    if (p.exitCode() != 0) qWarning("zirah-securityd: rosenpass mark: %s", p.readAllStandardError().constData());
 }
 
 QJsonObject Rosenpass::live() const

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Draw
+import Zirah.Ui
+import Zirah.Draw
 import "EditorIcons.js" as EIcons
 
 // Copy text, over the picture: a box around each line found. Click a line

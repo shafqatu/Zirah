@@ -19,7 +19,7 @@ namespace friendhelp
 {
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/friend.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/friend.json");
 }
 
 bool goodMeeting(const QString &address)
@@ -58,7 +58,7 @@ QString accountName()
         if (name.isEmpty()) name = QString::fromUtf8(p->pw_name);
     }
     name = name.left(friendwire::kMaxName).trimmed();
-    return friendwire::goodName(name) ? name : QStringLiteral("Ferrix");
+    return friendwire::goodName(name) ? name : QStringLiteral("Zirah");
 }
 
 Settings load()

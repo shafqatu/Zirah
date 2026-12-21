@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Making a container: the image and a name, the ports it answers on (this
 // computer only, or also the network), the folders it may use, its settings
@@ -141,7 +141,7 @@ Item {
                 Text {
                     visible: page.ports.length > 0 && page.reach === "network"
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Ferrix’s firewall still keeps other computers out until you allow it: Security asks the first time one tries, and only on networks you trust.")
+                    text: qsTr("Zirah’s firewall still keeps other computers out until you allow it: Security asks the first time one tries, and only on networks you trust.")
                     color: Look.tone("warn").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                 }
             }

@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Print
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.Print
+import Zirah.Office
 
 // The safe viewer (the board "A stranger's file: look first"): files from
 // Mail, the web and plugged-in drives open here read-only first. The pages
-// are drawn by Ferrix's sealed reader from the file's words (no editor
+// are drawn by Zirah's sealed reader from the file's words (no editor
 // needed), or exactly by the editor in its own walls once it's here; bars say
 // what the reader found (where it came from, macros, outside pictures), and
 // Edit anyway opens it in LibreOffice, still with no macros and no internet.
@@ -44,7 +44,7 @@ Item {
             viewer.loading = false
             viewer.facts = f || {}
             viewer.pageCount = pages
-            viewer.problem = error !== "" ? error : (f && f.ok === false ? qsTr("Ferrix’s safe reader couldn’t read this file: %1.").arg(f.error || "") : "")
+            viewer.problem = error !== "" ? error : (f && f.ok === false ? qsTr("Zirah’s safe reader couldn’t read this file: %1.").arg(f.error || "") : "")
         }
         function onExactReady(path, pdf, error) { if (viewer.file && path === viewer.file.path && pdf !== "") viewer.exactPdf = "file://" + pdf }
     }
@@ -119,7 +119,7 @@ Item {
             visible: !!viewer.file && (viewer.file.origin || "") !== ""
             tone: "warn"; icon: viewer.file && viewer.file.origin === "mail" ? "mail" : viewer.file && viewer.file.origin === "drive" ? "drive" : "download"
             text: (viewer.file && viewer.file.origin === "mail" ? qsTr("<b>From Mail, opened read-only.</b>") : viewer.file && viewer.file.origin === "drive" ? qsTr("<b>From a drive, opened read-only.</b>")
-                   : qsTr("<b>Downloaded, opened read-only.</b>")) + " " + qsTr("Ferrix’s safe reader drew these pages; nothing in the file ran. Edit it once you trust it.")
+                   : qsTr("<b>Downloaded, opened read-only.</b>")) + " " + qsTr("Zirah’s safe reader drew these pages; nothing in the file ran. Edit it once you trust it.")
                   + (viewer.whyOpen ? "<br>" + qsTr("Documents can be made to attack the programs that open them. Here only a small sealed reader looks at the file: it has no internet, can’t write or start anything, and stops if the file misbehaves. Edit anyway opens the editor, which is walled too.") : "")
             action: viewer.whyOpen ? qsTr("Less") : qsTr("Why?")
             onActed: viewer.whyOpen = !viewer.whyOpen
@@ -127,7 +127,7 @@ Item {
         Bar {
             visible: (viewer.facts.macros || 0) > 0
             tone: "bad"; icon: "code"
-            text: qsTr("<b>This file wants to run code (%1).</b> Ferrix never runs code from documents, here or in the editor.").arg((viewer.facts.macros || 0) === 1 ? qsTr("macros") : qsTr("%1 macros").arg(viewer.facts.macros))
+            text: qsTr("<b>This file wants to run code (%1).</b> Zirah never runs code from documents, here or in the editor.").arg((viewer.facts.macros || 0) === 1 ? qsTr("macros") : qsTr("%1 macros").arg(viewer.facts.macros))
             action: viewer.facts.canStrip ? qsTr("Save a copy without it") : ""
             onActed: { const p = Office.stripCopy(viewer.file.path); if (p !== "") viewer.openCopy(p) }
         }
@@ -147,7 +147,7 @@ Item {
             visible: !!viewer.facts.legacy && !viewer.exact
             tone: "info"; icon: "info"
             text: Office.editor.state === "on" ? qsTr("<b>An old binary file.</b> The editor is drawing its pages in its own walls…")
-                                               : qsTr("<b>An old binary file (.%1).</b> Ferrix’s safe reader shows only its kind; the editor shows its pages, in walls of its own.").arg(viewer.facts.format || "")
+                                               : qsTr("<b>An old binary file (.%1).</b> Zirah’s safe reader shows only its kind; the editor shows its pages, in walls of its own.").arg(viewer.facts.format || "")
         }
         Bar {
             visible: viewer.problem !== ""
@@ -204,7 +204,7 @@ Item {
             anchors.centerIn: parent
             spacing: 8
             OfficeIcon { anchors.horizontalCenter: parent.horizontalCenter; kind: viewer.file ? viewer.file.kind : "document"; size: 46 }
-            Text { text: qsTr("Ferrix’s safe reader is drawing the pages…"); color: viewer.t.muted; font.family: viewer.t.font; font.pixelSize: Theme.fs(12.5) }
+            Text { text: qsTr("Zirah’s safe reader is drawing the pages…"); color: viewer.t.muted; font.family: viewer.t.font; font.pixelSize: Theme.fs(12.5) }
         }
     }
     // ---- page pictures down the side ----

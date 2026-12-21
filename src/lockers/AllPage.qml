@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Everything (or only containers, or only boxes): the live card on top
 // (how many run, processor over the last minute, memory by container) and
@@ -29,7 +29,7 @@ Item {
         PageHeader {
             width: parent.width
             title: page.kind === "containers" ? qsTr("Containers") : (page.kind === "boxes" ? qsTr("Linux boxes") : qsTr("Everything"))
-            sub: page.kind === "boxes" ? qsTr("Other Linux systems for apps made for them, on Ferrix’s desktop.")
+            sub: page.kind === "boxes" ? qsTr("Other Linux systems for apps made for them, on Zirah’s desktop.")
                  : page.kind === "containers" ? qsTr("Programs such as databases and web servers, each from its image.")
                  : qsTr("Containers and Linux boxes on this computer, live.")
             PushButton { text: qsTr("Open a project…"); visible: page.kind !== "boxes"; onClicked: win.go("projects") }

@@ -1,10 +1,10 @@
-// ferrix-store-helper and ferrix-store-admin: Ferrix Store's root helpers.
+// zirah-store-helper and zirah-store-admin: Zirah Store's root helpers.
 // Flatpak's own system helper would ask polkit with Flatpak's actions (which
-// Debian lets the sudo group pass without a password, and Ferrix makes ask:
-// 10-ferrix-flatpak.rules). The store instead runs these through pkexec with
+// Debian lets the sudo group pass without a password, and Zirah makes ask:
+// 10-zirah-flatpak.rules). The store instead runs these through pkexec with
 // its own actions, and the helper checks the rule itself:
 //
-//   ferrix-store-helper (org.ferrix.store.install: the person at the computer, no password)
+//   zirah-store-helper (org.zirah.store.install: the person at the computer, no password)
 //     install REF           a checked app: only from the remote "flathub", which
 //                           Flatpak itself limits to Flathub's verified subset
 //     update [APPID…]       apps and runtimes with updates (all when none named;
@@ -18,7 +18,7 @@
 //                           again, the next one is
 //     refresh               the apps' list and AppStream data
 //     autoupdate on|off     updates by themselves (for everyone)
-//     browser APPID         one of the browsers Ferrix offers (Control Panel ›
+//     browser APPID         one of the browsers Zirah offers (Control Panel ›
 //                           Browser, Welcome; src/common/browsers.h): Chrome, Edge,
 //                           Brave or Chromium, and nothing else. A checked one
 //                           (Brave) comes from "flathub"; the others, packaged
@@ -26,10 +26,10 @@
 //                           adds if needed without listing its apps in the store
 //                           (as the community switch leaves it when it's turned
 //                           off with community apps installed). A pipe on
-//                           standard input that closes (ferrix-browser's Stop)
+//                           standard input that closes (zirah-browser's Stop)
 //                           stops the download.
 //     auto                  the timer's run (root only, never through pkexec)
-//   ferrix-store-admin (org.ferrix.store.admin: the administrator's password, every time)
+//   zirah-store-admin (org.zirah.store.admin: the administrator's password, every time)
 //     install REF [REMOTE]  any app from flathub or flathub-community
 //     remove APPID          gone for every account, with runtimes nothing needs any more
 //     community on|off      the community apps' remote
@@ -40,8 +40,8 @@
 //   (with "total": the bytes to download, once known, and "done": the bytes so far)
 //   {"done":true}  or  {"error":"…","code":"…"}                at the end
 // Exit codes: 0 done, 1 failed, 2 refused (the rule), 3 wrong use, 4 stopped (browser).
-// State in /var/lib/ferrix-store (readable by all): settings.json, history.json,
-// held.json, status.json. One run at a time (/run/ferrix-store.lock).
+// State in /var/lib/zirah-store (readable by all): settings.json, history.json,
+// held.json, status.json. One run at a time (/run/zirah-store.lock).
 
 #include <flatpak.h>
 #include <gio/gio.h>
@@ -80,10 +80,10 @@ constexpr bool kAdmin = true;
 constexpr bool kAdmin = false;
 #endif
 
-const QString kState = QStringLiteral("/var/lib/ferrix-store");
+const QString kState = QStringLiteral("/var/lib/zirah-store");
 const char *kChecked = "flathub";
 const char *kCommunity = "flathub-community";
-const char *kRepoFile = "/usr/share/ferrix/store/flathub.flatpakrepo";
+const char *kRepoFile = "/usr/share/zirah/store/flathub.flatpakrepo";
 
 template <typename T> struct GFree
 {
@@ -317,7 +317,7 @@ QJsonObject held() { return readJson(QStringLiteral("held.json")); }
 
 bool meteredNow(QString *name)
 {
-    QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+    QFile f(QStringLiteral("/run/zirah-net/network.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     if (name) *name = o.value(QStringLiteral("name")).toString();
@@ -344,7 +344,7 @@ QStringList enabledRemotes(FlatpakInstallation *inst, bool enumerableOnly)
 int cmdRefresh(FlatpakInstallation *inst)
 {
     const QStringList remotes = enabledRemotes(inst, true);
-    if (remotes.isEmpty()) return fail(QStringLiteral("Flathub isn’t set up yet (ferrix-flathub.service)"), QStringLiteral("noremote"));
+    if (remotes.isEmpty()) return fail(QStringLiteral("Flathub isn’t set up yet (zirah-flathub.service)"), QStringLiteral("noremote"));
     int i = 0;
     for (const QString &r : remotes) {
         say({{"progress", i * 100 / int(remotes.size())}, {"status", QStringLiteral("refreshing %1").arg(r)}});
@@ -369,7 +369,7 @@ int cmdInstall(FlatpakInstallation *inst, const QString &ref, QString remote)
     if (!validRef(ref)) return fail(QStringLiteral("not an app: %1").arg(ref), QStringLiteral("usage"), 3);
     if (remote.isEmpty()) remote = QString::fromLatin1(kChecked);
     if (remote != QLatin1String(kChecked) && remote != QLatin1String(kCommunity))
-        return fail(QStringLiteral("Ferrix Store installs only from Flathub"), QStringLiteral("refused"), 2);
+        return fail(QStringLiteral("Zirah Store installs only from Flathub"), QStringLiteral("refused"), 2);
     if (!kAdmin && remote != QLatin1String(kChecked))
         return fail(QStringLiteral("Community apps need the administrator"), QStringLiteral("refused"), 2);
     // The checked helper: the app must be in "flathub", which Flatpak limits to
@@ -418,7 +418,7 @@ int cmdInstall(FlatpakInstallation *inst, const QString &ref, QString remote)
 
 // ---- a browser (Control Panel › Browser, Welcome) -----------------------------
 
-// The browsers Ferrix offers (src/common/browsers.h), and only those: the
+// The browsers Zirah offers (src/common/browsers.h), and only those: the
 // person at the computer picks one of these by name, so the volunteers'
 // packages of Chrome and Edge need no administrator, as checked apps don't
 bool offeredBrowser(const QString &id)
@@ -456,7 +456,7 @@ QString communityForBrowsers(FlatpakInstallation *inst)
 
 int cmdBrowser(FlatpakInstallation *inst, const QString &id)
 {
-    if (!validAppId(id) || !offeredBrowser(id)) return fail(QStringLiteral("%1 isn’t one of the browsers Ferrix offers").arg(id), QStringLiteral("refused"), 2);
+    if (!validAppId(id) || !offeredBrowser(id)) return fail(QStringLiteral("%1 isn’t one of the browsers Zirah offers").arg(id), QStringLiteral("refused"), 2);
     const QString ref = QStringLiteral("app/%1/%2/stable").arg(id, arch());
     // Checked (Brave): from "flathub"; the others from the community remote
     QString remote = QString::fromLatin1(kChecked);
@@ -471,7 +471,7 @@ int cmdBrowser(FlatpakInstallation *inst, const QString &id)
             remote = QString::fromLatin1(kCommunity);
         }
     }
-    // Stop: ferrix-browser closes the pipe on standard input
+    // Stop: zirah-browser closes the pipe on standard input
     g_autoptr(GCancellable) cancel = g_cancellable_new();
     struct stat st{};
     if (::fstat(0, &st) == 0 && S_ISFIFO(st.st_mode)) {
@@ -569,7 +569,7 @@ int cmdGoBack(FlatpakInstallation *inst, const QString &id)
         const QJsonObject e = list.at(i).toObject();
         if (e.value(QStringLiteral("toCommit")).toString() == commit && !e.value(QStringLiteral("fromCommit")).toString().isEmpty()) { last = e; break; }
     }
-    if (last.isEmpty()) return fail(QStringLiteral("Ferrix has no version of %1 before this one").arg(id), QStringLiteral("nohistory"));
+    if (last.isEmpty()) return fail(QStringLiteral("Zirah has no version of %1 before this one").arg(id), QStringLiteral("nohistory"));
     Run run;
     run.allowedRemotes = {QString::fromUtf8(flatpak_installed_ref_get_origin(now.get()))};
     g_autoptr(GError) err = nullptr;
@@ -737,10 +737,10 @@ int cmdAuto(FlatpakInstallation *inst)
 {
     QJsonObject status = readJson(QStringLiteral("status.json"));
     // On battery it waits for the charger (Control Panel › Power & Battery):
-    // ferrix-power-helper starts it then, by the note left in /run/ferrix.
+    // zirah-power-helper starts it then, by the note left in /run/zirah.
     // Not for ever, since updates also mend security holes: after a day with
     // half a battery or more, after three days with a quarter
-    if (const ferrix::power::Now power = ferrix::power::read(); power.onBattery && ferrix::power::backgroundWaits()) {
+    if (const zirah::power::Now power = zirah::power::read(); power.onBattery && zirah::power::backgroundWaits()) {
         const double days = (double(QDateTime::currentSecsSinceEpoch()) - status.value(QStringLiteral("lastCheck")).toDouble()) / 86400;
         if (!(days >= 1 && power.percent >= 50) && !(days >= 3 && power.percent >= 25)) {
             QJsonObject waiting = status.value(QStringLiteral("waiting")).toObject();
@@ -748,8 +748,8 @@ int cmdAuto(FlatpakInstallation *inst)
             waiting.insert(QStringLiteral("since"), double(QDateTime::currentSecsSinceEpoch()));
             status.insert(QStringLiteral("waiting"), waiting);
             writeJson(QStringLiteral("status.json"), status);
-            QDir().mkpath(QStringLiteral("/run/ferrix"));
-            QFile note(QStringLiteral("/run/ferrix/store-waits-for-power"));
+            QDir().mkpath(QStringLiteral("/run/zirah"));
+            QFile note(QStringLiteral("/run/zirah/store-waits-for-power"));
             if (note.open(QIODevice::WriteOnly)) note.close();
             say({{"done", true}, {"waiting", waiting.value(QStringLiteral("count")).toInt()}});
             return 0;
@@ -826,7 +826,7 @@ int main(int argc, char *argv[])
     qunsetenv("LD_PRELOAD");
 
     // One at a time: the timer and a person can't change the apps together
-    const int lock = ::open("/run/ferrix-store.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    const int lock = ::open("/run/zirah-store.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
     if (lock >= 0 && ::flock(lock, LOCK_EX | LOCK_NB) != 0) {
         say({{"status", QStringLiteral("waiting")}, {"progress", 0}});
         ::flock(lock, LOCK_EX);

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The three places (board "Where it waits"), 160 × 124 units.
 VirusArt {

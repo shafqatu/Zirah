@@ -1,0 +1,33 @@
+#!/bin/sh
+# Once (zirah-leave-input-group.service): takes every person's account out of
+# the "input" group. Its members can read every keyboard and mouse directly,
+# so any program of theirs could read a password typed at the lock screen or
+# in another person's session. Until 9 December 2026 Zirah put every account
+# in it; nothing needs it (Wayfire gets its devices from logind). Also takes
+# it out of the groups adduser gives new accounts. Accounts that are logged
+# in keep it until they log out; this runs before anyone can log in.
+set -u
+failed=0
+members=$(getent group input | cut -d: -f4)
+oldifs=$IFS
+IFS=,
+for name in $members; do
+    IFS=$oldifs
+    uid=$(id -u -- "$name" 2>/dev/null) || continue
+    # People's accounts only, never a system account a service may need it for
+    if [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ]; then
+        if gpasswd -d "$name" input >/dev/null; then
+            echo "Took $name out of the input group (it could read every keyboard)"
+        else
+            failed=1
+        fi
+    fi
+    IFS=,
+done
+IFS=$oldifs
+if [ -f /etc/adduser.conf ]; then
+    sed -i -e '/^EXTRA_GROUPS=/s/ input\b//' -e '/^EXTRA_GROUPS=/s/"input /"/' /etc/adduser.conf || failed=1
+fi
+# Tried again at the next start if anything failed
+[ "$failed" -eq 0 ] || exit 1
+mkdir -p /var/lib/zirah && : > /var/lib/zirah/left-input-group

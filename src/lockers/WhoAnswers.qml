@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// "Who answers git?": a command Ferrix has too, or that several boxes have.
+// "Who answers git?": a command Zirah has too, or that several boxes have.
 // What each one brings, side by side; nothing changes until it's chosen.
 Item {
     id: sheet
@@ -18,7 +18,7 @@ Item {
     function open(c) {
         command = c
         const w = (info.ways || []).find(x => x.on)
-        pick = w ? w.box : info.ferrix ? "" : (info.ways[0] || { box: "" }).box
+        pick = w ? w.box : info.zirah ? "" : (info.ways[0] || { box: "" }).box
         visible = true
         card.forceActiveFocus()
     }
@@ -51,7 +51,7 @@ Item {
                 Text { id: title; width: parent.width; elide: Text.ElideRight; text: qsTr("Who answers %1?").arg(sheet.command); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: sheet.info.ferrix ? qsTr("When you type it in Ferrix Terminal. Ferrix’s own apps keep using Ferrix’s.") : qsTr("When you type it in Ferrix Terminal.")
+                    text: sheet.info.zirah ? qsTr("When you type it in Zirah Terminal. Zirah’s own apps keep using Zirah’s.") : qsTr("When you type it in Zirah Terminal.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                 }
             }
@@ -73,9 +73,9 @@ Item {
                             required property var modelData
                             readonly property bool on: modelData.box === sheet.pick
                             readonly property var facts: modelData.box === ""
-                                ? (sheet.git ? [[true, qsTr("Knows your name and settings")], [true, qsTr("Uses your keys and sign-ins")], [true, qsTr("Updated with Ferrix")]]
-                                             : [[true, qsTr("Uses your own settings")], [true, qsTr("Works in every folder")], [true, qsTr("Updated with Ferrix")]])
-                                : (modelData.newer ? [[true, modelData.newest ? qsTr("Newest") : qsTr("Newer")]] : []).concat([[!sheet.info.ferrix, qsTr("Its own settings")], sheet.git ? [false, qsTr("None of your keys")] : [true, qsTr("Opens only the folder you’re in")]])
+                                ? (sheet.git ? [[true, qsTr("Knows your name and settings")], [true, qsTr("Uses your keys and sign-ins")], [true, qsTr("Updated with Zirah")]]
+                                             : [[true, qsTr("Uses your own settings")], [true, qsTr("Works in every folder")], [true, qsTr("Updated with Zirah")]])
+                                : (modelData.newer ? [[true, modelData.newest ? qsTr("Newest") : qsTr("Newer")]] : []).concat([[!sheet.info.zirah, qsTr("Its own settings")], sheet.git ? [false, qsTr("None of your keys")] : [true, qsTr("Opens only the folder you’re in")]])
                             width: Math.max(160, (col.width - 10 * ((sheet.info.ways || []).length - 1)) / Math.max(1, (sheet.info.ways || []).length))
                             readonly property real need: wayCol.implicitHeight + 28
                             height: ways.tall
@@ -127,7 +127,7 @@ Item {
                 }
             }
             Rectangle {
-                visible: sheet.info.ferrix === true
+                visible: sheet.info.zirah === true
                 width: parent.width; height: warnText.implicitHeight + 22
                 radius: Look.ir
                 color: Look.tone("warn").soft
@@ -136,8 +136,8 @@ Item {
                 Text {
                     id: warnText
                     x: 40; y: 11; width: parent.width - 54; wrapMode: Text.Wrap
-                    text: sheet.git ? qsTr("A box has its own home, so its %1 starts without your name, your settings and your saved sign-ins. For most people Ferrix’s is the right one.").arg(sheet.command)
-                                    : qsTr("A box has its own home, so its %1 starts without your settings, and it opens only the folder you are in. For most people Ferrix’s is the right one.").arg(sheet.command)
+                    text: sheet.git ? qsTr("A box has its own home, so its %1 starts without your name, your settings and your saved sign-ins. For most people Zirah’s is the right one.").arg(sheet.command)
+                                    : qsTr("A box has its own home, so its %1 starts without your settings, and it opens only the folder you are in. For most people Zirah’s is the right one.").arg(sheet.command)
                     color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
                 }
             }
@@ -158,8 +158,8 @@ Item {
                     PushButton { text: qsTr("Cancel"); onClicked: sheet.close() }
                     PushButton {
                         primary: true
-                        text: sheet.now && sheet.now.box === sheet.pick ? (sheet.pick === "" ? qsTr("Keep Ferrix’s") : qsTr("Keep %1’s").arg(sheet.pick))
-                                                                        : (sheet.pick === "" ? qsTr("Use Ferrix’s") : qsTr("Use %1’s").arg(sheet.pick))
+                        text: sheet.now && sheet.now.box === sheet.pick ? (sheet.pick === "" ? qsTr("Keep Zirah’s") : qsTr("Keep %1’s").arg(sheet.pick))
+                                                                        : (sheet.pick === "" ? qsTr("Use Zirah’s") : qsTr("Use %1’s").arg(sheet.pick))
                         onClicked: sheet.go()
                     }
                 }

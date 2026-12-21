@@ -1,0 +1,19 @@
+# Started by zirah-devboards.path: without /etc/zirah/devboards, takes the
+# person's access to Zirah's hardware devices plugged in now (their ACLs);
+# then has udev look at those devices again (udevadm trigger), which with the
+# flag gives the person at the computer theirs. See src/lockers/vmusb.cpp.
+[Unit]
+Description=Zirah: apply hardware access for Linux boxes
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-vm-usb --apply-devboards
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=

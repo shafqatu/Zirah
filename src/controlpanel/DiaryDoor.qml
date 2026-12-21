@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "DiaryLook.js" as Look
 
 // One steel locker door: a day an app can go back to (closed, with the

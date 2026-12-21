@@ -1,23 +1,23 @@
-// ferrix-pictures: Ferrix's picture viewer and editor (canvas boards PicturesView
+// zirah-pictures: Zirah's picture viewer and editor (canvas boards PicturesView
 // and PicturesEdit). One copy runs; a second start hands its pictures to the
 // running copy over its socket (src/common/instancesocket.h) and ends. It runs
 // sealed (src/seal): no D-Bus, no network.
 //
-//   ferrix-pictures [PICTURE | FOLDER]…   show a picture (and its folder)
-//   ferrix-pictures --thumbnail IN OUT [SIZE]
+//   zirah-pictures [PICTURE | FOLDER]…   show a picture (and its folder)
+//   zirah-pictures --thumbnail IN OUT [SIZE]
 //                                        a PNG preview of IN for Files (the walled reader:
 //                                        Files never reads HEIC, raw or PSD itself)
-//   ferrix-pictures --size IN            prints "WIDTH HEIGHT" of IN, upright (for Files' details)
-//   ferrix-pictures --selftest DIR        checks without a screen (developers)
-//   ferrix-pictures --convert IN OUT [QUALITY]   write a picture as another kind (developers, tests)
-//   ferrix-pictures --screenshot OUT.png --theme NAME [--dark] --step STEP PICTURE…
+//   zirah-pictures --size IN            prints "WIDTH HEIGHT" of IN, upright (for Files' details)
+//   zirah-pictures --selftest DIR        checks without a screen (developers)
+//   zirah-pictures --convert IN OUT [QUALITY]   write a picture as another kind (developers, tests)
+//   zirah-pictures --screenshot OUT.png --theme NAME [--dark] --step STEP PICTURE…
 //                                        the window at a step of the design, drawn offscreen
 #include "app.h"
 #include "editsession.h"
 #include "enginetest.h"
 #include "appactivation.h"
 #include "activation.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "instancesocket.h"
 #include "images.h"
@@ -54,34 +54,34 @@ QString localPath(const QString &arg)
 
 int main(int argc, char *argv[])
 {
-    // Behind ferrix-seal's walls first (src/common/seal.h): no session bus,
+    // Behind zirah-seal's walls first (src/common/seal.h): no session bus,
     // systemd or other programs' sockets in here, no network. Files' previews
     // and sizes get walls of their own: no screen, nothing of the session but
     // the preview's folder
     bool preview = false;
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], "--thumbnail") == 0 || qstrcmp(argv[i], "--size") == 0 || qstrcmp(argv[i], "--convert") == 0) preview = true;
-    ferrix::seal(preview ? "pictures-preview" : "pictures", argc, argv);
+    zirah::seal(preview ? "pictures-preview" : "pictures", argc, argv);
     // The tests, screenshots and Files' previews run without a screen
     for (int i = 1; i < argc; ++i) {
         const QByteArray a(argv[i]);
         if ((a == "--selftest" || a == "--screenshot" || a == "--thumbnail" || a == "--size" || a == "--engine-selftest" || a == "--convert") && !qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
             qputenv("QT_QPA_PLATFORM", "offscreen");
     }
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-pictures"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
-    app.setApplicationDisplayName(QObject::tr("Ferrix Pictures"));
-    app.setDesktopFileName(QStringLiteral("org.ferrix.Pictures"));
+    app.setApplicationName(QStringLiteral("zirah-pictures"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
+    app.setApplicationDisplayName(QObject::tr("Zirah Pictures"));
+    app.setDesktopFileName(QStringLiteral("org.zirah.Pictures"));
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
-    // What it opens through ferrix-open (Files, Paint, a link) comes forward
-    ferrix::useActivationTokens();
+    // What it opens through zirah-open (Files, Paint, a link) comes forward
+    zirah::useActivationTokens();
     Pictures::allowBigPictures();
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("Ferrix Pictures"));
+    parser.setApplicationDescription(QObject::tr("Zirah Pictures"));
     parser.addHelpOption();
     const QCommandLineOption convertOpt(QStringLiteral("convert"), QObject::tr("Developers: write IN as OUT (the kind from OUT's name): --convert IN OUT [QUALITY]"));
     const QCommandLineOption thumbOpt(QStringLiteral("thumbnail"), QObject::tr("Write a PNG preview of a picture (for Files): --thumbnail IN OUT [SIZE]"));
@@ -100,7 +100,7 @@ int main(int argc, char *argv[])
 
     if (parser.isSet(thumbOpt)) {
         // Run by Files for the kinds it doesn't read itself; this process is behind
-        // Ferrix Pictures' AppArmor walls (no network, no secrets)
+        // Zirah Pictures' AppArmor walls (no network, no secrets)
         if (args.size() < 2) return 2;
         const int size = args.size() > 2 ? qBound(16, args.at(2).toInt(), 1600) : 256;
         const QImage img = Pictures::thumbnail(localPath(args.at(0)), size);
@@ -157,7 +157,7 @@ int main(int argc, char *argv[])
     // A copy is running: it takes the pictures, and this start ends. Otherwise
     // this copy takes the later starts' (src/common/instancesocket.h: no D-Bus,
     // which the walls leave out)
-    ferrix::InstanceSocket instance(QStringLiteral("ferrix-pictures"));
+    zirah::InstanceSocket instance(QStringLiteral("zirah-pictures"));
     if (!shot && instance.handOverOrListen(paths, [](const QStringList &more) {
             QStringList usable;
             for (const QString &p : more) {
@@ -171,7 +171,7 @@ int main(int argc, char *argv[])
         return 0;
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
+    zirah::registerAppTypes(engine);
     engine.addImageProvider(QStringLiteral("thumb"), new Pictures::ThumbProvider);
     engine.addImageProvider(QStringLiteral("look"), new Pictures::LookProvider);
     engine.addImageProvider(QStringLiteral("checker"), new Pictures::CheckerProvider);
@@ -186,13 +186,13 @@ int main(int argc, char *argv[])
     if (!paths.isEmpty()) pictures->open(paths.first());
     else if (!shot) pictures->open(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
 
-    engine.loadFromModule("Ferrix.Pictures", "Main");
+    engine.loadFromModule("Zirah.Pictures", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
+    zirah::paintWholeFramesForAllWindows();
 
     if (shot) {
         const QString out = parser.value(shotOpt);
-        const int delay = qEnvironmentVariableIntValue("FERRIX_PICTURES_SHOT_DELAY") > 0 ? qEnvironmentVariableIntValue("FERRIX_PICTURES_SHOT_DELAY") : 3500;
+        const int delay = qEnvironmentVariableIntValue("ZIRAH_PICTURES_SHOT_DELAY") > 0 ? qEnvironmentVariableIntValue("ZIRAH_PICTURES_SHOT_DELAY") : 3500;
         QTimer::singleShot(delay, &app, [out] {
             int rc = 1;
             for (QWindow *w : QGuiApplication::topLevelWindows()) {
@@ -201,10 +201,10 @@ int main(int argc, char *argv[])
                     break;
                 }
             }
-            if (rc) std::fprintf(stderr, "ferrix-pictures: couldn't save %s\n", qPrintable(out));
+            if (rc) std::fprintf(stderr, "zirah-pictures: couldn't save %s\n", qPrintable(out));
             QCoreApplication::exit(rc);
         });
     }
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

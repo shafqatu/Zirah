@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The professor's card: him on the left, what he says beside him, and what
 // stands on the right (numbers).

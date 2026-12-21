@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // Someone rang, or a message said to: how the trick goes, and what to do if
 // somebody is in already. No code is made.

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Nearby
+import Zirah.Ui
+import Zirah.Nearby
 
 // The other device asks for its code (LocalSend's PIN): the person reads it
 // on that device and types it here.

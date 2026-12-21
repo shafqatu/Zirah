@@ -8,7 +8,7 @@
 .import "PagesSafe.js" as Safe
 .import "PagesFix.js" as Fix
 
-// Ferrix Help's pages, one list for everything that uses them: the Help app
+// Zirah Help's pages, one list for everything that uses them: the Help app
 // (src/help/app), the professor's card in the top bar (ProfessorPanel.qml),
 // "Show me on my screen" and Files' guide (src/shell/guide.h). One question a
 // page, three steps at most, each with a picture of the place. Keep every
@@ -27,13 +27,13 @@
 //          { panel } one of the top bar's panels · { search: true } · null
 //   label  the button's words, "" without one
 //   about  what F1 and the question marks show this page for: app ids
-//          ("org.ferrix.Files") and Control Panel pages ("page:displays")
+//          ("org.zirah.Files") and Control Panel pages ("page:displays")
 //   also   ids of two pages to see too
 //
 // A place ("at") is what the picture shows and what his pen goes around:
 //   { bar: "start" | "over" | "app" | "signs" | "clock" | "face" | "power" }
-//   { dock: "org.ferrix.Store" | "trash" | "all" }
-//   { start: "disk", hit: "Disks", icon: "org.ferrix.DiskUsage" }   the start menu, those letters typed
+//   { dock: "org.zirah.Store" | "trash" | "all" }
+//   { start: "disk", hit: "Disks", icon: "org.zirah.DiskUsage" }   the start menu, those letters typed
 //   { quick: "Cast" }                     a switch in the quick panel, by its label
 //   { cp: "displays" }                    a tile on Control Panel's first page, by its id (Items.js)
 //   { page: "displays", rows: [[title, line under it, control]…], n: 0, find: ["Bigger"] }
@@ -46,7 +46,7 @@
 //   { files: "trash", item: "Put Back" }  the Trash with a file's menu open
 //   { files: "side", item: "Trash" }      a place in Files' sidebar
 //   { files: "tool", item: "Search" }     something in Files' toolbar
-//   { app: "org.ferrix.Notes", tools: ["Format", "Export"], n: 1, find: ["Export"], body: "text" }
+//   { app: "org.zirah.Notes", tools: ["Format", "Export"], n: 1, find: ["Export"], body: "text" }
 //          an app's window: up to five things from its toolbar and what's under it: "text", "list",
 //          "grid", "table", "picture", "page", "calendar", "chat", "blank"; or rows and n as a page has
 //   { over: "Notes" }                     all windows side by side, one marked
@@ -55,11 +55,11 @@
 
 var topics = [
     { id: "start", name: "Getting around", line: "Menus, windows, shortcuts", icon: "allapps", pages: Start.pages },
-    { id: "files", name: "Files and folders", line: "Find, send, undo, back up", icon: "org.ferrix.Files", pages: Files.pages },
-    { id: "apps", name: "Apps", line: "Add, remove, Windows programs", icon: "org.ferrix.Store", pages: Apps.pages },
+    { id: "files", name: "Files and folders", line: "Find, send, undo, back up", icon: "org.zirah.Files", pages: Files.pages },
+    { id: "apps", name: "Apps", line: "Add, remove, Windows programs", icon: "org.zirah.Store", pages: Apps.pages },
     { id: "net", name: "Internet and devices", line: "Wi-Fi, printers, phones", icon: "cp:network", pages: Net.pages },
     { id: "look", name: "Screen and comfort", line: "Text size, looks, quiet time", icon: "cp:appearance", pages: Look.pages },
-    { id: "media", name: "Pictures and sound", line: "Screenshots, recording, speakers", icon: "org.ferrix.Pictures", pages: Media.pages },
+    { id: "media", name: "Pictures and sound", line: "Screenshots, recording, speakers", icon: "org.zirah.Pictures", pages: Media.pages },
     { id: "safe", name: "Passwords and people", line: "Accounts, locking, sharing", icon: "cp:security", pages: Safe.pages },
     { id: "fix", name: "When something’s wrong", line: "Stuck apps, updates, going back", icon: "cp:updates", pages: Fix.pages }
 ]
@@ -94,7 +94,7 @@ topics.forEach(function (tp) { tp.pages.forEach(function (p) { p.topic = tp.id; 
 
 function byId(id) { return index[id] || null }
 function topic(id) { for (var i = 0; i < topics.length; ++i) if (topics[i].id === id) return topics[i]; return null }
-/** The pages about an app ("org.ferrix.Files") or a Control Panel page ("page:displays"), the most about it first. */
+/** The pages about an app ("org.zirah.Files") or a Control Panel page ("page:displays"), the most about it first. */
 function about(what) {
     what = String(what)
     if (what.indexOf("page:") === 0) what = what.split("/")[0]

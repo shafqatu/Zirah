@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // One workflow (canvas steps "The diagram" to "From someone else"): its
@@ -14,7 +14,7 @@ Item {
     readonly property var editor: Workflows.editor
     property alias board: board
 
-    // Files to try it with, or to run it on: Ferrix's own picker
+    // Files to try it with, or to run it on: Zirah's own picker
     readonly property QtObject tryDialog: QtObject {
         function open() { Workflows.choose("try", qsTr("Try it with a file"), false, false, "") }
     }

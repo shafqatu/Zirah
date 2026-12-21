@@ -1,0 +1,56 @@
+#!/bin/sh
+# Hands the screen from the start-up screen (Plymouth) to the login screen
+# without a black screen in between (docs/design.md, "Start-up on slow disks").
+#
+# --step-aside (plymouth-quit.service, before the login screen starts):
+#   Plymouth stops drawing and lets go of the screen but leaves its last
+#   picture up. The kernel's text console is taken off the screen meanwhile:
+#   the login service (greetd) puts the screen in text mode before it starts
+#   the login screen, and the console would then cover the picture with black
+#   for as long as the login screen takes to load (8 s on a slow USB stick).
+#
+# Without arguments (zirah-plymouth-done.service, with the login screen):
+#   once the login screen's or Welcome's wait screen says its picture is up
+#   (zirah-wait-screen-up in its runtime folder; also written when it gives
+#   up), or after 90 s whatever happened: Plymouth ends (writing how long this
+#   start took, for next time's progress bar) and the text console comes back,
+#   for Ctrl+Alt+F2 to F6 (put on the screen for the first time here when the
+#   start kept it off for the boot file's picture: zirah-console-on).
+HELD=/run/zirah-console-held
+
+text_console() {
+    for c in /sys/class/vtconsole/vtcon*; do
+        grep -qi 'frame buffer' "$c/name" 2>/dev/null && { echo "$c"; return; }
+    done
+}
+
+if [ "$1" = --step-aside ]; then
+    /usr/bin/plymouth --ping || exit 0
+    c=$(text_console)
+    if [ -n "$c" ] && [ "$(cat "$c/bind")" = 1 ] && echo 0 >"$c/bind"; then
+        echo "$c" >"$HELD"
+    fi
+    exec /usr/bin/plymouth deactivate
+fi
+
+give_back() {
+    [ -s "$HELD" ] && echo 1 >"$(cat "$HELD")/bind"
+    rm -f "$HELD"
+    # Started with fbcon=map:9, the console was never on the screen (it would
+    # have cleared the boot file's picture): map it now (zirah-console-on)
+    /usr/libexec/zirah/zirah-console-on
+}
+trap give_back EXIT
+trap 'exit 0' TERM INT
+
+/usr/bin/plymouth --ping || [ -s "$HELD" ] || exit 0
+i=0
+while [ "$i" -lt 900 ]; do
+    for f in /run/user/*/zirah-wait-screen-up; do
+        [ -e "$f" ] && break 2
+    done
+    sleep 0.1
+    i=$((i + 1))
+done
+/usr/bin/plymouth --ping && /usr/bin/plymouth quit --retain-splash
+exit 0

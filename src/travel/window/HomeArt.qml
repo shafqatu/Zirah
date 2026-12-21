@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The house with its lights on and the suitcase at the door, 300 × 196 units.
 VirusArt {

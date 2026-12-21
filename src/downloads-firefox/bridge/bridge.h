@@ -1,6 +1,6 @@
 #pragma once
-// The add-on's requests, checked strictly and passed on to Ferrix Downloads
-// (org.ferrix.Downloads on the session bus). See ../README.md for the message
+// The add-on's requests, checked strictly and passed on to Zirah Downloads
+// (org.zirah.Downloads on the session bus). See ../README.md for the message
 // set and the reasons behind each rule.
 //
 //  - The bridge only ever talks to the add-on (Firefox starts it for
@@ -27,7 +27,7 @@
 #include <functional>
 #include <memory>
 
-namespace ferrix::downloads
+namespace zirah::downloads
 {
 class Bridge : public QObject
 {
@@ -39,7 +39,7 @@ class Bridge : public QObject
     /** Downloads still starting (a slow computer): it's waited for this long in all, then asked again. */
     static constexpr int kStartWaitMs = 100 * 1000;
 
-    Bridge(Framing &io, ferrix::passwords::LookWatcher &look, int timeoutMs = kCallTimeoutMs, int startWaitMs = kStartWaitMs,
+    Bridge(Framing &io, zirah::passwords::LookWatcher &look, int timeoutMs = kCallTimeoutMs, int startWaitMs = kStartWaitMs,
            QObject *parent = nullptr);
 
     void handle(QByteArray &json);
@@ -47,7 +47,7 @@ class Bridge : public QObject
     /** shell.json changed: tell the add-on. */
     void lookChanged();
     /**
-     * A Chrome-type browser's extension (ferrix-browser-host started this
+     * A Chrome-type browser's extension (zirah-browser-host started this
      * bridge): `socketFd` is the connection to the browser's sandbox. Each
      * call to Downloads is preceded by SpeakFor with it, so Downloads reads
      * the browser itself (it takes hand-overs only from this program, and
@@ -81,7 +81,7 @@ class Bridge : public QObject
     void mark(qint64 id, const QJsonObject &request);
 
     Framing &m_io;
-    ferrix::passwords::LookWatcher &m_look;
+    zirah::passwords::LookWatcher &m_look;
     int m_timeoutMs;
     int m_startWaitMs;
     QDBusConnection m_bus;

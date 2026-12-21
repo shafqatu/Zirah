@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The way to type in use, in the top bar (canvas board TypingCJK): "EN",
 // "拼", "あ", "한" in a small box; a click opens the typing menu

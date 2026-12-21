@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"ferrix.local/friend/localmailbox"
-	"ferrix.local/friend/mailbox"
-	"ferrix.local/friend/proof"
-	"ferrix.local/friend/wire"
+	"zirah.local/friend/localmailbox"
+	"zirah.local/friend/mailbox"
+	"zirah.local/friend/proof"
+	"zirah.local/friend/wire"
 	"github.com/pion/stun"
 	"github.com/pion/webrtc/v3"
 )
@@ -535,7 +535,7 @@ func TestHelperRefusedAndUnreachable(t *testing.T) {
 	}
 }
 
-// A number nobody has: Ferrix's own meeting point says so, and there's nothing to wait for
+// A number nobody has: Zirah's own meeting point says so, and there's nothing to wait for
 func TestNobodyAtOnce(t *testing.T) {
 	s, url := server(t)
 	s.SaysNobody = true

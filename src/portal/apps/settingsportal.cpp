@@ -59,14 +59,14 @@ SettingsMap SettingsPortal::values() const
     const QString font = look ? look->property("font").toString() : QStringLiteral("Inter");
     const QString monoFont = look ? look->property("monoFont").toString() : QString();
     const double scale = look ? qMax(0.5, look->property("textScale").toDouble()) : 1.0;
-    // Ferrix's text is 13 px; as points at 96 dpi (GTK's font names), at the person's size
+    // Zirah's text is 13 px; as points at 96 dpi (GTK's font names), at the person's size
     const int points = qMax(8, qRound(13 * scale * 0.75));
     const int cursorSize = qEnvironmentVariableIntValue("XCURSOR_SIZE") > 0 ? qEnvironmentVariableIntValue("XCURSOR_SIZE") : 24;
     const QString cursorTheme = qEnvironmentVariableIsEmpty("XCURSOR_THEME") ? QStringLiteral("Adwaita") : qEnvironmentVariable("XCURSOR_THEME");
 
     SettingsMap out;
     out.insert(kAppearance, {
-        // 0 no preference, 1 dark, 2 light: a Ferrix theme is one or the other
+        // 0 no preference, 1 dark, 2 light: a Zirah theme is one or the other
         {QStringLiteral("color-scheme"), uint(dark ? 1 : 2)},
         {QStringLiteral("accent-color"), QVariant::fromValue(Colour{accent.redF(), accent.greenF(), accent.blueF()})},
         {QStringLiteral("contrast"), uint(contrast ? 1 : 0)},
@@ -88,7 +88,7 @@ SettingsMap SettingsPortal::values() const
     }
     if (!monoFont.isEmpty()) iface.insert(QStringLiteral("monospace-font-name"), QStringLiteral("%1 %2").arg(monoFont).arg(points));
     out.insert(kInterface, iface);
-    // Ferrix's window buttons are on the left: close, minimize, maximize
+    // Zirah's window buttons are on the left: close, minimize, maximize
     out.insert(kWm, {{QStringLiteral("button-layout"), QStringLiteral("close,minimize,maximize:")}});
     out.insert(kA11y, {{QStringLiteral("high-contrast"), contrast}});
     return out;

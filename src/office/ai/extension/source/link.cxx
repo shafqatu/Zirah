@@ -14,11 +14,11 @@
 #include <thread>
 #include <unistd.h>
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
-std::string socketPath() { return "/run/user/" + std::to_string(::getuid()) + "/ferrix-office-ai/socket"; }
+std::string socketPath() { return "/run/user/" + std::to_string(::getuid()) + "/zirah-office-ai/socket"; }
 
 int connectDoor()
 {
@@ -75,7 +75,7 @@ private:
 Json request(const std::string &line, int timeoutMs)
 {
     const int fd = connectDoor();
-    if (fd < 0) return failed("The professor's door isn't open: the AI service can't be reached from Ferrix Office.");
+    if (fd < 0) return failed("The professor's door isn't open: the AI service can't be reached from Zirah Office.");
     struct Closer
     {
         int fd;
@@ -110,7 +110,7 @@ std::shared_ptr<Answer> Answer::ask(const Reference<css::uno::XComponentContext>
     a->m_listener = listener;
     a->m_fd = connectDoor();
     if (a->m_fd < 0 || !writeAll(a->m_fd, line)) {
-        Event e{3, "The professor's door isn't open: the AI service can't be reached from Ferrix Office.", Json()};
+        Event e{3, "The professor's door isn't open: the AI service can't be reached from Zirah Office.", Json()};
         a->m_finished = true;
         a->post(std::move(e));
         return a;

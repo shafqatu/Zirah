@@ -18,13 +18,13 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-// QT_LOGGING_RULES="ferrix.securityd.downloads.debug=true" shows each file
+// QT_LOGGING_RULES="zirah.securityd.downloads.debug=true" shows each file
 // a walled app made in Downloads, and what Downloads was told
-Q_LOGGING_CATEGORY(lcDl, "ferrix.securityd.downloads", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcDl, "zirah.securityd.downloads", QtInfoMsg)
 
 namespace {
 
-const char kNotes[] = "/run/ferrix-downloads";
+const char kNotes[] = "/run/zirah-downloads";
 // Made, written, renamed, deleted: the files in Downloads itself, by name
 constexpr quint64 kMask = FAN_CREATE | FAN_DELETE | FAN_RENAME | FAN_CLOSE_WRITE | FAN_DELETE_SELF | FAN_EVENT_ON_CHILD;
 constexpr qint64 kKeepAfterClose = 20 * 1000;     // a rename after the last write still counts
@@ -88,7 +88,7 @@ bool personOf(uint uid, gid_t *gid)
     return true;
 }
 
-// The person's notes folder, /run/ferrix-downloads/<uid> (theirs, 0700), in
+// The person's notes folder, /run/zirah-downloads/<uid> (theirs, 0700), in
 // a folder of root's they can't rename things in; -1 if it can't be had
 int notesFolder(uint uid)
 {
@@ -177,7 +177,7 @@ QString DownloadWatch::downloadsOf(uint uid)
 qint64 DownloadWatch::bigFor(uint uid)
 {
     const QString home = Identities::homeOf(uid);
-    const QJsonObject o = QJsonDocument::fromJson(readTheirs(home + QStringLiteral("/.config/ferrix/downloads.json"), uid, 1 << 20)).object();
+    const QJsonObject o = QJsonDocument::fromJson(readTheirs(home + QStringLiteral("/.config/zirah/downloads.json"), uid, 1 << 20)).object();
     return qint64(qBound(1, o.value(QLatin1String("firefoxMinMB")).toInt(20), 100000)) * 1000 * 1000;
 }
 
@@ -469,7 +469,7 @@ void DownloadWatch::poll()
 
 // The walled app a process belongs to: a Linux box's (kind "box": the box,
 // its Linux, the program as the box sees it) or a store app's (kind "store":
-// its id, name and icon). {} for anything else, at once for most: Ferrix's
+// its id, name and icon). {} for anything else, at once for most: Zirah's
 // own apps and the person's programs aren't in a box's or an app's cgroup.
 QJsonObject DownloadWatch::writer(uint pid, uint uid)
 {

@@ -1,5 +1,5 @@
 #pragma once
-// KDE Connect protocol 8 over the local network, written by Ferrix (not
+// KDE Connect protocol 8 over the local network, written by Zirah (not
 // KDE's kdeconnectd): how an Android phone with the free KDE Connect app
 // and this computer find each other and talk.
 //

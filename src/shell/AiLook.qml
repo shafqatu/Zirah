@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The assistant's purple on the shell's panels and cards, per theme, as the
 // AI boards draw it (ai-common.js): ink, a soft wash, a line, a solid; and

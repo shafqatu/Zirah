@@ -1,4 +1,4 @@
-// Urdu and Pashto in Writer (docs/design.md, "Urdu and Pashto": Ferrix
+// Urdu and Pashto in Writer (docs/design.md, "Urdu and Pashto": Zirah
 // Office): a paragraph turns to the direction of the first letter typed in
 // it. Start a paragraph with an Urdu or Pashto letter and it reads from the
 // right (and its alignment turns with it); start one with a Latin letter in
@@ -38,7 +38,7 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
@@ -179,4 +179,4 @@ void watchDirection(const Reference<uno::XComponentContext> &ctx, const Referenc
     watched().insert(model.get());
     changes->addModifyListener(new Watch(ctx, model));
 }
-}   // namespace ferrixai
+}   // namespace zirahai

@@ -2,7 +2,7 @@
 // Exporting a board (board WhiteboardMore › Export): PNG, SVG or PDF; the
 // page shown, the selection, or frames or every page as PDF pages; paper or see-through;
 // light or dark paper; 1×, 2× or 3×. A PNG can carry the board inside it (a
-// tEXt chunk, "ferrix-board": the board file, compressed, in base64), so
+// tEXt chunk, "zirah-board": the board file, compressed, in base64), so
 // opening the picture in Whiteboard edits the board again.
 #include "render.h"
 

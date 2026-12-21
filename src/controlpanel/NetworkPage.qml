@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Network (the canvas board "Connectivity"): the Wi-Fi
@@ -12,7 +12,7 @@ import "Paint.js" as Paint
 // each opening its own page here (NetVpnPage.qml, NetHotspotPage.qml…; the
 // boards "VPN", "Hotspot" and "Metered networks"). Built on iwd and
 // systemd-networkd; VPNs, the hotspot and metered networks are run by
-// Ferrix's security service (NetExtras). Passwords are asked by the shell's
+// Zirah's security service (NetExtras). Passwords are asked by the shell's
 // card, whichever app started the joining, and iwd keeps them.
 //
 // Its own pages open from the command line too: --page network/vpn,
@@ -24,7 +24,7 @@ import "Paint.js" as Paint
 // sheets network/vpn/<id>/pq-setup, …/pq-server, …/pq-keys; Tailscale (the
 // board "Tailscale"): network/vpn/add/tailscale, network/tailscale,
 // network/tailscale/signin, network/tailscale/exit, network/tailscale/reach.
-// For pictures of the pages without the security service (FERRIX_NET_SAMPLE): "…/add/sample",
+// For pictures of the pages without the security service (ZIRAH_NET_SAMPLE): "…/add/sample",
 // "…/qr/sample" and "…/new/sample" show what was read or typed from the
 // sample, and "…@600" scrolls the page down that far.
 Column {

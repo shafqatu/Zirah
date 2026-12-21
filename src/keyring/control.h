@@ -1,7 +1,7 @@
 #pragma once
-// The control socket: $XDG_RUNTIME_DIR/ferrix-keyring/control, a Unix
+// The control socket: $XDG_RUNTIME_DIR/zirah-keyring/control, a Unix
 // socket only the user can open (0600 in a 0700 folder). systemd's
-// ferrix-keyring.socket owns it from the moment the user's service manager
+// zirah-keyring.socket owns it from the moment the user's service manager
 // starts, so PAM's helper can connect before the daemon runs; connecting
 // starts it. The daemon also accepts only peers of its own uid, and root
 // (SO_PEERCRED).
@@ -14,7 +14,7 @@
 // password, change the keyring's password, open it with the finger broker's
 // keys. They carry nothing but 'U', 'C' and 'K'. On a connection of the
 // user's, 'U' only opens an existing keyring with its password (as
-// `ferrix-keyring --unlock` does), which anyone who knows the password could
+// `zirah-keyring --unlock` does), which anyone who knows the password could
 // do with the files anyway; 'C' and 'K' are refused.
 //
 // Test builds (testhooks.h) also listen on control-as-root next to it, whose
@@ -22,7 +22,7 @@
 //
 // Not the session bus, because the login password travels here: the bus
 // can be watched by every program of the user, this socket can't. Programs
-// kept off the session bus (Mail, in its AppArmor profile: on Ferrix's
+// kept off the session bus (Mail, in its AppArmor profile: on Zirah's
 // kernel AppArmor can't limit what an app says on the bus) keep their own
 // secrets here too.
 //

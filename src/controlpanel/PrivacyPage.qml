@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Privacy (the canvas board "Control Panel: hardware and
-// system"): what Ferrix sends about how you use it (nothing, said plainly);
+// system"): what Zirah sends about how you use it (nothing, said plainly);
 // the camera, microphone, screen and location at a glance, with the camera
 // and microphone off for every app at a switch; today's timeline of which
 // apps used them and when; and the recent-files list some apps keep.
@@ -46,7 +46,7 @@ Column {
         color: page.c.bad; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
     }
 
-    // ---- What Ferrix sends ---------------------------------------------------
+    // ---- What Zirah sends ---------------------------------------------------
     PageHero {
         width: parent.width
         hue: "#D97706"
@@ -66,7 +66,7 @@ Column {
                 width: parent.width - 54 - 4 * 16 - 3 * 92      // the drawing, four gaps and three tiles
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Ferrix sends nothing about how you use it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah sends nothing about how you use it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("No usage reports, no crash uploads, no advertising ID. What this page shows never leaves this computer."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
             }
             Repeater {
@@ -105,7 +105,7 @@ Column {
                 { what: "screen", name: qsTr("Your screen"), toggle: false, on: false,
                   sub: qsTr("Apps ask each time, and the top bar shows it while it lasts.") },
                 { what: "location", name: qsTr("Location"), toggle: false, on: false,
-                  sub: qsTr("Ferrix has no location service; websites can still guess from your internet address.") }]
+                  sub: qsTr("Zirah has no location service; websites can still guess from your internet address.") }]
             delegate: Card {
                 id: dev
                 required property var modelData

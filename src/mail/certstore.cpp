@@ -65,7 +65,7 @@ CertStore::CertStore(const QString &base) : m_base(base) {}
 
 QString CertStore::defaultBase()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/certificates";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/certificates";
 }
 
 QString CertStore::systemBundle() { return QStringLiteral("/etc/ssl/certs/ca-certificates.crt"); }

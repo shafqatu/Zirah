@@ -4,7 +4,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-QString WallpaperIndex::path() { return QStringLiteral("/usr/share/ferrix/wallpapers/index.json"); }
+QString WallpaperIndex::path() { return QStringLiteral("/usr/share/zirah/wallpapers/index.json"); }
 
 WallpaperIndex::WallpaperIndex(QObject *parent) : QObject(parent)
 {

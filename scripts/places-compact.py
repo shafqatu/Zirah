@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Compacts GeoNames' cities5000 (every town of 5,000 people or more, about
 # 50,000 of them; CC BY 4.0, https://www.geonames.org) and its admin1 names
-# into Ferrix's offline places list, /usr/share/ferrix/places/places.bin,
+# into Zirah's offline places list, /usr/share/zirah/places/places.bin,
 # read by src/common/places.cpp (Weather's "Add a place", Clocks' world
 # clocks). Run by scripts/build-places.sh; nothing here goes online.
 #

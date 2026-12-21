@@ -805,7 +805,7 @@ void setFields(icalcomponent *cal, icalcomponent *ev, const QJsonObject &f, bool
 icalcomponent *newCalendar()
 {
     icalcomponent *cal = icalcomponent_new_vcalendar();
-    icalcomponent_add_property(cal, icalproperty_new_prodid("-//Ferrix//Ferrix Calendar 1.0//EN"));
+    icalcomponent_add_property(cal, icalproperty_new_prodid("-//Zirah//Zirah Calendar 1.0//EN"));
     icalcomponent_add_property(cal, icalproperty_new_version("2.0"));
     return cal;
 }
@@ -836,7 +836,7 @@ void endRuleBefore(icalcomponent *ev, qint64 before)
 
 QString newUid()
 {
-    return QUuid::createUuid().toString(QUuid::WithoutBraces) + QStringLiteral("@ferrix");
+    return QUuid::createUuid().toString(QUuid::WithoutBraces) + QStringLiteral("@zirah");
 }
 
 // Day and month names in the person's language (the app's translations)

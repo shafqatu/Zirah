@@ -36,7 +36,7 @@ function place(more = {}) {
     p.lines.push(c);
     await p.meeting.opened(c);
     c.say = async (m) => { c.got.length = 0; await p.meeting.said(c, typeof m === "string" ? m : JSON.stringify({ id: "1", ...m })); return c.got.at(-1); };
-    c.bind = (side) => c.say({ type: "bind", appid: APP, side, client_version: ["ferrix-help", "1"] });
+    c.bind = (side) => c.say({ type: "bind", appid: APP, side, client_version: ["zirah-help", "1"] });
     return c;
   };
   return p;
@@ -248,7 +248,7 @@ await test("serve.mjs and the page's side of it: a whole meeting", async () => {
   assert.deepEqual(nobody, ["nobody"]);
 });
 
-await test("serve.mjs: only Ferrix's own pages, only its one address, only so many", async () => {
+await test("serve.mjs: only Zirah's own pages, only its one address, only so many", async () => {
   const statuses = [];
   for (const [h, path] of [[{}], [{ origin: "https://shafqatu.github.io" }], [{ origin: "http://127.0.0.1:8000" }], [{ origin: "https://evil.example" }], [{ origin: "https://shafqatu.github.io.evil.example" }], [{ origin: "null" }], [{}, "/v1?n=42"], [{}, "/v1?n=x"], [{}, "/v2"]]) {
     const [status, socket] = await rawUpgrade(h, path);

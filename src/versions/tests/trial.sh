@@ -1,10 +1,10 @@
 #!/bin/bash
 # The watching, tried on a folder of its own (as root, in the build VM):
-#   sudo src/versions/tests/trial.sh BUILD/versions/ferrix-versions-trial UID
+#   sudo src/versions/tests/trial.sh BUILD/versions/zirah-versions-trial UID
 # Each case changes a file the way some program does, then asks what's on its
-# shelf. Everything is made in /var/tmp/ferrix-vertest and removed after.
+# shelf. Everything is made in /var/tmp/zirah-vertest and removed after.
 set -e
-TRIAL=$1; U=$2; T=/var/tmp/ferrix-vertest
+TRIAL=$1; U=$2; T=/var/tmp/zirah-vertest
 [ "$(id -u)" = 0 ] && [ -x "$TRIAL" ] && [ -n "$U" ] || { echo "usage: sudo $0 TRIAL UID"; exit 2; }
 rm -rf --one-file-system $T; mkdir -p $T/home $T/store; cp "$TRIAL" $T/trial; chown "$U" $T/home; chmod 755 $T; chmod 700 $T/home
 H=$T/home
@@ -14,12 +14,12 @@ nap() { python3 -c "import time; time.sleep($1)"; }
 as 'mkdir -p Documents/deep .config Clouds .local/share/Trash/files node_modules; i=200
     for f in plain safe sed inplace truncate vim git append exchange renamed trashed openonly touched gone deep/moved keep unlinked binned linked twice; do echo "$f: the old words" > Documents/$f.txt; touch -d "$((i--)) minutes ago" Documents/$f.txt; done
     echo one > .config/settings; echo one > Clouds/c.txt; echo one > node_modules/n.txt; echo one > Documents/x.part; ln Documents/twice.txt Documents/other-name.txt; head -c 80000000 /dev/urandom > Documents/big.bin; touch -d "3 hours ago" Documents/big.bin'
-# With the service's own powers and no more (data/ferrix-versiond.service): what needs another one shows here
+# With the service's own powers and no more (data/zirah-versiond.service): what needs another one shows here
 mkfifo $T/in; setpriv --bounding-set -all,+sys_admin,+dac_read_search,+sys_ptrace --no-new-privs $T/trial $H $T/store "$U" < $T/in > $T/log 2>&1 & exec 9> $T/in
 for _ in $(seq 50); do grep -q "watching" $T/log && break; nap 0.1; done
 ask() { echo "$1" >&9; }
 shelf() { echo "$H/Documents/$1" >&9; }
-trap 'exec 9>&-; nap 0.3; pkill -x ferrix-versions || true; rm -rf --one-file-system $T' EXIT
+trap 'exec 9>&-; nap 0.3; pkill -x zirah-versions || true; rm -rf --one-file-system $T' EXIT
 
 as 'echo "new" > Documents/plain.txt'
 as 'cat Documents/safe.txt > /dev/null; echo "new" > Documents/.safe.new; mv Documents/.safe.new Documents/safe.txt'
@@ -86,4 +86,4 @@ a=time.time()
 for i in range(1,401): open(\"Documents/s%d.txt\"%i,\"w\").write(\"changed %d\"%i)
 print(\"400 small files written over: %.3f ms each\"%((time.time()-a)*2.5))"'
 nap 1.5; ask state; nap 0.3
-grep -v "^ferrix.versions" $T/log
+grep -v "^zirah.versions" $T/log

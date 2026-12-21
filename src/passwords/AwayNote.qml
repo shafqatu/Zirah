@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 
 // Travel mode (src/travel): only the passwords marked for the trip are here.
 // The rest wait at home, and this says so, so that nothing seems lost.

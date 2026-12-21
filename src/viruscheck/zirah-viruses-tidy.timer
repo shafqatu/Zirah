@@ -1,0 +1,13 @@
+# Once a day, and only on computers where something is locked away: zirah-virusd
+# starts it with the first file, and at start-up it looks for one
+[Unit]
+Description=Zirah: locked-away files, once a day
+ConditionPathExistsGlob=/var/lib/zirah-viruses/*/*.json
+
+[Timer]
+OnCalendar=daily
+Persistent=yes
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

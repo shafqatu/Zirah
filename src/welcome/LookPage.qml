@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Welcome
+import Zirah.Ui
+import Zirah.App
+import Zirah.Welcome
 
 // Step 6, Look: the six themes as small desktops (Appearance's list and its
 // tokens), light or dark, and the accent where the theme takes one (Frosted).

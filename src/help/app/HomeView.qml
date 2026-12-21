@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.Help
 import "help/Pages.js" as Pages
 
 // Help's first page: "What would you like to do?", a box for the person's own

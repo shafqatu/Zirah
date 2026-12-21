@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The classic menu bar: File, Edit, View. Pressing a title opens its menu;
 // while one is open, moving across the titles switches menus, and Left/Right

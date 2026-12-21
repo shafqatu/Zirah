@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Open a board: every board in Documents › Boards (and recent ones kept
 // elsewhere), newest first, with a search.

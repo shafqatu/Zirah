@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // The dashed red frame around a recorded area and the chip under it
 // ("Recording this area · 2000 × 1200 · 60 fps"). Drawn just outside the
-// area on a ferrix-capture-hidden surface, so it is never in the recording;
+// area on a zirah-capture-hidden surface, so it is never in the recording;
 // it takes no clicks (one pixel at its outer corner, as layer surfaces need
 // some input region).
 Window {
@@ -36,7 +36,7 @@ Window {
         const y1 = Math.min(s.height, a.y + a.height + margin + (chipBelow ? chipRoom : 0))
         width = Math.max(1, x1 - x0); height = Math.max(1, y1 - y0)
         ax = a.x - x0; ay = a.y - y0
-        RecorderLayer.setup(win, "ferrix-capture-hidden-recframe", ui.screenName, x0, y0, RecorderLayer.Overlay)
+        RecorderLayer.setup(win, "zirah-capture-hidden-recframe", ui.screenName, x0, y0, RecorderLayer.Overlay)
         RecorderLayer.setInputRect(win, 0, 0, 1, 1)
         visible = true
     }

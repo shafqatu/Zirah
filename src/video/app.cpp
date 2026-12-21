@@ -34,8 +34,8 @@ namespace
 {
 bool g_persist = true;
 
-QString settingsPath() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/video.json"); }
-QString positionsPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/video/positions.json"); }
+QString settingsPath() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/video.json"); }
+QString positionsPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/video/positions.json"); }
 
 const QStringList &videoSuffixes()
 {
@@ -54,7 +54,7 @@ const QStringList &audioSuffixes()
 // asking each mount means opening its top folder, which the app's wall refuses
 QStringList driveMounts()
 {
-    return ferrix::mountsBelow(ferrix::mountTable(), {QStringLiteral("/media"), QStringLiteral("/run/media")});
+    return zirah::mountsBelow(zirah::mountTable(), {QStringLiteral("/media"), QStringLiteral("/run/media")});
 }
 
 QVariantMap defaults()
@@ -188,7 +188,7 @@ void VideoApp::start(const QStringList &paths)
 {
     if (!paths.isEmpty()) open(paths.first());
     // For tests in a real session: start in picture-in-picture
-    if (qEnvironmentVariableIsSet("FERRIX_VIDEO_TEST_PIP")) QTimer::singleShot(1500, this, [this] { setPip(true); });
+    if (qEnvironmentVariableIsSet("ZIRAH_VIDEO_TEST_PIP")) QTimer::singleShot(1500, this, [this] { setPip(true); });
 }
 
 // ---- settings and positions ----------------------------------------------------------------------
@@ -492,11 +492,11 @@ QString VideoApp::folderOf(const QString &path) const { return QFileInfo(path).a
 
 void VideoApp::showInFiles(const QString &path)
 {
-    // Files at the folder with the video picked, started by ferrix-open (Video's walls let
+    // Files at the folder with the video picked, started by zirah-open (Video's walls let
     // it start no other app)
     const QFileInfo info(path);
-    if (info.isDir()) ferrix::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
-    else ferrix::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
+    if (info.isDir()) zirah::askOpener({QStringLiteral("folder"), info.absoluteFilePath()});
+    else zirah::askOpener({QStringLiteral("folder"), info.absolutePath(), info.fileName()});
 }
 
 QString VideoApp::thumbUrl(const QString &path, double seconds, int width) const
@@ -624,10 +624,10 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return false;
     // org.freedesktop.Application too: a second start hands over its activation token
-    new ferrix::AppActivation(this);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Video"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Video"))) {
-        bus.unregisterObject(QStringLiteral("/org/ferrix/Video"));
+    new zirah::AppActivation(this);
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Video"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Video"))) {
+        bus.unregisterObject(QStringLiteral("/org/zirah/Video"));
         return false;
     }
     return true;

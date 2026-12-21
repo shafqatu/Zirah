@@ -1,6 +1,6 @@
 #pragma once
-// Does Ferrix Store have this app? The package is looked up in the checked
-// Flathub data Ferrix Store keeps for everyone
+// Does Zirah Store have this app? The package is looked up in the checked
+// Flathub data Zirah Store keeps for everyone
 // (/var/lib/flatpak/appstream/flathub/ARCH/active/appstream.xml, or .xml.gz; empty
 // until the store's first refresh, which counts as "no"). Only a clear match
 // counts, so when unsure nothing is offered:
@@ -10,7 +10,7 @@
 // A Windows program (no ids, no home page) matches when the store's app has its
 // name (without "Setup", "x64", a version…) and the same maker, or is the known
 // Flathub id for a well-known program (Firefox, VLC, GIMP…).
-// FERRIX_STORE_APPSTREAM=FILE (.xml or .xml.gz) reads another file, for tests.
+// ZIRAH_STORE_APPSTREAM=FILE (.xml or .xml.gz) reads another file, for tests.
 #include "packageinfo.h"
 
 #include <QVariantMap>
@@ -18,5 +18,5 @@
 namespace storematch
 {
 /** { id, name, developer, summary, icon (a file), how } of the store's copy, or {} */
-QVariantMap find(const ferrix::PackageInfo &info);
+QVariantMap find(const zirah::PackageInfo &info);
 }

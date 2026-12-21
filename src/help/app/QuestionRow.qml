@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "CpItems.js" as CpItems
 
 // One question in a list: its topic's picture (search results), the question,

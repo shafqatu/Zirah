@@ -1,9 +1,9 @@
-# Ferrix for Mac's helper: downloads Ferrix for Apple silicon, checks it
-# against Ferrix's two signatures and unpacks it into the machine's disk,
-# with USB Maker's engine (usb-maker/core). The Mac app (../Ferrix) runs it
+# Zirah for Mac's helper: downloads Zirah for Apple silicon, checks it
+# against Zirah's two signatures and unpacks it into the machine's disk,
+# with USB Maker's engine (usb-maker/core). The Mac app (../Zirah) runs it
 # and reads its JSON lines.
 [package]
-name = "ferrix-mac-fetch"
+name = "zirah-mac-fetch"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.77"
@@ -11,7 +11,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-ferrix-usb-core = { path = "../../usb-maker/core" }
+zirah-usb-core = { path = "../../usb-maker/core" }
 serde_json = "1"
 
 [profile.release]
@@ -20,7 +20,7 @@ lto = true
 opt-level = "s"
 panic = "unwind"
 strip = true
-[profile.release.package.ferrix-usb-core]
+[profile.release.package.zirah-usb-core]
 opt-level = 3
 [profile.release.package.sha2]
 opt-level = 3

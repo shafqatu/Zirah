@@ -474,7 +474,7 @@ QTextDocument *MdPreview::buildDoc(Chapter &c, bool forPrint, qreal width)
         cur.setCharFormat(ch.fmt);
     }
 
-    // Type and colours, block by block (as Ferrix Reader shows Markdown)
+    // Type and colours, block by block (as Zirah Reader shows Markdown)
     changes.clear();
     QList<QString> headingTexts;
     bool prevCode = false;
@@ -740,7 +740,7 @@ QImage MdPreview::placeholder(const QUrl &url, const Picture &pic) const
     case Picture::Failed:
     default:
         title = diagram ? tr("This diagram couldn't be drawn") : (pic.detail == "toobig" ? tr("Picture too big to show") : tr("Picture couldn't be shown"));
-        detail = diagram ? tr("Ferrix Whiteboard's Mermaid reader didn't understand it") : where;
+        detail = diagram ? tr("Zirah Whiteboard's Mermaid reader didn't understand it") : where;
         break;
     }
     QFont f(m_fontFamily);
@@ -919,7 +919,7 @@ QStringList MdPreview::blockedSites() const
     return out;
 }
 
-// ```mermaid blocks: Ferrix Whiteboard's own reader draws them (two at a time)
+// ```mermaid blocks: Zirah Whiteboard's own reader draws them (two at a time)
 void MdPreview::drawMermaid()
 {
     while (m_mermaidRunning < 2 && !m_mermaidQueue.isEmpty()) {
@@ -931,8 +931,8 @@ void MdPreview::drawMermaid()
             m_changed.insert(key);
             scheduleRefresh();
         };
-        const QString program = QStandardPaths::findExecutable(QStringLiteral("ferrix-whiteboard"));
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-notes");
+        const QString program = QStandardPaths::findExecutable(QStringLiteral("zirah-whiteboard"));
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-notes");
         if (program.isEmpty() || !QDir().mkpath(dir)) { failed(); continue; }
         QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         const QString stem = QStringLiteral("%1/%2-%3").arg(dir, hash).arg(quintptr(this), 0, 16);
@@ -1347,14 +1347,14 @@ qreal MdPreview::find(const QString &text, bool backward, bool matchCase, bool f
     if (!text.isEmpty()) {
         QTextDocument::FindFlags flags;
         if (matchCase) flags |= QTextDocument::FindCaseSensitively;
-        const QString folded = ferrix::fold(text);
+        const QString folded = zirah::fold(text);
         for (int i = 0; i < m_chapters.size() && m_matches.size() < 5000; ++i) {
             QTextDocument *doc = m_chapters.at(i).doc;
             if (!doc) continue;
             if (!matchCase) {
                 // As search compares text (textfold.h): Urdu and Arabic letter forms alike
                 QList<int> from;
-                const QString hay = ferrix::fold(doc->toRawText(), &from);
+                const QString hay = zirah::fold(doc->toRawText(), &from);
                 for (qsizetype at = folded.isEmpty() ? -1 : hay.indexOf(folded); at >= 0 && m_matches.size() < 5000;
                      at = hay.indexOf(folded, at + folded.size()))
                     m_matches << Match{i, from.at(at), from.at(at + folded.size()) - from.at(at)};
@@ -1421,7 +1421,7 @@ QVariantMap MdPreview::exportPdf(const QString &path, const QString &title, cons
     QPdfWriter writer(path);
     writer.setPageLayout(PrintService::pageLayout(options, 18));
     writer.setTitle(title);
-    writer.setCreator(QStringLiteral("Ferrix Notes"));
+    writer.setCreator(QStringLiteral("Zirah Notes"));
     writer.setResolution(300);
     const QRectF paint = writer.pageLayout().paintRectPixels(writer.resolution());
     // Laid out 620 units wide, which comes to about 11-point text on A4
@@ -1581,7 +1581,7 @@ QVariantMap MdPreview::exportHtml(const QString &path, const QString &title)
     }
     const QString page = QStringLiteral(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-        "<meta name=\"generator\" content=\"Ferrix Notes\">\n<title>%1</title>\n<style>\n"
+        "<meta name=\"generator\" content=\"Zirah Notes\">\n<title>%1</title>\n<style>\n"
         "body{max-width:760px;margin:2.5rem auto;padding:0 1.2rem;font-family:system-ui,sans-serif;line-height:1.55;color:#111827;background:#fff}\n"
         "img{max-width:100%;height:auto}\ntable{border-collapse:collapse}td,th{border:1px solid #CBD5E1;padding:4px 8px}\n"
         "pre{background:#F1F5F9;padding:.6rem .8rem;overflow-x:auto}\n.contents{border-bottom:1px solid #CBD5E1;margin-bottom:2rem}\n"

@@ -122,14 +122,14 @@ bool inJournalGroup()
     return false;
 }
 
-// Ferrix's and Debian's own timers, in plain words
+// Zirah's and Debian's own timers, in plain words
 struct Own { const char *name; const char *icon; };
 const QHash<QString, Own> &ownNames()
 {
     static const QHash<QString, Own> h{
-        {"ferrix-store-update", {"Update the store’s apps", "download"}},
-        {"ferrix-apps-box-update", {"Update the apps in your boxes", "box"}},
-        {"ferrix-backup", {"See whether a backup is due", "refresh"}},
+        {"zirah-store-update", {"Update the store’s apps", "download"}},
+        {"zirah-apps-box-update", {"Update the apps in your boxes", "box"}},
+        {"zirah-backup", {"See whether a backup is due", "refresh"}},
         {"systemd-tmpfiles-clean", {"Clean up temporary files", "trash"}},
         {"dpkg-db-backup", {"Keep a copy of the package list", "list"}},
         {"fstrim", {"Trim the SSD", "layers"}},
@@ -140,11 +140,11 @@ const QHash<QString, Own> &ownNames()
         {"apt-daily", {"Look for Debian updates", "download"}},
         {"apt-daily-upgrade", {"Install Debian updates", "download"}},
         {"logrotate", {"Tidy the old logs", "list"}},
-        {"systemd-sysupdate", {"Look for Ferrix updates", "download"}},
-        {"systemd-sysupdate-reboot", {"Restart into a Ferrix update", "restart"}},
-        {"ferrix-updated", {"Look for Ferrix updates", "download"}},
-        // Ferrix Clocks' one system timer (src/clocks/wake): see it and its log, not change it
-        {"ferrix-wake", {"Wake for alarms", "wake"}}};
+        {"systemd-sysupdate", {"Look for Zirah updates", "download"}},
+        {"systemd-sysupdate-reboot", {"Restart into a Zirah update", "restart"}},
+        {"zirah-updated", {"Look for Zirah updates", "download"}},
+        // Zirah Clocks' one system timer (src/clocks/wake): see it and its log, not change it
+        {"zirah-wake", {"Wake for alarms", "wake"}}};
     return h;
 }
 
@@ -199,7 +199,7 @@ QString whereLabel(const QString &where, const QString &target)
     if (where == QLatin1String("box")) return target == QLatin1String("debian-apps") ? tr("Debian apps box") : target == QLatin1String("fedora-apps") ? tr("Fedora box") : target;
     if (where == QLatin1String("container")) return target;
     if (where == QLatin1String("system")) return tr("System");
-    return tr("Ferrix");
+    return tr("Zirah");
 }
 
 QString sourceLabel(const Job &j)
@@ -207,7 +207,7 @@ QString sourceLabel(const Job &j)
     if (j.source == QLatin1String("crontab")) return tr("From crontab -e");
     if (j.source == QLatin1String("import")) return tr("From a crontab");
     if (j.source == QLatin1String("workflow")) return tr("Workflow: %1").arg(j.sourceDetail);
-    return tr("Made in Ferrix Jobs");
+    return tr("Made in Zirah Jobs");
 }
 
 struct SvcState { QString active; qint64 since = 0; };
@@ -258,7 +258,7 @@ QVariantMap jobMap(const Job &j, const TimerInfo &t, const SvcState &svc, const 
     m.insert("source", j.source);
     m.insert("sourceLabel", sourceLabel(j));
     m.insert("sourceDetail", j.sourceDetail);
-    // A workflow's "At set times": the job is workflow-<its id>, opened in Ferrix Workflows
+    // A workflow's "At set times": the job is workflow-<its id>, opened in Zirah Workflows
     m.insert("workflowId", j.source == QLatin1String("workflow") && j.id.startsWith(QLatin1String("workflow-")) ? j.id.mid(9) : QString());
     m.insert("notify", j.notify);
     m.insert("catchUp", j.catchUp);
@@ -313,8 +313,8 @@ QVariantMap otherMap(const QString &timer, const QString &kind, bool user, const
     m.insert("unit", t.activates.isEmpty() ? base + QStringLiteral(".service") : t.activates);
     m.insert("command", sp.value(QStringLiteral("ExecStart")).section(QStringLiteral("argv[]="), 1).section(QStringLiteral(" ;"), 0, 0).trimmed());
     // Wake for alarms: its time is the next alarm's, not a schedule of its own
-    const bool wake = base == QLatin1String("ferrix-wake");
-    const QString every = wake ? tr("A minute before each alarm or timer that wakes the computer (Ferrix Clocks)")
+    const bool wake = base == QLatin1String("zirah-wake");
+    const QString every = wake ? tr("A minute before each alarm or timer that wakes the computer (Zirah Clocks)")
                                : everyFrom(tp.value(QStringLiteral("TimersCalendar")), tp.value(QStringLiteral("TimersMonotonic")));
     m.insert("words", every);
     m.insert("every", every);
@@ -323,9 +323,9 @@ QVariantMap otherMap(const QString &timer, const QString &kind, bool user, const
     m.insert("canRun", !wake);
     m.insert("canPause", kind == QLatin1String("hand"));
     m.insert("canDelete", false);
-    m.insert("where", user ? QStringLiteral("ferrix") : QStringLiteral("system"));
-    m.insert("whereLabel", user ? tr("Ferrix") : tr("System"));
-    m.insert("sourceLabel", kind == QLatin1String("hand") ? tr("Made by hand") : tr("Ferrix’s own"));
+    m.insert("where", user ? QStringLiteral("zirah") : QStringLiteral("system"));
+    m.insert("whereLabel", user ? tr("Zirah") : tr("System"));
+    m.insert("sourceLabel", kind == QLatin1String("hand") ? tr("Made by hand") : tr("Zirah’s own"));
     const SvcState svc = svcStateOf(sp);
     const bool running = svc.active == QLatin1String("active") || svc.active == QLatin1String("activating");
     m.insert("running", running);
@@ -357,7 +357,7 @@ QVariantList readBoxes()
     // Each locker's last copy, as Lockers last listed them (bytes), for "Back up lockers"
     QHash<QString, double> lastCopy;
     {
-        QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix/lockers-copies.json"));
+        QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/lockers-copies.json"));
         if (f.open(QIODevice::ReadOnly))
             for (const QJsonValue &l : QJsonDocument::fromJson(f.readAll()).object().value("lockers").toArray())
                 for (const QJsonValue &c : l.toObject().value("copies").toArray())
@@ -370,16 +370,16 @@ QVariantList readBoxes()
         const QJsonObject o = v.toObject();
         const QString name = o.value("Names").toArray().first().toString();
         const QJsonObject labels = o.value("Labels").toObject();
-        const bool box = labels.value("org.ferrix.box").toString() == QLatin1String("1");
-        if (o.value("Labels").toObject().contains("org.ferrix.vm")) continue;
+        const bool box = labels.value("org.zirah.box").toString() == QLatin1String("1");
+        if (o.value("Labels").toObject().contains("org.zirah.vm")) continue;
         const bool running = o.value("State").toString() == QLatin1String("running");
-        const QString apps = labels.value("org.ferrix.box.apps").toString();
+        const QString apps = labels.value("org.zirah.box.apps").toString();
         out << QVariantMap{{"name", name}, {"kind", box ? "box" : "container"}, {"running", running},
                            {"label", box ? (apps == QLatin1String("debian") ? tr("Debian apps box") : apps == QLatin1String("fedora") ? tr("Fedora box") : name) : name},
                            {"letter", apps == QLatin1String("fedora") ? "F" : apps == QLatin1String("debian") ? "D" : ""},
                            {"project", labels.value("com.docker.compose.project").toString()},
                            {"projectBytes", lastCopy.value(labels.value("com.docker.compose.project").toString())},
-                           {"system", labels.value("org.ferrix.box.system").toString()},
+                           {"system", labels.value("org.zirah.box.system").toString()},
                            {"copyBytes", lastCopy.value(name)},
                            {"sub", box ? tr("A Linux box: its own programs") : (running ? tr("%1 is running").arg(name) : tr("%1 is stopped").arg(name))}};
     }
@@ -404,10 +404,10 @@ Snapshot collect()
     QStringList userUnits, sysUnits;
     for (const Job &j : mine) userUnits << j.unit() + QStringLiteral(".service");
     for (const Job &j : sys) sysUnits << j.unit() + QStringLiteral(".service");
-    // Other timers: Ferrix's own (in /usr) and the person's hand-made ones
+    // Other timers: Zirah's own (in /usr) and the person's hand-made ones
     QStringList userTimers, sysTimers;
-    for (auto it = ut.cbegin(); it != ut.cend(); ++it) if (!it.key().startsWith(QLatin1String("ferrix-job-"))) userTimers << it.key();
-    for (auto it = st.cbegin(); it != st.cend(); ++it) if (!it.key().startsWith(QLatin1String("ferrix-job-"))) sysTimers << it.key();
+    for (auto it = ut.cbegin(); it != ut.cend(); ++it) if (!it.key().startsWith(QLatin1String("zirah-job-"))) userTimers << it.key();
+    for (auto it = st.cbegin(); it != st.cend(); ++it) if (!it.key().startsWith(QLatin1String("zirah-job-"))) sysTimers << it.key();
     const QStringList tprops{"Description", "FragmentPath", "TimersCalendar", "TimersMonotonic", "UnitFileState", "ActiveState"};
     const auto uTimerProps = show(true, userTimers, tprops), sTimerProps = show(false, sysTimers, tprops);
     QStringList uOtherSvc, sOtherSvc;
@@ -485,11 +485,11 @@ QVariantList logLines(const QByteArray &out, const QStringList &tail)
         else if (mv.isArray()) { QByteArray b; for (const QJsonValue &x : mv.toArray()) b.append(char(x.toInt())); text = QString::fromUtf8(b); }
         const qint64 us = o.value("__REALTIME_TIMESTAMP").toString().toLongLong();
         const int prio = o.value("PRIORITY").toString().toInt();
-        const bool ferrix = text.startsWith(QLatin1String("Ferrix: ")) || text.startsWith(QLatin1String("Started ")) || text.startsWith(QLatin1String("Starting "))
+        const bool zirah = text.startsWith(QLatin1String("Zirah: ")) || text.startsWith(QLatin1String("Started ")) || text.startsWith(QLatin1String("Starting "))
                             || text.contains(QLatin1String("Main process exited")) || text.contains(QLatin1String("Failed with result")) || text.contains(QLatin1String("Deactivated successfully"))
                             || text.contains(QLatin1String("Consumed "));
-        const bool err = !ferrix && (prio <= 3 || (tail.contains(text) && errRe.match(text).hasMatch()) || (errRe.match(text).hasMatch() && prio <= 4));
-        lines << QVariantMap{{"ms", double(us / 1000)}, {"t", QDateTime::fromMSecsSinceEpoch(us / 1000).toString(QStringLiteral("HH:mm:ss"))}, {"text", text}, {"err", err}, {"sys", ferrix}};
+        const bool err = !zirah && (prio <= 3 || (tail.contains(text) && errRe.match(text).hasMatch()) || (errRe.match(text).hasMatch() && prio <= 4));
+        lines << QVariantMap{{"ms", double(us / 1000)}, {"t", QDateTime::fromMSecsSinceEpoch(us / 1000).toString(QStringLiteral("HH:mm:ss"))}, {"text", text}, {"err", err}, {"sys", zirah}};
     }
     return lines;
 }
@@ -515,10 +515,10 @@ static JobsApp *s_instance = nullptr;
 JobsApp::JobsApp(QObject *parent) : QObject(parent)
 {
     s_instance = this;
-    m_sample = !qEnvironmentVariableIsEmpty("FERRIX_JOBS_SAMPLE");
+    m_sample = !qEnvironmentVariableIsEmpty("ZIRAH_JOBS_SAMPLE");
     if (m_sample) { loadSample(); return; }
     // Runs start and end, timers move on, jobs are saved elsewhere (crontab,
-    // Ferrix Workflows, the system helper): systemd says so, and the list is
+    // Zirah Workflows, the system helper): systemd says so, and the list is
     // read again once per burst of its signals. Nothing is read on a timer.
     m_userWatch = new SystemdWatch(QDBusConnection::sessionBus(), QStringLiteral("yours"), this);
     m_systemWatch = new SystemdWatch(QDBusConnection::systemBus(), QStringLiteral("system"), this);
@@ -591,7 +591,7 @@ QVariantMap JobsApp::lockersRun() const
 {
     QJsonObject run;
     if (m_sample) {
-        QFile f(qEnvironmentVariable("FERRIX_JOBS_SAMPLE"));
+        QFile f(qEnvironmentVariable("ZIRAH_JOBS_SAMPLE"));
         if (f.open(QIODevice::ReadOnly)) run = QJsonDocument::fromJson(f.readAll()).object().value("lockersRun").toObject();
         // Its times count back from the sample's now, in minutes
         const QDateTime now = sampleNow();
@@ -599,7 +599,7 @@ QVariantMap JobsApp::lockersRun() const
         run.insert("end", double(now.addSecs(-60 * run.value("endAgo").toInt()).toMSecsSinceEpoch()));
         return run.toVariantMap();
     }
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/lockers-copies.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/lockers-copies.json"));
     if (!f.open(QIODevice::ReadOnly)) return {};
     run = QJsonDocument::fromJson(f.readAll()).object().value("lastRun").toObject();
     if (run.isEmpty()) return {};
@@ -611,7 +611,7 @@ QVariantMap JobsApp::lockersRun() const
 void JobsApp::openLockersCopies() const
 {
     if (m_sample) return;
-    QProcess::startDetached(QStringLiteral("ferrix-lockers"), {QStringLiteral("--page"), QStringLiteral("copies")});
+    QProcess::startDetached(QStringLiteral("zirah-lockers"), {QStringLiteral("--page"), QStringLiteral("copies")});
 }
 
 void JobsApp::refreshBoxes()
@@ -850,7 +850,7 @@ void JobsApp::save(const QVariantMap &f)
     j.system = system;
     j.name = f.value("name").toString().simplified();
     j.command = f.value("command").toString().trimmed();
-    j.where = system ? QStringLiteral("system") : f.value("where", QStringLiteral("ferrix")).toString();
+    j.where = system ? QStringLiteral("system") : f.value("where", QStringLiteral("zirah")).toString();
     j.target = f.value("target").toString();
     j.schedule = fromMap(f.value("schedule").toMap());
     j.typed = f.value("typed").toString();
@@ -889,7 +889,7 @@ void JobsApp::remove(const QString &key)
     if (m_sample || m.isEmpty()) { emit done("delete", true, QString(), key); return; }
     const QString kind = m.value("kind").toString(), id = m.value("id").toString();
     if (kind == QLatin1String("system")) { helper(key, QStringLiteral("delete"), {QStringLiteral("delete"), id}, {}); return; }
-    if (kind != QLatin1String("yours")) { emit done("delete", false, tr("Only jobs made in Ferrix Jobs can be deleted here."), key); return; }
+    if (kind != QLatin1String("yours")) { emit done("delete", false, tr("Only jobs made in Zirah Jobs can be deleted here."), key); return; }
     inWorker(this, key, QStringLiteral("delete"), [id](QString *e) { return deleteJob(id, e); });
 }
 
@@ -949,7 +949,7 @@ void JobsApp::log(const QString &key, double fromMs, double untilMs)
         const bool latest = !m.value("history").toList().isEmpty() && qint64(m.value("history").toList().last().toMap().value("start").toDouble()) == qint64(fromMs);
         const bool live = m.value("running").toBool() && untilMs == 0;
         QTimer::singleShot(50, this, [this, key, fromMs, lines, latest, live] {
-            emit logReady(key, fromMs, (latest || live) ? lines : QVariantList{QVariantMap{{"t", ""}, {"text", tr("Ferrix: finished.")}, {"sys", true}}});
+            emit logReady(key, fromMs, (latest || live) ? lines : QVariantList{QVariantMap{{"t", ""}, {"text", tr("Zirah: finished.")}, {"sys", true}}});
         });
         return;
     }
@@ -1077,7 +1077,7 @@ QVariantList JobsApp::importText(const QString &text) const
             const QString var = line.section(QLatin1Char('='), 0, 0).trimmed();
             r.insert("words", tr("Not a job: a setting for the jobs below"));
             r.insert("status", "info");
-            r.insert("note", var == QLatin1String("MAILTO") ? tr("Ferrix shows a notification instead of mail, and keeps the output in the log")
+            r.insert("note", var == QLatin1String("MAILTO") ? tr("Zirah shows a notification instead of mail, and keeps the output in the log")
                                                            : tr("Left out: put %1 in the command, or in Control Panel › Environment & Aliases").arg(var));
             rows << r;
             continue;
@@ -1099,7 +1099,7 @@ QVariantList JobsApp::importText(const QString &text) const
         const QString expanded = first.startsWith(QLatin1String("~/")) ? QDir::homePath() + first.mid(1) : first;
         if (command.contains(QRegularExpression(QStringLiteral("\\b(apt|apt-get|dpkg)\\b")))) {
             r.insert("status", "warn");
-            r.insert("note", tr("Left out: Ferrix updates itself, and there’s no apt on a sealed Ferrix"));
+            r.insert("note", tr("Left out: Zirah updates itself, and there’s no apt on a sealed Zirah"));
         } else if (command.startsWith(QLatin1String("sudo ")) || command.contains(QLatin1String(" sudo "))) {
             r.insert("status", "warn");
             r.insert("note", tr("Uses sudo: make it a system job instead, in New job › Run it as"));
@@ -1144,7 +1144,7 @@ void JobsApp::importApply(const QVariantList &rows, const QString &where, const 
         j.schedule = fromMap(r.value("schedule").toMap());
         j.typed = r.value("cron").toString();
         j.typedAs = QStringLiteral("cron");
-        j.where = where.isEmpty() ? QStringLiteral("ferrix") : where;
+        j.where = where.isEmpty() ? QStringLiteral("zirah") : where;
         j.target = target;
         j.source = QStringLiteral("import");
         j.sourceDetail = r.value("line").toString();
@@ -1175,19 +1175,19 @@ void JobsApp::copy(const QString &text) const
     if (QGuiApplication::clipboard()) QGuiApplication::clipboard()->setText(text);
 }
 
-void JobsApp::openConsole() const { QProcess::startDetached(QStringLiteral("ferrix-console"), {}); }
+void JobsApp::openConsole() const { QProcess::startDetached(QStringLiteral("zirah-console"), {}); }
 
 void JobsApp::openWorkflow(const QString &workflowId) const
 {
     if (m_sample || workflowId.isEmpty()) return;
-    QProcess::startDetached(QStringLiteral("ferrix-workflows"), {QStringLiteral("--open"), workflowId});
+    QProcess::startDetached(QStringLiteral("zirah-workflows"), {QStringLiteral("--open"), workflowId});
 }
 
 void JobsApp::chooseFile(const QString &purpose, const QString &title)
 {
     if (m_sample) return;
     QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString token = QStringLiteral("ferrixjobs%1").arg(QRandomGenerator::global()->bounded(1000000));
+    const QString token = QStringLiteral("zirahjobs%1").arg(QRandomGenerator::global()->bounded(1000000));
     // The request's path is known ahead (sender name and token): listen before asking
     QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
     const QString path = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
@@ -1212,7 +1212,7 @@ void JobsApp::onPortalResponse(uint response, const QVariantMap &results)
 // ---------------------------------------------------------------- sample
 void JobsApp::loadSample()
 {
-    QFile f(qEnvironmentVariable("FERRIX_JOBS_SAMPLE"));
+    QFile f(qEnvironmentVariable("ZIRAH_JOBS_SAMPLE"));
     if (!f.open(QIODevice::ReadOnly)) return;
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
     const QDateTime now = sampleNow();
@@ -1228,9 +1228,9 @@ void JobsApp::loadSample()
             m.insert("canRun", true);
             m.insert("canPause", false);
             m.insert("canDelete", false);
-            m.insert("where", o.value("user").toBool() ? "ferrix" : "system");
-            m.insert("whereLabel", o.value("user").toBool() ? tr("Ferrix") : tr("System"));
-            m.insert("sourceLabel", tr("Ferrix’s own"));
+            m.insert("where", o.value("user").toBool() ? "zirah" : "system");
+            m.insert("whereLabel", o.value("user").toBool() ? tr("Zirah") : tr("System"));
+            m.insert("sourceLabel", tr("Zirah’s own"));
             m.insert("words", o.value("every").toString());
             m.insert("last", double(now.addSecs(-60 * o.value("lastAgo").toInt()).toMSecsSinceEpoch()));
             m.insert("next", double(now.addSecs(60 * o.value("nextIn").toInt()).toMSecsSinceEpoch()));
@@ -1245,7 +1245,7 @@ void JobsApp::loadSample()
         j.id = o.value("id").toString();
         j.name = o.value("name").toString();
         j.command = o.value("command").toString();
-        j.where = j.system ? QStringLiteral("system") : o.value("where").toString(QStringLiteral("ferrix"));
+        j.where = j.system ? QStringLiteral("system") : o.value("where").toString(QStringLiteral("zirah"));
         j.target = o.value("target").toString();
         j.schedule = parseCron(o.value("cron").toString()).schedule;
         j.typed = o.value("cron").toString();

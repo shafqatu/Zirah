@@ -1,11 +1,11 @@
 #pragma once
 
-// Ferrix capture client: reads the screen through the ferrix-capture Wayfire
-// plugin (protocol ferrix-capture-v1.xml). The compositor offers it only to
-// Ferrix's capture programs, so available() is false everywhere else.
+// Zirah capture client: reads the screen through the zirah-capture Wayfire
+// plugin (protocol zirah-capture-v1.xml). The compositor offers it only to
+// Zirah's capture programs, so available() is false everywhere else.
 //
-//   FerrixCapture::Client capture;           // in the thread that will use it
-//   auto shot = capture.captureRegion({0, 0, 800, 600}, FerrixCapture::Cursor);
+//   ZirahCapture::Client capture;           // in the thread that will use it
+//   auto shot = capture.captureRegion({0, 0, 800, 600}, ZirahCapture::Cursor);
 //   if (shot.ok()) shot.image.save(...);     // else shot.error says why
 //
 // Each Client has its own Wayland event queue on Qt's connection, so a call
@@ -17,7 +17,7 @@
 #include <QString>
 #include <memory>
 
-namespace FerrixCapture {
+namespace ZirahCapture {
 
 enum Flag {
     Cursor = 1,   // draw the pointer
@@ -73,9 +73,9 @@ private:
 
 // ---- Starting a capture program ---------------------------------------------
 //
-// Ferrix's capture programs (/usr/bin/ferrix-screenshot and
-// /usr/libexec/xdg-desktop-portal-ferrix) are installed setgid to the group
-// ferrix-capture (mode 2755). Started that way, the kernel makes them
+// Zirah's capture programs (/usr/bin/zirah-screenshot and
+// /usr/libexec/xdg-desktop-portal-zirah) are installed setgid to the group
+// zirah-capture (mode 2755). Started that way, the kernel makes them
 // non-dumpable from the first instruction: no app can ptrace them or open
 // their memory, not even the one that started them. The kernel also
 // records the group on each socket they connect while they hold it, and that
@@ -99,8 +99,8 @@ void startProgram(int &argc, char **argv);
 
 // ---- Starting a protected desktop program ----------------------------------
 //
-// The shell (/usr/bin/ferrix-shell, setgid ferrix-shell) and the lock screen
-// (/usr/bin/ferrix-lock, setgid ferrix-lock) start like a capture program,
+// The shell (/usr/bin/zirah-shell, setgid zirah-shell) and the lock screen
+// (/usr/bin/zirah-lock, setgid zirah-lock) start like a capture program,
 // but keep their group as the saved group id for life: that is how services
 // tell the real shell's answer to a security question, or the real lock
 // screen's unlock, from anyone else's (src/capture/trust.hpp, "Kernel-
@@ -134,11 +134,11 @@ int takeIpcSocket();
  * inode and the gate's checks when its /proc can be read, otherwise (it isn't
  * dumpable, as an installed capture program never is) by its name and the
  * sign every non-dumpable process shows. The second is only as good as a
- * name: use it to recognise Ferrix's programs, not to give anything away.
+ * name: use it to recognise Zirah's programs, not to give anything away.
  */
 bool isCaptureProgram(int pid, const QString &path);
 
 /** Why this process shouldn't read the screen (code mapped from outside /usr), or "". */
 QString foreignCode();
 
-} // namespace FerrixCapture
+} // namespace ZirahCapture

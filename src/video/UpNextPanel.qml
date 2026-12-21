@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // Up next: the rest of the folder as a list, in episode order, each with a
 // picture from inside it and how much has been watched; whether the next one

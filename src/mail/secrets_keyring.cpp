@@ -1,13 +1,13 @@
-// The keyring side of SecretStore: Ferrix's keyring over its control socket
-// ($XDG_RUNTIME_DIR/ferrix-keyring/control; the frames and the ops 'P', 'G'
+// The keyring side of SecretStore: Zirah's keyring over its control socket
+// ($XDG_RUNTIME_DIR/zirah-keyring/control; the frames and the ops 'P', 'G'
 // and 'D' are in src/keyring/control.h), not the session bus: Mail's
-// AppArmor profile keeps it off the bus, because on Ferrix's kernel AppArmor
+// AppArmor profile keeps it off the bus, because on Zirah's kernel AppArmor
 // can't limit what an app says there.
 //
 // The keyring names Mail by its executable (the kernel tells it which
 // program is at the other end) and applies its usual rules: Mail reads what
 // it saved; the person is asked when the keyring is locked. The attributes
-// are the ones libsecret used (xdg:schema org.ferrix.Mail, account, key), so
+// are the ones libsecret used (xdg:schema org.zirah.Mail, account, key), so
 // passwords Mail kept before are found as they are.
 #include "secrets.h"
 
@@ -29,9 +29,9 @@
 #include <chrono>
 
 // The same code keeps the calendar service's passwords (src/pim), under its own name
-#ifndef FERRIX_SECRETS_SCHEMA
-#define FERRIX_SECRETS_SCHEMA "org.ferrix.Mail"
-#define FERRIX_SECRETS_LABEL "Ferrix Mail: "
+#ifndef ZIRAH_SECRETS_SCHEMA
+#define ZIRAH_SECRETS_SCHEMA "org.zirah.Mail"
+#define ZIRAH_SECRETS_LABEL "Zirah Mail: "
 #endif
 
 namespace mail
@@ -52,7 +52,7 @@ void wipe(QByteArray &b)
 
 QByteArray attributes(const QString &account, const QString &key = QString())
 {
-    QJsonObject o{{"xdg:schema", FERRIX_SECRETS_SCHEMA}, {"account", account}};
+    QJsonObject o{{"xdg:schema", ZIRAH_SECRETS_SCHEMA}, {"account", account}};
     if (!key.isEmpty()) o.insert("key", key);
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
@@ -138,7 +138,7 @@ class KeyringSecretStore : public SecretStore
     bool write(const QString &account, const QString &key, const QByteArray &secret) override
     {
         QMutexLocker lock(&m_mutex);
-        const QByteArray label = (FERRIX_SECRETS_LABEL + account + " " + key).toUtf8();
+        const QByteArray label = (ZIRAH_SECRETS_LABEL + account + " " + key).toUtf8();
         return request('P', {attributes(account, key), label, secret}) == 0;
     }
     QByteArray read(const QString &account, const QString &key) override
@@ -164,7 +164,7 @@ QString keyringSocketPath()
 {
     QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (dir.isEmpty()) dir = QStringLiteral("/run/user/%1").arg(::getuid());
-    return dir + QStringLiteral("/ferrix-keyring/control");
+    return dir + QStringLiteral("/zirah-keyring/control");
 }
 
 bool keyringAvailable()

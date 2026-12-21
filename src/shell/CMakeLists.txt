@@ -1,4 +1,4 @@
-qt_add_executable(ferrix-shell
+qt_add_executable(zirah-shell
     main.cpp
     shell.cpp shell.h
     wayfire.cpp wayfire.h
@@ -79,54 +79,54 @@ qt_add_executable(ferrix-shell
     clipwatch.cpp clipwatch.h
     clipboard.cpp clipboard.h
     emoji.cpp emoji.h
-    # Ferrix Dictionary's Look up card (Super+Shift+D; ferrix-dictionary-lookup reads the words)
+    # Zirah Dictionary's Look up card (Super+Shift+D; zirah-dictionary-lookup reads the words)
     lookup.cpp lookup.h
     # The shortcut sheet (hold Super): what each key does (sheetkeys) and when it
     # shows (KeySheet); appkeys.json has every app's own shortcuts
     sheetkeys.cpp sheetkeys.h keysheet.cpp keysheet.h ${CMAKE_SOURCE_DIR}/common/keynames.h
-    # Search everything: the launcher's side of Ferrix's search service (ferrix-search)
+    # Search everything: the launcher's side of Zirah's search service (zirah-search)
     searchclient.cpp searchclient.h
     # Calendar and Contacts (src/pim): today in the clock's panel, the next-event pill, reminders
     agenda.cpp agenda.h
     ${CMAKE_SOURCE_DIR}/pim/client/pimclient.cpp ${CMAKE_SOURCE_DIR}/pim/client/pimclient.h
-    # Ferrix Phone (src/phone): the top bar's phone, its panel, the phone's cards, the shared clipboard
+    # Zirah Phone (src/phone): the top bar's phone, its panel, the phone's cards, the shared clipboard
     phone.cpp phone.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
-    # Ferrix for Mac (src/mac): the clipboard, Finder drops and the window's sharpness, in Apple's virtual machines
+    # Zirah for Mac (src/mac): the clipboard, Finder drops and the window's sharpness, in Apple's virtual machines
     maclink.cpp maclink.h
-    # Cloud drives (src/clouds): the top bar's capsule and its panel ask ferrix-clouds
+    # Cloud drives (src/clouds): the top bar's capsule and its panel ask zirah-clouds
     ${CMAKE_SOURCE_DIR}/clouds/client/cloudsclient.cpp ${CMAKE_SOURCE_DIR}/clouds/client/cloudsclient.h ${CMAKE_SOURCE_DIR}/clouds/common/cloudswire.h
-    # Ferrix Weather (src/weather): the top bar's weather, the clock panel's block, warnings as notifications
+    # Zirah Weather (src/weather): the top bar's weather, the clock panel's block, warnings as notifications
     weather.cpp weather.h
     ${CMAKE_SOURCE_DIR}/weather/core/wxcore.cpp ${CMAKE_SOURCE_DIR}/weather/core/wxcore.h
     ${CMAKE_SOURCE_DIR}/weather/core/wxforecast.cpp ${CMAKE_SOURCE_DIR}/weather/core/wxforecast.h
     ${CMAKE_SOURCE_DIR}/weather/core/wxwarn.cpp ${CMAKE_SOURCE_DIR}/weather/core/wxwarn.h
-    # Ferrix Clocks (src/clocks): the alarm card, the timers' banner and pill, the clock panel's clocks
+    # Zirah Clocks (src/clocks): the alarm card, the timers' banner and pill, the clock panel's clocks
     clocks.cpp clocks.h
     ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.cpp ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.h ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h
 )
 # The professor's weekly report (src/report): Monday's card, the dot on his face, his card about a week
 include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
-target_sources(ferrix-shell PRIVATE ${FERRIX_REPORT_CORE} ${FERRIX_REPORT_CLIENT})
-target_include_directories(ferrix-shell PRIVATE ${FERRIX_REPORT_INCLUDES})
-qt_add_resources(ferrix-shell "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
+target_sources(zirah-shell PRIVATE ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT})
+target_include_directories(zirah-shell PRIVATE ${ZIRAH_REPORT_INCLUDES})
+qt_add_resources(zirah-shell "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
 # Travel mode (src/travel): the suitcase, its card, the locks the desktop holds
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
-target_sources(ferrix-shell PRIVATE ${FERRIX_TRAVEL_CLIENT} ${FERRIX_TRAVEL_SHELL})
-target_include_directories(ferrix-shell PRIVATE ${FERRIX_TRAVEL_INCLUDES} ${CMAKE_SOURCE_DIR}/travel/shell)
+target_sources(zirah-shell PRIVATE ${ZIRAH_TRAVEL_CLIENT} ${ZIRAH_TRAVEL_SHELL})
+target_include_directories(zirah-shell PRIVATE ${ZIRAH_TRAVEL_INCLUDES} ${CMAKE_SOURCE_DIR}/travel/shell)
 # A friend helps (src/friend): the bar, what they point at, what they ask
 include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
-target_sources(ferrix-shell PRIVATE ${FERRIX_FRIEND_SHELL} ${FERRIX_FRIEND_VISITS})
-target_include_directories(ferrix-shell PRIVATE ${CMAKE_SOURCE_DIR}/friend/shell ${CMAKE_SOURCE_DIR}/friend)
-target_link_libraries(ferrix-shell PRIVATE ferrixfriend)
+target_sources(zirah-shell PRIVATE ${ZIRAH_FRIEND_SHELL} ${ZIRAH_FRIEND_VISITS})
+target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/friend/shell ${CMAKE_SOURCE_DIR}/friend)
+target_link_libraries(zirah-shell PRIVATE zirahfriend)
 set_source_files_properties(AiLook.qml SecurityExplain.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # Search finds Control Panel's pages from Control Panel's own list (one list, two programs)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
-# Ferrix Help's pages, for his card and "Show me" (one list: src/help/pages)
+# Zirah Help's pages, for his card and "Show me" (one list: src/help/pages)
 include(${CMAKE_SOURCE_DIR}/help/pages.cmake)
 # What the professor looks up before the model answers (src/common/professor)
 include(${CMAKE_SOURCE_DIR}/common/professor/professor.cmake)
-qt_add_qml_module(ferrix-shell
-    URI Ferrix.Shell
+qt_add_qml_module(zirah-shell
+    URI Zirah.Shell
     VERSION 1.0
     QML_FILES
         Main.qml
@@ -166,11 +166,11 @@ qt_add_qml_module(ferrix-shell
         GuideHost.qml
         GuideCard.qml
         GuideMark.qml
-        ${FERRIX_REPORT_SHELL_QML}
+        ${ZIRAH_REPORT_SHELL_QML}
         # Travel mode (src/travel)
-        ${FERRIX_TRAVEL_SHELL_QML}
+        ${ZIRAH_TRAVEL_SHELL_QML}
         # A friend helps (src/friend)
-        ${FERRIX_FRIEND_SHELL_QML}
+        ${ZIRAH_FRIEND_SHELL_QML}
         ${HELP_PAGES}
         ${PROFESSOR_FACTS}
         PowerMenu.qml
@@ -220,7 +220,7 @@ qt_add_qml_module(ferrix-shell
         SearchSettings.js
         # Calendar: the next event in the top bar (agenda.h)
         NextEventLight.qml
-        # Ferrix Phone (phone.h): the teal phone item, its panel, cards and reply box
+        # Zirah Phone (phone.h): the teal phone item, its panel, cards and reply box
         PhoneLight.qml
         PhonePanel.qml
         PhoneCard.qml
@@ -232,9 +232,9 @@ qt_add_qml_module(ferrix-shell
         OnceLight.qml
         OnceList.qml
         OncePanel.qml
-        # Ferrix Weather: the clock panel's weather (weather.h)
+        # Zirah Weather: the clock panel's weather (weather.h)
         ClockPanelWeather.qml
-        # Ferrix Clocks (src/clocks): the alarm card over everything, the timers' banner,
+        # Zirah Clocks (src/clocks): the alarm card over everything, the timers' banner,
         # the bar's timer pill and its panel, the clock panel's world clocks and next alarm
         AlarmCard.qml
         TimerBanner.qml
@@ -243,7 +243,7 @@ qt_add_qml_module(ferrix-shell
         ClockPanelClocks.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js
 )
-target_include_directories(ferrix-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client
+target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client
                            ${CMAKE_SOURCE_DIR}/pim/client ${CMAKE_SOURCE_DIR}/pim/core
                            ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common ${CMAKE_SOURCE_DIR}/weather/core
                            ${CMAKE_SOURCE_DIR}/clocks/client ${CMAKE_SOURCE_DIR}/clocks/common)
@@ -254,7 +254,7 @@ pkg_check_modules(POLKIT_AGENT REQUIRED IMPORTED_TARGET polkit-agent-1)
 # Starting protected (src/capture/program.cpp asks logind about the compositor)
 pkg_check_modules(SHELL_SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 # libdbus calls the program's own getresgid() (capture/keptgroup.cpp): exported for it
-target_link_options(ferrix-shell PRIVATE -Wl,--export-dynamic-symbol=getresgid)
+target_link_options(zirah-shell PRIVATE -Wl,--export-dynamic-symbol=getresgid)
 # The printing card (printjobs.h) asks CUPS how a job is going
 pkg_check_modules(SHELL_CUPS REQUIRED IMPORTED_TARGET cups)
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)   # AiHistory (the panel reads its counts)
@@ -276,58 +276,58 @@ foreach(proto virtual-keyboard-unstable-v1 wlr-data-control-unstable-v1)
         COMMAND ${SHELL_WAYLAND_SCANNER} private-code ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${proto}.xml ${SHELL_WL_GEN}/${proto}-protocol.c
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${proto}.xml
         COMMENT "wayland-scanner ${proto}")
-    target_sources(ferrix-shell PRIVATE ${SHELL_WL_GEN}/${proto}-client-protocol.h ${SHELL_WL_GEN}/${proto}-protocol.c)
+    target_sources(zirah-shell PRIVATE ${SHELL_WL_GEN}/${proto}-client-protocol.h ${SHELL_WL_GEN}/${proto}-protocol.c)
 endforeach()
-target_include_directories(ferrix-shell PRIVATE ${SHELL_WL_GEN})
-qt_add_resources(ferrix-shell "ferrix-emoji" PREFIX "/ferrix" FILES emoji/emoji.json)
-qt_add_resources(ferrix-shell "ferrix-appkeys" PREFIX "/ferrix" FILES appkeys.json)
-target_link_libraries(ferrix-shell PRIVATE
+target_include_directories(zirah-shell PRIVATE ${SHELL_WL_GEN})
+qt_add_resources(zirah-shell "zirah-emoji" PREFIX "/zirah" FILES emoji/emoji.json)
+qt_add_resources(zirah-shell "zirah-appkeys" PREFIX "/zirah" FILES appkeys.json)
+target_link_libraries(zirah-shell PRIVATE
     PkgConfig::SHELL_SYSTEMD
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Svg Qt6::Concurrent Qt6::Network
     PkgConfig::POLKIT_AGENT PkgConfig::SHELL_CUPS
     OpenSSL::Crypto
     LayerShellQt::Interface
     PkgConfig::SHELL_WL
-    ferrixuiplugin
+    zirahuiplugin
 )
-install(TARGETS ferrix-shell RUNTIME DESTINATION bin)
-install(FILES org.ferrix.Shell.desktop DESTINATION share/applications)
+install(TARGETS zirah-shell RUNTIME DESTINATION bin)
+install(FILES org.zirah.Shell.desktop DESTINATION share/applications)
 
 # What the shortcut sheet puts on its keys (make tests APP=keysheet)
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(ferrix-keysheet-tests EXCLUDE_FROM_ALL tests/tst_keysheet.cpp sheetkeys.cpp sheetkeys.h)
-target_include_directories(ferrix-keysheet-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
-target_compile_definitions(ferrix-keysheet-tests PRIVATE
-    FERRIX_APPKEYS="${CMAKE_CURRENT_SOURCE_DIR}/appkeys.json"
-    FERRIX_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/ferrix/wayfire.ini")
-target_link_libraries(ferrix-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
+add_executable(zirah-keysheet-tests EXCLUDE_FROM_ALL tests/tst_keysheet.cpp sheetkeys.cpp sheetkeys.h)
+target_include_directories(zirah-keysheet-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
+target_compile_definitions(zirah-keysheet-tests PRIVATE
+    ZIRAH_APPKEYS="${CMAKE_CURRENT_SOURCE_DIR}/appkeys.json"
+    ZIRAH_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/zirah/wayfire.ini")
+target_link_libraries(zirah-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Which lamp is the screen's (src/common/backlight.h), on made-up laptops (make tests APP=backlight)
-add_executable(ferrix-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
-target_include_directories(ferrix-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(ferrix-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+add_executable(zirah-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
+target_include_directories(zirah-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
 
 # The open drives, found without asking a server that may be gone
 # (src/common/drivemounts.h; make tests APP=drivemounts)
-add_executable(ferrix-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cpp)
-target_include_directories(ferrix-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(ferrix-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
+add_executable(zirah-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cpp)
+target_include_directories(zirah-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Where a dragged app goes in the dock (make tests APP=dockorder)
-add_executable(ferrix-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
-target_compile_definitions(ferrix-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
-target_link_libraries(ferrix-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
+add_executable(zirah-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
+target_compile_definitions(zirah-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
+target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
 # What a password card says will happen (make tests APP=askwords)
-add_executable(ferrix-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
-target_include_directories(ferrix-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrix-askwords-tests PRIVATE Qt6::Core Qt6::Test)
+add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
+target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
-add_executable(ferrix-desktop-keeper keeper/keeper.cpp keeper/rules.h)
-install(TARGETS ferrix-desktop-keeper RUNTIME DESTINATION libexec/ferrix)
-add_executable(ferrix-keeper-tests EXCLUDE_FROM_ALL tests/tst_keeper.cpp keeper/rules.h)
-add_dependencies(ferrix-keeper-tests ferrix-desktop-keeper)
-target_include_directories(ferrix-keeper-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(ferrix-keeper-tests PRIVATE FERRIX_KEEPER="$<TARGET_FILE:ferrix-desktop-keeper>")
-target_link_libraries(ferrix-keeper-tests PRIVATE Qt6::Core Qt6::Test)
+add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)
+install(TARGETS zirah-desktop-keeper RUNTIME DESTINATION libexec/zirah)
+add_executable(zirah-keeper-tests EXCLUDE_FROM_ALL tests/tst_keeper.cpp keeper/rules.h)
+add_dependencies(zirah-keeper-tests zirah-desktop-keeper)
+target_include_directories(zirah-keeper-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(zirah-keeper-tests PRIVATE ZIRAH_KEEPER="$<TARGET_FILE:zirah-desktop-keeper>")
+target_link_libraries(zirah-keeper-tests PRIVATE Qt6::Core Qt6::Test)

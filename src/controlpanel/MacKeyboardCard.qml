@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Keyboard & Mouse › Mac keyboard, while one is plugged in or paired: the
 // keyboard's bottom-left corner drawn, with what fn, ⌃, ⌥ and ⌘ do now
 // (changing as the switch does); ⌘ Command as on a Mac, or the Super key as
 // on a PC keyboard; the top row's brightness, sound and the rest first, or
-// F1–F12; and the shortcuts people know from a Mac. Wayfire's ferrix-input
+// F1–F12; and the shortcuts people know from a Mac. Wayfire's zirah-input
 // options (Input.macKeys, Input.fnKeysFirst) do the work.
 Card {
     id: card
@@ -272,7 +272,7 @@ Card {
             id: callouts
             model: [
                 { sym: "fn", glyph: "globe", title: qsTr("Top row"),
-                  sub: card.fnUnread ? qsTr("This keyboard can’t send fn to Ferrix yet (see the top row below)")
+                  sub: card.fnUnread ? qsTr("This keyboard can’t send fn to Zirah yet (see the top row below)")
                      : card.fnFirst ? qsTr("Hold fn for brightness, sound and the rest; fn+E: emoji")
                      : qsTr("Hold fn for F1–F12; fn+E: emoji"), level: 1 },
                 { sym: "⌃", title: card.mac ? qsTr("Control") : qsTr("Ctrl"),
@@ -451,7 +451,7 @@ Card {
                 x: infoDot.x + infoDot.width + 9; y: 8
                 width: parent.width - x - 12
                 wrapMode: Text.Wrap
-                text: qsTr("The %1 can’t tell Ferrix when fn is held yet, so its top row gives only %2.")
+                text: qsTr("The %1 can’t tell Zirah when fn is held yet, so its top row gives only %2.")
                         .arg(card.names(card.noFn))
                         .arg(card.fnFirst ? qsTr("F1–F12") : qsTr("brightness, sound and the rest"))
                 color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(12)
@@ -480,7 +480,7 @@ Card {
                         { keys: ["⌘", "Q"], what: qsTr("Close the window") },
                         { keys: ["⌃", "⌘", "Q"], what: qsTr("Lock the screen") },
                         { keys: ["⌥", "⌘", "Esc"], what: qsTr("Task Manager") },
-                        { keys: ["⌃", "⌘"], plus: true, what: qsTr("Ferrix’s Super shortcut for that key"), also: qsTr("⌃⌘T opens Terminal, ⌃⌘L locks") }]
+                        { keys: ["⌃", "⌘"], plus: true, what: qsTr("Zirah’s Super shortcut for that key"), also: qsTr("⌃⌘T opens Terminal, ⌃⌘L locks") }]
                 delegate: Item {
                     id: sc
                     required property var modelData

@@ -65,37 +65,37 @@ class BoxAnswersTest : public QObject
 
     // ---- who answers
 
-    void ferrixFirst()
+    void zirahFirst()
     {
         Settings s;
         Answer a = decide("git", "", s, two(), true);
-        QCOMPARE(a.who, Answer::Ferrix);
+        QCOMPARE(a.who, Answer::Zirah);
         // also in a folder with a box of its own
-        QCOMPARE(decide("git", "fedora-45", s, two(), true).who, Answer::Ferrix);
+        QCOMPARE(decide("git", "fedora-45", s, two(), true).who, Answer::Zirah);
         // until it's changed in Lockers
         s.choose("git", "ubuntu-26");
         a = decide("git", "", s, two(), true);
         QCOMPARE(a.who, Answer::Box);
         QCOMPARE(a.box, "ubuntu-26");
         QCOMPARE(decide("git", "fedora-45", s, two(), true).box, "fedora-45");
-        // the box is gone, or lost it: Ferrix's again
+        // the box is gone, or lost it: Zirah's again
         s.choose("git", "debian-14");
-        QCOMPARE(decide("git", "", s, two(), true).who, Answer::Ferrix);
+        QCOMPARE(decide("git", "", s, two(), true).who, Answer::Zirah);
     }
     void neverChanged()
     {
         Settings s;
-        for (const char *c : {"sudo", "ssh", "passwd", "gpg", "gpg2", "pinentry-qt", "ferrix-box", "box", "podman", "sh", "bash", "ls"}) {
-            QVERIFY2(ferrixOnly(c), c);
+        for (const char *c : {"sudo", "ssh", "passwd", "gpg", "gpg2", "pinentry-qt", "zirah-box", "box", "podman", "sh", "bash", "ls"}) {
+            QVERIFY2(zirahOnly(c), c);
             s.choose(c, "ubuntu-26");
             QVERIFY(s.commands.isEmpty());
             s.commands.insert(c, {"ubuntu-26", 1});   // written into the file by hand
             QList<Box> boxes{box("ubuntu-26", {c})};
-            QCOMPARE(decide(c, "ubuntu-26", s, boxes, true).who, Answer::Ferrix);
+            QCOMPARE(decide(c, "ubuntu-26", s, boxes, true).who, Answer::Zirah);
             QCOMPARE(decide(c, "ubuntu-26", s, boxes, false).who, Answer::Nobody);
             s.commands.clear();
         }
-        for (const char *c : {"git", "gcc", "python3", "node", "x86_64-linux-gnu-g++-15", "7z", "[x"}) QCOMPARE(ferrixOnly(c), c[0] == '[');
+        for (const char *c : {"git", "gcc", "python3", "node", "x86_64-linux-gnu-g++-15", "7z", "[x"}) QCOMPARE(zirahOnly(c), c[0] == '[');
     }
     void theOnlyOne()
     {
@@ -182,7 +182,7 @@ class BoxAnswersTest : public QObject
         folder("projects/.secret/x");
         folder(".ssh");
         folder("Linux files/ubuntu-26");
-        folder("Ferrix Backup/a");
+        folder("Zirah Backup/a");
         QCOMPARE(allowed(m_home + "/projects/robot", m_home), Place::Open);
         QCOMPARE(allowed(m_home + "/projects", m_home), Place::Open);
         QCOMPARE(allowed(m_home, m_home), Place::Home);
@@ -193,7 +193,7 @@ class BoxAnswersTest : public QObject
         QCOMPARE(allowed(m_home + "/projects/.secret/x", m_home), Place::Hidden);
         QCOMPARE(allowed(m_home + "/Linux files", m_home), Place::BoxHomes);
         QCOMPARE(allowed(m_home + "/Linux files/ubuntu-26", m_home), Place::BoxHomes);
-        QCOMPARE(allowed(m_home + "/Ferrix Backup/a", m_home), Place::Backup);
+        QCOMPARE(allowed(m_home + "/Zirah Backup/a", m_home), Place::Backup);
         QCOMPARE(allowed(m_home + "/nothing", m_home), Place::Missing);
         for (const char *p : {"/etc", "/usr/lib", "/opt", "/dev"}) QCOMPARE(allowed(p, m_home), Place::System);
         // a name that only begins like the home folder
@@ -311,7 +311,7 @@ class BoxAnswersTest : public QObject
         b.details = true;
         QVERIFY(writeBox(b));
         QVERIFY(!writeBox(box("../x", {"gcc"})));
-        file("run/ferrix-lockers/ubuntu-26.lock", "");
+        file("run/zirah-lockers/ubuntu-26.lock", "");
         const QList<Box> all = readBoxes();
         QCOMPARE(all.size(), 1);
         QCOMPARE(all.first().commands.value("gcc").version, "1.0");
@@ -321,13 +321,13 @@ class BoxAnswersTest : public QObject
     }
     void links()
     {
-        Box b = box("ubuntu-26", {"surely-not-ferrixs", "x-tool", "sudo", "ls", "true", "bad name", "-x"});
+        Box b = box("ubuntu-26", {"surely-not-zirahs", "x-tool", "sudo", "ls", "true", "bad name", "-x"});
         QCOMPARE(writeLinks({b}), 2);
         const QDir dir(linksDir());
-        QCOMPARE(dir.entryList(QDir::Files | QDir::System, QDir::Name), QStringList({"surely-not-ferrixs", "x-tool"}));
+        QCOMPARE(dir.entryList(QDir::Files | QDir::System, QDir::Name), QStringList({"surely-not-zirahs", "x-tool"}));
         QCOMPARE(QFile::symLinkTarget(dir.filePath("x-tool")), kProgram);
         // One is gone; a file that isn't a link is left alone
-        file(".local/share/ferrix/box-commands/notes.txt");
+        file(".local/share/zirah/box-commands/notes.txt");
         b.commands.remove("x-tool");
         QCOMPARE(writeLinks({b}), 1);
         QVERIFY(QFile::exists(dir.filePath("notes.txt")));
@@ -336,35 +336,35 @@ class BoxAnswersTest : public QObject
         QCOMPARE(writeLinks({}), 0);
         QVERIFY(!dir.exists());
     }
-    void ferrixsOwn()
+    void zirahsOwn()
     {
         file("bin/tool", "#!/bin/sh\n", true);
         file("bin/notes", "text");
-        file(".local/bin/tool2", "#!/bin/sh\n# ferrix-box answers\n# x\nexec ferrix-box cmd tool2 \"$@\"\n", true);
+        file(".local/bin/tool2", "#!/bin/sh\n# zirah-box answers\n# x\nexec zirah-box cmd tool2 \"$@\"\n", true);
         file(".local/bin/mine", "#!/bin/sh\necho mine\n", true);
         const QString path = m_home + "/.local/bin:" + m_home + "/bin:" + linksDir();
-        QCOMPARE(ferrixProgram("tool", path), m_home + "/bin/tool");
-        QCOMPARE(ferrixProgram("notes", path), "");
-        QCOMPARE(ferrixProgram("tool2", path), "");      // would answer itself
-        QCOMPARE(ferrixProgram("mine", path), m_home + "/.local/bin/mine");
-        QCOMPARE(ferrixProgram("../bin/tool", path), "");
+        QCOMPARE(zirahProgram("tool", path), m_home + "/bin/tool");
+        QCOMPARE(zirahProgram("notes", path), "");
+        QCOMPARE(zirahProgram("tool2", path), "");      // would answer itself
+        QCOMPARE(zirahProgram("mine", path), m_home + "/.local/bin/mine");
+        QCOMPARE(zirahProgram("../bin/tool", path), "");
     }
     void changedCommands()
     {
-        // "env" and the like are Ferrix's alone; "bzip2" stands for any other that's there
-        const QString own = ferrixProgram("perl", "/usr/bin");
+        // "env" and the like are Zirah's alone; "bzip2" stands for any other that's there
+        const QString own = zirahProgram("perl", "/usr/bin");
         if (own.isEmpty()) QSKIP("no perl here");
         Settings s;
         s.choose("perl", "ubuntu-26");
-        s.choose("surely-not-ferrixs", "ubuntu-26");
+        s.choose("surely-not-zirahs", "ubuntu-26");
         writeChanged(s);
         const QString script = m_home + "/.local/bin/perl";
         QFile f(script);
         QVERIFY(f.open(QIODevice::ReadOnly));
-        QVERIFY(f.readAll().endsWith("exec ferrix-box cmd perl \"$@\"\n"));
+        QVERIFY(f.readAll().endsWith("exec zirah-box cmd perl \"$@\"\n"));
         QVERIFY(QFileInfo(script).isExecutable());
-        QVERIFY(!QFile::exists(m_home + "/.local/bin/surely-not-ferrixs"));
-        // Ferrix's again
+        QVERIFY(!QFile::exists(m_home + "/.local/bin/surely-not-zirahs"));
+        // Zirah's again
         s.choose("perl", "");
         writeChanged(s);
         QVERIFY(!QFile::exists(script));
@@ -378,13 +378,13 @@ class BoxAnswersTest : public QObject
     void oldScripts()
     {
         auto script = [](const QString &box, const QString &cmd, const QString &app = {}) {
-            return ("#!/bin/sh\n# ferrix-box " + box + "\n# " + cmd + " from the Linux box " + box + " (made by Ferrix Lockers)\n"
-                    + (app.isEmpty() ? "" : "# app " + app + "\n") + "exec ferrix-box run " + box + " " + cmd + " \"$@\"\n").toUtf8();
+            return ("#!/bin/sh\n# zirah-box " + box + "\n# " + cmd + " from the Linux box " + box + " (made by Zirah Lockers)\n"
+                    + (app.isEmpty() ? "" : "# app " + app + "\n") + "exec zirah-box run " + box + " " + cmd + " \"$@\"\n").toUtf8();
         };
         file(".local/bin/yosys", script("ubuntu-26", "yosys"), true);            // by hand
         file(".local/bin/node", script("fedora-45", "node", "x.desktop"), true);  // with an app; both have it
         file(".local/bin/npm", script("gone", "npm"), true);                      // not a box looked through
-        file(".local/bin/mine", "#!/bin/sh\necho ferrix-box ubuntu-26\n", true);
+        file(".local/bin/mine", "#!/bin/sh\necho zirah-box ubuntu-26\n", true);
         QList<Box> boxes = two();
         boxes[0].commands.insert("nedit", {});
         file(".local/bin/nedit", script("ubuntu-26", "nedit", "nedit.desktop"), true);

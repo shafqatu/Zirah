@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace FerrixDraw::Sketch
+namespace ZirahDraw::Sketch
 {
 qreal Rng::next()
 {

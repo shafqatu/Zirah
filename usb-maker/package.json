@@ -1,8 +1,8 @@
 {
-  "name": "ferrix-usb-maker",
+  "name": "zirah-usb-maker",
   "private": true,
   "version": "0.1.1",
-  "description": "Ferrix USB Maker: writes a Ferrix image to a USB stick on Windows, macOS and Linux",
+  "description": "Zirah USB Maker: writes a Zirah image to a USB stick on Windows, macOS and Linux",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

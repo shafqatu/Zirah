@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Clocks' arithmetic, shared by the agent, the app, the shell's side
+// Zirah Clocks' arithmetic, shared by the agent, the app, the shell's side
 // and the tests: an alarm and when it rings next, in the computer's current
 // time zone (the design's rules: a time skipped by summer time rings at the
 // next minute there is, a repeated hour rings once), and the alarm sounds.
@@ -43,10 +43,10 @@ QString onceDate(int h, int m, const QDateTime &now);
 QString daysWords(const QList<int> &days);
 
 // ---- Sounds ----
-/** Ferrix's five, in the order the sheet shows them. */
-QStringList ferrixSounds();
+/** Zirah's five, in the order the sheet shows them. */
+QStringList zirahSounds();
 /** "Harbour bell"; "Freedesktop alarm"; a song's file name. */
 QString soundName(const QString &sound);
-/** The file to play: Ferrix's, freedesktop's, or "file:" a song. Empty when it's gone. */
+/** The file to play: Zirah's, freedesktop's, or "file:" a song. Empty when it's gone. */
 QString soundFile(const QString &sound);
 }   // namespace clocks

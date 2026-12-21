@@ -31,17 +31,17 @@ bool validId(const QString &id)
 // ---- associated data ------------------------------------------------------------------
 QByteArray Collection::wrapAad(const QString &collection, const QString &which, KeyBy by, const QString &kdf, const QByteArray &pub)
 {
-    return ("ferrix-keyring/1|wrap|" + collection + "|" + which + "|" + byName(by) + "|" + kdf + "|" + b64(pub)).toUtf8();
+    return ("zirah-keyring/1|wrap|" + collection + "|" + which + "|" + byName(by) + "|" + kdf + "|" + b64(pub)).toUtf8();
 }
 QByteArray Collection::metaAad(const QString &collection, const QString &item)
 {
-    return ("ferrix-keyring/1|meta|" + collection + "|" + item).toUtf8();
+    return ("zirah-keyring/1|meta|" + collection + "|" + item).toUtf8();
 }
 QByteArray Collection::secretAad(const QString &collection, const QString &item, const QString &field)
 {
-    return ("ferrix-keyring/1|secret|" + collection + "|" + item + "|" + field).toUtf8();
+    return ("zirah-keyring/1|secret|" + collection + "|" + item + "|" + field).toUtf8();
 }
-QByteArray Collection::indexAad(const QString &collection) { return ("ferrix-keyring/1|index|" + collection).toUtf8(); }
+QByteArray Collection::indexAad(const QString &collection) { return ("zirah-keyring/1|index|" + collection).toUtf8(); }
 
 // ---- making and reading ---------------------------------------------------------------------
 std::unique_ptr<Collection> Collection::create(const QString &id, const QString &label, KeyBy metaBy, KeyBy secretBy,
@@ -72,12 +72,12 @@ std::unique_ptr<Collection> Collection::fromJson(const QByteArray &file, QString
 {
     QJsonParseError pe;
     const QJsonObject o = QJsonDocument::fromJson(file, &pe).object();
-    if (pe.error != QJsonParseError::NoError || o.value("format").toString() != "ferrix-keyring") {
-        if (error) *error = QStringLiteral("not a Ferrix keyring file");
+    if (pe.error != QJsonParseError::NoError || o.value("format").toString() != "zirah-keyring") {
+        if (error) *error = QStringLiteral("not a Zirah keyring file");
         return nullptr;
     }
     if (o.value("version").toInt() != kVersion) {
-        if (error) *error = QStringLiteral("made by a newer Ferrix (version %1)").arg(o.value("version").toInt());
+        if (error) *error = QStringLiteral("made by a newer Zirah (version %1)").arg(o.value("version").toInt());
         return nullptr;
     }
     auto c = std::make_unique<Collection>();
@@ -121,7 +121,7 @@ QByteArray Collection::digest() const
 {
     // Everything an attacker could swap, drop or roll back item by item:
     // the keys, the public key, and each item with its sealed parts.
-    QByteArray d = "ferrix-keyring/1\n" + id.toUtf8() + "\n" + publicKey.toBase64() + "\nmeta:" + byName(metaBy).toUtf8() + ":"
+    QByteArray d = "zirah-keyring/1\n" + id.toUtf8() + "\n" + publicKey.toBase64() + "\nmeta:" + byName(metaBy).toUtf8() + ":"
                    + wrappedMeta.toLatin1() + "\nsecret:" + byName(secretBy).toUtf8() + ":" + wrappedSecret.toLatin1() + "\nkdf:"
                    + (kdf ? kdf->canonical().toUtf8() : QByteArray()) + "\n";
     QList<const Item *> sorted;
@@ -150,7 +150,7 @@ QByteArray Collection::toJson(QString *error)
         for (auto f = it.secrets.cbegin(); f != it.secrets.cend(); ++f) s.insert(f.key(), f.value());
         list.append(QJsonObject{{"id", it.id}, {"meta", it.sealedMeta}, {"secrets", s}});
     }
-    QJsonObject o{{"format", "ferrix-keyring"},
+    QJsonObject o{{"format", "zirah-keyring"},
                   {"version", kVersion},
                   {"id", id},
                   {"label", label},

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The phone's panel under the top bar's teal item (canvas board
 // PhoneDesktop, step "Top bar"): battery through the day, signal, Ring, Send
@@ -139,7 +139,7 @@ Item {
                    on: !!panel.ph.ringing; enabled: !!panel.ph.here && (panel.ph.shares || {}).ring !== false; onGo: PhoneLink.ring(panel.ph.id, !panel.ph.ringing) }
             Tile { visible: !panel.iphone; glyph: "M9 3.5h6v3H9z M7.5 5H5v15.5h14V5h-2.5"; label: qsTr("Send clipboard")
                    enabled: !!panel.ph.here && (panel.ph.shares || {}).clipboard !== false; onGo: { PhoneLink.sendClipboard(); Shell.togglePanel("phone") } }
-            Tile { glyph: "M4 12l16-8-6 16-2.5-6.5z M11.5 13.5l8.5-9.5"; label: qsTr("Send files"); onGo: { Shell.launch("org.ferrix.Nearby"); Shell.togglePanel("phone") } }
+            Tile { glyph: "M4 12l16-8-6 16-2.5-6.5z M11.5 13.5l8.5-9.5"; label: qsTr("Send files"); onGo: { Shell.launch("org.zirah.Nearby"); Shell.togglePanel("phone") } }
             Tile { glyph: "M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"; label: qsTr("Messages"); onGo: { PhoneLink.openApp("messages", panel.ph.id); Shell.togglePanel("phone") } }
         }
         // Playing on the phone

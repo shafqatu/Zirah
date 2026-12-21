@@ -1,6 +1,6 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// How search asks the model: through ferrix-aid on the system bus
+// How search asks the model: through zirah-aid on the system bus
 // (src/meaning/engine/meaningservice.h), never the engine itself. Tests put
 // their own in its place.
 #include "vectors.h"
@@ -13,7 +13,7 @@
 
 #include <functional>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 /** The words the model was taught to expect around each kind of text */
 QString questionText(const QString &words);

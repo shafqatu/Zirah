@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // The equalizer's ten bands as handles on the curve they make (the
 // filters' real response, from the player); drag a handle up or down.

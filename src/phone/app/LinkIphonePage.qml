@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Phone
+import Zirah.Ui
+import Zirah.Phone
 import "Glyphs.js" as G
 
 // Linking an iPhone (canvas board PhoneAnswer, steps "iPhone: pair" and
@@ -61,7 +61,7 @@ Flickable {
                    color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(20); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
             Text { width: parent.width; wrapMode: Text.Wrap; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                    text: Phone.step === "iphone-pair" ? qsTr("Over Bluetooth, with nothing to install on the iPhone. Keep it within about ten metres of this computer.")
-                       : qsTr("The iPhone decides what this computer may see. Each switch below opens one part; Ferrix shows which are on.") }
+                       : qsTr("The iPhone decides what this computer may see. Each switch below opens one part; Zirah shows which are on.") }
         }
 
         // ---- Pair
@@ -136,7 +136,7 @@ Flickable {
                                    : page.able === "off" ? qsTr("Bluetooth is off.")
                                    : qsTr("No Bluetooth found on this computer.") }
                         Text { width: parent.width; wrapMode: Text.Wrap; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
-                               text: page.able === "yes" ? qsTr("Notifications also need Secure Connections. Ferrix can’t tell if this adapter has it; many cheap USB dongles don’t, and then only texts work.")
+                               text: page.able === "yes" ? qsTr("Notifications also need Secure Connections. Zirah can’t tell if this adapter has it; many cheap USB dongles don’t, and then only texts work.")
                                    : page.able === "texts" ? qsTr("Notifications need a newer adapter, one with Secure Connections.")
                                    : page.able === "off" ? qsTr("Turn it on to link an iPhone. If it stays off, look for a wireless switch or key on this computer.")
                                    : qsTr("An iPhone links over Bluetooth. Plug in a USB Bluetooth adapter to link one.") }
@@ -180,14 +180,14 @@ Flickable {
                         Column { id: n1; x: 12; y: 10; width: parent.width - 24; spacing: 3
                             Text { text: qsTr("Sound stays on the iPhone"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                             Text { width: parent.width; wrapMode: Text.Wrap; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
-                                   text: qsTr("Ferrix doesn’t become the iPhone’s speaker or headset by pairing. Calls through the computer come later.") } }
+                                   text: qsTr("Zirah doesn’t become the iPhone’s speaker or headset by pairing. Calls through the computer come later.") } }
                     }
                     Rectangle {
                         width: (parent.width - 10) / 2; height: n2.implicitHeight + 20; radius: page.c.radius; color: page.c.card; border.width: 1; border.color: page.c.cardBorder
                         Column { id: n2; x: 12; y: 10; width: parent.width - 24; spacing: 3
                             Text { text: qsTr("If a switch is missing"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                             Text { width: parent.width; wrapMode: Text.Wrap; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5)
-                                   text: qsTr("Some iOS versions hide one until the computer asks. Ferrix asks again when you come back to this page.") } }
+                                   text: qsTr("Some iOS versions hide one until the computer asks. Zirah asks again when you come back to this page.") } }
                     }
                 }
                 FButton { primary: true; text: qsTr("Done"); onClicked: { Phone.step = ""; Phone.page = "messages" } }

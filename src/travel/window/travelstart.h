@@ -11,11 +11,11 @@ class TravelStart : public QObject
     QML_ELEMENT
     QML_SINGLETON
     Q_PROPERTY(QString page READ page CONSTANT)
-    Q_PROPERTY(QString sample READ sample CONSTANT)      // FERRIX_TRAVEL_SAMPLE: made-up things, for pictures
+    Q_PROPERTY(QString sample READ sample CONSTANT)      // ZIRAH_TRAVEL_SAMPLE: made-up things, for pictures
 
   public:
     using QObject::QObject;
     QString page() const { return s_page; }
-    QString sample() const { return qEnvironmentVariable("FERRIX_TRAVEL_SAMPLE"); }
+    QString sample() const { return qEnvironmentVariable("ZIRAH_TRAVEL_SAMPLE"); }
     static QString s_page;
 };

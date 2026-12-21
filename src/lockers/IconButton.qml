@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small square button with a line icon (start, stop, more…).
 Rectangle {

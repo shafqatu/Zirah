@@ -7,7 +7,7 @@
 
 PhoneClient::PhoneClient(QObject *parent) : QObject(parent)
 {
-    const QString sample = qEnvironmentVariable("FERRIX_PHONE_SAMPLE");
+    const QString sample = qEnvironmentVariable("ZIRAH_PHONE_SAMPLE");
     if (!sample.isEmpty()) { loadSample(sample); return; }
     QDBusConnection bus = QDBusConnection::sessionBus();
     bus.connect(phone::bus::kService, phone::bus::kPath, phone::bus::kInterface, QStringLiteral("Changed"), this, SLOT(refresh()));

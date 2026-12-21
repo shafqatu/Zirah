@@ -31,8 +31,8 @@ pub struct ImageInfo {
     pub built: u64,
     pub gpt: Option<Gpt>,
     /// A GPT disk with an EFI system partition and a root or /usr partition
-    /// for a known architecture, like every Ferrix image.
-    pub ferrix: bool,
+    /// for a known architecture, like every Zirah image.
+    pub zirah: bool,
     /// "x86_64" or "arm64", from the root partition's type.
     pub arch: Option<String>,
     /// An ISO 9660 image (a CD/DVD image), as other systems' installers ship.
@@ -40,7 +40,7 @@ pub struct ImageInfo {
     /// The partition table (or, in an ISO, its own size) describes more than
     /// the file holds: the image was cut short, or is still being built.
     pub incomplete: bool,
-    /// A newer build of the same machine type next to this image (Ferrix's
+    /// A newer build of the same machine type next to this image (Zirah's
     /// out/<arch>-hardware vs out/<arch>), as `scripts/usb.sh` warns.
     pub newer_build: Option<NewerBuild>,
     /// A .zst split into numbered parts: all of them, in order (`path` is
@@ -48,7 +48,7 @@ pub struct ImageInfo {
     #[serde(default)]
     pub parts: Vec<PartFile>,
     /// The release's description of the image, found beside it and checked
-    /// against the files (and against Ferrix's signatures, when its signed
+    /// against the files (and against Zirah's signatures, when its signed
     /// list is there too).
     #[serde(default)]
     pub listed: Option<Listed>,
@@ -139,11 +139,11 @@ fn unreadable(path: &Path, why: impl Into<String>) -> Failure {
 }
 
 /// The largest zstd window accepted: 2^27 bytes (zstd's own default limit;
-/// Ferrix packs with `--long=27`), so unpacking never needs more memory.
+/// Zirah packs with `--long=27`), so unpacking never needs more memory.
 pub const ZSTD_WINDOW_LOG_MAX: u32 = 27;
 
 /// Looks at an image without changing it, checking any signed list beside
-/// it with Ferrix's release keys.
+/// it with Zirah's release keys.
 pub fn inspect(path: &Path) -> Result<ImageInfo, Failure> {
     inspect_with(path, &Keys::release())
 }
@@ -200,7 +200,7 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
             let (size, window_log) = zstd_header(&mut f).map_err(|e| unreadable(path, e))?;
             if window_log > ZSTD_WINDOW_LOG_MAX {
                 return Err(unreadable(path, format!(
-                    "it was packed with a {} MiB window (zstd --long={window_log}); USB Maker unpacks windows up to {} MiB (--long={ZSTD_WINDOW_LOG_MAX}), as Ferrix packs them",
+                    "it was packed with a {} MiB window (zstd --long={window_log}); USB Maker unpacks windows up to {} MiB (--long={ZSTD_WINDOW_LOG_MAX}), as Zirah packs them",
                     (1u64 << window_log) >> 20,
                     (1u64 << ZSTD_WINDOW_LOG_MAX) >> 20
                 )));
@@ -265,7 +265,7 @@ pub fn inspect_with(path: &Path, keys: &Keys) -> Result<ImageInfo, Failure> {
         file_size,
         size,
         built,
-        ferrix: has_esp && arch.is_some(),
+        zirah: has_esp && arch.is_some(),
         arch,
         incomplete,
         iso,
@@ -572,7 +572,7 @@ fn newer_build(path: &Path, built: u64) -> Option<NewerBuild> {
 
 #[cfg(test)]
 pub(crate) mod tests_support {
-    /// A Ferrix-like disk image of `sectors` 512-byte sectors whose partition
+    /// A Zirah-like disk image of `sectors` 512-byte sectors whose partition
     /// table matches its size, filled with varied bytes after the table.
     pub fn tiny_gpt_image(sectors: u64) -> Vec<u8> {
         let mut d = tiny_gpt(sectors, sectors);
@@ -663,7 +663,7 @@ mod tests {
         assert_eq!(iso.label, "TEST LIVE 1.0");
         assert_eq!(iso.volume_bytes, 64 * 2048);
         assert!(iso.usb_ready && iso.uefi);
-        assert!(!info.ferrix && !info.incomplete);
+        assert!(!info.zirah && !info.incomplete);
         // 1 Dec 2026 09:30 at UTC+1, not the file's date
         assert_eq!(info.built, 1_796_113_800);
 
@@ -693,7 +693,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_ferrix_gpt() {
+    fn reads_a_zirah_gpt() {
         let img = tiny_gpt(128, 128);
         let g = parse_gpt(&img).expect("gpt");
         assert_eq!(g.sector_size, 512);
@@ -712,7 +712,7 @@ mod tests {
         std::fs::write(&p, tiny_gpt(128, 256)).unwrap();
         let info = inspect(&p).unwrap();
         assert!(info.incomplete);
-        assert!(info.ferrix);
+        assert!(info.zirah);
         assert_eq!(info.arch.as_deref(), Some("x86_64"));
         std::fs::write(&p, tiny_gpt(128, 128)).unwrap();
         assert!(!inspect(&p).unwrap().incomplete);
@@ -726,7 +726,7 @@ mod tests {
         let p = dir.join("notes.img");
         std::fs::write(&p, b"hello, this is not a disk").unwrap();
         let info = inspect(&p).unwrap();
-        assert!(!info.ferrix && info.gpt.is_none() && !info.incomplete);
+        assert!(!info.zirah && info.gpt.is_none() && !info.incomplete);
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -746,7 +746,7 @@ mod tests {
         let info = inspect(&z).unwrap();
         assert_eq!(info.compression, Compression::Zstd);
         assert_eq!(info.size, raw.len() as u64);
-        assert!(info.ferrix);
+        assert!(info.zirah);
 
         let x = dir.join("a.raw.xz");
         let mut enc = liblzma::write::XzEncoder::new(File::create(&x).unwrap(), 6);
@@ -755,7 +755,7 @@ mod tests {
         let info = inspect(&x).unwrap();
         assert_eq!(info.compression, Compression::Xz);
         assert_eq!(info.size, raw.len() as u64);
-        assert!(info.ferrix);
+        assert!(info.zirah);
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -766,9 +766,9 @@ mod tests {
         let vm = root.join("x86-64");
         std::fs::create_dir_all(&hw).unwrap();
         std::fs::create_dir_all(&vm).unwrap();
-        let img = hw.join("ferrix_0.0.1.raw");
+        let img = hw.join("zirah_0.0.1.raw");
         std::fs::write(&img, tiny_gpt(64, 64)).unwrap();
-        std::fs::write(vm.join("ferrix_0.0.1.raw"), b"x").unwrap();
+        std::fs::write(vm.join("zirah_0.0.1.raw"), b"x").unwrap();
         let built = std::fs::metadata(&img).unwrap().modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_secs();
         // Same age: no warning. Two hours older: warning.
         assert!(newer_build(&img, built).is_none());

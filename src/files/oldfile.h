@@ -1,6 +1,6 @@
 #pragma once
 // An older version of a file, read for Files' "Older versions" view: its
-// bytes fetched (from ferrix-versiond, or from the backup on the drive that's
+// bytes fetched (from zirah-versiond, or from the backup on the drive that's
 // plugged in), what's in it, and how that differs from the file as it is now.
 // Nothing is read inside Files that Files doesn't read elsewhere: office files
 // and PDFs go through their sealed readers, rare pictures through Pictures'.

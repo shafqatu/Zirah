@@ -157,7 +157,7 @@ bool CloudsService::start(QString *error)
     load();
     m_version = Rclone::version();
 
-    // systemd's socket (ferrix-clouds.socket), else our own
+    // systemd's socket (zirah-clouds.socket), else our own
     const QByteArray pidText = qgetenv("LISTEN_PID"), fdsText = qgetenv("LISTEN_FDS");
     bool listening = false;
     m_server = new QLocalServer;
@@ -533,7 +533,7 @@ void CloudsService::ensureEngine()
 {
     if (m_rclone.running()) return;
     if (!Rclone::present()) {
-        m_engineProblem = tr("Cloud drives’ engine isn’t on this computer (ferrix-rclone).");
+        m_engineProblem = tr("Cloud drives’ engine isn’t on this computer (zirah-rclone).");
         for (Drive &d : m_drives) { d.status = QStringLiteral("error"); d.problem = m_engineProblem; }
         pushState();
         return;
@@ -594,9 +594,9 @@ void CloudsService::mount(Drive &d)
         {"vfs_cache_mode", "full"}, {"vfs_cache_max_age", QString::number(m_cacheDays * 24) + u'h'},
         {"vfs_cache_max_size", QString::number(m_cacheGB) + u'G'}, {"vfs_cache_min_free_space", "1G"},
         {"vfs_write_back", "5s"}, {"vfs_cache_poll_interval", "1m"},
-        // Listings stay while offline; ferrix-clouds refreshes what Files shows
+        // Listings stay while offline; zirah-clouds refreshes what Files shows
         {"dir_cache_time", "8760h"}, {"poll_interval", "1m"},
-        {"attr_timeout", "1s"}, {"volname", d.name}, {"devname", "ferrix-clouds:" + d.id},
+        {"attr_timeout", "1s"}, {"volname", d.name}, {"devname", "zirah-clouds:" + d.id},
     };
     m_rclone.call(QStringLiteral("mount/mount"), params, [this, id](const QJsonObject &, const QString &error) {
         Drive *d = drive(id);
@@ -1004,7 +1004,7 @@ void CloudsService::syncKept(Drive &d, int index, std::function<void()> then)
         params.insert(QStringLiteral("resyncMode"), QStringLiteral("newer"));
     }
     // bisync stops when over half the files would be deleted; a small
-    // folder (a few files) or a change Ferrix made itself goes ahead
+    // folder (a few files) or a change Zirah made itself goes ahead
     if (k.force || (k.files > 0 && k.files < 20)) params.insert(QStringLiteral("force"), true);
     m_rclone.call(QStringLiteral("sync/bisync"), params, [this, id, path, then](const QJsonObject &out, const QString &error) {
         auto finish = [this, id, path, then](const QString &problem, bool needResync) {
@@ -1313,7 +1313,7 @@ void CloudsService::refreshNow(Drive &d, const QString &rel)
     }, 60000);
 }
 
-// Online: a default route (IPv4 or IPv6). Metered: Ferrix's security service
+// Online: a default route (IPv4 or IPv6). Metered: Zirah's security service
 // says so for the network in use (Control Panel › Network), as Downloads reads it
 void CloudsService::checkNetwork()
 {
@@ -1332,13 +1332,13 @@ void CloudsService::checkNetwork()
                 if (f.size() > 9 && f.at(0) == "00000000000000000000000000000000" && f.at(1) == "00" && f.at(9) != "lo") { online = true; break; }
             }
     }
-    if (qEnvironmentVariableIsSet("FERRIX_CLOUDS_ALWAYS_ONLINE")) online = true;   // tests on a machine without a route
+    if (qEnvironmentVariableIsSet("ZIRAH_CLOUDS_ALWAYS_ONLINE")) online = true;   // tests on a machine without a route
     bool metered = false;
     QString name;
-    const QString mark = qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/ferrix/metered");
+    const QString mark = qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/zirah/metered");
     if (QFileInfo::exists(mark)) metered = true;
     else {
-        const QJsonObject n = readJson(QStringLiteral("/run/ferrix-net/network.json"));
+        const QJsonObject n = readJson(QStringLiteral("/run/zirah-net/network.json"));
         metered = n.value(QLatin1String("metered")).toBool();
         name = n.value(QLatin1String("name")).toString();
     }
@@ -1474,7 +1474,7 @@ void CloudsService::setReachable(Drive &d, bool ok)
     }
 }
 
-// The app firewall (ferrix-securityd, OpenSnitch rules): the engine may reach
+// The app firewall (zirah-securityd, OpenSnitch rules): the engine may reach
 // its drives' hosts and those of the sign-ins under way, nothing else. Told
 // before a sign-in talks to its server, and after every change of drives.
 void CloudsService::updateFirewall()
@@ -1494,13 +1494,13 @@ void CloudsService::updateFirewall()
     const QByteArray json = QJsonDocument(QJsonObject{{"kinds", QJsonArray::fromStringList(kinds)}, {"hosts", QJsonArray::fromStringList(hosts)}})
                                 .toJson(QJsonDocument::Compact);
     if (json == m_firewall) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                    QStringLiteral("org.ferrix.Security1"), QStringLiteral("CloudHosts"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                    QStringLiteral("org.zirah.Security1"), QStringLiteral("CloudHosts"));
     m << QString::fromUtf8(json);
     // Waited for (briefly): a sign-in's first request comes right after
     const QDBusMessage reply = QDBusConnection::systemBus().call(m, QDBus::Block, 3000);
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        qWarning("ferrix-clouds: the firewall's hosts weren't set: %s", qPrintable(reply.errorMessage()));
+        qWarning("zirah-clouds: the firewall's hosts weren't set: %s", qPrintable(reply.errorMessage()));
         return;   // (asked again next time)
     }
     m_firewall = json;

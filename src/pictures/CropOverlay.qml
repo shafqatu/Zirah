@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pictures
+import Zirah.Ui
+import Zirah.Pictures
 
 // The crop frame over the turned, straightened picture (board step Crop):
 // what's cut away dimmed, the thirds, corner handles; drag a corner or an edge

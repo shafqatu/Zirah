@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Formatting a drive: what it erases (the whole drive, its other parts too),
 // its new name, and what it should work with, put the way people think of
@@ -33,7 +33,7 @@ Item {
           body: qsTr("Almost anything, even an old car radio. No file can be bigger than 4 GB."),
           icon: "M12 7v5l3 2 M12 3a9 9 0 1 0 0.01 0z", hue: "#D97706" },
         { type: "ext4", title: qsTr("Linux only"), fs: "ext4", max: 16,
-          body: qsTr("Ferrix and other Linux computers. Keeps who owns each file."),
+          body: qsTr("Zirah and other Linux computers. Keeps who owns each file."),
           icon: "M4 5h16v14H4z M7.5 10l2.5 2l-2.5 2 M12 15h4", hue: "#0D9488" }
     ]
     readonly property var choice: choices.find(c => c.type === type) || choices[0]
@@ -336,7 +336,7 @@ Item {
                         Text {
                             width: parent.width
                             wrapMode: Text.Wrap
-                            text: qsTr("Everything on it is encrypted. Ferrix and other Linux computers ask for the password; Windows and Mac can’t open it.")
+                            text: qsTr("Everything on it is encrypted. Zirah and other Linux computers ask for the password; Windows and Mac can’t open it.")
                             color: dialog.t.muted
                             font.family: dialog.t.font; font.pixelSize: Theme.fs(12)
                         }

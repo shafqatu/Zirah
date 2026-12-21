@@ -1,0 +1,15 @@
+# Zirah: LibreOffice's extension installer, unopkg (in the office add-on),
+# never runs. Extension installs and removals are locked in LibreOffice's
+# settings (share/registry/zirah.xcd), but unopkg doesn't heed that lock
+# (LibreOffice bug reports), and it could put an extension into Zirah
+# Office's settings folder from a terminal or a script. The one extension
+# Zirah Office has, Zirah AI, comes bundled in the signed add-on.
+#
+# The profile allows nothing: the program can't even load its libraries, so
+# it stops at once ("Permission denied"), whoever starts it.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-unopkg /usr/lib/libreoffice/program/{unopkg,unopkg.bin} {
+  include if exists <local/zirah.unopkg>
+}

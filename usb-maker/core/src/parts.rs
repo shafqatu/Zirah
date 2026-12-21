@@ -1,16 +1,16 @@
 //! Images that come in parts, and the list of files that may sit beside an
 //! image.
 //!
-//! A Ferrix release carries its stick image packed with zstd, and split into
+//! A Zirah release carries its stick image packed with zstd, and split into
 //! numbered parts when that is still bigger than a release file may be
-//! (`ferrix_<version>_<arch>.raw.zst.001`, `.002`, …). Choosing any part
+//! (`zirah_<version>_<arch>.raw.zst.001`, `.002`, …). Choosing any part
 //! finds the others beside it. They are read one after another as one stream,
 //! so nothing is joined on disk.
 //!
 //! Beside them may be the release's description of the image
-//! (`ferrix_<version>_<arch>.json`: every part's size and SHA-256, and the
+//! (`zirah_<version>_<arch>.json`: every part's size and SHA-256, and the
 //! unpacked image's) and its signed list (`SHA256SUMS` with `.gpg` and
-//! `.mldsa`). When the list is there, both signatures must be Ferrix's and
+//! `.mldsa`). When the list is there, both signatures must be Zirah's and
 //! the description must be the listed one, or the image is refused. Without a
 //! signed list, a description is still used for sizes and fingerprints, just
 //! not called signed.
@@ -37,13 +37,13 @@ pub struct PartFile {
 #[serde(rename_all = "camelCase")]
 pub struct Listed {
     pub version: String,
-    /// What the release calls itself ("Ferrix 0.9 Beta"), or "Ferrix <version>".
+    /// What the release calls itself ("Zirah 0.9 Beta"), or "Zirah <version>".
     pub name: String,
     /// "beta" or "rc"; none for a finished release.
     pub stage: Option<String>,
     pub arch: String,
     pub built: u64,
-    /// The description is named in a list carrying both of Ferrix's
+    /// The description is named in a list carrying both of Zirah's
     /// signatures.
     pub signed: bool,
     /// The unpacked image's size and SHA-256: what the stick must hold.
@@ -163,8 +163,8 @@ pub(crate) fn sha256_file(path: &Path) -> io::Result<String> {
 }
 
 fn not_signed(why: impl Into<String>) -> Failure {
-    Failure::new(FailCode::NotSigned, "This image’s list of files isn’t signed by Ferrix")
-        .detail(format!("{}. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Ferrix’s.", why.into()))
+    Failure::new(FailCode::NotSigned, "This image’s list of files isn’t signed by Zirah")
+        .detail(format!("{}. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Zirah’s.", why.into()))
 }
 
 /// The description beside an image (`chosen`: the .zst or its parts), checked
@@ -276,7 +276,7 @@ pub fn check_files(listed: &Listed, cancel: &std::sync::atomic::AtomicBool, prog
         }
         if signed::hex(&h.finalize()) != f.sha256 {
             return Err(Failure::new(FailCode::PartDamaged, format!("{name} is damaged"))
-                .detail(format!("Its SHA-256 isn’t the one {}. Download it again. Nothing was erased.", if listed.signed { "Ferrix signed" } else { "its description gives" })));
+                .detail(format!("Its SHA-256 isn’t the one {}. Download it again. Nothing was erased.", if listed.signed { "Zirah signed" } else { "its description gives" })));
         }
     }
     Ok(())

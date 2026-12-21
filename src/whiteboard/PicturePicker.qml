@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // The Picture tool: pictures from Screenshots, Pictures, the Desktop,
 // Downloads and Documents, newest first. A click puts one on the board.

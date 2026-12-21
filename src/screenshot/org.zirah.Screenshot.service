@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Screenshot
+Exec=/usr/bin/zirah-screenshot --background
+SystemdService=zirah-screenshot.service

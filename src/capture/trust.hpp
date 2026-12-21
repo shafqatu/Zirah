@@ -2,12 +2,12 @@
 
 // Is this process the program it says it is, and can it be trusted right now?
 // The checks the compositor's gate (gate.cpp) makes before it lets a program
-// near the screen, in plain C++ so that Ferrix's other gatekeepers make the
+// near the screen, in plain C++ so that Zirah's other gatekeepers make the
 // very same ones: Screenshot's D-Bus service checks that a "take it now"
 // request really comes from the shell (src/screenshot/callers.cpp).
 //
 // These read /proc/<pid> as the same user. A program that is not dumpable
-// (Ferrix's capture programs, see program.cpp) hides its exe, maps, environ
+// (Zirah's capture programs, see program.cpp) hides its exe, maps, environ
 // and namespaces from everyone but root, so it can't be checked this way;
 // the gate recognises those by the group the kernel recorded when they
 // connected instead.
@@ -15,7 +15,7 @@
 #include <string>
 #include <sys/types.h>
 
-namespace ferrix_trust
+namespace zirah_trust
 {
 /** Up to @limit bytes of a file (a /proc file: its size says nothing). "" if unreadable. */
 std::string read_file(const std::string& path, size_t limit = 1 << 20);
@@ -112,7 +112,7 @@ bool runs_plainly(pid_t pid, const char *path);
 // ---- Kernel-protected desktop programs -------------------------------------
 //
 // The shell and the lock screen are installed setgid to a group of their own
-// (ferrix-shell, ferrix-lock: mkosi.postinst.chroot) and keep that group as
+// (zirah-shell, zirah-lock: mkosi.postinst.chroot) and keep that group as
 // their saved group id for life (src/capture/capture.h, startProgram with
 // Keep::SavedGroup). Executing a setgid file makes a process non-dumpable,
 // so no other process of the same person can attach to it, read or write its
@@ -126,8 +126,8 @@ bool runs_plainly(pid_t pid, const char *path);
 
 enum class protected_program
 {
-    shell,   // /usr/bin/ferrix-shell, group ferrix-shell
-    lock,    // /usr/bin/ferrix-lock, group ferrix-lock
+    shell,   // /usr/bin/zirah-shell, group zirah-shell
+    lock,    // /usr/bin/zirah-lock, group zirah-lock
 };
 
 /** The program's group id; false when the group doesn't exist (a build tree, a test). */

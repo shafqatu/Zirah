@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Workflows' colours on top of the theme, as the canvas boards
+// Zirah Workflows' colours on top of the theme, as the canvas boards
 // "Workflows" and "WorkflowsDesktop" draw them: boxes on a dotted board,
 // plugs and wires coloured by what they carry, the start box in the
 // workflow's colour, Run a command striped. Mono is black on white; the

@@ -11,7 +11,7 @@
 #include <sys/prctl.h>
 #include <unistd.h>
 
-namespace ferrix
+namespace zirah
 {
 /** Call before start(); from the program's main thread (it's that thread's end the kernel looks at). */
 inline void endsWithUs(QProcess &p)

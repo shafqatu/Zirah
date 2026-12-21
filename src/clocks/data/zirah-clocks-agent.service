@@ -1,0 +1,20 @@
+# Zirah Clocks' alarm keeper (src/clocks/agent): one per person, started with
+# the session and kept running, so alarms and timers ring while Zirah Clocks
+# is closed. It starts again behind zirah-seal's walls (spec "clocks"): no
+# network, no screen, no session or system bus; its socket's folder
+# (/run/user/<uid>/zirah-clocks) and PipeWire's sockets only.
+[Unit]
+Description=Zirah Clocks: alarms and timers
+After=pipewire.socket
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
+
+[Service]
+ExecStart=/usr/libexec/zirah-clocks-agent
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+Slice=app.slice
+
+[Install]
+WantedBy=default.target

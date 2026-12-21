@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // A page that is designed but not built yet: what it will hold. At the top,
@@ -77,8 +77,8 @@ Column {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: page.plan.length === 1 ? qsTr("Its design holds one part, below. It arrives in a coming version of Ferrix.")
-                                                 : qsTr("Its design holds %1 parts, below. It arrives in a coming version of Ferrix.").arg(page.plan.length)
+                    text: page.plan.length === 1 ? qsTr("Its design holds one part, below. It arrives in a coming version of Zirah.")
+                                                 : qsTr("Its design holds %1 parts, below. It arrives in a coming version of Zirah.").arg(page.plan.length)
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                 }
             }

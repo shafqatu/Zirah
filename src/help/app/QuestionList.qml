@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.Help
 import "help/Pages.js" as Pages
 
 // The questions of a topic, or those about an app or a Control Panel page

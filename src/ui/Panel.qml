@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A panel floating on a window's backdrop (WindowBackdrop), as in USB Maker:
 // the sidebar ("side") or the content ("content"). Rounded, with a light edge

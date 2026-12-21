@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // The counting behind the professor's weekly report (../CONTRACT.md): a day's
-// sum from what Ferrix writes down anyway, a week from seven of them, what's
+// sum from what Zirah writes down anyway, a week from seven of them, what's
 // new in it against the four weeks before, and what's forgotten when. Plain
 // functions on JSON: no files, no clock, no words for people (those are in
 // words.h, so a report reads right in whatever language it's opened in).
@@ -82,7 +82,7 @@ struct DaySources
     std::function<QDate(const QString &key)> changedOn;   // when the app's program was last put there
     QJsonArray uses;                             // privacy-log.json
     QDateTime usesUntil;                         // when it was last written: "still on" means until then
-    QJsonArray history;                          // ferrix-updated's History
+    QJsonArray history;                          // zirah-updated's History
     int appsUpdated = -1;                        // store apps and others whose program came today
     QJsonObject backup;                          // {on, times: [epoch], missed: {"2026-12-24": "away"}}
     int versions = -1;                           // older versions kept, now

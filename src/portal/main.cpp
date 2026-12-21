@@ -1,13 +1,13 @@
-// xdg-desktop-portal-ferrix: Ferrix's backend for xdg-desktop-portal (see
+// xdg-desktop-portal-zirah: Zirah's backend for xdg-desktop-portal (see
 // portal.h for what it answers on the bus, CMakeLists.txt for the files).
 //
-//   xdg-desktop-portal-ferrix                       as D-Bus activation starts it
-//   xdg-desktop-portal-ferrix --demo screencast     the card with a sample app asking
-//   xdg-desktop-portal-ferrix --demo screenshot       (snapshots: FERRIX_SNAPSHOT=…)
+//   xdg-desktop-portal-zirah                       as D-Bus activation starts it
+//   xdg-desktop-portal-zirah --demo screencast     the card with a sample app asking
+//   xdg-desktop-portal-zirah --demo screenshot       (snapshots: ZIRAH_SNAPSHOT=…)
 #include "capture.h"
 #include "capturegrabber.h"
 #include "desktopgone.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "portal.h"
 #include "sharecard.h"
 #include "sources.h"
@@ -41,11 +41,11 @@ void onSignal(int)
 
 int main(int argc, char *argv[])
 {
-    // Before anything else: this is one of Ferrix's capture programs, started
-    // setgid ferrix-capture. It connects to the compositor (finding its socket
+    // Before anything else: this is one of Zirah's capture programs, started
+    // setgid zirah-capture. It connects to the compositor (finding its socket
     // if D-Bus started us before the session told the service manager), then
     // gives the group up (src/capture/capture.h, "Starting a capture program").
-    FerrixCapture::startProgram(argc, argv);
+    ZirahCapture::startProgram(argc, argv);
 
     QString demo;
     for (int i = 1; i + 1 < argc; ++i)
@@ -54,24 +54,24 @@ int main(int argc, char *argv[])
     const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
     const bool wayland = platform.startsWith("wayland") || (platform.isEmpty() && qEnvironmentVariableIsSet("WAYLAND_DISPLAY"));
     if (!wayland && platform.isEmpty()) qputenv("QT_QPA_PLATFORM", "offscreen");   // no display at all: answer "no"
-    if (ferrix::desktopGone()) {
+    if (zirah::desktopGone()) {
         std::fprintf(stderr, "The desktop isn't there any more.\n");
         return 1;
     }
     // Before the application object: Qt's Wayland windows go on the layer shell.
     if (wayland) LayerShellQt::Shell::useLayerShell();
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
 
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("xdg-desktop-portal-ferrix"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
+    app.setApplicationName(QStringLiteral("xdg-desktop-portal-zirah"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
     app.setQuitOnLastWindowClosed(false);
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider(QStringLiteral("themeicon"), new ferrix::ThemeIconProvider);
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider(QStringLiteral("themeicon"), new zirah::ThemeIconProvider);
     auto *thumbs = new portal::ThumbnailProvider;   // the engine owns it
     engine.addImageProvider(QStringLiteral("portalthumb"), thumbs);
     const portal::GrabberFactory grabbers = [] { return portal::makeCaptureGrabber(); };
@@ -80,11 +80,11 @@ int main(int argc, char *argv[])
     if (!demo.isEmpty()) {
         card.showDemo(demo);
         QObject::connect(&card, &portal::ShareCard::demoAnswered, &app, &QCoreApplication::quit);
-        ferrix::snapshotIfAsked();
+        zirah::snapshotIfAsked();
         return app.exec();
     }
 
-    portal::DesktopSources sources(FerrixCapture::takeIpcSocket());
+    portal::DesktopSources sources(ZirahCapture::takeIpcSocket());
     portal::PortalContext ctx;
     ctx.grabbers = grabbers;
     ctx.sources = &sources;
@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
     portal::PortalService service(ctx);
     QString error;
     if (!service.registerOnBus(&error)) {
-        std::fprintf(stderr, "xdg-desktop-portal-ferrix: %s\n", qPrintable(error));
+        std::fprintf(stderr, "xdg-desktop-portal-zirah: %s\n", qPrintable(error));
         return 1;
     }
 

@@ -1,7 +1,7 @@
-//! Downloading a Ferrix release from GitHub, as `scripts/publish.sh image`
+//! Downloading a Zirah release from GitHub, as `scripts/publish.sh image`
 //! lays it out: one release per version, marked Latest, holding for each
-//! architecture `ferrix_<version>_<arch>.raw.zst` (or its numbered parts) and
-//! `ferrix_<version>_<arch>.json`, plus one `SHA256SUMS` with its GnuPG and
+//! architecture `zirah_<version>_<arch>.raw.zst` (or its numbered parts) and
+//! `zirah_<version>_<arch>.json`, plus one `SHA256SUMS` with its GnuPG and
 //! ML-DSA signatures.
 //!
 //! - The signed list comes first, from `releases/latest/download/`, and is
@@ -9,18 +9,18 @@
 //!   is read again every time (a second architecture added later replaces it
 //!   in the same release), never kept from an earlier run.
 //! - Each file then comes in pieces with HTTP ranges, into `<name>.part` in
-//!   Downloads/Ferrix/<version>/. A stopped download (a quit, a restart, a
+//!   Downloads/Zirah/<version>/. A stopped download (a quit, a restart, a
 //!   dropped connection) carries on from what's there.
 //! - Each file's SHA-256 is compared with the signed description before it
 //!   gets its real name. The folder then holds everything a chosen local
 //!   image needs: its parts, its description and the signed list.
 //!
-//! Which repository: [`RELEASES_REPO`], or FERRIX_RELEASES_REPO (owner/repo)
-//! when building (a fork's own). FERRIX_USB_RELEASES_URL overrides the whole
+//! Which repository: [`RELEASES_REPO`], or ZIRAH_RELEASES_REPO (owner/repo)
+//! when building (a fork's own). ZIRAH_USB_RELEASES_URL overrides the whole
 //! address (for tests, a local server); the signatures are checked the same
 //! either way. Other files in the release (USB Maker itself, listed and
 //! signed in the same SHA256SUMS) are passed over: images are found through
-//! the ferrix_<version>_<arch>.json files only.
+//! the zirah_<version>_<arch>.json files only.
 
 use crate::signed::{self, ImageList, Keys};
 use crate::{human_size, FailCode, Failure};
@@ -46,10 +46,10 @@ const PIECE_TIME: Duration = Duration::from_secs(300);
 const TRIES: u32 = 6;
 /// Lists, signatures and descriptions are small; anything bigger is wrong.
 const SMALL: u64 = 1 << 20;
-const STATE: &str = ".ferrix-download";
+const STATE: &str = ".zirah-download";
 
-/// Where Ferrix is published: its releases, each marked Latest in turn.
-pub const RELEASES_REPO: &str = "shafqatu/Ferrix";
+/// Where Zirah is published: its releases, each marked Latest in turn.
+pub const RELEASES_REPO: &str = "shafqatu/Zirah";
 
 /// Where releases come from.
 #[derive(Debug, Clone)]
@@ -60,16 +60,16 @@ pub struct Source {
 
 impl Source {
     /// The repository this build was made for (None only when
-    /// FERRIX_RELEASES_REPO isn't owner/repo).
+    /// ZIRAH_RELEASES_REPO isn't owner/repo).
     pub fn configured() -> Option<Source> {
         // For tests: plain http only to this computer. Either way the files
-        // must carry Ferrix's signatures.
-        if let Ok(url) = std::env::var("FERRIX_USB_RELEASES_URL") {
+        // must carry Zirah's signatures.
+        if let Ok(url) = std::env::var("ZIRAH_USB_RELEASES_URL") {
             if url.starts_with("https://") || url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:") {
                 return Some(Source { base: url.trim_end_matches('/').to_string() });
             }
         }
-        let repo = option_env!("FERRIX_RELEASES_REPO").map(str::trim).filter(|r| !r.is_empty()).unwrap_or(RELEASES_REPO);
+        let repo = option_env!("ZIRAH_RELEASES_REPO").map(str::trim).filter(|r| !r.is_empty()).unwrap_or(RELEASES_REPO);
         let ok = repo.split('/').count() == 2 && repo.split('/').all(|p| !p.is_empty() && p.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c)));
         ok.then(|| Source { base: format!("https://github.com/{repo}/releases") })
     }
@@ -80,7 +80,7 @@ impl Source {
 #[serde(rename_all = "camelCase")]
 pub struct Release {
     pub version: String,
-    /// What the release calls itself ("Ferrix 0.9 Beta"), or "Ferrix <version>".
+    /// What the release calls itself ("Zirah 0.9 Beta"), or "Zirah <version>".
     pub name: String,
     /// "beta" or "rc"; none for a finished release.
     pub stage: Option<String>,
@@ -140,18 +140,18 @@ struct StateFile {
     arch: String,
 }
 
-/// Downloads/Ferrix
+/// Downloads/Zirah
 pub fn folder() -> PathBuf {
     dirs::download_dir()
         .or_else(|| dirs::home_dir().map(|h| h.join("Downloads")))
         .unwrap_or_else(std::env::temp_dir)
-        .join("Ferrix")
+        .join("Zirah")
 }
 
 fn agent() -> ureq::Agent {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     // ring rather than aws-lc: no C build tools needed on any system. Its TLS
-    // key exchange isn't post-quantum; what proves a download is Ferrix's is
+    // key exchange isn't post-quantum; what proves a download is Zirah's is
     // the signed list (GnuPG and ML-DSA), not the connection.
     #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -166,18 +166,18 @@ fn agent() -> ureq::Agent {
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
-        .user_agent(concat!("ferrix-usb-maker/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("zirah-usb-maker/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent()
 }
 
 fn net(what: &str, e: impl std::fmt::Display) -> Failure {
-    Failure::new(FailCode::Download, "Ferrix couldn’t be downloaded. Check the internet connection, then try again.").detail(format!("{what}: {e}"))
+    Failure::new(FailCode::Download, "Zirah couldn’t be downloaded. Check the internet connection, then try again.").detail(format!("{what}: {e}"))
 }
 
 fn not_signed(why: impl Into<String>) -> Failure {
-    Failure::new(FailCode::NotSigned, "This download isn’t signed by Ferrix")
-        .detail(format!("{}. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Ferrix’s. Try again later.", why.into()))
+    Failure::new(FailCode::NotSigned, "This download isn’t signed by Zirah")
+        .detail(format!("{}. None of it was used and nothing was erased. Someone may be handing out a copy that isn’t Zirah’s. Try again later.", why.into()))
 }
 
 fn get_small(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>, Failure> {
@@ -221,7 +221,7 @@ pub fn latest(src: &Source, keys: &Keys) -> Result<Option<Release>, Failure> {
     let at = |name: &str| format!("{}/download/{tag}/{name}", src.base);
 
     // GitHub sends the redirect whether or not the file is there: a newest
-    // release without a signed list holds no Ferrix image.
+    // release without a signed list holds no Zirah image.
     let Some(list) = get_small_or_none(&agent, &at("SHA256SUMS"))? else { return Ok(None) };
     let gpg = get_small(&agent, &at("SHA256SUMS.gpg")).map_err(|_| not_signed("SHA256SUMS.gpg is missing"))?;
     let mldsa = get_small(&agent, &at("SHA256SUMS.mldsa")).map_err(|_| not_signed("SHA256SUMS.mldsa is missing"))?;
@@ -230,13 +230,13 @@ pub fn latest(src: &Source, keys: &Keys) -> Result<Option<Release>, Failure> {
 
     let mut images = vec![];
     let mut jsons = vec![];
-    for (name, sum) in lines.iter().filter(|(n, _)| n.starts_with("ferrix_") && n.ends_with(".json")) {
+    for (name, sum) in lines.iter().filter(|(n, _)| n.starts_with("zirah_") && n.ends_with(".json")) {
         let json = get_small(&agent, &at(name))?;
         if signed::hex(&Sha256::digest(&json)) != *sum {
             return Err(not_signed(format!("{name} isn’t the one its signed list names")));
         }
         let img = ImageList::parse(&json).map_err(not_signed)?;
-        if format!("ferrix_{}_{}.json", img.version, img.arch) != *name {
+        if format!("zirah_{}_{}.json", img.version, img.arch) != *name {
             return Err(not_signed(format!("{name} describes another image")));
         }
         for e in img.files() {
@@ -248,7 +248,7 @@ pub fn latest(src: &Source, keys: &Keys) -> Result<Option<Release>, Failure> {
         jsons.push((name.clone(), json));
         images.push(img);
     }
-    let first = images.first().ok_or_else(|| not_signed("the signed list names no Ferrix image"))?;
+    let first = images.first().ok_or_else(|| not_signed("the signed list names no Zirah image"))?;
     let (version, built) = (first.version.clone(), images.iter().map(|i| i.built).max().unwrap_or(0));
     if images.iter().any(|i| i.version != version) {
         return Err(not_signed("the release mixes versions"));
@@ -273,7 +273,7 @@ pub fn download(src: &Source, rel: &Release, arch: &str, root: &Path, cancel: &A
     }
     fs::write(dir.join(STATE), serde_json::to_vec(&StateFile { version: rel.version.clone(), arch: arch.into() }).unwrap()).map_err(local)?;
     // The signed list and this image's description, beside the parts.
-    let json_name = format!("ferrix_{}_{arch}.json", rel.version);
+    let json_name = format!("zirah_{}_{arch}.json", rel.version);
     let json = &rel.jsons.iter().find(|(n, _)| *n == json_name).expect("listed").1;
     for (name, data) in [("SHA256SUMS", &rel.list), ("SHA256SUMS.gpg", &rel.gpg), ("SHA256SUMS.mldsa", &rel.mldsa), (json_name.as_str(), json)] {
         fs::write(dir.join(name), data).map_err(local)?;
@@ -289,7 +289,7 @@ pub fn download(src: &Source, rel: &Release, arch: &str, root: &Path, cancel: &A
     if let Some(free) = crate::platform::free_space(&dir) {
         let need = total - already;
         if free < need + (200 << 20) {
-            return Err(Failure::new(FailCode::NoRoom, format!("There isn’t room for Ferrix in {}", dir.display()))
+            return Err(Failure::new(FailCode::NoRoom, format!("There isn’t room for Zirah in {}", dir.display()))
                 .detail(format!("It needs {} more; {} is free.", human_size(need), human_size(free))));
         }
     }
@@ -402,7 +402,7 @@ pub fn download(src: &Source, rel: &Release, arch: &str, root: &Path, cancel: &A
         if sha256_of(&part).map_err(local)? != e.sha256 {
             fs::remove_file(&part).ok();
             return Err(Failure::new(FailCode::PartDamaged, format!("{} arrived damaged", e.name))
-                .detail("Its SHA-256 isn’t the one Ferrix signed, so it was deleted. Try again; it’s downloaded afresh."));
+                .detail("Its SHA-256 isn’t the one Zirah signed, so it was deleted. Try again; it’s downloaded afresh."));
         }
         fs::rename(&part, &path).map_err(local)?;
     }
@@ -414,7 +414,7 @@ pub fn download(src: &Source, rel: &Release, arch: &str, root: &Path, cancel: &A
         if sha256_of(&path).map_err(local)? != e.sha256 {
             fs::remove_file(&path).ok();
             return Err(Failure::new(FailCode::PartDamaged, format!("{} is damaged", e.name))
-                .detail("Its SHA-256 isn’t the one Ferrix signed, so it was deleted. Try again to download it afresh."));
+                .detail("Its SHA-256 isn’t the one Zirah signed, so it was deleted. Try again to download it afresh."));
         }
     }
     fs::remove_file(dir.join(STATE)).ok();
@@ -435,7 +435,7 @@ pub fn pending(root: &Path) -> Vec<Pending> {
     let Ok(entries) = fs::read_dir(root) else { return out };
     for d in entries.flatten().map(|e| e.path()).filter(|p| p.join(STATE).is_file()) {
         let Ok(state) = fs::read(d.join(STATE)).map_err(|_| ()).and_then(|b| serde_json::from_slice::<StateFile>(&b).map_err(|_| ())) else { continue };
-        let Ok(json) = fs::read(d.join(format!("ferrix_{}_{}.json", state.version, state.arch))) else { continue };
+        let Ok(json) = fs::read(d.join(format!("zirah_{}_{}.json", state.version, state.arch))) else { continue };
         let Ok(img) = ImageList::parse(&json) else { continue };
         let total: u64 = img.files().iter().map(|e| e.size).sum();
         let done: u64 = img
@@ -461,7 +461,7 @@ pub fn delete(root: &Path, version: &str) {
     }
     let d = root.join(version);
     let Ok(entries) = fs::read_dir(&d) else { return };
-    let prefix = format!("ferrix_{version}_");
+    let prefix = format!("zirah_{version}_");
     for p in entries.flatten().map(|e| e.path()) {
         let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let ours = name.starts_with(&prefix) || name == STATE || name.starts_with("SHA256SUMS");

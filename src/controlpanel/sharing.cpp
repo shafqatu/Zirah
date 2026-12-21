@@ -21,9 +21,9 @@
 #include <unistd.h>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security");
-const QString kInterface = QStringLiteral("org.ferrix.Security1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security");
+const QString kInterface = QStringLiteral("org.zirah.Security1");
 
 QVariant callJson(const QString &method)
 {
@@ -80,13 +80,13 @@ bool SharingStatus::admin() const
 
 void SharingStatus::openNearby()
 {
-    ferrix::launchApp(QStringLiteral("org.ferrix.Nearby"), {QStringLiteral("--page"), QStringLiteral("who")});
+    zirah::launchApp(QStringLiteral("org.zirah.Nearby"), {QStringLiteral("--page"), QStringLiteral("who")});
 }
 
 void SharingStatus::openCast()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                    QStringLiteral("org.ferrix.Shell"), QStringLiteral("TogglePanel"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                    QStringLiteral("org.zirah.Shell"), QStringLiteral("TogglePanel"));
     m << QStringLiteral("cast");
     QDBusConnection::sessionBus().asyncCall(m);
 }
@@ -97,7 +97,7 @@ void SharingStatus::refresh()
     m_network = callJson(QStringLiteral("Network")).toMap();
     {
         // Nearby Share's choice, from its own settings (its window changes it)
-        QFile f(QDir::homePath() + QStringLiteral("/.config/ferrix/nearby.json"));
+        QFile f(QDir::homePath() + QStringLiteral("/.config/zirah/nearby.json"));
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
         const QString mode = o.value(QLatin1String("mode")).toString();
         const bool ended = mode == QLatin1String("everyone") && o.value(QLatin1String("everyoneUntil")).toInteger() <= QDateTime::currentSecsSinceEpoch();
@@ -117,7 +117,7 @@ void SharingStatus::call(const QString &method, const QVariantList &args, bool i
     m_error.clear();
     emit changed();
     // A password may take a while (passwordwait.h: the service gives up first)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage r = w->reply();

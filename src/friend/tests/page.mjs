@@ -138,7 +138,7 @@ await test("names, files' names, the sealed notes", () => {
   assert.ok(goodFileName(long) && long.endsWith(".pdf"));
   for (let i = 0; i < 20000; i++) assert.ok(goodFileName(fileName(String.fromCodePoint(...Array.from({ length: rnd(9) }, () => rnd(rnd(3) ? 0x100 : 0x110000))), "file")));
   assert.equal(readVersion(version("Sam")), "Sam");
-  for (const s of ["", "{", "{}", "null", '{"app_versions":{}}', '{"app_versions":{"ferrix-help":0,"name":"A"}}', '{"app_versions":{"ferrix-help":1}}', '{"app_versions":{"ferrix-help":1,"name":"a\\u0000"}}', null]) assert.equal(readVersion(s), null, String(s));
+  for (const s of ["", "{", "{}", "null", '{"app_versions":{}}', '{"app_versions":{"zirah-help":0,"name":"A"}}', '{"app_versions":{"zirah-help":1}}', '{"app_versions":{"zirah-help":1,"name":"a\\u0000"}}', null]) assert.equal(readVersion(s), null, String(s));
   const sdp = "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=candidate:1 1 udp 1 10.0.0.2 5 typ host\r\na=candidate:2 1 udp 1 9.9.9.9 5 typ relay raddr 0.0.0.0 rport 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
   assert.ok(readDetails(JSON.stringify({ sdp })).includes("typ host") && !readDetails(JSON.stringify({ sdp })).includes("relay"));
   assert.ok(!withoutRelays(sdp).includes("relay"));
@@ -260,7 +260,7 @@ await test("the proof: what isn't a point of the curve, or is one to learn the c
 });
 
 await test("the proof: the right code, a wrong one, a meddled note", () => {
-  assert.equal(APP, "shafqatu.github.io/Ferrix/help-v1");
+  assert.equal(APP, "shafqatu.github.io/Zirah/help-v1");
   const a = prove(CODE), b = prove(CODE);
   assert.notEqual(a.side, b.side);
   assert.notEqual(a.start, b.start);
@@ -367,7 +367,7 @@ function mailbox(s, clock, more = {}) {
 }
 
 await test("manners: an error in the welcome is the last word", async () => {
-  for (const welcome of [{ error: "Ferrix: please don't" }, { "permission-required": { hashcash: { bits: 20 } } }]) {
+  for (const welcome of [{ error: "Zirah: please don't" }, { "permission-required": { hashcash: { bits: 20 } } }]) {
     const s = server({ welcome }), clock = new Clock(), { seen } = mailbox(s, clock);
     await clock.go(600000);
     assert.deepEqual(seen.ended, ["refused"]);
@@ -408,7 +408,7 @@ await test("manners: one number, one mailbox, three small notes, given back and 
   await clock.go(60000);
   assert.deepEqual(seen.ended, ["closed"]);
   assert.equal(s.said(), "bind claim open add:pake release add:version add:0 close:happy");
-  assert.deepEqual(s.log[0], { type: "bind", appid: "shafqatu.github.io/Ferrix/help-v1", side: "0123456789", client_version: ["ferrix-help", "1"], id: "0001" });
+  assert.deepEqual(s.log[0], { type: "bind", appid: "shafqatu.github.io/Zirah/help-v1", side: "0123456789", client_version: ["zirah-help", "1"], id: "0001" });
   assert.equal(s.sockets.length, 1);
   assert.ok(s.sockets[0].ended);
 });
@@ -478,12 +478,12 @@ class Peer extends EventTarget {
   close() { this.connectionState = "closed"; }
 }
 class Channel extends EventTarget {
-  constructor(label = "ferrix-help") { super(); this.label = label; this.readyState = "open"; this.bufferedAmount = 0; this.sent = []; }
+  constructor(label = "zirah-help") { super(); this.label = label; this.readyState = "open"; this.bufferedAmount = 0; this.sent = []; }
   send(x) { this.sent.push(x); }
   close() { this.readyState = "closed"; }
 }
 
-/** Anna's side, as ferrix-friend-line does it, with her own proof and the stand-in server. */
+/** Anna's side, as zirah-friend-line does it, with her own proof and the stand-in server. */
 function anna(s, code, how = {}) {
   const ex = prove(code), a = { ex, name: "", wrong: false, answer: null };
   s.leaves(ex.side, "pake", how.pake ?? ex.start);
@@ -645,7 +645,7 @@ await test("nobody there, used, refused, unreachable, blocked: each said as it i
   assert.deepEqual([why, at], ["nobody", TIMES.nobody]);
   assert.ok(s.said().endsWith("release close:lonely"));
   assert.equal((await when({ crowded: true }, 120000))[0], "used");
-  [why, at, s] = await when({ nobody: true }, 120000);   // (Ferrix's own meeting point says so at once)
+  [why, at, s] = await when({ nobody: true }, 120000);   // (Zirah's own meeting point says so at once)
   assert.deepEqual([why, at, s.sockets.length], ["nobody", 0, 1]);
   assert.equal((await when({ welcome: { error: "no" } }, 120000))[0], "refused");
   assert.equal((await when({ dead: true }, 600000))[0], "unreachable");
@@ -746,7 +746,7 @@ await test("the page: a strict policy, nothing inline, nothing from elsewhere, n
 
 await test("every language: every text, with its places to fill in, and its pictures", async () => {
   // (as the site has them: website/build.py puts the pictures' names in)
-  const out = mkdtempSync(join(tmpdir(), "ferrix-page-"));
+  const out = mkdtempSync(join(tmpdir(), "zirah-page-"));
   try {
     execFileSync("python3", [site + "build.py", "--offline", "--help-page", "--out", out], { stdio: ["ignore", "ignore", "pipe"] });
     const at = (f) => readFileSync(join(out, "help", f), "utf8"), real = globalThis.fetch, t = TEXTS.en;

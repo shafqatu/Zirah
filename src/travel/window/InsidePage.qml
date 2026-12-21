@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // One file from what waits on another computer or in a cloud drive, into
 // Downloads. (A drive in a drawer can't do this: that's its point.)

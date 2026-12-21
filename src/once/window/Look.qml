@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The tones of "Open it just this once"'s windows in each look (the canvas
 // boards OnceOpen and OnceKinds).

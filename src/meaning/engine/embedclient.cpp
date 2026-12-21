@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 namespace
 {

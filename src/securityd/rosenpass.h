@@ -3,20 +3,20 @@
 // Post-quantum keys for a WireGuard VPN (Control Panel › Network › VPN › the
 // VPN; the canvas board "Rosenpass", decided 4 Dec 2026). Rosenpass 0.2.3
 // (Classic McEliece 460896 and Kyber-512) runs beside the tunnel as
-// ferrix-rosenpass@ID.service, as its own user without admin rights, and
+// zirah-rosenpass@ID.service, as its own user without admin rights, and
 // makes a new key with the server's Rosenpass about every two minutes. This
 // service puts each key into WireGuard as its pre-shared key, so whoever
 // wants the traffic has to break WireGuard's own key exchange and Rosenpass's.
 //
-// - Keys: /var/lib/ferrix-rosenpass/ID/pqsk and pqpk, this computer's (made
-//   with `rosenpass gen-keys`; only ferrix-rosenpass reads the secret one),
+// - Keys: /var/lib/zirah-rosenpass/ID/pqsk and pqpk, this computer's (made
+//   with `rosenpass gen-keys`; only zirah-rosenpass reads the secret one),
 //   and server.pqpk, the server's public key (opened in Control Panel). A
 //   public key is 524,160 bytes: it travels as a file.
-// - Rosenpass's settings: /run/ferrix-rosenpass/ID.toml. It writes each key
-//   to /run/ferrix-rosenpass/ID/osk and says so on its output ("output-key …
+// - Rosenpass's settings: /run/zirah-rosenpass/ID.toml. It writes each key
+//   to /run/zirah-rosenpass/ID/osk and says so on its output ("output-key …
 //   exchanged" or "… stale"), which systemd appends to
-//   /run/ferrix-rosenpass/ID.events; this reads that.
-// - WireGuard's pre-shared key while post-quantum is on: /etc/ferrix/vpn/
+//   /run/zirah-rosenpass/ID.events; this reads that.
+// - WireGuard's pre-shared key while post-quantum is on: /etc/zirah/vpn/
 //   ID.pq-psk, which networkd reads too (so a reload keeps the key in use),
 //   set at once with `wg set`.
 // - No key for 3 minutes, or none at all 90 seconds after starting (the
@@ -24,7 +24,7 @@
 //   WireGuard's own pre-shared key back (none, or the one from its file) and
 //   says so; "wait" puts a random one in, so nothing goes through until
 //   Rosenpass answers. A key that went stale is never used.
-// - Its packets get the tunnel's own mark (nft table inet ferrix_rosenpass,
+// - Its packets get the tunnel's own mark (nft table inet zirah_rosenpass,
 //   by its user), so they go beside the tunnel and the kill switch lets them
 //   out.
 #include <QJsonObject>

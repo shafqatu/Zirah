@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-captions-engine: live captions' speech engine (docs/design.md,
+// zirah-captions-engine: live captions' speech engine (docs/design.md,
 // "Live captions"). One runs for each listener that connects to
-// /run/ferrix-captions.sock (ferrix-captions-engine.socket, Accept=yes), inside the
-// same walls as the AI engine (ferrix-captions-engine@.service): a throwaway
+// /run/zirah-captions.sock (zirah-captions-engine.socket, Accept=yes), inside the
+// same walls as the AI engine (zirah-captions-engine@.service): a throwaway
 // user, no network, no home folders, the models read only.
 //
 // The connection is this program's standard input and output:
@@ -44,8 +44,8 @@
 
 namespace {
 
-const char *kModels = "/var/lib/ferrix-captions";
-const char *kList = "/usr/share/ferrix/captions/models.json";
+const char *kModels = "/var/lib/zirah-captions";
+const char *kList = "/usr/share/zirah/captions/models.json";
 constexpr int kRate = WHISPER_SAMPLE_RATE;   // 16 000
 constexpr int kKeepMs = 200;
 constexpr int kLengthMs = 10000;
@@ -96,7 +96,7 @@ bool say(const std::string &json)
 void fail(const std::string &why)
 {
     say("{\"error\":\"" + escape(why) + "\"}");
-    fprintf(stderr, "ferrix-captions-engine: %s\n", why.c_str());
+    fprintf(stderr, "zirah-captions-engine: %s\n", why.c_str());
 }
 
 // A string field of the first line ({"model":"base.en", …}); only plain values
@@ -180,7 +180,7 @@ std::string tidy(std::string s)
 }   // namespace
 
 // The folder and the model as the fetcher left them: a folder and a plain
-// file (no links) owned by ferrix-captions or root, writable by nobody else
+// file (no links) owned by zirah-captions or root, writable by nobody else
 // and not by this engine's throwaway user, the model's size the one in
 // /usr's list; a file can't be made in the folder. "" when all holds.
 std::string wallsHold(const std::string &path, const std::string &model)
@@ -195,17 +195,17 @@ std::string wallsHold(const std::string &path, const std::string &model)
     }
     if (dir.st_uid != file.st_uid && file.st_uid != 0) return "The speech model has another owner than its folder";
     if (access(path.c_str(), W_OK) == 0 || access(kModels, W_OK) == 0) return "The speech models could be changed from inside the engine's walls";
-    const std::string probe = std::string(kModels) + "/.ferrix-captions-wallcheck";
+    const std::string probe = std::string(kModels) + "/.zirah-captions-wallcheck";
     const int fd = open(probe.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
     if (fd >= 0) {
         close(fd);
         unlink(probe.c_str());
         return "The speech models could be changed from inside the engine's walls";
     }
-    // The size Ferrix's list gives it (the fetcher checked the SHA-256 against
+    // The size Zirah's list gives it (the fetcher checked the SHA-256 against
     // the same list before putting it here)
     const int lf = open(kList, O_RDONLY | O_CLOEXEC);
-    if (lf < 0) return "Ferrix's list of speech models can't be read";
+    if (lf < 0) return "Zirah's list of speech models can't be read";
     std::string list;
     char buf[4096];
     for (ssize_t n; (n = read(lf, buf, sizeof buf)) > 0;) list.append(buf, size_t(n));
@@ -215,9 +215,9 @@ std::string wallsHold(const std::string &path, const std::string &model)
     const size_t end = list.find('}', at);
     const std::string entry = list.substr(at, end == std::string::npos ? std::string::npos : end - at);
     size_t b = entry.find("\"bytes\":");
-    if (b == std::string::npos) return "Ferrix's list of speech models is damaged";
+    if (b == std::string::npos) return "Zirah's list of speech models is damaged";
     const long long listed = atoll(entry.c_str() + b + 8);
-    if (listed <= 0 || (long long)file.st_size != listed) return "The speech model isn't the size Ferrix's list says";
+    if (listed <= 0 || (long long)file.st_size != listed) return "The speech model isn't the size Zirah's list says";
     // Memory: used only when it needs at most half the computer's and 1 GB, as the AI's models
     b = entry.find("\"needGB\":");
     const double need = b == std::string::npos ? 0.5 : atof(entry.c_str() + b + 9);
@@ -253,7 +253,7 @@ int main()
     const bool english = model.size() > 3 && model.compare(model.size() - 3, 3, ".en") == 0;
     if (english) language = "en";
 
-    // Its own part of the walls. ferrix-ai-wallcheck checks the rest before
+    // Its own part of the walls. zirah-ai-wallcheck checks the rest before
     // it starts, but its models test is the AI's folder, not this one: here
     // the speech models must be what the fetcher checked and put there, and
     // nothing in here may change them (wallsHold()).

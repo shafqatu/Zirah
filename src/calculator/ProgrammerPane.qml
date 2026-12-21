@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calculator
+import Zirah.Ui
+import Zirah.Calculator
 
 // Programmer: one whole number in hex, decimal, octal and binary; click a
 // base to type in it, flip bits, and use AND, OR, XOR, NOT and shifts on 8,

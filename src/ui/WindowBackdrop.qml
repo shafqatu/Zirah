@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// The backdrop of a Ferrix app window, as USB Maker draws its window: the
+// The backdrop of a Zirah app window, as USB Maker draws its window: the
 // panels (sidebar, content) float on it. Frosted and Glass: translucent glass,
 // which the compositor blurs (Full effects; solid on Basic). Gel: its blue
 // gradient. Unix Classic and Gray Classic: the theme's stripes. Mono: its

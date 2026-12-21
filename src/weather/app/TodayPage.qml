@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // Today, as on the board: now in the sky card, the next 24 hours in one
 // chart, and wind, humidity, pressure and the sun on your skin as small

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A found file's small picture in the search box: its thumbnail (the sealed
 // reader's), a folder, or a badge in the kind's colour with its type (PDF,

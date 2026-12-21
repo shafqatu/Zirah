@@ -1,15 +1,15 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
 // Accounts › Where it goes (the board "Accounts", step "Where it goes"):
 // calendars and contacts live on this computer's encrypted disk and travel
 // only to the person's own accounts. Struck through on the right, what never
-// happens: no service of Ferrix's in between, no pictures fetched by address,
+// happens: no service of Zirah's in between, no pictures fetched by address,
 // no online people search, no reports. Below, what each account moved today
-// (ferrix-pim counts it; Network Monitor names the same traffic) and when
+// (zirah-pim counts it; Network Monitor names the same traffic) and when
 // syncing happens.
 Column {
     id: wg
@@ -22,7 +22,7 @@ Column {
     readonly property var deep: Paint.deep("#0EA5E9", t, c)
     readonly property var syncing: accounts.filter((a) => (a.calendar && a.calendar.on) || (a.contacts && a.contacts.on)).slice(0, 4)
     readonly property var never: [
-        [qsTr("Other servers"), qsTr("No sync service of Ferrix’s, no cloud in between")],
+        [qsTr("Other servers"), qsTr("No sync service of Zirah’s, no cloud in between")],
         [qsTr("Pictures from the web"), qsTr("No avatars fetched by e-mail address")],
         [qsTr("Online people search"), qsTr("No company directory lookups")],
         [qsTr("Reports about you"), qsTr("No counts, no crash data, nothing")]]

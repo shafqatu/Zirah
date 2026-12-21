@@ -1,8 +1,8 @@
 // The add-on's background page: it watches Firefox's downloads and hands the
-// big ones over to Ferrix Downloads, through the one connection to the bridge
-// (org.ferrix.downloads, started by Firefox).
+// big ones over to Zirah Downloads, through the one connection to the bridge
+// (org.zirah.downloads, started by Firefox).
 //
-//   downloads.onCreated ──▶ background ──native port──▶ ferrix-downloads-bridge ──D-Bus──▶ Ferrix Downloads
+//   downloads.onCreated ──▶ background ──native port──▶ zirah-downloads-bridge ──D-Bus──▶ Zirah Downloads
 //
 // The rules (see README.md for why):
 //  - Downloads from private windows, and anything that isn't http or https
@@ -18,18 +18,18 @@
 //  - A download this add-on started itself ("Keep in Firefox", or a restart
 //    after a failure) is never handed over.
 //  - A download Firefox kept is marked once it's finished: the bridge writes
-//    where it came from on the file itself, so Files can say so and Ferrix can
+//    where it came from on the file itself, so Files can say so and Zirah can
 //    ask before a program from the internet is opened. Not private windows'.
 //
 // The same file is the Chrome-type browsers' extension (Chrome, Edge, Brave,
-// Chromium from the Ferrix Store): there it runs in a service worker
+// Chromium from the Zirah Store): there it runs in a service worker
 // (chrome-background.js loads it), with chrome.* and the bridge reached
-// through ferrix-browser-shim (src/browser-helpers). What differs is kept to
+// through zirah-browser-shim (src/browser-helpers). What differs is kept to
 // `api`, `action`, `answer`, `inPage` and drawing without a page; in Firefox
 // everything is as before.
 "use strict";
 
-const HOST = "org.ferrix.downloads";
+const HOST = "org.zirah.downloads";
 const PROTOCOL = 1;
 const CALL_MS = 110 * 1000;          // the bridge waits up to 100 s for Downloads to start (a slow computer)
 const RETRY_MS = 10 * 1000;          // after the bridge couldn't start
@@ -55,9 +55,9 @@ const api = globalThis.browser || globalThis.chrome;
 const action = api.action || api.browserAction;
 const RETRY_OFF_MS = 50 * 1000;      // Chrome-type browsers: after "turned off for this browser"
 /** The browser, as the panel's "Keep in …" names it (chrome-background.js says which Chrome-type one). */
-const BROWSER_NAME = typeof globalThis.ferrixBrowserName === "string" ? globalThis.ferrixBrowserName : "Firefox";
+const BROWSER_NAME = typeof globalThis.zirahBrowserName === "string" ? globalThis.zirahBrowserName : "Firefox";
 
-let look = FerrixLook.clean(null);
+let look = ZirahLook.clean(null);
 
 // ---- the bridge -------------------------------------------------------------------------------------------
 class BridgeError extends Error {
@@ -126,7 +126,7 @@ function helperIs(state) {
   if (state === helper) return;
   if (helper === "off") settingsKnown = null;   // turned on again: ask Downloads' settings now
   helper = state;
-  if (typeof globalThis.ferrixHelperState === "function") globalThis.ferrixHelperState(state);
+  if (typeof globalThis.zirahHelperState === "function") globalThis.zirahHelperState(state);
 }
 
 function fromBridge(m) {
@@ -135,7 +135,7 @@ function fromBridge(m) {
     setLook(m.look);
     return;
   }
-  // A Chrome-type browser's helper the person turned off (ferrix-browser-host says so and hangs up)
+  // A Chrome-type browser's helper the person turned off (zirah-browser-host says so and hangs up)
   if (m.event === "off") {
     failedAt = Date.now();
     settingsKnown = { enabled: false, minBytes: -1, at: Date.now() };
@@ -439,7 +439,7 @@ function inPage(tabId, what) {
 /** A checksum shown for the file on its page, found by checksum.js run in that page; "" if none. */
 async function checksumIn(tabId, urls, names) {
   try {
-    const results = await within(inPage(tabId, { func: ferrixFindChecksum, args: [{ urls, names }] }), SCRIPT_MS);
+    const results = await within(inPage(tabId, { func: zirahFindChecksum, args: [{ urls, names }] }), SCRIPT_MS);
     const r = Array.isArray(results) ? results[0] : null;
     return typeof r === "string" && CHECKSUM.test(r) ? r : "";
   } catch (e) {
@@ -576,7 +576,7 @@ function canvasOf(size) {
 }
 
 function drawIcon(size, lit) {
-  const tk = FerrixLook.tokens(look);
+  const tk = ZirahLook.tokens(look);
   const canvas = canvasOf(size);
   const g = canvas.getContext("2d");
   if (lit) {
@@ -616,7 +616,7 @@ function lightIcon() {
 }
 
 function setLook(l) {
-  look = FerrixLook.clean(l);
+  look = ZirahLook.clean(l);
   setIcon();
 }
 

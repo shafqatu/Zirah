@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Ferrix AI inside Ferrix Office: a bundled LibreOffice extension (C++),
+<!-- Zirah AI inside Zirah Office: a bundled LibreOffice extension (C++),
      shipped unpacked in the signed office add-on at
-     /usr/lib/libreoffice/share/extensions/ferrix-ai. Nobody installs or
+     /usr/lib/libreoffice/share/extensions/zirah-ai. Nobody installs or
      removes it (extension installs and removals are locked, unopkg is
-     blocked); it asks Ferrix's AI through one socket to ferrix-office-ai. -->
+     blocked); it asks Zirah's AI through one socket to zirah-office-ai. -->
 <description xmlns="http://openoffice.org/extensions/description/2006"
              xmlns:d="http://openoffice.org/extensions/description/2006"
              xmlns:xlink="http://www.w3.org/1999/xlink">
-  <identifier value="org.ferrix.ai"/>
+  <identifier value="org.zirah.ai"/>
   <version value="1.0.0"/>
   <display-name>
     <name lang="en">Professor</name>
   </display-name>
   <publisher>
-    <name xlink:href="https://ferrix.invalid/" lang="en">Ferrix</name>
+    <name xlink:href="https://zirah.invalid/" lang="en">Zirah</name>
   </publisher>
 </description>

@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Downloads
+import Zirah.Ui
+import Zirah.App
+import Zirah.Downloads
 
-// Ferrix Downloads, as on the design's board, in the window USB Maker draws:
+// Zirah Downloads, as on the design's board, in the window USB Maker draws:
 // the theme's backdrop with three floating panels. At the left the lists,
 // the speed limit, hours and settings, and what Downloads is waiting on; in
 // the middle what's happening (Add links, Pause all) and the downloads; at
@@ -180,7 +180,7 @@ Window {
                     AppIcon {
                         id: appMark
                         x: 4; anchors.verticalCenter: parent.verticalCenter
-                        appId: "org.ferrix.Downloads"
+                        appId: "org.zirah.Downloads"
                         size: 42
                     }
                     Column {
@@ -421,7 +421,7 @@ Window {
                     AppIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: Downloads.list.group === "all"
-                        appId: "org.ferrix.Downloads"
+                        appId: "org.zirah.Downloads"
                         size: 64
                         opacity: 0.9
                     }
@@ -429,7 +429,7 @@ Window {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
-                        text: Downloads.list.group === "all" ? qsTr("Nothing here yet. Add links, paste one with Ctrl+V, or download something bigger than %1 MB in Firefox. Big downloads of apps in Linux boxes and from Ferrix Store show here too.").arg(Downloads.settings.firefoxMinMB)
+                        text: Downloads.list.group === "all" ? qsTr("Nothing here yet. Add links, paste one with Ctrl+V, or download something bigger than %1 MB in Firefox. Big downloads of apps in Linux boxes and from Zirah Store show here too.").arg(Downloads.settings.firefoxMinMB)
                                                              : qsTr("Nothing here.")
                         color: win.c.muted
                         font.family: win.t.font; font.pixelSize: Theme.fs(13)

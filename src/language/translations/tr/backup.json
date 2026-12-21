@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 sunucusu Ferrix’in oturum açmasına izin vermedi. Yedekleme için parola yazmadan çalışan bir SSH anahtarı gerekir.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 sunucusu Zirah’in oturum açmasına izin vermedi. Yedekleme için parola yazmadan çalışan bir SSH anahtarı gerekir.",
  "A backup is running already.": "Bir yedekleme zaten çalışıyor.",
  "Backups aren’t set up yet.": "Yedekleme henüz kurulmadı.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Yedekleme kurulmadı: Denetim Masası › Yedekleme sayfasından nereye yedekleneceğini seçin.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Yedek kilitli: başka bir şey kullanıyor ya da bir yedekleme yarıda durup kilidini bırakmış. Başka hiçbir şey kullanmıyorsa kilidi açın.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Yedek artık sürücüde değil. Sürücü silindi mi ya da “%1” klasörü taşındı mı?",
  "The backup password doesn’t open this backup.": "Yedekleme parolası bu yedeği açmıyor.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Yedekleme parolası anahtarlığınızda değil, bu yüzden Ferrix yedeği açamıyor. Devam etmek için yeniden yazın.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Yedekleme parolası anahtarlığınızda değil, bu yüzden Zirah yedeği açamıyor. Devam etmek için yeniden yazın.",
  "The drive %1 isn’t plugged in.": "%1 sürücüsü takılı değil.",
  "The drive can only be read, not written to.": "Sürücü yalnızca okunabiliyor, yazılamıyor.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Sürücüde okuma veya yazma hatası oldu. Bozuluyor olabilir ya da çıkarıldı.",

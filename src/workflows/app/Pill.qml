@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small coloured label with an icon: Fine, Didn’t finish, View only …
 Rectangle {

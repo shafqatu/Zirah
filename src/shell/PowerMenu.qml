@@ -1,15 +1,15 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The power button's menu, the last thing on the top bar (the canvas board
 // "Power menu"): who is signed in, then Lock and Sleep, which happen at once,
 // and Log out, Restart and Shut down, which ask once (Overlay.qml) and then
 // happen by themselves after a minute. While an update waits for a restart,
 // "Restart to update" (with the power button's dot) comes before Restart: the
-// update service restarts the computer into it (updates.cpp). In Ferrix for
-// Mac, "Leave full screen" and "Pause Ferrix" come after Log out. Arrow keys
-// move, Enter picks. Trying Ferrix from the install stick (the guest, no
+// update service restarts the computer into it (updates.cpp). In Zirah for
+// Mac, "Leave full screen" and "Pause Zirah" come after Log out. Arrow keys
+// move, Enter picks. Trying Zirah from the install stick (the guest, no
 // password): no Lock, and a reminder that nothing is kept.
 Item {
     id: menu
@@ -19,20 +19,20 @@ Item {
     height: col.implicitHeight + 16
     focus: true
     property int current: -1
-    readonly property bool guest: Shell.userName === "ferrix-guest"
+    readonly property bool guest: Shell.userName === "zirah-guest"
 
     readonly property var rows: (guest ? [] : [
         { label: qsTr("Lock"), hint: "Super+L", d: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3", act: () => Shell.lock() }]).concat([
         { label: qsTr("Sleep"), hint: "", d: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z", act: () => Shell.suspend() },
         { label: qsTr("Log out…"), hint: "", d: "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10", act: () => Shell.askPower("logout"), gap: true }
     ]).concat(
-        // Ferrix for Mac (maclink.h): the Mac window's own two, only there.
+        // Zirah for Mac (maclink.h): the Mac window's own two, only there.
         // "Leave full screen" while the window fills the Mac's screen
         MacLink.onMac && MacLink.connected && MacLink.fullScreen
             ? [{ label: qsTr("Leave full screen"), hint: "⌃⌘F", d: "M9 4H4v5 M15 4h5v5 M9 20H4v-5 M15 20h5v-5", gap: true,
                  act: () => { Shell.closePanels(); MacLink.request("leaveFullScreen") } }] : [],
         MacLink.onMac && MacLink.connected
-            ? [{ label: qsTr("Pause Ferrix"), hint: "", d: "M8 5v14 M16 5v14", gap: !MacLink.fullScreen,
+            ? [{ label: qsTr("Pause Zirah"), hint: "", d: "M8 5v14 M16 5v14", gap: !MacLink.fullScreen,
                  act: () => { Shell.closePanels(); MacLink.request("pause") } }] : [],
         // An update waits for a restart (updates.cpp): with the top bar's dot
         SystemUpdates.ready ? [{ label: qsTr("Restart to update"), hint: "", d: "M12 3v10 M8 9l4 4 4-4 M4 15v4h16v-4", act: () => SystemUpdates.restartToUpdate(), dot: true }] : [],
@@ -64,7 +64,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text { text: Shell.fullName || Shell.userName; color: menu.t.text; font.family: menu.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                Text { text: menu.guest ? qsTr("Trying Ferrix · nothing is kept")
+                Text { text: menu.guest ? qsTr("Trying Zirah · nothing is kept")
                            : Shell.userName + " · " + (Shell.isAdmin ? qsTr("administrator") : qsTr("standard account"))
                        color: menu.t.muted; font.family: menu.t.font; font.pixelSize: Theme.fs(12) }
             }

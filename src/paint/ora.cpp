@@ -114,7 +114,7 @@ bool Ora::write(const QString &path, const Picture &picture, const QImage &merge
                                  ? merged.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation) : merged;
         zip.addFile(QStringLiteral("Thumbnails/thumbnail.png"), pngBytes(thumb));
         if (!picture.extra.isEmpty())
-            zip.addFile(QStringLiteral("ferrix/paint.json"), QJsonDocument(QJsonObject::fromVariantMap(picture.extra)).toJson(QJsonDocument::Compact));
+            zip.addFile(QStringLiteral("zirah/paint.json"), QJsonDocument(QJsonObject::fromVariantMap(picture.extra)).toJson(QJsonDocument::Compact));
         zip.close();
         if (zip.status() != QZipWriter::NoError) {
             if (error) *error = tr("The file couldn't be written.");
@@ -224,7 +224,7 @@ bool Ora::read(const QString &path, Picture *out, QString *error)
     out->layers.clear();
     for (int i = topFirst.size() - 1; i >= 0; --i) out->layers << topFirst[i];
     out->current = selected >= 0 ? int(topFirst.size()) - 1 - selected : int(out->layers.size()) - 1;
-    out->extra = QJsonDocument::fromJson(entry(QStringLiteral("ferrix/paint.json"), 256 * 1024)).object().toVariantMap();
+    out->extra = QJsonDocument::fromJson(entry(QStringLiteral("zirah/paint.json"), 256 * 1024)).object().toVariantMap();
     return true;
 }
 

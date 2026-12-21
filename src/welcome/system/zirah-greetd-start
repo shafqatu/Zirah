@@ -1,0 +1,12 @@
+#!/bin/sh
+# How greetd starts (greetd.service.d/zirah-welcome.conf). While nobody has
+# an account on this computer yet, greetd runs Welcome, the first start
+# (src/welcome), as the zirah-welcome user instead of the login screen;
+# once someone has, the login screen as before (/etc/greetd/config.toml).
+# Someone = an account with a user number from 1000 to 59999, the test
+# zirah-welcome-helper makes too; Try Zirah's guest on the install stick
+# (zirah-guest, no password, gone at the next start) isn't anyone.
+if getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $1 != "zirah-guest" { found = 1 } END { exit !found }'; then
+    exec /usr/sbin/greetd "$@"
+fi
+exec /usr/sbin/greetd --config /usr/share/zirah/welcome/greetd.toml "$@"

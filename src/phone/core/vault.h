@@ -2,8 +2,8 @@
 // The phone link keeps messages on this computer encrypted (the user's
 // answer, 4 Dec 2026: "30 days, encrypted, not in Backup"): every file the
 // engine writes about what a phone said is XChaCha20-Poly1305 (libsodium)
-// under one random 32-byte key, and that key lives only in the Ferrix
-// keyring (org.ferrix.Phone, "message key"), which opens with the login.
+// under one random 32-byte key, and that key lives only in the Zirah
+// keyring (org.zirah.Phone, "message key"), which opens with the login.
 // Without a keyring nothing is written: messages stay in memory while the
 // phone is linked.
 //

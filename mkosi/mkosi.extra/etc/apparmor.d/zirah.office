@@ -1,0 +1,141 @@
+# Zirah: the editor behind Zirah Office, Debian's LibreOffice (the office
+# add-on), started only by zirah-office-edit (src/office/edit), which seals
+# itself first (zirah-seal spec "office": no network, no session bus, its
+# own /tmp) and runs LibreOffice under this profile. A document can be built
+# to attack LibreOffice, and LibreOffice has had many such bugs, so the
+# editor may read and write the person's visible folders and drives, read
+# Mail's opened attachments, keep its own settings in
+# ~/.local/share/zirah/office, and print through CUPS; it can't read the
+# secret dotfiles (keys, passwords, browser data) or other apps' data, can't
+# write anything that runs later, has no network at all, and starts nothing
+# but its own helpers and zirah-office-link (a clicked link: "Open this
+# website?", then zirah-open). Macros are off and locked by the add-on's
+# settings (share/registry/zirah.xcd).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-office /usr/libexec/zirah-office-edit {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/user-tmp>
+  include <abstractions/private-files-strict>
+
+  # No network: nothing in a document can call home
+  deny network inet,
+  deny network inet6,
+  # Wayland, CUPS and LibreOffice's own pipe between its copies (in its own
+  # runtime folder: OSL_SOCKET_PATH). As Zirah Reader's profile explains,
+  # Debian 6.12's AppArmor doesn't check Unix sockets by path; zirah-seal's
+  # walls keep the rest out of reach.
+  network unix,
+  unix,
+
+  # ---- The program and LibreOffice ---------------------------------------
+
+  /usr/libexec/zirah-office-edit mr,
+  /usr/libexec/zirah-seal Px,
+  /usr/lib/libreoffice/program/soffice ix,
+  /usr/lib/libreoffice/program/oosplash ix,
+  /usr/lib/libreoffice/program/soffice.bin ix,
+  /usr/lib/libreoffice/program/open-url ix,
+  /usr/lib/libreoffice/program/** mr,
+  /usr/lib/libreoffice/{,**} r,
+  # Zirah AI, the one bundled extension (src/office/ai/extension), comes in
+  # the signed add-on; nothing in the settings folder may run (no m there),
+  # so an extension put into the profile by hand never loads its code
+  /usr/lib/libreoffice/share/extensions/zirah-ai/libzirahai.so mr,
+  # soffice and open-url are shell scripts
+  /usr/bin/{sh,dash,bash} ix,
+  /usr/bin/{basename,dirname,uname,sed,grep,cat,readlink,expr,id,ls,mkdir,rm} ix,
+  # A clicked link: LibreOffice runs "xdg-open" from its PATH, which
+  # zirah-office-edit starts with Zirah's stand-in: Zirah's question,
+  # inside these walls, then zirah-open. The real xdg-open never runs.
+  /usr/lib/zirah/office/xdg-open ix,
+  /usr/libexec/zirah-office-link ix,
+  deny /usr/bin/xdg-open x,
+  # (LibreOffice looks for GnuPG to sign documents: not in the walls)
+  deny /usr/bin/{gpg,gpgconf,gpgsm} x,
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  owner /dev/shm/{,**} rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/{meminfo,cpuinfo,stat,uptime,loadavg} r,
+  @{PROC}/sys/kernel/{osrelease,ostype} r,
+
+  # ---- Documents -----------------------------------------------------------
+
+  # The visible folders and drives (the secret dotfiles are refused by
+  # private-files-strict); LibreOffice's lock files beside a document
+  # (.~lock.NAME#) included
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+  owner /run/media/*/ r,
+  owner /run/media/*/** rwk,
+  # Attachments Mail opened, to read
+  owner @{run}/user/@{uid}/zirah-mail/{,**} r,
+  # An older version of a document, opened from Files to look at
+  owner @{HOME}/.cache/zirah/versions/look/{,**} r,
+
+  # ---- Its own files -------------------------------------------------------
+
+  owner @{HOME}/.local/share/zirah/ rw,
+  owner @{HOME}/.local/share/zirah/office/{,**} rwkl,
+  # The desktop's look (the theme, for Zirah's Qt style and the icons)
+  owner @{HOME}/.config/zirah/shell.json r,
+  # Its runtime folder inside the walls: the pipe between its copies
+  owner @{run}/user/@{uid}/ rw,
+  owner @{run}/user/@{uid}/OSL_PIPE_* rwk,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  # Zirah AI's one door (zirah-office-ai.socket, served outside the walls)
+  owner @{run}/user/@{uid}/zirah-office-ai/ r,
+  owner @{run}/user/@{uid}/zirah-office-ai/socket rw,
+  # Printing straight to CUPS (LibreOffice's own print dialog), and the
+  # person's own printer choices
+  /run/cups/cups.sock rw,
+  owner @{HOME}/.cups/ r,
+  owner @{HOME}/.cups/{lpoptions,client.conf} r,
+
+  # ---- Never what runs later, or another app's data -------------------------
+  # (A deny wins over every allow above.)
+
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
+  deny @{HOME}/.cache/zirah/mail/{,**} rwkl,
+  # LibreOffice's own settings folder outside Zirah's (it's told to use Zirah's)
+  deny @{HOME}/.config/libreoffice/{,**} rwkl,
+
+  include if exists <local/zirah.office>
+}

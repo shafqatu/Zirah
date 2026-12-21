@@ -1,0 +1,134 @@
+# Zirah: Zirah Recorder records from microphones and, when you allow it,
+# the sound this computer plays, and edits recordings (FFmpeg's libraries
+# decode and filter them, so a doctored file must not reach the rest of your
+# account). No network at all: recordings stay on this computer. It may read
+# your files and drives, write recordings into your home folder's own
+# (visible) folders (Music/Recordings by default), move replaced versions to
+# the Trash, keep its index and settings, but not read the secret dotfiles
+# or other apps' data, and can't write anything that runs later. It runs no
+# programs but zirah-open ("Show in Files", Nearby Share).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-recorder /usr/bin/zirah-recorder {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/vulkan>
+  include <abstractions/audio>
+  include <abstractions/nameservice-strict>
+  include <abstractions/user-tmp>
+  include <abstractions/private-files-strict>
+
+  # No network: only Unix sockets (Wayland, PipeWire, the session bus)
+  network unix,
+  network netlink raw,
+  unix,
+  dbus,
+
+  # ---- The system --------------------------------------------------------
+
+  /usr/bin/zirah-recorder mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{sys}/bus/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  @{PROC}/sys/kernel/** r,
+
+  # Sound in and out: PipeWire (and its PulseAudio side)
+  owner @{run}/user/@{uid}/pipewire-* rw,
+  owner @{run}/user/@{uid}/pulse/** rw,
+
+  # ---- Recordings --------------------------------------------------------
+
+  owner @{HOME}/ r,
+  owner @{HOME}/** r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+  owner /run/media/*/ r,
+  owner /run/media/*/** rwk,
+  # An edit's old version goes to the Trash, so Files can bring it back
+  owner @{HOME}/.local/share/Trash/ rw,
+  owner @{HOME}/.local/share/Trash/{files,info}/ rw,
+  owner @{HOME}/.local/share/Trash/{files,info}/** rwkl,
+
+  # ---- Its own files -----------------------------------------------------
+
+  owner @{HOME}/.config/zirah/ rw,
+  owner @{HOME}/.config/zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/zirah/recorder.json rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/recorder.json.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.local/share/ w,
+  owner @{HOME}/.local/share/zirah/ w,
+  # The index, and the recording while it is made (moved into Music/Recordings
+  # when you press Done; a crash leaves it here, playable, to recover)
+  owner @{HOME}/.local/share/zirah/recorder/{,**} rwkl,
+  owner @{HOME}/.cache/ w,
+  owner @{HOME}/.cache/zirah/ w,
+  owner @{HOME}/.cache/zirah/recorder/{,**} rwkl,
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner @{run}/user/@{uid}/bus rw,
+  # One window: a second start hands its arguments to the running copy
+  # (src/common/instancesocket.h)
+  owner @{run}/user/@{uid}/zirah-recorder.instance rw,
+  owner @{run}/user/@{uid}/zirah-recorder.instance.lock* rwk,
+  # PulseAudio's client library makes ~/.config/pulse for a cookie PipeWire
+  # doesn't need: refused quietly
+  deny @{HOME}/.config/pulse/{,**} wl,
+
+  # ---- Never what runs later, or another app's data -----------------------
+  # (As Zirah Reader's: a deny wins over every allow above.)
+
+  # Hidden files and folders inside the visible ones: .git, .envrc, editors'
+  # and build tools' settings; on drives, the ones that run or configure
+  deny @{HOME}/[^.]**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  # Desktop entries anywhere; programs on the PATH; installed single-file
+  # apps; Linux boxes' own bin folders
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  # What the session runs or reads at start, and the apps it knows
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  # Caches other programs load (fonts, Mesa's compiled shaders) and Qt's own
+  # for this app; it works without them
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  # Other apps' sockets and data
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
+  deny @{HOME}/.cache/zirah/mail/{,**} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+
+  # "Show in Files" and Nearby Share: through zirah-open, which checks the
+  # request and starts the app in its own profile
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+
+  include if exists <local/zirah.recorder>
+}

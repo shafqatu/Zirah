@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button on the floating tool bar (PillBar): an icon, a word, or the
 // primary Edit button. `on` marks a mode that is switched on (Info, Compare).

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A thin scroll bar for a Flickable: shows how far along you are and can be
 // dragged. Place it over the flickable's right (or bottom) edge.

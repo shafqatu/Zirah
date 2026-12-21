@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 
 // Open and Save, drawn by Passwords itself in the theme (no GTK dialog), for
 // Import… and Export…: places on the left, the folder's contents (the kinds
@@ -21,7 +21,7 @@ Item {
 
     function openIn(newMode, folder, name, done, suffixes) {
         mode = newMode
-        dir.suffixes = suffixes || (newMode === "save" ? ["ferrixpasswords"] : [])
+        dir.suffixes = suffixes || (newMode === "save" ? ["zirahpasswords"] : [])
         onDone = done
         problem = ""
         dir.path = folder
@@ -52,7 +52,7 @@ Item {
     function accept() {
         if (!saving) { activate(list.currentIndex); return }
         let name = nameField.text.trim()
-        if (name !== "" && !name.endsWith(".ferrixpasswords") && dir.indexOfName(name) < 0) name += ".ferrixpasswords"
+        if (name !== "" && !name.endsWith(".zirahpasswords") && dir.indexOfName(name) < 0) name += ".zirahpasswords"
         // A folder typed or picked: go into it
         const row = dir.indexOfName(name)
         if (row >= 0 && dir.isDirAt(row)) { activate(row); nameField.text = ""; return }

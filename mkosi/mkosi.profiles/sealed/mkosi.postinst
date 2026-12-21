@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sealed Ferrix, on the build machine (before mkosi.postinst.chroot): the
+# Sealed Zirah, on the build machine (before mkosi.postinst.chroot): the
 # SBAT line, and the languages and formats Welcome and Control Panel offer, compiled into the
 # image's /usr/lib/locale/locale-archive (a sealed /usr is read-only: nothing
 # can be added later; see mkosi.postinst.chroot). Done here with the build
@@ -11,25 +11,25 @@
 set -eu
 [ -n "${BUILDROOT:-}" ] || exit 0
 
-# Ferrix's own SBAT line in its UKIs (docs/design.md, "Ferrix's SBAT line"),
-# so a Ferrix build can be revoked later without changing keys: raise
+# Zirah's own SBAT line in its UKIs (docs/design.md, "Zirah's SBAT line"),
+# so a Zirah build can be revoked later without changing keys: raise
 # GENERATION from the fixed build on. ukify puts systemd-stub's .sbat lines
 # into each UKI, so the line goes into the image's stub, which mkosi builds
 # the UKIs from (mkosi 25.3 has no SBAT setting, and ukify ignores an SBAT=
 # in its config file). The stub's .sbat section has room to spare (512 bytes,
 # about 250 used); the stub isn't signed, ukify signs the UKI.
 GENERATION=1
-# The project's address: FERRIX_PROJECT_URL (scripts/build.sh; a release
+# The project's address: ZIRAH_PROJECT_URL (scripts/build.sh; a release
 # needs a real one), the placeholder for development builds
-SBAT_URL=${FERRIX_PROJECT_URL:-https://ferrix.invalid/}
+SBAT_URL=${ZIRAH_PROJECT_URL:-https://zirah.invalid/}
 case "$SBAT_URL" in
     https://*) ;;
-    *) echo "mkosi.postinst (sealed): FERRIX_PROJECT_URL must be an https address" >&2; exit 1 ;;
+    *) echo "mkosi.postinst (sealed): ZIRAH_PROJECT_URL must be an https address" >&2; exit 1 ;;
 esac
-case "$SBAT_URL" in *,*|*' '*|*'"'*) echo "mkosi.postinst (sealed): FERRIX_PROJECT_URL can't hold a comma, space or quote (SBAT is comma-separated)" >&2; exit 1 ;; esac
+case "$SBAT_URL" in *,*|*' '*|*'"'*) echo "mkosi.postinst (sealed): ZIRAH_PROJECT_URL can't hold a comma, space or quote (SBAT is comma-separated)" >&2; exit 1 ;; esac
 for stub in "$BUILDROOT"/usr/lib/systemd/boot/efi/linux*.efi.stub; do
     [ -f "$stub" ] || continue
-    python3 - "$stub" "ferrix,$GENERATION,Ferrix,ferrix-uki,${IMAGE_VERSION:-0},$SBAT_URL" <<'PY'
+    python3 - "$stub" "zirah,$GENERATION,Zirah,zirah-uki,${IMAGE_VERSION:-0},$SBAT_URL" <<'PY'
 import sys
 import pefile
 path, line = sys.argv[1], sys.argv[2]
@@ -38,10 +38,10 @@ with open(path, "rb") as f:
 for s in pe.sections:
     if s.Name.rstrip(b"\0") == b".sbat":
         old = s.get_data()[:s.Misc_VirtualSize].rstrip(b"\0").decode()
-        lines = [l for l in old.splitlines() if l and not l.startswith("ferrix,")]
+        lines = [l for l in old.splitlines() if l and not l.startswith("zirah,")]
         new = ("\n".join(lines + [line]) + "\n").encode()
         if len(new) > s.SizeOfRawData:
-            sys.exit("mkosi.postinst (sealed): no room for Ferrix's SBAT line in " + path)
+            sys.exit("mkosi.postinst (sealed): no room for Zirah's SBAT line in " + path)
         pe.set_bytes_at_offset(s.PointerToRawData, new + b"\0" * (s.SizeOfRawData - len(new)))
         s.Misc_VirtualSize = len(new)
         pe.write(path)
@@ -62,7 +62,7 @@ if [ -z "$here" ] || [ "$here" != "$image" ]; then
 fi
 mkdir -p "$BUILDROOT/usr/lib/locale"
 made=0
-for name in $(cat "$BUILDROOT/usr/share/i18n/SUPPORTED" "$BUILDROOT/usr/share/ferrix/SUPPORTED" 2>/dev/null | grep -E '^[a-z]{2,3}_[A-Z]{2}(@[a-z]+)?\.UTF-8 UTF-8$' | sort -u | cut -d' ' -f1); do
+for name in $(cat "$BUILDROOT/usr/share/i18n/SUPPORTED" "$BUILDROOT/usr/share/zirah/SUPPORTED" 2>/dev/null | grep -E '^[a-z]{2,3}_[A-Z]{2}(@[a-z]+)?\.UTF-8 UTF-8$' | sort -u | cut -d' ' -f1); do
     base=${name%%.UTF-8*}
     case "$name" in *@*) input="${base%%@*}@${name#*@}" ;; *) input=$base ;; esac
     if I18NPATH="$BUILDROOT/usr/share/i18n" localedef --prefix="$BUILDROOT" -i "$input" -f UTF-8 "$name" 2>/dev/null; then

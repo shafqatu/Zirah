@@ -1,5 +1,5 @@
 #pragma once
-// Notes' side of ferrix-notes-pictures (pictures/main.cpp): the helper that
+// Notes' side of zirah-notes-pictures (pictures/main.cpp): the helper that
 // turns a note's pictures into plain pixels behind walls. One helper for
 // pictures on this computer (no network) and one for pictures on the
 // internet; each starts when first needed and stays while the window is open.

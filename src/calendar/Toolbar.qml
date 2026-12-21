@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Calendar
 
 // The page's toolbar: ‹ › and Today, what's shown ("30 Nov – 6 Dec 2026",
 // "Week 49"), a second time zone when one is on, Day/Week/Month/Agenda, and

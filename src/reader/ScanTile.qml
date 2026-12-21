@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A picture choice in the scan settings: a small picture with its name under
 // it, ringed in the accent when chosen (as the Control Panel's choices are).

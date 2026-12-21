@@ -1,0 +1,30 @@
+#!/bin/sh
+# Sealed Zirah's initrd: close the security chip's window. The disk's key is
+# sealed to PCR 11 as it stands on entering the initrd, as signed by Zirah
+# (the initrd PCR key, scripts/build.sh), so any Zirah start file reaching
+# that point can ask the chip for it: on this computer's own disk, but also
+# a Zirah stick of the same version, or a disk someone made from a public
+# Zirah update with an /etc of their own. So once the disk is open, before
+# anything on it is read (fsck, the mount, /etc), PCR 11 is extended with a
+# word of Zirah's own: from then on no signed value matches and the chip
+# keeps the key to itself until the next start. A start without an encrypted
+# disk (the stick) closes it all the same.
+set -u
+# A disk Install Zirah set up (its mark: see zirah-data-partition) has an
+# encrypted data partition: wait until it's open. The unit is ordered after
+# systemd-cryptsetup@root, but that only counts once the partition has shown
+# up (udev may take a moment, and a new one is made at the first start), so
+# this waits for it as well. Nothing else runs meanwhile: if it never opens,
+# Zirah doesn't start. A start from anything else closes the window at once.
+if [ -e /run/zirah-start/installed ] || [ -e /dev/gpt-auto-root-luks ]; then
+    echo "zirah-pcr-close: waiting for the encrypted data partition to be opened"
+    while [ ! -e /dev/mapper/root ]; do sleep 0.5; done
+fi
+if ! [ -e /dev/tpmrm0 ] && ! [ -e /dev/tpm0 ]; then
+    echo "zirah-pcr-close: no security chip"
+    exit 0
+fi
+/usr/lib/systemd/systemd-pcrextend --pcr=11 zirah-disk-unlocked
+rc=$?
+[ "$rc" = 0 ] && echo "zirah-pcr-close: PCR 11 closed; the chip gives out no disk key until the next start"
+exit "$rc"

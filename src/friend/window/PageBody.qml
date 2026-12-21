@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // A page on the window's panel: its parts in a column, the note and the
 // buttons at the foot. What can grow takes the room there is (the pictures);

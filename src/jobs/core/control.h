@@ -1,8 +1,8 @@
 #pragma once
 // Putting a person's jobs into effect with their own systemd (systemctl
-// --user), shared by Ferrix Jobs, its agent and Ferrix's crontab command.
+// --user), shared by Zirah Jobs, its agent and Zirah's crontab command.
 // System jobs go through the root helper instead (pkexec
-// /usr/libexec/ferrix-jobs-helper), which uses the same files and units.
+// /usr/libexec/zirah-jobs-helper), which uses the same files and units.
 #include "job.h"
 
 #include <QString>
@@ -26,5 +26,5 @@ bool lingerOn();
 bool setLinger(bool on, QString *error);
 
 // The system helper's path and how to call it
-inline const char *helperPath() { return "/usr/libexec/ferrix-jobs-helper"; }
+inline const char *helperPath() { return "/usr/libexec/zirah-jobs-helper"; }
 }

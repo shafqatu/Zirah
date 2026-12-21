@@ -1,6 +1,6 @@
 #!/bin/sh
 # Filipino for Firefox (made by scripts/language-addons.py): the files of
-# firefox-esr-l10n-tl from the build root, nothing else.
+# firefox-esr-l10n-tl from the build root and their copyright files, nothing else.
 set -eu
 for p in firefox-esr-l10n-tl; do
     dpkg-query -L "$p" | while IFS= read -r f; do
@@ -11,3 +11,5 @@ for p in firefox-esr-l10n-tl; do
         fi
     done
 done
+# Their licences (Debian's copyright files) go with them
+sh /src/scripts/addon-copyright.sh firefox-esr-l10n-tl

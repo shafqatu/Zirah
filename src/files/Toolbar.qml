@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
 // The top of the folder panel: back and forward, the path as pills you can
 // click (and drop files on) and a button that copies it, then a new folder,
@@ -509,7 +509,7 @@ Item {
                 Image {
                     visible: guide.him
                     width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter
-                    source: guide.him ? "file:///usr/share/ferrix/professor/face-" + (bar.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
+                    source: guide.him ? "file:///usr/share/zirah/professor/face-" + (bar.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
                     sourceSize: Qt.size(96, 96); smooth: true; mipmap: true
                 }
                 PathIcon { visible: !guide.him; size: 17; anchors.verticalCenter: parent.verticalCenter; color: guide.on && bar.mono ? bar.t.cBg : bar.c.text; path: "M9 9.5a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 2 M12 17.5v.01 M12 3a9 9 0 1 0 0.01 0" }

@@ -1,6 +1,6 @@
 #include "roughpen.h"
 
-#include "sketch.h"   // Ferrix.Draw: Catmull-Rom through points
+#include "sketch.h"   // Zirah.Draw: Catmull-Rom through points
 
 #include <QHash>
 #include <algorithm>
@@ -8,7 +8,7 @@
 
 namespace Wb::Rough
 {
-using FerrixDraw::Sketch::throughPoints;
+using ZirahDraw::Sketch::throughPoints;
 
 qreal Rng::operator()()
 {

@@ -1,7 +1,7 @@
 // Built without Go's modules, from Debian's packages of these libraries
 // (CMakeLists.txt, ../CONTRACT.md "What it's built with"); this file only tells
 // Go that the import paths below carry their versions.
-module ferrix.local/friend
+module zirah.local/friend
 
 go 1.24
 

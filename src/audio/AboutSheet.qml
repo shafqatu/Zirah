@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 import "AudioIcons.js" as Icons
 
-// What Ferrix Audio plays, and the walls around it.
+// What Zirah Audio plays, and the walls around it.
 Item {
     id: about
     property bool embedded: false          // --screenshot: the window's whole content
@@ -94,7 +94,7 @@ Item {
             Row {
                 spacing: 10
                 Text { text: qsTr("Every common kind of music file"); color: Tokens.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.Bold }
-                Text { y: 5; text: qsTr("through Debian 13's FFmpeg 7.1, already in Ferrix"); color: Tokens.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+                Text { y: 5; text: qsTr("through Debian 13's FFmpeg 7.1, already in Zirah"); color: Tokens.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
             }
             Group { icon: Icons.disc; title: qsTr("Lossless"); note: qsTr("every bit as recorded"); tint: "#8B5CF6"
                     items: ["FLAC", "ALAC (Apple Lossless)", "WAV", "AIFF", "APE (Monkey's Audio)", "WavPack", "TTA"] }
@@ -126,7 +126,7 @@ Item {
         Text { text: qsTr("Walls around it"); color: Tokens.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
-            text: qsTr("Music files come from anywhere, so Ferrix Audio runs inside an AppArmor wall, like Ferrix Video and Ferrix Reader.")
+            text: qsTr("Music files come from anywhere, so Zirah Audio runs inside an AppArmor wall, like Zirah Video and Zirah Reader.")
             color: Tokens.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
         }
         Wall { icon: Icons.folder; tint: "#16A34A"; title: qsTr("Your music, and the tags you change"); text: qsTr("Reads your files and drives; writes only tags, playlists and its own library") }

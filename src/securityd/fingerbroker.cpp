@@ -34,17 +34,17 @@
 #include <unistd.h>
 
 namespace {
-const QString kSocketDir = QStringLiteral("/run/ferrix-finger");
-const QString kSocket = QStringLiteral("/run/ferrix-finger/pam.sock");
-const QString kState = QStringLiteral("/var/lib/ferrix-security");
-const QString kPeople = QStringLiteral("/var/lib/ferrix-security/fingers");
-const QString kSwitch = QStringLiteral("/var/lib/ferrix-security/fingers.json");
-const QString kLogFile = QStringLiteral("/var/lib/ferrix-security/fingers-log.json");
+const QString kSocketDir = QStringLiteral("/run/zirah-finger");
+const QString kSocket = QStringLiteral("/run/zirah-finger/pam.sock");
+const QString kState = QStringLiteral("/var/lib/zirah-security");
+const QString kPeople = QStringLiteral("/var/lib/zirah-security/fingers");
+const QString kSwitch = QStringLiteral("/var/lib/zirah-security/fingers.json");
+const QString kLogFile = QStringLiteral("/var/lib/zirah-security/fingers-log.json");
 
 const char kGreetd[] = "/usr/sbin/greetd";
 const char kPolkitHelper[] = "/usr/lib/polkit-1/polkit-agent-helper-1";
-const char kLockAuth[] = "/usr/libexec/ferrix/ferrix-lock-auth";
-const char kKeyring[] = "/usr/libexec/ferrix/ferrix-keyring";
+const char kLockAuth[] = "/usr/libexec/zirah/zirah-lock-auth";
+const char kKeyring[] = "/usr/libexec/zirah/zirah-keyring";
 
 const QStringList kPlaces{QStringLiteral("lock"), QStringLiteral("login"), QStringLiteral("admin"), QStringLiteral("passwords")};
 constexpr int kKeySize = 32;
@@ -150,7 +150,7 @@ QJsonObject readJsonObject(const QString &path)
     return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
 }
 
-// ---- checking a password for the lock screen, as root (PAM service "ferrix-password-check")
+// ---- checking a password for the lock screen, as root (PAM service "zirah-password-check")
 struct ConvData { const char *password; };
 int passwordConv(int n, const pam_message **msg, pam_response **resp, void *data)
 {
@@ -169,7 +169,7 @@ bool checkPassword(const QByteArray &user, QByteArray password)
     const pam_conv conv{passwordConv, &d};
     pam_handle_t *h = nullptr;
     bool ok = false;
-    if (pam_start("ferrix-password-check", user.constData(), &conv, &h) == PAM_SUCCESS) {
+    if (pam_start("zirah-password-check", user.constData(), &conv, &h) == PAM_SUCCESS) {
         ok = pam_authenticate(h, PAM_SILENT | PAM_DISALLOW_NULL_AUTHTOK) == PAM_SUCCESS
              && pam_acct_mgmt(h, PAM_SILENT) == PAM_SUCCESS;
         pam_end(h, ok ? PAM_SUCCESS : PAM_AUTH_ERR);
@@ -314,14 +314,14 @@ bool FingerBroker::start()
     QLocalServer::removeServer(kSocket);
     m_server.setSocketOptions(QLocalServer::WorldAccessOption);
     if (!m_server.listen(kSocket)) {
-        qWarning("ferrix-securityd: can't listen on %s: %s", qPrintable(kSocket), qPrintable(m_server.errorString()));
+        qWarning("zirah-securityd: can't listen on %s: %s", qPrintable(kSocket), qPrintable(m_server.errorString()));
         return false;
     }
     connect(&m_server, &QLocalServer::newConnection, this, &FingerBroker::accept);
 
     QDBusConnection bus = QDBusConnection::systemBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Security/Fingers"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals))
-        qWarning("ferrix-securityd: can't put the finger broker on the bus");
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Security/Fingers"), this, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals))
+        qWarning("zirah-securityd: can't put the finger broker on the bus");
 
     // Every minute: 48 hours, a changed password, the log
     m_tick.setInterval(60 * 1000);
@@ -697,7 +697,7 @@ FingerBroker::Peer FingerBroker::identify(QLocalSocket *s) const
         const pid_t shell = parentOf(cr.pid);
         const uid_t person = realUidOf(shell);
         if (shell <= 1 || person < 1000 || person == uid_t(-1)
-            || !ferrix_trust::is_protected(shell, -1, ferrix_trust::protected_program::shell, person) || parentOf(cr.pid) != shell)
+            || !zirah_trust::is_protected(shell, -1, zirah_trust::protected_program::shell, person) || parentOf(cr.pid) != shell)
             return p;
         QDBusInterface login(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1"),
                              QStringLiteral("org.freedesktop.login1.Manager"), QDBusConnection::systemBus());
@@ -709,14 +709,14 @@ FingerBroker::Peer FingerBroker::identify(QLocalSocket *s) const
         p.place = QStringLiteral("admin");
         return p;
     }
-    // The lock screen's PAM step: ferrix-lock-auth, which the lock screen
+    // The lock screen's PAM step: zirah-lock-auth, which the lock screen
     // starts, so it doesn't hold the lock screen's group itself. Its parent
     // must be the kernel-protected lock screen of the same person: then only
     // that lock screen (or what started it) could attach to the helper. Its
     // parent is read again afterwards, as for polkit's helper above.
     if (cr.uid >= 1000 && runs(cr.pid, kLockAuth)) {
         const pid_t lock = parentOf(cr.pid);
-        if (lock > 1 && ferrix_trust::is_protected(lock, -1, ferrix_trust::protected_program::lock, cr.uid) && parentOf(cr.pid) == lock) {
+        if (lock > 1 && zirah_trust::is_protected(lock, -1, zirah_trust::protected_program::lock, cr.uid) && parentOf(cr.pid) == lock) {
             p.exe = QStringLiteral("lock");
             p.place = QStringLiteral("lock");
         }
@@ -818,7 +818,7 @@ bool FingerBroker::handleLine(QLocalSocket *s, Conn &c, const QByteArray &line)
     if (op == "PASSED" && w.size() == 2) {
         consume(0);
         // pam_unix took the password in greetd's or polkit's stack (the line
-        // after it in ferrix-finger-auth runs only then). Root's word only.
+        // after it in zirah-finger-auth runs only then). Root's word only.
         if (peer.uid != 0 || (peer.exe != QLatin1String("greetd") && peer.exe != QLatin1String("polkit"))) { send(s, "NO"); return true; }
         const QString user = QString::fromUtf8(w.at(1));
         passwordUsed(user, uidOf(user), peer.exe == QLatin1String("greetd") ? QStringLiteral("login") : QStringLiteral("admin"));
@@ -1068,12 +1068,12 @@ void FingerBroker::SetPlace(const QString &place, bool on)
     };
     // Turning a place off is always fine; on takes the password, never a finger
     if (!on) { apply(); return; }
-    authorize(QStringLiteral("org.ferrix.finger.change"), true, apply);
+    authorize(QStringLiteral("org.zirah.finger.change"), true, apply);
 }
 
 void FingerBroker::SetComputer(bool on)
 {
-    authorize(QStringLiteral("org.ferrix.finger.manage"), true, [this, on] {
+    authorize(QStringLiteral("org.zirah.finger.manage"), true, [this, on] {
         m_on = on;
         writeJson(kSwitch, QJsonDocument(QJsonObject{{"on", on}}));
         if (!on) forgetAll(QStringLiteral("off"));
@@ -1097,7 +1097,7 @@ QString FingerBroker::FingerEnroll(const QString &finger, const QString &name)
     }
     const QString token = QString::fromLatin1(randomHex(16));
     const QString cleanName = name.left(40).simplified();
-    authorize(QStringLiteral("org.ferrix.finger.change"), true, [this, token, user, finger, cleanName] {
+    authorize(QStringLiteral("org.zirah.finger.change"), true, [this, token, user, finger, cleanName] {
         // A check that runs now would have the reader: it goes to the password
         for (Check &c : m_checks)
             if (!c.ended) endCheck(c, QStringLiteral("password"), QStringLiteral("busy"));
@@ -1161,7 +1161,7 @@ void FingerBroker::FingerRemove(const QString &finger)
         sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("No such finger."));
         return;
     }
-    authorize(QStringLiteral("org.ferrix.finger.change"), true, [this, user, finger] {
+    authorize(QStringLiteral("org.zirah.finger.change"), true, [this, user, finger] {
         forget(user, QStringLiteral("fingers-changed"));
         m_finger->remove(user, finger, [this, user, finger](bool) {
             QJsonObject r = record(user);
@@ -1179,7 +1179,7 @@ void FingerBroker::FingerRemove(const QString &finger)
 void FingerBroker::FingerRemoveOf(const QString &user)
 {
     if (!person(user)) { sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("No such person.")); return; }
-    authorize(QStringLiteral("org.ferrix.finger.manage"), true, [this, user] {
+    authorize(QStringLiteral("org.zirah.finger.manage"), true, [this, user] {
         forget(user, QStringLiteral("fingers-changed"));
         m_finger->remove(user, {}, [this, user](bool) {
             saveRecord(user, QJsonObject{{"places", record(user).value(QLatin1String("places"))}});
@@ -1204,7 +1204,7 @@ void FingerBroker::UsePassword()
 {
     // polkit's helper reports the password to this broker (PASSED), which
     // records it with today's reader: nothing more to do here
-    authorize(QStringLiteral("org.ferrix.finger.change"), true, [] {});
+    authorize(QStringLiteral("org.zirah.finger.change"), true, [] {});
 }
 
 void FingerBroker::TestStop(const QString &token)

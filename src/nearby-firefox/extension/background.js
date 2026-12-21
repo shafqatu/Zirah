@@ -1,14 +1,14 @@
 "use strict";
-// Ferrix Nearby Share for Firefox: "Send to a Nearby Device…" on a page, a
+// Zirah Nearby Share for Firefox: "Send to a Nearby Device…" on a page, a
 // link and a tab (right-click) and on the toolbar. The address and the page's
-// title go to Nearby Share's window (ferrix-nearby-bridge, then its text
+// title go to Nearby Share's window (zirah-nearby-bridge, then its text
 // sheet), where the person picks the device; nothing leaves this computer
 // before that. Only http and https addresses; never from private windows
 // (policies.json keeps the add-on out of them). The toolbar button and the
 // menu items are drawn in the desktop's theme (look.js, from the Passwords
 // add-on), which the bridge reads and follows, as the Downloads add-on does.
 
-const HOST = "org.ferrix.nearby";
+const HOST = "org.zirah.nearby";
 const TITLE = "Send to a Nearby Device…";
 const CALL_MS = 30000;      // a first start of Nearby Share's window can take a while
 const RETRY_MS = 10000;     // after the bridge failed to start, wait this long before trying again
@@ -16,7 +16,7 @@ const RETRY_MS = 10000;     // after the bridge failed to start, wait this long 
 const ICON_PATH = "M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0z M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4 " +
   "M4.9 4.9a10 10 0 0 0 0 14.2 M19.1 4.9a10 10 0 0 1 0 14.2";
 
-let look = FerrixLook.clean(null);
+let look = ZirahLook.clean(null);
 
 // ---- the bridge: one port for the session (it brings the theme as it changes) ----------------------
 let port = null;
@@ -86,7 +86,7 @@ function fromBridge(m) {
 
 // ---- the button and the menu items, in the theme ------------------------------------------------------
 function drawIcon(size, problem) {
-  const tk = FerrixLook.tokens(look);
+  const tk = ZirahLook.tokens(look);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const g = canvas.getContext("2d");
@@ -124,7 +124,7 @@ function setIcons() {
 }
 
 function setLook(l) {
-  look = FerrixLook.clean(l);
+  look = ZirahLook.clean(l);
   setIcons();
 }
 

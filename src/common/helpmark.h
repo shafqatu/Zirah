@@ -1,12 +1,12 @@
 #pragma once
-// Help inside every Ferrix app (docs/design.md "Ferrix Help"): F1 opens
-// Ferrix Help at the app's own page, and "Show me on my screen" draws the
+// Help inside every Zirah app (docs/design.md "Zirah Help"): F1 opens
+// Zirah Help at the app's own page, and "Show me on my screen" draws the
 // professor's ring around the real button, in the app itself.
 //
-// The shell (src/shell/guide.h) says what to mark in ~/.config/ferrix/mark.json,
+// The shell (src/shell/guide.h) says what to mark in ~/.config/zirah/mark.json,
 // beside its settings, which every app already follows; the sealed apps, which
 // have no session bus, read it there too:
-//   {"app": "org.ferrix.Files", "find": ["Older Versions…"], "kind": "ring", "n": 7, "until": 1765560000}
+//   {"app": "org.zirah.Files", "find": ["Older Versions…"], "kind": "ring", "n": 7, "until": 1765560000}
 // `find`: words on the thing, most exact first. The app looks for them among
 // what its windows show (a button's text, a row's title, the name a screen
 // reader says), and keeps looking, so a menu is marked as soon as it opens.
@@ -14,7 +14,7 @@
 // chosen file in Files). Nothing is pressed or changed from here: it only draws. The file goes when
 // the person is done; `until` ends a mark whose file stayed behind.
 //
-// Header only and part of ferrixapp.cpp, so an app needs nothing for it. Three
+// Header only and part of zirahapp.cpp, so an app needs nothing for it. Three
 // things it may set on its window:
 //   property string helpFor: "page:displays"   what F1 is about, instead of the app
 //   property bool helpLast: true               on an item: look in here last (Control Panel's sidebar)
@@ -44,22 +44,22 @@
 #include <QDBusPendingCall>
 #endif
 
-namespace ferrix
+namespace zirah
 {
 class HelpMark : public QObject
 {
   public:
     explicit HelpMark(QQmlEngine *engine) : QObject(engine), m_engine(engine)
     {
-        m_path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/mark.json");
+        m_path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/mark.json");
         m_tick.setInterval(300);
         connect(&m_tick, &QTimer::timeout, this, [this] { look(); });
         if (qGuiApp) qGuiApp->installEventFilter(this);
         QTimer::singleShot(0, this, [this] { read(); });
         // For tests (src/help/tests/marks.sh): says which of these the window has, then quits.
-        // FERRIX_MARKS='[["Text size"],["Output","Speakers"]]' FERRIX_MARKS_DELAY=ms
-        if (const QByteArray asked = qgetenv("FERRIX_MARKS"); !asked.isEmpty())
-            QTimer::singleShot(qMax(1500, qEnvironmentVariableIntValue("FERRIX_MARKS_DELAY")), this, [asked] {
+        // ZIRAH_MARKS='[["Text size"],["Output","Speakers"]]' ZIRAH_MARKS_DELAY=ms
+        if (const QByteArray asked = qgetenv("ZIRAH_MARKS"); !asked.isEmpty())
+            QTimer::singleShot(qMax(1500, qEnvironmentVariableIntValue("ZIRAH_MARKS_DELAY")), this, [asked] {
                 for (const QJsonValue &one : QJsonDocument::fromJson(asked).array()) {
                     QStringList words;
                     for (const QJsonValue &w : one.toArray()) words << w.toString();
@@ -122,9 +122,9 @@ class HelpMark : public QObject
             if (k->key() == Qt::Key_F1 && k->modifiers() == Qt::NoModifier && !k->isAutoRepeat() && qobject_cast<QWindow *>(object)) {
                 const QString app = QGuiApplication::desktopFileName();
                 // Before anyone has a desktop there's no Help to open
-                static const QStringList none{QStringLiteral("org.ferrix.Help"), QStringLiteral("org.ferrix.Terminal"), QStringLiteral("org.ferrix.Welcome"),
-                                              QStringLiteral("org.ferrix.InstallFerrix"), QStringLiteral("org.ferrix.Greeter"), QStringLiteral("org.ferrix.Lock")};
-                if (app.startsWith(QLatin1String("org.ferrix.")) && !none.contains(app) && !object->property("helpOff").toBool()) {
+                static const QStringList none{QStringLiteral("org.zirah.Help"), QStringLiteral("org.zirah.Terminal"), QStringLiteral("org.zirah.Welcome"),
+                                              QStringLiteral("org.zirah.InstallZirah"), QStringLiteral("org.zirah.Greeter"), QStringLiteral("org.zirah.Lock")};
+                if (app.startsWith(QLatin1String("org.zirah.")) && !none.contains(app) && !object->property("helpOff").toBool()) {
                     const QString own = object->property("helpFor").toString();
                     openHelp(own.isEmpty() ? QStringLiteral("app:") + app : own);
                     return true;
@@ -311,8 +311,8 @@ class HelpMark : public QObject
         m_told = m_rect;
 #ifdef QT_DBUS_LIB
         if (!qEnvironmentVariableIsSet("DBUS_SESSION_BUS_ADDRESS")) return;
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                        QStringLiteral("org.ferrix.Shell"), QStringLiteral("MarkPlaced"));
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                        QStringLiteral("org.zirah.Shell"), QStringLiteral("MarkPlaced"));
         m << m_n << int(m_rect.x()) << int(m_rect.y()) << int(m_rect.width()) << int(m_rect.height());
         QDBusConnection::sessionBus().asyncCall(m);
 #endif
@@ -343,7 +343,7 @@ class HelpMark : public QObject
         connect(&m_soon, &QTimer::timeout, this, [this] { place(); });
         if (!m_mark) {
             QQmlComponent c(m_engine);
-            c.loadFromModule("Ferrix.Ui", "InkMark");
+            c.loadFromModule("Zirah.Ui", "InkMark");
             m_mark = qobject_cast<QQuickItem *>(c.create());
             if (!m_mark) { qWarning("helpmark: %s", qPrintable(c.errorString())); stop(); return; }
             QQmlEngine::setObjectOwnership(m_mark, QQmlEngine::CppOwnership);
@@ -402,8 +402,8 @@ class HelpMark : public QObject
         if (m_n == kOwn) { QTimer::singleShot(0, this, [this] { if (m_n == kOwn) stop(); }); return; }
 #ifdef QT_DBUS_LIB
         if (qEnvironmentVariableIsSet("DBUS_SESSION_BUS_ADDRESS")) {
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                            QStringLiteral("org.ferrix.Shell"), QStringLiteral("MarkPressed"));
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                            QStringLiteral("org.zirah.Shell"), QStringLiteral("MarkPressed"));
             m << m_n;
             QDBusConnection::sessionBus().asyncCall(m);
         }

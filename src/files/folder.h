@@ -9,7 +9,7 @@
 //   "applications:"  the installed apps (a view, not a real folder: nothing
 //                    in it can be moved or broken), each with its icon
 //   software packages anywhere show the app inside them (its own name and
-//                    icon, read in the background by ferrix::PackageInfo),
+//                    icon, read in the background by zirah::PackageInfo),
 //                    never the file's name or format
 //
 // Searching (filter) lists the folder's own matches at once, then looks

@@ -1,7 +1,0 @@
-{
-  "name": "org.ferrix.webapps",
-  "description": "Ferrix Make App: makes a site an app of its own (ferrix-site)",
-  "path": "@FERRIX_WEBAPPS_BRIDGE@",
-  "type": "stdio",
-  "allowed_extensions": ["webapps@ferrix"]
-}

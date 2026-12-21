@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
-// Who answers a command: a box's letter on its colour, or Ferrix's own diamond.
+// Who answers a command: a box's letter on its colour, or Zirah's own diamond.
 Rectangle {
     id: tile
-    property string box: ""               // "" is Ferrix
+    property string box: ""               // "" is Zirah
     property var boxes: BoxCommands.boxes
     property int size: 18
     readonly property var info: boxes.find(b => b.name === box) || ({ letter: (box[0] || "?").toUpperCase(), hue: "#64748B" })

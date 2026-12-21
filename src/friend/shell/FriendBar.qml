@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The bar at the top while a friend is there: who, what they may do and see,
 // how long already; lend the mouse, pause, stop. It stays as long as they can
@@ -31,7 +31,7 @@ Window {
     height: 56 + 2 * spare
 
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "ferrix-capture-hidden-friend-bar", Math.max(4, Shell.barHeight + 12 - spare))
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, -1, Layer.KeyboardNone, "zirah-capture-hidden-friend-bar", Math.max(4, Shell.barHeight + 12 - spare))
         Layer.setInputRect(win, spare, spare, width - 2 * spare, 56)
         presence.ready = true
     }

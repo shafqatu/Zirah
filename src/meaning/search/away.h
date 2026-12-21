@@ -6,7 +6,7 @@
 #include <QObject>
 #include <QProcess>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 class Away : public QObject
 {

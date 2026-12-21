@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-namespace ferrix::sites
+namespace zirah::sites
 {
 namespace
 {

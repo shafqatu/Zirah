@@ -1,0 +1,7 @@
+{
+  "name": "org.zirah.downloads",
+  "description": "Zirah Downloads for Firefox: hands big downloads over to Zirah Downloads",
+  "path": "@ZIRAH_DOWNLOADS_BRIDGE@",
+  "type": "stdio",
+  "allowed_extensions": ["downloads@zirah"]
+}

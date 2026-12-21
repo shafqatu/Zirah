@@ -22,8 +22,8 @@ void NetNotes::onNote(const QString &kind, const QVariantMap &what)
         const QString over = m_extras->network().value(QStringLiteral("name")).toString();
         if (what.value(QStringLiteral("blocked")).toBool()) {
             // The kill switch holds everything back meanwhile
-            const QString body = over.isEmpty() ? tr("The internet is blocked until it’s back, so nothing goes out without it. Ferrix is trying again every few seconds.")
-                                                : tr("The internet is blocked until it’s back, so nothing goes out over %1. Ferrix is trying again every few seconds.").arg(over);
+            const QString body = over.isEmpty() ? tr("The internet is blocked until it’s back, so nothing goes out without it. Zirah is trying again every few seconds.")
+                                                : tr("The internet is blocked until it’s back, so nothing goes out over %1. Zirah is trying again every few seconds.").arg(over);
             say(kind, summary, body,
                 {QStringLiteral("default"), QString(), QStringLiteral("stop"), tr("Stop blocking"), QStringLiteral("other"), tr("Use another VPN")},
                 [this](const QString &key) {
@@ -31,8 +31,8 @@ void NetNotes::onNote(const QString &kind, const QVariantMap &what)
                     else openPage(QStringLiteral("network/vpn"));
                 }, true);
         } else {
-            const QString body = over.isEmpty() ? tr("Apps go out without it meanwhile. Ferrix is trying again every few seconds.")
-                                                : tr("Apps go out over %1 meanwhile. Ferrix is trying again every few seconds.").arg(over);
+            const QString body = over.isEmpty() ? tr("Apps go out without it meanwhile. Zirah is trying again every few seconds.")
+                                                : tr("Apps go out over %1 meanwhile. Zirah is trying again every few seconds.").arg(over);
             say(kind, summary, body,
                 {QStringLiteral("default"), QString(), QStringLiteral("stop"), tr("Stop trying"), QStringLiteral("other"), tr("Use another VPN")},
                 [this](const QString &key) {
@@ -83,8 +83,8 @@ void NetNotes::onNote(const QString &kind, const QVariantMap &what)
         const bool wait = what.value(QStringLiteral("mode")).toString() == QLatin1String("wait");
         const QString summary = wait ? tr("%1 waits for its post-quantum key").arg(name.isEmpty() ? tr("The VPN") : name)
                                      : tr("%1: not post-quantum right now").arg(name.isEmpty() ? tr("The VPN") : name);
-        const QString body = wait ? tr("Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Ferrix keeps trying.")
-                                  : tr("Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Ferrix keeps trying.");
+        const QString body = wait ? tr("Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.")
+                                  : tr("Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.");
         say(kind, summary, body,
             {QStringLiteral("default"), QString(), QStringLiteral("why"), tr("Why?"),
              QStringLiteral("other"), wait ? tr("Plain WireGuard this time") : tr("Wait for it instead")},
@@ -194,6 +194,6 @@ QString NetNotes::iconPath() const
                                               {QStringLiteral("Gray Classic"), QStringLiteral("gray")}, {QStringLiteral("Mono"), QStringLiteral("mono")}};
     const ShellController *shell = ShellController::instance();
     const QString key = keys.value(shell ? shell->themeName() : QString(), QStringLiteral("frosted"));
-    const QString path = QStringLiteral("/usr/share/ferrix/icons/%1/network.png").arg(key);
+    const QString path = QStringLiteral("/usr/share/zirah/icons/%1/network.png").arg(key);
     return QFileInfo::exists(path) ? path : QString();
 }

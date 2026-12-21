@@ -1,14 +1,14 @@
-// ferrix-portal-testclient: plays an app asking to see the screen, and reads
+// zirah-portal-testclient: plays an app asking to see the screen, and reads
 // the frames it gets. Not installed; tests/run-tests.sh drives it.
 //
-//   ferrix-portal-testclient cast [--direct] [--types N] [--cursor N] [--persist N]
+//   zirah-portal-testclient cast [--direct] [--types N] [--cursor N] [--persist N]
 //                                 [--seconds S] [--stop-after S] [--min-frames N] [--app-id ID]
 //       --direct      call the backend's own interface (org.freedesktop.impl.portal.*)
 //                     instead of going through xdg-desktop-portal
-//       --stop-after  call org.ferrix.ScreenShare.Stop() after S seconds and wait for Closed
-//   ferrix-portal-testclient screenshot [--interactive] [--direct]
-//   ferrix-portal-testclient pickcolor [--direct]
-//   ferrix-portal-testclient access [--direct]     (through the portal: the camera's question)
+//       --stop-after  call org.zirah.ScreenShare.Stop() after S seconds and wait for Closed
+//   zirah-portal-testclient screenshot [--interactive] [--direct]
+//   zirah-portal-testclient pickcolor [--direct]
+//   zirah-portal-testclient access [--direct]     (through the portal: the camera's question)
 //
 // Prints one JSON line with what happened; exits 0 when it went as expected.
 #include "dbustypes.h"
@@ -43,7 +43,7 @@ using namespace portal;
 namespace
 {
 const QString kDesktop = QStringLiteral("org.freedesktop.portal.Desktop");
-const QString kBackend = QStringLiteral("org.freedesktop.impl.portal.desktop.ferrix");
+const QString kBackend = QStringLiteral("org.freedesktop.impl.portal.desktop.zirah");
 const QString kPath = QStringLiteral("/org/freedesktop/portal/desktop");
 
 QJsonObject g_report;
@@ -249,7 +249,7 @@ bool startReader(Reader &r, int fd, uint32_t node, QString *error)
         *error = QStringLiteral("can't connect to PipeWire");
         return false;
     }
-    r.stream = pw_stream_new(r.core, "ferrix-portal-testclient",
+    r.stream = pw_stream_new(r.core, "zirah-portal-testclient",
                              pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture",
                                                PW_KEY_MEDIA_ROLE, "Screen", nullptr));
     pw_stream_add_listener(r.stream, &r.listener, &kReaderEvents, &r);
@@ -395,7 +395,7 @@ void cast(const QStringList &args)
         spin(100);
         if (stopAfter >= 0 && !stopped && clock.elapsed() >= stopAfter * 1000) {
             QDBusMessage stop = QDBusMessage::createMethodCall(kBackend, kPath,
-                                                               QStringLiteral("org.ferrix.ScreenShare"), QStringLiteral("Stop"));
+                                                               QStringLiteral("org.zirah.ScreenShare"), QStringLiteral("Stop"));
             QDBusConnection::sessionBus().call(stop);
             stopped = true;
             g_report.insert(QStringLiteral("closedAfterStop"), closed.wait(3000));
@@ -491,7 +491,7 @@ int main(int argc, char *argv[])
     else if (what == QLatin1String("screenshot")) screenshot(args);
     else if (what == QLatin1String("pickcolor")) pickColor();
     else if (what == QLatin1String("access")) access();
-    std::fprintf(stderr, "usage: ferrix-portal-testclient cast|screenshot|pickcolor [--direct] …\n");
+    std::fprintf(stderr, "usage: zirah-portal-testclient cast|screenshot|pickcolor [--direct] …\n");
     return 2;
 }
 

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // "Suggested", in the dashed tone of a locker that's thrown away (src/once/window/DashedBox.qml)
 Item {

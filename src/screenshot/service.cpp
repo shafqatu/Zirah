@@ -11,8 +11,8 @@
 
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Screenshot");
-const QString kPath = QStringLiteral("/org/ferrix/Screenshot");
+const QString kService = QStringLiteral("org.zirah.Screenshot");
+const QString kPath = QStringLiteral("/org/zirah/Screenshot");
 }
 
 Service::Service(ScreenshotApp *app, QObject *parent) : QObject(parent), m_app(app) {}

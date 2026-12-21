@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card washed in a colour, with the classic looks' bevel and Mono's hard shadow.
 Item {

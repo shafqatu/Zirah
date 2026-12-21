@@ -31,11 +31,11 @@
 #include <vector>
 
 #if defined(__x86_64__)
-#define FERRIX_AUDIT_ARCH AUDIT_ARCH_X86_64
+#define ZIRAH_AUDIT_ARCH AUDIT_ARCH_X86_64
 #elif defined(__aarch64__)
-#define FERRIX_AUDIT_ARCH AUDIT_ARCH_AARCH64
+#define ZIRAH_AUDIT_ARCH AUDIT_ARCH_AARCH64
 #else
-#error "ferrix-pdf-render's seccomp filter is written for x86_64 and aarch64"
+#error "zirah-pdf-render's seccomp filter is written for x86_64 and aarch64"
 #endif
 
 // Calls that one architecture or kernel version has and another hasn't
@@ -164,7 +164,7 @@ bool landlock()
 #endif
     const int ruleset = llCreate(&attr, size, 0);
     if (ruleset < 0) {
-        fprintf(stderr, "ferrix-pdf-render: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-pdf-render: Landlock: %s\n", strerror(errno));
         return false;
     }
     const __u64 read = LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR;
@@ -179,7 +179,7 @@ bool landlock()
         const int rc = llAdd(ruleset, LANDLOCK_RULE_PATH_BENEATH, &rule);
         close(fd);
         if (rc != 0) {
-            fprintf(stderr, "ferrix-pdf-render: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
+            fprintf(stderr, "zirah-pdf-render: Landlock rule for %s: %s\n", place.constData(), strerror(errno));
             close(ruleset);
             return false;
         }
@@ -187,7 +187,7 @@ bool landlock()
     const int rc = llRestrict(ruleset);
     close(ruleset);
     if (rc != 0) {
-        fprintf(stderr, "ferrix-pdf-render: Landlock: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-pdf-render: Landlock: %s\n", strerror(errno));
         return false;
     }
     g_landlockAbi = abi;
@@ -261,7 +261,7 @@ std::vector<sock_filter> filter()
     Program p;
     // Only this architecture's calls: anything else (32-bit calls, x32) kills
     p.stmt(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch));
-    p.jump(BPF_JMP | BPF_JEQ | BPF_K, FERRIX_AUDIT_ARCH, 1, 0);
+    p.jump(BPF_JMP | BPF_JEQ | BPF_K, ZIRAH_AUDIT_ARCH, 1, 0);
     p.ret(SECCOMP_RET_KILL_PROCESS);
     p.loadNr();
 #if defined(__x86_64__)
@@ -335,7 +335,7 @@ bool seccomp()
     // Every thread at once (Qt may have started some)
     const long rc = syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &prog);
     if (rc != 0) {
-        fprintf(stderr, "ferrix-pdf-render: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
+        fprintf(stderr, "zirah-pdf-render: seccomp: %s\n", rc < 0 ? strerror(errno) : "a thread refused");
         return false;
     }
     return true;
@@ -366,11 +366,11 @@ bool seal(qint64 dataMB)
 {
     // Landlock covers the thread that asks only: there must be no other yet
     if (const int n = threads(); n != 1) {
-        fprintf(stderr, "ferrix-pdf-render: %d threads before sealing; expected 1\n", n);
+        fprintf(stderr, "zirah-pdf-render: %d threads before sealing; expected 1\n", n);
         return false;
     }
     if (!setLimits(dataMB)) {
-        fprintf(stderr, "ferrix-pdf-render: limits: %s\n", strerror(errno));
+        fprintf(stderr, "zirah-pdf-render: limits: %s\n", strerror(errno));
         return false;
     }
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0) return false;
@@ -391,10 +391,10 @@ int check(qint64 dataMB)
         break;
     }
     if (!seal(dataMB)) {
-        out << "ferrix-pdf-render: couldn't seal\n";
+        out << "zirah-pdf-render: couldn't seal\n";
         return 1;
     }
-    out << "ferrix-pdf-render --check-sandbox\n";
+    out << "zirah-pdf-render --check-sandbox\n";
     out << "  sealed   seccomp " << statusLine("Seccomp") << " (2 = filter), NoNewPrivs " << statusLine("NoNewPrivs") << ", dumpable "
         << prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) << ", Landlock "
         << (g_landlockAbi ? QStringLiteral("ABI %1").arg(g_landlockAbi) : QStringLiteral("not in this kernel")) << "\n";
@@ -425,8 +425,8 @@ int check(qint64 dataMB)
         expectRefused(QStringLiteral("socketpair"), socketpair(AF_UNIX, SOCK_STREAM, 0, sv) < 0, errno);
     }
     {
-        const int fd = open("/tmp/ferrix-pdf-render-check", O_WRONLY | O_CREAT | O_TRUNC, 0600);
-        expectRefused(QStringLiteral("open /tmp/ferrix-pdf-render-check for writing"), fd < 0, errno);
+        const int fd = open("/tmp/zirah-pdf-render-check", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        expectRefused(QStringLiteral("open /tmp/zirah-pdf-render-check for writing"), fd < 0, errno);
         if (fd >= 0) close(fd);
     }
     if (!homeFile.isEmpty()) {

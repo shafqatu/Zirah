@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
 
-// One of Ferrix's illustrated icons, drawn for the current theme
-// (branding/icons, rendered to /usr/share/ferrix/icons/<theme>/<id>.png by
+// One of Zirah's illustrated icons, drawn for the current theme
+// (branding/icons, rendered to /usr/share/zirah/icons/<theme>/<id>.png by
 // the image build). `available` is false when the picture isn't installed,
 // so callers can fall back to a line icon.
 Item {
@@ -20,7 +20,7 @@ Item {
     Image {
         id: pic
         anchors.fill: parent
-        source: icon.iconId ? "file:///usr/share/ferrix/icons/" + icon.themeKey + "/" + icon.iconId + ".png" : ""
+        source: icon.iconId ? "file:///usr/share/zirah/icons/" + icon.themeKey + "/" + icon.iconId + ".png" : ""
         // At the screen's own pixels (the pictures are 256 pixels; see mkosi.build.chroot)
         sourceSize: {
             const px = Math.min(256, Math.ceil(Math.max(icon.size, icon.maxSize) * Math.max(1, Screen.devicePixelRatio)))

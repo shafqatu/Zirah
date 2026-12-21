@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The look, from Quick settings: theme, accent, effects, dark, motion and
 // where the dock sits. Its own panel, so Quick settings stays short.

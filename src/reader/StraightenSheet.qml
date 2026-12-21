@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 
 // Straighten a page whose content sits at an angle: a scan laid a little off
 // the glass, a photographed page, a screenshot of something tilted. As the
-// user's macOS PDFMason does it, in Ferrix's look:
+// user's macOS PDFMason does it, in Zirah's look:
 //   - the page as it is shown, turned live under a grid to line it up against;
 //   - an angle slider (±15°), − and + by a tenth of a degree, and Auto: the
 //     angle measured from the page's own lines of text;

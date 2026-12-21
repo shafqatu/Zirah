@@ -2,7 +2,7 @@
 
 #include "peinfo.h"
 
-namespace ferrixwindows
+namespace zirahwindows
 {
 bool readLink(const QString &path, LinkFacts *out)
 {
@@ -31,7 +31,7 @@ QJsonObject facts(const QString &path)
 {
     const peinfo::Facts f = peinfo::read(path, peinfo::Check::Signature);
     QJsonObject o = f.toJson();
-    // The names ferrix-windows' own code reads
+    // The names zirah-windows' own code reads
     if (!o.contains("company")) o.insert("company", f.publisher);
     if (!o.contains("product")) o.insert("product", f.name);
     if (!o.contains("version")) o.insert("version", f.versionText);

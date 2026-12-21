@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 
 // The card at the top of a page, in the page's own colour (as on the canvas

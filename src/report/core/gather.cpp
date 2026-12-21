@@ -30,7 +30,7 @@ QJsonDocument readJson(const QString &path)
 QString stateFolder()
 {
     const QString set = qEnvironmentVariable("XDG_STATE_HOME");
-    return (set.startsWith(u'/') ? set : QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix");
+    return (set.startsWith(u'/') ? set : QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah");
 }
 QDate changeOf(const QString &path, bool link = false)
 {
@@ -50,7 +50,7 @@ QDBusMessage ask(const QString &service, const QString &path, const QString &int
 }
 }
 
-Gather::Gather() : m_folder(qEnvironmentVariable("FERRIX_WEEKLY_SOURCES"))
+Gather::Gather() : m_folder(qEnvironmentVariable("ZIRAH_WEEKLY_SOURCES"))
 {
     if (!m_folder.isEmpty()) m_given = readJson(m_folder + QStringLiteral("/now.json")).object();
     m_now = QDateTime::fromString(m_given.value(QLatin1String("now")).toString(), Qt::ISODate);
@@ -73,9 +73,9 @@ QJsonObject Gather::net(const QDate &day)
         return o.isEmpty() ? QJsonObject{{"date", date}, {"known", false}, {"apps", QJsonArray()}} : o;
     }
     if (m_noService) return {};
-    const QDBusMessage r = ask(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QStringLiteral("Day"), {date}, 20000);
+    const QDBusMessage r = ask(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QStringLiteral("Day"), {date}, 20000);
     if (r.type() != QDBusMessage::ReplyMessage) {
-        qWarning("ferrix-weekly: the security service didn't answer (%s)", qPrintable(r.errorMessage()));
+        qWarning("zirah-weekly: the security service didn't answer (%s)", qPrintable(r.errorMessage()));
         m_noService = true;          // (asking for thirty days would wait thirty times)
         return {};
     }
@@ -97,8 +97,8 @@ QJsonArray Gather::updates()
     if (!m_folder.isEmpty()) return readJson(m_folder + QStringLiteral("/updates.json")).array();
     // Without it the service doesn't start (a computer that isn't updated as a whole): no 15 seconds' wait
     if (!QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir()) return {};
-    const QDBusMessage r = ask(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"), QStringLiteral("org.freedesktop.DBus.Properties"),
-                               QStringLiteral("Get"), {QStringLiteral("org.ferrix.Updates1"), QStringLiteral("History")}, 15000);
+    const QDBusMessage r = ask(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"), QStringLiteral("org.freedesktop.DBus.Properties"),
+                               QStringLiteral("Get"), {QStringLiteral("org.zirah.Updates1"), QStringLiteral("History")}, 15000);
     if (r.type() != QDBusMessage::ReplyMessage) return {};
     return QJsonDocument::fromJson(r.arguments().value(0).value<QDBusVariant>().variant().toString().toUtf8()).array();
 }
@@ -117,7 +117,7 @@ QJsonObject Gather::backup() const
 {
     const QString status = (m_folder.isEmpty() ? stateFolder() : m_folder) + QStringLiteral("/backup-status.json");
     const QJsonObject s = readJson(status).object();
-    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME", QDir::homePath() + QStringLiteral("/.config")) + QStringLiteral("/ferrix/backup.json");
+    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME", QDir::homePath() + QStringLiteral("/.config")) + QStringLiteral("/zirah/backup.json");
     const QJsonObject c = m_folder.isEmpty() ? readJson(config).object() : s.value(QLatin1String("settings")).toObject();
     QJsonArray times = s.value(QLatin1String("times")).toArray();
     const QDateTime last = QDateTime::fromString(s.value(QLatin1String("lastSuccess")).toString(), Qt::ISODateWithMs);
@@ -129,7 +129,7 @@ QJsonObject Gather::backup() const
 int Gather::versions()
 {
     if (!m_folder.isEmpty()) return m_given.value(QLatin1String("versions")).toInt(-1);
-    const QDBusMessage r = ask(QStringLiteral("org.ferrix.Versions"), QStringLiteral("/org/ferrix/Versions"), QStringLiteral("org.ferrix.Versions1"), QStringLiteral("Status"), {}, 15000);
+    const QDBusMessage r = ask(QStringLiteral("org.zirah.Versions"), QStringLiteral("/org/zirah/Versions"), QStringLiteral("org.zirah.Versions1"), QStringLiteral("Status"), {}, 15000);
     if (r.type() != QDBusMessage::ReplyMessage) return -1;
     const QJsonObject o = QJsonDocument::fromJson(r.arguments().value(0).toString().toUtf8()).object();
     return o.value(QLatin1String("on")).toBool() ? o.value(QLatin1String("versions")).toInt() : -1;
@@ -152,7 +152,7 @@ void Gather::disk(qint64 *used, qint64 *total) const
 QString Gather::health() const
 {
     if (!m_folder.isEmpty()) return m_given.value(QLatin1String("health")).toString();
-    const QJsonObject o = readJson(QStringLiteral("/run/ferrix/disk-health.json")).object();
+    const QJsonObject o = readJson(QStringLiteral("/run/zirah/disk-health.json")).object();
     for (const QJsonValue &v : o.value(QLatin1String("drives")).toArray()) {
         const QJsonObject d = v.toObject();
         if (!d.value(QLatin1String("system")).toBool()) continue;
@@ -175,7 +175,7 @@ QHash<QString, Crash> Gather::crashFiles(const QString &folder, uint uid, const 
         char exe[4096];
         const ssize_t n = ::getxattr(QFile::encodeName(folder + u'/' + name).constData(), "user.coredump.exe", exe, sizeof exe);
         const QString program = m.captured(1);
-        if (n > 0 ? QByteArrayView(exe, n).startsWith("/usr/lib/ferrix/windows/") : program.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) || program.startsWith(QLatin1String("wine"))) continue;
+        if (n > 0 ? QByteArrayView(exe, n).startsWith("/usr/lib/zirah/windows/") : program.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive) || program.startsWith(QLatin1String("wine"))) continue;
         ++out[program].n;
     }
     return out;
@@ -195,11 +195,11 @@ void Gather::askDiary(const QDate &from)
         if (week.isEmpty()) return;
     } else {
         auto said = [this](const QString &method, const QVariantList &args, QJsonObject *o) {
-            const QDBusMessage r = ask(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), method, args, 5000);
+            const QDBusMessage r = ask(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), method, args, 5000);
             if (r.type() != QDBusMessage::ReplyMessage) {
                 const QDBusError::ErrorType e = QDBusError(r).type();
                 if (e == QDBusError::NoReply || e == QDBusError::Timeout || e == QDBusError::TimedOut) m_diary = Late;
-                if (e != QDBusError::ServiceUnknown) qWarning("ferrix-weekly: the locker diary didn't answer (%s)", qPrintable(r.errorMessage()));
+                if (e != QDBusError::ServiceUnknown) qWarning("zirah-weekly: the locker diary didn't answer (%s)", qPrintable(r.errorMessage()));
                 return false;
             }
             *o = QJsonDocument::fromJson(r.arguments().value(0).toString().toUtf8()).object();
@@ -248,7 +248,7 @@ QString Gather::boot() const
 
 QDate Gather::changedOn(const QString &key)
 {
-    const QString sources = qEnvironmentVariable("FERRIX_WEEKLY_SOURCES");
+    const QString sources = qEnvironmentVariable("ZIRAH_WEEKLY_SOURCES");
     if (!sources.isEmpty())
         return QDate::fromString(readJson(sources + QStringLiteral("/now.json")).object().value(QLatin1String("changed")).toObject().value(key).toString(), Qt::ISODate);
     const QString kind = key.section(u':', 0, 0), id = key.section(u':', 1);
@@ -263,10 +263,10 @@ QDate Gather::changedOn(const QString &key)
     }
     if (kind == QLatin1String("windows")) {
         if (id.contains(u'/')) return {};
-        return changeOf(QDir::homePath() + QStringLiteral("/.local/share/ferrix/windows/apps/") + id + QStringLiteral("/app.json"));
+        return changeOf(QDir::homePath() + QStringLiteral("/.local/share/zirah/windows/apps/") + id + QStringLiteral("/app.json"));
     }
     if ((kind == QLatin1String("appimage") || kind == QLatin1String("exe")) && id.startsWith(u'/')) {
-        // Ferrix's own files come with Ferrix: their date is the image's
+        // Zirah's own files come with Zirah: their date is the image's
         if (id.startsWith(QLatin1String("/usr/")) && !id.startsWith(QLatin1String("/usr/local/"))) return {};
         return changeOf(id);
     }

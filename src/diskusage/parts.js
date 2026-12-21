@@ -76,7 +76,7 @@ function withPlace(segs, gapKey, bytes, name, kind) {
     const i = out.findIndex(s => s.key === gapKey)
     if (i < 0) return out
     const rest = out[i].size - bytes
-    out[i] = { key: "new", kind: "part", role: "place", cls: kind === "ferrix" ? "new" : "plain", name: name, size: bytes, used: -1, locked: false }
+    out[i] = { key: "new", kind: "part", role: "place", cls: kind === "zirah" ? "new" : "plain", name: name, size: bytes, used: -1, locked: false }
     if (rest > 64e6) out.splice(i + 1, 0, { key: "gap:rest", kind: "gap", role: "gap", cls: "free", name: "", size: rest, used: -1, locked: false })
     return out
 }
@@ -101,7 +101,7 @@ function filesSmaller(segs, bytes) {
 }
 // An empty disk set up as one place or two
 function setUp(total, names, first, kind) {
-    const cls = kind === "ferrix" ? "new" : "plain"
+    const cls = kind === "zirah" ? "new" : "plain"
     if (names.length < 2) return [{ key: "new", kind: "part", role: "place", cls: cls, name: names[0], size: total, used: -1, locked: false }]
     return [{ key: "new", kind: "part", role: "place", cls: cls, name: names[0], size: first, used: -1, locked: false },
             { key: "new2", kind: "part", role: "place", cls: cls, name: names[1], size: total - first, used: -1, locked: false }]

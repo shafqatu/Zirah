@@ -10,7 +10,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
-namespace ferrix
+namespace zirah
 {
 namespace
 {
@@ -20,7 +20,7 @@ QString stateFile()
 {
     QString base = qEnvironmentVariable("XDG_STATE_HOME");
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.local/state");
-    return base + QStringLiteral("/ferrix/installed-packages.json");
+    return base + QStringLiteral("/zirah/installed-packages.json");
 }
 
 QList<InstalledPackage> load()

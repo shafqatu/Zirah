@@ -21,11 +21,11 @@
 
 #include <functional>
 
-namespace ferrix
+namespace zirah
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Opener", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Opener", s); }
 
 struct DesktopApp
 {
@@ -103,9 +103,9 @@ QStringList mimeappsLists()
 {
     QStringList files;
     const QStringList configDirs = QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation);
-    for (const QString &d : configDirs) files << d + "/ferrix-mimeapps.list" << d + "/mimeapps.list";
+    for (const QString &d : configDirs) files << d + "/zirah-mimeapps.list" << d + "/mimeapps.list";
     for (const QString &d : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation))
-        files << d + "/ferrix-mimeapps.list" << d + "/mimeapps.list";
+        files << d + "/zirah-mimeapps.list" << d + "/mimeapps.list";
     return files;
 }
 
@@ -136,8 +136,8 @@ QStringList commandFor(const DesktopApp &app, const QString &path)
     }
     if (!placed) argv << path;
     if (app.terminal) {
-        // Terminal apps run in Ferrix Terminal (foot if it's missing)
-        QString term = QStandardPaths::findExecutable("ferrix-terminal");
+        // Terminal apps run in Zirah Terminal (foot if it's missing)
+        QString term = QStandardPaths::findExecutable("zirah-terminal");
         if (term.isEmpty()) term = QStandardPaths::findExecutable("foot");
         if (!term.isEmpty()) argv = QStringList{term, term.endsWith("foot") ? "--" : "-e"} + argv;
     }
@@ -207,12 +207,12 @@ QString defaultAppForTypes(const QStringList &types)
                 const QString id = entry.chopped(entry.endsWith(".desktop") ? 8 : 0);
                 if (usable(id) && !removed(mime, id)) return id;
             }
-        // Any installed app that says it handles the type; Ferrix's own first.
+        // Any installed app that says it handles the type; Zirah's own first.
         QStringList candidates;
         for (const DesktopApp &a : installedApps())
             if (a.mimeTypes.contains(mime) && usable(a.id) && !removed(mime, a.id)) candidates << a.id;
         std::sort(candidates.begin(), candidates.end(), [](const QString &a, const QString &b) {
-            const bool fa = a.startsWith("org.ferrix."), fb = b.startsWith("org.ferrix.");
+            const bool fa = a.startsWith("org.zirah."), fb = b.startsWith("org.zirah.");
             return fa != fb ? fa : a < b;
         });
         if (!candidates.isEmpty()) return candidates.first();
@@ -227,7 +227,7 @@ bool launchDetached(const QStringList &command, const QString &unitHint)
     const QStringList argv = readyFirst(command);
     QString unit = unitHint;
     unit.replace(QRegularExpression("[^A-Za-z0-9_.-]"), "-");
-    unit = QString("app-ferrix-%1-%2").arg(unit).arg(QRandomGenerator::global()->bounded(100000, 999999));
+    unit = QString("app-zirah-%1-%2").arg(unit).arg(QRandomGenerator::global()->bounded(100000, 999999));
     // The person's click lets the app (or its running copy) come forward
     const QString token = launchToken();
     const QString systemdRun = QStandardPaths::findExecutable("systemd-run");
@@ -325,8 +325,8 @@ QString appForProgram(const QString &program)
 {
     const QString name = QFileInfo(program).fileName();
     if (name.isEmpty()) return {};
-    // The app's own entry before a hidden one that runs the same program (Ferrix Office's
-    // read-only viewer is ferrix-office too: a password prompt named it, by the hash's order)
+    // The app's own entry before a hidden one that runs the same program (Zirah Office's
+    // read-only viewer is zirah-office too: a password prompt named it, by the hash's order)
     for (const bool hidden : {false, true}) {
         for (const DesktopApp &a : installedApps()) {
             if (a.noDisplay != hidden) continue;
@@ -359,7 +359,7 @@ bool launchApp(const QString &id, const QStringList &args)
     }
     if (!placed) argv += args;
     if (app.terminal) {
-        QString term = QStandardPaths::findExecutable("ferrix-terminal");
+        QString term = QStandardPaths::findExecutable("zirah-terminal");
         if (term.isEmpty()) term = QStandardPaths::findExecutable("foot");
         if (!term.isEmpty()) argv = QStringList{term, term.endsWith("foot") ? "--" : "-e"} + argv;
     }
@@ -375,7 +375,7 @@ static bool openInLocker(const QFileInfo &info, QString *why)
         return true;
     };
     if (kind == QLatin1String("windows"))
-        return start({QStringLiteral("/usr/bin/ferrix-windows"), QStringLiteral("open"), QStringLiteral("--here"), path});
+        return start({QStringLiteral("/usr/bin/zirah-windows"), QStringLiteral("open"), QStringLiteral("--here"), path});
     if (kind == QLatin1String("appimage")) {
         QFile::setPermissions(path, info.permissions() | QFileDevice::ReadOwner | QFileDevice::ExeOwner);
         return start({QStringLiteral("/usr/bin/env"), QStringLiteral("APPIMAGE_EXTRACT_AND_RUN=1"), path});   // (no FUSE in here)
@@ -387,7 +387,7 @@ static bool openInLocker(const QFileInfo &info, QString *why)
     // A program file, or a script that says it's one: in a terminal, as when it's opened by itself
     if (once::isElfProgram(path) || (info.isExecutable() && once::isScript(path))) {
         QFile::setPermissions(path, info.permissions() | QFileDevice::ExeOwner);
-        return start({QStringLiteral("/usr/bin/ferrix-terminal"), QStringLiteral("-e"), path});
+        return start({QStringLiteral("/usr/bin/zirah-terminal"), QStringLiteral("-e"), path});
     }
     return false;
 }
@@ -406,19 +406,19 @@ QString openDocument(const QString &path, bool asked)
         if (const QString why = refusalFor(path); !why.isEmpty()) return why;
     // In a locker opened just this once (a program in an archive, say): it runs right here, as
     // there is nothing to install it into
-    if (qEnvironmentVariableIsSet("FERRIX_ONCE") && info.isFile())
+    if (qEnvironmentVariableIsSet("ZIRAH_ONCE") && info.isFile())
         if (QString why; openInLocker(info, &why)) return why;
     if (lockedPackage || !packageKind(path).isEmpty()) {
         // The package's window: the app inside beside Applications. Nothing
         // is installed until the person drags it there and says yes.
-        if (launchApp(QStringLiteral("org.ferrix.Installer"), {info.absoluteFilePath()})) return {};
-        const QString installer = QStandardPaths::findExecutable(QStringLiteral("ferrix-installer"));
-        if (!installer.isEmpty() && launchDetached({installer, info.absoluteFilePath()}, QStringLiteral("org.ferrix.Installer"))) return {};
-        return tr("Ferrix's installer is missing, so software packages can't be opened.");
+        if (launchApp(QStringLiteral("org.zirah.Installer"), {info.absoluteFilePath()})) return {};
+        const QString installer = QStandardPaths::findExecutable(QStringLiteral("zirah-installer"));
+        if (!installer.isEmpty() && launchDetached({installer, info.absoluteFilePath()}, QStringLiteral("org.zirah.Installer"))) return {};
+        return tr("Zirah's installer is missing, so software packages can't be opened.");
     }
     // Security Center › Just this once: the question comes before the app
     if (!asked && info.isFile() && !once::whyAsk(info.absoluteFilePath()).isEmpty()
-        && launchDetached({QString::fromLatin1(once::kProgram), QStringLiteral("ask"), info.absoluteFilePath()}, QStringLiteral("org.ferrix.Once")))
+        && launchDetached({QString::fromLatin1(once::kProgram), QStringLiteral("ask"), info.absoluteFilePath()}, QStringLiteral("org.zirah.Once")))
         return {};
     const QString id = defaultAppFor(info.absoluteFilePath());
     if (id.isEmpty()) return tr("No app on this computer can open “%1”.").arg(info.fileName());

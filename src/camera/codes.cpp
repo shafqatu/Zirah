@@ -211,7 +211,7 @@ QVariantMap describe(const QString &input, const QString &format)
                                            : QStringLiteral("%1-%2-%3 %4:%5").arg(m.captured(1), m.captured(2), m.captured(3), m.captured(4), m.captured(5));
         QString ics = text;
         if (upper.startsWith(QLatin1String("BEGIN:VEVENT")))
-            ics = QStringLiteral("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Ferrix//Camera//EN\r\n") + text.trimmed() + QStringLiteral("\r\nEND:VCALENDAR\r\n");
+            ics = QStringLiteral("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Zirah//Camera//EN\r\n") + text.trimmed() + QStringLiteral("\r\nEND:VCALENDAR\r\n");
         QVariantList lines{line(tr("When"), when)};
         if (!location.isEmpty()) lines << line(tr("Where"), location);
         out.insert({{"kind", "event"}, {"kindLabel", tr("Calendar event")}, {"title", summary.isEmpty() ? tr("An event") : summary},

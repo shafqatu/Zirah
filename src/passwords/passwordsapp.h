@@ -1,10 +1,10 @@
 #pragma once
-// Ferrix Passwords' side of the keyring: the groups and the list, the selected
+// Zirah Passwords' side of the keyring: the groups and the list, the selected
 // item, its verification code, showing and copying (the keyring's own prompt
 // asks for the login password; then not again for 5 minutes), editing,
 // Recently deleted, the on-device security check, and export/import.
 //
-// Everything goes through ferrix::keyring::Client (src/keyring/client), which
+// Everything goes through zirah::keyring::Client (src/keyring/client), which
 // seals secrets in its encrypted bus session. This app has no network code:
 // no favicons, no breach lookups, nothing. Secrets the app holds (a shown
 // password, a note, a code) are dropped as soon as they're not on screen, and
@@ -169,13 +169,13 @@ class PasswordsApp : public QObject
 
   private:
     explicit PasswordsApp(QObject *parent = nullptr);
-    void applyStatus(const ferrix::keyring::Status &s, const ferrix::keyring::Error &e);
+    void applyStatus(const zirah::keyring::Status &s, const zirah::keyring::Error &e);
     void setLocked();
     void reloadCounts();
     void reloadList();
     void buildRows();
     void buildDetail();
-    void buildPasskeyDetail(const ferrix::keyring::Entry &e);
+    void buildPasskeyDetail(const zirah::keyring::Entry &e);
     QString usedText(const QDateTime &t) const;
     void loadNotes();
     void syncCodes();
@@ -183,17 +183,17 @@ class PasswordsApp : public QObject
     void tick();
     void forgetSecrets();
     void setAsking(bool on);
-    bool handleLocked(const ferrix::keyring::Error &e);
-    QString failure(const ferrix::keyring::Error &e, const QString &fallback) const;
+    bool handleLocked(const zirah::keyring::Error &e);
+    QString failure(const zirah::keyring::Error &e, const QString &fallback) const;
     void putOnClipboard(const QString &text, bool secret);
     void clearClipboardIfOurs();
-    const ferrix::keyring::Entry *entry(const QString &id) const;
-    QVariantMap rowOf(const ferrix::keyring::Entry &e) const;
+    const zirah::keyring::Entry *entry(const QString &id) const;
+    QVariantMap rowOf(const zirah::keyring::Entry &e) const;
     QString titleOf(const QString &id) const;
     QString whenText(const QDateTime &t) const;
     QString agoText(const QDateTime &t) const;
 
-    ferrix::keyring::Client m_client;
+    zirah::keyring::Client m_client;
     QSettings m_settings;
     bool m_ready = false, m_available = false, m_unlocked = false, m_keyringOpen = false;
     bool m_triedAutoUnlock = false;
@@ -203,9 +203,9 @@ class PasswordsApp : public QObject
     int m_appSecrets = -1;
     QString m_group = QStringLiteral("all");
     QString m_search;
-    QList<ferrix::keyring::Entry> m_entries;               // the current group
-    QHash<QString, ferrix::keyring::Entry> m_all;          // every item not deleted (titles for "Also used for…")
-    QHash<QString, ferrix::keyring::AuditResult> m_audit;  // the on-device check
+    QList<zirah::keyring::Entry> m_entries;               // the current group
+    QHash<QString, zirah::keyring::Entry> m_all;          // every item not deleted (titles for "Also used for…")
+    QHash<QString, zirah::keyring::AuditResult> m_audit;  // the on-device check
     QVariantList m_rows;
     bool m_listed = false;
     bool m_listedShown = false;   // what QML last heard

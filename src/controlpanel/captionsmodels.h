@@ -1,11 +1,11 @@
 #pragma once
 // Control Panel › Accessibility › Hearing: live captions' speech models
 // (src/captions/models.json) and the captions settings the shell follows
-// (~/.config/ferrix/captions.json: which sound, which model). A model is
-// downloaded by ferrix-captions-fetch@ID.service, which the person at the
-// computer may start without a password (60-ferrix-captions.rules); its
+// (~/.config/zirah/captions.json: which sound, which model). A model is
+// downloaded by zirah-captions-fetch@ID.service, which the person at the
+// computer may start without a password (60-zirah-captions.rules); its
 // progress is the unit's status ("STATUS=37"). Removing one starts
-// ferrix-captions-remove@ID.service, which asks an administrator.
+// zirah-captions-remove@ID.service, which asks an administrator.
 #include <QObject>
 #include <QSet>
 #include <QTimer>

@@ -1,7 +1,7 @@
 // Files' drives: what's plugged in, from the mounted file systems (their
 // free space) and from udisks2 (drives that aren't open yet, blank ones, and
 // which drive each one is on); opening, ejecting and formatting them through
-// udisks2 on the system bus, so polkit decides who may (Ferrix's own password
+// udisks2 on the system bus, so polkit decides who may (Zirah's own password
 // prompt answers when it asks; a stick you plugged in needs no password).
 //
 // ext4 drives aren't mounted by themselves: e2fsprogs' udev rule
@@ -208,7 +208,7 @@ void FileOps::rebuildDrives()
     const QString user = qEnvironmentVariable("USER");
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QSet<QString> listed;   // drives with a row
-    // Each disk's health, as Ferrix's disk watcher found it: only what needs care is shown
+    // Each disk's health, as Zirah's disk watcher found it: only what needs care is shown
     QHash<QString, QVariantMap> care;
     QVariantMap systemCare;
     for (const QVariant &v : diskhealth::drives()) {
@@ -259,7 +259,7 @@ void FileOps::rebuildDrives()
 
     QVariantList list;
     // Open: mounted for you under /media/NAME
-    for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(user))) {
+    for (const QStorageInfo &v : zirah::drivesBelow(zirah::driveFolders(user))) {
         const QString root = v.rootPath();
         const qint64 total = v.bytesTotal(), free = qRound64(double(v.bytesAvailable()) / 1e7) * 10'000'000;
         const QString name = v.displayName().isEmpty() || v.displayName() == root ? QFileInfo(root).fileName() : v.displayName();
@@ -345,7 +345,7 @@ void FileOps::udCall(const QString &object, const QString &interface, const QStr
 {
     QDBusMessage m = QDBusMessage::createMethodCall(kUd, object, interface, method);
     m.setArguments(args);
-    m.setInteractiveAuthorizationAllowed(true);   // Ferrix's password prompt answers if polkit asks
+    m.setInteractiveAuthorizationAllowed(true);   // Zirah's password prompt answers if polkit asks
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, timeout), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [w, then] {
         w->deleteLater();
@@ -494,7 +494,7 @@ QString FileOps::format(const QString &key, const QString &type, const QString &
     const QString drive = d.value("drive").toString(), name = d.value("name").toString();
     if (!d.value("canFormat").toBool()) return tr("“%1” can’t be formatted.").arg(name);
     if (type != QLatin1String("exfat") && type != QLatin1String("vfat") && type != QLatin1String("ext4"))
-        return tr("Ferrix can’t make that kind of drive.");
+        return tr("Zirah can’t make that kind of drive.");
     const QString whole = wholeDiskOf(drive);
     qint64 size = 0;
     for (const UdBlock &b : std::as_const(m_blocks))

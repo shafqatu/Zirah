@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
@@ -8,7 +8,7 @@ import "VpnProviders.js" as V
 
 // Adding a VPN (the boards "Any VPN", "VPN" and "Tailscale"): one question,
 // who gives you the VPN? A provider by name (its three steps:
-// NetVpnProvider), an address from work or school (Ferrix finds the kind:
+// NetVpnProvider), an address from work or school (Zirah finds the kind:
 // NetVpnWork), or five other ways: a file of any kind, a QR code, typed in,
 // and Tailscale, a signed add-on fetched on first use, with its facts and its
 // download. What was read is shown in plain words before anything is kept:
@@ -267,11 +267,11 @@ Item {
         const out = []
         const cmds = w.filter((x) => /^(pre|post)(up|down)$/i.test(x))
         const what = fromCode ? qsTr("The code") : qsTr("The file")
-        if (cmds.length) out.push(qsTr("%1 also has %2. Ferrix never runs commands from VPN files; the tunnel, the names and the kill switch work without them.").arg(what)
+        if (cmds.length) out.push(qsTr("%1 also has %2. Zirah never runs commands from VPN files; the tunnel, the names and the kill switch work without them.").arg(what)
                                   .arg(cmds.length === 1 ? qsTr("a %1 command").arg(cmds[0]) : qsTr("%1 commands").arg(cmds.join(", "))))
         const scripts = w.filter((x) => ["up", "down", "down-pre", "route-up", "route-pre-down", "script-security", "plugin", "tls-verify", "ipchange", "learn-address"].indexOf(x) >= 0)
-        if (scripts.length) out.push(qsTr("%1 asks to run programs (%2). Ferrix leaves them out and sets the names itself.").arg(what).arg(scripts.join(", ")))
-        if (w.indexOf("peers") >= 0) out.push(qsTr("%1 names more than one server; Ferrix uses the first.").arg(what))
+        if (scripts.length) out.push(qsTr("%1 asks to run programs (%2). Zirah leaves them out and sets the names itself.").arg(what).arg(scripts.join(", ")))
+        if (w.indexOf("peers") >= 0) out.push(qsTr("%1 names more than one server; Zirah uses the first.").arg(what))
         return out
     }
 
@@ -345,7 +345,7 @@ Item {
                     }
                 }
             }
-            Small { visible: provs.searching && provs.shown.length === 0; width: parent.width; text: qsTr("Not one Ferrix knows by name. Their VPN works too if they give you a file: .ovpn, .conf or .zip.") }
+            Small { visible: provs.searching && provs.shown.length === 0; width: parent.width; text: qsTr("Not one Zirah knows by name. Their VPN works too if they give you a file: .ovpn, .conf or .zip.") }
             Text {
                 visible: !provs.searching
                 text: sh.allProviders ? qsTr("Any other provider with a .ovpn or .conf file works too: Open a file.") : qsTr("All %1, and any other provider with a file").arg(V.list.length)
@@ -367,7 +367,7 @@ Item {
             readonly property real tileW: (width - 36) / 5
             readonly property real tallest: Math.max(w0.implicitHeight, w1.implicitHeight, w2.implicitHeight, w3.implicitHeight, w4.implicitHeight)
             Way { id: w0; icon: F.icons.server; hue: sh.hueColor; title: qsTr("Work or school")
-                  sub: qsTr("Type its address: Ferrix finds out which kind it is"); onClicked: sh.openWork("") }
+                  sub: qsTr("Type its address: Zirah finds out which kind it is"); onClicked: sh.openWork("") }
             Way { id: w1; on: sh.result !== null && !sh.tsPick; icon: F.icons.file; hue: "#0E7490"; title: qsTr("Open a file")
                   sub: ".conf, .ovpn, .zip, .mobileconfig, .sswan, .p12"; onClicked: { sh.tsPick = false; sh.chooseFile() } }
             Way { id: w2; icon: F.icons.qr; hue: "#15803D"; title: qsTr("Scan a code")
@@ -391,20 +391,20 @@ Item {
                 x: 14; y: 14
                 width: parent.width - 28
                 spacing: 18
-                // Ferrix, sealed, and the add-on merged into it
+                // Zirah, sealed, and the add-on merged into it
                 Column {
                     id: tsPic
                     width: 150
                     anchors.verticalCenter: parent.verticalCenter
                     Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Tailscale, a signed add-on, merged into sealed Ferrix")
+                    Accessible.name: qsTr("Tailscale, a signed add-on, merged into sealed Zirah")
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 124; height: 50
                         radius: sh.c.square ? 0 : 8
                         color: sh.c.mono ? sh.c.bg : sh.t.dark ? Paint.alpha("#FFFFFF", 0.08) : sh.t.style === "unix" ? "#D3D6DE" : "#F1F5F9"
                         border.width: 1; border.color: sh.c.mono ? sh.c.text : sh.c.divider
-                        Text { anchors.centerIn: parent; text: qsTr("Ferrix (sealed)"); color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: qsTr("Zirah (sealed)"); color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                     }
                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 2; height: 14; color: sh.c.mono ? sh.c.text : sh.teal.mid }
                     Rectangle {
@@ -428,10 +428,10 @@ Item {
                     readonly property string arch: (ControlPanel.about.architecture || "").replace("x86_64", "x86-64").replace("aarch64", "arm64")
                     FactRow { line: false; labelW: 100; label: qsTr("What it is")
                               value: qsTr("Tailscale%1 for %2, made from Tailscale’s own Debian package (BSD-3)").arg((sh.ts.version || sh.addon.version) ? " " + (sh.ts.version || sh.addon.version) : "").arg(parent.arch || qsTr("this computer")) }
-                    FactRow { labelW: 100; label: qsTr("Checked"); value: qsTr("With Tailscale’s signing key, then signed by Ferrix like every add-on") }
+                    FactRow { labelW: 100; label: qsTr("Checked"); value: qsTr("With Tailscale’s signing key, then signed by Zirah like every add-on") }
                     FactRow { labelW: 100; label: qsTr("Size")
-                              value: sh.addon.size > 0 ? qsTr("%1 to download, %2 on disk").arg(P.mib(sh.addon.size)).arg(P.mib(sh.addon.installedSize || 0)) : qsTr("Shown once Ferrix’s updates list it") }
-                    FactRow { labelW: 100; label: qsTr("Updates"); value: qsTr("With Ferrix’s updates; Tailscale’s own updater stays off") }
+                              value: sh.addon.size > 0 ? qsTr("%1 to download, %2 on disk").arg(P.mib(sh.addon.size)).arg(P.mib(sh.addon.installedSize || 0)) : qsTr("Shown once Zirah’s updates list it") }
+                    FactRow { labelW: 100; label: qsTr("Updates"); value: qsTr("With Zirah’s updates; Tailscale’s own updater stays off") }
                     FactRow { labelW: 100; label: qsTr("Removing"); value: qsTr("Control Panel › Software, with the other add-ons; nothing of it stays behind") }
                 }
             }
@@ -445,7 +445,7 @@ Item {
                 width: parent.width; height: dlText.implicitHeight
                 Text { id: dlText; text: sh.addon.state === "failed" ? qsTr("Tailscale didn’t arrive")
                                 : NetExtras.busy === "ts-install" ? qsTr("Asking for an administrator’s password…")
-                                : sh.addon.behind === true ? qsTr("Ferrix’s own update is being put in place; Tailscale comes right after.") : qsTr("Getting Tailscale…")
+                                : sh.addon.behind === true ? qsTr("Zirah’s own update is being put in place; Tailscale comes right after.") : qsTr("Getting Tailscale…")
                        color: sh.addon.state === "failed" ? sh.c.bad : sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; visible: sh.downloading && (sh.addon.progress || 0) > 0
                        text: qsTr("%1 of %2").arg(P.mib((sh.addon.size || 0) * (sh.addon.progress || 0) / 100)).arg(P.mib(sh.addon.size || 0))
@@ -500,7 +500,7 @@ Item {
                 Text {
                     visible: !sh.readOk
                     width: parent.width; wrapMode: Text.Wrap
-                    text: sh.result ? (sh.result.error || (sh.preview ? sh.preview.error : "") || qsTr("Ferrix couldn’t read it.")) : ""
+                    text: sh.result ? (sh.result.error || (sh.preview ? sh.preview.error : "") || qsTr("Zirah couldn’t read it.")) : ""
                     color: sh.c.bad; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5)
                 }
                 // The name, which can be changed now
@@ -555,9 +555,9 @@ Item {
                 width: parent.width - addButtons.width - 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: sh.tsPick ? (sh.addon.available === true ? qsTr("Needs an administrator’s password, like other add-ons. Ready in a minute, no restart.")
-                                 : sh.addon.offer === "asking" ? qsTr("Asking Ferrix’s update server…")
-                                 : sh.addon.offer === "unreachable" ? qsTr("Ferrix can’t reach its update server. Once this computer is online, this carries on by itself.")
-                                                               : qsTr("Add-ons come with installed Ferrix, through its updates; this one doesn’t offer Tailscale."))
+                                 : sh.addon.offer === "asking" ? qsTr("Asking Zirah’s update server…")
+                                 : sh.addon.offer === "unreachable" ? qsTr("Zirah can’t reach its update server. Once this computer is online, this carries on by itself.")
+                                                               : qsTr("Add-ons come with installed Zirah, through its updates; this one doesn’t offer Tailscale."))
                     : sh.result === null ? qsTr("You can also drop a file on this window.")
                     : NetExtras.level === "strict" ? qsTr("Like Wi-Fi, anyone at this computer can use VPNs. Strict asks for an administrator’s password to add one.")
                                                    : qsTr("Like Wi-Fi, anyone at this computer can add and use VPNs. Strict asks for an administrator’s password.")
@@ -712,7 +712,7 @@ Item {
                     text: reader.error !== "" ? reader.error
                         : sh.qrResult !== null ? qsTr("Read. The camera is off.")
                         : sh.qrTab === "camera" ? (camLoader.item && camLoader.item.status !== "" ? camLoader.item.status : qsTr("Hold the code still in front of the camera for a moment."))
-                        : sh.qrTab === "screen" ? qsTr("Ferrix Screenshot’s area picker opens; Esc cancels. Move this window aside first if it covers the code.")
+                        : sh.qrTab === "screen" ? qsTr("Zirah Screenshot’s area picker opens; Esc cancels. Move this window aside first if it covers the code.")
                         : qsTr("The picture is read here and isn’t kept.")
                     color: reader.error !== "" ? sh.c.bad : sh.c.muted
                 }
@@ -729,7 +729,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: sh.qrPreview && sh.qrPreview.ok ? qsTr("Found a %1 VPN").arg(sh.qrPreview.kind === "openvpn" ? qsTr("OpenVPN") : qsTr("WireGuard"))
-                                                              : qsTr("That code isn’t a VPN Ferrix can use")
+                                                              : qsTr("That code isn’t a VPN Zirah can use")
                         color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                     }
                 }
@@ -802,7 +802,7 @@ Item {
                     border.width: 1; border.color: sh.c.mono ? sh.c.text : Paint.alpha(sh.c.accent, 0.4)
                     PathIcon { x: 12; y: 11; size: 15; lineWidth: 2.2; color: sh.c.mono ? sh.c.text : sh.c.accent; path: F.icons.lock }
                     Text { id: keyNote; x: 36; y: 10; width: parent.width - 48; wrapMode: Text.Wrap; color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(12)
-                           text: qsTr("The code holds this VPN’s private key: anyone who saw it can use the VPN as you. Ferrix keeps no picture, and the camera turns off as soon as the code is read.") }
+                           text: qsTr("The code holds this VPN’s private key: anyone who saw it can use the VPN as you. Zirah keeps no picture, and the camera turns off as soon as the code is read.") }
                 }
                 Text {
                     visible: NetExtras.error !== "" && qrSheet.open

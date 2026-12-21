@@ -1,0 +1,32 @@
+#!/bin/sh
+# Sealed Zirah: what a different version of Zirah needs once, at its first
+# start (zirah-version-changed.service, early, before the services it is for).
+#
+# Every version's /usr has the same time (reproducible builds: mkosi.conf,
+# SourceDateEpoch=; docs/design.md, "Smaller updates"), and systemd tells
+# whether /usr changed since the last start by that time
+# (ConditionNeedsUpdate=, against /etc/.updated and /var/.updated). So this
+# compares versions instead. When the running version isn't the one these
+# steps last ran for (after an update, after going back to the previous
+# version, and at Zirah's first start) it:
+#   - removes /etc/.updated and /var/.updated, so systemd's once-after-an-
+#     update services run at this start: the accounts a new version brings
+#     (systemd-sysusers), the library cache (ldconfig), the hardware database
+#     (systemd-hwdb-update) and the journal's message catalog; then
+#     systemd-update-done writes the two files again;
+#   - removes the copies of the build's caches in /var (fonts, Ghostscript's
+#     font map), so systemd-tmpfiles copies this version's from
+#     /usr/share/factory (tmpfiles.d/zirah-sealed.conf). Font folders have
+#     the same time in every version too, so fontconfig would otherwise take
+#     an older version's cache as this one's.
+set -u
+v=$(. /usr/lib/os-release 2>/dev/null; echo "${IMAGE_VERSION:-}")
+[ -n "$v" ] || exit 0
+STAMP=/var/lib/zirah/version-set-up
+[ "$(cat "$STAMP" 2>/dev/null)" = "$v" ] && exit 0
+rm -f /etc/.updated /var/.updated
+rm -rf /var/cache/fontconfig /var/lib/ghostscript
+mkdir -p /var/lib/zirah
+printf '%s\n' "$v" > "$STAMP.new" && mv -f "$STAMP.new" "$STAMP"
+echo "Zirah $v: the steps for a new version will run at this start"
+exit 0

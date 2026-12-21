@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "VpnProviders.js" as V
@@ -14,7 +14,7 @@ import "VpnProviders.js" as V
 // for OpenVPN, how it compares with WireGuard. A WireGuard VPN also has its
 // post-quantum keys (the board "Rosenpass"): the tunnel locked twice while
 // it's on (NetVpnHero), the card with its keys (NetPqCard) and its sheets
-// (NetPqSheets), and what Ferrix checked when the server's Rosenpass doesn't
+// (NetPqSheets), and what Zirah checked when the server's Rosenpass doesn't
 // answer (NetPqTrouble).
 Column {
     id: one
@@ -41,7 +41,7 @@ Column {
 
     // Post-quantum keys (Rosenpass, WireGuard only; the board "Rosenpass"):
     // the hero, the card and its sheets; while the server's Rosenpass doesn't
-    // answer, what Ferrix checked. The clock moves the countdowns.
+    // answer, what Zirah checked. The clock moves the countdowns.
     readonly property var pqLive: NetExtras.vpn.pqLive || ({})
     readonly property bool pqTrouble: isActive && wg && v.pq !== undefined && v.pq.on === true && (pqLive.state === "plain" || pqLive.state === "waiting")
     property real now: Date.now() / 1000
@@ -284,7 +284,7 @@ Column {
                   sub: qsTr("The usual choice. Turning it off yourself opens the internet again")
                   onClicked: NetExtras.setVpn(one.v.id, { killSwitch: "drop" }) }
         NetTile { id: m3; width: modes.tileW; height: modes.tallest; title: qsTr("Always"); on: one.mode === "always"
-                  sub: qsTr("Nothing goes out without a VPN, from the moment Ferrix starts")
+                  sub: qsTr("Nothing goes out without a VPN, from the moment Zirah starts")
                   onClicked: NetExtras.setVpn(one.v.id, { killSwitch: "always" }) }
     }
 
@@ -382,14 +382,14 @@ Column {
         height: parent.height
         padding: 6
         Fact { line: false; label: qsTr("Kind"); value: V.kindName(one.v)
-               hint: one.wg ? qsTr("in the Linux kernel, set up by systemd-networkd") : one.ovpn ? qsTr("OpenVPN 2.6, run by Ferrix’s security service") : qsTr("run by Ferrix’s security service, without rights of its own towards the server") }
+               hint: one.wg ? qsTr("in the Linux kernel, set up by systemd-networkd") : one.ovpn ? qsTr("OpenVPN 2.6, run by Zirah’s security service") : qsTr("run by Zirah’s security service, without rights of its own towards the server") }
         Fact { label: qsTr("Server"); mono: true; value: one.v ? one.v.server || "" : ""
                hint: !one.v ? "" : !one.wg && !one.ovpn ? (one.v.kind === "ikev2" || one.v.kind === "l2tp" ? "" : qsTr("port %1").arg(one.v.port)) : one.v ? ((one.v.proto || "udp").toUpperCase() + " " + (one.v.port || "") + (one.v.proto === "tcp" && one.v.port === 443 ? qsTr(", the same door as web pages") : "")) : "" }
         Fact { visible: one.v !== null && (one.v.addresses || []).length > 0; label: qsTr("This computer"); mono: true
                value: one.v ? (one.v.addresses || []).join(", ") : "" }
         Fact { visible: one.v !== null && one.v.signIn === true; label: qsTr("Sign-in"); value: one.v && one.v.web ? qsTr("On its web page, in your browser") : one.v && one.v.user ? qsTr("User name and password, as %1").arg(one.v.user) : qsTr("User name and password")
-               hint: one.v && one.v.kept ? qsTr("remembered on this computer, where only the system can read it") : one.v && one.v.challenge ? qsTr("and a %1; asked by Ferrix when it connects").arg(one.v.challenge.toLowerCase())
-                                              : qsTr("asked by Ferrix when it connects") }
+               hint: one.v && one.v.kept ? qsTr("remembered on this computer, where only the system can read it") : one.v && one.v.challenge ? qsTr("and a %1; asked by Zirah when it connects").arg(one.v.challenge.toLowerCase())
+                                              : qsTr("asked by Zirah when it connects") }
         Fact { visible: one.v !== null && (one.v.auth === "cert" || one.v.auth === "eap-tls" || one.v.certificate === true); label: qsTr("Certificate"); value: qsTr("Kept by the system"); hint: qsTr("only the system can read it; never shown again") }
         Fact { visible: one.v !== null && (one.v.pin || "") !== ""; label: qsTr("Trusted by you"); mono: true; value: one.v ? one.v.pin || "" : ""; hint: qsTr("the server’s certificate, by its fingerprint") }
         Fact { label: qsTr("Sends"); visible: one.v !== null && (one.wg || one.ovpn || (one.v.allowedIps || []).length > 0); value: one.all ? qsTr("Everything") : qsTr("Only these addresses")
@@ -398,7 +398,7 @@ Column {
         Fact { visible: one.v !== null && one.v.keepalive > 0; label: qsTr("Kept alive"); value: one.v ? qsTr("every %1 seconds").arg(one.v.keepalive) : "" }
         Fact { visible: one.v !== null && (one.v.warnings || []).length > 0; label: qsTr("Left out")
                value: one.v ? (one.v.warnings || []).filter((w) => w !== "peers").join(", ") || qsTr("other servers") : ""
-               hint: one.wg ? qsTr("commands in the file are never run; Ferrix sets the names itself") : qsTr("scripts in the file are never run; Ferrix sets the names itself") }
+               hint: one.wg ? qsTr("commands in the file are never run; Zirah sets the names itself") : qsTr("scripts in the file are never run; Zirah sets the names itself") }
     }
     Card {
         id: compare
@@ -412,7 +412,7 @@ Column {
             [qsTr("Strict networks"), [["warn", qsTr("UDP only; some hotels block it")], ["ok", qsTr("TCP 443 gets through")]]],
             [qsTr("Signing in"), [["ok", qsTr("Key in the file")], ["", qsTr("Password, maybe a code")]]],
             [qsTr("Kill switch, names"), [["ok", qsTr("Yes")], ["ok", qsTr("Yes, the same")]]],
-            [qsTr("Made by"), [["", qsTr("In the Linux kernel")], ["", qsTr("A program (in Ferrix)")]]]
+            [qsTr("Made by"), [["", qsTr("In the Linux kernel")], ["", qsTr("A program (in Zirah)")]]]
         ]
         Row {
             width: parent.width
@@ -477,8 +477,8 @@ Column {
                             readonly property string at: one.v ? (one.v.atStart || "") : ""
                             text: at === "never" ? qsTr("Stays off after a shutdown or restart until you turn it on")
                                 : at === "" ? qsTr("Connects again after a shutdown or restart if it was on")
-                                : one.v.signIn === true && one.v.kept !== true ? qsTr("Connects by itself after every shutdown or restart, and asks for its sign-in once you’re in Ferrix")
-                                : qsTr("Connects by itself after every shutdown or restart, before anyone signs in to Ferrix")
+                                : one.v.signIn === true && one.v.kept !== true ? qsTr("Connects by itself after every shutdown or restart, and asks for its sign-in once you’re in Zirah")
+                                : qsTr("Connects by itself after every shutdown or restart, before anyone signs in to Zirah")
                         }
                     }
                     Dropdown {
@@ -551,7 +551,7 @@ Column {
             id: tipText
             x: 40; y: 12
             width: parent.width - 54; wrapMode: Text.Wrap
-            text: qsTr("OpenVPN comes with Ferrix. Ferrix reads plain .ovpn files: certificates inside or next to them, a user name and password, a one-time code. Files that run scripts get the same treatment as WireGuard’s PostUp: the scripts are left out.")
+            text: qsTr("OpenVPN comes with Zirah. Zirah reads plain .ovpn files: certificates inside or next to them, a user name and password, a one-time code. Files that run scripts get the same treatment as WireGuard’s PostUp: the scripts are left out.")
             color: one.c.text; font.family: one.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }

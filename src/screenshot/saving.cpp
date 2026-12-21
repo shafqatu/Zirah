@@ -91,7 +91,7 @@ QString privateFolder()
 {
     QString base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (base.isEmpty()) base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
-    const QString dir = base + QStringLiteral("/ferrix-screenshot");
+    const QString dir = base + QStringLiteral("/zirah-screenshot");
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     return dir;

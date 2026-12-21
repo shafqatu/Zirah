@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // Discover, as on the board: today's pick on a deep card with its picture,
 // the categories as tiles, the newest releases from checked publishers, and
@@ -238,7 +238,7 @@ Item {
                 Repeater {
                     model: [
                         { fx: "containers", title: qsTr("Compilers, pip and npm"), text: qsTr("Terminal tools go in a Linux box in Lockers, not in the store."), button: qsTr("Open Lockers"), act: "lockers" },
-                        { fx: "installer", title: qsTr("A .deb, .rpm or AppImage?"), text: qsTr("Open it: Ferrix offers the store’s walled copy first, else a Linux box."), button: qsTr("How it works"), act: "how" }
+                        { fx: "installer", title: qsTr("A .deb, .rpm or AppImage?"), text: qsTr("Open it: Zirah offers the store’s walled copy first, else a Linux box."), button: qsTr("How it works"), act: "how" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -262,7 +262,7 @@ Item {
                             text: modelData.button
                             fontSize: 12.5
                             onClicked: {
-                                if (modelData.act === "lockers") Store.startProgram("ferrix-lockers")
+                                if (modelData.act === "lockers") Store.startProgram("zirah-lockers")
                                 else win.ask(qsTr("Apps from websites"),
                                              qsTr("Open a .deb, .rpm or AppImage file and the Installer looks it up here first. If the store has the same app, it offers this walled copy. If not, the app goes into your Debian apps box (an .rpm into a Fedora box): a Linux box from Lockers that sees only your visible folders. Packages that need the system itself, such as drivers, are refused, with the other way."),
                                              qsTr("Got it"), () => {}, { danger: false, cancel: qsTr("Close") })

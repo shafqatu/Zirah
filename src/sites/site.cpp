@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace ferrix::sites
+namespace zirah::sites
 {
 namespace
 {
@@ -62,13 +62,13 @@ bool validId(const QString &id)
 
 QString catalogDir()
 {
-    const QByteArray test = qgetenv("FERRIX_SITES_CATALOG");
-    return test.isEmpty() ? QStringLiteral("/usr/share/ferrix/sites") : QString::fromLocal8Bit(test);
+    const QByteArray test = qgetenv("ZIRAH_SITES_CATALOG");
+    return test.isEmpty() ? QStringLiteral("/usr/share/zirah/sites") : QString::fromLocal8Bit(test);
 }
 
 QString dataDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/sites");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/sites");
 }
 
 QString appDir(const Site &s)
@@ -82,7 +82,7 @@ QString letterPath(const Site &s) { return appDir(s) + QStringLiteral("/letter.s
 
 bool writeLetterTile(const Site &s)
 {
-    // Ferrix's hues (as Control Panel's tiles), picked from the id, not the site's colours
+    // Zirah's hues (as Control Panel's tiles), picked from the id, not the site's colours
     static const char *hues[] = {"#0F766E", "#B45309", "#6D28D9", "#BE185D", "#475569", "#047857", "#4F46E5", "#0369A1", "#C2410C", "#1D4ED8"};
     uint h = 0;
     for (const QChar ch : s.id) h = (h * 31 + ch.unicode()) % 9973;
@@ -102,7 +102,7 @@ bool writeLetterTile(const Site &s)
 QString desktopPath(const QString &id)
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + QStringLiteral("/applications/org.ferrix.Site.") + id + QStringLiteral(".desktop");
+        + QStringLiteral("/applications/org.zirah.Site.") + id + QStringLiteral(".desktop");
 }
 
 Site fromJson(const QJsonObject &o, bool own, const QString &file)
@@ -179,14 +179,14 @@ bool writeDesktop(const Site &s, QString *error)
     d += QStringLiteral("[Desktop Entry]\nType=Application\n");
     d += QStringLiteral("Name=") + desktopValue(s.name) + QLatin1Char('\n');
     d += QStringLiteral("Comment=") + desktopValue(host) + QStringLiteral(" as an app\n");
-    d += QStringLiteral("Exec=/usr/bin/ferrix-site run ") + s.id + QLatin1Char('\n');
+    d += QStringLiteral("Exec=/usr/bin/zirah-site run ") + s.id + QLatin1Char('\n');
     if (QFileInfo::exists(iconPath(s))) d += QStringLiteral("Icon=") + iconPath(s) + QLatin1Char('\n');
     else if (QFileInfo::exists(letterPath(s))) d += QStringLiteral("Icon=") + letterPath(s) + QLatin1Char('\n');
     d += QStringLiteral("StartupWMClass=") + s.appId() + QLatin1Char('\n');
     d += QStringLiteral("StartupNotify=true\n");
     d += QStringLiteral("Categories=") + categoriesFor(s.category) + QLatin1Char('\n');
-    d += QStringLiteral("X-Ferrix-Site=") + s.id + QLatin1Char('\n');
-    d += QStringLiteral("X-Ferrix-Site-Category=") + s.category + QLatin1Char('\n');
+    d += QStringLiteral("X-Zirah-Site=") + s.id + QLatin1Char('\n');
+    d += QStringLiteral("X-Zirah-Site-Category=") + s.category + QLatin1Char('\n');
     f.write(d.toUtf8());
     if (!f.commit()) {
         if (error) *error = f.errorString();
@@ -202,7 +202,7 @@ bool writeUserJs(const Site &s, const QString &widevineDir, QString *error)
     QFile::setPermissions(profileDir(s), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     QStringList p;
     auto pref = [&p](const char *name, const QString &value) { p << QStringLiteral("user_pref(\"%1\", %2);").arg(QLatin1String(name), value); };
-    p << QStringLiteral("// Written by ferrix-site for the web app %1 each time it starts; changes here are lost.").arg(s.name);
+    p << QStringLiteral("// Written by zirah-site for the web app %1 each time it starts; changes here are lost.").arg(s.name);
     // The app has no tabs: a link that opens a new tab gets a window of its own
     pref("browser.link.open_newwindow", QStringLiteral("2"));
     pref("browser.link.open_newwindow.restriction", QStringLiteral("0"));
@@ -227,7 +227,7 @@ bool writeUserJs(const Site &s, const QString &widevineDir, QString *error)
     // Firefox itself still asks. 1 = allow (SitePermissions' default when a
     // site has no answer of its own)
     pref("permissions.default.persistent-storage", QStringLiteral("1"));
-    // Protected video: one copy of Google's module for all web apps, kept current by ferrix-site
+    // Protected video: one copy of Google's module for all web apps, kept current by zirah-site
     const bool drm = s.needsProtectedVideo() && !widevineDir.isEmpty();
     pref("media.eme.enabled", drm ? QStringLiteral("true") : QStringLiteral("false"));
     if (drm) {
@@ -309,6 +309,6 @@ Site makeOwn(const QString &url, const QString &name, QString *error)
 
 QString apparmorProfile(const Site &s)
 {
-    return s.own ? QStringLiteral("ferrix.site.own") : QStringLiteral("ferrix.site.") + s.id;
+    return s.own ? QStringLiteral("zirah.site.own") : QStringLiteral("zirah.site.") + s.id;
 }
 }

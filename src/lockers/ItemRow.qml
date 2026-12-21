@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // One container or box in the list: its tile and name, whether it runs,
 // a live processor line, memory, where it can be reached, and buttons.

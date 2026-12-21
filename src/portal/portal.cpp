@@ -25,7 +25,7 @@ bool ownerIsCaptureProgram(const QDBusConnection &bus, const QString &name, cons
     const int pid = pidOfBusName(bus, name);
     const QString actual = exeOfPid(pid);
     if (!actual.isEmpty()) return actual == exe;
-    // Installed, Ferrix's capture programs aren't dumpable (src/capture/
+    // Installed, Zirah's capture programs aren't dumpable (src/capture/
     // program.cpp), so their program file can't be read: its files in /proc
     // belong to root while the folder is still the person's, and the kernel
     // keeps 15 characters of its name.
@@ -46,7 +46,7 @@ bool acceptCall(const PortalContext &ctx, const QDBusMessage &call)
     if (ctx.frontendExe.isEmpty()) return true;
     const QDBusReply<QString> owner = ctx.bus.interface()->serviceOwner(QStringLiteral("org.freedesktop.portal.Desktop"));
     if (owner.isValid() && owner.value() == call.service() && ownerIs(ctx.bus, call.service(), ctx.frontendExe)) return true;
-    qWarning("xdg-desktop-portal-ferrix: refused a call from %s (not xdg-desktop-portal)", qPrintable(call.service()));
+    qWarning("xdg-desktop-portal-zirah: refused a call from %s (not xdg-desktop-portal)", qPrintable(call.service()));
     ctx.bus.send(call.createErrorReply(QDBusError::AccessDenied, QStringLiteral("Only xdg-desktop-portal may call this backend")));
     return false;
 }
@@ -79,8 +79,8 @@ bool PortalService::registerOnBus(QString *error)
         if (error) *error = QStringLiteral("can't export the portal objects");
         return false;
     }
-    if (!m_ctx.bus.registerService(QStringLiteral("org.freedesktop.impl.portal.desktop.ferrix"))) {
-        if (error) *error = QStringLiteral("another program has org.freedesktop.impl.portal.desktop.ferrix");
+    if (!m_ctx.bus.registerService(QStringLiteral("org.freedesktop.impl.portal.desktop.zirah"))) {
+        if (error) *error = QStringLiteral("another program has org.freedesktop.impl.portal.desktop.zirah");
         return false;
     }
     return true;

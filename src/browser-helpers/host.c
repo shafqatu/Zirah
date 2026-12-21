@@ -1,8 +1,8 @@
 /*
- * ferrix-browser-host: Ferrix's side of the browser socket. systemd starts one
- * per connection to $XDG_RUNTIME_DIR/ferrix-bridges/browser.sock
- * (ferrix-browser-helpers.socket, Accept=yes), with the connection as stdin and stdout.
- * The other end is ferrix-browser-shim inside a Flatpak browser's sandbox.
+ * zirah-browser-host: Zirah's side of the browser socket. systemd starts one
+ * per connection to $XDG_RUNTIME_DIR/zirah-bridges/browser.sock
+ * (zirah-browser-helpers.socket, Accept=yes), with the connection as stdin and stdout.
+ * The other end is zirah-browser-shim inside a Flatpak browser's sandbox.
  *
  * It lets a connection through only when, by the kernel's word and nothing
  * the caller says:
@@ -13,13 +13,13 @@
  *     seccomp filter refuses it new mount namespaces) names one of the four
  *     browsers in browsers.h, and the systemd scope, when there is one, names
  *     the same app;
- * and the shim's first line names one of Ferrix's two extensions (which the
+ * and the shim's first line names one of Zirah's two extensions (which the
  * browser itself enforces through the host manifest's allowed_origins).
  *
  * Then, if the person has that helper on for that browser
- * (~/.config/ferrix/browser-helpers/<app id>, ferrix-browser-helpers), it
+ * (~/.config/zirah/browser-helpers/<app id>, zirah-browser-helpers), it
  * becomes the extension's bridge (execv: same process, so the keyring and
- * Ferrix Downloads see the bridge's own program), which hands this
+ * Zirah Downloads see the bridge's own program), which hands this
  * connection to the keyring or Downloads to read the browser's sandbox again
  * themselves. If the helper is off, the extension is told so with one
  * message, {"v":1,"event":"off"}, and the connection ends.
@@ -41,20 +41,20 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#ifndef FERRIX_PASSWORDS_BRIDGE
-#define FERRIX_PASSWORDS_BRIDGE "/usr/libexec/ferrix/ferrix-passwords-bridge"
+#ifndef ZIRAH_PASSWORDS_BRIDGE
+#define ZIRAH_PASSWORDS_BRIDGE "/usr/libexec/zirah/zirah-passwords-bridge"
 #endif
-#ifndef FERRIX_DOWNLOADS_BRIDGE
-#define FERRIX_DOWNLOADS_BRIDGE "/usr/libexec/ferrix/ferrix-downloads-bridge"
+#ifndef ZIRAH_DOWNLOADS_BRIDGE
+#define ZIRAH_DOWNLOADS_BRIDGE "/usr/libexec/zirah/zirah-downloads-bridge"
 #endif
 
 static int refuse(const char *why)
 {
-    fprintf(stderr, "ferrix-browser-host: refused a connection: %s\n", why);
+    fprintf(stderr, "zirah-browser-host: refused a connection: %s\n", why);
     return 2;
 }
 
-/* The shim's first line: "ferrix-shim 1 chrome-extension://<id>/\n", read one byte at a
+/* The shim's first line: "zirah-shim 1 chrome-extension://<id>/\n", read one byte at a
  * time so nothing after it is taken from the bridge, waiting at most 5 seconds */
 static int read_hello(char *ext, size_t extlen)
 {
@@ -74,7 +74,7 @@ static int read_hello(char *ext, size_t extlen)
         line[n++] = c;
     }
     line[n] = '\0';
-    static const char prefix[] = "ferrix-shim 1 chrome-extension://";
+    static const char prefix[] = "zirah-shim 1 chrome-extension://";
     const size_t pl = sizeof prefix - 1;
     if (n != pl + 33 || strncmp(line, prefix, pl) != 0 || line[pl + 32] != '/') return 0;
     for (size_t i = 0; i < 32; ++i)
@@ -93,20 +93,20 @@ static int helper_on(const char *app, const char *helper)
     const char *home = getenv("HOME");
     int n;
     if (config && config[0] == '/')
-        n = snprintf(path, sizeof path, "%s/ferrix/browser-helpers/%s", config, app);
+        n = snprintf(path, sizeof path, "%s/zirah/browser-helpers/%s", config, app);
     else if (home && home[0] == '/')
-        n = snprintf(path, sizeof path, "%s/.config/ferrix/browser-helpers/%s", home, app);
+        n = snprintf(path, sizeof path, "%s/.config/zirah/browser-helpers/%s", home, app);
     else
         return 0;
     if (n < 0 || (size_t)n >= sizeof path) return 0;
     char text[4096];
-    if (ferrix_read_small(path, text, sizeof text - 1) < 0) return 1;
+    if (zirah_read_small(path, text, sizeof text - 1) < 0) return 1;
     const size_t hl = strlen(helper);
     for (const char *p = text; *p;) {
         const char *nl = strchr(p, '\n');
         const char *s = p, *e = nl ? nl : p + strlen(p);
         p = nl ? nl + 1 : e;
-        ferrix_trim(&s, &e);
+        zirah_trim(&s, &e);
         if ((size_t)(e - s) > hl && strncmp(s, helper, hl) == 0 && s[hl] == '=') {
             const char *v = s + hl + 1;
             return !((size_t)(e - v) == 3 && strncmp(v, "off", 3) == 0);
@@ -135,32 +135,32 @@ static void say_off(void)
 
 static const char *bridge_for(const char *helper)
 {
-#ifdef FERRIX_BROWSER_HOST_TEST
-    /* Test builds only (ferrix-browser-host-test, never installed): the bridges in a build folder */
-    const char *test = getenv(strcmp(helper, "passwords") == 0 ? "FERRIX_BROWSER_TEST_PASSWORDS_BRIDGE"
-                                                               : "FERRIX_BROWSER_TEST_DOWNLOADS_BRIDGE");
+#ifdef ZIRAH_BROWSER_HOST_TEST
+    /* Test builds only (zirah-browser-host-test, never installed): the bridges in a build folder */
+    const char *test = getenv(strcmp(helper, "passwords") == 0 ? "ZIRAH_BROWSER_TEST_PASSWORDS_BRIDGE"
+                                                               : "ZIRAH_BROWSER_TEST_DOWNLOADS_BRIDGE");
     if (test && test[0] == '/') return test;
 #endif
-    return strcmp(helper, "passwords") == 0 ? FERRIX_PASSWORDS_BRIDGE : FERRIX_DOWNLOADS_BRIDGE;
+    return strcmp(helper, "passwords") == 0 ? ZIRAH_PASSWORDS_BRIDGE : ZIRAH_DOWNLOADS_BRIDGE;
 }
 
 int main(void)
 {
     struct stat st;
     if (fstat(0, &st) != 0 || !S_ISSOCK(st.st_mode)) {
-        fputs("ferrix-browser-host: systemd starts this for ferrix-browser-helpers.socket; it isn't run by hand.\n", stderr);
+        fputs("zirah-browser-host: systemd starts this for zirah-browser-helpers.socket; it isn't run by hand.\n", stderr);
         return 2;
     }
     const char *why = "";
-    const struct ferrix_browser *browser = ferrix_browser_peer(0, &why);
+    const struct zirah_browser *browser = zirah_browser_peer(0, &why);
     if (!browser) return refuse(why);
 
     char ext[33];
     if (!read_hello(ext, sizeof ext)) return refuse("no greeting from the shim");
-    const char *helper = strcmp(ext, FERRIX_PASSWORDS_EXTENSION_ID) == 0   ? "passwords"
-                         : strcmp(ext, FERRIX_DOWNLOADS_EXTENSION_ID) == 0 ? "downloads"
+    const char *helper = strcmp(ext, ZIRAH_PASSWORDS_EXTENSION_ID) == 0   ? "passwords"
+                         : strcmp(ext, ZIRAH_DOWNLOADS_EXTENSION_ID) == 0 ? "downloads"
                                                                             : NULL;
-    if (!helper) return refuse("not one of Ferrix's extensions");
+    if (!helper) return refuse("not one of Zirah's extensions");
 
     if (!helper_on(browser->id, helper)) {
         say_off();

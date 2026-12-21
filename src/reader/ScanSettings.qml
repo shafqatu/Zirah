@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // The scan view's right panel, where the inspector usually is: the scanner's
@@ -309,7 +309,7 @@ Flickable {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: qsTr("Pages you haven’t saved stay here while Ferrix Reader is open; closing it asks first.")
+                text: qsTr("Pages you haven’t saved stay here while Zirah Reader is open; closing it asks first.")
                 color: set.c.muted; font.family: set.t.font; font.pixelSize: Theme.fs(12)
             }
         }

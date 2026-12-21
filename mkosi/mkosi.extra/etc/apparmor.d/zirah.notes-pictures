@@ -1,0 +1,77 @@
+# Zirah: zirah-notes-pictures (src/notes/pictures), Zirah Notes' picture
+# helper. Notes never reads a Markdown note's pictures itself: it sends this
+# a picture's bytes (or, for a site the person allowed, its address) and gets
+# plain pixels back. Picture readers (PNG, JPEG, GIF, WebP, SVG) run here on
+# files from anyone, so this profile assumes a picture has taken it over: it
+# may read its libraries, Qt's offscreen and picture plugins and fonts (for
+# SVG text), use the network (only in the copy for web pictures: the other
+# copy has none, from zirah-seal), and nothing else. None of your files, no
+# D-Bus, nothing that runs later. It starts again behind zirah-seal's walls
+# (src/seal, specs "notes-pictures" and "notes-web-pictures").
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-notes-pictures /usr/libexec/zirah-notes-pictures {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/openssl>
+
+  # Pictures on sites the person allowed (the copy zirah-seal gives a network)
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network netlink dgram,
+  # Name lookups through systemd-resolved (rules for a kernel that enforces
+  # them; Zirah's 6.12 relies on zirah-seal's walls instead)
+  network unix,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+
+  # ---- The program and what it reads ----------------------------------------
+  /usr/libexec/zirah-notes-pictures mr,
+  /usr/libexec/zirah-seal Px,
+  /usr/lib/@{multiarch}/ r,
+  /usr/lib/@{multiarch}/*.so* mr,
+  # Qt draws in memory (its offscreen platform) and reads pictures with its
+  # picture plugins (qt6-image-formats-plugins, qt6-svg-plugins)
+  /usr/lib/@{multiarch}/qt6/plugins/ r,
+  /usr/lib/@{multiarch}/qt6/plugins/{platforms,platformthemes,imageformats,iconengines}/ r,
+  /usr/lib/@{multiarch}/qt6/plugins/{platforms,platformthemes,iconengines}/*.so r,
+  /usr/lib/@{multiarch}/qt6/plugins/platforms/libqoffscreen.so mr,
+  /usr/lib/@{multiarch}/qt6/plugins/imageformats/*.so mr,
+  /usr/lib/@{multiarch}/*/ r,
+  /usr/lib/@{multiarch}/*/** mr,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /usr/share/** r,
+  /usr/lib/os-release r,
+  /etc/** r,
+  /usr/local/share/fonts/ r,
+  /usr/local/share/fonts/** r,
+  /var/cache/fontconfig/ r,
+  /var/cache/fontconfig/** r,
+  owner @{HOME}/.cache/fontconfig/ r,
+  owner @{HOME}/.cache/fontconfig/** r,
+  deny owner @{HOME}/.cache/fontconfig/** wkl,
+  @{PROC}/@{pid}/** r,
+  @{PROC}/sys/** r,
+  @{sys}/devices/system/cpu/** r,
+  @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  /dev/null rw,
+  /dev/urandom r,
+
+  # ---- None of your files ---------------------------------------------------
+  owner @{HOME}/ r,
+  owner /tmp/{,**} rw,
+  deny @{HOME}/.[^c]** rwlk,
+  deny @{HOME}/[^.]** rwlk,
+
+  # Notes may stop it (a window closing)
+  signal (receive) set=(kill, term) peer=unconfined,
+  signal (send, receive) peer=zirah-notes-pictures,
+
+  include if exists <local/zirah.notes-pictures>
+}

@@ -10,7 +10,7 @@
 
 class QPainter;
 
-namespace FerrixDraw
+namespace ZirahDraw
 {
 // What there is to draw
 struct Scene {

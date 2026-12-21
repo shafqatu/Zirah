@@ -1,13 +1,13 @@
-// ferrix-job-run: runs one Ferrix job, for its systemd service.
+// zirah-job-run: runs one Zirah job, for its systemd service.
 //
-//   ferrix-job-run ID              a person's job (~/.config/ferrix/jobs/ID.json)
-//   ferrix-job-run --system ID     a system job (/etc/ferrix/jobs/ID.json and ID.sh, root's only)
+//   zirah-job-run ID              a person's job (~/.config/zirah/jobs/ID.json)
+//   zirah-job-run --system ID     a system job (/etc/zirah/jobs/ID.json and ID.sh, root's only)
 //
 // It waits for what the job waits for (the network, a network that isn't
-// metered), runs the command where the job says (Ferrix itself, a Linux box,
+// metered), runs the command where the job says (Zirah itself, a Linux box,
 // a container), passes everything it prints on to the journal and keeps the
 // last lines, stops it at its time limit, and writes the run to the job's
-// history, which Ferrix Jobs and its agent read. A stop (systemctl stop, the
+// history, which Zirah Jobs and its agent read. A stop (systemctl stop, the
 // app's Stop) ends the whole command, child processes too.
 #include "job.h"
 
@@ -45,16 +45,16 @@ qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
 
 void say(const QString &s) { std::fprintf(stderr, "%s\n", s.toUtf8().constData()); std::fflush(stderr); }
 
-// A "Back up lockers" job, as Ferrix Jobs writes it
+// A "Back up lockers" job, as Zirah Jobs writes it
 bool lockersBackup(const QString &command)
 {
-    static const QRegularExpression re(QStringLiteral("^\\s*(?:/usr/bin/)?ferrix-lockers\\s+backup(?:\\s|$)"));
+    static const QRegularExpression re(QStringLiteral("^\\s*(?:/usr/bin/)?zirah-lockers\\s+backup(?:\\s|$)"));
     return re.match(command).hasMatch();
 }
 
 bool metered()
 {
-    QFile f(qEnvironmentVariable("FERRIX_NET_FILE", QStringLiteral("/run/ferrix-net/network.json")));
+    QFile f(qEnvironmentVariable("ZIRAH_NET_FILE", QStringLiteral("/run/zirah-net/network.json")));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("metered")).toBool();
 }
@@ -103,11 +103,11 @@ int main(int argc, char **argv)
         if (a == QLatin1String("--system")) system = true;
         else id = a;
     }
-    if (!validId(id)) { say(QStringLiteral("usage: ferrix-job-run [--system] ID")); return 2; }
-    if (system && ::geteuid() != 0) { say(QStringLiteral("ferrix-job-run: system jobs run as root")); return 2; }
+    if (!validId(id)) { say(QStringLiteral("usage: zirah-job-run [--system] ID")); return 2; }
+    if (system && ::geteuid() != 0) { say(QStringLiteral("zirah-job-run: system jobs run as root")); return 2; }
 
     Job job;
-    if (!loadJob(id, system, &job)) { say(QStringLiteral("ferrix-job-run: there is no job called %1").arg(id)); return 2; }
+    if (!loadJob(id, system, &job)) { say(QStringLiteral("zirah-job-run: there is no job called %1").arg(id)); return 2; }
     Run run;
     run.start = nowMs();
     run.by = qEnvironmentVariableIsSet("TRIGGER_UNIT") ? QStringLiteral("timer") : QStringLiteral("you");
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
     // Where it runs
     QStringList args;
     if (system) args = {QStringLiteral("/bin/sh"), scriptFile(id)};
-    else if (job.where == QLatin1String("box")) args = {QStringLiteral("/usr/bin/ferrix-box"), QStringLiteral("run"), job.target, QStringLiteral("/bin/sh"), QStringLiteral("-c"), job.command};
+    else if (job.where == QLatin1String("box")) args = {QStringLiteral("/usr/bin/zirah-box"), QStringLiteral("run"), job.target, QStringLiteral("/bin/sh"), QStringLiteral("-c"), job.command};
     else if (job.where == QLatin1String("container")) {
         if (!containerRunning(job.target)) {
             const QString msg = QStringLiteral("The container %1 isn't running.").arg(job.target);
@@ -151,10 +151,10 @@ int main(int argc, char **argv)
         args = {QStringLiteral("podman"), QStringLiteral("exec"), job.target, QStringLiteral("/bin/sh"), QStringLiteral("-c"), job.command};
     } else args = {QStringLiteral("/bin/sh"), QStringLiteral("-c"), job.command};
 
-    // The job's id, for programs that note which job ran them (ferrix-lockers backup)
-    qputenv("FERRIX_JOB_ID", id.toUtf8());
+    // The job's id, for programs that note which job ran them (zirah-lockers backup)
+    qputenv("ZIRAH_JOB_ID", id.toUtf8());
 
-    // A person's own programs first, as in Ferrix Terminal
+    // A person's own programs first, as in Zirah Terminal
     if (!system) {
         const QString home = QDir::homePath();
         QByteArray path = qgetenv("PATH");
@@ -180,9 +180,9 @@ int main(int argc, char **argv)
     const int sfd = signalfd(-1, &mask, SFD_CLOEXEC | SFD_NONBLOCK);
 
     int fds[2];
-    if (pipe2(fds, O_CLOEXEC) != 0) { say(QStringLiteral("ferrix-job-run: no pipe")); return 1; }
+    if (pipe2(fds, O_CLOEXEC) != 0) { say(QStringLiteral("zirah-job-run: no pipe")); return 1; }
     const pid_t pid = fork();
-    if (pid < 0) { say(QStringLiteral("ferrix-job-run: couldn't start")); return 1; }
+    if (pid < 0) { say(QStringLiteral("zirah-job-run: couldn't start")); return 1; }
     if (pid == 0) {
         sigprocmask(SIG_UNBLOCK, &mask, nullptr);
         setsid();
@@ -251,7 +251,7 @@ int main(int argc, char **argv)
         }
         if (deadline && !limited && !stopped && !exited && nowMs() >= deadline) {
             limited = true;
-            say(QStringLiteral("Ferrix: it ran longer than its limit of %1; stopping it.").arg(durationText(qint64(job.limitMinutes) * 60000)));
+            say(QStringLiteral("Zirah: it ran longer than its limit of %1; stopping it.").arg(durationText(qint64(job.limitMinutes) * 60000)));
             stopAll(SIGTERM);
             killAt = nowMs() + 10000;
         }
@@ -273,20 +273,20 @@ int main(int argc, char **argv)
     run.end = nowMs();
     const QString took = durationText(run.end - run.start);
     int code = 0;
-    if (stopped) { run.result = QStringLiteral("stopped"); say(QStringLiteral("Ferrix: stopped after %1.").arg(took)); }
+    if (stopped) { run.result = QStringLiteral("stopped"); say(QStringLiteral("Zirah: stopped after %1.").arg(took)); }
     else if (limited) { run.result = QStringLiteral("limit"); run.code = 124; code = 1; }
-    else if (WIFEXITED(status) && WEXITSTATUS(status) == 0) { run.result = QStringLiteral("ok"); say(QStringLiteral("Ferrix: finished after %1.").arg(took)); }
+    else if (WIFEXITED(status) && WEXITSTATUS(status) == 0) { run.result = QStringLiteral("ok"); say(QStringLiteral("Zirah: finished after %1.").arg(took)); }
     else if (WIFEXITED(status) && WEXITSTATUS(status) == 75 && !system && lockersBackup(job.command)) {
-        // ferrix-lockers backup: the backup drive wasn't plugged in. It backs
-        // them up itself once the drive is back (ferrix-lockers-wait.timer).
+        // zirah-lockers backup: the backup drive wasn't plugged in. It backs
+        // them up itself once the drive is back (zirah-lockers-wait.timer).
         run.result = QStringLiteral("skipped");
         run.why = QStringLiteral("drive");
-        say(QStringLiteral("Ferrix: skipped: the backup drive isn't plugged in."));
+        say(QStringLiteral("Zirah: skipped: the backup drive isn't plugged in."));
     } else {
         run.result = QStringLiteral("failed");
         run.code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
         code = std::clamp(run.code, 1, 255);
-        say(QStringLiteral("Ferrix: didn't finish: code %1 after %2.").arg(run.code).arg(took));
+        say(QStringLiteral("Zirah: didn't finish: code %1 after %2.").arg(run.code).arg(took));
     }
     appendRun(id, system, run);
     return code;

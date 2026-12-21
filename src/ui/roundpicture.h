@@ -2,8 +2,8 @@
 #pragma once
 // A picture that fills its box, with round corners and a thin edge, drawn the
 // same with and without a graphics chip (clipping to round corners needs one).
-// For small pictures Ferrix made itself: the search box's photos, the albums
-// in Ferrix Pictures. Read and scaled off the main thread.
+// For small pictures Zirah made itself: the search box's photos, the albums
+// in Zirah Pictures. Read and scaled off the main thread.
 // In QML: RoundPicture { source: "/…/x.jpg"; radius: 8; edge: … }
 #include <QColor>
 #include <QImage>

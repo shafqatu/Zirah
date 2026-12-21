@@ -1,0 +1,19 @@
+// Install Zirah on the install stick (src/install-zirah): the person at
+// the stick's screen is its administrator, so looking at the disks,
+// installing, Repair and copying files off (org.zirah.installsystem.*)
+// need no password there. Only those actions, only for the active local
+// session, and only on the stick: /run/zirah/install-stick, which only
+// root can write, says so (zirah-install-stick.service at start-up: a
+// sealed Zirah without Install Zirah's mark on its start-up partition).
+// On an installed Zirah the file isn't there and these still ask for an
+// administrator's password; nothing else is loosened anywhere.
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.zirah.installsystem.") !== 0) return;
+    if (!subject.local || !subject.active) return;
+    try {
+        polkit.spawn(["/usr/bin/test", "-f", "/run/zirah/install-stick"]);
+    } catch (e) {
+        return;
+    }
+    return polkit.Result.YES;
+});

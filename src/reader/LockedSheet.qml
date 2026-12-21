@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// A book locked by the shop that sold it (DRM). Ferrix Reader opens books
+// A book locked by the shop that sold it (DRM). Zirah Reader opens books
 // without DRM only: it says so plainly and what can be done, never tries to
 // break the lock, and never talks to a book shop. How it knows: the book's
 // list of locked parts (META-INF/encryption.xml) names a shop's lock, or the
@@ -30,7 +30,7 @@ Sheet {
                        ? qsTr("This PDF asks for a password. Open it from Documents to type it.")
                        : qsTr("It was sold with DRM, a lock that lets only the seller’s own reading apps open it.")
                          + (sheet.book.lockedBy ? " " + qsTr("This one is locked by %1.").arg(sheet.book.lockedBy) : "")
-                         + " " + qsTr("Ferrix Reader opens books without DRM only. It won’t try to unlock this one, and it never talks to a book shop."))
+                         + " " + qsTr("Zirah Reader opens books without DRM only. It won’t try to unlock this one, and it never talks to a book shop."))
                 color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
             }
         }
@@ -38,7 +38,7 @@ Sheet {
     Text { text: qsTr("What you can do"); color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
     Repeater {
         model: [{ d: Icons.book, t: qsTr("Ask the shop for a copy without DRM."), s: qsTr("Many shops and publishers sell EPUBs marked “DRM-free”; those open here.") },
-                { d: Icons.lock, t: qsTr("Read it where it was sold."), s: qsTr("The seller’s own app or e-reader can open it; Ferrix doesn’t remove locks.") },
+                { d: Icons.lock, t: qsTr("Read it where it was sold."), s: qsTr("The seller’s own app or e-reader can open it; Zirah doesn’t remove locks.") },
                 { d: Icons.check, t: qsTr("Everything else opens as usual."), s: qsTr("Books you made, bought without DRM, or took from public-domain libraries.") }]
         delegate: Rectangle {
             required property var modelData
@@ -58,7 +58,7 @@ Sheet {
     Text {
         width: parent.width
         wrapMode: Text.Wrap
-        text: qsTr("How Ferrix knows: the book’s list of locked parts (META-INF/encryption.xml) names a shop’s lock. Fonts scrambled the standard EPUB way aren’t a lock, and those books open as usual.")
+        text: qsTr("How Zirah knows: the book’s list of locked parts (META-INF/encryption.xml) names a shop’s lock. Fonts scrambled the standard EPUB way aren’t a lock, and those books open as usual.")
         color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5)
     }
     Row {

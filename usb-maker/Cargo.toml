@@ -15,13 +15,13 @@ panic = "unwind"
 strip = true
 
 # Hashing at full speed in debug builds too, so tests with real images are quick.
-[profile.dev.package.ferrix-usb-core]
+[profile.dev.package.zirah-usb-core]
 opt-level = 3
 [profile.dev.package.sha2]
 opt-level = 3
 [profile.dev.package.crc32fast]
 opt-level = 3
-[profile.release.package.ferrix-usb-core]
+[profile.release.package.zirah-usb-core]
 opt-level = 3
 [profile.release.package.sha2]
 opt-level = 3

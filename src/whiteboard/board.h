@@ -1,7 +1,7 @@
 #pragma once
 // A whiteboard: its elements bottom to top, the pictures kept inside it,
 // undo and redo, and its file. Boards save themselves (to Documents › Boards
-// unless opened from elsewhere) a moment after every change, in Ferrix's own
+// unless opened from elsewhere) a moment after every change, in Zirah's own
 // board file: JSON with the pictures inside, so a board opens the same on
 // another computer. A PNG exported from a board can carry the board in a
 // text chunk; opening that picture opens the board again.
@@ -68,7 +68,7 @@ class Board : public QObject
 
     static QString boardsFolder();          // ~/Documents/Boards
     static QString extension() { return QStringLiteral("fxboard"); }
-    static QString pngKey() { return QStringLiteral("ferrix-board"); }
+    static QString pngKey() { return QStringLiteral("zirah-board"); }
 
     QString name() const { return m_name; }
     QString path() const { return m_path; }

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 import "CamIcons.js" as Icons
 
 // The cameras: each with a picture, where it is and what it does. The one in

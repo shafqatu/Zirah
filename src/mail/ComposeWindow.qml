@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Mail
+import Zirah.Ui
+import Zirah.App
+import Zirah.Mail
 
 // A New message another app started ("Send by email" through the Email
 // portal, canvas board PrintEmail), in a window of its own over that app:

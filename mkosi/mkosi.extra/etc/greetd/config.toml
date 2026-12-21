@@ -1,19 +1,19 @@
-# Ferrix login screen. greetd runs the greeter as the unprivileged _greetd
+# Zirah login screen. greetd runs the greeter as the unprivileged _greetd
 # user inside cage, a single-window Wayland compositor. After a successful
 # login it starts the user's session on the same virtual terminal. The first
 # one, where the start-up screen is, so its picture can stay up until the
-# login screen is drawn (greetd.service.d/ferrix-vt1.conf; until 15 Dec 2026
+# login screen is drawn (greetd.service.d/zirah-vt1.conf; until 15 Dec 2026
 # the seventh).
 [terminal]
 vt = 1
 
 # Don't run the person's ~/.profile before their session: anything they run
-# can write it (or put a "ferrix-session" or "wayfire" in ~/.local/bin, which
+# can write it (or put a "zirah-session" or "wayfire" in ~/.local/bin, which
 # Debian's ~/.profile puts first in PATH) and so get into the compositor.
-# ferrix-session reads /etc/profile itself.
+# zirah-session reads /etc/profile itself.
 [general]
 source_profile = false
 
 [default_session]
-command = "ferrix-greeter-session"
+command = "zirah-greeter-session"
 user = "_greetd"

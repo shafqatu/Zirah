@@ -1,9 +1,9 @@
-# Ferrix for Mac: builds the app (mac/scripts/build.sh --zip) on an Apple
-# silicon runner and uploads Ferrix-for-Mac-<version>.zip as an artifact of
+# Zirah for Mac: builds the app (mac/scripts/build.sh --zip) on an Apple
+# silicon runner and uploads Zirah-for-Mac-<version>.zip as an artifact of
 # the run; pushing a tag mac-v<version> also makes a draft GitHub release
 # with it. For an image release, scripts/publish.sh usb-maker FOLDER takes
 # the zip along with USB Maker's builds.
-name: Ferrix for Mac
+name: Zirah for Mac
 
 on:
   push:
@@ -22,9 +22,9 @@ jobs:
     # Apple silicon: the helper is built for it, and the app for both halves
     runs-on: macos-15
     env:
-      # owner/repo whose releases the app downloads Ferrix from, when not
-      # Ferrix's own (shafqatu/Ferrix): a repository variable, for forks.
-      FERRIX_RELEASES_REPO: ${{ vars.FERRIX_RELEASES_REPO }}
+      # owner/repo whose releases the app downloads Zirah from, when not
+      # Zirah's own (shafqatu/Zirah): a repository variable, for forks.
+      ZIRAH_RELEASES_REPO: ${{ vars.ZIRAH_RELEASES_REPO }}
     steps:
       # Only what the app is made of. The whole history (without file
       # contents) because the build number is the count of commits.
@@ -58,14 +58,14 @@ jobs:
 
       - name: Build
         env:
-          FERRIX_MAC_VERSION: ${{ steps.v.outputs.version }}
-          FERRIX_RELEASES_REPO: ${{ vars.FERRIX_RELEASES_REPO || 'shafqatu/Ferrix' }}
+          ZIRAH_MAC_VERSION: ${{ steps.v.outputs.version }}
+          ZIRAH_RELEASES_REPO: ${{ vars.ZIRAH_RELEASES_REPO || 'shafqatu/Zirah' }}
         run: bash mac/scripts/build.sh --zip
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ferrix-for-mac
-          path: mac/dist/Ferrix-for-Mac-*.zip
+          name: zirah-for-mac
+          path: mac/dist/Zirah-for-Mac-*.zip
           if-no-files-found: error
 
   release:
@@ -84,8 +84,8 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           draft: true
-          # Never "latest": that is always the Ferrix image release, whose
-          # SHA256SUMS USB Maker and Ferrix for Mac read.
+          # Never "latest": that is always the Zirah image release, whose
+          # SHA256SUMS USB Maker and Zirah for Mac read.
           make_latest: false
-          name: Ferrix for Mac ${{ github.ref_name }}
+          name: Zirah for Mac ${{ github.ref_name }}
           files: dist/*

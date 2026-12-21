@@ -4,7 +4,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 
-static const QByteArray kUserAgent = "Ferrix-Downloads/1.0";
+static const QByteArray kUserAgent = "Zirah-Downloads/1.0";
 static constexpr int kMaxHops = 10;
 static constexpr qint64 kReadBuffer = 512 * 1024;   // Qt stops reading the socket past this
 

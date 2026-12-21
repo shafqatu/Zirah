@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.zirah.Dictionary
+Exec=/usr/bin/zirah-dictionary

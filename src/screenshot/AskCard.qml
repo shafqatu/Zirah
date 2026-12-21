@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Screenshot
+import Zirah.Ui
+import Zirah.App
+import Zirah.Screenshot
 
 // "Terminal wants a picture of your screen": a program other than the shell
-// asked for a picture taken at once (`ferrix-screenshot --screen` or
+// asked for a picture taken at once (`zirah-screenshot --screen` or
 // `--window`, or the D-Bus calls Screen and Window; see callers.h). The same
 // kind of card the screen-sharing portal shows (src/portal/ShareCard.qml):
 // the screen dimmed, the card in the theme's menu colours, who asks and from

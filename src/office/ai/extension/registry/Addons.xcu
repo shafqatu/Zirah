@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Ferrix's buttons on the Tabbed toolbar's Extension tab: Ferrix AI opens its
+<!-- Zirah's buttons on the Tabbed toolbar's Extension tab: Zirah AI opens its
      deck, Older versions opens Files at this document's -->
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema"
                     oor:name="Addons" oor:package="org.openoffice.Office">
   <node oor:name="AddonUI">
-    <!-- The Tabbed toolbar's Extension tab (Ferrix's layout). Not a toolbar of
+    <!-- The Tabbed toolbar's Extension tab (Zirah's layout). Not a toolbar of
          its own (OfficeToolBar): LibreOffice would float it over the page -->
     <node oor:name="OfficeNotebookBar">
-      <node oor:name="org.ferrix.ai.notebookbar" oor:op="replace">
+      <node oor:name="org.zirah.ai.notebookbar" oor:op="replace">
         <node oor:name="m001" oor:op="replace">
-          <prop oor:name="URL" oor:type="xs:string"><value>vnd.ferrix.ai:open</value></prop>
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.zirah.ai:open</value></prop>
           <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Professor</value></prop>
           <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
           <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument</value></prop>
         </node>
         <node oor:name="m002" oor:op="replace">
-          <prop oor:name="URL" oor:type="xs:string"><value>vnd.ferrix.ai:versions</value></prop>
+          <prop oor:name="URL" oor:type="xs:string"><value>vnd.zirah.ai:versions</value></prop>
           <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Older versions</value></prop>
           <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
           <prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
@@ -23,18 +23,18 @@
       </node>
     </node>
     <node oor:name="Images">
-      <node oor:name="org.ferrix.ai.image" oor:op="replace">
-        <prop oor:name="URL" oor:type="xs:string"><value>vnd.ferrix.ai:open</value></prop>
+      <node oor:name="org.zirah.ai.image" oor:op="replace">
+        <prop oor:name="URL" oor:type="xs:string"><value>vnd.zirah.ai:open</value></prop>
         <node oor:name="UserDefinedImages">
-          <prop oor:name="ImageSmallURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.ferrix.ai/icons/sparkle.png</value></prop>
-          <prop oor:name="ImageBigURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.ferrix.ai/icons/sparkle-26.png</value></prop>
+          <prop oor:name="ImageSmallURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.zirah.ai/icons/sparkle.png</value></prop>
+          <prop oor:name="ImageBigURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.zirah.ai/icons/sparkle-26.png</value></prop>
         </node>
       </node>
-      <node oor:name="org.ferrix.ai.versions" oor:op="replace">
-        <prop oor:name="URL" oor:type="xs:string"><value>vnd.ferrix.ai:versions</value></prop>
+      <node oor:name="org.zirah.ai.versions" oor:op="replace">
+        <prop oor:name="URL" oor:type="xs:string"><value>vnd.zirah.ai:versions</value></prop>
         <node oor:name="UserDefinedImages">
-          <prop oor:name="ImageSmallURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.ferrix.ai/icons/versions.png</value></prop>
-          <prop oor:name="ImageBigURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.ferrix.ai/icons/versions-26.png</value></prop>
+          <prop oor:name="ImageSmallURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.zirah.ai/icons/versions.png</value></prop>
+          <prop oor:name="ImageBigURL" oor:type="xs:string"><value>vnd.sun.star.extension://org.zirah.ai/icons/versions-26.png</value></prop>
         </node>
       </node>
     </node>

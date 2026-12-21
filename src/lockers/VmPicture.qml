@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // A virtual machine's screen, small: the live picture while it runs (QEMU's
 // screendump every few seconds), its last screen when stopped (dimmed), or
@@ -8,7 +8,7 @@ import Ferrix.Lockers
 Rectangle {
     id: pic
     property string source: ""             // file URL of the picture
-    property string look: "linux"          // win, linux, console, ferrix
+    property string look: "linux"          // win, linux, console, zirah
     property bool dim: false
     property real r: Look.square ? 0 : 6
     radius: r
@@ -24,7 +24,7 @@ Rectangle {
         linux: { a: "#9A3412", b: "#4C1D95", rects: [[0, 0, 100, 5, "#18181B"], [0, 5, 6, 95, "#3F1D2A"], [16, 14, 46, 52, "#FAFAF9"], [16, 14, 46, 7, "#E7E5E4"],
                                                        [29, 25, 6, 8, "#F59E0B"], [38, 25, 6, 8, "#F59E0B"], [47, 25, 6, 8, "#38BDF8"], [48, 42, 42, 42, "#1C1917"], [51, 50, 24, 2.5, "#4ADE80"], [51, 56, 32, 2.5, "#A8A29E"]] },
         console: { a: "#0B0F14", b: "#0B0F14", rects: [[5, 8, 62, 3, "#64748B"], [5, 16, 48, 3, "#64748B"], [5, 24, 70, 3, "#64748B"], [5, 32, 40, 3, "#64748B"], [5, 40, 55, 3, "#64748B"], [5, 48, 12, 3, "#4ADE80"]] },
-        ferrix: { a: "#E3EBF7", b: "#C7D7F2", rects: [[0, 0, 100, 5, "#F4F7FC"], [22, 14, 56, 56, "#FBFCFE"], [25, 22, 14, 44, "#EEF2F7"], [36, 86, 28, 9, "#E8EEF8"]] }
+        zirah: { a: "#E3EBF7", b: "#C7D7F2", rects: [[0, 0, 100, 5, "#F4F7FC"], [22, 14, 56, 56, "#FBFCFE"], [25, 22, 14, 44, "#EEF2F7"], [36, 86, 28, 9, "#E8EEF8"]] }
     })[look] || ({ a: "#1E293B", b: "#1E293B", rects: [] })
 
     Rectangle {

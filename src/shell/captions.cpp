@@ -15,13 +15,13 @@
 
 namespace {
 
-const char *kListener = "/usr/libexec/ferrix/ferrix-captions-listen";
-const char *kModels = "/var/lib/ferrix-captions";
-const char *kList = "/usr/share/ferrix/captions/models.json";
+const char *kListener = "/usr/libexec/zirah/zirah-captions-listen";
+const char *kModels = "/var/lib/zirah-captions";
+const char *kList = "/usr/share/zirah/captions/models.json";
 
 QString settingsPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/captions.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/captions.json");
 }
 
 // id → bytes, from the list that ships in /usr
@@ -87,10 +87,10 @@ LiveCaptions::LiveCaptions(QObject *parent) : QObject(parent)
         if (m_mono && !PipeWireWatch::instance()->live()) m_monoCheck.start(); else m_monoCheck.stop();
     });
 
-    // Pictures of the shell (main.cpp's FERRIX_SHELL_PICTURE): the board's
-    // call, with no engine; FERRIX_SHELL_PICTURE_CAPTIONS=mic|model|error for the others
-    if (!qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE") && !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE_CAPTIONS")) {
-        const QString kind = qEnvironmentVariable("FERRIX_SHELL_PICTURE_CAPTIONS");
+    // Pictures of the shell (main.cpp's ZIRAH_SHELL_PICTURE): the board's
+    // call, with no engine; ZIRAH_SHELL_PICTURE_CAPTIONS=mic|model|error for the others
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE") && !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE_CAPTIONS")) {
+        const QString kind = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_CAPTIONS");
         m_on = true;
         m_ready = true;
         m_picture = kind == QLatin1String("model") ? QStringLiteral("needs-model") : QStringLiteral("listening");
@@ -214,7 +214,7 @@ void LiveCaptions::start()
         m_listener = nullptr;
         if (p) {
             const QByteArray err = p->readAllStandardError().trimmed();
-            if (!err.isEmpty()) qWarning("ferrix-shell: captions: %s", err.constData());
+            if (!err.isEmpty()) qWarning("zirah-shell: captions: %s", err.constData());
             p->deleteLater();
         }
         m_ready = false;

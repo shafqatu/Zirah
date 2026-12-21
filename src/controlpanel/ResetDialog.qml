@@ -1,12 +1,12 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // "Reset this computer" (Updates & Recovery): every account, file and
-// setting is erased, and Ferrix starts as new, with Welcome. It says plainly
+// setting is erased, and Zirah starts as new, with Welcome. It says plainly
 // what goes and what stays, suggests Backup first, and wants the word "erase"
-// typed, then an administrator's password; ferrix-disk-helper reset wipes the
+// typed, then an administrator's password; zirah-disk-helper reset wipes the
 // encrypted data partition's keys (nothing on it can be read again) and the
 // computer restarts into a first start, where the partition is made new.
 // Same look as the recovery key's dialog.
@@ -112,7 +112,7 @@ Item {
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         text: dlg.resetting ? qsTr("Everything here is erased. Welcome comes next.")
-                                            : qsTr("Ferrix starts as new, with Welcome, as on the day it was installed.")
+                                            : qsTr("Zirah starts as new, with Welcome, as on the day it was installed.")
                         color: dlg.t.muted
                         font.family: dlg.t.font; font.pixelSize: Theme.fs(12)
                     }
@@ -128,7 +128,7 @@ Item {
                 Line { text: qsTr("The disk’s PIN or start-up password, and its recovery key: the disk gets new keys") }
                 Item { width: 1; height: 2 }
                 Caps { text: qsTr("STAYS") }
-                Line { stays: true; text: qsTr("Ferrix itself, its version and its updates") }
+                Line { stays: true; text: qsTr("Zirah itself, its version and its updates") }
                 Line { stays: true; text: qsTr("Backups on other drives, and other systems on this disk, like Windows") }
             }
             // Backup first

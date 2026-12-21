@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Web Apps (the canvas board "Web Apps"): four tabs, a tile
@@ -27,7 +27,7 @@ Column {
 
     function count(cat) { return (WebApps.apps || []).filter((a) => a.category === cat).length }
     function waits(a) { return a.protectedVideo && !page.videoHere }
-    // A letter tile's colour, from the app's id (Ferrix's hues, not the site's)
+    // A letter tile's colour, from the app's id (Zirah's hues, not the site's)
     function hueOf(id) {
         const hues = ["#0F766E", "#B45309", "#6D28D9", "#BE185D", "#475569", "#047857", "#4F46E5", "#0369A1", "#C2410C", "#1D4ED8"]
         let h = 0
@@ -90,7 +90,7 @@ Column {
                     width: parent.width - 28
                     spacing: 8
 
-                    // The site's own icon, unchanged; a Ferrix letter tile when it has none
+                    // The site's own icon, unchanged; a Zirah letter tile when it has none
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 72; height: 72
@@ -265,7 +265,7 @@ Column {
     Text {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
-        text: qsTr("Names and icons belong to their owners. Ferrix isn’t connected with these companies.")
+        text: qsTr("Names and icons belong to their owners. Zirah isn’t connected with these companies.")
         color: page.c.muted
         font.family: page.t.font; font.pixelSize: Theme.fs(11)
     }

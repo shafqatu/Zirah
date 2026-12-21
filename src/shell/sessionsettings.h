@@ -1,9 +1,9 @@
 #pragma once
 // A person's own settings for the session, kept in
-// ~/.config/ferrix/session.json and applied to Wayfire over its IPC socket,
+// ~/.config/zirah/session.json and applied to Wayfire over its IPC socket,
 // which takes them at once (Control Panel › Keyboard & Mouse, › Shortcuts,
 // › Power & Battery):
-//   - "options": Wayfire options that differ from /etc/ferrix/wayfire.ini
+//   - "options": Wayfire options that differ from /etc/zirah/wayfire.ini
 //     (keyboard layouts and repeat, mouse, touchpad, window shortcuts)
 //   - "shortcuts": the app shortcuts' keys (Apps, Terminal, Files, Lock),
 //     which the shell registers itself (command/register-binding)
@@ -34,7 +34,7 @@ public:
 
     // When the compositor (re)connects: everything again
     void applyAll();
-    // From Control Panel ("" puts back Ferrix's own)
+    // From Control Panel ("" puts back Zirah's own)
     QString setOption(const QString &key, const QString &value);
     QString setShortcut(const QString &id, const QString &keys);
     void suspendShortcuts(bool on);
@@ -44,13 +44,13 @@ public:
     void setBattery(bool present, bool onBattery);
 
     static QString path();
-    // An option as it is now: this person's own, or Ferrix's (wayfire.ini)
+    // An option as it is now: this person's own, or Zirah's (wayfire.ini)
     QString option(const QString &key) const { return effective(key); }
     // One of shortcuts.h's as this person has it ("" when it has no keys)
     QString keysOf(const QString &id) const;
 
 signals:
-    // A key registered as "ferrix-shell --input-action NAME" was pressed: the
+    // A key registered as "zirah-shell --input-action NAME" was pressed: the
     // shell does it itself (ShellController::inputAction), no program started
     void inputAction(const QString &name);
     void powerChanged(const QString &key);

@@ -1,21 +1,21 @@
-// ferrix-lockers: Lockers. Containers and Linux boxes with Podman, rootless:
+// zirah-lockers: Lockers. Containers and Linux boxes with Podman, rootless:
 // what runs, live; images; making containers; compose projects; logs and a
 // terminal inside; Linux boxes whose apps go in search and on the dock.
 // Virtual machines with QEMU, run as you (vms.h), each in a window of its own.
 //
-//   ferrix-lockers               the window (one per session)
-//   ferrix-lockers NAME          … showing a container, box or VM by name
-//   ferrix-lockers --page images all, containers, boxes, projects, images, data, newBox, newContainer, vms, newVm, discs, copies,
+//   zirah-lockers               the window (one per session)
+//   zirah-lockers NAME          … showing a container, box or VM by name
+//   zirah-lockers --page images all, containers, boxes, projects, images, data, newBox, newContainer, vms, newVm, discs, copies,
 //                                commands (--tab folders, or --tab who:gcc)
-//   ferrix-lockers --vm NAME     a virtual machine's own window (one per VM)
-//   ferrix-lockers backup|copies|copy-settings|restore …
-//                                Lockers' copies in Ferrix Backup, without a
-//                                window (copy/copytool.h; /usr/libexec/ferrix/
-//                                ferrix-lockers-copy does them)
+//   zirah-lockers --vm NAME     a virtual machine's own window (one per VM)
+//   zirah-lockers backup|copies|copy-settings|restore …
+//                                Lockers' copies in Zirah Backup, without a
+//                                window (copy/copytool.h; /usr/libexec/zirah/
+//                                zirah-lockers-copy does them)
 #include "appactivation.h"
 #include "boxes.h"
 #include "engine.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "themeicon.h"
 #include "vmconfig.h"
@@ -35,11 +35,11 @@
 #include <cstring>
 #include <unistd.h>
 
-// org.ferrix.Lockers on the session bus: Show("NAME") from another start
+// org.zirah.Lockers on the session bus: Show("NAME") from another start
 class LockersBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Lockers")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Lockers")
   public slots:
     void Show(const QString &what) { lockers::Engine::instance()->requestShow(what); }
 };
@@ -48,7 +48,7 @@ class LockersBus : public QObject
 class VmWindowBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Lockers.VM")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Lockers.VM")
   public:
     QObject *window = nullptr;
   public slots:
@@ -70,19 +70,19 @@ int main(int argc, char *argv[])
         static const char *const copyCommands[] = {"backup", "copies", "copy-settings", "restore"};
         for (const char *c : copyCommands)
             if (std::strcmp(argv[1], c) == 0) {
-                static char program[] = "/usr/libexec/ferrix/ferrix-lockers-copy";
+                static char program[] = "/usr/libexec/zirah/zirah-lockers-copy";
                 argv[0] = program;
                 ::execv(program, argv);
-                std::fprintf(stderr, "ferrix-lockers: %s: %s\n", program, std::strerror(errno));
+                std::fprintf(stderr, "zirah-lockers: %s: %s\n", program, std::strerror(errno));
                 return 127;
             }
     }
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-lockers");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-lockers");
+    app.setOrganizationName("Zirah");
     app.setApplicationDisplayName(QObject::tr("Lockers"));
-    app.setDesktopFileName("org.ferrix.Lockers");
+    app.setDesktopFileName("org.zirah.Lockers");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");
 
@@ -103,36 +103,36 @@ int main(int argc, char *argv[])
     if (parser.isSet(vmOption)) {
         const QString vmName = parser.value(vmOption);
         if (!vm::validName(vmName)) return 2;
-        const QString service = QStringLiteral("org.ferrix.Lockers.VM.v_") + QString(vmName).replace(u'-', u'_');
+        const QString service = QStringLiteral("org.zirah.Lockers.VM.v_") + QString(vmName).replace(u'-', u'_');
         if (bus.isConnected() && bus.interface()->isServiceRegistered(service)) {
-            ferrix::activateRunning(service, "/org/ferrix/Lockers/VM");
-            bus.call(QDBusMessage::createMethodCall(service, "/org/ferrix/Lockers/VM", "org.ferrix.Lockers.VM", "Show"), QDBus::Block, 3000);
+            zirah::activateRunning(service, "/org/zirah/Lockers/VM");
+            bus.call(QDBusMessage::createMethodCall(service, "/org/zirah/Lockers/VM", "org.zirah.Lockers.VM", "Show"), QDBus::Block, 3000);
             return 0;
         }
         lockers::Machines::instance()->setOwnConnections(false);
         QQmlApplicationEngine engine;
-        ferrix::registerAppTypes(engine);
-        engine.addImageProvider("themeicon", new ferrix::ThemeIconProvider);
+        zirah::registerAppTypes(engine);
+        engine.addImageProvider("themeicon", new zirah::ThemeIconProvider);
         engine.setInitialProperties({{"vmName", vmName}});
-        engine.loadFromModule("Ferrix.Lockers", "VmWindow");
+        engine.loadFromModule("Zirah.Lockers", "VmWindow");
         if (engine.rootObjects().isEmpty()) return 1;
-        ferrix::paintWholeFramesForAllWindows();
-        ferrix::snapshotIfAsked();
+        zirah::paintWholeFramesForAllWindows();
+        zirah::snapshotIfAsked();
         VmWindowBus object;
         object.window = engine.rootObjects().first();
         if (bus.isConnected()) {
-            new ferrix::AppActivation(&object);
-            bus.registerObject("/org/ferrix/Lockers/VM", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+            new zirah::AppActivation(&object);
+            bus.registerObject("/org/zirah/Lockers/VM", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
             bus.registerService(service);
         }
         return app.exec();
     }
 
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Lockers")) {
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Lockers")) {
         // The token from the person's click brings the open window forward
-        ferrix::activateRunning("org.ferrix.Lockers", "/org/ferrix/Lockers");
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Lockers", "/org/ferrix/Lockers", "org.ferrix.Lockers", "Show");
-        // (a page of its own, from Ferrix Terminal's card: "page:commands")
+        zirah::activateRunning("org.zirah.Lockers", "/org/zirah/Lockers");
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Lockers", "/org/zirah/Lockers", "org.zirah.Lockers", "Show");
+        // (a page of its own, from Zirah Terminal's card: "page:commands")
         m.setArguments({name.isEmpty() && parser.isSet(pageOption) ? QStringLiteral("page:") + parser.value(pageOption) : name});
         bus.call(m, QDBus::Block, 3000);
         return 0;
@@ -143,9 +143,9 @@ int main(int argc, char *argv[])
     lockers::Machines::instance();
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider("themeicon", new ferrix::ThemeIconProvider);
-    engine.loadFromModule("Ferrix.Lockers", "Main");
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider("themeicon", new zirah::ThemeIconProvider);
+    engine.loadFromModule("Zirah.Lockers", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     if (parser.isSet(pageOption)) win->setProperty("page", parser.value(pageOption));
@@ -167,14 +167,14 @@ int main(int argc, char *argv[])
         // A page's own choice: --page newBox --tab electronics picks the Electronics box
         win->setProperty("tab", tab);
     }
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
 
     LockersBus object;
     if (bus.isConnected()) {
-        new ferrix::AppActivation(&object);   // org.freedesktop.Application: a second start's token
-        bus.registerObject("/org/ferrix/Lockers", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService("org.ferrix.Lockers");
+        new zirah::AppActivation(&object);   // org.freedesktop.Application: a second start's token
+        bus.registerObject("/org/zirah/Lockers", &object, QDBusConnection::ExportAllSlots | QDBusConnection::ExportAdaptors);
+        bus.registerService("org.zirah.Lockers");
     }
     return app.exec();
 }

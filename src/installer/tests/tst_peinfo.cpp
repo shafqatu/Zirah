@@ -1,7 +1,7 @@
-// Tests of the Windows program reader (src/common/peinfo.h, ferrix::windowsProgramKind).
+// Tests of the Windows program reader (src/common/peinfo.h, zirah::windowsProgramKind).
 // Made-up files test each verdict; real programs (downloaded into the build VM, never run)
 // test the version, icon, installer and signature readers:
-//   /var/tmp/ferrix-windows-tests/<name>/<file>   (or FERRIX_WINDOWS_TESTS=<folder>)
+//   /var/tmp/zirah-windows-tests/<name>/<file>   (or ZIRAH_WINDOWS_TESTS=<folder>)
 // Without them those tests are skipped.
 #include "packagekind.h"
 #include "peinfo.h"
@@ -113,7 +113,7 @@ QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArra
 // The real programs' folder, and a file in it by name
 QString realDir()
 {
-    const QString d = qEnvironmentVariable("FERRIX_WINDOWS_TESTS", QStringLiteral("/var/tmp/ferrix-windows-tests"));
+    const QString d = qEnvironmentVariable("ZIRAH_WINDOWS_TESTS", QStringLiteral("/var/tmp/zirah-windows-tests"));
     return QDir(d).exists() ? d : QString();
 }
 
@@ -137,7 +137,7 @@ class PeInfoTest : public QObject
     {
         const QString p = writeFile(m_dir, QStringLiteral("notes.txt"), "hello, not a program\n");
         QVERIFY(peinfo::kindOf(p).isEmpty());
-        QVERIFY(ferrix::packageKind(p) != QStringLiteral("windows"));
+        QVERIFY(zirah::packageKind(p) != QStringLiteral("windows"));
         const peinfo::Facts f = peinfo::read(p);
         QCOMPARE(f.verdict, QStringLiteral("refused"));
         QCOMPARE(f.refusal, QStringLiteral("notwindows"));
@@ -147,7 +147,7 @@ class PeInfoTest : public QObject
     {
         const QString p = writeFile(m_dir, QStringLiteral("Tool.exe"), makePe({}));
         QCOMPARE(peinfo::kindOf(p), QStringLiteral("exe"));
-        QCOMPARE(ferrix::packageKind(p), QStringLiteral("windows"));
+        QCOMPARE(zirah::packageKind(p), QStringLiteral("windows"));
         const peinfo::Facts f = peinfo::read(p, peinfo::Check::Signature, QStringLiteral("x86_64"));
         QCOMPARE(f.kind, QStringLiteral("exe"));
         QCOMPARE(f.arch, QStringLiteral("x86_64"));
@@ -271,7 +271,7 @@ class PeInfoTest : public QObject
     {
         const QString p = writeFile(m_dir, QStringLiteral("start.bat"), "@echo off\r\n");
         QCOMPARE(peinfo::kindOf(p), QStringLiteral("bat"));
-        QCOMPARE(ferrix::packageKind(p), QStringLiteral("windows"));
+        QCOMPARE(zirah::packageKind(p), QStringLiteral("windows"));
         const peinfo::Facts f = peinfo::read(p);
         QCOMPARE(f.kind, QStringLiteral("bat"));
         QCOMPARE(f.verdict, QStringLiteral("ok"));
@@ -326,7 +326,7 @@ class PeInfoTest : public QObject
 
     void guessedNames()
     {
-        QCOMPARE(ferrix::guessAppName(QStringLiteral("SuperApp-Setup-2.4.1-x64.exe")).isEmpty(), false);
+        QCOMPARE(zirah::guessAppName(QStringLiteral("SuperApp-Setup-2.4.1-x64.exe")).isEmpty(), false);
         const QString p = writeFile(m_dir, QStringLiteral("cool_game.exe"), makePe({}));
         QVERIFY(!peinfo::read(p, peinfo::Check::Quick, QStringLiteral("x86_64")).name.isEmpty());
     }
@@ -336,7 +336,7 @@ class PeInfoTest : public QObject
     {
         const QString p = realFile(QStringLiteral("npp.*.Installer.x64.exe"));
         if (p.isEmpty()) QSKIP("no Notepad++ installer in the test folder");
-        QCOMPARE(ferrix::packageKind(p), QStringLiteral("windows"));
+        QCOMPARE(zirah::packageKind(p), QStringLiteral("windows"));
         const peinfo::Facts f = peinfo::read(p, peinfo::Check::Signature, QStringLiteral("x86_64"));
         QCOMPARE(f.kind, QStringLiteral("exe"));
         QCOMPARE(f.installer, QStringLiteral("nsis"));
@@ -449,7 +449,7 @@ class PeInfoTest : public QObject
             const QByteArray original = in.readAll();
             const QString suffix = QFileInfo(in.fileName()).suffix();
             ++files;
-            const int rounds = qEnvironmentVariableIntValue("FERRIX_PEINFO_ROUNDS") > 0 ? qEnvironmentVariableIntValue("FERRIX_PEINFO_ROUNDS") : 60;
+            const int rounds = qEnvironmentVariableIntValue("ZIRAH_PEINFO_ROUNDS") > 0 ? qEnvironmentVariableIntValue("ZIRAH_PEINFO_ROUNDS") : 60;
             for (int round = 0; round < rounds; ++round) {
                 QByteArray m = original;
                 const int changes = 1 + int(rng.bounded(8));

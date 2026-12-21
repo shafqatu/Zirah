@@ -77,11 +77,11 @@ const QDBusArgument &operator>>(const QDBusArgument &a, AuxUnit &u)
     return a;
 }
 
-namespace ferrixopen
+namespace zirahopen
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Open", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Open", s); }
 
 UnitProperty prop(const QString &name, const QVariant &value) { return {name, QDBusVariant(value)}; }
 }
@@ -100,17 +100,17 @@ QString startApp(const QStringList &argv, const QString &appId, const QString &a
 
     // This user's session bus, by its fixed place: never an address from the environment
     const QString address = QStringLiteral("unix:path=/run/user/%1/bus").arg(::getuid());
-    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("ferrix-open"));
+    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("zirah-open"));
     if (!bus.isConnected()) return tr("Couldn't start %1: the session's service manager can't be reached.").arg(appName);
 
-    // The same unit names as Ferrix's launcher (src/common/opener.cpp, launchDetached)
+    // The same unit names as Zirah's launcher (src/common/opener.cpp, launchDetached)
     QString hint = appId;
     hint.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")), QStringLiteral("-"));
-    const QString unit = QStringLiteral("app-ferrix-%1-%2.service")
+    const QString unit = QStringLiteral("app-zirah-%1-%2.service")
                              .arg(hint.left(150))
                              .arg(QRandomGenerator::system()->bounded(100000, 999999));
 
-    const QStringList command = ferrix::readyFirst(argv, home);   // (a Store app being put back: src/common/diarytell.h)
+    const QStringList command = zirah::readyFirst(argv, home);   // (a Store app being put back: src/common/diarytell.h)
     QList<UnitProperty> properties{
         prop(QStringLiteral("Description"), appName),
         prop(QStringLiteral("Slice"), QStringLiteral("app.slice")),
@@ -128,15 +128,15 @@ QString startApp(const QStringList &argv, const QString &appId, const QString &a
     const QDBusMessage reply = bus.call(call, QDBus::Block, 10000);
     // A document handed to a Store app is in its diary (src/common/diarytell.h); this program
     // may start nothing by itself (its AppArmor profile), so systemd does that too
-    if (const QStringList word = ferrix::diaryWord(argv); reply.type() == QDBusMessage::ReplyMessage && !word.isEmpty()) {
+    if (const QStringList word = zirah::diaryWord(argv); reply.type() == QDBusMessage::ReplyMessage && !word.isEmpty()) {
         QDBusMessage tell = QDBusMessage::createMethodCall(call.service(), call.path(), call.interface(), call.member());
-        tell << QStringLiteral("ferrix-diary-file-%1.service").arg(QRandomGenerator::system()->bounded(100000, 999999)) << QStringLiteral("fail")
-             << QVariant::fromValue(QList<UnitProperty>{prop(QStringLiteral("Description"), QStringLiteral("Ferrix: the locker diary")), prop(QStringLiteral("CollectMode"), QStringLiteral("inactive-or-failed")),
+        tell << QStringLiteral("zirah-diary-file-%1.service").arg(QRandomGenerator::system()->bounded(100000, 999999)) << QStringLiteral("fail")
+             << QVariant::fromValue(QList<UnitProperty>{prop(QStringLiteral("Description"), QStringLiteral("Zirah: the locker diary")), prop(QStringLiteral("CollectMode"), QStringLiteral("inactive-or-failed")),
                                                         prop(QStringLiteral("ExecStart"), QVariant::fromValue(QList<ExecCommand>{{word.first(), word, false}}))})
              << QVariant::fromValue(QList<AuxUnit>{});
         bus.call(tell, QDBus::Block, 3000);
     }
-    QDBusConnection::disconnectFromBus(QStringLiteral("ferrix-open"));
+    QDBusConnection::disconnectFromBus(QStringLiteral("zirah-open"));
     if (reply.type() == QDBusMessage::ReplyMessage) return {};
     const QString detail = reply.errorMessage().simplified();
     return detail.isEmpty() ? couldnt : tr("Couldn't start %1 (%2).").arg(appName, detail.left(200));
@@ -145,13 +145,13 @@ QString startApp(const QStringList &argv, const QString &appId, const QString &a
 QString setWallpaper(const QString &path)
 {
     const QString address = QStringLiteral("unix:path=/run/user/%1/bus").arg(::getuid());
-    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("ferrix-open"));
+    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("zirah-open"));
     if (!bus.isConnected()) return tr("The desktop can't be reached.");
-    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                       QStringLiteral("org.ferrix.Shell"), QStringLiteral("SetWallpaperFromFile"));
+    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                       QStringLiteral("org.zirah.Shell"), QStringLiteral("SetWallpaperFromFile"));
     call << path;
     const QDBusMessage reply = bus.call(call, QDBus::Block, 10000);
-    QDBusConnection::disconnectFromBus(QStringLiteral("ferrix-open"));
+    QDBusConnection::disconnectFromBus(QStringLiteral("zirah-open"));
     if (reply.type() != QDBusMessage::ReplyMessage) return tr("The desktop didn't answer.");
     // The shell's own reason when it can't use the picture
     return reply.arguments().value(0).toString().simplified().left(300);
@@ -160,13 +160,13 @@ QString setWallpaper(const QString &path)
 QString joinWifiCode(const QString &code)
 {
     const QString address = QStringLiteral("unix:path=/run/user/%1/bus").arg(::getuid());
-    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("ferrix-open"));
+    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("zirah-open"));
     if (!bus.isConnected()) return tr("The desktop can't be reached.");
-    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                       QStringLiteral("org.ferrix.Shell"), QStringLiteral("JoinWifiCode"));
+    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                       QStringLiteral("org.zirah.Shell"), QStringLiteral("JoinWifiCode"));
     call << code;
     const QDBusMessage reply = bus.call(call, QDBus::Block, 10000);
-    QDBusConnection::disconnectFromBus(QStringLiteral("ferrix-open"));
+    QDBusConnection::disconnectFromBus(QStringLiteral("zirah-open"));
     if (reply.type() != QDBusMessage::ReplyMessage) return tr("The desktop didn't answer.");
     return reply.arguments().value(0).toString().simplified().left(300);
 }

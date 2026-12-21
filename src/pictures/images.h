@@ -19,7 +19,7 @@ class ThumbProvider : public QQuickAsyncImageProvider
 };
 
 // A thumbnail at most `edge` pixels, from the shared cache or made and kept there.
-// Used by the provider and by `ferrix-pictures --thumbnail` (Files' previews).
+// Used by the provider and by `zirah-pictures --thumbnail` (Files' previews).
 QImage cachedThumbnail(const QString &path, int edge);
 
 class LookProvider : public QQuickImageProvider

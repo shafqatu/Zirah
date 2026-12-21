@@ -13,7 +13,7 @@
 namespace {
 WifiAgent *s_instance = nullptr;
 const QString kIwd = QStringLiteral("net.connman.iwd");
-const QString kPath = QStringLiteral("/org/ferrix/Shell/WifiAgent");
+const QString kPath = QStringLiteral("/org/zirah/Shell/WifiAgent");
 }
 
 WifiAgent::WifiAgent(QObject *parent) : QObject(parent)

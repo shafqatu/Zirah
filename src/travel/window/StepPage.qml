@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // A page on the window's panel: its parts in a column that takes the room
 // there is (and scrolls on a small screen), then what's said at the foot and

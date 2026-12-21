@@ -1,9 +1,9 @@
 #pragma once
-// Workflows › in the right-click menu: Ferrix Workflows' workflows
+// Workflows › in the right-click menu: Zirah Workflows' workflows
 // (src/workflows) that start from "Right-click in Files" and take the
-// selected files. The runner says which (ferrix-workflow-run --list files
+// selected files. The runner says which (zirah-workflow-run --list files
 // FILE…); it's asked when the menu opens and never waited for. Choosing one
-// hands the files to ferrix-workflows, which runs it. Folders are never
+// hands the files to zirah-workflows, which runs it. Folders are never
 // given to a workflow.
 #include <QObject>
 #include <QPointer>
@@ -36,13 +36,13 @@ class FileWorkflows : public QObject
     QString kind() const { return m_kind; }
 
     /** The files among these paths a workflow could take (regular files, not folders), or none
-     *  when Ferrix Workflows' runner isn't installed: then the menu has no Workflows ›. */
+     *  when Zirah Workflows' runner isn't installed: then the menu has no Workflows ›. */
     Q_INVOKABLE QStringList filesFor(const QStringList &paths) const;
     /** Ask the runner which workflows take these files; listChanged when it answers (≤ 1 s). */
     Q_INVOKABLE void ask(const QStringList &files);
     /** Run a workflow the runner offered on these files; "" or why not. */
     Q_INVOKABLE QString run(const QString &id, const QStringList &files);
-    /** Ferrix Workflows with a new workflow for these files; "" or why not. */
+    /** Zirah Workflows with a new workflow for these files; "" or why not. */
     Q_INVOKABLE QString create(const QStringList &files);
 
   signals:

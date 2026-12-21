@@ -1,5 +1,5 @@
 # Wallpaper photographs: the image build crops each to 16:10 (3840x2400) and
-# converts it to WebP as /usr/share/ferrix/wallpapers/<id>.webp.
+# converts it to WebP as /usr/share/zirah/wallpapers/<id>.webp.
 # file              id      theme    crop-top  photographer           photo
 frosted-lake.jpg    lake    Frosted  240       Kathrine Coonjohn      https://unsplash.com/photos/mountain-ranges-near-lake-twG_u1iugdA
 glass-ocean.jpg     ocean   Glass    80        Marcos Paulo Prado     https://unsplash.com/photos/sunlight-filtering-through-dark-ocean-water-588l4wraJQo

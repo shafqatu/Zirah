@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // Weather's settings, as on the board: the one source said plainly; where
 // warnings come from; when it asks for a new forecast; metered networks; the

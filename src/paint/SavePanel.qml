@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // Saving: Paint's own .ora keeps the layers; PNG, JPEG and WebP join them
 // into one picture (Paint says so first). Saved in Pictures.

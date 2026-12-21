@@ -1,4 +1,4 @@
-Ferrix: popups shown without activation don't take the keyboard
+Zirah: popups shown without activation don't take the keyboard
 
 Wine's Wayland driver makes every "managed" window an xdg_toplevel, and it
 counts any window with a sizing frame as managed (the X11 rule, so a window
@@ -21,7 +21,7 @@ the mouse still reaches the list.
      if (hwnd == get_active_window()) return TRUE;
      /* windows with caption are managed */
      if ((style & WS_CAPTION) == WS_CAPTION) return TRUE;
-+    /* Ferrix: an owned popup shown without activation (a word-completion list,
++    /* Zirah: an owned popup shown without activation (a word-completion list,
 +     * which has a sizing frame) stays a subsurface of its owner: as a toplevel
 +     * the compositor would give it the keyboard, and keys typed while it comes
 +     * and goes would be lost */

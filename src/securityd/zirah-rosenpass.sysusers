@@ -1,0 +1,6 @@
+# Post-quantum keys for WireGuard VPNs (Rosenpass, src/securityd/rosenpass.cpp):
+# zirah-rosenpass@ID.service runs as this user, without admin rights. It
+# reads its secret key (/var/lib/zirah-rosenpass, group zirah-rosenpass) and
+# writes only the keys it makes (/run/zirah-rosenpass/ID). Its packets carry
+# the tunnel's mark by this user's ID (nft table inet zirah_rosenpass).
+u zirah-rosenpass - "Zirah VPN post-quantum keys" /var/lib/zirah-rosenpass /usr/sbin/nologin

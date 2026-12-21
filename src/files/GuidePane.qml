@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
-// The guide beside the files (docs/design.md "The tour and Ferrix Help"): what
+// The guide beside the files (docs/design.md "The tour and Zirah Help"): what
 // can be done with what's chosen, in plain words. A question opens its answer
 // and his pen goes around the place: the menu opens as a right click opens it,
 // and the person picks. The guide itself changes nothing.
@@ -71,8 +71,8 @@ Item {
         case "many": l = [{ q: qsTr("Put them in one zip"), d: qsTr("Right-click one of them and pick Compress."), menu: qsTr("Compress %1 Items to Zip").arg(chosen.length) },
                           { q: qsTr("Send them to a phone"), d: qsTr("Right-click one of them and pick Send to a Nearby Device."), menu: send.menu },
                           { q: qsTr("Give them all new names"), d: qsTr("Press F2, or pick Rename."), menu: qsTr("Rename %1 Items…").arg(chosen.length) }]; break
-        case "exe": l = [{ q: qsTr("Open it"), d: qsTr("Double-click it. Ferrix shows what it is and asks before anything runs."), find: ["#guideFile"] }, bin]; break
-        case "pkg": l = [{ q: qsTr("Install it"), d: qsTr("Double-click it. Ferrix shows what it brings and asks first."), find: ["#guideFile"] }, bin]; break
+        case "exe": l = [{ q: qsTr("Open it"), d: qsTr("Double-click it. Zirah shows what it is and asks before anything runs."), find: ["#guideFile"] }, bin]; break
+        case "pkg": l = [{ q: qsTr("Install it"), d: qsTr("Double-click it. Zirah shows what it brings and asks first."), find: ["#guideFile"] }, bin]; break
         case "trash": l = [{ q: qsTr("Bring a file back"), d: qsTr("Right-click it and pick Put Back."), find: ["#guideFile"] },
                            { q: qsTr("Make room on the disk"), d: qsTr("Press Empty Trash. What’s in it is gone for good."), find: [qsTr("Empty Trash…")] }]; break
         case "apps": case "app": l = [{ q: qsTr("Open one"), d: qsTr("Double-click it."), find: ["#guideFile"] },
@@ -167,11 +167,11 @@ Item {
         Text {
             id: link
             anchors.centerIn: parent
-            text: qsTr("More in Ferrix Help")
+            text: qsTr("More in Zirah Help")
             color: pane.t.sideText
             font.family: pane.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; font.underline: true
             activeFocusOnTab: true
-            function go() { Appearance.openHelp("app:org.ferrix.Files") }
+            function go() { Appearance.openHelp("app:org.zirah.Files") }
             Accessible.role: Accessible.Link
             Accessible.name: text
             Accessible.onPressAction: go()

@@ -1,10 +1,10 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.Clocks
 
-// Ferrix Clocks' colours in each theme, from the design's boards (the same
-// rules as Ferrix Jobs' and Store's): deep cards per page (alarms indigo,
+// Zirah Clocks' colours in each theme, from the design's boards (the same
+// rules as Zirah Jobs' and Store's): deep cards per page (alarms indigo,
 // timers teal, the stopwatch wine), washed cards, the status colours, the
 // map's land and sea. Mono stays one bit: black and white, patterns.
 QtObject {

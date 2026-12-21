@@ -23,7 +23,7 @@ class Q
     Q(sqlite3 *db, const char *sql) : m_db(db)
     {
         if (sqlite3_prepare_v2(db, sql, -1, &m_st, nullptr) != SQLITE_OK) {
-            qWarning("ferrix-pim: %s: %s", sql, sqlite3_errmsg(db));
+            qWarning("zirah-pim: %s: %s", sql, sqlite3_errmsg(db));
             m_st = nullptr;
         }
     }
@@ -163,9 +163,9 @@ Store::~Store()
 
 QString Store::defaultPath()
 {
-    const QString env = qEnvironmentVariable("FERRIX_PIM_DB");
+    const QString env = qEnvironmentVariable("ZIRAH_PIM_DB");
     if (!env.isEmpty()) return env;
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/pim/pim.sqlite");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/pim/pim.sqlite");
 }
 
 bool Store::open(const QString &path, QString *error)
@@ -189,7 +189,7 @@ bool Store::exec(const char *sql) const
 {
     char *err = nullptr;
     if (sqlite3_exec(m_db, sql, nullptr, nullptr, &err) != SQLITE_OK) {
-        qWarning("ferrix-pim: %s", err ? err : "sqlite error");
+        qWarning("zirah-pim: %s", err ? err : "sqlite error");
         sqlite3_free(err);
         return false;
     }

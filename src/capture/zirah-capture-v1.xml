@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="zirah_capture_v1">
+  <copyright>
+    Copyright 2026 Zirah.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+  </copyright>
+
+  <description summary="Zirah screen capture">
+    Zirah's own way to read the screen, served by the Wayfire plugin
+    zirah-capture. The compositor offers the global only to Zirah's capture
+    programs (by executable), paints protected windows black and leaves out
+    surfaces that must never be captured (the capture tools' own overlays).
+  </description>
+
+  <interface name="zirah_capture_manager_v1" version="1">
+    <description summary="make captures">
+      Each capture request creates a frame object that describes the buffer the
+      client must supply, then fills it once.
+
+      Flags: cursor draws the pointer. shadow keeps a view's frame shadow
+      (otherwise a view is cut to its visible frame). stream marks frames of a
+      continuous recording or share, which the shell shows as being captured.
+      clicks (only together with stream) draws a ring around each pointer
+      button press of the last half second inside the captured area, fading
+      out, for "Show clicks" in recordings; presses on protected windows and
+      on surfaces left out of captures get none.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="cursor" value="1" summary="draw the pointer"/>
+      <entry name="shadow" value="2" summary="view captures: keep the frame's shadow"/>
+      <entry name="stream" value="4"
+             summary="part of a continuous recording or share: shown as being captured"/>
+      <entry name="clicks" value="8"
+             summary="with stream: a fading ring where the pointer was pressed in the last half second"/>
+    </enum>
+
+    <request name="capture_output">
+      <description summary="capture a whole output">
+        The output as it is on screen, at the output's scale.
+      </description>
+      <arg name="frame" type="new_id" interface="zirah_capture_frame_v1"/>
+      <arg name="output" type="object" interface="wl_output"/>
+      <arg name="flags" type="uint" enum="flags"/>
+    </request>
+
+    <request name="capture_region">
+      <description summary="capture a region of the layout">
+        A rectangle in global layout (logical) coordinates. It may span
+        several outputs; the buffer uses the highest scale of the outputs it
+        touches. Parts outside every output are black.
+      </description>
+      <arg name="frame" type="new_id" interface="zirah_capture_frame_v1"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="flags" type="uint" enum="flags"/>
+    </request>
+
+    <request name="capture_view">
+      <description summary="capture one window">
+        One view by Wayfire's view id (the "id" of window-rules/list-views),
+        with its frame (decoration) and without anything above it. Pixels
+        outside the window are transparent. Without the shadow flag the image
+        is cut to the visible frame.
+      </description>
+      <arg name="frame" type="new_id" interface="zirah_capture_frame_v1"/>
+      <arg name="view_id" type="uint"/>
+      <arg name="flags" type="uint" enum="flags"/>
+    </request>
+
+    <request name="set_label">
+      <description summary="name what this client is doing">
+        What the shell shows while this client copies stream-flagged frames,
+        e.g. "Recording" or the name of the app the screen is shared with.
+      </description>
+      <arg name="label" type="string"/>
+    </request>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the manager">
+        Frames already created stay valid.
+      </description>
+    </request>
+  </interface>
+
+  <interface name="zirah_capture_frame_v1" version="1">
+    <description summary="one capture">
+      Right after creation the compositor sends buffer, scale and geometry,
+      then buffer_done; or failed instead. The client then sends copy with a
+      wl_shm buffer of exactly that size and format, and gets ready or failed.
+      A frame can be copied once. The copy is finished when ready or failed
+      arrives; after that the compositor never touches the buffer again.
+    </description>
+
+    <enum name="reason">
+      <entry name="invalid" value="0" summary="bad request, buffer or empty area"/>
+      <entry name="locked" value="1" summary="the session is locked"/>
+      <entry name="gone" value="2" summary="the output or view no longer exists"/>
+      <entry name="busy" value="3" summary="the compositor could not capture now"/>
+    </enum>
+
+    <event name="buffer">
+      <description summary="the buffer the client must supply">
+        Format is a wl_shm format (always argb8888, premultiplied alpha, rows
+        top to bottom). Width and height are in buffer pixels: the logical
+        size times the scale.
+      </description>
+      <arg name="format" type="uint" enum="wl_shm.format"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="stride" type="uint"/>
+    </event>
+
+    <event name="scale">
+      <description summary="buffer pixels per logical pixel"/>
+      <arg name="scale" type="fixed"/>
+    </event>
+
+    <event name="geometry">
+      <description summary="the captured area in global logical coordinates">
+        For a view, where its (cut) image lies in the layout; a view on
+        another workspace lies outside the outputs.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+
+    <event name="buffer_done">
+      <description summary="all buffer information has been sent"/>
+    </event>
+
+    <request name="copy">
+      <description summary="fill the buffer">
+        The buffer must be a wl_shm buffer of the size, stride and format
+        given in the buffer event.
+      </description>
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+
+    <event name="ready">
+      <description summary="the buffer is filled">
+        The time the image was made (CLOCK_MONOTONIC).
+      </description>
+      <arg name="tv_sec_hi" type="uint"/>
+      <arg name="tv_sec_lo" type="uint"/>
+      <arg name="tv_nsec" type="uint"/>
+    </event>
+
+    <event name="failed">
+      <description summary="the capture could not be made"/>
+      <arg name="reason" type="uint" enum="reason"/>
+    </event>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the frame"/>
+    </request>
+  </interface>
+</protocol>

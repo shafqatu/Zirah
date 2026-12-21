@@ -1,10 +1,10 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ferrix's line against Magic Wormhole's own program (Debian's magic-wormhole).
+"""Zirah's line against Magic Wormhole's own program (Debian's magic-wormhole).
 
     interop.py LINE SERVE
 
-LINE is ferrix-friend-line, SERVE the local mailbox server of the tests
+LINE is zirah-friend-line, SERVE the local mailbox server of the tests
 (go/localmailbox/serve). The line asks for help; Magic Wormhole's Python
 library plays the friend, over that local server: the same code proves both,
 its version note opens, and the connection's details arrive. Then once more
@@ -15,7 +15,7 @@ import json, socket, struct, subprocess, sys, time
 from twisted.internet import defer, reactor, task, threads
 import wormhole
 
-APP = "shafqatu.github.io/Ferrix/help-v1"
+APP = "shafqatu.github.io/Zirah/help-v1"
 line_path, serve_path = sys.argv[1:3]
 with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
@@ -51,12 +51,12 @@ class Line:
 def visit(pictures, right):
     line = Line()
     number = (yield threads.deferToThread(line.until, "code"))["number"]
-    w = wormhole.create(APP, url, reactor, versions={"ferrix-help": 1, "name": "Pat"})
+    w = wormhole.create(APP, url, reactor, versions={"zirah-help": 1, "name": "Pat"})
     w.set_code(number + "-" + pictures)
     if right:
         versions = yield w.get_versions()
         print("  Magic Wormhole reads:", versions)
-        assert versions == {"ferrix-help": 1, "name": "Anna"}, versions
+        assert versions == {"zirah-help": 1, "name": "Anna"}, versions
         assert (yield threads.deferToThread(line.until, "proved"))["name"] == "Pat"
         details = json.loads((yield w.get_message()))
         assert "a=fingerprint:sha-256" in details["sdp"], details

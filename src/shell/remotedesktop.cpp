@@ -37,7 +37,7 @@ RemoteDesktop::RemoteDesktop(QObject *parent) : QObject(parent)
     connect(&m_door, &QTcpServer::newConnection, this, &RemoteDesktop::incoming);
     for (QProcess *p : {&m_use, &m_see}) {
         p->setProcessChannelMode(QProcess::ForwardedChannels);   // wayvnc's messages go to the journal with the shell's
-        ferrix::endsWithUs(*p);
+        zirah::endsWithUs(*p);
         connect(p, &QProcess::finished, this, [this, p] {
             // Stopped by itself while remote desktop is on: start it again
             if (m_on) QTimer::singleShot(3000, this, [this, p] { if (m_on && p->state() == QProcess::NotRunning) startServers(); });
@@ -80,9 +80,9 @@ void RemoteDesktop::apply(const QVariantMap &remote)
 
 bool RemoteDesktop::prepareFiles()
 {
-    // ~/.config/ferrix/remote-desktop: this computer's keys for remote desktop
+    // ~/.config/zirah/remote-desktop: this computer's keys for remote desktop
     // (made the first time) and wayvnc's settings, yours alone
-    m_dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/remote-desktop");
+    m_dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/remote-desktop");
     QDir().mkpath(m_dir);
     QFile::setPermissions(m_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const auto has = [this](const char *f) { return QFile::exists(m_dir + u'/' + QLatin1String(f)); };
@@ -98,10 +98,10 @@ bool RemoteDesktop::prepareFiles()
     for (const char *f : {"rsa_key.pem", "tls_key.pem", "tls_cert.pem"})
         QFile::setPermissions(m_dir + u'/' + QLatin1String(f), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     if (!has("rsa_key.pem") || !has("tls_key.pem") || !has("tls_cert.pem")) {
-        qWarning("ferrix-shell: remote desktop: couldn't make its keys in %s", qPrintable(m_dir));
+        qWarning("zirah-shell: remote desktop: couldn't make its keys in %s", qPrintable(m_dir));
         return false;
     }
-    const QByteArray conf = "# Written by Ferrix's shell for remote desktop (Control Panel > Sharing).\n"
+    const QByteArray conf = "# Written by Zirah's shell for remote desktop (Control Panel > Sharing).\n"
                             "# wayvnc listens only on this computer; the shell's door on port 5900\n"
                             "# passes it the connections someone here allowed. Whoever connects\n"
                             "# signs in with this account's password (PAM, /etc/pam.d/wayvnc),\n"
@@ -126,11 +126,11 @@ void RemoteDesktop::startServers()
     const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     const QString conf = m_dir + QStringLiteral("/wayvnc.conf");
     if (m_use.state() == QProcess::NotRunning)
-        m_use.start(QStringLiteral("wayvnc"), {QStringLiteral("-C"), conf, QStringLiteral("-S"), run + QStringLiteral("/wayvncctl-ferrix-use"),
+        m_use.start(QStringLiteral("wayvnc"), {QStringLiteral("-C"), conf, QStringLiteral("-S"), run + QStringLiteral("/wayvncctl-zirah-use"),
                                                QStringLiteral("-r"), QStringLiteral("-L"), QStringLiteral("warning"),
                                                QStringLiteral("127.0.0.1"), QString::number(kUse)});
     if (m_see.state() == QProcess::NotRunning)
-        m_see.start(QStringLiteral("wayvnc"), {QStringLiteral("-C"), conf, QStringLiteral("-S"), run + QStringLiteral("/wayvncctl-ferrix-see"),
+        m_see.start(QStringLiteral("wayvnc"), {QStringLiteral("-C"), conf, QStringLiteral("-S"), run + QStringLiteral("/wayvncctl-zirah-see"),
                                                QStringLiteral("-r"), QStringLiteral("-d"), QStringLiteral("-L"), QStringLiteral("warning"),
                                                QStringLiteral("127.0.0.1"), QString::number(kSee)});
 }
@@ -139,12 +139,12 @@ void RemoteDesktop::start()
 {
     if (!prepareFiles()) return;
     if (!m_door.listen(QHostAddress::Any, kDoor)) {
-        qWarning("ferrix-shell: remote desktop: can't listen on port %d: %s", kDoor, qPrintable(m_door.errorString()));
+        qWarning("zirah-shell: remote desktop: can't listen on port %d: %s", kDoor, qPrintable(m_door.errorString()));
         return;
     }
     m_on = true;
     startServers();
-    qInfo("ferrix-shell: remote desktop is on (%s)", m_ask ? "asks before each connection" : "lets in anyone with the password");
+    qInfo("zirah-shell: remote desktop is on (%s)", m_ask ? "asks before each connection" : "lets in anyone with the password");
     emit changed();
 }
 
@@ -160,7 +160,7 @@ void RemoteDesktop::shutdown()
         p->terminate();
         if (!p->waitForFinished(2000)) p->kill();
     }
-    qInfo("ferrix-shell: remote desktop is off");
+    qInfo("zirah-shell: remote desktop is off");
     emit changed();
 }
 
@@ -192,7 +192,7 @@ void RemoteDesktop::incoming()
         p.timer->start(kAskSeconds * 1000);
         connect(c, &QTcpSocket::disconnected, this, [this, id] { if (m_pending.contains(id)) refuse(id, false); });
         m_pending.insert(id, p);
-        qInfo("ferrix-shell: remote desktop: %s wants to connect", qPrintable(address));
+        qInfo("zirah-shell: remote desktop: %s wants to connect", qPrintable(address));
         if (SecurityAgent *s = SecurityAgent::instance())
             s->ask(QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("source"), QStringLiteral("screen")}, {QStringLiteral("kind"), QStringLiteral("screen")},
                                {QStringLiteral("address"), address}, {QStringLiteral("network"), m_network}, {QStringLiteral("can"), m_can},
@@ -208,7 +208,7 @@ void RemoteDesktop::refuse(const QString &id, bool counts)
     if (!p.client) return;
     if (counts) {
         m_refused[p.address].append(now());
-        qInfo("ferrix-shell: remote desktop: %s was turned away", qPrintable(p.address));
+        qInfo("zirah-shell: remote desktop: %s was turned away", qPrintable(p.address));
     }
     p.client->disconnect(this);
     p.client->abort();
@@ -247,7 +247,7 @@ void RemoteDesktop::link(QTcpSocket *client, const QString &address, const QStri
     connect(vnc, &QTcpSocket::errorOccurred, this, [this, id] { unlink(id); });
     connect(client, &QTcpSocket::disconnected, this, [this, id] { unlink(id); });
     vnc->connectToHost(QHostAddress::LocalHost, can == QLatin1String("see") ? kSee : kUse);
-    qInfo("ferrix-shell: remote desktop: %s connected (%s)", qPrintable(address), can == QLatin1String("see") ? "can see the screen" : "can see and use the screen");
+    qInfo("zirah-shell: remote desktop: %s connected (%s)", qPrintable(address), can == QLatin1String("see") ? "can see the screen" : "can see and use the screen");
     emit changed();
 }
 
@@ -260,7 +260,7 @@ void RemoteDesktop::unlink(const QString &id)
         s->abort();
         s->deleteLater();
     }
-    qInfo("ferrix-shell: remote desktop: %s disconnected", qPrintable(l.address));
+    qInfo("zirah-shell: remote desktop: %s disconnected", qPrintable(l.address));
     emit changed();
 }
 

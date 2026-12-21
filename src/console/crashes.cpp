@@ -21,7 +21,7 @@
 
 static QString stateFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/ferrix/console-dismissed";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/zirah/console-dismissed";
 }
 
 static QString whenText(const QDateTime &when)
@@ -109,8 +109,8 @@ void CrashReports::reload()
             if (listed.contains(same)) continue;
             listed.insert(same);
             const QString program = QFileInfo(c.exe).fileName();
-            const QString appId = ferrix::appForProgram(c.exe);
-            const QString app = appId.isEmpty() ? program : ferrix::appName(appId);
+            const QString appId = zirah::appForProgram(c.exe);
+            const QString app = appId.isEmpty() ? program : zirah::appName(appId);
             QString summary = c.kind == "oom" ? QObject::tr("Stopped for using all the memory")
                             : c.signal == 6 ? QObject::tr("Stopped itself after a problem")
                             : c.signal == 11 ? QObject::tr("Used memory it didn't own")
@@ -152,7 +152,7 @@ void CrashReports::open(const QString &key)
             const QString pkg = run("dpkg-query", {"-S", c.value("exe").toString()}).section(':', 0, 0).trimmed();
             if (!pkg.isEmpty()) version = pkg + " " + run("dpkg-query", {"-W", "-f", "${Version}", pkg}).trimmed();
         }
-        if (c.value("appId").toString().startsWith("org.ferrix.")) version = QObject::tr("Part of Ferrix");
+        if (c.value("appId").toString().startsWith("org.zirah.")) version = QObject::tr("Part of Zirah");
         d["version"] = version.isEmpty() ? QObject::tr("Version not known") : version;
         d["title"] = oom ? QObject::tr("%1 was stopped: out of memory").arg(c.value("app").toString())
                          : QObject::tr("%1 stopped unexpectedly").arg(c.value("app").toString());
@@ -215,7 +215,7 @@ QString CrashReports::reopen(const QString &key)
     const QVariantMap c = find(key);
     const QString id = c.value("appId").toString();
     if (id.isEmpty()) return tr("“%1” isn't an app that can be opened from here.").arg(c.value("program").toString());
-    return ferrix::launchApp(id) ? QString() : tr("Couldn't start %1.").arg(c.value("app").toString());
+    return zirah::launchApp(id) ? QString() : tr("Couldn't start %1.").arg(c.value("app").toString());
 }
 
 QString CrashReports::reportText() const

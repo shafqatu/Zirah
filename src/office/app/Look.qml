@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Office's colours in each theme, from the design's boards (the same
+// Zirah Office's colours in each theme, from the design's boards (the same
 // rules as Calendar's, whose Look this started from): each kind of file has
 // its hue (documents blue, sheets green, slides orange), washed on cards and
 // deep when picked; Mono stays one bit, black and white.

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 
@@ -503,7 +503,7 @@ Column {
             spacing: 6
             CardHead {
                 title: qsTr("Apps and the internet")
-                sub: Security.level === "strict" ? qsTr("Every app asks once") : qsTr("Apps that came with Ferrix are allowed")
+                sub: Security.level === "strict" ? qsTr("Every app asks once") : qsTr("Apps that came with Zirah are allowed")
                 d: page.glyphs.appfirewall
                 Pill { visible: Security.apps.length > 0; dot: false; text: String(Security.apps.length) }
             }
@@ -528,7 +528,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 30; height: 30
                         readonly property bool isApp: (appRow.modelData.kind || "") === "app"
-                        // Apps: their icon (Ferrix's own illustrated for the theme); programs: their first letter
+                        // Apps: their icon (Zirah's own illustrated for the theme); programs: their first letter
                         AppIcon {
                             anchors.fill: parent
                             visible: appTile.isApp
@@ -559,7 +559,7 @@ Column {
                                 if (a.changed) return qsTr("Changed since you allowed it · asks again")
                                 if (a.answer === "sites" || a.answer === "some")
                                     return qsTr("Only some sites: %1").arg(a.sites.map(s => (s.answer === "deny" ? "✕ " : "") + s.host).join(", "))
-                                if (appRow.builtin) return qsTr("Came with Ferrix")
+                                if (appRow.builtin) return qsTr("Came with Zirah")
                                 const since = Security.when(a.since)
                                 if (a.answer === "deny") return qsTr("Blocked by you") + (since ? " · " + since : "")
                                 if (a.answer === "allow") return qsTr("Allowed by you") + (since ? " · " + since : "")
@@ -683,7 +683,7 @@ Column {
             Pill { visible: activityCard.counts.blocked > 0; kind: "bad"; text: qsTr("%1 blocked").arg(activityCard.counts.blocked) }
             Pill { visible: activityCard.counts.allowed > 0; kind: "ok"; text: qsTr("%1 allowed").arg(activityCard.counts.allowed) }
             Pill { visible: activityCard.counts.asked > 0; kind: "none"; text: qsTr("%1 asked").arg(activityCard.counts.asked) }
-            PushButton { id: monitorButton; implicitHeight: 28; fontSize: 12; text: qsTr("Network Monitor…"); onClicked: ControlPanel.openApp("org.ferrix.NetworkMonitor") }
+            PushButton { id: monitorButton; implicitHeight: 28; fontSize: 12; text: qsTr("Network Monitor…"); onClicked: ControlPanel.openApp("org.zirah.NetworkMonitor") }
         }
         Text {
             visible: Security.activity.length === 0

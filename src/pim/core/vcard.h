@@ -1,9 +1,9 @@
 #pragma once
 // vCard (2.1, 3.0 and 4.0) and contacts CSV (Google's and Outlook's) for
-// Ferrix Contacts: Ferrix's own code, no KDE library.
+// Zirah Contacts: Zirah's own code, no KDE library.
 //
 // A card is kept as the text the server sent. Changing it rewrites only the
-// lines Ferrix shows (names, addresses, phones, e-mail, company, birthday,
+// lines Zirah shows (names, addresses, phones, e-mail, company, birthday,
 // notes, web pages, picture); every other line, including other apps' X-
 // lines, stays as it was. Pictures inside cards are decoded here, never
 // fetched from a link.

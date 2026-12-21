@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Export (board WhiteboardMore › Export): PNG, SVG or PDF; the page shown (the
 // whole board, when it has one page), the selection, or frames or every page as PDF pages; paper or see-through; light or dark;

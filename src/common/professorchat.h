@@ -25,7 +25,7 @@ namespace professorchat {
 inline QString path()
 {
     const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    return run.isEmpty() ? QString() : run + QStringLiteral("/ferrix/professor.json");
+    return run.isEmpty() ? QString() : run + QStringLiteral("/zirah/professor.json");
 }
 
 inline QVariantMap load()

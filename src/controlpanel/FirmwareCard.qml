@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Updates & Recovery's firmware card (the canvas board "Firmware updates"):
@@ -11,7 +11,7 @@ import "Paint.js" as Paint
 // draws what goes out: the whole list comes down, the same for everyone;
 // which parts this computer has is never sent. A part that updates at a
 // restart opens the restart sheet (FirmwareSheet); one that updates while
-// Ferrix runs asks for the administrator's password and shows its bar here.
+// Zirah runs asks for the administrator's password and shows its bar here.
 // After an update that didn't go in: what happened, nothing changed, and an
 // optional report to the maker, shown before anything is sent.
 Rectangle {
@@ -43,7 +43,7 @@ Rectangle {
     function clock(sec) { return new Date(sec * 1000).toLocaleTimeString(Qt.locale(), "HH:mm") }
     function isToday(sec) { const d = new Date(sec * 1000), n = new Date(); return d.toDateString() === n.toDateString() }
     readonly property string sub: {
-        if (Firmware.check === "never") return qsTr("Off: Ferrix doesn’t look")
+        if (Firmware.check === "never") return qsTr("Off: Zirah doesn’t look")
         if (!asked) return qsTr("Off until you say yes")
         if (Firmware.listTime > 0)
             return (isToday(Firmware.listTime) ? qsTr("From the LVFS · looked today at %1").arg(clock(Firmware.listTime))
@@ -212,7 +212,7 @@ Rectangle {
                     Text { text: qsTr("Look for firmware updates?"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.15
-                        text: qsTr("The parts in your computer run small programs of their own: their firmware. Their makers publish fixes on the LVFS, the Linux Vendor Firmware Service. Ferrix can look there for you.")
+                        text: qsTr("The parts in your computer run small programs of their own: their firmware. Their makers publish fixes on the LVFS, the Linux Vendor Firmware Service. Zirah can look there for you.")
                         color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(12)
                     }
                     Row {
@@ -303,7 +303,7 @@ Rectangle {
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("Which parts you have is never sent: the list is matched here. Reports to makers stay off; if an update fails, Ferrix asks first and shows what a report holds.")
+                        text: qsTr("Which parts you have is never sent: the list is matched here. Reports to makers stay off; if an update fails, Zirah asks first and shows what a report holds.")
                         color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                     Row {
@@ -319,7 +319,7 @@ Rectangle {
                     visible: card.off && card.notNow
                     width: parent.width
                     spacing: 10
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Ferrix doesn’t look for firmware updates now."); color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12) }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Zirah doesn’t look for firmware updates now."); color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(12) }
                     Link { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Turn on…"); onClicked: card.notNow = false }
                 }
 
@@ -386,7 +386,7 @@ Rectangle {
                                     Text { text: qsTr("A report to the maker would hold"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold }
                                     Text {
                                         width: parent.width; wrapMode: Text.Wrap
-                                        text: qsTr("the update’s checksum · the firmware’s words above · Ferrix’s version · a scrambled ID of this computer · your internet address. It goes to the LVFS, where the maker sees it. Nothing is sent until you press Send.")
+                                        text: qsTr("the update’s checksum · the firmware’s words above · Zirah’s version · a scrambled ID of this computer · your internet address. It goes to the LVFS, where the maker sees it. Nothing is sent until you press Send.")
                                         color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
                                     }
                                     Row {
@@ -482,17 +482,17 @@ Rectangle {
                     width: parent.width; wrapMode: Text.Wrap
                     topPadding: 6
                     text: (Firmware.noUpdates.length ? qsTr("No updates published for: %1.").arg(Firmware.noUpdates.join(", ")) + " " : "")
-                          + qsTr("Wi-Fi and graphics firmware come with Ferrix itself.")
+                          + qsTr("Wi-Fi and graphics firmware come with Zirah itself.")
                     color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
                 }
-                // How often Ferrix looks, and the way to change it (or turn it off)
+                // How often Zirah looks, and the way to change it (or turn it off)
                 Row {
                     visible: !card.off && !card.changing
                     topPadding: 4
                     spacing: 8
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Firmware.check === "manual" ? qsTr("Ferrix looks only when you press Look now.") : qsTr("Ferrix looks once a day, never on metered networks.")
+                        text: Firmware.check === "manual" ? qsTr("Zirah looks only when you press Look now.") : qsTr("Zirah looks once a day, never on metered networks.")
                         color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
                     }
                     Link {
@@ -514,7 +514,7 @@ Rectangle {
     }
 
     FirmwareSheet { id: sheet; host: card.host }
-    // Pictures: the restart sheet for one part, opened at once (FERRIX_FIRMWARE_SHEET)
+    // Pictures: the restart sheet for one part, opened at once (ZIRAH_FIRMWARE_SHEET)
     Component.onCompleted: if (Firmware.sampleSheet !== "") Qt.callLater(() => {
         for (const p of card.parts) if (p.id === Firmware.sampleSheet) sheet.show(p)
     })

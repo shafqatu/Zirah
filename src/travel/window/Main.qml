@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // Travel: pack for a trip in five steps, see what's at home, unpack again.
-// One window; the work goes on without it (ferrix-travel-engine).
+// One window; the work goes on without it (zirah-travel-engine).
 Window {
     id: win
     // What it was opened for: "" (whatever comes next), "home" (unpack), "inside"
@@ -62,7 +62,7 @@ Window {
     function askEmpty() {
         confirm.ask(Travel.trip.placeKind === "drive" ? qsTr("Empty the drive’s copy?") : qsTr("Forget the copy?"),
                     Travel.trip.placeKind === "drive" ? qsTr("The sealed copy of this trip goes from “%1”. Your other files on it stay. Have a look first that everything is back.").arg(Travel.trip.place || "")
-                                                      : qsTr("Ferrix forgets where it is. It doesn’t delete anything on other computers: you do that yourself."),
+                                                      : qsTr("Zirah forgets where it is. It doesn’t delete anything on other computers: you do that yourself."),
                     Travel.trip.placeKind === "drive" ? qsTr("Empty it") : qsTr("Forget it"), () => Travel.empty())
     }
     function seal() { forget = false; sealedNow = true; Travel.pack(plan.toJson(), plan.password) }

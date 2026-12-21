@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-namespace ferrix::wallpapers
+namespace zirah::wallpapers
 {
 namespace
 {
@@ -31,7 +31,7 @@ QString tr(const char *text) { return QCoreApplication::translate("Wallpapers", 
 
 QString collectionDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/wallpapers";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/wallpapers";
 }
 
 QStringList collection()

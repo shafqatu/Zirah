@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // The overview, as on the board's "Next 24 hours": a red strip for a job that
 // didn't finish, the timeline, three small tiles (today's runs, what's next,

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // What shows on the screen while recording (the canvas board
 // "ScreenshotRecord", step Recording): the recording bar and the frame
 // around a recorded area (both left out of the recording: their namespaces
-// start with ferrix-capture-hidden), drawing on the screen and the camera
+// start with zirah-capture-hidden), drawing on the screen and the camera
 // bubble (both recorded). The app declares this once, anywhere:
 //     RecorderUi {}
 // Each piece is its own layer-shell surface, made when the recording starts

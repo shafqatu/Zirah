@@ -1,12 +1,12 @@
 #pragma once
-// The mpv core behind Ferrix Audio: sound only (no video, no cover shown as
+// The mpv core behind Zirah Audio: sound only (no video, no cover shown as
 // video), gapless between songs (mpv's own playlist is the queue, with the
 // next song opened before this one ends), ReplayGain, a 10-band equalizer,
 // speed that keeps the pitch, the output, and the sleep timer's fade.
 // Everything QML shows is a property here, kept up to date from mpv's
 // property observers.
 //
-// Safety, as in Ferrix Video: FFmpeg gets only local protocols and
+// Safety, as in Zirah Video: FFmpeg gets only local protocols and
 // references inside files (playlists, EDL) aren't followed, so nothing in a
 // file can make the player go online.
 #include <QObject>

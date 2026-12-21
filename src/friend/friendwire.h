@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 // What the two computers may say to each other while a friend helps
-// (CONTRACT.md, "What the two may say"). ferrix-friend-line has checked each
+// (CONTRACT.md, "What the two may say"). zirah-friend-line has checked each
 // message already; it reads a stranger's network, so it counts as a stranger
 // too, and what it passes on is checked here again before anything is done
 // with it.

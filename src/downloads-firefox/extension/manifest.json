@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "Ferrix Downloads",
+  "name": "Zirah Downloads",
   "version": "1.1",
-  "description": "Hands big downloads over to Ferrix Downloads, which carries on after a restart. Nothing leaves this computer.",
-  "author": "Ferrix",
+  "description": "Hands big downloads over to Zirah Downloads, which carries on after a restart. Nothing leaves this computer.",
+  "author": "Zirah",
   "browser_specific_settings": {
     "gecko": {
-      "id": "downloads@ferrix",
+      "id": "downloads@zirah",
       "strict_min_version": "128.0"
     }
   },
@@ -22,7 +22,7 @@
     "persistent": true
   },
   "browser_action": {
-    "default_title": "Ferrix Downloads",
+    "default_title": "Zirah Downloads",
     "default_icon": "icons/downloads.svg",
     "default_area": "navbar"
   },

@@ -26,7 +26,7 @@
 static ControlPanelApp *s_instance = nullptr;
 static QString s_startPage;
 
-static QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/ferrix"; }
+static QString configDir() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/zirah"; }
 
 ControlPanelApp::ControlPanelApp(QObject *parent) : QObject(parent)
 {
@@ -84,26 +84,26 @@ QVariantMap ControlPanelApp::about() const
     char host[256] = {};
     gethostname(host, sizeof host - 1);
     const QStorageInfo root = QStorageInfo::root();
-    return {{"os", ferrix::osPrettyName()}, {"version", ferrix::osVersion()}, {"stage", ferrix::osStage()},
+    return {{"os", zirah::osPrettyName()}, {"version", zirah::osVersion()}, {"stage", zirah::osStage()},
             {"kernel", QSysInfo::kernelVersion()}, {"architecture", QSysInfo::currentCpuArchitecture()},
             {"hostName", QString::fromLocal8Bit(host)}, {"qt", QString::fromLatin1(qVersion())},
             {"licences", QFileInfo::exists("/usr/share/common-licenses") ? "/usr/share/common-licenses" : ""},
-            // The disk Ferrix is on, for About's picture (when the page opened)
+            // The disk Zirah is on, for About's picture (when the page opened)
             {"diskTotal", root.isValid() ? root.bytesTotal() : qint64(0)}, {"diskFree", root.isValid() ? root.bytesAvailable() : qint64(0)},
-            {"diskText", root.isValid() ? ferrix::humanSize(root.bytesTotal()) : QString()},
-            {"diskFreeText", root.isValid() ? ferrix::humanSize(root.bytesAvailable()) : QString()}};
+            {"diskText", root.isValid() ? zirah::humanSize(root.bytesTotal()) : QString()},
+            {"diskFreeText", root.isValid() ? zirah::humanSize(root.bytesAvailable()) : QString()}};
 }
 
 bool ControlPanelApp::nightLightAvailable() const { return !QStandardPaths::findExecutable("wlsunset").isEmpty(); }
 
 // Ask the running shell to change a setting. Without a shell (a test run on
-// its own), change ~/.config/ferrix/shell.json directly instead: nobody else
+// its own), change ~/.config/zirah/shell.json directly instead: nobody else
 // writes it then.
 void ControlPanelApp::shell(const QString &method, const QVariantList &args, const QString &key, const QJsonValue &value)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Shell")) {
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", method);
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Shell")) {
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", method);
         m.setArguments(args);
         bus.call(m, QDBus::Block, 3000);
         return;
@@ -166,9 +166,9 @@ void ControlPanelApp::setWallpaper(const QString &theme, const QString &value)
 QString ControlPanelApp::uninstall(const QString &desktopId)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.ferrix.Shell"))
-        return tr("Uninstalling needs the Ferrix desktop, which isn't running here.");
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "Uninstall");
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.zirah.Shell"))
+        return tr("Uninstalling needs the Zirah desktop, which isn't running here.");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "Uninstall");
     m.setArguments({desktopId});
     const QDBusMessage reply = bus.call(m, QDBus::Block, 3000);
     return reply.type() == QDBusMessage::ErrorMessage ? reply.errorMessage() : QString();
@@ -177,7 +177,7 @@ QString ControlPanelApp::uninstall(const QString &desktopId)
 QVariantList ControlPanelApp::ownWallpapers() const
 {
     QVariantList out;
-    for (const QString &p : ferrix::wallpapers::collection())
+    for (const QString &p : zirah::wallpapers::collection())
         out << QVariantMap{{"path", p}, {"name", QFileInfo(p).completeBaseName()}};
     return out;
 }
@@ -189,7 +189,7 @@ QVariantMap ControlPanelApp::addWallpapers(const QVariantList &paths)
         const QString in = v.toString();
         const QString path = in.startsWith("file:") ? QUrl(in).toLocalFile() : in;
         QString why;
-        const QString copy = ferrix::wallpapers::add(path, &why);
+        const QString copy = zirah::wallpapers::add(path, &why);
         if (copy.isEmpty()) errors << QFileInfo(path).fileName() + ": " + why;
         else added << copy;
     }
@@ -199,7 +199,7 @@ QVariantMap ControlPanelApp::addWallpapers(const QVariantList &paths)
 
 QString ControlPanelApp::removeWallpaper(const QString &path)
 {
-    if (!ferrix::wallpapers::remove(path)) return tr("That picture couldn't be moved to the Trash.");
+    if (!zirah::wallpapers::remove(path)) return tr("That picture couldn't be moved to the Trash.");
     ++m_wallpapersRevision;
     emit wallpapersChanged();
     return {};
@@ -209,8 +209,8 @@ QString ControlPanelApp::setPref(const QString &key, const QVariant &value)
 {
     const QString text = value.typeId() == QMetaType::Bool ? (value.toBool() ? QStringLiteral("true") : QStringLiteral("false")) : value.toString();
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.ferrix.Shell")) {
-        QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "SetPref");
+    if (bus.isConnected() && bus.interface()->isServiceRegistered("org.zirah.Shell")) {
+        QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "SetPref");
         m << key << text;
         const QDBusMessage r = bus.call(m, QDBus::Block, 3000);
         return r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() ? r.arguments().first().toString() : QString();
@@ -253,24 +253,24 @@ QVariantList ControlPanelApp::pictures() const
 QString ControlPanelApp::nightLightStatus() const
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.ferrix.Shell")) return {};
-    const QDBusMessage reply = bus.call(QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell",
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.zirah.Shell")) return {};
+    const QDBusMessage reply = bus.call(QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell",
                                                                        "NightLightStatus"), QDBus::Block, 2000);
     return reply.arguments().value(0).toString();
 }
 
 QString ControlPanelApp::openApp(const QString &desktopId)
 {
-    if (ferrix::launchApp(desktopId)) return {};
-    return tr("%1 isn't installed on this computer.").arg(ferrix::appName(desktopId));
+    if (zirah::launchApp(desktopId)) return {};
+    return tr("%1 isn't installed on this computer.").arg(zirah::appName(desktopId));
 }
 
 QString ControlPanelApp::openAppWith(const QString &desktopId, const QStringList &args, const QString &program)
 {
-    if (ferrix::launchApp(desktopId, args)) return {};
+    if (zirah::launchApp(desktopId, args)) return {};
     const QString exe = program.isEmpty() ? QString() : QStandardPaths::findExecutable(program);
-    if (!exe.isEmpty() && ferrix::launchDetached(QStringList{exe} + args, desktopId)) return {};
-    return tr("%1 isn't installed on this computer.").arg(ferrix::appName(desktopId));
+    if (!exe.isEmpty() && zirah::launchDetached(QStringList{exe} + args, desktopId)) return {};
+    return tr("%1 isn't installed on this computer.").arg(zirah::appName(desktopId));
 }
 
 double ControlPanelApp::memoryInUse() const
@@ -288,7 +288,7 @@ double ControlPanelApp::memoryInUse() const
 
 void ControlPanelApp::openFolder(const QString &path)
 {
-    if (!ferrix::launchApp("org.ferrix.Files", {path})) ferrix::openDocument(path);
+    if (!zirah::launchApp("org.zirah.Files", {path})) zirah::openDocument(path);
 }
 
 void ControlPanelApp::copyText(const QString &text)
@@ -316,10 +316,10 @@ QVariantList ControlPanelApp::dockApps() const
     QStringList ids;
     if (in.open(QIODevice::ReadOnly))
         for (const auto &v : QJsonDocument::fromJson(in.read(64 * 1024)).object().value("pinned").toArray()) ids << v.toString();
-    if (ids.isEmpty()) ids = {"org.ferrix.Files", "firefox-esr", "org.ferrix.Notes", "org.ferrix.Terminal", "org.ferrix.ControlPanel"};
+    if (ids.isEmpty()) ids = {"org.zirah.Files", "firefox-esr", "org.zirah.Notes", "org.zirah.Terminal", "org.zirah.ControlPanel"};
     QVariantList out;
     for (const QString &id : std::as_const(ids)) {
-        // The desktop file's Icon=, for apps without a Ferrix drawing
+        // The desktop file's Icon=, for apps without a Zirah drawing
         QString icon;
         for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
             QFile f(dir + "/" + id + ".desktop");

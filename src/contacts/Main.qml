@@ -1,15 +1,15 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Pim
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.App
+import Zirah.Pim
+import Zirah.Contacts
 
-// Ferrix Contacts, as on the design's boards: the sidebar (All people,
+// Zirah Contacts, as on the design's boards: the sidebar (All people,
 // Favourites, each account's address books, the ones kept only here, smart
 // groups), the list in the middle, and the person on the right, floating as
 // panels on the theme's backdrop like USB Maker. The people live in
-// ferrix-pim; every change comes back from it (Pim.changed).
+// zirah-pim; every change comes back from it (Pim.changed).
 Window {
     id: win
     width: 1240; height: 800
@@ -341,7 +341,7 @@ Window {
         ConfirmDialog { id: confirm; z: 80 }
     }
 
-    // Pictures of each state (ferrix-contacts --demo WHAT): people, card:NAME, edit:NAME, new, import:FILE, export, duplicates
+    // Pictures of each state (zirah-contacts --demo WHAT): people, card:NAME, edit:NAME, new, import:FILE, export, duplicates
     function demo(what) {
         const [kind, arg] = String(what).split("=")
         const pick = (name) => { const p = people.find(x => x.name === name); if (p) openCard(p.uid) }

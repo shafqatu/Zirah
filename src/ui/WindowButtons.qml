@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // Close, minimize and maximize, drawn like the window frames in each theme
 // (the same look src/decoration paints for other apps' windows).

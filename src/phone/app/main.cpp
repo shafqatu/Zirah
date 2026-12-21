@@ -1,14 +1,14 @@
-// ferrix-phone: the window "Phone" (Ferrix Phone, canvas boards PhoneAnswer and
+// zirah-phone: the window "Phone" (Zirah Phone, canvas boards PhoneAnswer and
 // PhoneMessages). Everything it shows comes from the phone link's service
-// (org.ferrix.Phone, started by D-Bus on the first call); it keeps nothing.
+// (org.zirah.Phone, started by D-Bus on the first call); it keeps nothing.
 //
-//   ferrix-phone [--page messages|notifications|calls|phone|works|answer|link] [--phone ID]
+//   zirah-phone [--page messages|notifications|calls|phone|works|answer|link] [--phone ID]
 //
 // A second start brings the open window forward on that page.
 #include "activation.h"
 #include "appactivation.h"
 #include "client.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 
 #include <QDBusConnection>
@@ -24,7 +24,7 @@ namespace
 class WindowBus : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.PhoneWindow")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.PhoneWindow")
   public:
     PhoneClient *client = nullptr;
     QQmlApplicationEngine *qml = nullptr;
@@ -44,15 +44,15 @@ class WindowBus : public QObject
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-phone"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
+    app.setApplicationName(QStringLiteral("zirah-phone"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
     app.setApplicationDisplayName(QObject::tr("Phone"));
-    app.setDesktopFileName(QStringLiteral("org.ferrix.Phone"));
+    app.setDesktopFileName(QStringLiteral("org.zirah.Phone"));
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
-    ferrix::useActivationTokens();
+    zirah::useActivationTokens();
 
     QString page, phone;
     const QStringList args = app.arguments().mid(1);
@@ -60,23 +60,23 @@ int main(int argc, char *argv[])
         if (args.at(i) == QLatin1String("--page")) page = args.at(++i);
         else if (args.at(i) == QLatin1String("--phone")) phone = args.at(++i);
     }
-    const bool sample = !qEnvironmentVariableIsEmpty("FERRIX_PHONE_SAMPLE");
+    const bool sample = !qEnvironmentVariableIsEmpty("ZIRAH_PHONE_SAMPLE");
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!sample && bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.PhoneWindow"))) {
-        ferrix::activateRunning(QStringLiteral("org.ferrix.PhoneWindow"), QStringLiteral("/"));
-        QDBusInterface running(QStringLiteral("org.ferrix.PhoneWindow"), QStringLiteral("/"), QStringLiteral("org.ferrix.PhoneWindow"), bus);
+    if (!sample && bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.PhoneWindow"))) {
+        zirah::activateRunning(QStringLiteral("org.zirah.PhoneWindow"), QStringLiteral("/"));
+        QDBusInterface running(QStringLiteral("org.zirah.PhoneWindow"), QStringLiteral("/"), QStringLiteral("org.zirah.PhoneWindow"), bus);
         running.call(QStringLiteral("Show"), page, phone);
         return 0;
     }
 
     QQmlApplicationEngine qml;
-    ferrix::registerAppTypes(qml);
-    qml.loadFromModule("Ferrix.Phone", "Main");
+    zirah::registerAppTypes(qml);
+    qml.loadFromModule("Zirah.Phone", "Main");
     if (qml.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
+    zirah::paintWholeFramesForAllWindows();
 
     WindowBus windowBus;
-    windowBus.client = qml.singletonInstance<PhoneClient *>("Ferrix.Phone", "Phone");
+    windowBus.client = qml.singletonInstance<PhoneClient *>("Zirah.Phone", "Phone");
     if (windowBus.client) {
         if (!phone.isEmpty()) windowBus.client->setCurrent(phone);
         if (!page.isEmpty()) windowBus.client->setPage(page);
@@ -84,11 +84,11 @@ int main(int argc, char *argv[])
             windowBus.client->setStep(phone.startsWith(QLatin1String("bt:")) ? QStringLiteral("iphone-switches") : QStringLiteral("android-allow"));
     }
     if (!sample) {
-        new ferrix::AppActivation(&windowBus);
+        new zirah::AppActivation(&windowBus);
         bus.registerObject(QStringLiteral("/"), &windowBus, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors);
-        bus.registerService(QStringLiteral("org.ferrix.PhoneWindow"));
+        bus.registerService(QStringLiteral("org.zirah.PhoneWindow"));
     }
-    ferrix::snapshotIfAsked();
+    zirah::snapshotIfAsked();
     return app.exec();
 }
 

@@ -22,7 +22,7 @@
 
 namespace
 {
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-parts-helper");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-parts-helper");
 const QString kUd = QStringLiteral("org.freedesktop.UDisks2");
 const QString kBlock = QStringLiteral("org.freedesktop.UDisks2.Block");
 const QString kFs = QStringLiteral("org.freedesktop.UDisks2.Filesystem");
@@ -34,8 +34,8 @@ constexpr qint64 kGB = 1000LL * 1000 * 1000;
 using Interfaces = QMap<QString, QVariantMap>;
 using Objects = QMap<QDBusObjectPath, Interfaces>;
 
-// Development: FERRIX_PARTS_HELPER names a program run directly, without pkexec
-QString devHelper() { return qEnvironmentVariable("FERRIX_PARTS_HELPER"); }
+// Development: ZIRAH_PARTS_HELPER names a program run directly, without pkexec
+QString devHelper() { return qEnvironmentVariable("ZIRAH_PARTS_HELPER"); }
 
 QString bytesText(const QVariant &v)
 {
@@ -209,7 +209,7 @@ void PartsModel::look()
 }
 
 // The helper's look, made into what the window draws: each disk's name and
-// line, and its parts and empty space in order, merged where Ferrix's system
+// line, and its parts and empty space in order, merged where Zirah's system
 // copies are three partitions each, every one with its words
 void PartsModel::build(const QByteArray &json)
 {
@@ -247,7 +247,7 @@ void PartsModel::build(const QByteArray &json)
 
         QString title, glyph, kindWords;
         if (system) title = tr("This computer");
-        else if (stick) title = tr("Ferrix USB stick");
+        else if (stick) title = tr("Zirah USB stick");
         else if (removable) title = model.isEmpty() ? tr("USB drive") : model;
         else {
             ++inside;
@@ -282,7 +282,7 @@ void PartsModel::build(const QByteArray &json)
             for (const QJsonValue &m : p.value(QLatin1String("mounts")).toArray()) mounts << m.toString();
             anyPart = true;
             // A system copy is three partitions (usr, its verity, its signature): one on the ruler
-            if (role == QLatin1String("ferrix") && !segs.isEmpty()) {
+            if (role == QLatin1String("zirah") && !segs.isEmpty()) {
                 QVariantMap &last = segs.last().m;
                 if (last.value("role") == role && last.value("slot") == slot) {
                     last["size"] = last.value("size").toDouble() + partSize;
@@ -295,15 +295,15 @@ void PartsModel::build(const QByteArray &json)
             if (role == QLatin1String("esp")) {
                 cls = QStringLiteral("sys");
                 name = tr("Start-up");
-                const bool ferrixHere = d.value(QLatin1String("ferrix")).toBool() || system;
+                const bool zirahHere = d.value(QLatin1String("zirah")).toBool() || system;
                 if (stick) {
-                    detail = tr("Starts Ferrix from the stick");
+                    detail = tr("Starts Zirah from the stick");
                     why = tr("The stick’s own start files. Disks doesn’t change them; erase the whole stick instead.");
-                } else if (hasWindows && ferrixHere) {
-                    detail = tr("Windows and Ferrix start from here");
-                    why = tr("The computer’s firmware starts Windows and Ferrix from here. A change could stop both from starting.");
+                } else if (hasWindows && zirahHere) {
+                    detail = tr("Windows and Zirah start from here");
+                    why = tr("The computer’s firmware starts Windows and Zirah from here. A change could stop both from starting.");
                 } else {
-                    detail = ferrixHere ? tr("Ferrix starts from here") : hasWindows ? tr("Windows starts from here") : tr("The computer starts from here");
+                    detail = zirahHere ? tr("Zirah starts from here") : hasWindows ? tr("Windows starts from here") : tr("The computer starts from here");
                     why = tr("The computer’s firmware starts the system from here. A change could stop it from starting.");
                 }
             } else if (role == QLatin1String("msr")) {
@@ -315,22 +315,22 @@ void PartsModel::build(const QByteArray &json)
                 cls = QStringLiteral("wsys");
                 name = tr("Windows recovery");
                 detail = tr("Windows repairs itself from here");
-                why = tr("Windows repairs and resets itself from here. Ferrix leaves it as Windows made it.");
-            } else if (role == QLatin1String("ferrix-boot")) {
+                why = tr("Windows repairs and resets itself from here. Zirah leaves it as Windows made it.");
+            } else if (role == QLatin1String("zirah-boot")) {
                 cls = QStringLiteral("sys");
-                name = tr("Ferrix start files");
-                detail = tr("Ferrix’s start menu and kernels");
-                why = tr("Ferrix’s start menu and kernels, signed. They’re here because Windows’ start-up part is too small for them.");
-            } else if (role == QLatin1String("ferrix")) {
+                name = tr("Zirah start files");
+                detail = tr("Zirah’s start menu and kernels");
+                why = tr("Zirah’s start menu and kernels, signed. They’re here because Windows’ start-up part is too small for them.");
+            } else if (role == QLatin1String("zirah")) {
                 cls = QStringLiteral("sys");
-                name = slot == QLatin1String("a") ? tr("Ferrix system · copy A") : tr("Ferrix system · copy B");
+                name = slot == QLatin1String("a") ? tr("Zirah system · copy A") : tr("Zirah system · copy B");
                 if (stick || !system) {
                     detail = version.isEmpty() ? tr("Empty") : tr("Version %1").arg(version);
-                    why = stick ? tr("The USB stick’s own Ferrix. Disks doesn’t change it; erase the whole stick instead.")
-                                : tr("Another Ferrix, on this disk. Disks doesn’t change it; erase the whole disk instead.");
+                    why = stick ? tr("The USB stick’s own Zirah. Disks doesn’t change it; erase the whole stick instead.")
+                                : tr("Another Zirah, on this disk. Disks doesn’t change it; erase the whole disk instead.");
                 } else if (running) {
                     detail = tr("Running now · version %1").arg(version);
-                    why = tr("Ferrix runs from this copy. It’s signed and checked at every start, and its size is fixed so any update fits.");
+                    why = tr("Zirah runs from this copy. It’s signed and checked at every start, and its size is fixed so any update fits.");
                 } else {
                     detail = version.isEmpty() ? tr("The spare · empty until the next update") : tr("The spare · keeps %1 to go back to").arg(version);
                     why = version.isEmpty() ? tr("The spare copy: the next update is written here.")
@@ -345,10 +345,10 @@ void PartsModel::build(const QByteArray &json)
                     filesFree = used >= 0 ? partSize - used : -1;
                     filesEnd = start + partSize;
                 } else {
-                    name = stick ? tr("The stick’s files") : tr("Another Ferrix’s files");
-                    detail = stick ? tr("What you saved while running from the stick") : tr("Home, apps and settings of another Ferrix");
+                    name = stick ? tr("The stick’s files") : tr("Another Zirah’s files");
+                    detail = stick ? tr("What you saved while running from the stick") : tr("Home, apps and settings of another Zirah");
                     why = stick ? tr("The stick’s own files. Disks doesn’t change them; erase the whole stick instead.")
-                                : tr("Another Ferrix’s files. Disks doesn’t change them; erase the whole disk instead.");
+                                : tr("Another Zirah’s files. Disks doesn’t change them; erase the whole disk instead.");
                     locked = true;
                 }
             } else if (role == QLatin1String("windows")) {
@@ -366,7 +366,7 @@ void PartsModel::build(const QByteArray &json)
                 name = !fsLabel.isEmpty() ? fsLabel : !label.isEmpty() ? label : tr("Windows data");
                 detail = tr("A Windows part (NTFS)");
             } else if (role == QLatin1String("place")) {
-                const bool mine = p.value(QLatin1String("placeKind")).toString() == QLatin1String("ferrix");
+                const bool mine = p.value(QLatin1String("placeKind")).toString() == QLatin1String("zirah");
                 cls = mine ? QStringLiteral("new") : QStringLiteral("plain");
                 name = p.value(QLatin1String("placeName")).toString();
                 detail = mine ? tr("Encrypted · opens with Your files") : tr("Shared with Windows and Macs");
@@ -387,9 +387,9 @@ void PartsModel::build(const QByteArray &json)
             } else {
                 cls = QStringLiteral("other");
                 name = !label.isEmpty() ? label : tr("Unknown part");
-                detail = tr("Nothing Ferrix can read");
+                detail = tr("Nothing Zirah can read");
             }
-            if (locked && why.isEmpty()) why = tr("Ferrix is using it now.");
+            if (locked && why.isEmpty()) why = tr("Zirah is using it now.");
             QVariantMap m{{"key", p.value(QLatin1String("path")).toString()}, {"kind", "part"}, {"role", role}, {"cls", cls}, {"name", name},
                           {"detail", detail}, {"why", why}, {"locked", locked}, {"size", partSize}, {"used", used},
                           {"fsText", fsText}, {"fs", fs}, {"path", p.value(QLatin1String("path")).toString()}, {"mounts", mounts},
@@ -427,7 +427,7 @@ void PartsModel::build(const QByteArray &json)
             sub = filesFree >= 0 ? tr("%1 free in Your files").arg(size(filesFree)) : QString();
             if (roomAfterFiles >= kGB) sub += (sub.isEmpty() ? QString() : QStringLiteral(" · ")) + tr("%1 unused").arg(size(roomAfterFiles));
             if (roomAfterFiles >= kGB) { tagKind = QStringLiteral("new"); tagText = tr("Room to grow"); }
-            else if (hasWindows) { tagKind = QStringLiteral("lk"); tagText = tr("Ferrix and Windows"); }
+            else if (hasWindows) { tagKind = QStringLiteral("lk"); tagText = tr("Zirah and Windows"); }
         } else if (stick) {
             sub = tr("Repair starts from here");
         } else if (!anyPart) {
@@ -441,15 +441,15 @@ void PartsModel::build(const QByteArray &json)
                     freeIn += s.m.value("size").toDouble() - s.m.value("used").toDouble();
                     known = true;
                 }
-            // Another Ferrix (installed here before, or on a disk moved over): locked, said so
-            bool ferrixHere = false;
+            // Another Zirah (installed here before, or on a disk moved over): locked, said so
+            bool zirahHere = false;
             for (const Seg &s : segs)
-                if (s.m.value("role") == QLatin1String("ferrix")) ferrixHere = true;
-            sub = known ? tr("%1 free").arg(size(freeIn)) : ferrixHere ? tr("Another Ferrix, locked") : tr("%1 parts").arg(parts.size());
+                if (s.m.value("role") == QLatin1String("zirah")) zirahHere = true;
+            sub = known ? tr("%1 free").arg(size(freeIn)) : zirahHere ? tr("Another Zirah, locked") : tr("%1 parts").arg(parts.size());
             if (removable) sub += QStringLiteral(" · ") + tr("Removable");
-            if (hasWindows || ferrixHere) {
+            if (hasWindows || zirahHere) {
                 tagKind = QStringLiteral("lk");
-                tagText = hasWindows && ferrixHere ? tr("Ferrix and Windows") : hasWindows ? tr("Windows") : tr("Ferrix");
+                tagText = hasWindows && zirahHere ? tr("Zirah and Windows") : hasWindows ? tr("Windows") : tr("Zirah");
             }
         }
 
@@ -472,7 +472,7 @@ void PartsModel::build(const QByteArray &json)
         const QVariantMap h = health.value(path);
         out << QVariantMap{{"path", path}, {"name", d.value(QLatin1String("name")).toString()}, {"title", title}, {"model", model}, {"line", line},
                            {"glyph", glyph}, {"size", total}, {"sizeText", size(total)}, {"system", system}, {"removable", removable}, {"stick", stick},
-                           {"ferrix", d.value(QLatin1String("ferrix")).toBool()}, {"pttype", d.value(QLatin1String("pttype")).toString()},
+                           {"zirah", d.value(QLatin1String("zirah")).toBool()}, {"pttype", d.value(QLatin1String("pttype")).toString()},
                            {"empty", !anyPart}, {"backup", d.value(QLatin1String("backup")).toBool()}, {"misplaced", d.value(QLatin1String("misplaced")).toBool()},
                            {"segments", segments}, {"freeBytes", freeAll}, {"roomAfterFiles", roomAfterFiles}, {"windows", windows},
                            {"sub", sub}, {"tagKind", tagKind}, {"tagText", tagText}, {"openAt", openAt},
@@ -654,7 +654,7 @@ void PartsModel::eraseRemovable(const QString &disk, const QString &kind, const 
                        std::function<void(const QDBusMessage &)> then, int timeout = 120000) {
         QDBusMessage m = QDBusMessage::createMethodCall(kUd, object, interface, method);
         m.setArguments(args);
-        m.setInteractiveAuthorizationAllowed(true);   // Ferrix's password prompt answers if polkit asks
+        m.setInteractiveAuthorizationAllowed(true);   // Zirah's password prompt answers if polkit asks
         auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, timeout), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [w, then] { w->deleteLater(); then(w->reply()); });
     };
@@ -791,7 +791,7 @@ void PartsModel::openReadOnly(const QString &part)
         const QDBusMessage r = w->reply();
         if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty()) {
             const QString at = r.arguments().at(0).toString();
-            QProcess::startDetached(QStringLiteral("ferrix-files"), {at});
+            QProcess::startDetached(QStringLiteral("zirah-files"), {at});
             emit opened(at, {});
             look();
         } else {
@@ -802,7 +802,7 @@ void PartsModel::openReadOnly(const QString &part)
 
 void PartsModel::openSecurity() const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("security")});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("security")});
 }
 void PartsModel::backUpNow() const { diskhealth::backUpNow(); }
 bool PartsModel::backupSetUp() const { return diskhealth::backupSetUp(); }

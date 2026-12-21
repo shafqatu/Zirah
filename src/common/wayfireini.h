@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix's Wayfire settings as shipped (/etc/ferrix/wayfire.ini): what a
+// Zirah's Wayfire settings as shipped (/etc/zirah/wayfire.ini): what a
 // person's own setting goes back to when they reset it. Read as
 // "section/option" → value; continuation lines (a trailing backslash) are
 // joined, comments are left out.
@@ -9,7 +9,7 @@
 
 namespace WayfireIni {
 
-inline QHash<QString, QString> read(const QString &path = QStringLiteral("/etc/ferrix/wayfire.ini"))
+inline QHash<QString, QString> read(const QString &path = QStringLiteral("/etc/zirah/wayfire.ini"))
 {
     QHash<QString, QString> out;
     QFile f(path);
@@ -28,7 +28,7 @@ inline QHash<QString, QString> read(const QString &path = QStringLiteral("/etc/f
     return out;
 }
 
-// Wayfire's own defaults for the input options Ferrix doesn't set itself
+// Wayfire's own defaults for the input options Zirah doesn't set itself
 // (from /usr/share/wayfire/metadata/input.xml)
 inline QString builtinDefault(const QString &key)
 {
@@ -46,13 +46,13 @@ inline QString builtinDefault(const QString &key)
         {QStringLiteral("input/kb_repeat_delay"), QStringLiteral("400")},
         {QStringLiteral("input/kb_repeat_rate"), QStringLiteral("40")},
         {QStringLiteral("idle/dpms_timeout"), QStringLiteral("-1")},
-        // Ferrix's input plugin (Mac keyboards, trackpad gestures), until wayfire.ini ships them
-        {QStringLiteral("ferrix-input/mac_keys"), QStringLiteral("true")},
-        {QStringLiteral("ferrix-input/fkeys_first"), QStringLiteral("false")},
-        {QStringLiteral("ferrix-input/mac_keyboards"), QString()},
-        {QStringLiteral("ferrix-input/gestures"), QStringLiteral("true")},
-        {QStringLiteral("ferrix-input/three_finger_drag"), QStringLiteral("false")},
-        {QStringLiteral("ferrix-input/hold_delay"), QStringLiteral("0")},
+        // Zirah's input plugin (Mac keyboards, trackpad gestures), until wayfire.ini ships them
+        {QStringLiteral("zirah-input/mac_keys"), QStringLiteral("true")},
+        {QStringLiteral("zirah-input/fkeys_first"), QStringLiteral("false")},
+        {QStringLiteral("zirah-input/mac_keyboards"), QString()},
+        {QStringLiteral("zirah-input/gestures"), QStringLiteral("true")},
+        {QStringLiteral("zirah-input/three_finger_drag"), QStringLiteral("false")},
+        {QStringLiteral("zirah-input/hold_delay"), QStringLiteral("0")},
     };
     return d.value(key);
 }

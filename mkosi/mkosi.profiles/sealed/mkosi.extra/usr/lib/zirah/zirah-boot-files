@@ -1,0 +1,124 @@
+#!/bin/sh
+# Zirah's start-up chain on the ESP (zirah-boot-files.service), sealed Zirah.
+#
+# Each version of Zirah brings Debian's signed shim, MokManager and
+# systemd-boot in /usr (shim-signed, systemd-boot-efi-<arch>-signed), but the
+# firmware starts the copies on the ESP, which updates don't write (they add
+# only the new version's UKI). So once a version has started well, this
+# copies the ones that changed from /usr to the ESP:
+#   - never during the start that switches versions: while a version is on
+#     trial (systemd-boot counted its start: LoaderBootCountPath is set) the
+#     unit doesn't run; the next start, of a version marked good, does it;
+#   - never an older file over a newer one, by SBAT (the generations in the
+#     .sbat section must not go down) and by Debian's version: after going
+#     back to an older Zirah the ESP keeps the newer files, which shim's SBAT
+#     level may already require (it refuses older shims and boot loaders);
+#   - only Zirah's own files, recognised by their SBAT data: Windows' file in
+#     \EFI\Boot beside Windows is never touched;
+#   - each file written whole under a new name first, then renamed.
+# Install Zirah and Repair lay the chain out (src/admin/install-helper.cpp:
+# \EFI\zirah, and \EFI\BOOT on a disk of Zirah's own); this keeps it current.
+set -eu
+
+case "$(uname -m)" in
+    x86_64) a=x64 ;;
+    aarch64) a=aa64 ;;
+    *) echo "No start-up chain for $(uname -m)"; exit 0 ;;
+esac
+A=$(echo "$a" | tr a-z A-Z)
+SHIM=/usr/lib/shim/shim$a.efi.signed
+MM=/usr/lib/shim/mm$a.efi.signed
+SDBOOT=/usr/lib/systemd/boot/efi/systemd-boot$a.efi.signed
+
+esp=$(bootctl --print-esp-path 2>/dev/null) || esp=""
+if [ -z "$esp" ] || [ ! -d "$esp/EFI" ]; then
+    echo "No ESP found; nothing to keep current."
+    exit 0
+fi
+
+# The SBAT data (CSV lines) of an EFI program: its .sbat section, which
+# starts with this header line and ends at the section's zero padding
+sbat() {
+    LC_ALL=C tr -c '[:print:]\n' '\n' < "$1" 2>/dev/null | awk '/^sbat,1,SBAT Version,/ { on = 1 } on && /^$/ { exit } on'
+}
+# Its version: the vendor's line (shim.debian, systemd-boot.debian), else the
+# program's own
+version() {
+    printf '%s\n' "$1" | awk -F, -v kind="$2" '
+        $1 == kind ".debian" { v = $5 }
+        $1 == kind && own == "" { own = $5 }
+        END { print (v != "" ? v : own) }'
+}
+# Every SBAT generation of the old file is still there, not lower, in the new one
+generations_ok() {   # OLD_SBAT NEW_SBAT
+    printf '%s\n%s\n%s\n' "$1" "--new--" "$2" | awk -F, '
+        $0 == "--new--" { new = 1; next }
+        $1 == "sbat" { next }
+        !new { old[$1] = $2 + 0; next }
+        { got[$1] = $2 + 0 }
+        END { for (c in old) if (!(c in got) || got[c] < old[c]) exit 1 }'
+}
+
+changed=0
+# refresh ESP-FILE FROM KIND: KIND is the SBAT component the file on the ESP
+# must have to be Zirah's (shim for shim and MokManager, systemd-boot)
+refresh() {
+    dst=$esp/$1 from=$2 kind=$3
+    [ -f "$dst" ] || return 0
+    [ -f "$from" ] || { echo "$from is missing; $1 stays as it is."; return 0; }
+    cmp -s "$from" "$dst" && return 0
+    old=$(sbat "$dst") new=$(sbat "$from")
+    if ! printf '%s\n' "$old" | grep -q "^$kind,"; then
+        echo "$1 isn't Zirah's ($kind) file; left alone."
+        return 0
+    fi
+    oldv=$(version "$old" "$kind") newv=$(version "$new" "$kind")
+    if ! generations_ok "$old" "$new"; then
+        echo "$1: this version's $kind ($newv) is older by SBAT than the one on the ESP ($oldv); kept the newer one."
+        return 0
+    fi
+    if [ -n "$oldv" ] && [ -n "$newv" ] && dpkg --compare-versions "$newv" lt "$oldv"; then
+        echo "$1: this version's $kind ($newv) is older than the one on the ESP ($oldv); kept the newer one."
+        return 0
+    fi
+    cp "$from" "$dst.new"
+    sync "$dst.new"
+    mv -f "$dst.new" "$dst"
+    sync "$dst"
+    echo "$1: $kind ${oldv:-?} → ${newv:-?}"
+    changed=$((changed + 1))
+}
+
+for dir in EFI/zirah EFI/BOOT; do
+    if [ "$dir" = EFI/zirah ]; then shim=shim$a.efi; else shim=BOOT$A.EFI; fi
+    refresh "$dir/$shim" "$SHIM" shim
+    refresh "$dir/mm$a.efi" "$MM" shim
+    refresh "$dir/grub$a.efi" "$SDBOOT" systemd-boot
+done
+refresh "EFI/systemd/systemd-boot$a.efi" "$SDBOOT" systemd-boot
+
+# Firmware updates (fwupd): when the firmware can't take an update as a file
+# on the ESP by itself (capsule on disk), Debian's signed updater
+# (fwupd<arch>.efi, fwupd-<arch>-signed) starts once through shim, so Secure
+# Boot stays on. Debian's fwupd looks for shim in \EFI\debian\, not in
+# \EFI\zirah\, so a copy is kept there, by the same rules as above. It's
+# only made where none is: a Debian installed beside Zirah keeps its own
+# (refreshed only when this one is newer).
+if [ -f "/usr/libexec/fwupd/efi/fwupd$a.efi.signed" ] && [ -f "$SHIM" ]; then
+    if [ ! -e "$esp/EFI/debian/shim$a.efi" ]; then
+        mkdir -p "$esp/EFI/debian"
+        cp "$SHIM" "$esp/EFI/debian/shim$a.efi.new"
+        sync "$esp/EFI/debian/shim$a.efi.new"
+        mv -f "$esp/EFI/debian/shim$a.efi.new" "$esp/EFI/debian/shim$a.efi"
+        echo "EFI/debian/shim$a.efi: made for fwupd's updater"
+        changed=$((changed + 1))
+    else
+        refresh "EFI/debian/shim$a.efi" "$SHIM" shim
+    fi
+fi
+
+# FAT has no journal: everything on the ESP's disk before the next power cut
+[ "$changed" = 0 ] || sync -f "$esp"
+if [ "$changed" = 0 ]; then
+    echo "Nothing to copy: the start-up chain on the ESP is as new as this version's (or newer)."
+fi

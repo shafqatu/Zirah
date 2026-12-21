@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Install Zirah (src/install-zirah): putting Zirah from the install stick onto a disk, through
+     zirah-install-helper (src/admin/install-helper.cpp). Each needs an administrator: on an installed
+     Zirah that is the administrator's password; on the install stick a polkit rule of the stick's own
+     (50-zirah-install-stick.rules) lets its person in without one (they are its administrator). -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.installsystem.list-disks">
+    <description>Look at this computer's disks for installing Zirah</description>
+    <message>Looking at this computer’s disks needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">list-disks</annotate>
+  </action>
+  <action id="org.zirah.installsystem.install">
+    <description>Install Zirah on a disk</description>
+    <message>Installing Zirah changes a disk and needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install</annotate>
+  </action>
+  <action id="org.zirah.installsystem.repair">
+    <description>Repair Zirah on a disk</description>
+    <message>Writing Zirah’s system again needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">repair</annotate>
+  </action>
+  <action id="org.zirah.installsystem.copy-files">
+    <description>Copy a person's files from a disk with Zirah on it to another drive</description>
+    <message>Copying files from another disk needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">copy-files</annotate>
+  </action>
+  <action id="org.zirah.installsystem.files-room">
+    <description>See how small Your files on a disk with Zirah on it may become</description>
+    <message>Opening the files on another disk needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">files-room</annotate>
+  </action>
+  <action id="org.zirah.installsystem.shrink-files">
+    <description>Make Your files smaller on a disk with Zirah on it</description>
+    <message>Making Your files smaller needs an administrator.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-install-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">shrink-files</annotate>
+  </action>
+</policyconfig>

@@ -14,13 +14,13 @@
 #include <QTimer>
 #include <cmath>
 
-// Ferrix Workflows' runner (src/workflows/engine) answers --list; the app
+// Zirah Workflows' runner (src/workflows/engine) answers --list; the app
 // hands a run or a new workflow to it. (A test build may point these elsewhere.)
-#ifndef FERRIX_WORKFLOW_RUNNER
-#define FERRIX_WORKFLOW_RUNNER "/usr/libexec/ferrix-workflow-run"
+#ifndef ZIRAH_WORKFLOW_RUNNER
+#define ZIRAH_WORKFLOW_RUNNER "/usr/libexec/zirah-workflow-run"
 #endif
-#ifndef FERRIX_WORKFLOWS_APP
-#define FERRIX_WORKFLOWS_APP "/usr/bin/ferrix-workflows"
+#ifndef ZIRAH_WORKFLOWS_APP
+#define ZIRAH_WORKFLOWS_APP "/usr/bin/zirah-workflows"
 #endif
 
 namespace
@@ -74,10 +74,10 @@ QStringList regularFiles(const QStringList &paths)
     return out;
 }
 
-// ferrix-workflows with these arguments, detached; no shell
+// zirah-workflows with these arguments, detached; no shell
 bool startWorkflows(const QStringList &args)
 {
-    const QString program = QStringLiteral(FERRIX_WORKFLOWS_APP);
+    const QString program = QStringLiteral(ZIRAH_WORKFLOWS_APP);
     if (!QFileInfo(program).isExecutable()) return false;
     QProcess p;
     p.setProgram(program);
@@ -86,7 +86,7 @@ bool startWorkflows(const QStringList &args)
     // The person's click lets its window come forward (launchtoken.h)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
-    if (const QString token = ferrix::launchToken(); !token.isEmpty()) env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), token);
+    if (const QString token = zirah::launchToken(); !token.isEmpty()) env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), token);
     p.setProcessEnvironment(env);
     return p.startDetached();
 }
@@ -99,7 +99,7 @@ FileWorkflows::FileWorkflows(QObject *parent)
 
 QStringList FileWorkflows::filesFor(const QStringList &paths) const
 {
-    if (!QFileInfo(QStringLiteral(FERRIX_WORKFLOW_RUNNER)).isExecutable()) return {};
+    if (!QFileInfo(QStringLiteral(ZIRAH_WORKFLOW_RUNNER)).isExecutable()) return {};
     return regularFiles(paths);
 }
 
@@ -120,7 +120,7 @@ void FileWorkflows::ask(const QStringList &files)
 
     auto *p = new QProcess(this);
     m_ask = p;
-    p->setProgram(QStringLiteral(FERRIX_WORKFLOW_RUNNER));
+    p->setProgram(QStringLiteral(ZIRAH_WORKFLOW_RUNNER));
     p->setArguments(QStringList{QStringLiteral("--list"), QStringLiteral("files")} + list);
     p->setStandardInputFile(QProcess::nullDevice());
     p->setStandardErrorFile(QProcess::nullDevice());
@@ -199,7 +199,7 @@ QString FileWorkflows::run(const QString &id, const QStringList &files)
     if (list.isEmpty()) return tr("Those files aren’t there any more.");
     QStringList args{QStringLiteral("--run"), id, QStringLiteral("--by"), QStringLiteral("files")};
     args += list;
-    if (!startWorkflows(args)) return tr("Ferrix Workflows didn’t start.");
+    if (!startWorkflows(args)) return tr("Zirah Workflows didn’t start.");
     return {};
 }
 
@@ -209,6 +209,6 @@ QString FileWorkflows::create(const QStringList &files)
     if (list.isEmpty()) return tr("Those files aren’t there any more.");
     QStringList args{QStringLiteral("--new"), QStringLiteral("--files")};
     args += list;
-    if (!startWorkflows(args)) return tr("Ferrix Workflows didn’t start.");
+    if (!startWorkflows(args)) return tr("Zirah Workflows didn’t start.");
     return {};
 }

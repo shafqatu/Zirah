@@ -1,6 +1,6 @@
-// Ferrix Jobs' schedules: plain words, cron and systemd text, both ways; and
+// Zirah Jobs' schedules: plain words, cron and systemd text, both ways; and
 // which of systemd's signals bring the window a new look, and when.
-//   ninja ferrix-jobs-tests && ./jobs/ferrix-jobs-tests
+//   ninja zirah-jobs-tests && ./jobs/zirah-jobs-tests
 #include "job.h"
 #include "schedule.h"
 #include "watch.h"
@@ -186,8 +186,8 @@ class TestSchedule : public QObject
         const QString timer = timerText(j);
         QVERIFY(timer.contains(QStringLiteral("OnCalendar=*-*-01 09:00:00\nOnCalendar=Mon *-*-* 09:00:00\n")));
         QVERIFY(timer.contains(QStringLiteral("Persistent=true")));
-        QVERIFY(serviceText(j).contains(QStringLiteral("Description=Ferrix job: Back up 100%% of Projects")));
-        QVERIFY(serviceText(j).contains(QStringLiteral("ExecStart=/usr/libexec/ferrix-job-run back-up-100-of-projects")));
+        QVERIFY(serviceText(j).contains(QStringLiteral("Description=Zirah job: Back up 100%% of Projects")));
+        QVERIFY(serviceText(j).contains(QStringLiteral("ExecStart=/usr/libexec/zirah-job-run back-up-100-of-projects")));
         Job back;
         QVERIFY(loadJob(j.id, false, &back));
         QCOMPARE(back.schedule, j.schedule);
@@ -248,9 +248,9 @@ class TestSchedule : public QObject
     {
         QTest::addColumn<QString>("unit");
         QTest::addColumn<QString>("path");
-        QTest::newRow("job") << "ferrix-job-back-up-2.timer" << "ferrix_2djob_2dback_2dup_2d2_2etimer";
-        // the same one Ferrix Store asks about
-        QTest::newRow("store") << "ferrix-store-update.timer" << "ferrix_2dstore_2dupdate_2etimer";
+        QTest::newRow("job") << "zirah-job-back-up-2.timer" << "zirah_2djob_2dback_2dup_2d2_2etimer";
+        // the same one Zirah Store asks about
+        QTest::newRow("store") << "zirah-store-update.timer" << "zirah_2dstore_2dupdate_2etimer";
         QTest::newRow("underscore") << "e2scrub_all.timer" << "e2scrub_5fall_2etimer";
         QTest::newRow("digit first") << "0job.service" << "_30job_2eservice";
         QTest::newRow("at") << "user@1000.service" << "user_401000_2eservice";
@@ -266,9 +266,9 @@ class TestSchedule : public QObject
     void managerSignals()
     {
         Watched w;
-        w.timers = {QStringLiteral("ferrix-job-report.timer"), QStringLiteral("fstrim.timer"), QStringLiteral("hand-made.timer")};
-        w.units = {QStringLiteral("ferrix-job-report.timer"), QStringLiteral("ferrix-job-report.service"), QStringLiteral("fstrim.timer"),
-                   QStringLiteral("fstrim.service"), QStringLiteral("ferrix-job-at-login.service")};
+        w.timers = {QStringLiteral("zirah-job-report.timer"), QStringLiteral("fstrim.timer"), QStringLiteral("hand-made.timer")};
+        w.units = {QStringLiteral("zirah-job-report.timer"), QStringLiteral("zirah-job-report.service"), QStringLiteral("fstrim.timer"),
+                   QStringLiteral("fstrim.service"), QStringLiteral("zirah-job-at-login.service")};
         // A timer coming or going changes the list; one already known coming into memory doesn't
         QVERIFY(unitSignalMatters(QStringLiteral("backup.timer"), true, w));
         QVERIFY(!unitSignalMatters(QStringLiteral("fstrim.timer"), true, w));
@@ -276,13 +276,13 @@ class TestSchedule : public QObject
         QVERIFY(!unitSignalMatters(QStringLiteral("backup.timer"), false, w));
         // Services load and unload whenever someone asks about one, even the list's own
         // (a "when I log in" job's service): those would answer each look with another
-        QVERIFY(!unitSignalMatters(QStringLiteral("ferrix-job-at-login.service"), true, w));
-        QVERIFY(!unitSignalMatters(QStringLiteral("ferrix-job-at-login.service"), false, w));
+        QVERIFY(!unitSignalMatters(QStringLiteral("zirah-job-at-login.service"), true, w));
+        QVERIFY(!unitSignalMatters(QStringLiteral("zirah-job-at-login.service"), false, w));
         QVERIFY(!unitSignalMatters(QStringLiteral("session-3.scope"), true, w));
         // Starting and stopping: the list's units, any timer, any job (one made a moment ago)
         QVERIFY(jobSignalMatters(QStringLiteral("fstrim.service"), w));
-        QVERIFY(jobSignalMatters(QStringLiteral("ferrix-job-at-login.service"), w));
-        QVERIFY(jobSignalMatters(QStringLiteral("ferrix-job-made-just-now.service"), w));
+        QVERIFY(jobSignalMatters(QStringLiteral("zirah-job-at-login.service"), w));
+        QVERIFY(jobSignalMatters(QStringLiteral("zirah-job-made-just-now.service"), w));
         QVERIFY(jobSignalMatters(QStringLiteral("new-one.timer"), w));
         QVERIFY(!jobSignalMatters(QStringLiteral("user@1000.service"), w));
         QVERIFY(!jobSignalMatters(QStringLiteral("libpod-0123abcd.scope"), w));

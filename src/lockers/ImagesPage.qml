@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // Images: the space used (and Clean up), getting an image (search Docker
 // Hub and Quay, or a full name; whether it fits this computer and its size

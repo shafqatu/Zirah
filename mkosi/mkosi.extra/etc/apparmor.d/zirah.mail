@@ -1,0 +1,201 @@
+# Zirah: Mail reads messages and attachments from anyone, so a booby-trapped
+# message must not reach the rest of your account. It may use the network
+# (that's its job), its own data (accounts, messages, drafts), the
+# certificates you keep (adding only other people's), the keyring for its
+# own passwords (over the keyring's own socket), and documents in your home
+# folder's own (visible) folders and on removable drives for attachments.
+# It can't use D-Bus, can't write anything that runs later (hidden files,
+# version-control hooks, desktop entries, programs), can't read other apps'
+# data, and talks to other programs only where this file says. Attachments
+# and links open through zirah-open, which checks what's asked.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-mail /usr/bin/zirah-mail {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/openssl>
+  include <abstractions/private-files-strict>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  # Unix sockets. NOT ENFORCED on Zirah's kernel (Debian's 6.12): it has no
+  # AppArmor mediation of Unix sockets by path (no features/network_v8/
+  # af_unix), so connecting to any socket of the user's works whatever the
+  # socket rules below say (checked in the build VM: a program in this
+  # profile reached the session bus and systemd's private socket). Only
+  # "network unix" itself is enforced, and Wayland needs it. The rules
+  # below say which sockets the app needs, for a kernel that enforces them.
+  network unix,
+
+  # ---- No D-Bus ----------------------------------------------------------
+  # Zirah's kernel (Debian's) has no AppArmor D-Bus mediation: dbus-daemon
+  # can't ask it, so "dbus" rules here would be allowed whatever they say,
+  # and the session bus starts programs (systemd's StartTransientUnit,
+  # portals). So Mail doesn't use either bus any more, and their sockets
+  # are refused (which the kernel enforces only once it mediates Unix
+  # sockets: see above). Its
+  # passwords go over the keyring's control socket (the keyring names the
+  # program at the other end by the kernel's word and applies its usual
+  # rules; nothing else in the keyring's folder is reachable); a second start
+  # hands its mailto: link to the first over Mail's own socket
+  # (src/common/instancesocket.h); light or dark comes from the shell's own
+  # file, and screen readers would need the bus (at-spi isn't installed).
+  deny @{run}/user/@{uid}/bus rw,
+  deny @{run}/user/@{uid}/at-spi/{,**} rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny /tmp/dbus-* rw,
+  deny dbus,
+  owner @{run}/user/@{uid}/zirah-keyring/control rw,
+  owner @{run}/user/@{uid}/zirah-mail.instance rw,
+  owner @{run}/user/@{uid}/zirah-mail.instance.lock* rwk,
+
+  # ---- The system --------------------------------------------------------
+
+  /usr/bin/zirah-mail mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{HOME}/.drirc r,
+  owner @{HOME}/{.XCompose,.config/XCompose} r,
+
+  # ---- Documents (attachments to send, and saved ones) -------------------
+
+  # The home folder's own folders and files (not the hidden ones), and
+  # removable drives
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+
+  # ---- Mail's own files --------------------------------------------------
+
+  # Accounts: the one list shared with Calendar and Contacts
+  # (~/.config/zirah/accounts.json, changed under its lock file), and Mail's
+  # old list (mail.json, read once to move it over). Qt saves through an
+  # unnamed file it then names, the #<number>
+  owner @{HOME}/.config/zirah/ rw,
+  owner @{HOME}/.config/zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/zirah/mail.json rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/mail.json.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/accounts.json rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/accounts.json.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/accounts.json.lock* rwk,
+  # Calendar and Contacts' service, through Mail's own narrow door: who matches
+  # what was typed, "I wrote to these", invitations (src/pim/core/wire.h)
+  owner @{run}/user/@{uid}/zirah-pim-mail/ r,
+  owner @{run}/user/@{uid}/zirah-pim-mail/socket rw,
+  # Messages kept on this computer
+  owner @{HOME}/.cache/zirah/ w,
+  owner @{HOME}/.cache/zirah/mail/{,**} rwkl,
+  # Drafts, and the passwords file when no keyring runs
+  owner @{HOME}/.local/share/zirah/ w,
+  owner @{HOME}/.local/share/zirah/mail/{,**} rwkl,
+  # Certificates (shared with Control Panel › Certificates): yours, the
+  # authorities you added and turned off are read only; other people's,
+  # from their signed mail, may be added
+  owner @{HOME}/.local/share/zirah/certificates/ rw,
+  owner @{HOME}/.local/share/zirah/certificates/** r,
+  owner @{HOME}/.local/share/zirah/certificates/people/{,**} rwkl,
+  # Attachments being opened, and forwarded ones, in memory
+  # (/run/user/<uid>/zirah-mail, emptied when Mail starts and quits)
+  owner @{run}/user/@{uid}/zirah-mail/{,**} rwkl,
+  # Printing a message (Zirah's one print sheet, src/common/print): the
+  # message as a PDF, handed to CUPS from its own folder; CUPS's socket
+  owner @{run}/user/@{uid}/zirah-mail-print-*/{,**} rwk,
+  /run/cups/cups.sock rw,
+  # The shell's printing card follows the job from a note naming it
+  owner @{run}/user/@{uid}/zirah-print-jobs/ rw,
+  owner @{run}/user/@{uid}/zirah-print-jobs/[0-9]*.json w,
+  # The person's own printer choices (lpoptions)
+  owner @{HOME}/.cups/ r,
+  owner @{HOME}/.cups/{lpoptions,client.conf} r,
+  # Qt's temporary files and folders (zirah-mail-XXXXXX), and unnamed ones
+  owner /tmp/{zirah-mail,qt_temp}[-.]* rwk,
+  owner /tmp/{zirah-mail,qt_temp}[-.]*/{,**} rwkl,
+  owner /tmp/#[0-9]*[0-9] rw,
+  # Wayland buffers, if Qt can't make them in memory
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+
+  # The desktop's look as the shell saved it, the person's own wallpapers,
+  # and which app opens what (for "opens in …" beside attachments): read only
+  owner @{HOME}/.config/zirah/shell.json r,
+  # What the professor's pen goes around (src/common/helpmark.h)
+  owner @{HOME}/.config/zirah/mark.json r,
+  owner @{HOME}/.local/share/zirah/wallpapers/{,**} r,
+  owner @{HOME}/.config/zirah-mimeapps.list r,
+
+  # ---- Never what runs later, or another app's data -----------------------
+  # (A deny wins over every allow above. The hidden folders aren't allowed at
+  # all; these are named so a broader rule added later can't open them.)
+
+  # Hidden files and folders inside the visible ones and on drives: .git,
+  # .envrc, .vscode, editors' and build tools' settings
+  deny @{HOME}/[^.]**/.** wl,
+  deny /media/*/**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  # Shell start-up files at any depth
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  # Desktop entries anywhere; programs on the PATH; installed single-file
+  # apps (~/Applications); Linux boxes' own bin folders
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  # What the session runs or reads at start, and the apps it knows
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.recently-used.xbel* w,
+  deny @{HOME}/.local/share/recently-used.xbel* w,
+  # Caches other programs load: fonts and compiled shaders (Mesa's llvmpipe
+  # keeps machine code there), and Qt's own for this app (compiled QML and
+  # shaders); the app works without them
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  # Other apps' sockets and data
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-reader,zirah-pim}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{pdf,passwords,keyring,boxes,pim}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,pdf.conf,reader.conf,lockers.json} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+
+  # Attachments and links (and the browser for signing in): through
+  # zirah-open, which checks the request and starts the app (in its own
+  # profile)
+  # Its walls (src/seal): it starts again through zirah-seal, which gives it
+  # namespaces of its own where the session bus, systemd's sockets and other
+  # programs' sockets aren't there at all (what the Unix-socket and D-Bus rules
+  # here say, but 6.12 doesn't enforce)
+  /usr/libexec/zirah-seal Px,
+  /usr/libexec/zirah-open Px,
+  signal (send) set=(term, kill) peer=zirah-open,
+  # The print sheet's pages are drawn by Zirah's safe PDF reader, in its own
+  # sealed profile, over a socket pair; it may be stopped when it doesn't answer
+  /usr/libexec/zirah-pdf-render Px,
+  unix (send, receive) type=stream peer=(label=zirah-pdf-render),
+  signal (send) set=(term, kill) peer=zirah-pdf-render,
+
+  include if exists <local/zirah.mail>
+}

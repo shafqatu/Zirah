@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // On the way (looking), and at the door: they choose how much may be seen.
 WaitBody {

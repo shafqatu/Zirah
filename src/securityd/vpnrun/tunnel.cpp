@@ -129,7 +129,7 @@ QString apply(const Settings &s, bool names)
             QStringLiteral("priority"), QStringLiteral("31999")});
     }
     // Names through the tunnel: every one when it carries everything, only
-    // its own domains when it carries some (as ferrix-vpn-names does)
+    // its own domains when it carries some (as zirah-vpn-names does)
     QStringList dns, domains, split;
     for (const QString &d : s.dns) if (isNet(d) && !d.contains(u'/')) dns << d;
     for (const QString &d : s.domains) if (isDomain(d)) domains << d;

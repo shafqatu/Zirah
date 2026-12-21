@@ -1,6 +1,6 @@
 #pragma once
 // Protected video for web apps: one copy of Google's Widevine module per
-// person, in ~/.local/share/ferrix/widevine/gmp-widevinecdm/<version>, with
+// person, in ~/.local/share/zirah/widevine/gmp-widevinecdm/<version>, with
 // "system-installed" pointing at the current one. Web apps that need it are
 // started with MOZ_GMP_PATH set to that folder and
 // media.gmp-widevinecdm.version = "system-installed" (how distributions give
@@ -16,7 +16,7 @@
 
 #include <functional>
 
-namespace ferrix::sites::widevine
+namespace zirah::sites::widevine
 {
 struct Offer
 {
@@ -26,7 +26,7 @@ struct Offer
     QString error;          // the service couldn't be asked
 };
 
-QString folder();               // ~/.local/share/ferrix/widevine/gmp-widevinecdm
+QString folder();               // ~/.local/share/zirah/widevine/gmp-widevinecdm
 QString installedVersion();     // empty when there is none
 QString gmpPath();              // folder()/system-installed, when installed
 

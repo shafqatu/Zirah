@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Jobs
+import Zirah.Ui
+import Zirah.Jobs
 
 // One job in a list, as on the board: its colour and name, when it runs in
 // words, where it runs, its last 14 runs, how the last one went, when it runs

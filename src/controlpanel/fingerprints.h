@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Users' Fingerprints card and Hardware's reader (canvas
 // boards "Fingerprints" and "Fingerprint rules"): the finger broker in the
-// security service (src/securityd/fingerbroker.h, org.ferrix.Security.Fingers1)
+// security service (src/securityd/fingerbroker.h, org.zirah.Security.Fingers1)
 // does everything; this only shows it and passes the person's choices on.
 // Adding and removing fingers and turning a place on ask the person's own
 // password on the shell's card, never a finger; an administrator can remove
@@ -35,8 +35,8 @@ class FingerprintsStatus : public QObject
     Q_PROPERTY(double testSeconds READ testSeconds NOTIFY testChanged)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
-    // Pictures for the docs: FERRIX_FINGERS_SAMPLE=file.json (made-up people) and
-    // FERRIX_FINGERS_SHEET=add|remove|removeall opens that part of the card
+    // Pictures for the docs: ZIRAH_FINGERS_SAMPLE=file.json (made-up people) and
+    // ZIRAH_FINGERS_SHEET=add|remove|removeall opens that part of the card
     Q_PROPERTY(QString sampleSheet READ sampleSheet CONSTANT)
 
   public:
@@ -54,7 +54,7 @@ class FingerprintsStatus : public QObject
     double testSeconds() const { return m_testSeconds; }
     QString error() const { return m_error; }
     bool busy() const { return m_busy; }
-    QString sampleSheet() const { return qEnvironmentVariable("FERRIX_FINGERS_SHEET"); }
+    QString sampleSheet() const { return qEnvironmentVariable("ZIRAH_FINGERS_SHEET"); }
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void enroll(const QString &finger, const QString &name);

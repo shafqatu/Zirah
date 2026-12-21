@@ -87,7 +87,7 @@ void GiveApp::dropPicture(int at)
 void GiveApp::back()
 {
     if (m_leaving || m_line) return;
-    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend")}, this, [this] { if (m_leaving) close(); });
+    m_leaving = friendwindow::openInstead({QStringLiteral("zirah-friend")}, this, [this] { if (m_leaving) close(); });
 }
 
 bool GiveApp::typed(const QString &words)
@@ -265,7 +265,7 @@ void GiveApp::chooseFile()
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected() || m_feed.isActive()) return;
-    const QString token = QStringLiteral("ferrixfriend%1").arg(QRandomGenerator::global()->bounded(1000000));
+    const QString token = QStringLiteral("zirahfriend%1").arg(QRandomGenerator::global()->bounded(1000000));
     const QString sender = bus.baseService().mid(1).replace(u'.', u'_');
     bus.connect(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token),
                 QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"), this, SLOT(onPortalResponse(uint, QVariantMap)));
@@ -356,7 +356,7 @@ void GiveApp::close()
     QCoreApplication::quit();
 }
 
-// Pictures of each page without a friend (FERRIX_FRIEND_SAMPLE), for the looks
+// Pictures of each page without a friend (ZIRAH_FRIEND_SAMPLE), for the looks
 void GiveApp::sample()
 {
     const QString kind = s_sample.section(u'-', 0, 0), more = s_sample.section(u'-', 1);
@@ -379,7 +379,7 @@ void GiveApp::sample()
         m_marks = {QVariantMap{{"id", 1}, {"kind", "ring"}, {"x", 0.3}, {"y", 0.55}}, QVariantMap{{"id", 2}, {"kind", "note"}, {"x", 0.34}, {"y", 0.6}, {"text", tr("Here it is. Your paper is A4, so pick A4.")}}};
         emit marksChanged();
         QImage p(1280, 800, QImage::Format_RGB32);
-        if (const QString own = qEnvironmentVariable("FERRIX_FRIEND_SAMPLE_PICTURE"); own.isEmpty() || !p.load(own)) {
+        if (const QString own = qEnvironmentVariable("ZIRAH_FRIEND_SAMPLE_PICTURE"); own.isEmpty() || !p.load(own)) {
             QPainter q(&p);
             QLinearGradient g(0, 0, 1280, 800);
             g.setColorAt(0, QColor("#8FB7DC"));

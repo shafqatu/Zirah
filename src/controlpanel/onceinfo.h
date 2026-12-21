@@ -1,9 +1,9 @@
 #pragma once
 // Control Panel › Security Center › Just this once (src/once/CONTRACT.md):
-// the settings (~/.config/ferrix/once.json, through src/common/once.h), the
-// diary of the last 30 days (~/.local/share/ferrix/once/diary.json: what each
+// the settings (~/.config/zirah/once.json, through src/common/once.h), the
+// diary of the last 30 days (~/.local/share/zirah/once/diary.json: what each
 // once opened, and what it tried) and the once-lockers open right now
-// (/run/user/<uid>/ferrix-once). ferrix-once writes the last two; this only
+// (/run/user/<uid>/zirah-once). zirah-once writes the last two; this only
 // reads them, and can empty the diary. Names in them come from downloads and
 // web sites, so they're cut to one plain line here and drawn as plain text.
 #include "../common/once.h"
@@ -75,7 +75,7 @@ private:
     void readDiary();
     void readRunning();
 
-    ferrix::once::Settings m_settings;
+    zirah::once::Settings m_settings;
     QVariantList m_diary, m_week, m_running;
     int m_weekTotal = 0, m_weekKept = 0;
     QFileSystemWatcher m_watcher;

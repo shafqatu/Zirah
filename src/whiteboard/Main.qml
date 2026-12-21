@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Whiteboard
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.App
+import Zirah.Whiteboard
+import Zirah.Print
 import "WbIcons.js" as Icons
 
-// Ferrix Whiteboard (canvas boards Whiteboard and WhiteboardMore): the title
+// Zirah Whiteboard (canvas boards Whiteboard and WhiteboardMore): the title
 // area with the board's name and whether it's saved, the tools, the endless
 // board with its cards (Pen, Style, Detect shapes, Frames, Shapes) and the
 // zoom card, and the sheets (New board, Open, Export, Add a picture).
@@ -310,7 +310,7 @@ Window {
         case "frameIt": canvas.addFrame(); break
         }
     }
-    // A menu as this computer has it: the Mac's own key signs, and none of Ferrix's own entries
+    // A menu as this computer has it: the Mac's own key signs, and none of Zirah's own entries
     function forHere(entries) {
         if (!Tokens.mac) return entries
         const keys = (k) => k === "F5" ? "⌥⌘P" : Tokens.keys(k)
@@ -1285,7 +1285,7 @@ Window {
                     }
                 }
             }
-            // Print (Ctrl+P): Ferrix's one print sheet; frames one to a page, fitted to the paper
+            // Print (Ctrl+P): Zirah's one print sheet; frames one to a page, fitted to the paper
             PrintOverlay {
                 id: printOverlay
                 anchors.fill: parent

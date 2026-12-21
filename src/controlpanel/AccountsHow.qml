@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
 // Accounts › How it works (the board "Accounts", step "How it works"): one
-// sealed service per person (ferrix-pim) keeps every event and card; each
+// sealed service per person (zirah-pim) keeps every event and card; each
 // program asks it only its own kind of question over its own socket (Mail,
 // sealed, only "who matches what I typed" and invitations; the top bar only
 // today), and the service reaches only the keyring, the person's own account
@@ -25,7 +25,7 @@ Column {
     readonly property var rightNodes: [
         { y: 18, h: 80, title: qsTr("Keyring"), text: qsTr("Tokens and app passwords, by its own socket"), fx: "passwords", hue: "#6366F1", d: P.icon.key },
         { y: 150, h: 80, title: qsTr("Your account servers"), text: qsTr("HTTPS only; never anywhere you didn’t add"), fx: "", hue: "#16A34A", d: P.icon.globe },
-        { y: 282, h: 92, title: qsTr("Its files"), text: qsTr("~/.local/share/ferrix/pim: an index, and each event and card as the server sent it. In Backup."), fx: "", hue: "#D97706", d: P.icon.folder }]
+        { y: 282, h: 92, title: qsTr("Its files"), text: qsTr("~/.local/share/zirah/pim: an index, and each event and card as the server sent it. In Backup."), fx: "", hue: "#D97706", d: P.icon.folder }]
 
     component Node: Rectangle {
         id: node
@@ -141,7 +141,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Calendar & Contacts service"); color: hw.deep.text; font.family: hw.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("ferrix-pim, one per person: keeps, syncs, reminds. Sealed like Mail."); color: hw.deep.muted; font.family: hw.t.font; font.pixelSize: Theme.fs(10.5) }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("zirah-pim, one per person: keeps, syncs, reminds. Sealed like Mail."); color: hw.deep.muted; font.family: hw.t.font; font.pixelSize: Theme.fs(10.5) }
             }
         }
 
@@ -156,7 +156,7 @@ Column {
         spacing: 12
         Repeater {
             model: [
-                { title: qsTr("One list of accounts"), text: qsTr("~/.config/ferrix/accounts.json replaces Mail’s mail.json, moved over at first start. Secrets stay in the keyring.") },
+                { title: qsTr("One list of accounts"), text: qsTr("~/.config/zirah/accounts.json replaces Mail’s mail.json, moved over at first start. Secrets stay in the keyring.") },
                 { title: qsTr("No session bus"), text: qsTr("Apps reach the service by its own socket, as Mail reaches the keyring; each app gets only its own kind of question.") },
                 { title: qsTr("Standard formats"), text: qsTr("iCalendar and vCard 3 and 4; CalDAV, CardDAV and invitations by mail (iMIP); Microsoft Graph for Microsoft.") }]
             delegate: Card {

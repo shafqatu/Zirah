@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // Filters: blur, sharpen, pixelate and grain, each shown on the person's own
 // picture; its strength; nothing changes until Apply

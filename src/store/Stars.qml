@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // "★ 4.4 · 96 MB": the rating from ODRS (when reviews are shown) and a size.
 Row {

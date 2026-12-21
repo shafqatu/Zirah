@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // A program from the internet that's on the list of known viruses (the board
 // VirusAround, "A known virus"): it hasn't been opened, installing it isn't

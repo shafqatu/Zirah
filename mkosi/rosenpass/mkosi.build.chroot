@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds Rosenpass (its source at $SRCDIR/rosenpass, unpacked and checked by
 # scripts/build-rosenpass.sh) and makes a Debian package of it:
-# rosenpass_<version>-0ferrix1_<arch>.deb with /usr/bin/rosenpass and its
+# rosenpass_<version>-0zirah1_<arch>.deb with /usr/bin/rosenpass and its
 # licences, in $BUILDDIR/deb/. liboqs (Classic McEliece, Kyber) is built into the program by its
 # crate; libsodium is Debian's (libsodium23).
 set -euo pipefail
@@ -20,24 +20,29 @@ ARCH=$(dpkg --print-architecture)
 PKG="$BUILDDIR/pkg"
 rm -rf "$PKG"
 # Its licences and what went into it (every crate and its version) in
-# /usr/share/licenses: Ferrix's images leave /usr/share/doc out
+# /usr/share/licenses: Zirah's images leave /usr/share/doc out
 L="$PKG/usr/share/licenses/rosenpass"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$L"
 install -m 0755 "$CARGO_TARGET_DIR/release/rosenpass" "$PKG/usr/bin/rosenpass"
 strip --strip-unneeded "$PKG/usr/bin/rosenpass"
 install -m 0644 LICENSE-MIT LICENSE-APACHE "$L/"
 install -m 0644 Cargo.lock "$L/Cargo.lock"
-cat > "$L/README.Ferrix" <<TXT
-Rosenpass $VERSION, built by Ferrix from https://github.com/rosenpass/rosenpass
+# Every crate's licence and notice files (crates/, the list in crates.txt;
+# liboqs's own, which its crate builds in, among them): MIT, BSD and Apache
+# ask that their notices travel with the program
+python3 "$SRCDIR/notices/cargo-notices.py" --manifest-path Cargo.toml --package rosenpass \
+    --target "$(rustc -vV | sed -n 's/^host: //p')" --dir "$L"
+cat > "$L/README.Zirah" <<TXT
+Rosenpass $VERSION, built by Zirah from https://github.com/rosenpass/rosenpass
 (tag v$VERSION) with Debian 13's Rust and the crates its Cargo.lock names.
-Ferrix runs it as ferrix-rosenpass@<VPN>.service (src/securityd/rosenpass.cpp).
+Zirah runs it as zirah-rosenpass@<VPN>.service (src/securityd/rosenpass.cpp).
 TXT
 SIZE=$(du -k -s "$PKG/usr" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CTL
 Package: rosenpass
-Version: $VERSION-0ferrix1
+Version: $VERSION-0zirah1
 Architecture: $ARCH
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: net
 Priority: optional
 Installed-Size: $SIZE
@@ -46,11 +51,11 @@ Homepage: https://rosenpass.eu/
 Description: post-quantum keys for WireGuard
  Rosenpass makes a new key with its peer about every two minutes, using
  Classic McEliece and Kyber, for WireGuard to use as its pre-shared key.
- Built by Ferrix from Rosenpass's own source (MIT or Apache-2.0).
+ Built by Zirah from Rosenpass's own source (MIT or Apache-2.0).
 CTL
 # Into the build folder (mkosi 25.3 gives this script no output folder);
 # scripts/build-rosenpass.sh takes it from there
 mkdir -p "$BUILDDIR/deb"
 rm -f "$BUILDDIR/deb/"*.deb
-dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/rosenpass_${VERSION}-0ferrix1_${ARCH}.deb"
+dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/rosenpass_${VERSION}-0zirah1_${ARCH}.deb"
 ls -l "$BUILDDIR/deb"

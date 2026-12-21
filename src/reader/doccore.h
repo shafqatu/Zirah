@@ -1,7 +1,7 @@
 #pragma once
 // What a PdfDocument shares with the page renderer's worker threads: its safe
 // reader (pdfrender::Client: the document lives in that process, never in
-// Ferrix Reader's own), and the page sizes the reader reported, so a picture
+// Zirah Reader's own), and the page sizes the reader reported, so a picture
 // that comes back can be checked against the size that was asked for. The
 // client lets one request through at a time, so renders and edits take
 // turns as they did with Poppler in this process.

@@ -1,7 +1,7 @@
 #pragma once
 // Printing pictures: the pictures laid out on the paper as asked (fill the
 // page, fit with margins, 15 cm across, two or four on a page, a contact
-// sheet), drawn into a PDF. Ferrix's one print sheet (src/common/print) shows
+// sheet), drawn into a PDF. Zirah's one print sheet (src/common/print) shows
 // that PDF's pages, drawn by the safe PDF reader, and hands it to CUPS; so
 // what's shown is what comes out. The sheet's preview uses pictures made
 // smaller (quick); the PDF that's printed has them whole.

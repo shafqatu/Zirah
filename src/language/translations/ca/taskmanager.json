@@ -12,7 +12,7 @@
  "100% busy": "100% ocupat",
  "90 seconds": "90 segons",
  "Accessibility bus": "Bus d’accessibilitat",
- "Apps, background tasks and Ferrix itself": "Aplicacions, tasques en segon pla i el mateix Ferrix",
+ "Apps, background tasks and Zirah itself": "Aplicacions, tasques en segon pla i el mateix Zirah",
  "Asked %1 to close.": "S’ha demanat a %1 que es tanqui.",
  "At start": "A l’inici",
  "Available": "Disponible",
@@ -58,11 +58,11 @@
  "Sound devices": "Dispositius de so",
  "Sound for older apps": "So per a aplicacions antigues",
  "Sound server": "Servidor de so",
- "Started by Ferrix": "Iniciat per Ferrix",
+ "Started by Zirah": "Iniciat per Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Iniciar i aturar els serveis del sistema requereix un administrador i arribarà més endavant; fins llavors useu «systemctl» a Terminal. Les aplicacions que heu obert són a la pestanya Processos.",
  "Starts": "Comença",
  "Swap used": "Intercanvi usat",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Això és part de Ferrix o pertany al sistema, així que no es pot finalitzar des d’aquí.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Això és part de Zirah o pertany al sistema, així que no es pot finalitzar des d’aquí.",
  "Threads": "Fils",
  "Up for": "Actiu des de fa",
  "Used": "Usat",
@@ -74,5 +74,5 @@
  "When needed": "Quan cal",
  "Window manager": "Gestor de finestres",
  "Yours: started for your login": "Vostre: s’inicia amb la vostra sessió",
- "part of Ferrix or the system": "part de Ferrix o del sistema"
+ "part of Zirah or the system": "part de Zirah o del sistema"
 }

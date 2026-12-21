@@ -1,5 +1,5 @@
 #pragma once
-// A place's forecast as the fetcher keeps it (~/.cache/ferrix/weather/
+// A place's forecast as the fetcher keeps it (~/.cache/zirah/weather/
 // forecast-<key>.json, nowcast-<key>.json), and what the app and the shell
 // make of it: now, the next hours, the nine days, a sentence about rain.
 //

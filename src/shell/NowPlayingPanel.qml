@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The card under the top bar's Now playing capsule (canvas board AudioPlayer,
 // step "Mini & top bar"): which app plays, the cover (only from a file on this

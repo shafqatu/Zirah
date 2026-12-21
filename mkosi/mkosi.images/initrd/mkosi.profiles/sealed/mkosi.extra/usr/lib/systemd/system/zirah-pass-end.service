@@ -1,0 +1,18 @@
+# Sealed Zirah's initrd: a firmware pass (the disk's one-restart key, kept
+# by the chip without PCR 7 and bound to Zirah's chip counter, made before a
+# restart for a firmware update) ends at the next start, whatever opened the
+# disk: right after the unlock and PCR 11's closing, before the data
+# partition is checked or mounted, so nothing on it runs while the pass
+# exists. The counter moves on first, so no copy of the pass opens anything
+# again (/usr/lib/zirah/zirah-pass-end).
+[Unit]
+Description=Zirah: end the disk's firmware pass
+DefaultDependencies=no
+After=systemd-cryptsetup@root.service cryptsetup.target zirah-pcr-close.service
+Before=systemd-fsck-root.service sysroot.mount initrd-root-fs.target
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/lib/zirah/zirah-pass-end

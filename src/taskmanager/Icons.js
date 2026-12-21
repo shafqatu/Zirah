@@ -1,15 +1,15 @@
 .pragma library
 
-// Icons for rows: Ferrix's own apps and well-known ones get theirs; other
+// Icons for rows: Zirah's own apps and well-known ones get theirs; other
 // apps, background tasks and system parts get a generic one.
 var apps = {
-    "org.ferrix.Files": { fg: "#1D4ED8", bg: "#DBEAFE", d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
-    "org.ferrix.Notes": { fg: "#B45309", bg: "#FEF3C7", d: "M6 3h9l4 4v14H6z M9 11h7 M9 15h7" },
-    "org.ferrix.Terminal": { fg: "#1E293B", bg: "#E2E8F0", d: "M4 5h16v14H4z M7 10l3 2-3 2 M12 15h5" },
-    "org.ferrix.ControlPanel": { fg: "#334155", bg: "#E2E8F0", d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" },
-    "org.ferrix.TaskManager": { fg: "#15803D", bg: "#DCFCE7", d: "M3 12h4l3-8 4 16 3-8h4" },
-    "org.ferrix.Console": { fg: "#E2E8F0", bg: "#1E293B", d: "M4 5h16v14H4z M7 10l3 2-3 2 M12 15h5" },
-    "org.ferrix.DiskUsage": { fg: "#A16207", bg: "#FEF9C3", d: "M12 3a9 9 0 1 0 9 9h-9z M14 3.2A9 9 0 0 1 20.8 10H14z" },
+    "org.zirah.Files": { fg: "#1D4ED8", bg: "#DBEAFE", d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
+    "org.zirah.Notes": { fg: "#B45309", bg: "#FEF3C7", d: "M6 3h9l4 4v14H6z M9 11h7 M9 15h7" },
+    "org.zirah.Terminal": { fg: "#1E293B", bg: "#E2E8F0", d: "M4 5h16v14H4z M7 10l3 2-3 2 M12 15h5" },
+    "org.zirah.ControlPanel": { fg: "#334155", bg: "#E2E8F0", d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" },
+    "org.zirah.TaskManager": { fg: "#15803D", bg: "#DCFCE7", d: "M3 12h4l3-8 4 16 3-8h4" },
+    "org.zirah.Console": { fg: "#E2E8F0", bg: "#1E293B", d: "M4 5h16v14H4z M7 10l3 2-3 2 M12 15h5" },
+    "org.zirah.DiskUsage": { fg: "#A16207", bg: "#FEF9C3", d: "M12 3a9 9 0 1 0 9 9h-9z M14 3.2A9 9 0 0 1 20.8 10H14z" },
     "firefox-esr": { fg: "#C2410C", bg: "#FFEDD5", d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9" }
 }
 var app = { fg: "#475569", bg: "#F1F5F9", d: "M4 5h16v14H4z M4 9h16" }

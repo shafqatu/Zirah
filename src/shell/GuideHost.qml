@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 import "help/Pages.js" as Pages
 import "CpItems.js" as CpItems
 
-// The tour and "Show me on my screen" (docs/design.md "The tour and Ferrix
+// The tour and "Show me on my screen" (docs/design.md "The tour and Zirah
 // Help"). The professor says what to do, rings the real thing, and the person
 // does it. Nothing is dimmed or held back; his card goes when it's told to.
 //
@@ -139,7 +139,7 @@ Item {
     function beside() {
         const mine = windowOf(theirs)
         if (!mine.id) { const l = Shell.windows.filter(w => !w.minimized); if (l.length) theirs = l[l.length - 1].id }
-        const want = windowOf(theirs).app === "org.ferrix.Files" ? "org.ferrix.Notes" : "org.ferrix.Files"
+        const want = windowOf(theirs).app === "org.zirah.Files" ? "org.zirah.Notes" : "org.zirah.Files"
         const open = Shell.windows.filter(w => w.app === want && w.id !== theirs)
         other = open.length ? open[0].id : 0
         if (!other) { waitFor = want; Shell.launch(want) }
@@ -259,18 +259,18 @@ Item {
         const trash = qsTr("Trash"), where = w => w.title.replace(/ — [^—]*$/, "")
         // Places without files of your own, where there's no New Folder button either
         const bare = [trash, qsTr("Applications"), qsTr("Recent"), qsTr("Network"), qsTr("Computer"), qsTr("Cloud drives"), qsTr("Recently deleted")]
-        const good = Shell.windows.filter(w => w.app === "org.ferrix.Files"
+        const good = Shell.windows.filter(w => w.app === "org.zirah.Files"
                                           && (p.files === "trash" ? where(w) === trash : p.files === "side" || !bare.includes(where(w))))
         return good.find(x => x.focused) || good[0] || null
     }
     // The place itself, opened as the person would: nothing in it is touched
     function prepare(p) {
         if (!p) return
-        if (p.cp) Shell.launchArgs("org.ferrix.ControlPanel", ["--page", "home"])
+        if (p.cp) Shell.launchArgs("org.zirah.ControlPanel", ["--page", "home"])
         else if (p.page) Shell.openSettingsPage(p.page)
         else if (p.files) openFiles(p)
         else if (p.app) Shell.launchOrFocus(p.app)
-        else if (p.snap && Shell.windows.filter(w => !w.minimized).length === 0) Shell.launch("org.ferrix.Files")
+        else if (p.snap && Shell.windows.filter(w => !w.minimized).length === 0) Shell.launch("org.zirah.Files")
     }
     // A window of Files that has what's shown: the Trash, or a folder with files and a
     // New Folder button (a second window when the first is in the Trash or among the apps)
@@ -278,7 +278,7 @@ Item {
         const w = theirWindow(p)
         if (w) Shell.focusWindow(w.id)
         else if (p.files === "trash") Shell.openTrash()
-        else Shell.launch("org.ferrix.Files")     // (its home folder)
+        else Shell.launch("org.zirah.Files")     // (its home folder)
     }
     function hit() {
         if (mode !== "show" || done) return
@@ -347,9 +347,9 @@ Item {
                 const open = Shell.windows.filter(w => !w.minimized)
                 const w = open.find(x => x.focused) || open[open.length - 1]
                 if (w && w.x > 12) a = ring(Qt.rect(w.x, w.y + 4, w.width, 26), "arrow")
-            } else if (p.cp) app = ["org.ferrix.ControlPanel", [(CpItems.byId(p.cp) || {}).label || ""]]
-            else if (p.page) app = ["org.ferrix.ControlPanel", p.find || []]
-            else if (p.files) app = ["org.ferrix.Files", p.files === "item" ? ["#guideFile"] : p.files === "menu" || p.files === "trash" ? [p.item, p.on === "room" ? "#guideRoom" : "#guideFile"] : [p.item]]
+            } else if (p.cp) app = ["org.zirah.ControlPanel", [(CpItems.byId(p.cp) || {}).label || ""]]
+            else if (p.page) app = ["org.zirah.ControlPanel", p.find || []]
+            else if (p.files) app = ["org.zirah.Files", p.files === "item" ? ["#guideFile"] : p.files === "menu" || p.files === "trash" ? [p.item, p.on === "room" ? "#guideRoom" : "#guideFile"] : [p.item]]
             else if (p.app && p.find) app = [p.app, p.find]
         }
         if (app) Guide.markInApp(app[0], app[1])
@@ -404,7 +404,7 @@ Item {
         else if (key === "back") { const id = page ? page.id : ""; stop(); Guide.openHelp(id ? "find:" + id : "") }
     }
 
-    // Pictures (ferrix-shell's FERRIX_SHELL_PICTURE_GUIDE): "tour 1.5", "show older 0"
+    // Pictures (zirah-shell's ZIRAH_SHELL_PICTURE_GUIDE): "tour 1.5", "show older 0"
     function picture(what) {
         const w = what.split(" ")
         if (w[0] === "tour") { mode = "tour"; step = Number(w[1]) }

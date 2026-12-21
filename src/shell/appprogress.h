@@ -1,6 +1,6 @@
 #pragma once
 // Progress and counts that apps show on their dock icons, through the
-// com.canonical.Unity.LauncherEntry signal many apps already send (Ferrix
+// com.canonical.Unity.LauncherEntry signal many apps already send (Zirah
 // Downloads does): Update("application://<id>.desktop", {progress,
 // progress-visible, count, count-visible, urgent}). An app's entry goes when
 // the app does.

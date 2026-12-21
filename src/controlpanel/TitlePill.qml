@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A few TitleTool buttons kept together on a soft pill, as Files groups
 // back/forward and its views.

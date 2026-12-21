@@ -62,7 +62,7 @@ bool forgetRecentlyUsed(const QStringList &paths)
     }
     if (!any) return true;
     kept += all.mid(at);
-    ferrix::scrubAndRemove(QFile::encodeName(list).constData());
+    zirah::scrubAndRemove(QFile::encodeName(list).constData());
     QSaveFile out(list);
     if (!out.open(QIODevice::WriteOnly)) return false;
     out.write(kept);
@@ -72,15 +72,15 @@ bool forgetRecentlyUsed(const QStringList &paths)
 
 void Service::startMeaning()
 {
-    m_embedder = new ferrix::meaning::BusEmbedder(this);
-    m_meaning = new ferrix::meaning::Meaning(&m_index, &m_settings, m_embedder, this);
+    m_embedder = new zirah::meaning::BusEmbedder(this);
+    m_meaning = new zirah::meaning::Meaning(&m_index, &m_settings, m_embedder, this);
     // Search's own reasons to hold still hold here too, but for the battery's, which has a switch of its own
     m_meaning->setHost([this]() -> QString {
         if (!m_settings.on()) return tr("Search is off");
         if (m_settings.pausedUntil() > QDateTime::currentSecsSinceEpoch() || (m_settings.pauseFullscreen() && m_holdUntil > QDateTime::currentSecsSinceEpoch())) return pauseReason();
         return {};
     }, [this] { return m_onBattery; });
-    connect(m_meaning, &ferrix::meaning::Meaning::changed, this, &Service::changedSoon);
+    connect(m_meaning, &zirah::meaning::Meaning::changed, this, &Service::changedSoon);
     m_cleanTimer.setSingleShot(true);
     m_cleanTimer.setInterval(5000);
     connect(&m_cleanTimer, &QTimer::timeout, this, [this] {

@@ -1,0 +1,245 @@
+#!/usr/bin/python3 -I
+# Zirah's way of running Orca (the screen reader add-on, mkosi/addons/orca;
+# docs/design.md "Screen reader"). Started only by the shell
+# (src/shell/reader.cpp), which keeps the other end of the socket on fd 3
+# (ZIRAH_READER_FD) and owns org.freedesktop.a11y.Manager, the key monitor
+# Orca 48 uses on Wayland.
+#
+# What it changes against Debian's /usr/bin/orca, without touching Orca's
+# own files:
+#   - Python runs isolated (-I): no PYTHON* variables, no user site-packages,
+#     and Orca's settings folder is never put on sys.path (Debian's launcher
+#     does, so any .py file there could replace a module);
+#   - ~/.local/share/orca/orca-customizations.py is never loaded (it runs any
+#     code a program left there); the settings come from Zirah's own folder,
+#     written by the shell from ~/.config/zirah/reader.json;
+#   - Orca's GTK windows never open: preferences go to Control Panel ›
+#     Accessibility › Screen reader, the other lists and dialogs say they
+#     aren't in Zirah; every other GTK window is refused, whatever opens it;
+#   - no X11: Zirah has no Xwayland, so the xkbcomp calls Orca makes for its
+#     Caps Lock key are skipped (the compositor's key monitor does that part);
+#   - what Orca says (and when it stops) goes to the shell, which shows it in
+#     the speech panel; the shell can ask for a reload of the settings, for a
+#     sentence to be said (Control Panel's sample) and for quiet.
+import json
+import os
+import signal
+import socket
+import sys
+
+sys.prefix = "/usr"
+sys.path.insert(1, "/usr/lib/python3/dist-packages")
+# Never X11, whatever the environment says
+os.environ.pop("DISPLAY", None)
+os.environ["GDK_BACKEND"] = "wayland"
+
+import gi  # noqa: E402
+gi.require_version("Atspi", "2.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import GLib, Gdk, Gtk  # noqa: E402
+
+PREFS = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "zirah", "reader", "orca")
+
+# ---- the shell's socket -------------------------------------------------------
+_link = None
+try:
+    _fd = int(os.environ.get("ZIRAH_READER_FD", ""))
+    _link = socket.socket(fileno=_fd)
+    _link.setblocking(False)
+except (ValueError, OSError):
+    _link = None
+os.environ.pop("ZIRAH_READER_FD", None)
+
+
+def tell(kind, **fields):
+    """One line of JSON to the shell (dropped if the shell isn't reading)."""
+    if _link is None:
+        return
+    fields["t"] = kind
+    try:
+        _link.send((json.dumps(fields, ensure_ascii=False) + "\n").encode("utf-8"))
+    except OSError:
+        pass
+
+
+def text_of(item):
+    if isinstance(item, str):
+        return item
+    utterance = getattr(item, "utterance", None)
+    if isinstance(utterance, str):
+        return utterance
+    if isinstance(item, (list, tuple)):
+        return " ".join(t for t in (text_of(i) for i in item) if t)
+    return ""
+
+
+# ---- Orca, with Zirah's changes ------------------------------------------------
+# Orca's own module first, as /usr/bin/orca does: it loads the others in the
+# order they need (importing script_manager or keybindings on their own first
+# ends in a circular import in Orca 48)
+from orca import orca as _orca_main  # noqa: E402,F401
+from orca import debug  # noqa: E402,F401
+from orca import messages  # noqa: E402
+from orca import settings_manager  # noqa: E402
+from orca import script_manager  # noqa: E402
+from orca import orca_modifier_manager  # noqa: E402
+from orca import speechdispatcherfactory  # noqa: E402
+from orca.scripts import default  # noqa: E402
+
+# 1. No orca-customizations.py, ever
+settings_manager.SettingsManager._load_user_customizations = lambda self: True
+
+# 2. No X11 (xkbcomp needs $DISPLAY): the key monitor does Caps Lock's part
+_mm = orca_modifier_manager.OrcaModifierManager
+for _name in ("refresh_orca_modifiers", "unset_orca_modifiers", "_create_orca_xmodmap"):
+    setattr(_mm, _name, lambda self, *a, **k: None)
+_mm.set_caps_lock_as_orca_modifier = lambda self, enable: None
+
+
+# 3. No GTK windows: preferences in Control Panel, everything else refused
+def _say(message):
+    try:
+        script = script_manager.get_manager().get_active_script() or script_manager.get_manager().get_default_script()
+        script.presentMessage(message)
+    except Exception:
+        pass
+
+
+NOT_HERE = "That list isn't in Zirah's screen reader yet."
+
+
+def _open_preferences(self, _event=None):
+    tell("settings")
+    _say("Opening Control Panel, Screen reader.")
+    return True
+
+
+default.Script.show_preferences_gui = _open_preferences
+default.Script.show_app_preferences_gui = _open_preferences
+
+
+def _refuse_window(self, *args, **kwargs):
+    tell("refused", what=type(self).__name__)
+    _say(NOT_HERE)
+
+
+for _cls in (Gtk.Window, Gtk.Dialog):
+    for _name in ("show", "show_all", "present", "present_with_time"):
+        setattr(_cls, _name, _refuse_window)
+Gtk.Dialog.run = lambda self, *a, **k: (_refuse_window(self), Gtk.ResponseType.CANCEL)[1]
+# Help opens Orca's manual in a browser or Yelp: not there
+Gtk.show_uri = lambda *a, **k: (_say("Orca's manual isn't in Zirah. Press the reader key and H to learn keys."), True)[1]
+Gtk.show_uri_on_window = Gtk.show_uri
+
+
+# 4. What Orca says goes to the shell too
+_server = speechdispatcherfactory.SpeechServer
+_speak, _say_all = _server.speak, _server.say_all
+_key, _char, _stop = _server.speak_key_event, _server.speak_character, _server.stop
+
+
+def speak(self, text=None, acss=None, interrupt=True):
+    if text:
+        tell("speak", text=text_of(text), interrupt=bool(interrupt))
+    return _speak(self, text, acss, interrupt)
+
+
+def say_all(self, utterance_iterator, progress_callback):
+    def passing():
+        for item in utterance_iterator:
+            context = item[0] if isinstance(item, (list, tuple)) and item else item
+            tell("speak", text=text_of(context), interrupt=False)
+            yield item
+    return _say_all(self, passing(), progress_callback)
+
+
+def speak_key_event(self, event, acss=None):
+    try:
+        tell("key", text=event.get_key_name())
+    except Exception:
+        pass
+    return _key(self, event, acss)
+
+
+def speak_character(self, character, acss=None):
+    tell("speak", text=character, interrupt=True)
+    return _char(self, character, acss)
+
+
+def stop(self):
+    tell("stop")
+    return _stop(self)
+
+
+_server.speak, _server.say_all = speak, say_all
+_server.speak_key_event, _server.speak_character, _server.stop = speak_key_event, speak_character, stop
+
+
+# ---- the shell's requests -----------------------------------------------------
+def _from_shell(source, condition):
+    if condition & (GLib.IO_HUP | GLib.IO_ERR):
+        _quit()
+        return False
+    try:
+        data = _link.recv(65536)
+    except BlockingIOError:
+        return True
+    except OSError:
+        data = b""
+    if not data:
+        _quit()
+        return False
+    from orca import orca as orca_main, speech, speech_and_verbosity_manager
+    for line in data.decode("utf-8", "replace").splitlines():
+        try:
+            ask = json.loads(line)
+        except ValueError:
+            continue
+        what = ask.get("t")
+        if what == "reload":
+            GLib.idle_add(lambda: (orca_main.loadUserSettings(skipReloadMessage=True), False)[1])
+        elif what == "say" and isinstance(ask.get("text"), str):
+            speech.speak(ask["text"][:500])
+        elif what == "quiet":
+            speech_and_verbosity_manager.get_manager().interrupt_speech()
+        elif what == "quit":
+            _quit()
+    return True
+
+
+def _quit():
+    from orca import orca as orca_main
+    GLib.idle_add(lambda: (orca_main.shutdown(), False)[1])
+
+
+def main():
+    try:
+        from setproctitle import setproctitle
+        setproctitle("orca")
+    except ImportError:
+        pass
+    if Gdk.Display.get_default() is None:
+        print(messages.CLI_NO_DESKTOP_ERROR)
+        return 1
+    os.makedirs(PREFS, mode=0o700, exist_ok=True)
+    # speech-dispatcher with the add-on's settings (see zirah-speechd)
+    try:
+        import subprocess
+        subprocess.run(["/usr/libexec/zirah-speechd"], timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+    manager = settings_manager.get_manager()
+    manager.activate(PREFS, {})
+    if _link is not None:
+        GLib.io_add_watch(_link.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, _from_shell)
+    from orca import orca as orca_main
+    tell("started", pid=os.getpid())
+    rc = orca_main.main()
+    tell("stopped")
+    return rc
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    sys.exit(main())

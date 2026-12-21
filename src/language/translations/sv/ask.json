@@ -82,8 +82,8 @@
  "Take back %1": "Ta tillbaka %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Text i en fil kan försöka ge assistenten order. Det kan inte göra någon skada här: dess svar är bara ord och förslag, och du bestämmer vad du klickar på.",
  "That couldn’t be opened.": "Det gick inte att öppna.",
- "That isn’t one of Ferrix’s themes.": "Det är inget av Ferrix teman.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix skrivbord körs inte här, så inställningen kan inte ändras nu. Kontrollpanelen har den också.",
+ "That isn’t one of Zirah’s themes.": "Det är inget av Zirah teman.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah skrivbord körs inte här, så inställningen kan inte ändras nu. Kontrollpanelen har den också.",
  "The answer is on the clipboard.": "Svaret ligger i urklipp.",
  "The app the selected text comes from": "Appen som den markerade texten kommer från",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Assistenten svarar här på den här datorn. Inget du frågar lämnar den.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Det finns inte plats för mer. Ta tillbaka något först.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Det finns inte plats för mer: assistenten kan läsa ungefär %1 tecken åt gången. Ta tillbaka något först.",
  "Things people ask": "Saker som folk frågar",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Den här kopian av Ferrix kom utan AI-tjänsten, så det finns inget att fråga. Tidigare svar kan fortfarande läsas i Historik.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Den här kopian av Zirah kom utan AI-tjänsten, så det finns inget att fråga. Tidigare svar kan fortfarande läsas i Historik.",
  "What to ask": "Vad du ska fråga",
  "What would you like to know?": "Vad vill du veta?",
  "What you type, select or drop here. Nothing else.": "Det du skriver, markerar eller släpper här. Inget annat.",
  "Why does my laptop get warm?": "Varför blir min bärbara dator varm?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Med FERRIX_AI_SAMPLE: ett steg i designen, för bilder",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Med ZIRAH_AI_SAMPLE: ett steg i designen, för bilder",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Du valde att inte spara svar. Historikinställningarna kan spara dem i en dag, en vecka eller 30 dagar.",
  "You stopped it after %1 s · not kept": "Du stoppade den efter %1 s · sparas inte",
  "You used: %1. Suggestions aren’t offered again from history.": "Du använde: %1. Förslag erbjuds inte igen från historiken.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "sparas i din historik i %1 dagar",
  "kept in your history for a day": "sparas i din historik i en dag",
  "kept in your history for a week": "sparas i din historik i en vecka",
- "not kept: your keyring is locked": "sparas inte: din nyckelring är låst"
+ "not kept: your keyring is locked": "sparas inte: din nyckelring är låst",
+ "Made by AI": "Skapad av AI"
 }

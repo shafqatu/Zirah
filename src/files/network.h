@@ -2,12 +2,12 @@
 // Files > Network: other computers' shared folders, opened as folders.
 //   Found: computers on this network that share (Avahi: Windows/Samba
 //          _smb._tcp, SSH _sftp-ssh._tcp and _ssh._tcp).
-//   SFTP:  sshfs, as you, at $XDG_RUNTIME_DIR/ferrix-net/NAME. The first time,
+//   SFTP:  sshfs, as you, at $XDG_RUNTIME_DIR/zirah-net/NAME. The first time,
 //          the computer's key fingerprint is shown to trust (or not); it then
 //          goes in ~/.ssh/known_hosts, and a changed key is refused.
-//   SMB:   mount.cifs through ferrix-netmount-helper (pkexec), at
-//          /run/ferrix-net/UID/NAME: SMB 3 or later, nothing on it runs.
-// Passwords are never kept; the addresses you used are (~/.config/ferrix/network).
+//   SMB:   mount.cifs through zirah-netmount-helper (pkexec), at
+//          /run/zirah-net/UID/NAME: SMB 3 or later, nothing on it runs.
+// Passwords are never kept; the addresses you used are (~/.config/zirah/network).
 #include <QDBusMessage>
 #include <QObject>
 #include <QQmlEngine>

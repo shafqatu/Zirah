@@ -26,17 +26,17 @@
 // (imageversion.h); "0" where there is none
 static QString versionForAddOn()
 {
-    const QString v = ferrixImageVersion();
+    const QString v = zirahImageVersion();
     return v.isEmpty() ? QStringLiteral("0") : v;
 }
 
-namespace ferrix::downloads
+namespace zirah::downloads
 {
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Downloads");
-const QString kPath = QStringLiteral("/org/ferrix/Downloads");
-const QString kInterface = QStringLiteral("org.ferrix.Downloads");
+const QString kService = QStringLiteral("org.zirah.Downloads");
+const QString kPath = QStringLiteral("/org/zirah/Downloads");
+const QString kInterface = QStringLiteral("org.zirah.Downloads");
 
 constexpr qsizetype kMaxUrl = 16 * 1024;
 constexpr qsizetype kMaxCookies = 200;
@@ -224,7 +224,7 @@ int markable(const QString &path)
 }
 }
 
-Bridge::Bridge(Framing &io, ferrix::passwords::LookWatcher &look, int timeoutMs, int startWaitMs, QObject *parent)
+Bridge::Bridge(Framing &io, zirah::passwords::LookWatcher &look, int timeoutMs, int startWaitMs, QObject *parent)
     : QObject(parent), m_io(io), m_look(look), m_timeoutMs(timeoutMs), m_startWaitMs(qMax(startWaitMs, timeoutMs)),
       m_bus(QDBusConnection::sessionBus())
 {
@@ -483,9 +483,9 @@ void Bridge::mark(qint64 id, const QJsonObject &request)
     const int fd = markable(request.value("path").toString());
     if (fd >= 0) {
         // (by the open file, not its name)
-        ferrix::once::markDownloaded(QStringLiteral("/proc/self/fd/%1").arg(fd), request.value("url").toString(),
+        zirah::once::markDownloaded(QStringLiteral("/proc/self/fd/%1").arg(fd), request.value("url").toString(),
                                      request.value("page").toString(), m_browser);
-        const bool kept = ferrix::once::readMark(QStringLiteral("/proc/self/fd/%1").arg(fd), ferrix::once::kMarkSavedBy) == m_browser;
+        const bool kept = zirah::once::readMark(QStringLiteral("/proc/self/fd/%1").arg(fd), zirah::once::kMarkSavedBy) == m_browser;
         ::close(fd);
         ok(id, {{"marked", kept}});   // (false on a disk that can't keep them)
         return;

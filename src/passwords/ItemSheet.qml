@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Passwords
+import Zirah.Ui
+import Zirah.Passwords
 
 // New password, new note, and editing either. A new password starts with a
 // strong one Passwords made (in the keyring, on this computer); the

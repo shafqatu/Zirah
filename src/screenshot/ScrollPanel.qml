@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Scrolling capture's side panel: the joined picture growing as the person
 // scrolls (newest at the bottom), how far it has got, and Scroll for me,
@@ -96,7 +96,7 @@ Item {
             width: parent.width
             wrapMode: Text.WordWrap
             lineHeight: 1.3
-            text: panel.state_ === "lost" ? qsTr("Ferrix lost its place: scroll back up a little, to where it stopped joining.")
+            text: panel.state_ === "lost" ? qsTr("Zirah lost its place: scroll back up a little, to where it stopped joining.")
                 : panel.state_ === "full" ? qsTr("That’s as tall as a picture can get. Press Done to keep it.")
                 : panel.state_ === "end" ? qsTr("It stopped moving: that looks like the end. Press Done to keep it.")
                 : qsTr("Each new screen is joined where it overlaps the last. A header that stays put is kept once, at the top.")

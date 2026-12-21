@@ -1,5 +1,5 @@
 #pragma once
-// Opening a document with its default app, the Ferrix way, for Files and the
+// Opening a document with its default app, the Zirah way, for Files and the
 // desktop. The app comes from the freedesktop.org mimeapps.list files
 // (~/.config/mimeapps.list over /usr/share/applications/mimeapps.list) and
 // the MimeType= lines of installed apps, with the file's type from Qt's MIME
@@ -8,13 +8,13 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrix
+namespace zirah
 {
 /** Why this file must not be opened by a double-click (programs), or "". Software packages
- *  open in the installer (ferrix-installer), which never runs them. */
+ *  open in the installer (zirah-installer), which never runs them. */
 QString refusalFor(const QString &path);
 
-/** The desktop file id (e.g. "org.ferrix.Notes") that opens this file by default, or "". */
+/** The desktop file id (e.g. "org.zirah.Notes") that opens this file by default, or "". */
 QString defaultAppFor(const QString &path);
 
 /** The default app for a MIME type, or for the first of several that has one. */
@@ -42,7 +42,7 @@ bool setDefaultApp(const QString &mime, const QString &id);
 QString appForProgram(const QString &program);
 
 /** The command that opens one file or URL in an installed app: its Exec= with the field
- *  codes filled in (the file is always one whole argument), in Ferrix Terminal when the
+ *  codes filled in (the file is always one whole argument), in Zirah Terminal when the
  *  app needs a terminal. Empty when the app isn't installed or can't run. */
 QStringList appCommand(const QString &id, const QString &fileOrUrl);
 

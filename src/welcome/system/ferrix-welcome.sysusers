@@ -1,4 +1,0 @@
-# Welcome, the first start (src/welcome): greetd runs it as this user, as it
-# runs the login screen as _greetd. It may make the first account (polkit
-# rule 50-ferrix-welcome.rules), and nothing once one exists.
-u ferrix-welcome - "Ferrix Welcome" /var/lib/ferrix-welcome /usr/sbin/nologin

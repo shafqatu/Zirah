@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card with one switch: an icon in its colour, what it does, and the
 // switch at the top (VPN's kill switch and names, what waits on a metered
@@ -14,7 +14,7 @@ Card {
     property bool enabled: true
     property string note: ""
     property string noteTone: ""         // ok, warn, or plain
-    property string fx: ""               // one of Ferrix's illustrated icons, before the line icon
+    property string fx: ""               // one of Zirah's illustrated icons, before the line icon
     signal toggled(bool on)
     readonly property var t: Theme.t
     padding: 14

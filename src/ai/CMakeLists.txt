@@ -1,5 +1,5 @@
-# Ferrix's built-in AI (docs/design.md, "Built-in AI"): the service
-# (ferrix-aid), the engine's wall check, the engine itself (Debian's
+# Zirah's built-in AI (docs/design.md, "Built-in AI"): the service
+# (zirah-aid), the engine's wall check, the engine itself (Debian's
 # llama-server, built here from Debian's source package, llama.cpp/), its
 # units, the list of models, the bus and polkit files.
 include(ExternalProject)
@@ -48,32 +48,32 @@ ExternalProject_Add(llama-cpp
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS <BINARY_DIR>/bin/llama-server)
 ExternalProject_Get_Property(llama-cpp BINARY_DIR)
-install(PROGRAMS ${BINARY_DIR}/bin/llama-server DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ferrix)
+install(PROGRAMS ${BINARY_DIR}/bin/llama-server DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
 install(DIRECTORY ${BINARY_DIR}/bin/ DESTINATION ${CMAKE_INSTALL_LIBDIR}/llama USE_SOURCE_PERMISSIONS
         FILES_MATCHING PATTERN "lib*.so*")
 # Without their debugging information (the libraries are ~250 MB with it)
 install(CODE "
     file(GLOB _llama \"\$ENV{DESTDIR}${LLAMA_LIBDIR}/lib*.so*\")
-    foreach(_f \${_llama} \"\$ENV{DESTDIR}/usr/${CMAKE_INSTALL_LIBEXECDIR}/ferrix/llama-server\")
+    foreach(_f \${_llama} \"\$ENV{DESTDIR}/usr/${CMAKE_INSTALL_LIBEXECDIR}/zirah/llama-server\")
         if(NOT IS_SYMLINK \"\${_f}\")
             execute_process(COMMAND ${CMAKE_STRIP} --strip-unneeded \"\${_f}\")
         endif()
     endforeach()")
 
 # ---- the service and the wall check
-add_executable(ferrix-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/painter.cpp aid/painter.h
+add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/painter.cpp aid/painter.h
                # Search by meaning's model and engine (src/meaning)
                ../meaning/engine/meaningservice.cpp ../meaning/engine/meaningservice.h ../meaning/engine/fetcher.cpp ../meaning/engine/fetcher.h
                ../meaning/engine/embedclient.cpp ../meaning/engine/embedclient.h)
-target_include_directories(ferrix-aid PRIVATE ${CMAKE_SOURCE_DIR}/meaning/engine)
-target_link_libraries(ferrix-aid PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
-add_executable(ferrix-ai-wallcheck wallcheck.cpp)
-set_target_properties(ferrix-ai-wallcheck PROPERTIES AUTOMOC OFF)
-install(TARGETS ferrix-aid ferrix-ai-wallcheck RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ferrix)
-install(FILES ferrix-aid.service ferrix-aid-resume.service ferrix-ai-engine.service ferrix-ai-engine-gpu.service
-              ferrix-ai-paint.service ferrix-ai-paint-gpu.service DESTINATION lib/systemd/system)
-install(FILES org.ferrix.AI.conf DESTINATION share/dbus-1/system.d)
-install(FILES org.ferrix.AI.service DESTINATION share/dbus-1/system-services)
-install(FILES org.ferrix.ai.policy DESTINATION share/polkit-1/actions)
-install(FILES ${CMAKE_SOURCE_DIR}/meaning/ferrix-ai-meaning.service DESTINATION lib/systemd/system)
-install(FILES models.json ${CMAKE_SOURCE_DIR}/meaning/meaning-model.json DESTINATION share/ferrix/ai)
+target_include_directories(zirah-aid PRIVATE ${CMAKE_SOURCE_DIR}/meaning/engine)
+target_link_libraries(zirah-aid PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
+add_executable(zirah-ai-wallcheck wallcheck.cpp)
+set_target_properties(zirah-ai-wallcheck PROPERTIES AUTOMOC OFF)
+install(TARGETS zirah-aid zirah-ai-wallcheck RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
+install(FILES zirah-aid.service zirah-aid-resume.service zirah-ai-engine.service zirah-ai-engine-gpu.service
+              zirah-ai-paint.service zirah-ai-paint-gpu.service DESTINATION lib/systemd/system)
+install(FILES org.zirah.AI.conf DESTINATION share/dbus-1/system.d)
+install(FILES org.zirah.AI.service DESTINATION share/dbus-1/system-services)
+install(FILES org.zirah.ai.policy DESTINATION share/polkit-1/actions)
+install(FILES ${CMAKE_SOURCE_DIR}/meaning/zirah-ai-meaning.service DESTINATION lib/systemd/system)
+install(FILES models.json ${CMAKE_SOURCE_DIR}/meaning/meaning-model.json DESTINATION share/zirah/ai)

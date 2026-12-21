@@ -32,20 +32,20 @@ class Say : public QObject
 
 public:
     using QObject::QObject;
-    QString language() const { return ferrix::language::current(); }
-    bool rightToLeft() const { return ferrix::language::rightToLeft(); }
-    bool desktopRightToLeft() const { return ferrix::language::desktopRightToLeft(); }
-    Q_INVOKABLE QString date(const QDateTime &when, const QString &format) const { return ferrix::language::date(when, format); }
-    Q_INVOKABLE QString number(double n) const { return ferrix::language::number(qint64(n)); }
-    Q_INVOKABLE QString digits(const QString &text) const { return ferrix::language::digits(text); }
-    Q_INVOKABLE QString fold(const QString &text) const { return ferrix::fold(text); }
+    QString language() const { return zirah::language::current(); }
+    bool rightToLeft() const { return zirah::language::rightToLeft(); }
+    bool desktopRightToLeft() const { return zirah::language::desktopRightToLeft(); }
+    Q_INVOKABLE QString date(const QDateTime &when, const QString &format) const { return zirah::language::date(when, format); }
+    Q_INVOKABLE QString number(double n) const { return zirah::language::number(qint64(n)); }
+    Q_INVOKABLE QString digits(const QString &text) const { return zirah::language::digits(text); }
+    Q_INVOKABLE QString fold(const QString &text) const { return zirah::fold(text); }
     Q_INVOKABLE QVariantList foldFind(const QString &text, const QStringList &words) const
     {
         QList<int> from;
-        const QString hay = ferrix::fold(text, &from);
+        const QString hay = zirah::fold(text, &from);
         QList<QPair<int, int>> spans;
         for (const QString &w : words) {
-            const QString needle = ferrix::fold(w);
+            const QString needle = zirah::fold(w);
             if (needle.isEmpty()) continue;
             for (qsizetype at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.size()))
                 spans.append({from.at(at), from.at(at + needle.size())});
@@ -64,5 +64,5 @@ public:
         }
         return out;
     }
-    Q_INVOKABLE QString islamicDate(const QDateTime &day, int shift = 0) const { return ferrix::language::islamicDate(day.date(), shift); }
+    Q_INVOKABLE QString islamicDate(const QDateTime &day, int shift = 0) const { return zirah::language::islamicDate(day.date(), shift); }
 };

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The security questions (Security, src/shell/security.cpp), the helper's
 // warnings (WarningCard.qml) and notifications' banners, top right below the bar. Questions: an app going online, an app that changed since it was allowed, an
@@ -35,10 +35,10 @@ Window {
     readonly property var nearbyCards: Nearby.cards
     // Printing: the pages on their way to the printer, with Stop (PrintCard.qml)
     readonly property var printCards: PrintJobs.cards
-    // Ferrix Phone's cards (PhoneCard.qml): Do Not Disturb holds texts and other apps'
+    // Zirah Phone's cards (PhoneCard.qml): Do Not Disturb holds texts and other apps'
     // notifications back (they stay in Phone); calls, pairing and what you did on the phone come through
     readonly property var phoneCards: PhoneLink.cards.filter(c => !(Notifications.quiet && (c.kind === "text" || c.kind === "note" || c.kind === "missed")))
-    // The camera's questions and Wi-Fi codes from Ferrix Camera (CameraCard.qml, cameraguard.h)
+    // The camera's questions and Wi-Fi codes from Zirah Camera (CameraCard.qml, cameraguard.h)
     readonly property var cameraCards: CameraGuard.cards
     // The helper's warning (Warnings, warnings.h): one at a time. While the clock's
     // panel is open it's listed there, except the battery's last ones; while he shows
@@ -57,7 +57,7 @@ Window {
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorRight | Layer.AnchorBottom,
-                    -1, Layer.KeyboardNone, "ferrix-security")
+                    -1, Layer.KeyboardNone, "zirah-security")
         updateInput()
         presence.ready = true
     }
@@ -89,7 +89,7 @@ Window {
     property real now: Date.now() / 1000
     Timer { interval: 1000; repeat: true; running: win.list.length > 0; onTriggered: win.now = Date.now() / 1000 }
 
-    // Pictures (ferrix-shell's FERRIX_SHELL_PICTURE_EXPLAIN)
+    // Pictures (zirah-shell's ZIRAH_SHELL_PICTURE_EXPLAIN)
     function explainQuestion(id) { for (const q of list) if (q.id === id) SecurityExplain.explain(q) }
     function site(q) { return q.host || q.ip || "" }
     function appName(q) {
@@ -137,7 +137,7 @@ Window {
         if (q.kind === "in") return qsTr("So other devices on this network can reach it")
         if (q.app.kind === "program")
             return q.app.from ? qsTr("Started from %1 · it has no window of its own").arg(q.app.from) : qsTr("It runs in the background, with no window of its own")
-        if (Security.status.level === "strict" && q.app.origin === "Came with Ferrix") return qsTr("Came with Ferrix · at Strict every app asks first")
+        if (Security.status.level === "strict" && q.app.origin === "Came with Zirah") return qsTr("Came with Zirah · at Strict every app asks first")
         return q.app.origin || qsTr("Going online for the first time")
     }
     function lines(q) {
@@ -250,14 +250,14 @@ Window {
                                 color: hasApp ? "transparent" : Qt.alpha(win.t.text, 0.07)
                                 border.width: win.square && !hasApp ? 1 : 0
                                 border.color: win.t.popBorder
-                                // The app's own icon, illustrated for the theme when it's one of Ferrix's
+                                // The app's own icon, illustrated for the theme when it's one of Zirah's
                                 AppTile {
                                     id: appIcon
                                     anchors.fill: parent
                                     visible: parent.hasApp
                                     size: 46
                                     // Containers show Lockers' icon; what's open just this once the hourglass; store apps (flatpak:ID) their own
-                                    appId: parent.hasApp ? (card.q.app.kind === "container" ? "org.ferrix.Lockers" : card.q.app.kind === "once" ? "org.ferrix.Once" : card.q.app.key.replace(/^(app|flatpak):/, "")) : ""
+                                    appId: parent.hasApp ? (card.q.app.kind === "container" ? "org.zirah.Lockers" : card.q.app.kind === "once" ? "org.zirah.Once" : card.q.app.key.replace(/^(app|flatpak):/, "")) : ""
                                     icon: parent.hasApp ? (card.q.app.icon || "") : ""
                                 }
                                 PathIcon {
@@ -323,7 +323,7 @@ Window {
                                 x: 80
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 6
-                                Image { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: "file:///usr/share/ferrix/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp"; sourceSize: Qt.size(18 * Screen.devicePixelRatio, 18 * Screen.devicePixelRatio); smooth: true; mipmap: true }
+                                Image { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: "file:///usr/share/zirah/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp"; sourceSize: Qt.size(18 * Screen.devicePixelRatio, 18 * Screen.devicePixelRatio); smooth: true; mipmap: true }
                                 Text { text: qsTr("Ask the professor what this is"); color: AiLook.ink; font.family: win.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                                        font.underline: explainMouse.containsMouse }
                             }
@@ -353,7 +353,7 @@ Window {
                                 spacing: 8
                                 Row {
                                     spacing: 7
-                                    Image { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: "file:///usr/share/ferrix/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp"; sourceSize: Qt.size(18 * Screen.devicePixelRatio, 18 * Screen.devicePixelRatio); smooth: true; mipmap: true }
+                                    Image { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; source: "file:///usr/share/zirah/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp"; sourceSize: Qt.size(18 * Screen.devicePixelRatio, 18 * Screen.devicePixelRatio); smooth: true; mipmap: true }
                                     Text { text: qsTr("What the professor thinks it is"); color: AiLook.ink; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
                                 }
                                 Text {
@@ -381,7 +381,7 @@ Window {
                                     Text {
                                         width: parent.width - 20
                                         wrapMode: Text.Wrap
-                                        text: qsTr("A guess from what Ferrix gave it: the app’s name, where it came from, the address and the port. It can’t look anything up.")
+                                        text: qsTr("A guess from what Zirah gave it: the app’s name, where it came from, the address and the port. It can’t look anything up.")
                                               + (SecurityExplain.done && SecurityExplain.modelName !== "" ? " " + SecurityExplain.modelName + " · " + (SecurityExplain.ms / 1000).toFixed(1) + " s" : "")
                                         color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11)
                                     }
@@ -571,7 +571,7 @@ Window {
                 }
             }
 
-            // Ferrix Phone: at most three cards, the newest first
+            // Zirah Phone: at most three cards, the newest first
             Repeater {
                 model: win.phoneCards.slice(0, 3)
                 delegate: PhoneCard {

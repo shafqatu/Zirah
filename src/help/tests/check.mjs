@@ -1,4 +1,4 @@
-// Checks Ferrix Help's pages (src/help/pages): the form of every page, and
+// Checks Zirah Help's pages (src/help/pages): the form of every page, and
 // that the words it tells people to press are really in the program.
 //
 //   node src/help/tests/check.mjs [Topic…]      all topics without names ("Start Files")
@@ -34,9 +34,9 @@ let bad = 0
 const say = (p, why) => { ++bad; console.log(`${p.id || "?"}: ${why}`) }
 
 // Where a program's words are
-const folders = { "org.ferrix.ControlPanel": ["controlpanel", "common"], "org.ferrix.Audio": ["audio"], "org.ferrix.NetworkMonitor": ["netmonitor"], "org.ferrix.Ask": ["ask"],
-                  "org.ferrix.Clocks": ["clocks"], "org.ferrix.Dictionary": ["dictionary"], "org.ferrix.Reader": ["reader", "common/print"], "org.ferrix.Screenshot": ["screenshot"] }
-const appFolder = id => folders[id] || [id.replace("org.ferrix.", "").toLowerCase()]
+const folders = { "org.zirah.ControlPanel": ["controlpanel", "common"], "org.zirah.Audio": ["audio"], "org.zirah.NetworkMonitor": ["netmonitor"], "org.zirah.Ask": ["ask"],
+                  "org.zirah.Clocks": ["clocks"], "org.zirah.Dictionary": ["dictionary"], "org.zirah.Reader": ["reader", "common/print"], "org.zirah.Screenshot": ["screenshot"] }
+const appFolder = id => folders[id] || [id.replace("org.zirah.", "").toLowerCase()]
 const cache = {}
 function textOf(dirs) {
     const key = dirs.join()
@@ -54,7 +54,7 @@ function textOf(dirs) {
 const has = (dirs, label) => textOf(dirs).includes('"' + label.replace(/[’']/g, "'") + '"') || textOf(dirs).includes('"' + label.replace(/[’']/g, "'"))
 const apps = new Set()
 const walkDesktop = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name)
-    if (e.isDirectory()) walkDesktop(f); else if (/^org\.ferrix\..*\.desktop$/.test(e.name)) apps.add(e.name.replace(".desktop", "")) } }
+    if (e.isDirectory()) walkDesktop(f); else if (/^org\.zirah\..*\.desktop$/.test(e.name)) apps.add(e.name.replace(".desktop", "")) } }
 walkDesktop(src)
 const cpIds = new Set(Items.items.map(i => i.id))
 const panels = new Set([...read(path.join(src, "shell/MainParts.qml")).matchAll(/name: "(\w+)"/g)].map(m => m[1]))
@@ -104,7 +104,7 @@ for (const k of only) {
             if (kind === "quick" && !has(["shell"], at.quick)) say(p, `quick: the panel has no “${at.quick}”`)
             if (kind === "cp" && !cpIds.has(at.cp)) say(p, `cp: ${at.cp}`)
             if (kind === "page" || kind === "app") {
-                const dirs = kind === "page" ? appFolder("org.ferrix.ControlPanel") : appFolder(at.app)
+                const dirs = kind === "page" ? appFolder("org.zirah.ControlPanel") : appFolder(at.app)
                 if (kind === "page" && !cpIds.has(at.page.split("/")[0])) say(p, `page: ${at.page}`)
                 if (kind === "app" && !apps.has(at.app)) say(p, `app: ${at.app}`)
                 if (at.rows) {
@@ -129,7 +129,7 @@ if (!args.length) {
     for (const p of Pages.list) for (const a of p.also || []) if (!Pages.byId(a) || a === p.id) say(p, `also: no page ${a}`)
     for (const s of Pages.starters) if (!Pages.byId(s)) { ++bad; console.log(`starter ${s} has no page`) }
     // F1 and the question marks lead somewhere for everything
-    const quietApps = ["org.ferrix.Help", "org.ferrix.FilePicker", "org.ferrix.Shell", "org.ferrix.InstallFerrix", "org.ferrix.Installer", "org.ferrix.Office.Viewer", "org.ferrix.ControlPanel"]
+    const quietApps = ["org.zirah.Help", "org.zirah.FilePicker", "org.zirah.Shell", "org.zirah.InstallZirah", "org.zirah.Installer", "org.zirah.Office.Viewer", "org.zirah.ControlPanel"]
     for (const a of apps) if (!quietApps.includes(a) && !Pages.about(a).length) { ++bad; console.log(`nothing is about ${a}`) }
     for (const i of Items.items) if (!i.app && !Pages.about("page:" + i.id).length) { ++bad; console.log(`nothing is about Control Panel's ${i.id}`) }
 }

@@ -24,7 +24,7 @@ class simple_decorator_t : public wf::custom_data_t
 {
     wayfire_toplevel_view view;
     std::shared_ptr<simple_decoration_node_t> deco;
-    wf::shared_data::ref_ptr_t<ferrix_once::clients_t> once_clients;
+    wf::shared_data::ref_ptr_t<zirah_once::clients_t> once_clients;
     std::shared_ptr<wf::decor::once_chip_node_t> chip;      // a once-window's, see deco-once.hpp
     std::shared_ptr<wf::decor::once_edge_node_t> edge;
 
@@ -45,7 +45,7 @@ class simple_decorator_t : public wf::custom_data_t
      * window has contents, when nothing says yet whose it is.
      */
     void look_for_once();
-    /** The words on the chip changed (ferrix-decoration/once_label). */
+    /** The words on the chip changed (zirah-decoration/once_label). */
     void relabel_once();
 };
 

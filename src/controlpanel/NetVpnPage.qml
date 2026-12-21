@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "VpnProviders.js" as V
@@ -11,9 +11,9 @@ import "VpnProviders.js" as V
 // the tunnel lately, and the three switches for the VPN in use: the kill
 // switch, names through the tunnel, printers and shares here. With
 // post-quantum keys (Rosenpass) the tunnel's second line says when the last
-// key came. Tailscale, Ferrix's add-on, is listed with the VPNs (its own
+// key came. Tailscale, Zirah's add-on, is listed with the VPNs (its own
 // page: NetTsPage); tunnels other programs run (ZeroTier…) are listed, read
-// only. All of it is run by Ferrix's security service (NetExtras).
+// only. All of it is run by Zirah's security service (NetExtras).
 Column {
     id: vp
     property var page
@@ -26,7 +26,7 @@ Column {
     readonly property var deepInk: Paint.deep(heroHue, t, c)
     readonly property var vpn: NetExtras.vpn || ({})
     readonly property var list: vpn.list || []
-    // Tunnels other programs run; Tailscale's own is listed with the VPNs once it's Ferrix's add-on
+    // Tunnels other programs run; Tailscale's own is listed with the VPNs once it's Zirah's add-on
     readonly property var others: (vpn.others || []).filter((o) => !(tsHere && (/tailscale/i.test(o.program || "") || o.iface === "tailscale0")))
     readonly property string vstate: vpn.state || "off"
     readonly property var active: list.find((v) => v.id === vpn.active) || null
@@ -155,7 +155,7 @@ Column {
         width: parent.width
         padding: 16
         Heading { text: qsTr("VPNs can’t be shown right now") }
-        Small { width: parent.width; text: qsTr("Ferrix’s security service runs the VPNs, and it isn’t answering. It starts with the computer; restarting usually brings it back.") }
+        Small { width: parent.width; text: qsTr("Zirah’s security service runs the VPNs, and it isn’t answering. It starts with the computer; restarting usually brings it back.") }
     }
 
     // ================= The hero: the tunnel, drawn as it runs =================
@@ -219,11 +219,11 @@ Column {
                         color: hero.soft
                         font.family: vp.t.font; font.pixelSize: Theme.fs(12.5)
                     }
-                    // Signing in on the VPN's page, in a browser Ferrix's helper isn't in: it can't tell when that's done
+                    // Signing in on the VPN's page, in a browser Zirah's helper isn't in: it can't tell when that's done
                     Text {
                         visible: vp.vstate === "signin" && vp.vpn.webOpen === true && vp.vpn.webSeen !== true && helperLate.late
                         width: parent.width; wrapMode: Text.Wrap
-                        text: qsTr("Ferrix’s helper isn’t answering in your browser, so Ferrix can’t tell when you’ve signed in. Turn it on in Control Panel › Browser, or make Firefox your browser while you sign in.")
+                        text: qsTr("Zirah’s helper isn’t answering in your browser, so Zirah can’t tell when you’ve signed in. Turn it on in Control Panel › Browser, or make Firefox your browser while you sign in.")
                         color: hero.ink
                         font.family: vp.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
                         Timer { id: helperLate; property bool late: false; interval: 20000; running: vp.vpn.webOpen === true; onRunningChanged: late = false; onTriggered: late = true }
@@ -619,7 +619,7 @@ Column {
                 width: parent.width
                 spacing: 2
                 Heading { text: qsTr("Run by other programs") }
-                Small { width: parent.width; text: qsTr("Tunnels set up in their own apps. Ferrix shows them here and doesn’t change them.") }
+                Small { width: parent.width; text: qsTr("Tunnels set up in their own apps. Zirah shows them here and doesn’t change them.") }
             }
         }
         Repeater {
@@ -665,7 +665,7 @@ Column {
                 y: 9
                 spacing: 7
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.2; color: vp.c.mono ? vp.c.text : vp.c.ok; path: F.icons.lock }
-                Text { id: ksLine; text: qsTr("Ferrix’s kill switch lets their tunnels through."); color: vp.c.text
+                Text { id: ksLine; text: qsTr("Zirah’s kill switch lets their tunnels through."); color: vp.c.text
                        font.family: vp.t.font; font.pixelSize: Theme.fs(12) }
             }
         }

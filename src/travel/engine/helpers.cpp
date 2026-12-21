@@ -43,15 +43,15 @@ namespace
 {
 QString tr(const char *text) { return QCoreApplication::translate("Travel", text); }
 
-const QStringList kCloudFolders{QStringLiteral(".config/ferrix/clouds"), QStringLiteral(".local/share/ferrix/clouds"), QStringLiteral(".local/state/ferrix/clouds")};
+const QStringList kCloudFolders{QStringLiteral(".config/zirah/clouds"), QStringLiteral(".local/share/zirah/clouds"), QStringLiteral(".local/state/zirah/clouds")};
 
-const std::function<bool(const QDBusMessage &)> noDiary = [](const QDBusMessage &m) { return notHere(m, QStringLiteral("/usr/libexec/ferrix/ferrix-diaryd")); };
+const std::function<bool(const QDBusMessage &)> noDiary = [](const QDBusMessage &m) { return notHere(m, QStringLiteral("/usr/libexec/zirah/zirah-diaryd")); };
 
 // Is a way back left of a locker that lies in one of these folders, or holds one (src/diary/CONTRACT.md)?
 // Looked at here too, not only asked: it's a copy of what was packed.
 bool waysLeft(const QStringList &folders)
 {
-    const QString home = QDir::homePath(), share = home + QStringLiteral("/.local/share/ferrix/");
+    const QString home = QDir::homePath(), share = home + QStringLiteral("/.local/share/zirah/");
     for (const QFileInfo &locker : QDir(share + QStringLiteral("ways")).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot)) {
         const QString kind = locker.fileName().section(u'_', 0, 0), id = locker.fileName().section(u'_', 1);
         const QStringList places = kind == QLatin1String("windows") ? QStringList{share + QStringLiteral("windows/apps/") + id}
@@ -75,11 +75,11 @@ template <typename Ask> void wait(Ask ask)
     if (!done) loop.exec();
 }
 
-Outcome keyringOutcome(const ferrix::keyring::Error &e)
+Outcome keyringOutcome(const zirah::keyring::Error &e)
 {
     if (e.ok()) return Outcome::good();
     if (e.cancelled()) return Outcome::bad(QStringLiteral("keyring"), tr("Your passwords weren’t unlocked, so nothing more was done."));
-    return Outcome::bad(QStringLiteral("keyring"), tr("Ferrix Passwords: %1").arg(e.message));
+    return Outcome::bad(QStringLiteral("keyring"), tr("Zirah Passwords: %1").arg(e.message));
 }
 
 void unit(const QString &method, const QString &name)
@@ -97,12 +97,12 @@ struct TraceFile { QString path, kind; };
 QList<TraceFile> traceFiles(const QByteArray &homeBytes)
 {
     const QString home = QString::fromLocal8Bit(homeBytes);
-    QList<TraceFile> out{{home + QStringLiteral("/.local/state/ferrix/recent"), QStringLiteral("lines")},
+    QList<TraceFile> out{{home + QStringLiteral("/.local/state/zirah/recent"), QStringLiteral("lines")},
                          {home + QStringLiteral("/.local/share/recently-used.xbel"), QStringLiteral("xbel")}};
-    // Ferrix's programs keep theirs as JSON, under these. Left alone: what isn't a list of what was opened
+    // Zirah's programs keep theirs as JSON, under these. Left alone: what isn't a list of what was opened
     // (Jobs' and Workflows' own plans, Backup's settings, the keyring, lockers' and Windows apps' files…)
     static const QSet<QString> alone{"travel", "keyring", "clouds", "windows", "sites", "lockers", "jobs", "workflows", "widevine", "ai-models", "models", "captions", "flatpak", "store", "pim", "mail"};
-    for (const char *top : {"/.local/state/ferrix", "/.local/share/ferrix", "/.config/ferrix"}) {
+    for (const char *top : {"/.local/state/zirah", "/.local/share/zirah", "/.config/zirah"}) {
         const QDir dir(home + QLatin1String(top));
         for (const QFileInfo &f : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files | QDir::NoSymLinks | QDir::Hidden))
             if (!f.fileName().startsWith(QLatin1String("backup"))) out.append({f.filePath(), QStringLiteral("json")});
@@ -176,7 +176,7 @@ QList<QByteArray> firefoxProfiles(const QByteArray &home)
         for (const QFileInfo &d : QDir(h + u'/' + root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks))
             if (QFileInfo::exists(d.filePath() + QStringLiteral("/prefs.js"))) out << (root + u'/' + d.fileName()).toLocal8Bit();
     }
-    const QString sites = QStringLiteral(".local/share/ferrix/sites");
+    const QString sites = QStringLiteral(".local/share/zirah/sites");
     for (const QString &under : {sites, sites + QStringLiteral("/own")})
         for (const QFileInfo &d : QDir(h + u'/' + under).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks))
             if (QFileInfo::exists(d.filePath() + QStringLiteral("/profile/prefs.js"))) out << (under + u'/' + d.fileName() + QStringLiteral("/profile")).toLocal8Bit();
@@ -222,11 +222,11 @@ Outcome RealHelpers::prepare(Job *job)
             const QJsonObject a = pim::findAccount(accounts, id);
             if (a.isEmpty()) continue;
             labels << clean(a.value("mail").toObject().value("label").toString().isEmpty() ? pim::accountLabel(a) : a.value("mail").toObject().value("label").toString());
-            if (running({QStringLiteral("ferrix-mail")})) return Outcome::bad(QStringLiteral("busy"), tr("Close Mail first: one of its accounts stays at home."));
+            if (running({QStringLiteral("zirah-mail")})) return Outcome::bad(QStringLiteral("busy"), tr("Close Mail first: one of its accounts stays at home."));
             // What was changed here and hasn't reached the server would be lost with the account
             sqlite3 *db = nullptr;
             int waiting = 0;
-            if (sqlite3_open_v2((m_home + "/.local/share/ferrix/pim/pim.sqlite").constData(), &db, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
+            if (sqlite3_open_v2((m_home + "/.local/share/zirah/pim/pim.sqlite").constData(), &db, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
                 for (const char *sql : {"SELECT count(*) FROM events e JOIN collections c ON c.id = e.collection WHERE c.account = ? AND e.dirty > 0",
                                         "SELECT count(*) FROM cards e JOIN collections c ON c.id = e.collection WHERE c.account = ? AND e.dirty > 0"}) {
                     sqlite3_stmt *st = nullptr;
@@ -240,7 +240,7 @@ Outcome RealHelpers::prepare(Job *job)
             sqlite3_close(db);
             if (waiting > 0) return Outcome::bad(QStringLiteral("busy"), tr("“%1” has changes that haven’t reached its server yet. Go online for a moment first.").arg(labels.last()));
             // Drafts written with this account
-            const QString drafts = QStringLiteral(".local/share/ferrix/mail/drafts");
+            const QString drafts = QStringLiteral(".local/share/zirah/mail/drafts");
             for (const QFileInfo &f : QDir(QString::fromLocal8Bit(m_home) + u'/' + drafts).entryInfoList({QStringLiteral("*.json")}, QDir::Files)) {
                 const QJsonObject d = readJson(QFile::encodeName(f.filePath()));
                 if (d.value("account").toString() == id || d.value("accountId").toString() == id || d.value("from").toString().contains(a.value("email").toString(), Qt::CaseInsensitive))
@@ -249,10 +249,10 @@ Outcome RealHelpers::prepare(Job *job)
         } else if (key == QLatin1String("clouds")) {
             labels << tr("Cloud drives");
             // Its service would write to what's being packed
-            for (const char *u : {"ferrix-clouds.socket", "ferrix-clouds.service"}) unit(QStringLiteral("MaskUnitFiles"), QLatin1String(u));
+            for (const char *u : {"zirah-clouds.socket", "zirah-clouds.service"}) unit(QStringLiteral("MaskUnitFiles"), QLatin1String(u));
             unit(QStringLiteral("Reload"), {});
-            for (const char *u : {"ferrix-clouds.socket", "ferrix-clouds.service"}) unit(QStringLiteral("StopUnit"), QLatin1String(u));
-            for (int i = 0; i < 100 && running({QStringLiteral("ferrix-clouds"), QStringLiteral("ferrix-rclone")}); ++i) QThread::msleep(100);
+            for (const char *u : {"zirah-clouds.socket", "zirah-clouds.service"}) unit(QStringLiteral("StopUnit"), QLatin1String(u));
+            for (int i = 0; i < 100 && running({QStringLiteral("zirah-clouds"), QStringLiteral("zirah-rclone")}); ++i) QThread::msleep(100);
             for (const QString &f : kCloudFolders) add(f.toLatin1());
         } else if (key == QLatin1String("sites")) {
             labels << tr("Signed-in sites");
@@ -286,28 +286,28 @@ Outcome RealHelpers::prepare(Job *job)
 
 void RealHelpers::release()
 {
-    for (const char *u : {"ferrix-clouds.socket", "ferrix-clouds.service"}) unit(QStringLiteral("UnmaskUnitFiles"), QLatin1String(u));
+    for (const char *u : {"zirah-clouds.socket", "zirah-clouds.service"}) unit(QStringLiteral("UnmaskUnitFiles"), QLatin1String(u));
     unit(QStringLiteral("Reload"), {});
-    unit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-clouds.socket"));
+    unit(QStringLiteral("StartUnit"), QStringLiteral("zirah-clouds.socket"));
 }
 
 // ---- passwords --------------------------------------------------------------------------------------
 
 Outcome RealHelpers::passwordsOut(const QByteArray &file, const QByteArray &password, Job *job)
 {
-    QList<QMap<QString, QString>> apps{{{"xdg:schema", "org.ferrix.Backup"}}};
-    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) apps << QMap<QString, QString>{{"xdg:schema", "org.ferrix.Clipboard"}};
+    QList<QMap<QString, QString>> apps{{{"xdg:schema", "org.zirah.Backup"}}};
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) apps << QMap<QString, QString>{{"xdg:schema", "org.zirah.Clipboard"}};
     for (const QString &key : std::as_const(job->accountKeys)) {
         if (key.startsWith(QLatin1String("mail:"))) {
-            for (const char *schema : {"org.ferrix.Mail", "org.ferrix.Pim"}) apps << QMap<QString, QString>{{"xdg:schema", QLatin1String(schema)}, {"account", key.mid(5)}};
+            for (const char *schema : {"org.zirah.Mail", "org.zirah.Pim"}) apps << QMap<QString, QString>{{"xdg:schema", QLatin1String(schema)}, {"account", key.mid(5)}};
         } else if (key == QLatin1String("clouds")) {
-            apps << QMap<QString, QString>{{"xdg:schema", "org.ferrix.Clouds"}};
+            apps << QMap<QString, QString>{{"xdg:schema", "org.zirah.Clouds"}};
         }
     }
-    ferrix::keyring::Client client;
+    zirah::keyring::Client client;
     Outcome o;
     wait([&](auto done) {
-        client.travelOut(QString::fromLocal8Bit(file), QString::fromUtf8(password), job->come, apps, [&, done](ferrix::keyring::Client::TravelCounts c, ferrix::keyring::Error e) {
+        client.travelOut(QString::fromLocal8Bit(file), QString::fromUtf8(password), job->come, apps, [&, done](zirah::keyring::Client::TravelCounts c, zirah::keyring::Error e) {
             o = keyringOutcome(e);
             if (e.ok()) { job->passwordsHome = c.home; job->passwordsHere = c.here; }
             done();
@@ -318,26 +318,26 @@ Outcome RealHelpers::passwordsOut(const QByteArray &file, const QByteArray &pass
 
 Outcome RealHelpers::passwordsForget(const Job &)
 {
-    ferrix::keyring::Client client;
+    zirah::keyring::Client client;
     Outcome o;
-    wait([&](auto done) { client.travelForget([&, done](int, ferrix::keyring::Error e) { o = keyringOutcome(e); done(); }); });
+    wait([&](auto done) { client.travelForget([&, done](int, zirah::keyring::Error e) { o = keyringOutcome(e); done(); }); });
     return o;
 }
 
 Outcome RealHelpers::passwordsBack(const QByteArray &file, const QByteArray &password, QJsonObject *report)
 {
-    ferrix::keyring::Client client;
+    zirah::keyring::Client client;
     Outcome o;
     wait([&](auto done) {
-        client.travelBack(QString::fromLocal8Bit(file), QString::fromUtf8(password), [&, done](ferrix::keyring::ImportResult r, ferrix::keyring::Error e) {
+        client.travelBack(QString::fromLocal8Bit(file), QString::fromUtf8(password), [&, done](zirah::keyring::ImportResult r, zirah::keyring::Error e) {
             o = keyringOutcome(e);
             if (e.ok()) report->insert("passwords", r.added);
             done();
         });
     });
     // Pinned copies came back with them: the shell has to read them, or its next pin would be saved over them
-    if (o.ok && QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell")))
-        QDBusInterface(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell/Clipboard"), QStringLiteral("org.ferrix.Shell.Clipboard")).call(QStringLiteral("ReadPins"));
+    if (o.ok && QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell")))
+        QDBusInterface(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Clipboard"), QStringLiteral("org.zirah.Shell.Clipboard")).call(QStringLiteral("ReadPins"));
     return o;
 }
 
@@ -382,7 +382,7 @@ Outcome RealHelpers::collect(const QByteArray &parcel, Job *job)
         out.insert("cloudAccounts", cloud);
     }
     // The locker diary's lines that name these files (src/diary/CONTRACT.md)
-    QDBusInterface diary(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), QDBusConnection::systemBus());
+    QDBusInterface diary(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), QDBusConnection::systemBus());
     diary.setTimeout(60000);
     QDBusMessage lines;
     const bool asked = mine.isEmpty() || insist("the diary's lines", [&] { return lines = diary.call(QStringLiteral("TakeOut"), mine); }, 3000, noDiary);
@@ -410,9 +410,9 @@ Outcome RealHelpers::clear(const QByteArray &parcel, const Job &job)
         });
         askSocket(pim::socketPath(), {{"op", "removeAccount"}, {"account", id}});
         EraseStats s;
-        if (!id.isEmpty() && !id.contains(u'/')) eraseTree(m_home + "/.cache/ferrix/mail/" + id.toUtf8(), &s);
+        if (!id.isEmpty() && !id.contains(u'/')) eraseTree(m_home + "/.cache/zirah/mail/" + id.toUtf8(), &s);
     }
-    if (!accounts.isEmpty()) squeezeDatabase(m_home + "/.local/share/ferrix/pim/pim.sqlite");
+    if (!accounts.isEmpty()) squeezeDatabase(m_home + "/.local/share/zirah/pim/pim.sqlite");
     if (job.accountKeys.contains(QLatin1String("clouds"))) {
         pim::changeAccounts([&](QJsonArray &list) {
             bool changed = false;
@@ -428,7 +428,7 @@ Outcome RealHelpers::clear(const QByteArray &parcel, const Job &job)
             return changed;
         });
         EraseStats s;
-        eraseTree(m_home + "/.cache/ferrix/clouds", &s);
+        eraseTree(m_home + "/.cache/zirah/clouds", &s);
         for (const QFileInfo &d : QDir(QString::fromLocal8Bit(m_home) + QStringLiteral("/Clouds")).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) QDir().rmdir(d.filePath());
         release();
     }
@@ -459,31 +459,31 @@ Outcome RealHelpers::clear(const QByteArray &parcel, const Job &job)
     }
     clearTraces(mine);
     // (they may have been followed to where the folders were moved aside)
-    const bool versionsGone = OlderVersions(QDBusConnection::systemBus()).forget(mine + QStringList{QString::fromLocal8Bit(m_home) + QStringLiteral("/.local/share/ferrix/travel/leaving")});
+    const bool versionsGone = OlderVersions(QDBusConnection::systemBus()).forget(mine + QStringList{QString::fromLocal8Bit(m_home) + QStringLiteral("/.local/share/zirah/travel/leaving")});
     // Search: names, words, numbers for search by meaning, small pictures (src/meaning/CONTRACT.md)
-    QDBusInterface search(QStringLiteral("org.ferrix.Search"), QStringLiteral("/org/ferrix/Search"), QStringLiteral("org.ferrix.Search"));
+    QDBusInterface search(QStringLiteral("org.zirah.Search"), QStringLiteral("/org/zirah/Search"), QStringLiteral("org.zirah.Search"));
     search.setTimeout(60000);
     bool forgotten = mine.isEmpty();
     for (int i = 0; i < 3 && !forgotten; ++i) {
         if (i) QThread::sleep(3);
         const QDBusReply<QString> r = search.call(QStringLiteral("Forget"), mine);
-        forgotten = r.isValid() ? r.value().isEmpty() : r.error().type() == QDBusError::ServiceUnknown && !QFileInfo::exists(QStringLiteral("/usr/bin/ferrix-search"));
-        if (!forgotten) qWarning("ferrix-travel-engine: search didn't forget the packed folders: %s", qPrintable(r.isValid() ? r.value() : r.error().message()));
+        forgotten = r.isValid() ? r.value().isEmpty() : r.error().type() == QDBusError::ServiceUnknown && !QFileInfo::exists(QStringLiteral("/usr/bin/zirah-search"));
+        if (!forgotten) qWarning("zirah-travel-engine: search didn't forget the packed folders: %s", qPrintable(r.isValid() ? r.value() : r.error().message()));
     }
-    QDBusInterface clipboard(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell/Clipboard"), QStringLiteral("org.ferrix.Shell.Clipboard"));
+    QDBusInterface clipboard(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell/Clipboard"), QStringLiteral("org.zirah.Shell.Clipboard"));
     clipboard.call(QStringLiteral("ClearPins"));
     clipboard.call(QStringLiteral("Clear"));
-    QDBusInterface diary(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), QDBusConnection::systemBus());
+    QDBusInterface diary(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), QDBusConnection::systemBus());
     diary.setTimeout(60000);
     const bool diaryGone = mine.isEmpty() || (!job.extra.value("diaryStays").toBool() && insist("the diary", [&] { return diary.call(QStringLiteral("Forget"), mine); }, 3000, noDiary));
     // And its ways back, for a locker's own place that was packed ("Linux files"): copies of it would stay behind
     bool waysGone = true;
-    if (!mine.isEmpty() && QFileInfo::exists(QStringLiteral("/usr/bin/ferrix-diary"))) {
+    if (!mine.isEmpty() && QFileInfo::exists(QStringLiteral("/usr/bin/zirah-diary"))) {
         // On its own, outside this service's walls: a box's files open only in a user namespace (podman)
         QProcess p;
         p.setProcessChannelMode(QProcess::ForwardedChannels);
         p.start(QStringLiteral("/usr/bin/systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"), QStringLiteral("--wait"), QStringLiteral("--slice=app.slice"),
-                                                                    QStringLiteral("--description=Ferrix travel mode: ways back"), QStringLiteral("/usr/bin/ferrix-diary"), QStringLiteral("forget-ways")} + mine);
+                                                                    QStringLiteral("--description=Zirah travel mode: ways back"), QStringLiteral("/usr/bin/zirah-diary"), QStringLiteral("forget-ways")} + mine);
         if (!p.waitForFinished(10 * 60 * 1000)) p.kill();
         waysGone = p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0 && !waysLeft(mine);
     }
@@ -565,12 +565,12 @@ Outcome RealHelpers::putBack(const QByteArray &parcel, const Job &job, QJsonObje
         askSocket(pim::socketPath(), {{"op", "sync"}});
     }
     if (job.accountKeys.contains(QLatin1String("clouds"))) {
-        unit(QStringLiteral("StopUnit"), QStringLiteral("ferrix-clouds.service"));      // started again with the settings from home
-        unit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-clouds.socket"));
+        unit(QStringLiteral("StopUnit"), QStringLiteral("zirah-clouds.service"));      // started again with the settings from home
+        unit(QStringLiteral("StartUnit"), QStringLiteral("zirah-clouds.socket"));
     }
     OlderVersions(QDBusConnection::systemBus()).back(parcel, report);
     if (const QString text = kept.value("diary").toString(); !text.isEmpty()) {
-        QDBusInterface diary(QStringLiteral("org.ferrix.Diary1"), QStringLiteral("/org/ferrix/Diary"), QStringLiteral("org.ferrix.Diary1"), QDBusConnection::systemBus());
+        QDBusInterface diary(QStringLiteral("org.zirah.Diary1"), QStringLiteral("/org/zirah/Diary"), QStringLiteral("org.zirah.Diary1"), QDBusConnection::systemBus());
         diary.setTimeout(60000);
         insist("the diary's lines aren't back", [&] { return diary.call(QStringLiteral("PutBack"), text); }, 3000, noDiary);
     }
@@ -613,17 +613,17 @@ bool RealHelpers::merge(const QByteArray &path, const QByteArray &fromHome)
 
 bool RealHelpers::sweep(const std::function<void(qint64, qint64)> &progress, const std::function<bool()> &stop)
 {
-    const QString name = QStringLiteral("ferrix-travel-sweep.service");
+    const QString name = QStringLiteral("zirah-travel-sweep.service");
     QDBusConnection bus = QDBusConnection::systemBus();
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
                                                     QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("StartUnit"));
     m << name << QStringLiteral("replace");
     const QDBusReply<QDBusObjectPath> r = bus.call(m, QDBus::Block, 60000);
-    if (!r.isValid()) { qWarning("ferrix-travel-engine: the sweep can't start: %s", qPrintable(r.error().message())); return false; }
-    const QString path = QStringLiteral("/org/freedesktop/systemd1/unit/ferrix_2dtravel_2dsweep_2eservice");
+    if (!r.isValid()) { qWarning("zirah-travel-engine: the sweep can't start: %s", qPrintable(r.error().message())); return false; }
+    const QString path = QStringLiteral("/org/freedesktop/systemd1/unit/zirah_2dtravel_2dsweep_2eservice");
     for (;;) {
         QThread::msleep(700);
-        const QJsonObject s = readJson("/run/ferrix/travel-sweep.json");
+        const QJsonObject s = readJson("/run/zirah/travel-sweep.json");
         progress(s.value("done").toInteger(), s.value("total").toInteger());
         QDBusInterface unitOf(QStringLiteral("org.freedesktop.systemd1"), path, QStringLiteral("org.freedesktop.systemd1.Unit"), bus);
         const QString state = unitOf.property("ActiveState").toString();

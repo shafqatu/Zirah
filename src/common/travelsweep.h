@@ -11,13 +11,13 @@
 
 #include <string_view>
 
-namespace ferrix::travel
+namespace zirah::travel
 {
 /**
- * True while ferrix-travel-sweep runs. Its note is touched every few seconds,
+ * True while zirah-travel-sweep runs. Its note is touched every few seconds,
  * so one that stopped halfway isn't believed for longer than a minute.
  */
-inline bool sweeping(const char *note = "/run/ferrix/travel-sweep.json")
+inline bool sweeping(const char *note = "/run/zirah/travel-sweep.json")
 {
     const int fd = ::open(note, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) return false;

@@ -1,7 +1,7 @@
 #pragma once
-// ferrix-search-read seals itself after Qt's picture decoders, Poppler,
+// zirah-search-read seals itself after Qt's picture decoders, Poppler,
 // Exiv2, TagLib and libarchive have started (extract.h's warm-up) and before
-// it reads a byte of anyone's files. Copied from Ferrix Audio's scanner
+// it reads a byte of anyone's files. Copied from Zirah Audio's scanner
 // (src/audio/scan/sandbox.*, copied, not shared):
 //
 //   - not dumpable, and no new privileges (PR_SET_DUMPABLE 0, PR_SET_NO_NEW_PRIVS)

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The app's icon with a title and a line under it, at the top of the question.
 Row {

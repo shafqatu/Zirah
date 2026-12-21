@@ -1,7 +1,7 @@
 import QtQuick
 import QtMultimedia
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // The camera for Scan a QR code: on only while the sheet's Camera tab shows
 // and nothing has been read (NetVpnSheets.qml loads this, and unloads it as

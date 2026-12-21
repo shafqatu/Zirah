@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A file's tile in the list: its kind's colour and a line drawing. Mono draws
 // it white with a black outline, like the design.

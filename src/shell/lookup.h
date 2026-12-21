@@ -1,13 +1,13 @@
 #pragma once
-// Look up anywhere (Ferrix Dictionary, design C, 10 Dec 2026): Super+Shift+D
-// (ferrix-shell --look-up, the shell's LookUp on D-Bus) shows a card at the
+// Look up anywhere (Zirah Dictionary, design C, 10 Dec 2026): Super+Shift+D
+// (zirah-shell --look-up, the shell's LookUp on D-Bus) shows a card at the
 // top of the screen with the selected word's first meanings, how it's said
-// and similar words, from ferrix-dictionary-lookup: the dictionaries on this
+// and similar words, from zirah-dictionary-lookup: the dictionaries on this
 // computer only, never online. "Open in Dictionary" opens the word there.
 //
 // The selected text (Wayland's primary selection) is read once the card has
 // the keyboard, as Ask Professor does; with nothing selected, what was copied.
-// A copy marked secret (Ferrix Passwords, the keyring, KeePassXC) is never
+// A copy marked secret (Zirah Passwords, the keyring, KeePassXC) is never
 // read. The card keeps nothing.
 #include <QObject>
 #include <QProcess>
@@ -28,7 +28,7 @@ class LookUpCard : public QObject
     // "" (waiting for the keyboard), reading, nothing (no word selected),
     // done (card), missing (Dictionary isn't installed)
     Q_PROPERTY(QString state READ state NOTIFY changed)
-    // ferrix-dictionary-lookup --card: {found, word, syllables, ipa, senses: [{pos, text, example}],
+    // zirah-dictionary-lookup --card: {found, word, syllables, ipa, senses: [{pos, text, example}],
     // total, similar, suggestions, speech}
     Q_PROPERTY(QVariantMap card READ card NOTIFY changed)
     Q_PROPERTY(bool saying READ saying NOTIFY sayingChanged)

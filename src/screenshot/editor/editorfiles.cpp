@@ -85,7 +85,7 @@ QString EditorFiles::tempPathFor(const QString &name)
 {
     QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (runtime.isEmpty()) runtime = QDir::tempPath();
-    const QString dir = runtime + QStringLiteral("/ferrix-screenshot");
+    const QString dir = runtime + QStringLiteral("/zirah-screenshot");
     QDir().mkpath(dir);
     QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     return dir + '/' + cleanName(name);

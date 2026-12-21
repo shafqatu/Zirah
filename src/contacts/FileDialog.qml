@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // Open and Save, drawn by Contacts itself in the theme (no GTK dialog), for
 // Import…, Export… and a contact's picture: places on the left, the folder's

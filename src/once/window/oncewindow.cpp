@@ -14,7 +14,7 @@
 #include <QProcess>
 #include <QUrl>
 
-using namespace ferrix::once;
+using namespace zirah::once;
 
 QString OnceWindow::s_mode, OnceWindow::s_what;
 
@@ -90,9 +90,9 @@ void OnceWindow::readAsk()
     const QFileInfo info(s_what);
     const Origin o = originOf(s_what);
     a.insert("name", info.fileName());
-    const QString id = ferrix::defaultAppFor(info.absoluteFilePath());
-    a.insert("app", id.startsWith(QLatin1String("org.ferrix.")) ? ferrix::appName(id) : tr("Ferrix’s own app"));
-    a.insert("normalApp", ferrix::appName(id));
+    const QString id = zirah::defaultAppFor(info.absoluteFilePath());
+    a.insert("app", id.startsWith(QLatin1String("org.zirah.")) ? zirah::appName(id) : tr("Zirah’s own app"));
+    a.insert("normalApp", zirah::appName(id));
     a.insert("type", QMimeDatabase().mimeTypeForFile(info).name());
     a.insert("why", whyAsk(s_what));
     a.insert("macros", hasMacros(s_what));
@@ -112,7 +112,7 @@ void OnceWindow::readAsk()
 void OnceWindow::openOnce()
 {
     QProcess p;
-    p.start(QStringLiteral("/usr/bin/ferrix-once"), {QStringLiteral("open"), s_what, QStringLiteral("--from"), m_ask.value("from").toString().isEmpty() ? QStringLiteral("Files") : QStringLiteral("Mail")});
+    p.start(QStringLiteral("/usr/bin/zirah-once"), {QStringLiteral("open"), s_what, QStringLiteral("--from"), m_ask.value("from").toString().isEmpty() ? QStringLiteral("Files") : QStringLiteral("Mail")});
     if (p.waitForFinished(20000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
         over();
         return;
@@ -126,10 +126,10 @@ void OnceWindow::openNormally()
 {
     QString why;
     if (kindOf(s_what) == Kind::Link) {
-        why = ferrix::askOpener({QStringLiteral("url"), s_what});
+        why = zirah::askOpener({QStringLiteral("url"), s_what});
     } else {
         rememberOpened(s_what);
-        why = ferrix::openDocument(s_what, true);
+        why = zirah::openDocument(s_what, true);
     }
     if (why.isEmpty()) {
         over();
@@ -141,7 +141,7 @@ void OnceWindow::openNormally()
 
 void OnceWindow::openSettings()
 {
-    ferrix::launchApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("security/once")});
+    zirah::launchApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("security/once")});
 }
 
 // ---- opening -------------------------------------------------------------------------------------------
@@ -157,7 +157,7 @@ void OnceWindow::stop()
 {
     if (m_over) return;
     const bool failed = m_state.value(QStringLiteral("state")).toString() == QLatin1String("failed");
-    QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-once"), {failed ? QStringLiteral("done") : QStringLiteral("throw"), s_what});
+    QProcess::startDetached(QStringLiteral("/usr/bin/zirah-once"), {failed ? QStringLiteral("done") : QStringLiteral("throw"), s_what});
     over();
 }
 
@@ -170,7 +170,7 @@ QString OnceWindow::time(double seconds) const { return QLocale().toString(QDate
 void OnceWindow::keep(const QString &name)
 {
     QProcess p;
-    p.start(QStringLiteral("/usr/bin/ferrix-once"), {QStringLiteral("keep"), s_what, name});
+    p.start(QStringLiteral("/usr/bin/zirah-once"), {QStringLiteral("keep"), s_what, name});
     const bool ok = p.waitForFinished(600000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
     m_problem.clear();
     if (ok) m_kept.insert(name, QJsonDocument::fromJson(p.readAllStandardOutput()).object().value(QLatin1String("kept")).toString());
@@ -181,13 +181,13 @@ void OnceWindow::keep(const QString &name)
 void OnceWindow::showKept(const QString &name)
 {
     const QString path = m_kept.value(name).toString();
-    if (!path.isEmpty()) ferrix::askOpener({QStringLiteral("folder"), QFileInfo(path).path(), path});
+    if (!path.isEmpty()) zirah::askOpener({QStringLiteral("folder"), QFileInfo(path).path(), path});
 }
 
 void OnceWindow::install()
 {
     // The Installer, with the file itself: the question, then its own walls, kept in Apps
-    ferrix::launchApp(QStringLiteral("org.ferrix.Installer"), {QStringLiteral("--install"), m_state.value(QStringLiteral("file")).toString()});
+    zirah::launchApp(QStringLiteral("org.zirah.Installer"), {QStringLiteral("--install"), m_state.value(QStringLiteral("file")).toString()});
     done();
 }
 
@@ -195,6 +195,6 @@ void OnceWindow::done()
 {
     if (m_over) return;
     m_hold.reset();
-    QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-once"), {QStringLiteral("done"), s_what});
+    QProcess::startDetached(QStringLiteral("/usr/bin/zirah-once"), {QStringLiteral("done"), s_what});
     over();
 }

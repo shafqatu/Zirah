@@ -1,4 +1,4 @@
-# Ferrix Nearby Share for Firefox
+# Zirah Nearby Share for Firefox
 
 "Send to a Nearby Device…" in Firefox: on a page, a link or a tab (right-click)
 and as a toolbar button. It opens Nearby Share's text sheet with the address
@@ -6,26 +6,26 @@ ready and the page's title above it; the person picks the phone or computer
 there and presses Send. Nothing leaves the computer before that.
 
 ```
-menu / toolbar ─▶ background page ──native port──▶ ferrix-nearby-bridge ──session bus──▶ Nearby Share's window
-                  (nearby@ferrix)                    (/usr/libexec/ferrix)                  (org.ferrix.NearbyWindow, Compose)
+menu / toolbar ─▶ background page ──native port──▶ zirah-nearby-bridge ──session bus──▶ Nearby Share's window
+                  (nearby@zirah)                    (/usr/libexec/zirah)                  (org.zirah.NearbyWindow, Compose)
 ```
 
 | Piece | Installed to | Job |
 |---|---|---|
-| `extension/` → `ferrix-nearby.xpi` | `/usr/share/ferrix/firefox/` | the add-on `nearby@ferrix`, force-installed by `policies.json` (not in private windows) |
-| `bridge/` → `ferrix-nearby-bridge` | `/usr/libexec/ferrix/` | Firefox's native-messaging host: one port for the session (the theme, then each send) |
-| `bridge/org.ferrix.nearby.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.ferrix.nearby.json` | where the bridge is, and that only `nearby@ferrix` may start it |
+| `extension/` → `zirah-nearby.xpi` | `/usr/share/zirah/firefox/` | the add-on `nearby@zirah`, force-installed by `policies.json` (not in private windows) |
+| `bridge/` → `zirah-nearby-bridge` | `/usr/libexec/zirah/` | Firefox's native-messaging host: one port for the session (the theme, then each send) |
+| `bridge/org.zirah.nearby.json.in` | `/usr/lib/mozilla/native-messaging-hosts/org.zirah.nearby.json` | where the bridge is, and that only `nearby@zirah` may start it |
 
 - **What goes:** only `http` and `https` addresses without a user name or
   password, at most 8 KB; the title on one line, at most 300 characters. The
   add-on needs only `menus`, `activeTab` and `nativeMessaging`: it sees a
   page's address only when the person clicks one of its items.
 - **The bridge** runs only as Firefox's child (`/proc/PPID/exe`) for
-  `nearby@ferrix`, and only fills the window (`Compose(text, title)` on
-  `org.ferrix.NearbyWindow`); when the window isn't open it starts it as the
+  `nearby@zirah`, and only fills the window (`Compose(text, title)` on
+  `org.zirah.NearbyWindow`); when the window isn't open it starts it as the
   launcher does (`--compose-next`: the window's own sheet takes the link) and
   waits up to 20 s for it. It never calls the Nearby Share service
-  (`org.ferrix.Nearby`), whose caller check still takes only Ferrix's own
+  (`org.zirah.Nearby`), whose caller check still takes only Zirah's own
   programs (the window, the shell, Control Panel, Files).
 - **The protocol:** `{"type":"hello","id":N}` → `{"id":N,"ok":true,"look":{…}}`;
   `{"type":"send","id":N,"url":…,"title":…}` → `{"id":N,"ok":true}` or

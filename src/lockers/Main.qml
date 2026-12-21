@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.App
+import Zirah.Lockers
 import "trail.js" as Trail
 
 // Lockers, as on the design's board: the sidebar (what is here: containers,
@@ -333,13 +333,13 @@ Window {
             qsTr("Download"), go, { danger: false, cancel: qsTr("Not now") })
     }
 
-    // A shell inside one opens in Ferrix Terminal, in a window of its own
+    // A shell inside one opens in Zirah Terminal, in a window of its own
     function boxTerminal(name) {
         Lockers.openTerminal(Boxes.terminalCommand(name), qsTr("sudo here works inside the box only"))
     }
     function containerTerminal(name) {
         Lockers.openTerminal(["podman", "exec", "-it", "--detach-keys=", name, "sh", "-c", "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi"],
-                             qsTr("“root” here is root only inside %1, never on Ferrix").arg(name))
+                             qsTr("“root” here is root only inside %1, never on Zirah").arg(name))
     }
 
     // A container's or box's menu (the "…" button in lists)

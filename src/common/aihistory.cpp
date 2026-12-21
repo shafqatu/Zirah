@@ -50,10 +50,10 @@ const QDBusArgument &operator>>(const QDBusArgument &a, AiSecret &s)
 
 namespace {
 const QString kSecrets = QStringLiteral("org.freedesktop.secrets");
-const QString kSchema = QStringLiteral("org.ferrix.AI.History");
+const QString kSchema = QStringLiteral("org.zirah.AI.History");
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
-QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/ai.json"); }
+QString configPath() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/ai.json"); }
 
 void writePrivate(const QString &path, const QByteArray &data)
 {
@@ -63,10 +63,10 @@ void writePrivate(const QString &path, const QByteArray &data)
     f.write(data);
     if (f.commit()) ::chmod(QFile::encodeName(path).constData(), 0600);
 }
-// Answers kept before 12 December 2026 say they came from "Ask Ferrix"
+// Answers kept before 12 December 2026 say they came from "Ask Zirah"
 void renamed(QVariantMap &e)
 {
-    if (e.value(QStringLiteral("source")).toString() == QLatin1String("Ask Ferrix")) e.insert(QStringLiteral("source"), QStringLiteral("Ask Professor"));
+    if (e.value(QStringLiteral("source")).toString() == QLatin1String("Ask Zirah")) e.insert(QStringLiteral("source"), QStringLiteral("Ask Professor"));
 }
 }   // namespace
 
@@ -78,7 +78,7 @@ AiHistory::AiHistory(QObject *parent)
     // The item's attributes (a{ss}), on their own and inside the properties' variant
     qDBusRegisterMetaType<QMap<QString, QString>>();
     // Pictures: made-up entries, in memory only
-    if (const QString sample = qEnvironmentVariable("FERRIX_AI_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_AI_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
         if (o.contains(QLatin1String("sampleHistory"))) {
@@ -120,7 +120,7 @@ void AiHistory::reload()
 
 QString AiHistory::dir() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/ai/history");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/ai/history");
 }
 
 void AiHistory::setKeepDays(int days)
@@ -253,7 +253,7 @@ QByteArray AiHistory::key()
     // None yet: make one, in the person's default collection
     QByteArray fresh(32, '\0');
     if (RAND_bytes(reinterpret_cast<unsigned char *>(fresh.data()), 32) != 1) return done();
-    QVariantMap props{{QStringLiteral("org.freedesktop.Secret.Item.Label"), QStringLiteral("Ferrix AI history")},
+    QVariantMap props{{QStringLiteral("org.freedesktop.Secret.Item.Label"), QStringLiteral("Zirah AI history")},
                       {QStringLiteral("org.freedesktop.Secret.Item.Attributes"), QVariant::fromValue(attrs)}};
     const AiSecret secret{session, QByteArray(), fresh, QStringLiteral("application/octet-stream")};
     QDBusMessage create = QDBusMessage::createMethodCall(kSecrets, QStringLiteral("/org/freedesktop/secrets/aliases/default"),
@@ -270,7 +270,7 @@ QByteArray AiHistory::key()
 }
 
 // The keyring's own prompt: for a closed keyring, the login password; for
-// another Ferrix program's key, Allow. Asked from a click only.
+// another Zirah program's key, Allow. Asked from a click only.
 void AiHistory::unlock()
 {
     if (m_sample || !m_key.isEmpty() || !m_prompt.isEmpty()) return;

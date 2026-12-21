@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One screen's desktop: its wallpaper, on the background layer. The main
 // screen's also has the desktop's icons and carries the top bar, the dock,
@@ -25,14 +25,14 @@ Window {
     Component.onCompleted: {
         Shell.prepareWindow(root)
         Layer.setup(root, Layer.Background, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,
-                    -1, Layer.KeyboardOnDemand, "ferrix-background")
+                    -1, Layer.KeyboardOnDemand, "zirah-background")
         visible = true
     }
 
     Wallpaper { anchors.fill: parent; opacity: root.width > 1 && root.height > 1 ? 1 : 0 }   // see Popup.qml
     // Wayfire 0.9 shows a new lock screen only where something on the output
     // changes next, so the lock command asks for one full repaint once the
-    // lock is in place ("ferrix-shell --repaint"; see /etc/xdg/swayidle/config).
+    // lock is in place ("zirah-shell --repaint"; see /etc/xdg/swayidle/config).
     Repainter { id: repaint }
     Connections { target: Shell; function onRepaintRequested() { repaint.kick() } }
     // A click on the desktop closes any open panel and the emoji picker,

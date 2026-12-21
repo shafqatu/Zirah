@@ -5,7 +5,7 @@
 #include <QList>
 #include <QString>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 struct Passage
 {

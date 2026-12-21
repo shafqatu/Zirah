@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // Check for viruses: the first time, checking, nothing known, a known virus,
 // and how it works. One window; the check goes on without it.

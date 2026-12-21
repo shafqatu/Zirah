@@ -13,7 +13,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-namespace ferrix
+namespace zirah
 {
 inline bool desktopGone()
 {
@@ -32,4 +32,4 @@ inline bool desktopGone()
     ::close(fd);
     return gone;
 }
-}   // namespace ferrix
+}   // namespace zirah

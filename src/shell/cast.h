@@ -2,13 +2,13 @@
 // The desktop's side of Cast (src/cast): the Cast panel (Quick settings and
 // the top bar), the rose "Casting · Living room TV" light and its card.
 //
-// Screens, videos and photos go through Ferrix's Cast service
-// (org.ferrix.Cast). The screen or a window is different: only the shell may
+// Screens, videos and photos go through Zirah's Cast service
+// (org.zirah.Cast). The screen or a window is different: only the shell may
 // start that, here, after the person picked it in the panel. It runs
-// /usr/libexec/ferrix-cast-mirror (one of Ferrix's capture programs, which
+// /usr/libexec/zirah-cast-mirror (one of Zirah's capture programs, which
 // refuses any other parent), and hands its output, a live picture, to the
 // Cast service, which it first checks is the real one (the owner of
-// org.ferrix.Cast runs /usr/bin/ferrix-cast, unsteered, as
+// org.zirah.Cast runs /usr/bin/zirah-cast, unsteered, as
 // src/capture/trust.hpp checks), so no app can stand in for it and receive
 // the screen.
 #include <QHash>

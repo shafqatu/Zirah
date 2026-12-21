@@ -1,0 +1,8 @@
+#!/bin/sh
+# Started once, after Control Panel › Updates & Recovery › Start in recovery
+# mode (an administrator's password set it up). The repair console opens
+# without asking for root's password (Zirah has none): only this once, as the
+# flag is gone before it opens. "exit" there starts Zirah as usual.
+rm -f /var/lib/zirah/recovery-next
+echo SYSTEMD_SULOGIN_FORCE=1 > /run/zirah-recovery.env
+systemctl --no-block isolate rescue.target

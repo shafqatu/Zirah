@@ -1,5 +1,5 @@
 #pragma once
-// Small blocking fetches for ferrix-site (a command-line program; the event
+// Small blocking fetches for zirah-site (a command-line program; the event
 // loop runs while it waits). Only https, bounded sizes, a Firefox-like name.
 #include <QByteArray>
 #include <QString>
@@ -7,7 +7,7 @@
 
 #include <functional>
 
-namespace ferrix::sites
+namespace zirah::sites
 {
 struct Fetched
 {

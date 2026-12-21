@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The words of a file on paper: a document's, a presentation's or a text's.
 // What's different is marked on the old page and underlined on the new one.

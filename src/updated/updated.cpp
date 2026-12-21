@@ -29,13 +29,13 @@
 #include <unistd.h>
 
 namespace {
-const QString kState = QStringLiteral("/var/lib/ferrix-updated");
-const QString kRun = QStringLiteral("/run/ferrix-updated");
+const QString kState = QStringLiteral("/var/lib/zirah-updated");
+const QString kRun = QStringLiteral("/run/zirah-updated");
 const QString kSysupdate = QStringLiteral("/usr/lib/systemd/systemd-sysupdate");
-const QString kEtcConf = QStringLiteral("/etc/ferrix/updates.conf");
-const QString kUsrConf = QStringLiteral("/usr/lib/ferrix/updates.conf");
+const QString kEtcConf = QStringLiteral("/etc/zirah/updates.conf");
+const QString kUsrConf = QStringLiteral("/usr/lib/zirah/updates.conf");
 const QString kCountVar = QStringLiteral("/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f");
-const QString kOverrideMark = QStringLiteral("# Written by ferrix-updated for the update channel you chose");
+const QString kOverrideMark = QStringLiteral("# Written by zirah-updated for the update channel you chose");
 // GPT types of /usr partitions (Discoverable Partitions Specification)
 const QStringList kUsrTypes{QStringLiteral("b0e01050-ee5f-4390-949a-9101b17104e9"),   // arm64
                             QStringLiteral("8484680c-9521-48c6-9c11-b0720656f69e")};  // x86-64
@@ -178,10 +178,10 @@ bool Updates::start()
     }
 
     QDBusConnection bus = QDBusConnection::systemBus();
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Updates"), this,
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Updates"), this,
                             QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals | QDBusConnection::ExportAllProperties)
-        || !bus.registerService(QStringLiteral("org.ferrix.Updates"))) {
-        qCritical("ferrix-updated: can't take org.ferrix.Updates on the system bus: %s", qPrintable(bus.lastError().message()));
+        || !bus.registerService(QStringLiteral("org.zirah.Updates"))) {
+        qCritical("zirah-updated: can't take org.zirah.Updates on the system bus: %s", qPrintable(bus.lastError().message()));
         return false;
     }
 
@@ -246,7 +246,7 @@ QString Updates::espLinux() const
 
 QList<Updates::Entry> Updates::entries() const
 {
-    static const QRegularExpression re(QStringLiteral("^ferrix_([0-9][0-9.]*?)(?:\\+(\\d+)(?:-(\\d+))?)?\\.efi$"),
+    static const QRegularExpression re(QStringLiteral("^zirah_([0-9][0-9.]*?)(?:\\+(\\d+)(?:-(\\d+))?)?\\.efi$"),
                                        QRegularExpression::CaseInsensitiveOption);
     QList<Entry> out;
     const QString dir = espLinux();
@@ -292,7 +292,7 @@ void Updates::rescan()
                 Slot s;
                 s.path = d.value(QLatin1String("path")).toString();
                 s.label = d.value(QLatin1String("partlabel")).toString();
-                if (s.label.startsWith(QLatin1String("ferrix_"))) s.version = s.label.mid(7);
+                if (s.label.startsWith(QLatin1String("zirah_"))) s.version = s.label.mid(7);
                 m_slots << s;
             }
             walk(d.value(QLatin1String("children")).toArray());
@@ -418,7 +418,7 @@ QString Updates::sourceUrl() const { return channelUrl(baseUrl(), channel()); }
 bool Updates::autoDownload() const { return m_state.value(QLatin1String("autoDownload")).toBool(true); }
 QString Updates::metered() const
 {
-    QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+    QFile f(QStringLiteral("/run/zirah-net/network.json"));
     if (!f.open(QIODevice::ReadOnly)) return QStringLiteral("unknown");
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
     if (!o.contains(QLatin1String("metered"))) return QStringLiteral("unknown");
@@ -521,7 +521,7 @@ QString Updates::Status()
         {"Metered", metered()},
         // (the network's name, for "You're on …, which counts data")
         {"NetworkName", [] {
-             QFile f(QStringLiteral("/run/ferrix-net/network.json"));
+             QFile f(QStringLiteral("/run/zirah-net/network.json"));
              return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("name")).toString() : QString();
          }()},
         {"LastCheck", double(lastCheck())},
@@ -571,7 +571,7 @@ QString Updates::Status()
 
 void Updates::Check()
 {
-    authorize(QStringLiteral("org.ferrix.updates.check"), [this] {
+    authorize(QStringLiteral("org.zirah.updates.check"), [this] {
         runCheck(true);
         return QString();
     });
@@ -591,12 +591,12 @@ void Updates::runCheck(bool manual)
         const QString err = QString::fromUtf8(p->readAllStandardError());
         m_phase = QStringLiteral("idle");
         if (st != QProcess::NormalExit || code != 0) {
-            qWarning("ferrix-updated: checking failed: %s", qPrintable(err.right(2000)));
+            qWarning("zirah-updated: checking failed: %s", qPrintable(err.right(2000)));
             const QString trouble = downloadTrouble(err);
             setError(trouble == QLatin1String("unreachable") || trouble == QLatin1String("brokeOff")
-                         ? QStringLiteral("Ferrix couldn't reach its update server. It tries again later.")
+                         ? QStringLiteral("Zirah couldn't reach its update server. It tries again later.")
                      : trouble == QLatin1String("invalid")
-                         ? QStringLiteral("The list of updates wasn't signed by Ferrix, so nothing was downloaded.")
+                         ? QStringLiteral("The list of updates wasn't signed by Zirah, so nothing was downloaded.")
                          : QStringLiteral("Checking for updates didn't work: %1").arg(lastLine(err)));
             emit Changed();
             return;
@@ -626,25 +626,25 @@ void Updates::runCheck(bool manual)
 }
 
 // The ML-DSA-65 signature of a SHA256SUMS, checked with the image's key
-// (/etc/ferrix/mldsa.d/ferrix.pem for another update server's key, like
-// /etc/systemd/import-pubring.gpg, else /usr/lib/ferrix/mldsa.d/ferrix.pem).
-// The context string "ferrix-updates" keeps an add-on's signature from
+// (/etc/zirah/mldsa.d/zirah.pem for another update server's key, like
+// /etc/systemd/import-pubring.gpg, else /usr/lib/zirah/mldsa.d/zirah.pem).
+// The context string "zirah-updates" keeps an add-on's signature from
 // passing for a list's. Checked with the openssl command, the same OpenSSL
-// and the same call as ferrix-addons-link's add-on check (a shell script,
+// and the same call as zirah-addons-link's add-on check (a shell script,
 // which can only use the command), so both have one tested path and this
 // service needs no libcrypto of its own.
 bool Updates::mlDsaVerifies(const QString &list, const QString &sig)
 {
-    QString key = QStringLiteral("/etc/ferrix/mldsa.d/ferrix.pem");
-    if (!QFileInfo::exists(key)) key = QStringLiteral("/usr/lib/ferrix/mldsa.d/ferrix.pem");
+    QString key = QStringLiteral("/etc/zirah/mldsa.d/zirah.pem");
+    if (!QFileInfo::exists(key)) key = QStringLiteral("/usr/lib/zirah/mldsa.d/zirah.pem");
     if (!QFileInfo::exists(key)) {
-        qWarning("ferrix-updated: no ML-DSA key in /usr/lib/ferrix/mldsa.d");
+        qWarning("zirah-updated: no ML-DSA key in /usr/lib/zirah/mldsa.d");
         return false;
     }
     int code = -1;
     run(QStringLiteral("openssl"), {QStringLiteral("pkeyutl"), QStringLiteral("-verify"), QStringLiteral("-pubin"), QStringLiteral("-inkey"), key,
                                     QStringLiteral("-rawin"), QStringLiteral("-in"), list, QStringLiteral("-sigfile"), sig,
-                                    QStringLiteral("-pkeyopt"), QStringLiteral("context-string:ferrix-updates")},
+                                    QStringLiteral("-pkeyopt"), QStringLiteral("context-string:zirah-updates")},
         &code);
     return code == 0;
 }
@@ -681,7 +681,7 @@ void Updates::fetchListed(const QStringList &names, const std::function<void(con
             connect(mlr, &QNetworkReply::finished, this, [this, mlr, list, gpgSig, base, names, done, get, fail] {
                 mlr->deleteLater();
                 if (mlr->error() != QNetworkReply::NoError) {
-                    qWarning("ferrix-updated: the channel has no SHA256SUMS.mldsa; nothing taken from it");
+                    qWarning("zirah-updated: the channel has no SHA256SUMS.mldsa; nothing taken from it");
                     fail(QStringLiteral("unsigned"));
                     return;
                 }
@@ -704,12 +704,12 @@ void Updates::fetchListed(const QStringList &names, const std::function<void(con
                     &code);
                 run(QStringLiteral("gpgconf"), {QStringLiteral("--homedir"), dir.filePath(QStringLiteral("home")), QStringLiteral("--kill"), QStringLiteral("all")});
                 if (code != 0) {
-                    qWarning("ferrix-updated: SHA256SUMS isn't signed by Ferrix's key (GnuPG); nothing taken from it");
+                    qWarning("zirah-updated: SHA256SUMS isn't signed by Zirah's key (GnuPG); nothing taken from it");
                     fail(QStringLiteral("gpg"));
                     return;
                 }
                 if (!mlDsaVerifies(a.fileName(), c.fileName())) {
-                    qWarning("ferrix-updated: SHA256SUMS's ML-DSA signature isn't Ferrix's; nothing taken from it");
+                    qWarning("zirah-updated: SHA256SUMS's ML-DSA signature isn't Zirah's; nothing taken from it");
                     fail(QStringLiteral("mldsa"));
                     return;
                 }
@@ -738,11 +738,11 @@ void Updates::fetchListed(const QStringList &names, const std::function<void(con
     });
 }
 
-// What's new, how big and whether it's a security fix: ferrix_<version>.json
+// What's new, how big and whether it's a security fix: zirah_<version>.json
 void Updates::fetchInfo(const QString &version)
 {
     if (m_state.value(QLatin1String("info")).toObject().contains(version)) return;
-    fetchListed({QStringLiteral("ferrix_%1.json").arg(version)}, [this, version](const QString &, const QByteArray &body) {
+    fetchListed({QStringLiteral("zirah_%1.json").arg(version)}, [this, version](const QString &, const QByteArray &body) {
         QJsonObject info = m_state.value(QLatin1String("info")).toObject();
         info[version] = QJsonDocument::fromJson(body).object();
         m_state[QStringLiteral("info")] = info;
@@ -767,7 +767,7 @@ void Updates::storeAddonInfo(const QString &version, const QString &file, const 
     QJsonObject o = QJsonDocument::fromJson(body).object();
     // NVIDIA's list of cards goes into a file of its own (it's large)
     if (o.contains(QLatin1String("gpus"))) {
-        QSaveFile g(QStringLiteral("/var/lib/ferrix-updated/addon-gpus.json"));
+        QSaveFile g(QStringLiteral("/var/lib/zirah-updated/addon-gpus.json"));
         if (g.open(QIODevice::WriteOnly)) {
             g.write(QJsonDocument(o.value(QLatin1String("gpus")).toObject()).toJson(QJsonDocument::Compact));
             g.commit();
@@ -814,7 +814,7 @@ QString Updates::downloadTrouble(const QString &log)
 
 void Updates::Download()
 {
-    authorize(QStringLiteral("org.ferrix.updates.download"), [this] {
+    authorize(QStringLiteral("org.zirah.updates.download"), [this] {
         const QString v = available();
         if (m_phase == QLatin1String("downloading")) return QString();
         if (v.isEmpty()) return QStringLiteral("There's no newer version to download.");
@@ -835,12 +835,12 @@ void Updates::retryDownload(const QString &version)
         return;
     }
     if (waitOnMetered() && metered() == QLatin1String("yes")) {
-        setError(autoDownload() ? QStringLiteral("The download broke off; Ferrix tries again once this computer is off the metered connection.")
+        setError(autoDownload() ? QStringLiteral("The download broke off; Zirah tries again once this computer is off the metered connection.")
                                 : QStringLiteral("The download broke off. Try again later."));
         emit Changed();
         return;
     }
-    qInfo("ferrix-updated: downloading %s again (try %d)", qPrintable(version), m_retries + 1);
+    qInfo("zirah-updated: downloading %s again (try %d)", qPrintable(version), m_retries + 1);
     startDownload(version);
 }
 
@@ -871,7 +871,7 @@ void Updates::startDownload(const QString &version)
     // the version is, including its start file's SHA-256. Only then the
     // download; a list either signature doesn't vouch for gets nothing.
     m_verifiedUki.remove(version);
-    const QString name = QStringLiteral("ferrix_%1.json").arg(version);
+    const QString name = QStringLiteral("zirah_%1.json").arg(version);
     auto refused = std::make_shared<bool>(false);
     fetchListed({name}, [this, version](const QString &, const QByteArray &body) {
         if (m_phase != QLatin1String("downloading") || m_downloading != version || m_proc || m_pieced) return;
@@ -886,7 +886,7 @@ void Updates::startDownload(const QString &version)
             m_downloading.clear();
             if (!m_refused.contains(version)) m_refused << version;
             addHistory(version, QStringLiteral("refused"), QStringLiteral("Not downloaded: its description lacks the start file's checksum."));
-            setError(QStringLiteral("Ferrix %1 wasn't downloaded: its description lacks what Ferrix checks it with.").arg(version));
+            setError(QStringLiteral("Zirah %1 wasn't downloaded: its description lacks what Zirah checks it with.").arg(version));
             emit Changed();
             nextAddon();
             return;
@@ -897,10 +897,10 @@ void Updates::startDownload(const QString &version)
         // written by systemd-sysupdate from there
         if (!startPieces(version)) {
             // (a channel mid-publish, not every file listed yet: the next check looks again)
-            qWarning("ferrix-updated: %s isn't complete in the channel's list", qPrintable(version));
+            qWarning("zirah-updated: %s isn't complete in the channel's list", qPrintable(version));
             m_phase = QStringLiteral("idle");
             m_downloading.clear();
-            setError(QStringLiteral("Ferrix %1 isn't complete on the update server yet. Ferrix tries again later.").arg(version));
+            setError(QStringLiteral("Zirah %1 isn't complete on the update server yet. Zirah tries again later.").arg(version));
             emit Changed();
         }
         nextAddon();   // (one asked for meanwhile goes first)
@@ -911,17 +911,17 @@ void Updates::startDownload(const QString &version)
         m_downloading.clear();
         m_progress = 0;
         if (why == QLatin1String("unreachable")) {
-            setError(QStringLiteral("Ferrix couldn't reach its update server. It tries again later."));
+            setError(QStringLiteral("Zirah couldn't reach its update server. It tries again later."));
         } else {
             // (not marked refused: nothing was downloaded, and the next check
             // looks again; a channel mid-publish, its list and signatures
             // not all replaced yet, comes right by itself)
-            qWarning("ferrix-updated: %s not downloaded: the channel's list didn't check out (%s)", qPrintable(version), qPrintable(why));
+            qWarning("zirah-updated: %s not downloaded: the channel's list didn't check out (%s)", qPrintable(version), qPrintable(why));
             addHistory(version, QStringLiteral("refused"),
-                       why == QLatin1String("mldsa") ? QStringLiteral("Not downloaded: the list of updates lacked Ferrix's post-quantum (ML-DSA) signature.")
-                       : why == QLatin1String("gpg") ? QStringLiteral("Not downloaded: the list of updates lacked Ferrix's GnuPG signature.")
+                       why == QLatin1String("mldsa") ? QStringLiteral("Not downloaded: the list of updates lacked Zirah's post-quantum (ML-DSA) signature.")
+                       : why == QLatin1String("gpg") ? QStringLiteral("Not downloaded: the list of updates lacked Zirah's GnuPG signature.")
                                                      : QStringLiteral("Not downloaded: the list of updates didn't check out (%1).").arg(why));
-            setError(QStringLiteral("The list of updates wasn't signed with both of Ferrix's keys, so nothing was downloaded."));
+            setError(QStringLiteral("The list of updates wasn't signed with both of Zirah's keys, so nothing was downloaded."));
         }
         emit Changed();
         nextAddon();
@@ -968,7 +968,7 @@ void Updates::finishDownload(int code, const QString &err)
     m_phase = QStringLiteral("idle");
     m_downloading.clear();
     m_writePct = 0;
-    // The partition systemd-sysupdate just labelled ferrix_<version>: udev
+    // The partition systemd-sysupdate just labelled zirah_<version>: udev
     // reads the new label a moment later, and lsblk (rescan) reads udev's
     // copy, so wait for it, and look once more shortly after (the copies
     // showed "Empty" for a downloaded version otherwise, seen 3 Dec 2026)
@@ -993,11 +993,11 @@ void Updates::finishDownload(int code, const QString &err)
         m_state[QStringLiteral("readySince")] = rs;
         save();
         written = true;
-        qInfo("ferrix-updated: Ferrix %s is downloaded", qPrintable(v));
+        qInfo("zirah-updated: Zirah %s is downloaded", qPrintable(v));
         // Its add-ons come with it; until they're here it waits
         afterDownload(v);
     } else {
-        qWarning("ferrix-updated: downloading %s failed: %s", qPrintable(v), qPrintable(err.right(2000)));
+        qWarning("zirah-updated: downloading %s failed: %s", qPrintable(v), qPrintable(err.right(2000)));
         const QString trouble = downloadTrouble(err);
         // Part of it came, then the connection went: it broke off
         const bool cut = trouble == QLatin1String("brokeOff") || (trouble == QLatin1String("unreachable") && m_progress > 0);
@@ -1017,15 +1017,15 @@ void Updates::finishDownload(int code, const QString &err)
             else m_retry.stop();
             const QString when = again ? QStringLiteral(" in a few minutes") : QStringLiteral(" later");
             if (cut)
-                setError(again || autoDownload() ? QStringLiteral("The download broke off; Ferrix tries again%1.").arg(when)
+                setError(again || autoDownload() ? QStringLiteral("The download broke off; Zirah tries again%1.").arg(when)
                                                  : QStringLiteral("The download broke off. Try again later."));
             else
-                setError(again || autoDownload() ? QStringLiteral("Ferrix couldn't reach its update server. It tries again%1.").arg(when)
-                                                 : QStringLiteral("Ferrix couldn't reach its update server."));
+                setError(again || autoDownload() ? QStringLiteral("Zirah couldn't reach its update server. It tries again%1.").arg(when)
+                                                 : QStringLiteral("Zirah couldn't reach its update server."));
         } else if (trouble == QLatin1String("invalid")) {
-            setError(QStringLiteral("The download didn't match what Ferrix signed, so it wasn't used. It tries again later."));
+            setError(QStringLiteral("The download didn't match what Zirah signed, so it wasn't used. It tries again later."));
         } else {
-            setError(QStringLiteral("Downloading Ferrix %1 stopped: %2").arg(v, lastLine(err)));
+            setError(QStringLiteral("Downloading Zirah %1 stopped: %2").arg(v, lastLine(err)));
         }
         m_progress = 0;
     }
@@ -1038,7 +1038,7 @@ void Updates::finishDownload(int code, const QString &err)
 }
 
 // The start file systemd-sysupdate just wrote must be the one the channel's
-// doubly signed list describes (ferrix_<version>.json's ukiSha256, taken
+// doubly signed list describes (zirah_<version>.json's ukiSha256, taken
 // before the download): systemd-sysupdate fetches the list again itself and
 // checks only its GnuPG signature, so this is what makes the ML-DSA one bind
 // the version that starts. The start file pins /usr (usrhash=). When it
@@ -1055,19 +1055,19 @@ bool Updates::checkDownloaded(const QString &version)
     f.close();
     const QString got = read ? QString::fromLatin1(h.result().toHex()) : QString();
     if (!want.isEmpty() && got == want) return true;
-    qWarning("ferrix-updated: %s's start file isn't the one both signatures vouch for (%s, want %s); removed",
+    qWarning("zirah-updated: %s's start file isn't the one both signatures vouch for (%s, want %s); removed",
              qPrintable(version), qPrintable(got), qPrintable(want.isEmpty() ? QStringLiteral("nothing verified") : want));
     QFile::remove(path);
     rescan();
     if (!m_refused.contains(version)) m_refused << version;
-    addHistory(version, QStringLiteral("refused"), QStringLiteral("Downloaded, but its start file wasn't the one Ferrix signed; it was removed and won't start."));
-    setError(QStringLiteral("Ferrix %1 didn't match what Ferrix signed, so it won't start.").arg(version));
+    addHistory(version, QStringLiteral("refused"), QStringLiteral("Downloaded, but its start file wasn't the one Zirah signed; it was removed and won't start."));
+    setError(QStringLiteral("Zirah %1 didn't match what Zirah signed, so it won't start.").arg(version));
     return false;
 }
 
 void Updates::Pause()
 {
-    authorize(QStringLiteral("org.ferrix.updates.download"), [this] {
+    authorize(QStringLiteral("org.zirah.updates.download"), [this] {
         if (m_phase == QLatin1String("downloading")) pauseDownload();
         m_aside.clear();
         return QString();
@@ -1091,7 +1091,7 @@ void Updates::pauseDownload()
     }
 }
 
-// An add-on that waited for Ferrix's own download
+// An add-on that waited for Zirah's own download
 void Updates::nextAddon()
 {
     if (!m_addonJobs.isEmpty()) QTimer::singleShot(0, this, [this] { runAddonJobs(); });
@@ -1101,8 +1101,8 @@ void Updates::nextAddon()
 
 void Updates::reboot(const QString &switchingTo)
 {
-    // For the shutdown screen: "Switching to Ferrix X" (ferrix-plymouth-message)
-    QFile f(QStringLiteral("/run/ferrix-switching-to"));
+    // For the shutdown screen: "Switching to Zirah X" (zirah-plymouth-message)
+    QFile f(QStringLiteral("/run/zirah-switching-to"));
     if (!switchingTo.isEmpty() && f.open(QIODevice::WriteOnly)) f.write(switchingTo.toUtf8());
     f.close();
     QTimer::singleShot(500, this, [] {
@@ -1112,7 +1112,7 @@ void Updates::reboot(const QString &switchingTo)
 
 void Updates::RestartToUpdate()
 {
-    authorize(QStringLiteral("org.ferrix.updates.restart"), [this] {
+    authorize(QStringLiteral("org.zirah.updates.restart"), [this] {
         rescan();
         const QString v = ready();
         if (v.isEmpty()) return QStringLiteral("No new version is waiting for a restart.");
@@ -1124,7 +1124,7 @@ void Updates::RestartToUpdate()
 bool Updates::renameEntry(const Entry &e, int left, int done)
 {
     const QString dir = espLinux();
-    const QString to = QStringLiteral("ferrix_%1+%2-%3.efi").arg(e.version).arg(left).arg(done);
+    const QString to = QStringLiteral("zirah_%1+%2-%3.efi").arg(e.version).arg(left).arg(done);
     const bool ok = QFile::rename(dir + QLatin1Char('/') + e.file, dir + QLatin1Char('/') + to);
     if (ok) ::sync();
     return ok;
@@ -1132,7 +1132,7 @@ bool Updates::renameEntry(const Entry &e, int left, int done)
 
 void Updates::GoBack()
 {
-    authorize(QStringLiteral("org.ferrix.updates.goback"), [this] {
+    authorize(QStringLiteral("org.zirah.updates.goback"), [this] {
         rescan();
         const QString prev = previous();
         const Entry *cur = entryFor(m_current);
@@ -1153,10 +1153,10 @@ void Updates::TryAgain(const QString &version)
     // again is a restart. A version someone chose to go back from (which takes
     // an administrator) takes one to bring back too.
     const bool chosen = m_state.value(QLatin1String("userWentBack")).toString() == version;
-    authorize(chosen ? QStringLiteral("org.ferrix.updates.goback") : QStringLiteral("org.ferrix.updates.restart"), [this, version] {
+    authorize(chosen ? QStringLiteral("org.zirah.updates.goback") : QStringLiteral("org.zirah.updates.restart"), [this, version] {
         rescan();
         const Entry *e = entryFor(version);
-        if (!e || e->left != 0) return QStringLiteral("Ferrix %1 isn't on this computer to try again.").arg(version);
+        if (!e || e->left != 0) return QStringLiteral("Zirah %1 isn't on this computer to try again.").arg(version);
         // One more try; if it doesn't start, the computer comes back by itself
         if (!renameEntry(*e, 1, 0)) return QStringLiteral("The start-up partition couldn't be changed.");
         QJsonArray sk;
@@ -1176,7 +1176,7 @@ void Updates::TryAgain(const QString &version)
 
 void Updates::Skip(const QString &version)
 {
-    authorize(QStringLiteral("org.ferrix.updates.download"), [this, version] {
+    authorize(QStringLiteral("org.zirah.updates.download"), [this, version] {
         if (version.isEmpty() || version == m_current) return QStringLiteral("That's the version running now.");
         QJsonArray sk = m_state.value(QLatin1String("skipped")).toArray();
         if (!sk.contains(version)) sk.append(version);
@@ -1187,7 +1187,7 @@ void Updates::Skip(const QString &version)
         QJsonObject heldMap = m_state.value(QLatin1String("held")).toObject();
         heldMap.remove(version);
         m_state[QStringLiteral("held")] = heldMap;
-        addHistory(version, QStringLiteral("skipped"), QStringLiteral("Skipped; Ferrix waits for a newer version."));
+        addHistory(version, QStringLiteral("skipped"), QStringLiteral("Skipped; Zirah waits for a newer version."));
         save();
         rescan();
         emit Changed();
@@ -1199,17 +1199,17 @@ void Updates::Skip(const QString &version)
 
 void Updates::SetChannel(const QString &channel)
 {
-    authorize(QStringLiteral("org.ferrix.updates.channel"), [this, channel] {
+    authorize(QStringLiteral("org.zirah.updates.channel"), [this, channel] {
         if (channel != QLatin1String("stable") && channel != QLatin1String("beta")) return QStringLiteral("The channel is stable or beta.");
-        // A beta or release candidate (FERRIX_STAGE, scripts/release.conf)
+        // A beta or release candidate (ZIRAH_STAGE, scripts/release.conf)
         // follows beta: stable has nothing until the first finished release,
         // whose update moves this computer over by itself
-        if (channel == QLatin1String("stable") && !iniValue(QStringLiteral("/usr/lib/os-release"), QStringLiteral("FERRIX_STAGE")).isEmpty())
+        if (channel == QLatin1String("stable") && !iniValue(QStringLiteral("/usr/lib/os-release"), QStringLiteral("ZIRAH_STAGE")).isEmpty())
             return QStringLiteral("Stable opens with the first finished release.");
         QDir().mkpath(QFileInfo(kEtcConf).path());
         QSaveFile f(kEtcConf);
         if (!f.open(QIODevice::WriteOnly)) return QStringLiteral("The setting couldn't be saved.");
-        QString text = QStringLiteral("# Where Ferrix's updates come from (Control Panel › Updates & Recovery). Defaults: %1\n[Updates]\nChannel=%2\n")
+        QString text = QStringLiteral("# Where Zirah's updates come from (Control Panel › Updates & Recovery). Defaults: %1\n[Updates]\nChannel=%2\n")
                            .arg(kUsrConf, channel);
         const QString base = iniValue(kEtcConf, QStringLiteral("BaseURL"));
         if (!base.isEmpty()) text += QStringLiteral("BaseURL=%1\n").arg(base);
@@ -1227,7 +1227,7 @@ void Updates::SetChannel(const QString &channel)
 
 void Updates::SetAutoDownload(bool on)
 {
-    authorize(QStringLiteral("org.ferrix.updates.download"), [this, on] {
+    authorize(QStringLiteral("org.zirah.updates.download"), [this, on] {
         m_state[QStringLiteral("autoDownload")] = on;
         save();
         emit Changed();
@@ -1238,7 +1238,7 @@ void Updates::SetAutoDownload(bool on)
 
 void Updates::SetWaitOnMetered(bool on)
 {
-    authorize(QStringLiteral("org.ferrix.updates.download"), [this, on] {
+    authorize(QStringLiteral("org.zirah.updates.download"), [this, on] {
         m_state[QStringLiteral("waitOnMetered")] = on;
         save();
         emit Changed();
@@ -1352,9 +1352,9 @@ void Updates::authorize(const QString &action, const std::function<QString()> &t
     // A prompt nobody answers in time is withdrawn (see passwordwait.h): a
     // password typed after this service gave up would do nothing here
     static uint asked = 0;
-    const QString cancelId = QStringLiteral("ferrix-updated-%1").arg(++asked);
+    const QString cancelId = QStringLiteral("zirah-updated-%1").arg(++asked);
     call << QVariant::fromValue(subject) << action << QVariant::fromValue(details) << uint(1) << cancelId;
-    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, FerrixPassword::kServiceWaitMs), this);
+    auto *watcher = new QDBusPendingCallWatcher(conn.asyncCall(call, ZirahPassword::kServiceWaitMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [msg, conn, then, cancelId](QDBusPendingCallWatcher *w) mutable {
         w->deleteLater();
         bool authorized = false;

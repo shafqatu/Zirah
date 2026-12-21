@@ -118,7 +118,7 @@ QVariantMap wallsFrom(const QByteArray &metadata)
                      folders.size() == 1 ? tr("Without asking") : folders.mid(0, 3).join(QStringLiteral(", ")), "folder");
     if (notifications) gets << item("ok", tr("Notifications"), tr("To tell you things"), "bell");
     if (sound) gets << item("ok", tr("Sound, microphone"), tr("Top-bar light when it listens"), "sound");
-    gets << item("ok", tr("Files you pick"), tr("In Ferrix’s file chooser"), "pick");
+    gets << item("ok", tr("Files you pick"), tr("In Zirah’s file chooser"), "pick");
 
     // What asks first, or stays walled off (right side); holes first
     QVariantList right;

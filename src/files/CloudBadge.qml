@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Where a file in a cloud drive is, as a small round badge on its icon (the
 // canvas board "Cloud drives in Files"):

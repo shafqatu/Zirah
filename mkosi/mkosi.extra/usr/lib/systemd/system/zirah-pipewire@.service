@@ -1,0 +1,40 @@
+# Zirah: at the Strict level only (src/securityd/camerastrict.h), the person's
+# PipeWire runs as this system-started service instead of their own user unit:
+# as them (User=UID) but with the camera group zirah-camera as its primary
+# group, which nothing the person starts can get. The cameras belong to that
+# group at Strict, so only this PipeWire (and its WirePlumber) can open them,
+# and every camera use goes through WirePlumber's question. Its environment is
+# fixed here and it reads no configuration from the person's home folder.
+[Unit]
+Description=Sound and cameras for user %i at the Strict level (PipeWire)
+Documentation=file:///usr/share/doc/zirah/design.md
+BindsTo=user@%i.service
+Requires=user-runtime-dir@%i.service
+After=user-runtime-dir@%i.service user@%i.service
+
+[Service]
+Type=simple
+User=%i
+Group=zirah-camera
+# Its own configuration (Debian's with the manager socket moved where only group
+# zirah-camera gets in, and clients waiting for WirePlumber's grant), filled in
+# for this person in a root-owned folder the person can't reach
+ExecStartPre=+/bin/sh -c 'install -d -o root -g zirah-camera -m 0750 /run/zirah-camera && install -d -o root -g zirah-camera -m 0770 /run/zirah-camera/%i && sed "s/@UID@/%i/g" /usr/share/zirah/pipewire-strict/pipewire.conf > /run/zirah-camera/%i/pipewire.conf && chmod 0644 /run/zirah-camera/%i/pipewire.conf && rm -f /run/zirah-camera/%i/pipewire-0-manager /run/zirah-camera/%i/pipewire-0-manager.lock /run/user/%i/pipewire-0-manager /run/user/%i/pipewire-0-manager.lock'
+ExecStart=/usr/bin/pipewire -c /run/zirah-camera/%i/pipewire.conf
+Environment=HOME=/usr/share/zirah/pipewire-empty XDG_CONFIG_HOME=/usr/share/zirah/pipewire-empty XDG_DATA_HOME=/usr/share/zirah/pipewire-empty
+Environment=XDG_CONFIG_DIRS=/etc/xdg XDG_DATA_DIRS=/usr/share XDG_STATE_HOME=/var/lib/zirah-pipewire/%i
+Environment=XDG_RUNTIME_DIR=/run/user/%i PIPEWIRE_RUNTIME_DIR=/run/user/%i DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%i/bus
+StateDirectory=zirah-pipewire/%i
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+# The home folders hidden (not ProtectHome=, which hides /run/user too)
+InaccessiblePaths=-/home -/root
+PrivateTmp=yes
+ProtectSystem=full
+ProtectKernelModules=yes
+LockPersonality=yes
+# It is stopped when the level goes back to Standard; it may not linger
+TimeoutStopSec=5
+Restart=on-failure
+RestartSec=1

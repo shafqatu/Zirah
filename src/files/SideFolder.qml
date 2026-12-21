@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Files
+import Zirah.Clouds
 
 // One of the two sides (SideBySide.qml): whose folder it is, with a way to
 // open another place; where in it; what's there, each with a box to tick and

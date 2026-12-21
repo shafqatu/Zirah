@@ -1,14 +1,14 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Software › Windows apps (the home "Windows apps" picked): a card with
-// Windows programs' windows in Ferrix's frames, how many apps there are and
+// Windows programs' windows in Zirah's frames, how many apps there are and
 // the space each takes as a small bar chart; then the apps as tiles with their
 // own icons, each opening its page (SoftwareWindowsApp.qml). With none yet, a
-// picture of how one comes; in a copy of Ferrix without them, that plainly.
+// picture of how one comes; in a copy of Zirah without them, that plainly.
 Column {
     id: home
     property var page                    // SoftwarePage
@@ -32,7 +32,7 @@ Column {
         return bits.join(" · ")
     }
 
-    // ---- not in this copy of Ferrix ----
+    // ---- not in this copy of Zirah ----
     PageHero {
         visible: home.part === "top" && WindowsApps.ready && !WindowsApps.available && home.apps.length === 0
         width: parent.width
@@ -51,15 +51,15 @@ Column {
                 width: parent.width - 138
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Windows apps aren’t included in this copy of Ferrix."); color: home.c.text
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Windows apps aren’t included in this copy of Zirah."); color: home.c.text
                        font.family: home.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Windows programs can’t be added or opened here. Ferrix Store and the Linux boxes have apps for most things.")
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Windows programs can’t be added or opened here. Zirah Store and the Linux boxes have apps for most things.")
                        color: home.c.muted; font.family: home.t.font; font.pixelSize: Theme.fs(12.5) }
             }
         }
     }
 
-    // ---- the apps: windows in Ferrix's frames, how many, and the space each takes ----
+    // ---- the apps: windows in Zirah's frames, how many, and the space each takes ----
     PageHero {
         id: hero
         visible: home.part === "top" && home.apps.length > 0
@@ -69,7 +69,7 @@ Column {
         Item {
             width: parent.width
             height: Math.max(art.height, facts.implicitHeight)
-            // Two of the apps' windows, as they open: in Ferrix's frames
+            // Two of the apps' windows, as they open: in Zirah's frames
             Item {
                 id: art
                 width: 232; height: 150
@@ -178,7 +178,7 @@ Column {
         Column {
             width: parent.width
             spacing: 12
-            // A setup file, double-clicked, opens as an app in Ferrix's frame
+            // A setup file, double-clicked, opens as an app in Zirah's frame
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 330; height: 112

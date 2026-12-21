@@ -2,7 +2,7 @@
 // The Edit panel's state (canvas board PicturesEdit): the picture being edited,
 // its Recipe (editengine.h) and a live preview drawn on a worker thread as you
 // drag (the newest request wins), undo and redo, the mark-up drawing
-// (Ferrix.Draw), saving (a copy, or replacing the picture with the original
+// (Zirah.Draw), saving (a copy, or replacing the picture with the original
 // kept so Revert works later) and converting many at once.
 //
 // The preview depends on the tab: Retouch shows the picture without its crop

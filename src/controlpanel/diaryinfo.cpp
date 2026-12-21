@@ -11,8 +11,8 @@
 
 namespace
 {
-const QString kTool = QStringLiteral("/usr/bin/ferrix-diary");
-bool sample() { return qEnvironmentVariableIntValue("FERRIX_DIARY_SAMPLE") > 0; }
+const QString kTool = QStringLiteral("/usr/bin/zirah-diary");
+bool sample() { return qEnvironmentVariableIntValue("ZIRAH_DIARY_SAMPLE") > 0; }
 
 // One plain line, whoever wrote it: no line breaks, and none of the marks that
 // turn text round ("exe.pdf" for a name that ends in fdp.exe)
@@ -52,7 +52,7 @@ DiaryInfo::DiaryInfo(QObject *parent) : QObject(parent)
     connect(&m_again, &QTimer::timeout, this, &DiaryInfo::refresh);
 }
 
-QString DiaryInfo::picture() const { return sample() ? qEnvironmentVariable("FERRIX_DIARY_SAMPLE_OPEN") : QString(); }
+QString DiaryInfo::picture() const { return sample() ? qEnvironmentVariable("ZIRAH_DIARY_SAMPLE_OPEN") : QString(); }
 
 void DiaryInfo::ask(const QString &kind, const QStringList &args, Then then)
 {
@@ -247,12 +247,12 @@ void DiaryInfo::goingSeen()
 
 // ---- Elsewhere ---------------------------------------------------------------------------
 
-void DiaryInfo::openOlder(const QString &path) { QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-files"), {QStringLiteral("--older-versions"), path}); }
+void DiaryInfo::openOlder(const QString &path) { QProcess::startDetached(QStringLiteral("/usr/bin/zirah-files"), {QStringLiteral("--older-versions"), path}); }
 
 void DiaryInfo::openMayUse(const QString &key)
 {
-    if (key.startsWith(QLatin1String("flatpak:"))) QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-store"), {QStringLiteral("--app"), key.mid(8)});
-    else if (key.startsWith(QLatin1String("box:"))) QProcess::startDetached(QStringLiteral("/usr/bin/ferrix-lockers"), {key.section(u':', 1, 1)});
+    if (key.startsWith(QLatin1String("flatpak:"))) QProcess::startDetached(QStringLiteral("/usr/bin/zirah-store"), {QStringLiteral("--app"), key.mid(8)});
+    else if (key.startsWith(QLatin1String("box:"))) QProcess::startDetached(QStringLiteral("/usr/bin/zirah-lockers"), {key.section(u':', 1, 1)});
 }
 
 QVariantMap DiaryInfo::fileWords(const QString &path) const
@@ -266,5 +266,5 @@ QVariantMap DiaryInfo::fileWords(const QString &path) const
 QString DiaryInfo::sizeWords(double bytes) const
 {
     const qint64 b = qint64(qMax(0.0, bytes));
-    return ferrix::language::digits(QLocale().formattedDataSize(b, b >= 1'000'000'000 ? 1 : 0, QLocale::DataSizeSIFormat));
+    return zirah::language::digits(QLocale().formattedDataSize(b, b >= 1'000'000'000 ? 1 : 0, QLocale::DataSizeSIFormat));
 }

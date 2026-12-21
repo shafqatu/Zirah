@@ -1,5 +1,5 @@
-// ferrix-pim-tests: the calendar and contacts engine without a server.
-// Build with `ninja ferrix-pim-tests` and run it; it prints each check and
+// zirah-pim-tests: the calendar and contacts engine without a server.
+// Build with `ninja zirah-pim-tests` and run it; it prints each check and
 // exits non-zero when one fails.
 #include "ical.h"
 
@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
     // ---- a new event, edited for one time and for later ones ----
     {
         QString uid;
-        QJsonObject f{{"summary", "Ferrix review"}, {"start", double(at("2026-12-11T10:00:00Z"))}, {"end", double(at("2026-12-11T11:00:00Z"))},
+        QJsonObject f{{"summary", "Zirah review"}, {"start", double(at("2026-12-11T10:00:00Z"))}, {"end", double(at("2026-12-11T11:00:00Z"))},
                       {"tz", "Europe/London"}, {"repeat", QJsonObject{{"rule", "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR"}, {"until", "2027-02-19"}}},
                       {"alarms", QJsonArray{15, 1440}}};
         const QByteArray ics = pim::ical::newEvent(f, &uid);
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
         QString err;
         QByteArray split;
         const qint64 third = occ.at(2).start;
-        const QByteArray one = pim::ical::applyEdit(ics, QJsonObject{{"summary", "Ferrix review (moved)"}, {"start", double(third + 3600)},
+        const QByteArray one = pim::ical::applyEdit(ics, QJsonObject{{"summary", "Zirah review (moved)"}, {"start", double(third + 3600)},
                                                                      {"end", double(third + 7200)}, {"tz", "Europe/London"}},
                                                     "one", third, &split, &err);
         const auto occ2 = pim::ical::expand(one, at("2026-12-01T00:00:00Z"), at("2027-03-01T00:00:00Z"));
@@ -116,7 +116,7 @@ int main(int argc, char *argv[])
         check(occ.size() == 1 && occ.first().allDay && occ.first().startDate == QDate(2027, 2, 12), "a yearly birthday on 12 February");
         const QByteArray invite =
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:launch@example.com\r\n"
-            "DTSTAMP:20261204T091200Z\r\nSEQUENCE:0\r\nDTSTART:20261208T140000Z\r\nDTEND:20261208T150000Z\r\nSUMMARY:Ferrix launch planning\r\n"
+            "DTSTAMP:20261204T091200Z\r\nSEQUENCE:0\r\nDTSTART:20261208T140000Z\r\nDTEND:20261208T150000Z\r\nSUMMARY:Zirah launch planning\r\n"
             "LOCATION:Room 3\\, or https://meet.example.com/launch\r\nORGANIZER;CN=Sam Lee:mailto:sam@northwind.example\r\n"
             "ATTENDEE;CN=Alex Morgan;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:alex@northwind.example\r\n"
             "ATTENDEE;CN=Jordan Kim;PARTSTAT=ACCEPTED:mailto:jordan@northwind.example\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";

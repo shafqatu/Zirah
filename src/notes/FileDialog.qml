@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Notes
+import Zirah.Ui
+import Zirah.Notes
 
 // Open and Save As, drawn by Notes itself in the theme (no GTK dialog):
 // places on the left, the folder's contents, and a name field for saving.

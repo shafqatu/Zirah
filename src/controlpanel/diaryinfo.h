@@ -1,7 +1,7 @@
 #pragma once
 // Security Center › Diary (src/diary/CONTRACT.md; canvas boards LockerDiary
 // and LockerRewind): what the pages show and do. Everything comes from, and is
-// done by, the ferrix-diary command; nothing here reads a diary itself. Names
+// done by, the zirah-diary command; nothing here reads a diary itself. Names
 // in it (apps, files, sites) were chosen by anyone, so the pages draw them as
 // plain text and this cuts them to one plain line.
 //
@@ -35,7 +35,7 @@ class DiaryInfo : public QObject
     // A putting back: {key, name, undo, step, part, state: "going" | "done" | "failed", error, day, at, version, skipped}; {} for none
     Q_PROPERTY(QVariantMap going READ going NOTIFY goingChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)       // a setting is being changed (it may be asking for the password)
-    Q_PROPERTY(QString picture READ picture CONSTANT)        // pictures only (FERRIX_DIARY_SAMPLE_OPEN)
+    Q_PROPERTY(QString picture READ picture CONSTANT)        // pictures only (ZIRAH_DIARY_SAMPLE_OPEN)
 
 public:
     explicit DiaryInfo(QObject *parent = nullptr);
@@ -70,7 +70,7 @@ public:
     Q_INVOKABLE void goingSeen();
     /** Files, at this file's older versions. */
     Q_INVOKABLE void openOlder(const QString &path);
-    /** Its page in Ferrix Store, or its box in Lockers (a Windows app's is in Software: the page goes there). */
+    /** Its page in Zirah Store, or its box in Lockers (a Windows app's is in Software: the page goes there). */
     Q_INVOKABLE void openMayUse(const QString &key);
 
     /** A file as a line says it: {name, where} ("Budget 2027.ods", "Documents"). */

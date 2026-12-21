@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The heading of a tab on the right: Graph, Solve, Units, Programmer.
 Text {

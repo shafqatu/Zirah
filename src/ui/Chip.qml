@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small status label with a dot: ok, warn, bad or none.
 Rectangle {

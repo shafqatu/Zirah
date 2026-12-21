@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A short note over the stage ("Trimmed to 9:00. The old version is in the
 // Trash."), with an optional action, gone after six seconds.

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Dictionary
+import Zirah.Ui
+import Zirah.Dictionary
 
 // The sidebar: the app, the search, the language (when an add-on brought
 // one), the words around what you typed (↑ and ↓ move, and the word follows),
@@ -36,7 +36,7 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: qsTr("Ferrix Dictionary"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+                Text { text: qsTr("Zirah Dictionary"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
                 Text { text: qsTr("Words, on this computer"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11.5) }
             }
         }
@@ -123,7 +123,7 @@ Item {
             required property var modelData
             required property int index
             readonly property bool on: index === list.currentIndex
-            // Ferrix's Urdu and Pashto words: Nastaliq for Urdu, Naskh for Pashto only
+            // Zirah's Urdu and Pashto words: Nastaliq for Urdu, Naskh for Pashto only
             readonly property var langs: modelData.langs || []
             readonly property string script: langs.length === 0 ? "" : (langs.indexOf("urd") >= 0 ? "urd" : "pus")
             width: list.width; height: script !== "" ? 38 : 30
@@ -200,9 +200,9 @@ Item {
                 delegate: Rectangle {
                     id: chip
                     required property string modelData
-                    readonly property int colon: modelData.startsWith("freedict-") || modelData.startsWith("ferrix-") ? modelData.indexOf(":") : -1
+                    readonly property int colon: modelData.startsWith("freedict-") || modelData.startsWith("zirah-") ? modelData.indexOf(":") : -1
                     readonly property string word: colon > 0 ? modelData.slice(colon + 1) : modelData
-                    // Ferrix's three: no tag (the word's letters say which); FreeDict's: its language
+                    // Zirah's three: no tag (the word's letters say which); FreeDict's: its language
                     readonly property string tag: colon > 0 && modelData.startsWith("freedict-") ? modelData.slice(9, colon).split("-").filter(c => c !== "eng").join("") : ""
                     readonly property bool arabic: /[\u0600-\u06FF]/.test(word)
                     width: Math.min(chipRow.implicitWidth + 16, bottomCol.width - 8); height: 24

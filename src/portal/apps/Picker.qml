@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
 import QtCore
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.PortalApps
+import Zirah.Ui
+import Zirah.App
+import Zirah.PortalApps
 
-// Ferrix's Open and Save window for other apps (the FileChooser portal),
+// Zirah's Open and Save window for other apps (the FileChooser portal),
 // drawn as Files: the theme's backdrop with the places and the folder
 // floating on it as panels, Files' own icons and list, a path you can type,
 // and at the bottom the name (Save), the app's filter and questions, and the
@@ -640,7 +640,7 @@ Window {
                             clip: true
                             AppIcon {
                                 // (an app with no icon of its own shows none, not an empty tile)
-                                visible: win.problem === "" && win.appName !== "" && (win.appIcon !== "" || win.appId.startsWith("org.ferrix."))
+                                visible: win.problem === "" && win.appName !== "" && (win.appIcon !== "" || win.appId.startsWith("org.zirah."))
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: 22
                                 appId: win.appId

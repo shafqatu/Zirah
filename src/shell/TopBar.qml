@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The top bar: launcher, overview and the focused app on the left; the
 // status items on the right, in the style chosen in Control Panel ›
@@ -23,7 +23,7 @@ Window {
     readonly property int barH: Shell.barHeight
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft | Layer.AnchorRight,
-                    barH, Layer.KeyboardNone, "ferrix-bar")
+                    barH, Layer.KeyboardNone, "zirah-bar")
         updateInput()
         visible = true
     }
@@ -113,7 +113,7 @@ Window {
                 quiet: true
                 width: 34
                 onClicked: Shell.toggleLauncher()
-                // The door tile (LauncherMark.qml): 18 px, 22 on the Large bar
+                // The shield (LauncherMark.qml): 18 px, 22 on the Large bar
                 LauncherMark {
                     size: win.barH >= 40 ? 22 : 18
                     hovered: launcherButton.hovered
@@ -222,7 +222,7 @@ Window {
                     id: face
                     readonly property int box: Math.min(29, win.barH - 3)
                     anchors.fill: parent
-                    source: professor.shown ? "file:///usr/share/ferrix/professor/face-" + (win.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
+                    source: professor.shown ? "file:///usr/share/zirah/professor/face-" + (win.t.style === "mono" ? "pen" : "ink") + ".webp" : ""
                     sourceSize: Qt.size(box * Screen.devicePixelRatio, box * Screen.devicePixelRatio)
                     smooth: true; mipmap: true
                 }
@@ -365,7 +365,7 @@ Window {
             sz: status.sz
             onAct: (action) => win.act(action)
         }
-        // A timer counting down, or the stopwatch (TimerLight.qml, Ferrix Clocks)
+        // A timer counting down, or the stopwatch (TimerLight.qml, Zirah Clocks)
         TimerLight {
             id: timerLight
             anchors { right: cloudsLight.left; rightMargin: width > 0 ? 6 : 0; verticalCenter: parent.verticalCenter }

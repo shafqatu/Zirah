@@ -29,7 +29,7 @@ public:
     static constexpr int kRate = 48000;
     static constexpr int kChannels = 2;
 
-    // testTones: steady tones instead of PipeWire (tests, FERRIX_RECORDER_TEST).
+    // testTones: steady tones instead of PipeWire (tests, ZIRAH_RECORDER_TEST).
     AudioMixer(Timeline *timeline, bool testTones, QObject *parent = nullptr);
     ~AudioMixer() override;
 

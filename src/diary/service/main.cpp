@@ -1,5 +1,5 @@
-// ferrix-diaryd: keeps the locker diary (service.h). Runs as root, started by
-// systemd (ferrix-diaryd.service); what it keeps is in /var/lib/ferrix/diary,
+// zirah-diaryd: keeps the locker diary (service.h). Runs as root, started by
+// systemd (zirah-diaryd.service); what it keeps is in /var/lib/zirah/diary,
 // root's alone.
 #include "service.h"
 
@@ -46,12 +46,12 @@ int tryOut(QCoreApplication &app, uint uid, int seconds)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-diaryd"));
+    app.setApplicationName(QStringLiteral("zirah-diaryd"));
     ::umask(0077);
     if (argc == 4 && std::string_view(argv[1]) == "--try") return tryOut(app, uint(atoi(argv[2])), atoi(argv[3]));
 
     // Recognised after an add-on has joined /usr too (trust.hpp)
-    for (const char *program : {"/usr/bin/ferrix-shell", "/usr/bin/ferrix-diary", "/usr/bin/ferrix-open", "/usr/libexec/xdg-desktop-portal-ferrix-apps", "/usr/libexec/ferrix/ferrix-travel-engine"}) ferrix_trust::remember_system_file(program);
+    for (const char *program : {"/usr/bin/zirah-shell", "/usr/bin/zirah-diary", "/usr/bin/zirah-open", "/usr/libexec/xdg-desktop-portal-zirah-apps", "/usr/libexec/zirah/zirah-travel-engine"}) zirah_trust::remember_system_file(program);
 
     ::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, g_signal);
     QSocketNotifier stop(g_signal[1], QSocketNotifier::Read);
@@ -59,7 +59,7 @@ int main(int argc, char **argv)
     std::signal(SIGTERM, onSignal);
     std::signal(SIGINT, onSignal);
 
-    diary::Service service(qEnvironmentVariable("STATE_DIRECTORY", QStringLiteral("/var/lib/ferrix/diary")));
+    diary::Service service(qEnvironmentVariable("STATE_DIRECTORY", QStringLiteral("/var/lib/zirah/diary")));
     if (!service.start()) return 1;
     const int rc = app.exec();
     service.stop();

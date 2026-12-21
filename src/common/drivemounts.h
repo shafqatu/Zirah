@@ -14,7 +14,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrix
+namespace zirah
 {
 struct MountLine {
     QString point;     // where it is here

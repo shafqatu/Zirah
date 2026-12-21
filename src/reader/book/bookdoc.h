@@ -1,7 +1,7 @@
 #pragma once
-// One EPUB book inside ferrix-reader-book, drawn by MuPDF. Everything that
+// One EPUB book inside zirah-reader-book, drawn by MuPDF. Everything that
 // parses the book (the zip, its XHTML, CSS, pictures and fonts) happens here,
-// in the sealed helper, never in Ferrix Reader itself.
+// in the sealed helper, never in Zirah Reader itself.
 //
 // Places that survive a new layout are "chapter + character": the chapter's
 // number in the book's reading order (its spine) and how many characters
@@ -72,9 +72,9 @@ class BookDoc
     fz_context *m_ctx = nullptr;
     fz_document *m_doc = nullptr;
     fz_archive *m_zip = nullptr;
-    fz_archive *m_fonts = nullptr;   // Look's type, read before sealing ("ferrix-fonts/")
+    fz_archive *m_fonts = nullptr;   // Look's type, read before sealing ("zirah-fonts/")
     QByteArray m_fontCss;            // its @font-face rules
-    QByteArray m_css;                // Ferrix's stylesheet the book is open with now
+    QByteArray m_css;                // Zirah's stylesheet the book is open with now
     bool m_bookCss = true;
     QByteArray m_bytes;         // the book, kept while MuPDF reads it
     QString m_opfDir;           // where the package file is, inside the zip

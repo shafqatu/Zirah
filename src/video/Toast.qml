@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 
 // A short note over the video ("Saved to Pictures › Video frames"), with an
 // optional action, gone after five seconds.

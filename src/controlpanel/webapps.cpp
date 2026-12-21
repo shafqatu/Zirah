@@ -7,7 +7,7 @@
 
 namespace
 {
-constexpr const char *kSite = "/usr/bin/ferrix-site";
+constexpr const char *kSite = "/usr/bin/zirah-site";
 }
 
 WebAppsStatus::WebAppsStatus(QObject *parent)

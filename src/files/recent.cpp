@@ -16,7 +16,7 @@ QString ownList()
 {
     QString state = qEnvironmentVariable("XDG_STATE_HOME");
     if (state.isEmpty()) state = QDir::homePath() + "/.local/state";
-    return state + "/ferrix/recent";
+    return state + "/zirah/recent";
 }
 
 QString sharedList()

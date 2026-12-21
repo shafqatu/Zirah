@@ -1,7 +1,7 @@
 #pragma once
 // A folder's contents for Passwords' own Open and Save dialogs (Import… and
 // Export…): folders first, then files, with the kinds being looked for
-// (suffixes, e.g. "ferrixpasswords", "csv") marked so the dialog can play
+// (suffixes, e.g. "zirahpasswords", "csv") marked so the dialog can play
 // down the others. From Notes' dialog (src/notes/dirmodel.*).
 #include <QAbstractListModel>
 #include <QQmlEngine>

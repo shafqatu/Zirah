@@ -2,7 +2,7 @@
 
 #include <QHash>
 
-namespace ferrix
+namespace zirah
 {
 RowsModel::RowsModel(const QStringList &roles, QObject *parent) : QAbstractListModel(parent), m_roles(roles) {}
 

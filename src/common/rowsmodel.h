@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <QVariantList>
 
-namespace ferrix
+namespace zirah
 {
 class RowsModel : public QAbstractListModel
 {

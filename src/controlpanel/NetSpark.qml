@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // A small line chart: what went through the tunnel or the hotspot, a step
 // per point. A second series (`values2`, dashed) shares the first's scale.

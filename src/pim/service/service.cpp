@@ -32,7 +32,7 @@ bool PimService::start(QString *error)
     loadAccounts();
     ensureBuiltIns();
 
-    // systemd's sockets (ferrix-pim.socket): which is which, by the path each is bound to
+    // systemd's sockets (zirah-pim.socket): which is which, by the path each is bound to
     bool listening = false;
     const QByteArray pidText = qgetenv("LISTEN_PID"), fdsText = qgetenv("LISTEN_FDS");
     if (!pidText.isEmpty() && pidText.toLongLong() == qint64(::getpid())) {
@@ -42,7 +42,7 @@ bool PimService::start(QString *error)
             socklen_t len = sizeof addr;
             if (::getsockname(fd, reinterpret_cast<sockaddr *>(&addr), &len) != 0 || addr.sun_family != AF_UNIX) continue;
             const QString path = QString::fromLocal8Bit(addr.sun_path);
-            const bool mail = path.contains("ferrix-pim-mail");
+            const bool mail = path.contains("zirah-pim-mail");
             QLocalServer &server = mail ? m_mail : m_full;
             if (server.isListening()) continue;
             if (server.listen(qintptr(fd))) listening = true;
@@ -52,7 +52,7 @@ bool PimService::start(QString *error)
         ::unsetenv("LISTEN_FDNAMES");
     }
     if (!listening) {
-        // Our own sockets, in folders only we can open (systemd's can't come through ferrix-seal's walls)
+        // Our own sockets, in folders only we can open (systemd's can't come through zirah-seal's walls)
         for (auto [server, path] : {std::pair{&m_full, pim::socketPath()}, std::pair{&m_mail, pim::mailSocketPath()}}) {
             const QString dir = QFileInfo(path).absolutePath();
             QDir().mkpath(dir);
@@ -184,7 +184,7 @@ void PimService::handle(const QJsonObject &req, Reply reply)
 
     // ---- overall ----
     if (op == "hello") {
-        reply({{"version", 1}, {"service", "ferrix-pim"}});
+        reply({{"version", 1}, {"service", "zirah-pim"}});
     } else if (op == "state") {
         reply({{"accounts", accountsInfo()}, {"calendars", calendarsInfo()}, {"addressBooks", addressBooksInfo()},
                {"country", m_store.setting("holidays.country", pim::holidays::guessCountry())},
@@ -409,7 +409,7 @@ void PimService::handle(const QJsonObject &req, Reply reply)
     } else if (op == "invitation" || op == "answer" || op == "wroteTo" || op == "restore") {
         handleMail(req, reply);
     } else {
-        reply({{"error", tr("Ferrix's calendar service doesn't know \"%1\".").arg(op.left(40))}});
+        reply({{"error", tr("Zirah's calendar service doesn't know \"%1\".").arg(op.left(40))}});
     }
 }
 

@@ -7,7 +7,7 @@
 #include <QLocale>
 #include <QtQml/qqmlregistration.h>
 
-namespace ferrix {
+namespace zirah {
 
 class NumberValidator : public QIntValidator
 {
@@ -31,4 +31,4 @@ public:
     }
 };
 
-}   // namespace ferrix
+}   // namespace zirah

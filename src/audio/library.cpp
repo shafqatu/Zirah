@@ -138,7 +138,7 @@ SqlQuery::SqlQuery(sqlite3 *db, const QString &sql) : m_db(db)
     if (!db) return;
     const QByteArray s = sql.toUtf8();
     if (sqlite3_prepare_v2(db, s.constData(), int(s.size()), &m_stmt, nullptr) != SQLITE_OK) {
-        qWarning("ferrix-audio: SQL: %s in %s", sqlite3_errmsg(db), s.left(160).constData());
+        qWarning("zirah-audio: SQL: %s in %s", sqlite3_errmsg(db), s.left(160).constData());
         m_stmt = nullptr;
     }
 }
@@ -192,7 +192,7 @@ bool SqlQuery::exec()
     if (!m_stmt) return false;
     int rc;
     while ((rc = sqlite3_step(m_stmt)) == SQLITE_ROW) {}
-    if (rc != SQLITE_DONE) qWarning("ferrix-audio: SQL: %s", sqlite3_errmsg(m_db));
+    if (rc != SQLITE_DONE) qWarning("zirah-audio: SQL: %s", sqlite3_errmsg(m_db));
     return rc == SQLITE_DONE;
 }
 
@@ -282,7 +282,7 @@ bool Library::exec(const QString &sql)
 {
     char *err = nullptr;
     if (sqlite3_exec(m_db, sql.toUtf8().constData(), nullptr, nullptr, &err) != SQLITE_OK) {
-        qWarning("ferrix-audio: SQL: %s", err ? err : "?");
+        qWarning("zirah-audio: SQL: %s", err ? err : "?");
         sqlite3_free(err);
         return false;
     }
@@ -291,7 +291,7 @@ bool Library::exec(const QString &sql)
 
 bool Library::open(const QString &file)
 {
-    const QString path = file.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/audio/library.sqlite")
+    const QString path = file.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/audio/library.sqlite")
                                         : file;
     QDir().mkpath(QFileInfo(path).path());
     const bool made = !QFile::exists(path);
@@ -956,7 +956,7 @@ void Library::refreshPlaylists()
 
 QStringList Library::playlistPaths(const QString &playlist) const { return PlaylistFile::read(playlist); }
 
-// Ferrix's own playlists only (those in ~/Music/Playlists); one that isn't .m3u8
+// Zirah's own playlists only (those in ~/Music/Playlists); one that isn't .m3u8
 // is written as .m3u8 when changed. The file to write, and its songs.
 QString Library::writablePlaylist(const QString &playlist, QStringList *paths) const
 {

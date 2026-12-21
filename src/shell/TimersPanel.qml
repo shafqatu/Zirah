@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// The panel under the top bar's timer pill (Ferrix Clocks' board "Timer in
+// The panel under the top bar's timer pill (Zirah Clocks' board "Timer in
 // the bar"): the timer that ends first with +1 min, Pause and Stop, any other
 // running ones, the stopwatch, the next alarm, and Open Clocks.
 Item {

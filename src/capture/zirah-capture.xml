@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<wayfire>
+	<plugin name="zirah-capture">
+		<_short>Zirah screen capture</_short>
+		<_long>Serves Zirah's capture protocol to Zirah's capture programs only, paints protected windows black in captures, offers screen reading, virtual input, background clipboard, locking, gamma, output power and output management only to the programs that need them, serves Wayfire's IPC socket to Zirah's own programs only (in place of the ipc plugin), and refuses changes to core/plugins and core/xwayland over IPC. It has no options on purpose: its lists are compiled in.</_long>
+		<category>Utility</category>
+	</plugin>
+</wayfire>

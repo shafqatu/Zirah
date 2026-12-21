@@ -27,31 +27,31 @@
 
 #include <unistd.h>
 
-using namespace ferrix::viruses;
-using ferrix::humanSize;
+using namespace zirah::viruses;
+using zirah::humanSize;
 
 namespace
 {
 QStringList s_paths;
 bool s_how = false;
 
-QString number(qint64 n) { return ferrix::language::number(n); }
+QString number(qint64 n) { return zirah::language::number(n); }
 
 // "today, 06:12", "14 December"
 QString listWords(qint64 seconds)
 {
     const QDateTime when = QDateTime::fromSecsSinceEpoch(seconds);
     const QDate today = QDate::currentDate();
-    const QString time = ferrix::language::date(when, QLocale().timeFormat(QLocale::ShortFormat).remove(QLatin1String(":ss")));
+    const QString time = zirah::language::date(when, QLocale().timeFormat(QLocale::ShortFormat).remove(QLatin1String(":ss")));
     if (when.date() == today) return CheckApp::tr("List of today, %1").arg(time);
     if (when.date() == today.addDays(-1)) return CheckApp::tr("List of yesterday, %1").arg(time);
-    return CheckApp::tr("List of %1").arg(ferrix::language::date(when, when.date().year() == today.year() ? QStringLiteral("d MMMM") : QStringLiteral("d MMMM yyyy")));
+    return CheckApp::tr("List of %1").arg(zirah::language::date(when, when.date().year() == today.year() ? QStringLiteral("d MMMM") : QStringLiteral("d MMMM yyyy")));
 }
 
 // 3,628,218 → "3.6 million"
 QString millions(qint64 n)
 {
-    return n >= 1'000'000 ? CheckApp::tr("%1 million").arg(ferrix::language::digits(QLocale().toString(double(n) / 1e6, 'f', 1))) : number(n);
+    return n >= 1'000'000 ? CheckApp::tr("%1 million").arg(zirah::language::digits(QLocale().toString(double(n) / 1e6, 'f', 1))) : number(n);
 }
 
 QString whyWords(const Item &i)
@@ -114,14 +114,14 @@ CheckApp::CheckApp(QObject *parent) : QObject(parent)
     m_patience.setInterval(8000);
     connect(&m_patience, &QTimer::timeout, this, [this] { if (m_stage == QLatin1String("asking")) setTrouble(QStringLiteral("service")); });
 
-    m_first = {{"size", ferrix::humanSize(kFirstBytes)}, {"can", true}, {"getting", false}};
-    if (const QString name = qEnvironmentVariable("FERRIX_VIRUS_SAMPLE"); !name.isEmpty()) {
+    m_first = {{"size", zirah::humanSize(kFirstBytes)}, {"can", true}, {"getting", false}};
+    if (const QString name = qEnvironmentVariable("ZIRAH_VIRUS_SAMPLE"); !name.isEmpty()) {
         sample(name);
         return;
     }
     // The first of this program answers for the others (Show)
-    bus.registerObject(QStringLiteral("/org/ferrix/VirusCheck"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableInvokables);
-    bus.registerService(QStringLiteral("org.ferrix.VirusCheck"));
+    bus.registerObject(QStringLiteral("/org/zirah/VirusCheck"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableInvokables);
+    bus.registerService(QStringLiteral("org.zirah.VirusCheck"));
     if (s_how) {
         m_how = true;
         m_shown = true;
@@ -140,10 +140,10 @@ bool CheckApp::Show(const QString &path, const QString &token)
 {
     if (m_stage != QLatin1String("checking") && m_stage != QLatin1String("list") && m_stage != QLatin1String("getting")) return false;
     if (!path.isEmpty() && (m_paths.size() != 1 || m_paths.first() != path)) return false;
-    ferrix::offerActivationToken(token);
+    zirah::offerActivationToken(token);
     m_shown = true;
     emit changed();
-    QTimer::singleShot(0, this, [token] { ferrix::finishActivation(token); });
+    QTimer::singleShot(0, this, [token] { zirah::finishActivation(token); });
     return true;
 }
 
@@ -196,7 +196,7 @@ void CheckApp::begin(const QStringList &paths)
     m_progress = {{"phase", "starting"}, {"value", -1}, {"middle", tr("Getting ready…")}};
     m_patience.start();
     m_service.refresh();
-    if (qEnvironmentVariableIsSet("FERRIX_VIRUS_SOCKET")) ready();       // a test's own engine
+    if (qEnvironmentVariableIsSet("ZIRAH_VIRUS_SOCKET")) ready();       // a test's own engine
     emit changed();
 }
 
@@ -244,8 +244,8 @@ void CheckApp::serviceChanged()
         }
         m_first.insert("onlyList", engine);
         m_first.insert("can", engine || addon.value(QStringLiteral("offered")).toBool());
-        if (engine) m_first.insert("size", ferrix::humanSize(113'000'000));
-        else if (!addon.isEmpty() && !m_first.value("can").toBool()) m_first.insert("problem", tr("The checker can’t be fetched for this Ferrix: there’s no add-on of it here."));
+        if (engine) m_first.insert("size", zirah::humanSize(113'000'000));
+        else if (!addon.isEmpty() && !m_first.value("can").toBool()) m_first.insert("problem", tr("The checker can’t be fetched for this Zirah: there’s no add-on of it here."));
         m_page = QStringLiteral("first");
         m_shown = true;
         emit changed();
@@ -415,7 +415,7 @@ void CheckApp::setTrouble(const QString &why)
     } else if (why == QLatin1String("list")) {
         text = tr("The list of known viruses can’t be read. Fetch it again in Security Center › Viruses, then try again.");
     } else if (why == QLatin1String("service")) {
-        text = tr("Ferrix’s virus service didn’t answer. Restart the computer, then try again.");
+        text = tr("Zirah’s virus service didn’t answer. Restart the computer, then try again.");
     } else {
         text = tr("The checker ended before it could look at your files. Nothing was changed.");
     }
@@ -489,7 +489,7 @@ void CheckApp::showEnd()
         } else {
             f.insert("deleteText", tr("Gone from this computer for good"));
             f.insert("leaveText", one ? tr("It stays where it is, and can still do harm") : tr("They stay where they are, and can still do harm"));
-            const ferrix::once::Origin from = ferrix::once::originOf(m_open.first().path);
+            const zirah::once::Origin from = zirah::once::originOf(m_open.first().path);
             if (one && !from.mailFrom.isEmpty()) {
                 f.insert("tell", tr("“%1” should know").arg(from.mailFrom));
                 f.insert("tellText", tr("It came by mail from them. Their computer may need a check too."));
@@ -535,7 +535,7 @@ void CheckApp::showEnd()
         r.insert("numbers", QVariantList{QVariantMap{{"n", number(p.filesDone)}, {"t", p.filesDone == 1 ? tr("file") : tr("files")}}, QVariantMap{{"n", humanSize(p.bytesDone)}, {"t", tr("looked into")}},
                                          QVariantMap{{"n", lasted(p.seconds)}, {"t", tr("it took")}}});
     r.insert("skippedTitle", p.skippedCount == 1 ? tr("One file I couldn’t look into") : tr("%1 files I couldn’t look into").arg(number(p.skippedCount)));
-    if (QFileInfo::exists(QString::fromLatin1(ferrix::once::kProgram)) && p.files > 0 && (!single || (ferrix::once::canOpen(m_paths.first()) && QFileInfo::exists(m_paths.first())))) {
+    if (QFileInfo::exists(QString::fromLatin1(zirah::once::kProgram)) && p.files > 0 && (!single || (zirah::once::canOpen(m_paths.first()) && QFileInfo::exists(m_paths.first())))) {
         r.insert("onceTitle", single ? tr("Still not sure about it?") : tr("Still not sure about one of them?"));
         r.insert("onceButton", single ? tr("Open just this once") : tr("Choose a file…"));
     }
@@ -631,7 +631,7 @@ void CheckApp::unlock(const QString &path, const QString &password)
 void CheckApp::openOnce()
 {
     if (m_sample) return;
-    const auto open = [](const QString &path) { ferrix::launchDetached({QString::fromLatin1(ferrix::once::kProgram), QStringLiteral("open"), path}, QStringLiteral("once")); };
+    const auto open = [](const QString &path) { zirah::launchDetached({QString::fromLatin1(zirah::once::kProgram), QStringLiteral("open"), path}, QStringLiteral("once")); };
     if (m_what.value("kind") == QLatin1String("file")) {
         open(m_paths.first());
         return;
@@ -643,7 +643,7 @@ void CheckApp::openOnce()
 void CheckApp::showInFiles()
 {
     if (m_sample || m_open.isEmpty()) return;
-    if (const QString why = ferrix::askOpener({QStringLiteral("folder"), m_open.first().folder(), m_open.first().path}); !why.isEmpty()) {
+    if (const QString why = zirah::askOpener({QStringLiteral("folder"), m_open.first().folder(), m_open.first().path}); !why.isEmpty()) {
         m_found.insert("problem", why);
         emit changed();
     }
@@ -651,7 +651,7 @@ void CheckApp::showInFiles()
 
 void CheckApp::openSettings()
 {
-    if (!m_sample) ferrix::launchDetached({QStringLiteral("/usr/bin/ferrix-control-panel"), QStringLiteral("--page"), QStringLiteral("security/viruses/away")}, QStringLiteral("control-panel"));
+    if (!m_sample) zirah::launchDetached({QStringLiteral("/usr/bin/zirah-control-panel"), QStringLiteral("--page"), QStringLiteral("security/viruses/away")}, QStringLiteral("control-panel"));
 }
 
 void CheckApp::showHow()
@@ -739,7 +739,7 @@ void CheckApp::eject()
 void CheckApp::findPlaces()
 {
     m_places.clear();
-    for (const QStorageInfo &v : ferrix::drivesBelow({QStringLiteral("/media"), QStringLiteral("/run/media")}))
+    for (const QStorageInfo &v : zirah::drivesBelow({QStringLiteral("/media"), QStringLiteral("/run/media")}))
         m_places << QVariantMap{{"key", v.rootPath()}, {"icon", "usb"}, {"name", v.name().isEmpty() ? v.rootPath().section(u'/', -1) : v.name()}, {"text", tr("%1 on it").arg(humanSize(v.bytesTotal() - v.bytesFree()))}};
     const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if (QFileInfo(downloads).isDir()) m_places << QVariantMap{{"key", downloads}, {"icon", "down"}, {"name", tr("Downloads")}, {"text", tr("Everything that came from websites")}};
@@ -760,7 +760,7 @@ void CheckApp::pick(const QString &key)
 void CheckApp::choose(const QString &title, const QString &folder, bool folders, const std::function<void(const QString &)> &then)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString token = QStringLiteral("ferrixviruscheck%1").arg(QRandomGenerator::global()->bounded(1000000));
+    const QString token = QStringLiteral("zirahviruscheck%1").arg(QRandomGenerator::global()->bounded(1000000));
     const QString sender = bus.baseService().mid(1).replace(u'.', u'_');
     bus.connect(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token),
                 QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"), this, SLOT(onPortal(uint, QVariantMap)));
@@ -786,8 +786,8 @@ void CheckApp::note(const QString &title, const QString &body, const QVariantLis
     QStringList keys;
     for (const QVariant &v : actions) keys << v.toString();
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"), QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    m << tr("Check for viruses") << m_note << QStringLiteral("org.ferrix.VirusCheck") << title << body.toHtmlEscaped() << keys
-      << QVariantMap{{"desktop-entry", "org.ferrix.VirusCheck"}} << -1;
+    m << tr("Check for viruses") << m_note << QStringLiteral("org.zirah.VirusCheck") << title << body.toHtmlEscaped() << keys
+      << QVariantMap{{"desktop-entry", "org.zirah.VirusCheck"}} << -1;
     const QDBusReply<uint> r = QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
     if (r.isValid()) m_note = r.value();
 }

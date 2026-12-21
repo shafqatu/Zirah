@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 import "CamIcons.js" as Icons
 
 // Beside the picture: this camera, today's shots, where they go, how they're
-// saved (rows that open small choices), "Open in Ferrix Pictures", and the
+// saved (rows that open small choices), "Open in Zirah Pictures", and the
 // walls note at the bottom.
 Item {
     id: sp
@@ -16,7 +16,7 @@ Item {
         id: wall
         x: 12; width: parent.width - 24
         anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-        text: qsTr("No network, no other files. Ferrix Camera sees the camera, the microphone while filming, and these two folders.")
+        text: qsTr("No network, no other files. Zirah Camera sees the camera, the microphone while filming, and these two folders.")
     }
     Flickable {
         x: 12; y: 12
@@ -151,7 +151,7 @@ Item {
             }
             FButton {
                 width: parent.width
-                text: qsTr("Open in Ferrix Pictures")
+                text: qsTr("Open in Zirah Pictures")
                 onClicked: CameraApp.openShot(CameraApp.shots.last.path || "")
                 enabled: CameraApp.shots.last.path !== undefined && !CameraApp.shots.last.video
             }

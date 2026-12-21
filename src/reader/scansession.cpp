@@ -2,7 +2,7 @@
 
 #include "pdfops.h"
 #include "scanocr.h"
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
 #include "scanimaging.h"
 #endif
 
@@ -76,7 +76,7 @@ bool ScanSession::ensureDir()
 {
     if (m_dir && m_dir->isValid()) return true;
     // On disk, not in memory: pages at 600 dpi are big
-    const QString parent = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/ferrix");
+    const QString parent = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah");
     QDir().mkpath(parent);
     m_dir = std::make_unique<QTemporaryDir>(parent + QStringLiteral("/pdf-scan-XXXXXX"));
     return m_dir->isValid();
@@ -301,7 +301,7 @@ QString ScanSession::saveCopy(const QString &madePath, const QString &path) cons
 QImage ScanSession::pageFromPhoto(const QImage &photo, QPolygonF *corners, const QString &look, int *dpi, bool *found)
 {
     if (photo.isNull()) return {};
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
     if (corners->size() != 4) {
         const std::optional<QPolygonF> c = ScanImaging::findPageCorners(photo);
         *found = c.has_value();

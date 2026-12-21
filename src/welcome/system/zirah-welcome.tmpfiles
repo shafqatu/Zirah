@@ -1,0 +1,2 @@
+# Welcome's home (font and Qt caches while it runs)
+d /var/lib/zirah-welcome 0700 zirah-welcome zirah-welcome -

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A choice tile in the Edit panel: a word (and a small picture or line under
 // it), ringed when chosen.

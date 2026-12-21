@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A dark pill over the board: "Rectangle · Keep as drawn",
 // "Joins Build images · moves with it", "New frame · 320 × 200".

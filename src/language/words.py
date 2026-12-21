@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Ferrix's words in other languages (src/language/translations; LANGS below).
+"""Zirah's words in other languages (src/language/translations; LANGS below).
 
 (scripts/translations.py runs this; the image's build runs "build" from
 src/language/CMakeLists.txt, where only src/ is there.)
 
-    scripts/translations.py todo ur ferrix-files [ferrix-shell…]
+    scripts/translations.py todo ur zirah-files [zirah-shell…]
         the programs' texts that aren't in Urdu yet, as a file to fill in:
         out/translations/ur-todo.json {"English": ""} (a list of two, one and
         more, for a text that counts something: "%n item(s)")
@@ -25,7 +25,7 @@ src/language/CMakeLists.txt, where only src/ is there.)
         language's glossary (out/translations/glossary/<code>.json): the
         files that have an Urdu name have every language's
     scripts/translations.py build OUTDIR
-        ferrix_ur.qm, ferrix_ps.qm and programs.txt, as the image has them
+        zirah_ur.qm, zirah_ps.qm and programs.txt, as the image has them
         (src/language/CMakeLists.txt runs this; needs nothing but Python)
 
 A program speaks a language only when programs.txt says so, which is when all
@@ -50,8 +50,8 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parent / "translations"
 ROOT = HOME.parent.parent.parent
 OUT = ROOT / "out/translations"
-DEV = os.environ.get("FERRIX_DEV_DIR", "/var/tmp/ferrix-dev")
-# Each language: its folder in translations/ (and file name ferrix_<code>.qm),
+DEV = os.environ.get("ZIRAH_DEV_DIR", "/var/tmp/zirah-dev")
+# Each language: its folder in translations/ (and file name zirah_<code>.qm),
 # the locale Qt knows it by, how many forms a text that counts has (in Qt's
 # order, FORMS), Qt's own plural rules for it (as lrelease writes them, asked
 # of Qt 6.8 on 14 Dec 2026), and the letters it's written in.
@@ -118,7 +118,7 @@ def forms_of(lang):
 def in_vm():
     """lupdate and the build folder are in the build VM."""
     if sys.platform == "darwin":
-        sys.exit(subprocess.run(["limactl", "shell", "--workdir", str(ROOT), "ferrix-build", "env", "FERRIX_DEV_DIR=" + DEV, "python3", str(Path(__file__).resolve()), *sys.argv[1:]]).returncode)
+        sys.exit(subprocess.run(["limactl", "shell", "--workdir", str(ROOT), "ferrix-build", "env", "ZIRAH_DEV_DIR=" + DEV, "python3", str(Path(__file__).resolve()), *sys.argv[1:]]).returncode)
 
 
 def sources_of(program):
@@ -153,7 +153,7 @@ def sources_of(program):
 def texts_of(files):
     """{(English, disambiguation): {"n": counts, "folders": [...]}}"""
     OUT.mkdir(parents=True, exist_ok=True)
-    work = Path(os.environ.get("TMPDIR", "/tmp")) / f"ferrix-words-{os.getpid()}"
+    work = Path(os.environ.get("TMPDIR", "/tmp")) / f"zirah-words-{os.getpid()}"
     work.mkdir(exist_ok=True)
     lst, ts = work / "files.txt", work / "words.ts"
     lst.write_text("\n".join(str(f) for f in sorted(files)))
@@ -177,7 +177,7 @@ def texts_of(files):
     for f in (lst, ts):
         f.unlink()
     work.rmdir()
-    # Ferrix Help's pages are data, not code (src/help/pages, Pages.js says
+    # Zirah Help's pages are data, not code (src/help/pages, Pages.js says
     # how they're translated): their words, and the words people search them
     # by, which translators write as people would type them
     for f in sorted(files):
@@ -409,7 +409,7 @@ def check(langs):
                 print(f"   {w}:", k[:90].replace("\n", "⏎"))
             bad += len(missing) + len(odd)
     if not any(found.values()):
-        sys.exit(f"No texts at all: the build folder {DEV} isn't this checkout's (FERRIX_DEV_DIR)")
+        sys.exit(f"No texts at all: the build folder {DEV} isn't this checkout's (ZIRAH_DEV_DIR)")
     sys.exit(1 if bad else 0)
 
 
@@ -429,7 +429,7 @@ def isolated(s, text, lang):
     if LANGS[lang][3] == "deva":      # Hindi reads left to right: digits only
         return text
     text = re.sub(r"%L\d", lambda m: chr(0x2068) + m[0] + chr(0x2069), text)
-    # A translation that starts with a Latin word ("Ferrix کیمرا", "VPN: …")
+    # A translation that starts with a Latin word ("Zirah کیمرا", "VPN: …")
     # would be laid out from the left: a right-to-left mark in front makes
     # the line start at the right, as the rest of the language does
     return chr(0x200F) + text if first_strong(text) == "L" and re.search(r"[\u0600-\u06FF]", text) else text
@@ -488,7 +488,7 @@ def build(outdir):
     d.mkdir(parents=True, exist_ok=True)
     for lang in LANGUAGES:
         if (HOME / lang).is_dir():
-            qm(lang, read(lang), d / f"ferrix_{lang}.qm")
+            qm(lang, read(lang), d / f"zirah_{lang}.qm")
     (d / "programs.txt").write_text("".join(f"{p} {' '.join(l)}\n" for p, l in sorted(programs().items()) if l))
 
 

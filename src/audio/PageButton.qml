@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // A button on a page (Play, Shuffle, …): the accent for the main one, the
 // theme's plain button for the others; an icon, a text, or both.

@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
-import Ferrix.Pim
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
+import Zirah.Pim
 import "Paint.js" as Paint
 
 // Control Panel › Desktop & Dock (the canvas board "Control Panel: Everyday"):
@@ -546,10 +546,10 @@ Column {
                 onPicked: (v) => { nextCard.minutes = v; Pim.ask("setSetting", { key: "pill.minutes", value: String(v) }) }
             }
         }
-        // Ferrix Weather (src/weather, the shell's weather.h): beside the clock once a place is picked
+        // Zirah Weather (src/weather, the shell's weather.h): beside the clock once a place is picked
         SettingRow {
             title: qsTr("Weather")
-            subtitle: qsTr("A small picture and the temperature beside the clock, once you’ve picked a place in Ferrix Weather; a dot when a warning covers it.")
+            subtitle: qsTr("A small picture and the temperature beside the clock, once you’ve picked a place in Zirah Weather; a dot when a warning covers it.")
             divider: false
             Toggle { name: qsTr("Show the weather in the top bar"); checked: page.pref("bar.weather", true); onToggled: (on) => page.set("bar.weather", on) }
         }

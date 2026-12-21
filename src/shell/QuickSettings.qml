@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // Quick settings: tiles for Wi-Fi, VPN, Bluetooth, the hotspot, Do Not
 // Disturb, Night light, Nearby Share, Cast and Block all network; the volume
@@ -405,7 +405,7 @@ Item {
                 onClicked: if (Network.wifiPresent) Network.setPowered(!Network.powered); else panel.face = "net"
                 onOpened: panel.face = "net"
             }
-            // Ferrix's VPN: the sign turns on the one in use (or used last);
+            // Zirah's VPN: the sign turns on the one in use (or used last);
             // the name opens the list, or Control Panel while there's none yet
             Tile {
                 visible: NetExtras.present
@@ -496,7 +496,7 @@ Item {
             Tile {
                 readonly property var live: Cast.sessions.filter(s => s.phase !== "ended" && s.phase !== "not-proven")
                 label: qsTr("Cast")
-                icon: "M3 5h18v12H3z M8 21h8 M12 17v4 M10 8.5l5 2.5-5 2.5z"   // Ferrix's own (TV and play), not Google's Cast symbol
+                icon: "M3 5h18v12H3z M8 21h8 M12 17v4 M10 8.5l5 2.5-5 2.5z"   // Zirah's own (TV and play), not Google's Cast symbol
                 on: live.length > 0
                 more: true
                 sub: live.length > 1 ? qsTr("%n screens", "", live.length) : live.length === 1 ? live[0].screenName : qsTr("Show on a TV")
@@ -507,7 +507,7 @@ Item {
                 sub: on ? qsTr("Internet blocked") : qsTr("Off")
             }
         }
-        // Everything offline, even apps you allowed (Ferrix's security
+        // Everything offline, even apps you allowed (Zirah's security
         // service): red while on
         BlockTile {
             visible: panel.canBlock && panel.tileCount % 2 === 0

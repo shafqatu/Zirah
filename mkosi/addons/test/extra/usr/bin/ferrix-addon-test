@@ -1,5 +1,0 @@
-#!/bin/sh
-# Ferrix's test add-on (mkosi/addons/test): says which add-on is merged.
-. /usr/lib/extension-release.d/extension-release.test 2>/dev/null
-echo "Ferrix test add-on for Ferrix ${VERSION_ID:-level ${SYSEXT_LEVEL:-?}}${FERRIX_ADDON_BUILT:+, built $FERRIX_ADDON_BUILT}"
-cat /usr/share/ferrix/addon-test/hello.txt

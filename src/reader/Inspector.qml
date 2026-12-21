@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 import "Icons.js" as Icons
 
 // The inspector on the right: page and zoom, the markup colour and line
@@ -309,7 +309,7 @@ Rectangle {
                             : (insp.pane.md.remoteFailed === insp.pane.md.remoteImageCount
                                ? qsTr("Couldn't be loaded from the internet.")
                                : qsTr("%1 of %2 couldn't be loaded from the internet.").arg(insp.pane.md.remoteFailed).arg(insp.pane.md.remoteImageCount)))
-                         : qsTr("%1 from the internet, not fetched: Ferrix Reader has no network. The banner opens them in Firefox.").arg(insp.pane.md.remoteImageCount))
+                         : qsTr("%1 from the internet, not fetched: Zirah Reader has no network. The banner opens them in Firefox.").arg(insp.pane.md.remoteImageCount))
                       : ""
             }
 

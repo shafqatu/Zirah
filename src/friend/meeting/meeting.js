@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The meeting point of "Get help from a friend" (../CONTRACT.md): where two homes leave each
 // other the few sealed notes with which their computers find each other. It speaks the part of
-// Magic Wormhole's mailbox protocol that Ferrix uses. It can't open the notes, never gets the
+// Magic Wormhole's mailbox protocol that Zirah uses. It can't open the notes, never gets the
 // screen, and forgets everything when the two have each other, at the latest after 11 minutes.
 //
 // This file is the rules, and knows nothing of where it runs: worker.js (Cloudflare) and
@@ -9,7 +9,7 @@
 // waits. It may be put to sleep between any two messages: everything it has to know again is in
 // `store` (the mailboxes) and in each connection's `kept`.
 
-export const APP = "shafqatu.github.io/Ferrix/help-v1";
+export const APP = "shafqatu.github.io/Zirah/help-v1";
 export const LIFE = 11 * 60 * 1000;     // a mailbox's, and a connection's (a code lives 10 minutes)
 const WINDOW = 10 * 60 * 1000;          // the limits for one address are for this long:
 const NUMBERS = 30;                     //   codes made
@@ -78,7 +78,7 @@ export class Meeting {
     if (!m || typeof m !== "object" || typeof m.type !== "string") return this.#out(c, "not a mailbox's message");
     const no = (error) => { c.keep(); c.send({ type: "error", error }); };
     if (m.type === "bind") {
-      if (k.side || m.appid !== APP || !/^[0-9a-f]{10}$/.test(m.side)) return this.#out(c, "only for Ferrix's help");
+      if (k.side || m.appid !== APP || !/^[0-9a-f]{10}$/.test(m.side)) return this.#out(c, "only for Zirah's help");
       k.side = m.side;
       return c.keep();
     }

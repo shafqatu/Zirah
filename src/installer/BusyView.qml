@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // Installing: the steps as a row of circles (the box's own the first time:
 // its Linux, the walls, the app, into Apps), the progress, and how long is
-// left. The window can be hidden: Ferrix carries on and says when it's ready.
+// left. The window can be hidden: Zirah carries on and says when it's ready.
 FocusScope {
     id: view
     required property var info
@@ -142,7 +142,7 @@ FocusScope {
             Text {
                 visible: !Installer.waitingForPassword && !Installer.once
                 width: parent.width; wrapMode: Text.Wrap
-                text: [Installer.timeLeft, qsTr("You can close this window: Ferrix carries on and tells you when %1 is ready.").arg(view.name)]
+                text: [Installer.timeLeft, qsTr("You can close this window: Zirah carries on and tells you when %1 is ready.").arg(view.name)]
                       .filter(s => s !== "").join(" ")
                 color: view.c.muted
                 font.family: view.t.font; font.pixelSize: Theme.fs(11.5)

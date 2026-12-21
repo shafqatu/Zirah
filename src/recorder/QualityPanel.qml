@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // Quality & space: what one hour takes with each quality (measured, see
 // presets.cpp), the file kind, and how many hours still fit on this disk.

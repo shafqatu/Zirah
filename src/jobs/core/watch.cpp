@@ -35,7 +35,7 @@ bool unitSignalMatters(const QString &unit, bool came, const Watched &w)
 
 bool jobSignalMatters(const QString &unit, const Watched &w)
 {
-    return w.units.contains(unit) || unit.endsWith(QLatin1String(".timer")) || unit.startsWith(QLatin1String("ferrix-job-"));
+    return w.units.contains(unit) || unit.endsWith(QLatin1String(".timer")) || unit.startsWith(QLatin1String("zirah-job-"));
 }
 
 bool UnitStates::changed(const QString &path, const QString &interface, const QVariantMap &values, const QStringList &invalidated)

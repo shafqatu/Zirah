@@ -1,5 +1,5 @@
 #pragma once
-// Asking the person. The real program shows Ferrix's card (sharecard.h); the
+// Asking the person. The real program shows Zirah's card (sharecard.h); the
 // tests answer by themselves. One question is shown at a time; the rest wait.
 #include "appinfo.h"
 #include "dbustypes.h"

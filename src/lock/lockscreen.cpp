@@ -25,7 +25,7 @@
 namespace
 {
 LockScreen *s_instance = nullptr;
-const QString kHelper = QStringLiteral("/usr/libexec/ferrix/ferrix-lock-auth");
+const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-lock-auth");
 
 QString readFile(const QString &path)
 {
@@ -45,12 +45,12 @@ LockScreen::LockScreen(QObject *parent) : QObject(parent)
     }
     if (m_fullName.isEmpty()) m_fullName = m_user;
     // Their picture (Control Panel › Users), round already
-    const QString pic = QStringLiteral("/var/lib/ferrix/users/%1.png").arg(m_user);
+    const QString pic = QStringLiteral("/var/lib/zirah/users/%1.png").arg(m_user);
     if (QFileInfo::exists(pic)) m_picture = QUrl::fromLocalFile(pic).toString();
 
     // The finger broker says how a finger goes, by the token PAM's step gave
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security/Fingers"),
-                                         QStringLiteral("org.ferrix.Security.Fingers1"), QStringLiteral("State"), this,
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security/Fingers"),
+                                         QStringLiteral("org.zirah.Security.Fingers1"), QStringLiteral("State"), this,
                                          SLOT(fingerState(QString,QString,QString)));
     m_again.setSingleShot(true);
     m_again.setInterval(1200);
@@ -62,7 +62,7 @@ LockScreen::LockScreen(QObject *parent) : QObject(parent)
     // The charger and the network as they change; everything every 30 s anyway
     m_news.start(this, [this](const QString &) { refreshFacts(); });
     // … and the count of notifications when the list is written
-    auto *notes = new QFileSystemWatcher({QDir::homePath() + QStringLiteral("/.local/state/ferrix")}, this);
+    auto *notes = new QFileSystemWatcher({QDir::homePath() + QStringLiteral("/.local/state/zirah")}, this);
     auto *soon = new QTimer(this);
     soon->setSingleShot(true);
     soon->setInterval(500);
@@ -148,10 +148,10 @@ void LockScreen::readHelper()
         if (nl < 0) return;
         const QString line = QString::fromUtf8(m_buffer.left(nl));
         m_buffer.remove(0, nl + 1);
-        if (line.startsWith(QLatin1String("INFO ferrix-finger:"))) {
+        if (line.startsWith(QLatin1String("INFO zirah-finger:"))) {
             m_fingerToken = line.mid(19).trimmed();
             setFinger(QStringLiteral("waiting"));
-        } else if (line.startsWith(QLatin1String("INFO ferrix-finger-off:"))) {
+        } else if (line.startsWith(QLatin1String("INFO zirah-finger-off:"))) {
             m_fingerToken.clear();
             setFinger({}, 0, line.mid(23).trimmed());
         } else if (line.startsWith(QLatin1String("PROMPT "))) {
@@ -172,12 +172,12 @@ void LockScreen::readHelper()
                 if (m_state != QLatin1String("error")) setState(QStringLiteral("ready"));
             }
         } else if (line == QLatin1String("DONE OK")) {
-            qInfo("ferrix-lock: the person is back");
+            qInfo("zirah-lock: the person is back");
             setState(QStringLiteral("unlocking"));
             m_helper->disconnect(this);
             emit unlocked();
             if (onUnlocked) QMetaObject::invokeMethod(this, [this] { onUnlocked(); }, Qt::QueuedConnection);
-            else qWarning("ferrix-lock: nothing to give the session back to");
+            else qWarning("zirah-lock: nothing to give the session back to");
             return;
         } else if (line.startsWith(QLatin1String("DONE"))) {
             m_helper->disconnect(this);
@@ -236,7 +236,7 @@ void LockScreen::tick()
     // formats), with the names and digits the person reads (src/language)
     static QDateTime seen;
     static QJsonObject prefs;
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/shell.json");
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json");
     const QDateTime changed = QFileInfo(path).lastModified();
     if (changed != seen) {
         seen = changed;
@@ -244,8 +244,8 @@ void LockScreen::tick()
         prefs = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("prefs")).toObject() : QJsonObject();
     }
     const QString formats = prefs.value(QLatin1String("region.formats")).toString();
-    const QString t = ferrix::language::date(now, prefs.value(QLatin1String("clock.24h")).toBool(true) ? QStringLiteral("H:mm") : QStringLiteral("h:mm ap"), formats);
-    const QString d = ferrix::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
+    const QString t = zirah::language::date(now, prefs.value(QLatin1String("clock.24h")).toBool(true) ? QStringLiteral("H:mm") : QStringLiteral("h:mm ap"), formats);
+    const QString d = zirah::language::date(now, QStringLiteral("dddd, d MMMM"), formats);
     if (t != m_timeText || d != m_dateText) { m_timeText = t; m_dateText = d; emit clockChanged(); }
 }
 
@@ -273,7 +273,7 @@ void LockScreen::refreshFacts()
     }
     // Only how many notifications came, never what they say (the shell's list)
     int unread = 0;
-    QFile f(QDir::homePath() + QStringLiteral("/.local/state/ferrix/notifications.json"));
+    QFile f(QDir::homePath() + QStringLiteral("/.local/state/zirah/notifications.json"));
     if (f.open(QIODevice::ReadOnly)) {
         const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
         const QJsonArray items = doc.isArray() ? doc.array() : doc.object().value(QLatin1String("items")).toArray();
@@ -286,10 +286,10 @@ void LockScreen::refreshFacts()
         m_notifications = unread;
         emit factsChanged();
     }
-    // Phone link's counts: only how many from each phone (Ferrix Phone lets
+    // Phone link's counts: only how many from each phone (Zirah Phone lets
     // the lock screen ask for nothing else), nothing when it isn't there
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Phone"), QStringLiteral("/org/ferrix/Phone"),
-                                                    QStringLiteral("org.ferrix.Phone1"), QStringLiteral("Call"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Phone"), QStringLiteral("/org/zirah/Phone"),
+                                                    QStringLiteral("org.zirah.Phone1"), QStringLiteral("Call"));
     m << QStringLiteral("LockCounts") << QStringLiteral("[]");
     m.setAutoStartService(false);   // never start the phone service for someone without a phone
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 2000), this);
@@ -309,7 +309,7 @@ void LockScreen::refreshFacts()
 
 QString LockScreen::keyboardLayout() const
 {
-    for (const QString &line : readFile(QStringLiteral("/etc/ferrix/wayfire.ini")).split(u'\n'))
+    for (const QString &line : readFile(QStringLiteral("/etc/zirah/wayfire.ini")).split(u'\n'))
         if (line.trimmed().startsWith(QLatin1String("xkb_layout"))) return line.section(u'=', 1).trimmed().section(u',', 0, 0).toUpper();
     return QStringLiteral("US");
 }
@@ -318,7 +318,7 @@ QString LockScreen::version() const
 {
     for (const QString &line : readFile(QStringLiteral("/usr/lib/os-release")).split(u'\n'))
         if (line.startsWith(QLatin1String("PRETTY_NAME="))) return line.mid(12).remove(u'"');
-    return QStringLiteral("Ferrix");
+    return QStringLiteral("Zirah");
 }
 
 void LockScreen::demo(const QString &kind)
@@ -345,12 +345,12 @@ void LockScreen::demo(const QString &kind)
 // The lock screen's own on-screen keyboard is a later piece (the shell's is
 // a layer-shell surface, which never shows above a session lock): the button
 // appears when the person turned the keyboard on and that program exists
-static const QString kLockKeyboard = QStringLiteral("/usr/libexec/ferrix/ferrix-lock-keyboard");
+static const QString kLockKeyboard = QStringLiteral("/usr/libexec/zirah/zirah-lock-keyboard");
 
 bool LockScreen::keyboardButton() const
 {
     if (!QFileInfo::exists(kLockKeyboard)) return false;
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/ferrix/shell.json"));
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("prefs")).toObject().value(QLatin1String("a11y.osk")).toBool();
 }

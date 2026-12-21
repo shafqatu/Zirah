@@ -65,7 +65,7 @@ CloudsClient::CloudsClient(bool watch, QObject *parent) : QObject(parent), m_wat
     });
     m_expire.start();
     // Pictures of the pages (tests): a made-up state from a file, no service
-    if (const QString sample = qEnvironmentVariable("FERRIX_CLOUDS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_CLOUDS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) setState(QJsonDocument::fromJson(f.readAll()).object());
         return;
@@ -95,7 +95,7 @@ void CloudsClient::wake()
     // The socket unit starts the service on connection; without systemd's
     // socket (a test session) start the unit
     connectNow();
-    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("ferrix-clouds.socket")});
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("start"), QStringLiteral("zirah-clouds.socket")});
 }
 
 void CloudsClient::ask(const QString &op, const QJsonObject &args, Answer answer)
@@ -281,7 +281,7 @@ QString CloudsClient::openUrl(const QString &url) const
 {
     const QUrl u(url);
     if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return tr("That isn’t a web address.");
-    return ferrix::askOpener({QStringLiteral("url"), url});
+    return zirah::askOpener({QStringLiteral("url"), url});
 }
 
 QString CloudsClient::showInFiles(const QString &path) const
@@ -289,19 +289,19 @@ QString CloudsClient::showInFiles(const QString &path) const
     const QFileInfo fi(path);
     if (path.isEmpty()) return tr("Nothing to show.");
     // (a folder in a drive that isn't open shows as its drive's top)
-    if (fi.isDir()) return ferrix::askOpener({QStringLiteral("folder"), QDir::cleanPath(path)});
-    return ferrix::askOpener({QStringLiteral("folder"), fi.absolutePath(), fi.fileName()});
+    if (fi.isDir()) return zirah::askOpener({QStringLiteral("folder"), QDir::cleanPath(path)});
+    return zirah::askOpener({QStringLiteral("folder"), fi.absolutePath(), fi.fileName()});
 }
 
 QString CloudsClient::openAccounts(const QString &sub) const
 {
     const QString page = sub.isEmpty() ? QStringLiteral("accounts") : QStringLiteral("accounts/") + sub;
-    return QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), page}) ? QString() : tr("Control Panel didn’t open.");
+    return QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), page}) ? QString() : tr("Control Panel didn’t open.");
 }
 
 CloudsClient *registerClouds(QQmlEngine &engine)
 {
     auto *client = new CloudsClient(true, &engine);
-    qmlRegisterSingletonInstance("Ferrix.Clouds", 1, 0, "Clouds", client);
+    qmlRegisterSingletonInstance("Zirah.Clouds", 1, 0, "Clouds", client);
     return client;
 }

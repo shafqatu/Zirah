@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Has Debian published anything the released Ferrix doesn't have yet?
+"""Has Debian published anything the released Zirah doesn't have yet?
 
-Installed Ferrix has no apt: a Debian fix reaches people only with the next
-Ferrix version. This compares the packages in the newest version in out/publish
+Installed Zirah has no apt: a Debian fix reaches people only with the next
+Zirah version. This compares the packages in the newest version in out/publish
 (both chips, its add-ons too) with Debian 13 as it is now, and lists what's
 missing, security fixes first; then the known holes Debian itself hasn't fixed
 yet; then the parts whose version is set by hand.
@@ -15,7 +15,7 @@ yet; then the parts whose version is set by hand.
   scripts/debian-check.py --off       stop that
 
 Where things come from:
-- What Ferrix has: the package database inside the release's image, read once
+- What Zirah has: the package database inside the release's image, read once
   in the build VM and kept in out/debian-check/packages/, so later checks need
   neither the VM nor the image. Add-ons: the list scripts/build-addon.sh leaves
   in out/<target>/packages/.
@@ -28,11 +28,11 @@ Where things come from:
   way round.
 - Holes without a fix: Debian's security tracker (every known hole, and where
   it's fixed), and CISA's list of those that attackers use already.
-- What's built into Ferrix's own Go programs: the packages their licence file
+- What's built into Zirah's own Go programs: the packages their licence file
   names and the functions in the file itself, read from the image too. Go's own
   list of holes says which functions each one is in, so holes in parts of a
   library that aren't in the program are left out.
-Nothing about this computer or Ferrix is sent: it only fetches public files.
+Nothing about this computer or Zirah is sent: it only fetches public files.
 """
 import concurrent.futures as cf
 import datetime as dt
@@ -57,9 +57,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WORK = Path(os.environ.get("FERRIX_DEBIAN_CHECK_DIR", ROOT / "out/debian-check"))
+WORK = Path(os.environ.get("ZIRAH_DEBIAN_CHECK_DIR", ROOT / "out/debian-check"))
 VM = "ferrix-build"
-ARCHES = {"arm64": "arm64", "x86-64": "amd64"}   # Ferrix's name: Debian's
+ARCHES = {"arm64": "arm64", "x86-64": "amd64"}   # Zirah's name: Debian's
 DEBIAN = "https://deb.debian.org/debian"
 SECURITY = "https://deb.debian.org/debian-security"
 SUITES = {"trixie": DEBIAN, "trixie-updates": DEBIAN, "trixie-security": SECURITY, "trixie-backports": DEBIAN}
@@ -87,7 +87,7 @@ URGENT = {
 }
 URGENT = {src: why for why, names in URGENT.items() for src in names.split()}
 
-# Ferrix's own rebuilds of a Debian package: Debian's newer one wins in the next
+# Zirah's own rebuilds of a Debian package: Debian's newer one wins in the next
 # image by itself, but it's the fat or Evolution-linked original until rebuilt
 REBUILT = {"mupdf": "pkg-mupdf", "bluez": "pkg-obexd"}
 
@@ -344,7 +344,7 @@ def open_holes():
 
 def first_seen(holes):
     """{"source CVE": when it was first on Debian's list}, 0 for those that were
-    there when this check began. It's noted for every package, so a new Ferrix
+    there when this check began. It's noted for every package, so a new Zirah
     with more in it doesn't make old holes look new."""
     kept, now = WORK / "holes-seen.json", time.time()
     try:
@@ -425,7 +425,7 @@ def unfixed(packages, holes, places=None, functions=None, settled=()):
     return found
 
 
-# ---------- what Ferrix has ----------
+# ---------- what Zirah has ----------
 
 def release(version):
     """[(arch, target, version)] to check: the newest in out/publish, or this VERSION's build."""
@@ -433,23 +433,23 @@ def release(version):
     for arch in ARCHES:
         v = version
         if not v:
-            names = (ROOT / "out/publish" / arch).glob("*/ferrix_*.json")
-            versions = [m[1] for p in names if (m := re.fullmatch(r"ferrix_([\d.]+)\.json", p.name))]
+            names = (ROOT / "out/publish" / arch).glob("*/zirah_*.json")
+            versions = [m[1] for p in names if (m := re.fullmatch(r"zirah_([\d.]+)\.json", p.name))]
             if not versions:
                 continue
             v = newest(versions)
         for target in (f"{arch}-sealed-hardware-release", f"{arch}-sealed-release"):
             kept = WORK / "packages" / f"{target}_{v}.json"
-            if (ROOT / "out" / target / f"ferrix_{v}.raw").exists() or kept.exists():
+            if (ROOT / "out" / target / f"zirah_{v}.raw").exists() or kept.exists():
                 out.append((arch, target, v))
                 break
         else:
             if not version:
-                raise Trouble(f"Ferrix {v} for {arch} is in out/publish, but its image isn't in out/ any more, "
+                raise Trouble(f"Zirah {v} for {arch} is in out/publish, but its image isn't in out/ any more, "
                               "and what's in it was never noted down.")
     if not out:
-        raise Trouble(f"No release build of Ferrix {version} in out/." if version else
-                      "out/publish has no Ferrix version to check.")
+        raise Trouble(f"No release build of Zirah {version} in out/." if version else
+                      "out/publish has no Zirah version to check.")
     return out
 
 
@@ -458,24 +458,24 @@ def release(version):
 READ_STATUS = r"""
 set -euo pipefail
 image=$1
-m=$(mktemp -d /run/ferrix-debian-check.XXXXXX)
+m=$(mktemp -d /run/zirah-debian-check.XXXXXX)
 trap 'mountpoint -q "$m" && umount "$m"; rmdir "$m"' EXIT
 read -r start size < <(sfdisk -J "$image" | python3 -I -c '
 import json, sys
 t = json.load(sys.stdin)["partitiontable"]
-p = [p for p in t["partitions"] if p.get("name", "").startswith("ferrix_") and not p["name"].endswith(("_verity", "_verity_sig"))]
+p = [p for p in t["partitions"] if p.get("name", "").startswith("zirah_") and not p["name"].endswith(("_verity", "_verity_sig"))]
 s = t.get("sectorsize", 512)
 print(p[0]["start"] * s, p[0]["size"] * s)')
 mount -t erofs -o "ro,loop,offset=$start,sizelimit=$size" "$image" "$m"
 cat "$m/share/factory/var/lib/dpkg/status"
-# What's built into Ferrix's own Go programs: the packages named in a program's
+# What's built into Zirah's own Go programs: the packages named in a program's
 # licence file (src/friend/go/notices.sh), and the functions in the program
-for words in "$m"/share/doc/ferrix/*-licences.txt; do
+for words in "$m"/share/doc/zirah/*-licences.txt; do
     [ -e "$words" ] || continue
-    program=ferrix-$(basename "$words" -licences.txt)
+    program=zirah-$(basename "$words" -licences.txt)
     printf '\n%s %s\n' "$BUILT_IN" "$program"
     sed -nE 's/^======== (\S+) ========$/package \1/p' "$words"
-    tr '\0' '\n' < "$m/libexec/ferrix/$program" |
+    tr '\0' '\n' < "$m/libexec/zirah/$program" |
         LC_ALL=C sed -nE 's/^([a-z][A-Za-z0-9._/~-]*\.[][A-Za-z0-9_(*).,/{}-]+)$/function \1/p' | sort -u
 done
 """
@@ -486,7 +486,7 @@ def own_fixes(target, version):
     """The holes that this version's own patches close (src/*/fixes/*.patch name them)."""
     info = ROOT / "out" / target / "BUILD-INFO"
     info = info.read_text() if info.exists() else ""
-    built = re.search(r"^source: commit ([0-9a-f]+)", info, re.M) if f"Ferrix {version} " in info else None
+    built = re.search(r"^source: commit ([0-9a-f]+)", info, re.M) if f"Zirah {version} " in info else None
     for commit in (f"v{version}", built and built[1], "HEAD"):
         if commit:
             r = subprocess.run(["git", "-C", str(ROOT), "grep", "-hoE", "CVE-[0-9]+-[0-9]+", commit, "--", "src/*/fixes/*.patch"],
@@ -500,7 +500,7 @@ def image_contents(target, version):
     """{packages, programs: {name: {packages, functions}}}, from out/debian-check/packages/
     or, the first time, from the image. programs is missing from older notes."""
     kept = WORK / "packages" / f"{target}_{version}.json"
-    image = ROOT / "out" / target / f"ferrix_{version}.raw"
+    image = ROOT / "out" / target / f"zirah_{version}.raw"
     stamp = [image.stat().st_size, int(image.stat().st_mtime)] if image.exists() else None
     known = None
     if kept.exists():
@@ -514,7 +514,7 @@ def image_contents(target, version):
     if not running and known:
         return known
     if not running:
-        raise Trouble(f"What's in Ferrix {version} isn't noted down yet, and reading its image needs the build VM: "
+        raise Trouble(f"What's in Zirah {version} isn't noted down yet, and reading its image needs the build VM: "
                       "make vm-start, then make debian-check once.")
     r = subprocess.run([limactl, "shell", "--workdir", "/", VM, "--", "sudo", "env", f"BUILT_IN={BUILT_IN}", "bash", "-c", READ_STATUS, "read-status", str(image)],
                        capture_output=True, text=True, timeout=180)
@@ -580,7 +580,7 @@ def missing_fixes(packages, lists, dsas):
     """What Debian has newer, by source: {source: {have, newest, packages, dsas, security}}."""
     found, elsewhere = {}, []
     for p in packages:
-        if (p["name"].startswith("ferrix-") or "ferrix" in p["version"]) and p["source"] not in REBUILT:
+        if (p["name"].startswith("zirah-") or "zirah" in p["version"]) and p["source"] not in REBUILT:
             continue
         # Only what came from backports is compared with backports: apt never
         # takes anything else from there
@@ -696,8 +696,8 @@ def check(version=None):
             image = contents["packages"]
             programs = built_in(folder, v, contents, now[ARCHES[arch]])
             if "programs" not in contents:
-                result["notes"].append(f"What's built into Ferrix's own programs isn't noted for {v} ({arch}), so that wasn't looked at" +
-                                       (": make vm-start, then this again." if (ROOT / "out" / folder / f"ferrix_{v}.raw").exists() else "."))
+                result["notes"].append(f"What's built into Zirah's own programs isn't noted for {v} ({arch}), so that wasn't looked at" +
+                                       (": make vm-start, then this again." if (ROOT / "out" / folder / f"zirah_{v}.raw").exists() else "."))
             result["programs"] = sorted(set(result["programs"]) | set(programs))
             addons, unlisted = addon_packages(folder, v)
             result["packages"][arch] = len(image)
@@ -765,7 +765,7 @@ def holes_report(r, paint):
     if used:
         out.append("  " + paint("1;31", f"Attackers use these already: {', '.join(used)}"))
     for title, group in (("What faces strangers or guards the system", [h for h in open_ if h["urgent"] and not h["built_in"]]),
-                         ("Built into Ferrix's own programs (only what's really in them)", [h for h in open_ if h["built_in"]])):
+                         ("Built into Zirah's own programs (only what's really in them)", [h for h in open_ if h["built_in"]])):
         if group:
             out.append(f"  {title}:")
         for h in group:
@@ -786,7 +786,7 @@ def holes_report(r, paint):
         if len(new) > 10:
             out.append(f"    and {len(new) - 10} more")
     minor, settled = sum(len(h["minor"]) for h in rows), sum(len(h["settled"]) for h in rows)
-    left = [f"{minor} that Debian calls minor"] * bool(minor) + [f"{settled} that Ferrix fixed itself or that can wait (LOOKED_AT)"] * bool(settled)
+    left = [f"{minor} that Debian calls minor"] * bool(minor) + [f"{settled} that Zirah fixed itself or that can wait (LOOKED_AT)"] * bool(settled)
     if left:
         out.append(f"  Not counted: {' and '.join(left)}.")
     if r["attacked_minor"]:
@@ -800,7 +800,7 @@ def report(r, colour=False):
     def paint(code, s):
         return f"\033[{code}m{s}\033[0m" if colour else s
     versions = sorted(set(r["versions"].values()))
-    out = [f"Ferrix {' and '.join(versions)} ({' and '.join(r['versions'])}) against Debian 13, checked {date(r['checked'])}",
+    out = [f"Zirah {' and '.join(versions)} ({' and '.join(r['versions'])}) against Debian 13, checked {date(r['checked'])}",
            f"Debian's security list is from {date(r['security_list'])}."]
     fixes = list(r["fixes"].values())
     groups = [("Security fixes to release soon", "1;31", [f for f in fixes if f["security"] and f["urgent"]]),
@@ -820,7 +820,7 @@ def report(r, colour=False):
             chips = "" if len(f["chips"]) == len(r["versions"]) else f", {f['chips'][0]} only"
             out.append(f"      in {some(where)}{chips}: {some(f['packages'])}" + (f"; needed by {some(f['users'])}" if f["users"] else ""))
             if f["source"] in REBUILT:
-                out.append(f"      Ferrix's own build of it: make {REBUILT[f['source']]} for each chip first")
+                out.append(f"      Zirah's own build of it: make {REBUILT[f['source']]} for each chip first")
     if not fixes:
         out += ["", paint("1;32", "Nothing is missing: every Debian package is the newest.")]
     else:
@@ -850,7 +850,7 @@ def report(r, colour=False):
 def notify(title, text):
     """A Mac notification. (The words go in as arguments, never into the script.)"""
     print(f"notification: {title}: {text}")
-    if os.environ.get("FERRIX_DEBIAN_CHECK_QUIET"):
+    if os.environ.get("ZIRAH_DEBIAN_CHECK_QUIET"):
         return
     subprocess.run(["/usr/bin/osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
                     "-e", "end run", title, text], check=False, timeout=30)
@@ -883,7 +883,7 @@ def daily(now=None):
     except Exception as e:   # whatever it was, silence would look like "all fine"
         print(f"{time.strftime('%F %T')} {type(e).__name__}: {e}")
         if now - state["worked"] >= 3 * 86400 - 3600 and due("trouble"):
-            notify("Ferrix: Debian not checked", f"No check has worked since {time.strftime('%-d %b', time.localtime(state['worked']))}. Run make debian-check to see why.")
+            notify("Zirah: Debian not checked", f"No check has worked since {time.strftime('%-d %b', time.localtime(state['worked']))}. Run make debian-check to see why.")
             told["trouble"] = now
         write(kept, json.dumps(state, indent=1))
         return 1
@@ -907,19 +907,19 @@ def daily(now=None):
     fresh, hit = [k for k in soon if due(k)], [k for k in struck if due(k)]
     if fresh:
         names = some(sorted({soon[k] for k in fresh}), 3)
-        notify("Ferrix needs a new version soon", f"Debian fixed security problems in {names}. Ferrix {version} doesn't have this yet. Details: make debian-check")
+        notify("Zirah needs a new version soon", f"Debian fixed security problems in {names}. Zirah {version} doesn't have this yet. Details: make debian-check")
     if hit:
         names = some(sorted({struck[k] for k in hit}), 3)
-        notify("Attackers use a hole Debian hasn't fixed", f"It's in {names}, which Ferrix {version} has. Details: make debian-check")
+        notify("Attackers use a hole Debian hasn't fixed", f"It's in {names}, which Zirah {version} has. Details: make debian-check")
     told.update({k: now for k in fresh + hit})
     if not fresh and not hit:
         if later and due("later"):
             names = some(sorted(set(later.values())), 3)
-            notify("Security fixes for the next Ferrix", f"{names}: fixed in Debian, not yet in Ferrix {version}. Details: make debian-check")
+            notify("Security fixes for the next Zirah", f"{names}: fixed in Debian, not yet in Zirah {version}. Details: make debian-check")
             told["later"] = now
         elif unfixed_ and due("holes"):
             names = some(sorted({src for _, src in unfixed_}), 3)
-            notify("New holes without a fix in Debian", f"{names}: known this week, not fixed in Debian yet, also in Ferrix {version}. Details: make debian-check")
+            notify("New holes without a fix in Debian", f"{names}: known this week, not fixed in Debian yet, also in Zirah {version}. Details: make debian-check")
             told["holes"] = max(seen for seen, _ in unfixed_)
     # What's fixed by now is forgotten
     state["told"] = {k: t for k, t in told.items() if k in soon or k in struck or k in ("later", "holes", "trouble")}
@@ -927,7 +927,7 @@ def daily(now=None):
     return 0
 
 
-LABEL = "org.ferrix.debian-check"
+LABEL = "org.zirah.debian-check"
 AGENT = Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
 
 

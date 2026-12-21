@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // The professor's weekly report: the report, one thing worth a look, a quiet
 // week, the earlier ones, and how he counts. One window.
@@ -50,7 +50,7 @@ Window {
     Connections {
         target: Report
         function onAskedDelete(key, title) {
-            confirm.ask(qsTr("Delete %1?", "Week 47").arg(title), qsTr("Its counts go for good. The other weeks stay, and so does what Ferrix itself keeps: the firewall’s log and your backups."), qsTr("Delete"), () => Weekly.remove(key))
+            confirm.ask(qsTr("Delete %1?", "Week 47").arg(title), qsTr("Its counts go for good. The other weeks stay, and so does what Zirah itself keeps: the firewall’s log and your backups."), qsTr("Delete"), () => Weekly.remove(key))
         }
         function onShow() { win.show(); win.raise(); win.requestActivate() }
     }

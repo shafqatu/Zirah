@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Draw
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Draw
+import Zirah.Whiteboard
 import "WbIcons.js" as Icons
 
 // The Style card (board Whiteboard › Styles): how the selection looks, or

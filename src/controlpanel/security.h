@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Security Center: what protects this computer, read from
 // the system as it is (nothing is claimed that isn't set up), and the
-// switches of Ferrix's security service (src/securityd): the level, each
+// switches of Zirah's security service (src/securityd): the level, each
 // app's answers about going online, the USB devices USBGuard knows, and what
 // happened lately.
 #include <QObject>

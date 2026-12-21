@@ -1,11 +1,11 @@
-// ferrix-health-notices: in every signed-in session (started by the desktop's
-// autostart, /etc/xdg/autostart/org.ferrix.HealthNotices.desktop), the two
+// zirah-health-notices: in every signed-in session (started by the desktop's
+// autostart, /etc/xdg/autostart/org.zirah.HealthNotices.desktop), the two
 // notes about this computer's hardware that everyone who signs in sees:
 //
-//   - A disk that may fail: Ferrix's disk watcher (ferrix-disk-health, every
+//   - A disk that may fail: Zirah's disk watcher (zirah-disk-health, every
 //     10 minutes) found a disk at "Keep an eye on it" or "Back up now". The
-//     notification says so in plain words, with Back up now (Ferrix Backup at
-//     once, the most important folders first: `ferrix-backup run --now
+//     notification says so in plain words, with Back up now (Zirah Backup at
+//     once, the most important folders first: `zirah-backup run --now
 //     --first`; with no backup set up yet, Control Panel › Backup asks where),
 //     Details (Control Panel › Hardware › Storage) and Remind me tomorrow. A
 //     failing disk's notice stays until someone acts; it comes back each day
@@ -16,7 +16,7 @@
 //     Updates & Recovery). fwupd is asked only when its history changed since
 //     this account last looked, so it isn't started at every sign-in.
 //
-// What was shown is kept in ~/.local/state/ferrix/health-notices.json.
+// What was shown is kept in ~/.local/state/zirah/health-notices.json.
 #include "healthwords.h"
 
 #include "../firmware/fwupdbus.h"
@@ -42,14 +42,14 @@ const QString kPending = QStringLiteral("/var/lib/fwupd/pending.db");
 
 QString statePath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/ferrix/health-notices.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/health-notices.json");
 }
 
 QString today() { return QDate::currentDate().toString(Qt::ISODate); }
 
 void openSettings(const QString &page)
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), page});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), page});
 }
 }   // namespace
 
@@ -146,7 +146,7 @@ private:
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                         QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
         m << app << uint(0) << icon << summary << body << actions
-          << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.ControlPanel")},
+          << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.ControlPanel")},
                          {QStringLiteral("urgency"), QVariant::fromValue(uchar(urgency))}}
           << int(urgency == 2 ? 0 : -1);
         const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 5000);
@@ -249,11 +249,11 @@ private:
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-health-notices"));
+    app.setApplicationName(QStringLiteral("zirah-health-notices"));
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return 1;
     // One per session
-    if (!bus.registerService(QStringLiteral("org.ferrix.HealthNotices"))) return 0;
+    if (!bus.registerService(QStringLiteral("org.zirah.HealthNotices"))) return 0;
     Notices notices;
     QTimer::singleShot(4000, &notices, &Notices::start);   // let the shell's notifications come up first
     return app.exec();

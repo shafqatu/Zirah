@@ -96,8 +96,8 @@ Rclone::~Rclone()
 
 QString Rclone::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_RCLONE");
-    return env.isEmpty() ? QStringLiteral("/usr/libexec/ferrix/ferrix-rclone") : env;
+    const QString env = qEnvironmentVariable("ZIRAH_RCLONE");
+    return env.isEmpty() ? QStringLiteral("/usr/libexec/zirah/zirah-rclone") : env;
 }
 
 bool Rclone::present()
@@ -190,7 +190,7 @@ void Rclone::start(const QByteArray &key)
         QStringLiteral("--contimeout"), QStringLiteral("10s"),
         QStringLiteral("--low-level-retries"), QStringLiteral("3"),
         QStringLiteral("--use-mmap"),
-        QStringLiteral("--user-agent"), QStringLiteral("Ferrix Files"),
+        QStringLiteral("--user-agent"), QStringLiteral("Zirah Files"),
     };
     // Its temporary files in its own cache folder (its walls allow nothing else)
     const QString tmp = clouds::cacheDir() + QStringLiteral("/tmp");
@@ -198,7 +198,7 @@ void Rclone::start(const QByteArray &key)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("TMPDIR"), tmp);
     for (const QString &k : env.keys())
-        if (k.startsWith(QLatin1String("RCLONE_"))) env.remove(k);   // only Ferrix's own settings
+        if (k.startsWith(QLatin1String("RCLONE_"))) env.remove(k);   // only Zirah's own settings
     m_proc.setProcessEnvironment(env);
     m_proc.setProgram(program());
     m_proc.setArguments(args);

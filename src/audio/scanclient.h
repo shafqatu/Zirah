@@ -1,6 +1,6 @@
 #pragma once
 // The app's side of the sealed scanner (scan/main.cpp): starts
-// ferrix-audio-scan with the folders it may read, writes it the paths and
+// zirah-audio-scan with the folders it may read, writes it the paths and
 // hands on each JSON line it answers. If a file kills the scanner (a file
 // made to attack TagLib or FFmpeg would), that file is answered as unreadable
 // and the scanner starts again with the rest.
@@ -20,8 +20,8 @@ class ScanClient : public QObject
     explicit ScanClient(Mode mode, QObject *parent = nullptr);
     ~ScanClient() override;
 
-    /** /usr/libexec/ferrix-audio-scan, or the one built beside a program run from its build tree,
-     *  or $FERRIX_AUDIO_SCAN */
+    /** /usr/libexec/zirah-audio-scan, or the one built beside a program run from its build tree,
+     *  or $ZIRAH_AUDIO_SCAN */
     static QString program();
 
     /** Tags: one group of paths (or several, it's the same). Loudness: each group is an album.

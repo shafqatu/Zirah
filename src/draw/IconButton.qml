@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A secondary button with a line icon, a label or both (the design's Undo,
 // Copy text, Pin, Copy, Send). checkable ones show the selection colour

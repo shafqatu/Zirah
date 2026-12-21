@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "name": "060-zirah-dictionary-others",
+  "description": "Zirah Dictionary: its online part is refused everywhere but Wiktionary (040-zirah-dictionary-hosts); a refusal beats the allow Zirah's own programs get at Standard",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "reject",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/usr/libexec/zirah-dictionary-fetch",
+    "list": null
+  }
+}

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- What may be changed through Zirah's security service (zirah-securityd). -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.security.answer">
+    <description>Answer the app firewall's questions</description>
+    <message>Only the person at this computer can answer.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.offline">
+    <description>Block all network</description>
+    <message>Only the person at this computer can block or unblock the network.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.level">
+    <description>Change the security level or turn a blocklist off</description>
+    <message>An administrator’s password is needed to change how strictly this computer is protected.</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <!-- Travel mode (src/travel): a lock turned off, or all of them, while still away. Turning
+       them on asks nothing (org.zirah.security.answer), and unpacking the trip ends them -->
+  <action id="org.zirah.security.travel">
+    <description>Turn off a stricter lock while travelling</description>
+    <message>Your password is needed to make this computer less strict while you travel.</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.remote">
+    <description>Turn on remote login or remote desktop</description>
+    <message>An administrator’s password is needed to let other computers reach this one.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.remote-off">
+    <description>Turn off remote access, or disconnect someone</description>
+    <message>Turning remote access off needs someone at the computer.</message>
+    <icon_name>preferences-system-sharing</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.network">
+    <description>Turn VPNs and the hotspot on or off, and say which networks are metered</description>
+    <message>Only the person at this computer can change its network.</message>
+    <icon_name>network-vpn</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.security.vpn-admin">
+    <description>Add or remove a VPN (at the Strict level)</description>
+    <message>At the Strict level, an administrator’s password is needed to add or remove a VPN.</message>
+    <icon_name>network-vpn</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.finger.change">
+    <description>Add or remove your fingers, or let a finger work somewhere</description>
+    <message>Changing your fingerprints needs your password, every time.</message>
+    <icon_name>fingerprint</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zirah.finger.manage">
+    <description>Turn fingerprints on or off for this computer, or remove someone’s fingers</description>
+    <message>An administrator’s password is needed to change fingerprints for everyone.</message>
+    <icon_name>fingerprint</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

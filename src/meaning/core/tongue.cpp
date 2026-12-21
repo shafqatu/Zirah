@@ -5,7 +5,7 @@
 #include <QHash>
 #include <QSet>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 QString tongue(const QString &text)
 {

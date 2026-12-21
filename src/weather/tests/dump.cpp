@@ -1,5 +1,5 @@
-// ferrix-weather-dump: what the app and the shell make of the cache, as JSON
-// (tests/run-tests.sh). Reads ~/.config/ferrix/weather and ~/.cache/ferrix/weather.
+// zirah-weather-dump: what the app and the shell make of the cache, as JSON
+// (tests/run-tests.sh). Reads ~/.config/zirah/weather and ~/.cache/zirah/weather.
 #include "wxcore.h"
 #include "wxforecast.h"
 #include "wxwarn.h"

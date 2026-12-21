@@ -3,7 +3,7 @@
 .import "CpItems.js" as CpItems
 .import "help/Pages.js" as Pages
 
-// What the professor knows by heart (ProfessorPanel.qml): the pages of Ferrix
+// What the professor knows by heart (ProfessorPanel.qml): the pages of Zirah
 // Help (src/help/pages, where each is written once), in one line to do (say),
 // one line worth knowing (note), and a button that opens the place (open).
 // They are answered at once, with the built-in assistant on or off; it gets

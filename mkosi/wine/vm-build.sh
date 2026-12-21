@@ -1,15 +1,15 @@
 #!/bin/bash
-# Builds Ferrix's Windows apps runtime (Wine, and on arm64 Hangover's FEX and
+# Builds Zirah's Windows apps runtime (Wine, and on arm64 Hangover's FEX and
 # Box64) for one architecture, inside the build VM, as root. Started by
 # scripts/build-wine.sh as a detached process (nice 19, idle I/O); never run
 # it by hand on the Mac.
 #
 #   vm-build.sh ARCH REPO [prepare|build|package|all]
 #
-# Work folder: /var/tmp/ferrix-wine/ARCH (kept between runs: the second build
+# Work folder: /var/tmp/zirah-wine/ARCH (kept between runs: the second build
 # after a patch recompiles only what the patch touched). Downloads are shared
-# in /var/tmp/ferrix-wine/dl. The finished package goes to
-# REPO/out/prebuilt/ferrix-windows-runtime_<version>_<arm64|amd64>.deb.
+# in /var/tmp/zirah-wine/dl. The finished package goes to
+# REPO/out/prebuilt/zirah-windows-runtime_<version>_<arm64|amd64>.deb.
 #
 # The compile runs in a throwaway Debian 13 root made by mmdebstrap (on
 # x86-64: arm64 plus amd64's development files, cross-compiled; Wine's
@@ -19,7 +19,7 @@ set -Eeuo pipefail
 ARCH="$1"; REPO="$2"; WHAT="${3:-all}"
 HERE="$REPO/mkosi/wine"
 . "$HERE/sources.sh"
-W=/var/tmp/ferrix-wine
+W=/var/tmp/zirah-wine
 A="$W/$ARCH"
 mkdir -p "$W/dl" "$A"
 exec >> "$A/build.log" 2>&1
@@ -89,7 +89,7 @@ TOOLS="build-essential gcc g++ flex bison gettext pkgconf python3 perl git ca-ce
 
 make_root() {
     STAGE=root
-    [ -f "$A/root/.ferrix-root-ok" ] && return 0
+    [ -f "$A/root/.zirah-root-ok" ] && return 0
     rm -rf "$A/root"
     local inc arches=arm64
     if [ "$ARCH" = arm64 ]; then
@@ -107,7 +107,7 @@ make_root() {
         "deb https://deb.debian.org/debian trixie main" \
         "deb https://deb.debian.org/debian trixie-updates main" \
         "deb https://deb.debian.org/debian-security trixie-security main"
-    touch "$A/root/.ferrix-root-ok"
+    touch "$A/root/.zirah-root-ok"
 }
 
 get_sources() {
@@ -141,7 +141,7 @@ get_sources() {
     fetch "$GECKO_X86_URL" "$GECKO_X86_SHA256" "wine-gecko-$GECKO_VERSION-x86.tar.xz"
     fetch "$GECKO_X86_64_URL" "$GECKO_X86_64_SHA256" "wine-gecko-$GECKO_VERSION-x86_64.tar.xz"
 
-    # Ferrix's changes to Wine
+    # Zirah's changes to Wine
     STAGE=patches
     local p
     for p in "$HERE"/patches/*.patch; do
@@ -164,14 +164,14 @@ chroot_run() {
     setsid --wait unshare --mount --propagation private bash -c '
         set -e
         R="$1"; A="$2"; HERE="$3"
-        mkdir -p "$R/work/src" "$R/work/build" "$R/work/dest" "$R/work/out" "$R/work/ferrix" "$R/work/dl"
+        mkdir -p "$R/work/src" "$R/work/build" "$R/work/dest" "$R/work/out" "$R/work/zirah" "$R/work/dl"
         mount --rbind /dev "$R/dev"
         mount -t proc proc "$R/proc"
         mount --bind "$A/src" "$R/work/src"
         mount --bind "$A/build" "$R/work/build"
         mount --bind "$A/dest" "$R/work/dest"
         mount --bind "$A/out" "$R/work/out"
-        mount --bind -o ro "$HERE" "$R/work/ferrix"
+        mount --bind -o ro "$HERE" "$R/work/zirah"
         mount --bind -o ro "$(dirname "$A")/dl" "$R/work/dl"
         cp /etc/resolv.conf "$R/etc/resolv.conf" 2>/dev/null || true
         shift 3
@@ -204,12 +204,12 @@ compile() {
     watch_mkosi & local watcher=$!
     trap 'kill $watcher 2>/dev/null || true' RETURN
     # a failed compile returns here too (set -e would leave the watcher running)
-    chroot_run "bash /work/ferrix/build-in-root.sh $ARCH" || return
+    chroot_run "bash /work/zirah/build-in-root.sh $ARCH" || return
 }
 
 package() {
     STAGE=package
-    chroot_run "bash /work/ferrix/package.sh $ARCH"
+    chroot_run "bash /work/zirah/package.sh $ARCH"
     local deb
     deb=$(ls -t "$A/out/${PKG}_${PKG_VERSION}_${DEBARCH}.deb")
     mkdir -p "$REPO/out/prebuilt"

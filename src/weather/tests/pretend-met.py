@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # A pretend MET Norway, MeteoAlarm and National Weather Service for testing
-# ferrix-weather-fetch (test disks and build folders only; nothing here goes
+# zirah-weather-fetch (test disks and build folders only; nothing here goes
 # online). Made-up weather, close to the design's boards: rain in Oslo with a
 # yellow wind warning, sun in Lisbon, a cloudy night in New York with a coastal
 # flood statement, a clear night in Tokyo.
 #
 #   pretend-met.py PORT LOGFILE
 #
-# The fetcher sends every request here with FERRIX_WEATHER_SERVER=http://127.0.0.1:PORT
+# The fetcher sends every request here with ZIRAH_WEATHER_SERVER=http://127.0.0.1:PORT
 # (paths are /<host>/<path>). Every request is logged as one JSON line: path,
 # query, User-Agent, If-Modified-Since, the answer's status. GET /control/mode?m=MODE
 # switches: normal, slow (429 for MET), down (500), silent (drops connections), delay (6 s per answer).

@@ -75,21 +75,21 @@ void remove(int id)
 
 QString program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_READER_BOOK");
+    const QString env = qEnvironmentVariable("ZIRAH_READER_BOOK");
     if (!env.isEmpty()) return env;
-    const QString installed = QStringLiteral("/usr/libexec/ferrix-reader-book");
+    const QString installed = QStringLiteral("/usr/libexec/zirah-reader-book");
     if (QFileInfo(installed).isExecutable()) return installed;
-#if defined(FERRIX_READER_BOOK_DEV) && defined(FERRIX_BUILD_DIR)
+#if defined(ZIRAH_READER_BOOK_DEV) && defined(ZIRAH_BUILD_DIR)
     // Only a program running from a build tree uses that tree's reader
     const QString self = QCoreApplication::applicationFilePath();
-    if (!self.isEmpty() && self.startsWith(QStringLiteral(FERRIX_BUILD_DIR) + u'/')) return QStringLiteral(FERRIX_READER_BOOK_DEV);
+    if (!self.isEmpty() && self.startsWith(QStringLiteral(ZIRAH_BUILD_DIR) + u'/')) return QStringLiteral(ZIRAH_READER_BOOK_DEV);
 #endif
     return installed;
 }
 
 QString marksDir()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/reader/books");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/reader/books");
 }
 
 QString marksPath(const QString &bookId)
@@ -104,7 +104,7 @@ QString marksPath(const QString &bookId)
 void addReading(const QString &bookId, int seconds)
 {
     if (seconds <= 0) return;
-    const QString file = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/ferrix/reader/reading.json");
+    const QString file = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/zirah/reader/reading.json");
     QFile f(file);
     QJsonObject o;
     if (f.open(QIODevice::ReadOnly)) o = QJsonDocument::fromJson(f.readAll()).object();
@@ -206,7 +206,7 @@ void BookDocument::open(const QString &path)
             sha = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
             if (!core->reader.ensure(bytes.size())) {
                 status = QStringLiteral("error");
-                error = QCoreApplication::translate("BookDocument", "Ferrix Reader’s safe book reader couldn’t start, so the book wasn’t opened.");
+                error = QCoreApplication::translate("BookDocument", "Zirah Reader’s safe book reader couldn’t start, so the book wasn’t opened.");
             } else {
                 QMutexLocker l(&core->lock);
                 const pdfrender::Reply r = core->reader.call(QStringLiteral("open"), {{QLatin1String("epub"), bytes}}, 30000);
@@ -233,7 +233,7 @@ void BookDocument::open(const QString &path)
                 }
                 if (r.died) {
                     status = QStringLiteral("error");
-                    error = QCoreApplication::translate("BookDocument", "This book stopped Ferrix’s safe book reader. It may be damaged, or made to attack e-book readers.");
+                    error = QCoreApplication::translate("BookDocument", "This book stopped Zirah’s safe book reader. It may be damaged, or made to attack e-book readers.");
                 }
                 static const QStringList known{QStringLiteral("ok"), QStringLiteral("drm"), QStringLiteral("not-epub"), QStringLiteral("damaged"), QStringLiteral("error")};
                 if (!known.contains(status)) status = QStringLiteral("error");
@@ -259,7 +259,7 @@ void BookDocument::finishOpen(const QString &status, const QString &error, const
     if (m_error.isEmpty()) {
         if (status == QLatin1String("not-epub")) m_error = tr("“%1” isn’t an EPUB book.").arg(QFileInfo(m_path).fileName());
         else if (status == QLatin1String("damaged")) m_error = tr("“%1” is damaged: its chapters couldn’t be read.").arg(QFileInfo(m_path).fileName());
-        else if (status == QLatin1String("too-big")) m_error = tr("“%1” is too big for Ferrix Reader.").arg(QFileInfo(m_path).fileName());
+        else if (status == QLatin1String("too-big")) m_error = tr("“%1” is too big for Zirah Reader.").arg(QFileInfo(m_path).fileName());
     }
     if (status == QLatin1String("ok")) loadMarks();
     emit openedChanged();

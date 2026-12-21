@@ -1,5 +1,5 @@
 #include "pdfdocument.h"
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
 #include "scanimaging.h"
 #endif
 #include "client.h"
@@ -41,10 +41,10 @@ constexpr int kLong = pdfrender::kReshapeTimeout;
 // Coordinates from the reader are fractions of the page; anything far
 // outside one is nonsense (a page's own boxes may stick out a little)
 constexpr double kFar = 1000;
-// Page sizes in points: what a PDF may say, and what Ferrix Reader uses
+// Page sizes in points: what a PDF may say, and what Zirah Reader uses
 constexpr double kMaxPoints = 200000;
 
-QString newId(const QString &prefix = QStringLiteral("ferrix-pdf-"))
+QString newId(const QString &prefix = QStringLiteral("zirah-pdf-"))
 {
     return prefix + QUuid::createUuid().toString(QUuid::WithoutBraces);
 }
@@ -237,10 +237,10 @@ bool PdfDocument::load(const QString &path)
     m_path = abs;
     m_untitled = false;
     emit pathChanged();
-    // Ferrix Reader reads the file; only its bytes go to the reader
+    // Zirah Reader reads the file; only its bytes go to the reader
     QFile f(abs);
     if (f.size() > pdfrender::kMaxPdfBytes) {
-        setStatus("error", tr("“%1” is too big for Ferrix Reader.").arg(QFileInfo(abs).fileName()));
+        setStatus("error", tr("“%1” is too big for Zirah Reader.").arg(QFileInfo(abs).fileName()));
         return false;
     }
     if (!f.open(QIODevice::ReadOnly)) {
@@ -253,7 +253,7 @@ bool PdfDocument::load(const QString &path)
         return true;
     }
     if (status == QLatin1String("password")) setStatus("password");
-    else if (status == QLatin1String("error")) setStatus("error", tr("Ferrix Reader can't open “%1”: it isn't a PDF.").arg(QFileInfo(abs).fileName()));
+    else if (status == QLatin1String("error")) setStatus("error", tr("Zirah Reader can't open “%1”: it isn't a PDF.").arg(QFileInfo(abs).fileName()));
     return false;
 }
 
@@ -271,12 +271,12 @@ bool PdfDocument::unlock(const QString &password)
 QString PdfDocument::openBytes(const QByteArray &bytes, const QByteArray &password)
 {
     if (bytes.size() > pdfrender::kMaxPdfBytes) {
-        setStatus("error", tr("The PDF is too big for Ferrix Reader."));
+        setStatus("error", tr("The PDF is too big for Zirah Reader."));
         return QStringLiteral("failed");
     }
     // A reader with room for these bytes (a new one if this one is too small, or gone)
     if (!m_core->reader.ensure(bytes.size())) {
-        setStatus("error", tr("Ferrix Reader's safe reader couldn't start, so the PDF wasn't opened."));
+        setStatus("error", tr("Zirah Reader's safe reader couldn't start, so the PDF wasn't opened."));
         return QStringLiteral("failed");
     }
     return readOpenReply(ask(QStringLiteral("open"), {{QLatin1String("pdf"), bytes}, {QLatin1String("password"), password}}));
@@ -826,7 +826,7 @@ QVariantMap PdfDocument::specFrom(const QCborValue &value, int page, bool *good)
     }
     if (r.has("fontSize")) m["fontSize"] = qBound(1.0, r.real("fontSize", -1e12, 1e12), 1000.0);
     m["type"] = type;
-    m["label"] = type == "stamp" && id.startsWith(QStringLiteral("ferrix-pdf-sig-")) ? tr("Signature") : label(type);
+    m["label"] = type == "stamp" && id.startsWith(QStringLiteral("zirah-pdf-sig-")) ? tr("Signature") : label(type);
     static const QStringList movable{"ink", "rect", "oval", "line", "arrow", "note", "text", "stamp", "redact"};
     m["editable"] = movable.contains(type);
     *good = r.ok();
@@ -896,7 +896,7 @@ QString PdfDocument::addFromSpec(int page, QVariantMap spec, const QImage &stamp
     if (page < 0 || page >= pageCount()) return {};
     const QString type = spec.value("type").toString();
     if (spec.value("id").toString().isEmpty())
-        spec["id"] = newId(type == "redact" ? kRedactPrefix : (type == "stamp" ? QStringLiteral("ferrix-pdf-sig-") : QStringLiteral("ferrix-pdf-")));
+        spec["id"] = newId(type == "redact" ? kRedactPrefix : (type == "stamp" ? QStringLiteral("zirah-pdf-sig-") : QStringLiteral("zirah-pdf-")));
     // Bounding boxes for strokes, from their points, with room for the pen.
     const QSizeF size = pageSize(page);
     if (type == "ink" || type == "line" || type == "arrow") {
@@ -1081,7 +1081,7 @@ void PdfDocument::removeAnnotation(const QString &id)
         op.kind = Op::Remove;
         apply(op, true);
     } else {
-        // Kinds Ferrix Reader can't draw again exactly: keep the whole file instead.
+        // Kinds Zirah Reader can't draw again exactly: keep the whole file instead.
         op.kind = Op::Snapshot;
         op.bytesBefore = currentBytes();
         ask(QStringLiteral("removeAnnotation"), {{QLatin1String("page"), page}, {QLatin1String("id"), id}});
@@ -1390,7 +1390,7 @@ QVariant PdfDocument::measuredAngle(int page)
                                           {QLatin1String("y"), 0}, {QLatin1String("w"), w}, {QLatin1String("h"), h}},
                                          w, h, false, &image);
     if (!r.ok || image.isNull()) return {};
-#ifdef FERRIX_READER_SCANIMAGING
+#ifdef ZIRAH_READER_SCANIMAGING
     if (const std::optional<double> d = ScanImaging::deskewDegrees(image)) return *d;
 #endif
     return {};

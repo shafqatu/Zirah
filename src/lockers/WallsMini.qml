@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // A box's walls in short: the folders it was given, and what it can use.
 Rectangle {
@@ -42,7 +42,7 @@ Rectangle {
                 text: on ? qsTr("Probes and serial ports") : qsTr("No probes or serial ports")
             }
             Pill { icon: "lock"; tone: "ok"; text: qsTr("Not your passwords") }
-            Pill { icon: "shield"; tone: "ok"; text: qsTr("No admin rights on Ferrix") }
+            Pill { icon: "shield"; tone: "ok"; text: qsTr("No admin rights on Zirah") }
         }
     }
 }

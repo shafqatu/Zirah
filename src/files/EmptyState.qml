@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
 
 // What an empty view says, drawn rather than just written: an empty folder
 // (make one, or drop files here), no search results, an empty Trash.

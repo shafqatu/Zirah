@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A check box with its text, for the sheets ("I have written the passphrase down").
 Item {

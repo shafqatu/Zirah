@@ -1,7 +1,7 @@
 {
     "Server":
     {
-        "Address": "unix:///run/ferrix-security/opensnitch.sock",
+        "Address": "unix:///run/zirah-security/opensnitch.sock",
         "LogFile": "/var/log/opensnitchd.log"
     },
     "DefaultAction": "deny",

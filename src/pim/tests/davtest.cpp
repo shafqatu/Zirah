@@ -1,11 +1,11 @@
-// ferrix-pim-davtest: CalDAV/CardDAV discovery and sync against a pretend
+// zirah-pim-davtest: CalDAV/CardDAV discovery and sync against a pretend
 // server on 127.0.0.1, with Radicale-like answers and broken ones (cut-off
 // XML, unknown namespaces, a huge href, deep nesting, garbage). Meant to run
 // under AddressSanitizer (a build folder with -fsanitize=address): remote
 // servers feed this code, so it must never read freed or foreign memory.
 // Prints each check; exits non-zero when one fails.
 //
-//   ninja ferrix-pim-davtest && ./pim/ferrix-pim-davtest
+//   ninja zirah-pim-davtest && ./pim/zirah-pim-davtest
 #include "dav.h"
 
 #include <QCoreApplication>

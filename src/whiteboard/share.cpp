@@ -34,7 +34,7 @@ namespace Wb
 {
 namespace
 {
-constexpr auto kScheme = "ferrix-whiteboard";
+constexpr auto kScheme = "zirah-whiteboard";
 constexpr qint64 kMaxFrame = 160LL * 1024 * 1024;   // a board with its pictures
 constexpr int kMaxPeople = 64;
 constexpr qint64 kPingAfter = 10000, kLostAfter = 35000;   // ms
@@ -731,7 +731,7 @@ QString guestsFile()
     if (!given.isEmpty()) return given;
     QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/whiteboard-guests.json");
+    return base + QStringLiteral("/zirah/whiteboard-guests.json");
 }
 }
 

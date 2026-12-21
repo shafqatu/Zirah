@@ -33,7 +33,7 @@ DownloadSettings::DownloadSettings(QObject *parent) : QObject(parent)
 
 QString DownloadSettings::path()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/downloads.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/downloads.json");
 }
 
 QString DownloadSettings::folderPath() const

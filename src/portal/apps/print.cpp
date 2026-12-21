@@ -282,7 +282,7 @@ void PrintPortal::print(const QDBusMessage &call, const QString &handle, const Q
     QString why;
     const QString document = keepDocument(fd, &why);
     if (document.isEmpty()) {
-        qWarning("xdg-desktop-portal-ferrix-apps: Print: %s", qPrintable(why));
+        qWarning("xdg-desktop-portal-zirah-apps: Print: %s", qPrintable(why));
         request->reply(Failed);
         return;
     }
@@ -311,7 +311,7 @@ void PrintPortal::print(const QDBusMessage &call, const QString &handle, const Q
         const QString jobTitle = titleFor(title, name);
         QtConcurrent::run([document, choices, jobTitle] { return PrintService::submitNow(document, choices, jobTitle); })
             .then(this, [req](const QVariantMap &r) {
-                if (!r.value("ok").toBool()) qWarning("xdg-desktop-portal-ferrix-apps: Print: %s", qPrintable(r.value("error").toString()));
+                if (!r.value("ok").toBool()) qWarning("xdg-desktop-portal-zirah-apps: Print: %s", qPrintable(r.value("error").toString()));
                 if (req && !req->answered()) req->reply(r.value("ok").toBool() ? Success : Failed);
             });
         return;

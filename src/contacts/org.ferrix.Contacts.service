@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Contacts
-Exec=/usr/bin/ferrix-contacts

@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Print
+import Zirah.Ui
+import Zirah.Print
 
-// The print sheet inside one of Ferrix's own app windows: the window dims and
+// The print sheet inside one of Zirah's own app windows: the window dims and
 // the sheet's two panels float over it on the theme's popover colour, like
-// the apps' other sheets. Ctrl+P in Pictures, Notes, Ferrix PDF, Mail and
+// the apps' other sheets. Ctrl+P in Pictures, Notes, Zirah PDF, Mail and
 // Whiteboard.
 //
 //   PrintOverlay {

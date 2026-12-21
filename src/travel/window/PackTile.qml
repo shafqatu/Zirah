@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One thing in the suitcase or the house: dragged across, or clicked (or
 // Space) to go there by itself. A folder with folders in it can be opened, so

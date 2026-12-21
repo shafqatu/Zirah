@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "Ferrix Make App",
+  "name": "Zirah Make App",
   "version": "1.0.1",
-  "description": "Makes the site you are on an app of its own, with its own window and sign-in (Ferrix Web Apps). Nothing leaves this computer.",
-  "author": "Ferrix",
+  "description": "Makes the site you are on an app of its own, with its own window and sign-in (Zirah Web Apps). Nothing leaves this computer.",
+  "author": "Zirah",
   "browser_specific_settings": {
     "gecko": {
-      "id": "webapps@ferrix",
+      "id": "webapps@zirah",
       "strict_min_version": "128.0"
     }
   },

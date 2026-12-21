@@ -1,0 +1,65 @@
+# The professor's painter on the graphics chip: zirah-ai-paint.service with
+# the chip's render device (and only that) let in, through Vulkan. zirah-aid
+# starts this one when the computer has a real graphics chip; it names that
+# chip's Vulkan driver (VK_DRIVER_FILES), never the processor's stand-in.
+# The processor still reads the words (the text model, --backend te=cpu): it
+# is quick there and leaves the chip's memory to the painting.
+[Unit]
+Description=Zirah AI painter (graphics chip)
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionFileIsExecutable=/usr/libexec/zirah/zirah-ai-paint
+
+[Service]
+Type=exec
+EnvironmentFile=/run/zirah-ai/paint.env
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+ExecStart=/usr/libexec/zirah/zirah-ai-paint --listen-ip /run/zirah-ai-paint/paint.sock \
+    --diffusion-model ${ZIRAH_PAINT_MODEL} --vae ${ZIRAH_PAINT_VAE} --llm ${ZIRAH_PAINT_TEXT} \
+    --backend all=vulkan0,te=cpu --threads ${ZIRAH_PAINT_THREADS} --mmap \
+    --no-media-view --autodl off --output-dir /run/zirah-ai-paint/out --dgl-dir /run/zirah-ai-paint/none \
+    --model-dir /run/zirah-ai-paint/none --max-pending-jobs 2 --completed-ttl-seconds 120 --weight-residency-ttl 0 --log-level warn
+TimeoutStartSec=30
+TimeoutStopSec=10
+# It has no handler for SIGTERM: being stopped (idle, or by zirah-aid) isn't a failure
+SuccessExitStatus=143 SIGTERM
+Nice=10
+DynamicUser=yes
+RuntimeDirectory=zirah-ai-paint
+RuntimeDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+PrivateDevices=no
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+SupplementaryGroups=render video
+# No home folder to keep compiled shaders in: the drivers compile afresh each start
+Environment=MESA_SHADER_CACHE_DISABLE=true
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro
+BindReadOnlyPaths=/var/lib/zirah-ai/models
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# Some graphics drivers compile code for the processor too
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

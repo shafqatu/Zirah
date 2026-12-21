@@ -1,9 +1,9 @@
 #pragma once
-// Reading the screen: FerrixCapture::Client (src/capture) when the build has
+// Reading the screen: ZirahCapture::Client (src/capture) when the build has
 // it. One Grabber per thread, like the Client.
 //
 // For trying the overlays without the compositor plugin (offscreen, or a
-// build that isn't on the plugin's allowlist), FERRIX_SCREENSHOT_FAKE=<picture>
+// build that isn't on the plugin's allowlist), ZIRAH_SCREENSHOT_FAKE=<picture>
 // stands in for every screen. Real captures never fall back to it.
 #include <QImage>
 #include <QRect>

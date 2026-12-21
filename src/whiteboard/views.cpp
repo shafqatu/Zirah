@@ -361,7 +361,7 @@ void PresentView::paint(QPainter *p)
     QPen pen(m_laser, 3.5 / std::max(0.1, t.m11()), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p->setPen(pen);
     p->setBrush(Qt::NoBrush);
-    for (const QList<QPointF> &line : m_ink) p->drawPath(FerrixDraw::Sketch::smoothPath(line));
+    for (const QList<QPointF> &line : m_ink) p->drawPath(ZirahDraw::Sketch::smoothPath(line));
     p->restore();
     // The laser's trail, fading behind it
     const qint64 now = m_clock.elapsed();

@@ -1,13 +1,13 @@
 # Get help from a friend (CONTRACT.md): someone you trust sees your screen and
 # shows you how, between two computers, straight and locked.
 #
-#   /usr/bin/ferrix-friend                        the windows, for both sides
-#   /usr/libexec/ferrix/ferrix-friend-line        the line between the two (go/)
-#   /usr/libexec/ferrix/ferrix-friend-view        unpacks the friend's pictures, walled off
+#   /usr/bin/zirah-friend                        the windows, for both sides
+#   /usr/libexec/zirah/zirah-friend-line        the line between the two (go/)
+#   /usr/libexec/zirah/zirah-friend-view        unpacks the friend's pictures, walled off
 #   plugin/                                       the friend's mouse and keys: built into the capture plugin
-#   mirror/                                       the screen as VP8: built into ferrix-cast-mirror
+#   mirror/                                       the screen as VP8: built into zirah-cast-mirror
 #
-# The desktop's side is shell/ (built into ferrix-shell: sources.cmake); the friend's side in a browser is
+# The desktop's side is shell/ (built into zirah-shell: sources.cmake); the friend's side in a browser is
 # website/help (its proof is proof.js, held against go/proof by tests/page.mjs).
 find_package(Qt6 REQUIRED COMPONENTS Network DBus Svg Test)
 find_package(PkgConfig REQUIRED)
@@ -15,11 +15,11 @@ pkg_check_modules(FRIEND_VPX IMPORTED_TARGET vpx)
 pkg_check_modules(FRIEND_ICU IMPORTED_TARGET icu-i18n icu-uc)
 
 # What can't be built without packages that a computer may not have is left out
-# with one line (shown by every compile), so the rest of Ferrix still compiles.
-# An image needs them all, so there it's an error (FERRIX_WHOLE, mkosi.build.chroot):
+# with one line (shown by every compile), so the rest of Zirah still compiles.
+# An image needs them all, so there it's an error (ZIRAH_WHOLE, mkosi.build.chroot):
 # src/friend/CONTRACT.md, "What it's built with".
 function(friend_left_out what packages)
-    if(FERRIX_WHOLE)
+    if(ZIRAH_WHOLE)
         message(FATAL_ERROR "src/friend: ${what} can't be built, it needs ${packages}")
     endif()
     string(MAKE_C_IDENTIFIER "${what}" name)
@@ -41,8 +41,8 @@ else()
 endif()
 file(GLOB_RECURSE FRIEND_GO_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/go/*.go)
 set(FRIEND_GOPATH ${CMAKE_CURRENT_BINARY_DIR}/gopath)
-file(MAKE_DIRECTORY ${FRIEND_GOPATH}/src/ferrix.local)
-file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/go ${FRIEND_GOPATH}/src/ferrix.local/friend SYMBOLIC)
+file(MAKE_DIRECTORY ${FRIEND_GOPATH}/src/zirah.local)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/go ${FRIEND_GOPATH}/src/zirah.local/friend SYMBOLIC)
 # Three of the libraries with fixes that Debian doesn't have yet (fixes/*.patch): copies, found before Debian's
 file(GLOB FRIEND_FIXES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fixes/*)
 set(FRIEND_FIXED ${CMAKE_CURRENT_BINARY_DIR}/go-fixed.stamp)
@@ -63,50 +63,50 @@ if(FRIEND_GOARCH STREQUAL "amd64")
 endif()
 set(FRIEND_GO_RUN ${CMAKE_COMMAND} -E env GO111MODULE=off GOPATH=${FRIEND_GOPATH}:/usr/share/gocode GOCACHE=${CMAKE_CURRENT_BINARY_DIR}/gocache
                   GOFLAGS=-buildvcs=false CGO_ENABLED=0 GOOS=linux GOARCH=${FRIEND_GOARCH} GOTOOLCHAIN=local GOPROXY=off ${FRIEND_LAYOUT} ${FRIEND_GO})
-add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line
-    COMMAND ${FRIEND_GO_RUN} build -trimpath -ldflags "-s -w -buildid=" -o ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line ferrix.local/friend/line
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line
+    COMMAND ${FRIEND_GO_RUN} build -trimpath -ldflags "-s -w -buildid=" -o ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line zirah.local/friend/line
     DEPENDS ${FRIEND_GO_FILES} ${FRIEND_FIXED}
-    COMMENT "Building ferrix-friend-line (Go)" VERBATIM)
+    COMMENT "Building zirah-friend-line (Go)" VERBATIM)
 # The licences of what's linked in go along with it
-add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line.licences
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line.licences
     COMMAND ${CMAKE_COMMAND} -E env GO111MODULE=off GOPATH=${FRIEND_GOPATH}:/usr/share/gocode GOCACHE=${CMAKE_CURRENT_BINARY_DIR}/gocache
             CGO_ENABLED=0 GOOS=linux GOARCH=${FRIEND_GOARCH} GOTOOLCHAIN=local GOPROXY=off
-            ${FRIEND_LAYOUT} sh ${CMAKE_CURRENT_SOURCE_DIR}/go/notices.sh ${FRIEND_GO} ferrix.local/friend/line ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line.licences
+            ${FRIEND_LAYOUT} sh ${CMAKE_CURRENT_SOURCE_DIR}/go/notices.sh ${FRIEND_GO} zirah.local/friend/line ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line.licences
     DEPENDS ${FRIEND_GO_FILES} ${FRIEND_FIXED} ${CMAKE_CURRENT_SOURCE_DIR}/go/notices.sh
     VERBATIM)
-add_custom_target(ferrix-friend-line-go ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line.licences)
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line DESTINATION libexec/ferrix)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ferrix-friend-line.licences DESTINATION share/doc/ferrix RENAME friend-line-licences.txt)
+add_custom_target(zirah-friend-line-go ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line.licences)
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line DESTINATION libexec/zirah)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/zirah-friend-line.licences DESTINATION share/doc/zirah RENAME friend-line-licences.txt)
 else()
-    friend_left_out("ferrix-friend-line" "golang-go, golang-github-pion-webrtc.v3-dev, golang-debian-vasudev-gospake2-dev, golang-nhooyr-websocket-dev")
+    friend_left_out("zirah-friend-line" "golang-go, golang-github-pion-webrtc.v3-dev, golang-debian-vasudev-gospake2-dev, golang-nhooyr-websocket-dev")
 endif()
 
 # ---- the pictures that come -------------------------------------------------
 if(FRIEND_VPX_FOUND)
-add_executable(ferrix-friend-view view/main.cpp ${CMAKE_SOURCE_DIR}/common/seal.h)
-target_include_directories(ferrix-friend-view PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(ferrix-friend-view PRIVATE PkgConfig::FRIEND_VPX)
-target_compile_options(ferrix-friend-view PRIVATE -Wall -Wextra -O2)
-install(TARGETS ferrix-friend-view RUNTIME DESTINATION libexec/ferrix)
+add_executable(zirah-friend-view view/main.cpp ${CMAKE_SOURCE_DIR}/common/seal.h)
+target_include_directories(zirah-friend-view PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-friend-view PRIVATE PkgConfig::FRIEND_VPX)
+target_compile_options(zirah-friend-view PRIVATE -Wall -Wextra -O2)
+install(TARGETS zirah-friend-view RUNTIME DESTINATION libexec/zirah)
 else()
-    friend_left_out("ferrix-friend-view" "libvpx-dev")
+    friend_left_out("zirah-friend-view" "libvpx-dev")
 endif()
 
 # ---- what the windows, the desktop and the tests share ----------------------
-add_library(ferrixfriend STATIC
+add_library(zirahfriend STATIC
     friendwire.cpp friendwire.h
     settings.cpp settings.h
     line.cpp line.h
 )
-set_target_properties(ferrixfriend PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)
-target_include_directories(ferrixfriend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ferrixfriend PUBLIC Qt6::Core)
-target_compile_options(ferrixfriend PRIVATE -Wall -Wextra)
+set_target_properties(zirahfriend PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)
+target_include_directories(zirahfriend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirahfriend PUBLIC Qt6::Core)
+target_compile_options(zirahfriend PRIVATE -Wall -Wextra)
 
 # ---- the windows ------------------------------------------------------------
-qt_add_executable(ferrix-friend
+qt_add_executable(zirah-friend
     window/main.cpp
-    ${CMAKE_SOURCE_DIR}/common/ferrixapp.cpp ${CMAKE_SOURCE_DIR}/common/ferrixapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
     ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
     ${CMAKE_SOURCE_DIR}/common/activation.cpp ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     ${CMAKE_SOURCE_DIR}/common/sysfacts.cpp ${CMAKE_SOURCE_DIR}/common/sysfacts.h
@@ -118,8 +118,8 @@ foreach(qml IN LISTS FRIEND_QML)
     set_source_files_properties(${qml} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
 set_source_files_properties(window/FriendLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-qt_add_qml_module(ferrix-friend
-    URI Ferrix.Friend
+qt_add_qml_module(zirah-friend
+    URI Zirah.Friend
     VERSION 1.0
     DEPENDENCIES QtQuick
     QML_FILES ${FRIEND_QML}
@@ -127,38 +127,38 @@ qt_add_qml_module(ferrix-friend
             window/friendpicture.cpp window/friendpicture.h window/picturenames.h
             pictures.cpp pictures.h picturenames.cpp threepictures.cpp
 )
-qt_add_resources(ferrix-friend friendpictures PREFIX "/friend" BASE pictures FILES pictures/pictures.json)
-target_include_directories(ferrix-friend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/window ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language)
-target_link_libraries(ferrix-friend PRIVATE
+qt_add_resources(zirah-friend friendpictures PREFIX "/friend" BASE pictures FILES pictures/pictures.json)
+target_include_directories(zirah-friend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/window ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language)
+target_link_libraries(zirah-friend PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Svg
-    ferrixfriend ferrixuiplugin
+    zirahfriend zirahuiplugin
 )
 # (numbers in words, "forty-two": with ICU, which Qt brings along)
 if(FRIEND_ICU_FOUND)
-    target_link_libraries(ferrix-friend PRIVATE PkgConfig::FRIEND_ICU)
-    target_compile_definitions(ferrix-friend PRIVATE FERRIX_FRIEND_ICU)
+    target_link_libraries(zirah-friend PRIVATE PkgConfig::FRIEND_ICU)
+    target_compile_definitions(zirah-friend PRIVATE ZIRAH_FRIEND_ICU)
 else()
     friend_left_out("numbers in words" "libicu-dev")
 endif()
-target_compile_options(ferrix-friend PRIVATE -Wall -Wextra)
-install(TARGETS ferrix-friend RUNTIME DESTINATION bin)
-install(FILES org.ferrix.Friend.desktop org.ferrix.FriendGive.desktop DESTINATION share/applications)
+target_compile_options(zirah-friend PRIVATE -Wall -Wextra)
+install(TARGETS zirah-friend RUNTIME DESTINATION bin)
+install(FILES org.zirah.Friend.desktop org.zirah.FriendGive.desktop DESTINATION share/applications)
 
 # ---- tests (not installed): make tests APP=friend ---------------------------
 # The code, the messages, the line's pipe, what a friend reaches, the record; and
 # with Go the line's own tests (proof, meeting point, connection), everything on
 # this computer. tests/interop.py and tests/page.mjs are run by hand.
-qt_add_executable(ferrix-friend-tests EXCLUDE_FROM_ALL
+qt_add_executable(zirah-friend-tests EXCLUDE_FROM_ALL
     tests/tst_friend.cpp
     visits.cpp visits.h plugin/rules.hpp
     pictures.cpp pictures.h picturenames.cpp threepictures.cpp
 )
-qt_add_resources(ferrix-friend-tests friendpictures PREFIX "/friend" BASE pictures FILES pictures/pictures.json)
-target_include_directories(ferrix-friend-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/plugin ${CMAKE_SOURCE_DIR}/language)
-target_link_libraries(ferrix-friend-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Svg Qt6::Test ferrixfriend)
-target_compile_options(ferrix-friend-tests PRIVATE -Wall -Wextra)
+qt_add_resources(zirah-friend-tests friendpictures PREFIX "/friend" BASE pictures FILES pictures/pictures.json)
+target_include_directories(zirah-friend-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/plugin ${CMAKE_SOURCE_DIR}/language)
+target_link_libraries(zirah-friend-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Svg Qt6::Test zirahfriend)
+target_compile_options(zirah-friend-tests PRIVATE -Wall -Wextra)
 if(FRIEND_GOPATH)
-    target_compile_definitions(ferrix-friend-tests PRIVATE FERRIX_FRIEND_GO="${FRIEND_GO}"
-        FERRIX_FRIEND_GOPATH="${FRIEND_GOPATH}:/usr/share/gocode" FERRIX_FRIEND_GOCACHE="${CMAKE_CURRENT_BINARY_DIR}/gocache")
-    add_dependencies(ferrix-friend-tests ferrix-friend-line-go)
+    target_compile_definitions(zirah-friend-tests PRIVATE ZIRAH_FRIEND_GO="${FRIEND_GO}"
+        ZIRAH_FRIEND_GOPATH="${FRIEND_GOPATH}:/usr/share/gocode" ZIRAH_FRIEND_GOCACHE="${CMAKE_CURRENT_BINARY_DIR}/gocache")
+    add_dependencies(zirah-friend-tests zirah-friend-line-go)
 endif()

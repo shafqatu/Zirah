@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
-// Control Panel › About: Ferrix, this computer, and the licences. At the top,
-// the Ferrix mark large with this version, and this computer drawn with its
+// Control Panel › About: Zirah, this computer, and the licences. At the top,
+// the Zirah mark large with this version, and this computer drawn with its
 // processor, memory and disk as small meters; under it, the computer's
-// name and parts, and what Ferrix is built from.
+// name and parts, and what Zirah is built from.
 Column {
     id: page
     property var host
@@ -54,7 +54,7 @@ Column {
         Accessible.name: meter.label + ": " + meter.value
     }
 
-    // ---- Ferrix, and this computer ------------------------------------------------------
+    // ---- Zirah, and this computer ------------------------------------------------------
     PageHero {
         id: hero
         width: parent.width
@@ -82,7 +82,7 @@ Column {
                         id: metalMark
                         anchors.fill: parent
                         visible: !page.c.mono && status === Image.Ready
-                        source: page.c.mono ? "" : "file:///usr/share/ferrix/ferrix-mark-metal.svg"
+                        source: page.c.mono ? "" : "file:///usr/share/zirah/zirah-mark-metal.svg"
                         sourceSize: Qt.size(192, 192)
                         smooth: true
                     }
@@ -94,13 +94,13 @@ Column {
                         accent: page.c.mono ? hero.text : "#93C5FD"
                     }
                     Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("The Ferrix mark")
+                    Accessible.name: qsTr("The Zirah mark")
                 }
                 Column {
                     width: parent.width - 96 - 18
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: page.about.os || "Ferrix"; color: hero.text; font.family: page.t.brandFont; font.pixelSize: Theme.fs(26); font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: page.about.os || "Zirah"; color: hero.text; font.family: page.t.brandFont; font.pixelSize: Theme.fs(26); font.weight: Font.DemiBold }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
                         text: [page.about.version ? qsTr("Version %1").arg(page.about.version) : "", UpdatesInfo.built ? qsTr("built %1").arg(UpdatesInfo.built) : "", qsTr("from Debian 13")].filter((x) => x).join(" · ")
@@ -219,7 +219,7 @@ Column {
         }
     }
 
-    // ---- What Ferrix is built from --------------------------------------------------------
+    // ---- What Zirah is built from --------------------------------------------------------
     Card {
         width: parent.width
         Item {
@@ -265,7 +265,7 @@ Column {
         Rectangle { width: parent.width; height: 1; color: page.c.divider }
         SettingRow {
             title: qsTr("Open-source licences")
-            subtitle: qsTr("Ferrix is built from free and open-source software. Each package's licence is in its folder under /usr/share/doc.")
+            subtitle: qsTr("Zirah is built from free and open-source software. Each package's licence is in its folder under /usr/share/doc.")
             divider: false
             PushButton {
                 visible: page.about.licences !== ""

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The professor with what he has to say: a line above, the headline, a line under.
 HeroCard {

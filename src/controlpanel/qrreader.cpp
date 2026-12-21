@@ -30,12 +30,12 @@ QString localPath(const QString &pathOrUrl)
     return pathOrUrl;
 }
 
-// The portal's own pictures (Ferrix's portal keeps them here for ten minutes):
+// The portal's own pictures (Zirah's portal keeps them here for ten minutes):
 // ours to remove once read. A picture anywhere else stays where it is.
 bool portalPicture(const QString &path)
 {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return !runtime.isEmpty() && QFileInfo(path).absolutePath() == QDir(runtime + QStringLiteral("/ferrix-portal")).absolutePath();
+    return !runtime.isEmpty() && QFileInfo(path).absolutePath() == QDir(runtime + QStringLiteral("/zirah-portal")).absolutePath();
 }
 }   // namespace
 
@@ -138,7 +138,7 @@ void QrReader::readImageFile(const QString &path, const QString &source, bool re
         const auto [text, read] = watcher->result();
         watcher->deleteLater();
         setBusy(false);
-        if (!read) setError(tr("%1 isn’t a picture Ferrix can read.").arg(name));
+        if (!read) setError(tr("%1 isn’t a picture Zirah can read.").arg(name));
         else if (text.isEmpty()) setError(source == QLatin1String("screen") ? tr("No QR code in that part of the screen. Draw the box round the whole code, with a little space.")
                                                                              : tr("No QR code found in %1.").arg(name));
         else emit found(text, source);
@@ -162,7 +162,7 @@ void QrReader::readScreenArea()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) { setError(tr("The screen can’t be read here (no session bus).")); return; }
     // The request's path is known before the call, so its answer can't be missed
-    const QString token = QStringLiteral("ferrix_qr_%1_%2").arg(QCoreApplication::applicationPid()).arg(++m_tokens);
+    const QString token = QStringLiteral("zirah_qr_%1_%2").arg(QCoreApplication::applicationPid()).arg(++m_tokens);
     const QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
     m_portalHandle = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
     bus.connect(kPortal, m_portalHandle, QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),

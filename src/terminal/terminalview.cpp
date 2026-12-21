@@ -485,7 +485,7 @@ bool TerminalView::start(const QString &directory, const QStringList &command)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("TERM", "xterm-256color");
     env.insert("COLORTERM", "truecolor");
-    env.insert("TERM_PROGRAM", "ferrix-terminal");
+    env.insert("TERM_PROGRAM", "zirah-terminal");
     env.remove("LINES");
     env.remove("COLUMNS");
     QList<QByteArray> argBytes, envBytes;
@@ -686,9 +686,9 @@ int TerminalView::onBell(void *user)
     static QElapsedTimer last;
     if (!last.isValid() || last.elapsed() > 300) {
         last.start();
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"),
-                                                        QStringLiteral("org.ferrix.Shell"), QStringLiteral("Alert"));
-        m.setArguments({QStringLiteral("org.ferrix.Terminal")});
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                        QStringLiteral("org.zirah.Shell"), QStringLiteral("Alert"));
+        m.setArguments({QStringLiteral("org.zirah.Terminal")});
         m.setAutoStartService(false);
         QDBusConnection::sessionBus().call(m, QDBus::NoBlock);
     }

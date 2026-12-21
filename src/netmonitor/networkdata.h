@@ -1,5 +1,5 @@
 #pragma once
-// Network Monitor's data: what Ferrix's security service (org.ferrix.Security1
+// Network Monitor's data: what Zirah's security service (org.zirah.Security1
 // on the system bus) says apps did on the network, made into what the window
 // shows: the apps, the selected app's sites, lines for the map, what waits in
 // Decide later, and the blocklists. Asked every 2 seconds while the window is
@@ -7,7 +7,7 @@
 // companies are worked out on this computer (lookup.h) on a worker thread;
 // nothing is ever looked up online.
 //
-// FERRIX_NETMON_SAMPLE=/path/sample.json reads {"monitor": Monitor(),
+// ZIRAH_NETMON_SAMPLE=/path/sample.json reads {"monitor": Monitor(),
 // "later": Later(), "blocklists": Blocklists()} from that file instead, for
 // development and screenshots (see sample.json). Its made-up addresses can be
 // placed with "countries": {"192.0.2.10": "DE"}, and its times are moved to
@@ -24,7 +24,7 @@
 
 #include <functional>
 
-namespace ferrix { class RowsModel; }
+namespace zirah { class RowsModel; }
 class QAbstractItemModel;
 class QDBusError;
 class QDBusMessage;
@@ -166,7 +166,7 @@ class NetworkData : public QObject
     bool m_digestBusy = false, m_digestAgain = false;
     QFutureWatcher<netmon::Digest> m_digest;
 
-    ferrix::RowsModel *m_apps, *m_sites, *m_later;
+    zirah::RowsModel *m_apps, *m_sites, *m_later;
     QVariantList m_appRows, m_links, m_blocklists;
     QVariantMap m_home;
     QString m_totalsLine, m_quietLine;

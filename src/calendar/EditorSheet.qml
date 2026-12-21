@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Pim
-import Ferrix.Calendar
+import Zirah.Ui
+import Zirah.Pim
+import Zirah.Calendar
 
 // A new or changed event, as on the board "New event": times, repeats and
 // reminders in plain words; repeats checked against your holidays; people
@@ -423,7 +423,7 @@ Sheet {
                 }
                 EChip { id: addAlarm; icon: "plus"; label: qsTr("Add"); onClicked: ed.pickAlarm(addAlarm) }
             }
-            Text { text: qsTr("As a Ferrix notification, even when Calendar is closed."); color: ed.c.muted; font.family: ed.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { text: qsTr("As a Zirah notification, even when Calendar is closed."); color: ed.c.muted; font.family: ed.t.font; font.pixelSize: Theme.fs(11.5) }
         }
 
         ERow {

@@ -22,7 +22,7 @@ Restic::~Restic() { ::explicit_bzero(m_password.data(), size_t(m_password.size()
 
 QString Restic::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_RESTIC");
+    const QString env = qEnvironmentVariable("ZIRAH_RESTIC");
     return env.isEmpty() ? QStringLiteral("/usr/bin/restic") : env;
 }
 

@@ -152,7 +152,7 @@ struct Sources::Registry
     bool start()
     {
         pw_init(nullptr, nullptr);
-        loop = pw_thread_loop_new("ferrix-recorder-sources", nullptr);
+        loop = pw_thread_loop_new("zirah-recorder-sources", nullptr);
         context = loop ? pw_context_new(pw_thread_loop_get_loop(loop), nullptr, 0) : nullptr;
         core = context ? pw_context_connect(context, nullptr, 0) : nullptr;
         if (!core) return false;
@@ -259,7 +259,7 @@ void Sources::rebuild()
     for (uint32_t id : std::as_const(ids)) {
         const Registry::Node &n = nodes[id];
         const QString cls = n.props.value(QStringLiteral(PW_KEY_MEDIA_CLASS));
-        if (n.name.isEmpty() || n.name.startsWith(QLatin1String("ferrix-recorder"))) continue;
+        if (n.name.isEmpty() || n.name.startsWith(QLatin1String("zirah-recorder"))) continue;
         QString label = n.props.value(QStringLiteral(PW_KEY_NODE_DESCRIPTION));
         if (label.isEmpty()) label = n.props.value(QStringLiteral(PW_KEY_NODE_NICK));
         if (label.isEmpty()) label = n.name;

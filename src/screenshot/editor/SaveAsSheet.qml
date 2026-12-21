@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Save a Copy As: a name, a place and a format. Saving over a file that's
 // already there needs a second press, with the warning in between.
@@ -32,7 +32,7 @@ Item {
     }
     function close() { visible = false; closed() }
     function accept() {
-        if (!EditorFiles.canWriteIn(folder)) { problem = qsTr("Ferrix can't save in this folder."); return }
+        if (!EditorFiles.canWriteIn(folder)) { problem = qsTr("Zirah can't save in this folder."); return }
         if (EditorFiles.exists(path) && !replaceArmed) {
             replaceArmed = true
             problem = qsTr("“%1” is already there. Save again to replace it.").arg(EditorFiles.fileName(path))

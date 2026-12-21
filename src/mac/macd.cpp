@@ -1,4 +1,4 @@
-// ferrix-mac: see macd.h
+// zirah-mac: see macd.h
 #include "macd.h"
 #include "trust.hpp"
 
@@ -30,9 +30,9 @@
 #include <unistd.h>
 #include <linux/vm_sockets.h>
 
-namespace ferrixmac
+namespace zirahmac
 {
-static const char RUN[] = "/run/ferrix-mac";
+static const char RUN[] = "/run/zirah-mac";
 static constexpr unsigned PORT = 700;            // the Mac app's; this end calls from below 1024 too
 static constexpr qsizetype MAX_LINE = 48 << 20;  // a 16 MB picture, as base64, and room
 
@@ -118,7 +118,7 @@ void Line::close()
 
 Service::Service(QObject *parent) : QObject(parent) {}
 
-static QString ferrixVersion()
+static QString zirahVersion()
 {
     QFile f(QStringLiteral("/etc/os-release"));
     if (!f.open(QIODevice::ReadOnly)) return {};
@@ -168,8 +168,8 @@ QString Service::start()
     if (!m_sessions->listen(path)) return QStringLiteral("%1: %2").arg(path, m_sessions->errorString());
     connect(m_sessions, &QLocalServer::newConnection, this, [this] {
         while (QLocalSocket *s = m_sessions->nextPendingConnection()) {
-            if (!ferrix_trust::peer_is_protected(int(s->socketDescriptor()), ferrix_trust::protected_program::shell)) {
-                qInfo("ferrix-mac: turned away a program that isn't the shell");
+            if (!zirah_trust::peer_is_protected(int(s->socketDescriptor()), zirah_trust::protected_program::shell)) {
+                qInfo("zirah-mac: turned away a program that isn't the shell");
                 s->abort();
                 s->deleteLater();
                 continue;
@@ -188,7 +188,7 @@ QString Service::start()
 
     m_state = QJsonObject{{QStringLiteral("connected"), false}};
     writeHostFile();
-    qInfo("ferrix-mac: calling the Mac app on vsock port %u", PORT);
+    qInfo("zirah-mac: calling the Mac app on vsock port %u", PORT);
     return {};
 }
 
@@ -196,20 +196,20 @@ void Service::mountShares()
 {
     struct Share { const char *tag, *dir; unsigned long flags; };
     static const Share shares[] = {
-        {"mac", "/run/ferrix-mac/folders", MS_NOSUID | MS_NODEV},
-        {"ferrix-drops", "/run/ferrix-mac/drops", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC},
+        {"mac", "/run/zirah-mac/folders", MS_NOSUID | MS_NODEV},
+        {"zirah-drops", "/run/zirah-mac/drops", MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC},
     };
     for (const Share &s : shares) {
         ::mkdir(s.dir, 0755);
         if (::mount(s.tag, s.dir, "virtiofs", s.flags, nullptr) < 0 && errno != EBUSY)
-            qInfo("ferrix-mac: no %s share (%s)", s.tag, strerror(errno));
+            qInfo("zirah-mac: no %s share (%s)", s.tag, strerror(errno));
     }
 }
 
 // The Mac app listens; this calls it, from a port below 1024 (only root may
 // bind one), which is how the app knows it's this service calling. The app
-// never calls in: its calls into a Ferrix with nothing listening yet corrupted
-// Ferrix's memory (Apple's framework with Linux 6.12, 16 Dec 2026).
+// never calls in: its calls into a Zirah with nothing listening yet corrupted
+// Zirah's memory (Apple's framework with Linux 6.12, 16 Dec 2026).
 void Service::dialHost()
 {
     if (m_host || m_dialing >= 0) return;
@@ -224,7 +224,7 @@ void Service::dialHost()
         bound = ::bind(fd, reinterpret_cast<sockaddr *>(&self), sizeof self) == 0;
     }
     if (!bound) {
-        qInfo("ferrix-mac: no port below 1024 to call from (%s)", strerror(errno));
+        qInfo("zirah-mac: no port below 1024 to call from (%s)", strerror(errno));
         ::close(fd);
         m_redial->start(5000);
         return;
@@ -269,7 +269,7 @@ void Service::hostConnected(int fd)
         // The app quit (saving this machine), restarted, or was restored: call again
         m_redial->start(500);
     });
-    qInfo("ferrix-mac: the Mac app is here");
+    qInfo("zirah-mac: the Mac app is here");
 }
 
 void Service::toHost(const QJsonObject &o)
@@ -289,14 +289,14 @@ void Service::fromHost(const QJsonObject &o)
     if (t == QLatin1String("hello")) {
         hostSettings(o);
         toHost(QJsonObject{{QStringLiteral("t"), QStringLiteral("hello")},
-                           {QStringLiteral("ferrix"), ferrixVersion()},
+                           {QStringLiteral("zirah"), zirahVersion()},
                            {QStringLiteral("desktop"), !m_trusted.isEmpty()}});
     } else if (t == QLatin1String("settings")) {
         hostSettings(o);
     } else if (t == QLatin1String("time")) {
         setClock(qint64(o.value(QLatin1String("ms")).toDouble()));
     } else if (t == QLatin1String("shutdown") || t == QLatin1String("restart")) {
-        qInfo("ferrix-mac: the Mac asked to %s", qPrintable(t));
+        qInfo("zirah-mac: the Mac asked to %s", qPrintable(t));
         QProcess::startDetached(QStringLiteral("/usr/bin/systemctl"),
                                 {t == QLatin1String("shutdown") ? QStringLiteral("poweroff") : QStringLiteral("reboot")});
     } else if (t == QLatin1String("window")) {
@@ -404,7 +404,7 @@ void Service::stopping()
         m_host->send(QJsonObject{{QStringLiteral("t"), QStringLiteral("stopping")}, {QStringLiteral("restart"), restart}});
         m_host->flush(1000);
     }
-    qInfo("ferrix-mac: Ferrix is %s", restart ? "restarting" : "shutting down");
+    qInfo("zirah-mac: Zirah is %s", restart ? "restarting" : "shutting down");
     QCoreApplication::quit();
 }
 
@@ -418,7 +418,7 @@ void Service::writeHostFile()
 }
 
 // After the Mac slept, or the machine was paused or put back from a saved
-// state, Ferrix's clock is behind by that long: the app sends the time
+// state, Zirah's clock is behind by that long: the app sends the time
 void Service::setClock(qint64 msecs)
 {
     if (msecs <= 1700000000000LL) return;   // before 2023: not a real time
@@ -426,6 +426,6 @@ void Service::setClock(qint64 msecs)
     if (std::llabs(msecs - now) < 1500) return;
     timespec ts{time_t(msecs / 1000), long((msecs % 1000) * 1000000)};
     if (::clock_settime(CLOCK_REALTIME, &ts) == 0)
-        qInfo("ferrix-mac: clock set from the Mac (it was %.1f s off)", double(msecs - now) / 1000);
+        qInfo("zirah-mac: clock set from the Mac (it was %.1f s off)", double(msecs - now) / 1000);
 }
 }

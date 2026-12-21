@@ -5,7 +5,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace ferrix;
+using namespace zirah;
 
 static constexpr qint64 GB = 1024LL * 1024 * 1024, MB = 1024LL * 1024;
 

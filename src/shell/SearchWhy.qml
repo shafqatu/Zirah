@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The right half of the search box for something found by meaning (canvas
 // boards SearchMeaning): a document with your words next to its closest part
@@ -270,7 +270,7 @@ Item {
                     path: "M4 4l16 16 M9.5 5.6A9 9 0 0 1 12 5c5 0 8.5 4 9.5 7a13 13 0 0 1-2.6 3.9 M6.2 7.6A13 13 0 0 0 2.5 12c1 3 4.500 7 9.500 7a9 9 0 0 0 4-1 M9.900 10.100a3 3 0 0 0 4.100 4.200"
                     hue: "#16A34A"
                     title: qsTr("What it shows, not who")
-                    text: qsTr("Ferrix never recognises faces, and never puts a name to anyone.")
+                    text: qsTr("Zirah never recognises faces, and never puts a name to anyone.")
                 }
             }
         }

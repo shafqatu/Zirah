@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
+import Zirah.Ui
 
 // An AI app at work on the board (aibridge.h): a robot's mark with the app's
 // name where it last worked, its tip at (0, 0). Violet, the AI's colour,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put newly compiled Ferrix programs into a running test machine, without a
+"""Put newly compiled Zirah programs into a running test machine, without a
 new image ("make push APP=notes").
 
     scripts/push.py TARGET FOLDER...
@@ -35,18 +35,18 @@ import time
 
 VM = "ferrix-build"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEV = os.environ.get("FERRIX_DEV_DIR", "/var/tmp/ferrix-dev")
+DEV = os.environ.get("ZIRAH_DEV_DIR", "/var/tmp/ferrix-dev")
 
 # Runs inside the test machine, as root: fetch the bundle, swap in what changed.
 # Every line meant for push.py starts with a tag; anything else is the console's echo.
 INSTALL_SH = r"""#!/bin/sh
 url=$1
-d=$(mktemp -d /tmp/ferrix-push.XXXXXX)
-trap 'rm -rf "$d" /tmp/ferrix-push.sh' EXIT
-if ! touch /usr/.ferrix-push 2>/dev/null; then
+d=$(mktemp -d /tmp/zirah-push.XXXXXX)
+trap 'rm -rf "$d" /tmp/zirah-push.sh' EXIT
+if ! touch /usr/.zirah-push 2>/dev/null; then
   echo "PUSH-FAIL this image's system is sealed (read-only): make push works on development images"; exit 1
 fi
-rm -f /usr/.ferrix-push
+rm -f /usr/.zirah-push
 python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' "$url/push.tgz" "$d/push.tgz" \
   || { echo "PUSH-FAIL couldn't fetch the bundle from the Mac ($url)"; exit 1; }
 mkdir "$d/root" && tar xzf "$d/push.tgz" -C "$d/root" || { echo "PUSH-FAIL couldn't unpack the bundle"; exit 1; }
@@ -187,9 +187,9 @@ def main():
                 die("The machine's push console asks for a login: make push works on development images")
         except TimeoutError:
             die("The machine doesn't answer on its push console yet: wait until it has started, then try again")
-        fetch = "python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' %s/install.sh /tmp/ferrix-push.sh" % url
+        fetch = "python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' %s/install.sh /tmp/zirah-push.sh" % url
         try:
-            lines = con.run("%s && sh /tmp/ferrix-push.sh %s" % (fetch, url), 300)
+            lines = con.run("%s && sh /tmp/zirah-push.sh %s" % (fetch, url), 300)
         except TimeoutError:
             die("The machine didn't finish within 5 minutes")
     finally:
@@ -214,7 +214,7 @@ def main():
     if running:
         names = " ".join(os.path.basename(p) for p in running)
         print("Still running the old copy until restarted: %s" % names)
-        if any(os.path.basename(p) in ("ferrix-shell", "wayfire", "ferrix-greeter") for p in running):
+        if any(os.path.basename(p) in ("zirah-shell", "wayfire", "zirah-greeter") for p in running):
             print("(for the shell, log out and back in)")
 
 

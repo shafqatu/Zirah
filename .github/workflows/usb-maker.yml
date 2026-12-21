@@ -1,4 +1,4 @@
-# Ferrix USB Maker: tests the engine, then builds the app for every computer
+# Zirah USB Maker: tests the engine, then builds the app for every computer
 # it runs on. Each build is uploaded as an artifact of the run; pushing a tag
 # usb-maker-v* also makes a draft GitHub release with all of them.
 name: USB Maker
@@ -32,8 +32,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       # owner/repo whose releases USB Maker offers to download, when not
-      # Ferrix's own (shafqatu/Ferrix): a repository variable, for forks.
-      FERRIX_RELEASES_REPO: ${{ vars.FERRIX_RELEASES_REPO }}
+      # Zirah's own (shafqatu/Zirah): a repository variable, for forks.
+      ZIRAH_RELEASES_REPO: ${{ vars.ZIRAH_RELEASES_REPO }}
     defaults:
       run:
         working-directory: usb-maker
@@ -88,7 +88,7 @@ jobs:
       - run: npm ci --no-fund --no-audit
 
       - name: Engine tests
-        run: cargo test -p ferrix-usb-core
+        run: cargo test -p zirah-usb-core
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
@@ -111,12 +111,12 @@ jobs:
         shell: pwsh
         env:
           # Optional: a command that signs the file named %1.
-          FERRIX_WINDOWS_SIGN_COMMAND: ${{ secrets.FERRIX_WINDOWS_SIGN_COMMAND }}
+          ZIRAH_WINDOWS_SIGN_COMMAND: ${{ secrets.ZIRAH_WINDOWS_SIGN_COMMAND }}
         run: ./scripts/build-windows.ps1 -Arch ${{ matrix.arch }}
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ferrix-usb-maker-${{ matrix.name }}
+          name: zirah-usb-maker-${{ matrix.name }}
           path: usb-maker/dist/*
           if-no-files-found: error
 
@@ -136,9 +136,9 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           draft: true
-          # Never "latest": that is always the Ferrix image release (v<version>),
-          # whose SHA256SUMS USB Maker reads. Ferrix releases carry USB Maker
+          # Never "latest": that is always the Zirah image release (v<version>),
+          # whose SHA256SUMS USB Maker reads. Zirah releases carry USB Maker
           # too (scripts/publish.sh usb-maker, then image).
           make_latest: false
-          name: Ferrix USB Maker ${{ github.ref_name }}
+          name: Zirah USB Maker ${{ github.ref_name }}
           files: dist/*

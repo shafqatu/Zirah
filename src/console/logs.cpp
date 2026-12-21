@@ -19,7 +19,7 @@
 static const int kMaxRows = 4000;
 
 JournalView::JournalView(QObject *parent)
-    : QObject(parent), m_rows(new ferrix::RowsModel({"key", "time", "level", "priority", "source", "message", "explain"}, this))
+    : QObject(parent), m_rows(new zirah::RowsModel({"key", "time", "level", "priority", "source", "message", "explain"}, this))
 {
     // The whole system's log needs the systemd-journal (or adm) group; without
     // it journalctl shows only this person's own messages.
@@ -85,7 +85,7 @@ QStringList JournalView::filterArgs() const
         return out;
     };
     if (m_topic == "security")
-        // (sudo is run0 on Ferrix: polkitd says who was allowed and the command,
+        // (sudo is run0 on Zirah: polkitd says who was allowed and the command,
         // [run0 -- …]; a wrong password comes from polkit's helper and unix_chkpwd;
         // run0 itself says when a request wasn't allowed)
         a << ids({"sudo", "run0", "su", "polkitd", "polkit-agent-helper-1", "unix_chkpwd", "usbguard-daemon", "opensnitchd", "sshd",
@@ -95,7 +95,7 @@ QStringList JournalView::filterArgs() const
     else if (m_topic == "hardware")
         a << "_TRANSPORT=kernel" << "+" << ids({"systemd-udevd", "NetworkManager", "systemd-networkd", "bluetoothd", "wireplumber", "pipewire", "fwupd"});
     else if (m_topic == "updates")
-        a << ids({"apt", "apt-get", "unattended-upgrade", "unattended-upgrades", "dpkg", "packagekitd", "ferrix-update", "fwupd"});
+        a << ids({"apt", "apt-get", "unattended-upgrade", "unattended-upgrades", "dpkg", "packagekitd", "zirah-update", "fwupd"});
     return a;
 }
 

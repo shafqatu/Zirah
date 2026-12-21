@@ -12,7 +12,7 @@
  "100% busy": "100% 繁忙",
  "90 seconds": "90 秒",
  "Accessibility bus": "辅助功能总线",
- "Apps, background tasks and Ferrix itself": "应用、后台任务和 Ferrix 自身",
+ "Apps, background tasks and Zirah itself": "应用、后台任务和 Zirah 自身",
  "Asked %1 to close.": "已请求 %1 关闭。",
  "At start": "启动时",
  "Available": "可用",
@@ -58,11 +58,11 @@
  "Sound devices": "声音设备",
  "Sound for older apps": "旧版应用的声音",
  "Sound server": "声音服务器",
- "Started by Ferrix": "由 Ferrix 启动",
+ "Started by Zirah": "由 Zirah 启动",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "启动和停止系统服务需要管理员权限，稍后提供；在此之前请在终端中使用“systemctl”。你打开的应用在“进程”标签页中。",
  "Starts": "启动",
  "Swap used": "已用交换空间",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "这属于 Ferrix 或系统，无法在这里结束。",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "这属于 Zirah 或系统，无法在这里结束。",
  "Threads": "线程",
  "Total": "总计",
  "Up for": "已运行",
@@ -75,5 +75,5 @@
  "When needed": "需要时",
  "Window manager": "窗口管理器",
  "Yours: started for your login": "你的：随你的登录启动",
- "part of Ferrix or the system": "属于 Ferrix 或系统"
+ "part of Zirah or the system": "属于 Zirah 或系统"
 }

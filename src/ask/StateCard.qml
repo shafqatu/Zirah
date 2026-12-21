@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // When the assistant can't answer at all: not installed, off, no model yet,
 // or broken. The assistant's drawing, what's going on in plain words, and the
@@ -15,7 +15,7 @@ Item {
 
     readonly property var words: ({
         absent: [qsTr("The professor’s AI isn’t installed on this computer"),
-                 qsTr("This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.")],
+                 qsTr("This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.")],
         off: [qsTr("The professor’s AI is off"),
               qsTr("It answers questions here on this computer, with no internet. Turn it on and choose a model in Control Panel › Professor.")],
         nomodel: [qsTr("No model on this computer yet"),

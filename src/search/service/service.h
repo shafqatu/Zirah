@@ -1,6 +1,6 @@
 #pragma once
-// ferrix-search's face on the session bus: org.ferrix.Search at
-// /org/ferrix/Search. The launcher asks it while you type, Control Panel ›
+// zirah-search's face on the session bus: org.zirah.Search at
+// /org/zirah/Search. The launcher asks it while you type, Control Panel ›
 // Search reads and changes its settings. Answers are JSON strings.
 //
 //   Query(s text, s options) → s      files by name, inside files, a sum, a
@@ -49,13 +49,13 @@
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Search")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Search")
   public:
     explicit Service(const QString &indexPath, QObject *parent = nullptr);
     bool ready() const { return m_index.isOpen(); }
     /** Tests: walk and read everything now, without waiting for idle time */
     void indexNow();
-    ferrix::meaning::Meaning *meaning() { return m_meaning; }
+    zirah::meaning::Meaning *meaning() { return m_meaning; }
     QJsonObject shownInside(QJsonObject answer) const;
 
   public slots:
@@ -99,8 +99,8 @@ class Service : public QObject, protected QDBusContext
     std::function<void(const QJsonObject &)> later();
     void readOne();
     // Cloud drives (src/clouds): the folders kept on this computer, as plain
-    // files under ~/.local/share/ferrix/clouds, listed in
-    // ~/.local/state/ferrix/clouds/kept.json; read there, shown at their place
+    // files under ~/.local/share/zirah/clouds, listed in
+    // ~/.local/state/zirah/clouds/kept.json; read there, shown at their place
     // in ~/Clouds. Online-only files are never touched (crawler.h).
     struct Kept
     {
@@ -117,8 +117,8 @@ class Service : public QObject, protected QDBusContext
     Index m_index;
     Crawler *m_crawler = nullptr;
     ReaderClient m_reader;
-    ferrix::meaning::BusEmbedder *m_embedder = nullptr;
-    ferrix::meaning::Meaning *m_meaning = nullptr;
+    zirah::meaning::BusEmbedder *m_embedder = nullptr;
+    zirah::meaning::Meaning *m_meaning = nullptr;
     // "Find similar" for something the index doesn't know yet: read by a reader of its own
     struct One
     {

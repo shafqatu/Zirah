@@ -11,7 +11,7 @@
 namespace
 {
 constexpr int kMaxJson = 64 * 1024, kMaxPicture = 4 << 20, kMaxBytes = 64 * 1024;
-const QString kSeal = QStringLiteral("/usr/libexec/ferrix-seal");
+const QString kSeal = QStringLiteral("/usr/libexec/zirah-seal");
 }
 
 FriendLine::FriendLine(friendwire::From other, QObject *parent) : QObject(parent), m_other(other)
@@ -63,7 +63,7 @@ void FriendLine::prepare(QProcess &p)
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     // (a build folder's, for development; the installed programs take only the installed one)
-    const QString own = qEnvironmentVariable("FERRIX_FRIEND_LINE");
+    const QString own = qEnvironmentVariable("ZIRAH_FRIEND_LINE");
     if (!own.isEmpty() && !QCoreApplication::applicationDirPath().startsWith(u"/usr/")) {
         p.setProgram(own);
         return;
@@ -126,7 +126,7 @@ void FriendLine::read()
         const char kind = m_in[at + 4];
         const quint32 most = kind == 'j' ? kMaxJson : kind == 'v' ? kMaxPicture : kind == 'f' ? kMaxBytes : 0;
         if (n < 1 || n - 1 > most) {
-            qWarning("ferrix-friend-line doesn't speak as it should: stopped");
+            qWarning("zirah-friend-line doesn't speak as it should: stopped");
             m_process.kill();
             m_in.clear();
             return;

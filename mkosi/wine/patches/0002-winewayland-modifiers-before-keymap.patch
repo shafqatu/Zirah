@@ -1,9 +1,9 @@
-Ferrix: no crash when keyboard modifiers come before the keymap
+Zirah: no crash when keyboard modifiers come before the keymap
 
 Wine's Wayland driver updates its xkb state on every wl_keyboard.modifiers
 event, assuming wl_keyboard.keymap came first. Wayfire (wlroots) sends a
 keymap only while its seat has a keyboard: just after a virtual keyboard
-goes away (fcitx5 or the Ferrix shell's password card), the seat has none
+goes away (fcitx5 or the Zirah shell's password card), the seat has none
 until a real key is pressed. A Windows window that takes focus then gets
 enter and modifiers without a keymap, and the driver's event thread crashed
 on the NULL xkb_state (NSIS installers' first window, opened right after
@@ -16,7 +16,7 @@ modifiers are ignored; keys still work (they go by scan code).
            serial, mods_depressed, mods_latched, mods_locked, xkb_group);
  
      pthread_mutex_lock(&keyboard->mutex);
-+    /* Ferrix: modifiers can come before any keymap (a compositor whose seat has no
++    /* Zirah: modifiers can come before any keymap (a compositor whose seat has no
 +     * keyboard sends none: Wayfire, right after a virtual keyboard goes away); then
 +     * there is nothing to update until the keymap arrives */
 +    if (!keyboard->xkb_state)

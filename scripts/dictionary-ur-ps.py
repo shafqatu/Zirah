@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ferrix Dictionary's Urdu, Pashto and English (docs/design.md, "Ferrix
+"""Zirah Dictionary's Urdu, Pashto and English (docs/design.md, "Zirah
 Dictionary": Urdu, Pashto and English), made from:
 
   urdu.jsonl    Wiktionary's Urdu words, as kaikki.org extracts them
@@ -9,13 +9,13 @@ Dictionary": Urdu, Pashto and English), made from:
                 dictionary (Zenodo 17487678, CC BY 4.0)
 
 into six dictionaries in dictd's format (NAME.index, gzipped as
-NAME.index.gz, and NAME.dict.dz as dictzip makes it), and for each language ferrix-urd.forms.gz and
-ferrix-pus.forms.gz (a word's other forms and spellings → the word it's
+NAME.index.gz, and NAME.dict.dz as dictzip makes it), and for each language zirah-urd.forms.gz and
+zirah-pus.forms.gz (a word's other forms and spellings → the word it's
 under):
 
-  ferrix-urd-eng  ferrix-eng-urd   Urdu ⇄ English (Wiktionary)
-  ferrix-pus-eng  ferrix-eng-pus   Pashto ⇄ English (OPED, then Wiktionary)
-  ferrix-urd-pus  ferrix-pus-urd   Urdu ⇄ Pashto, matched through English
+  zirah-urd-eng  zirah-eng-urd   Urdu ⇄ English (Wiktionary)
+  zirah-pus-eng  zirah-eng-pus   Pashto ⇄ English (OPED, then Wiktionary)
+  zirah-urd-pus  zirah-pus-urd   Urdu ⇄ Pashto, matched through English
 
 An entry's text, as src/dictionary/core/engine.cpp reads it:
 
@@ -48,7 +48,7 @@ import zlib
 from collections import defaultdict
 from pathlib import Path
 
-# ---- letters as Ferrix compares them (src/common/textfold.h) ----
+# ---- letters as Zirah compares them (src/common/textfold.h) ----
 SAME = {"ى": "ی", "ي": "ی", "ك": "ک", "ه": "ہ", "ة": "ہ",
         "ۀ": "ہ", "ۂ": "ہ", "ۃ": "ہ", "ە": "ہ", "ګ": "گ",
         "ٱ": "ا", "ٲ": "ا", "ٳ": "ا"}
@@ -152,8 +152,8 @@ def write_forms(out, lang, forms, heads):
     """NAME.forms.gz: "form<TAB>headword" lines, for words found by another form or spelling"""
     folded = {fold(h) for h in heads}
     lines = sorted({f"{f}\t{h}" for f, hs in forms.items() for h in hs if fold(f) not in folded and fold(f) != fold(h)})
-    (out / f"ferrix-{lang}.forms.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), 9, mtime=0))
-    print(f"ferrix-{lang}.forms.gz: {len(lines)} other forms")
+    (out / f"zirah-{lang}.forms.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), 9, mtime=0))
+    print(f"zirah-{lang}.forms.gz: {len(lines)} other forms")
 
 
 def write(out, name, entries, short, info):
@@ -419,20 +419,20 @@ def main():
 
     WIKI = "Wiktionary (CC BY-SA 4.0), kaikki.org's extract"
     OPED = "OPED, Austrian Academy of Sciences (CC BY 4.0)"
-    write(out, "ferrix-urd-eng", [(w, "\n\n".join(entry_text(w, e) for e in es)) for w, es in ur.items()],
+    write(out, "zirah-urd-eng", [(w, "\n\n".join(entry_text(w, e) for e in es)) for w, es in ur.items()],
           "Urdu–English (Wiktionary)", f"Urdu words and their English meanings, from {WIKI}.")
     write_forms(out, "urd", ur_forms, ur)
-    write(out, "ferrix-eng-urd", english_to(ur, "Wiktionary"), "English–Urdu (Wiktionary)",
+    write(out, "zirah-eng-urd", english_to(ur, "Wiktionary"), "English–Urdu (Wiktionary)",
           f"English words and the Urdu words that mean them, turned round from Urdu–English: {WIKI}.")
-    write(out, "ferrix-pus-eng", [(w, "\n\n".join(entry_text(w, e) for e in es)) for w, es in ps.items()],
+    write(out, "zirah-pus-eng", [(w, "\n\n".join(entry_text(w, e) for e in es)) for w, es in ps.items()],
           "Pashto–English (OPED and Wiktionary)", f"Pashto words and their English meanings, from {OPED}, and {WIKI}.")
     write_forms(out, "pus", ps_forms, ps)
-    write(out, "ferrix-eng-pus", english_to(ps, "OPED and Wiktionary"), "English–Pashto (OPED and Wiktionary)",
+    write(out, "zirah-eng-pus", english_to(ps, "OPED and Wiktionary"), "English–Pashto (OPED and Wiktionary)",
           f"English words and the Pashto words that mean them, turned round from Pashto–English: {OPED}, and {WIKI}.")
-    write(out, "ferrix-urd-pus", across(ur, ps, "through English"), "Urdu–Pashto (through English)",
-          f"Urdu words and Pashto words with the same English meaning, matched by Ferrix: {WIKI}, and {OPED}.")
-    write(out, "ferrix-pus-urd", across(ps, ur, "through English"), "Pashto–Urdu (through English)",
-          f"Pashto words and Urdu words with the same English meaning, matched by Ferrix: {OPED}, and {WIKI}.")
+    write(out, "zirah-urd-pus", across(ur, ps, "through English"), "Urdu–Pashto (through English)",
+          f"Urdu words and Pashto words with the same English meaning, matched by Zirah: {WIKI}, and {OPED}.")
+    write(out, "zirah-pus-urd", across(ps, ur, "through English"), "Pashto–Urdu (through English)",
+          f"Pashto words and Urdu words with the same English meaning, matched by Zirah: {OPED}, and {WIKI}.")
     print(f"made in {time.time() - started:.0f} s")
 
 

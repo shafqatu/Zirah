@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 
 // Security Center › Diary (the canvas boards LockerDiary and LockerRewind;
 // src/diary/CONTRACT.md): what every app did in its locker, and its whole

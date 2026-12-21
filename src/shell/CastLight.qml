@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The rose light in the top bar while something is cast (canvas board Cast,
 // step "Whole screen"): "Casting · Living room TV", or violet "Connecting ·

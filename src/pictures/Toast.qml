@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A note at the bottom of the window ("Moved to Trash · Undo", "Saved"), gone in 5 s
 Item {

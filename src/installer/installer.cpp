@@ -36,11 +36,11 @@
 
 namespace
 {
-const char *kAppsBox = "/usr/libexec/ferrix/ferrix-apps-box";
+const char *kAppsBox = "/usr/libexec/zirah/zirah-apps-box";
 // Windows apps (src/windows/CONTRACT.md); its AppArmor rule is Ux, as the apps box's
-const char *kWindows = "/usr/bin/ferrix-windows";
+const char *kWindows = "/usr/bin/zirah-windows";
 
-// The installers Ferrix knows by their engine (peinfo.h)
+// The installers Zirah knows by their engine (peinfo.h)
 bool isInstallerEngine(const QString &installer)
 {
     static const QStringList engines{QStringLiteral("inno"), QStringLiteral("nsis"), QStringLiteral("msi"), QStringLiteral("installshield"),
@@ -48,10 +48,10 @@ bool isInstallerEngine(const QString &installer)
     return engines.contains(installer);
 }
 
-// ferrix-windows' error codes, in the Installer's words
+// zirah-windows' error codes, in the Installer's words
 QString windowsWords(const QString &code, const QString &given)
 {
-    if (code == QLatin1String("runtime")) return QObject::tr("Windows apps aren’t included in this copy of Ferrix.");
+    if (code == QLatin1String("runtime")) return QObject::tr("Windows apps aren’t included in this copy of Zirah.");
     if (code == QLatin1String("password")) return QObject::tr("Nothing was added: the administrator’s password wasn’t given.");
     if (code == QLatin1String("cancelled")) return QObject::tr("Its installer closed before it installed anything.");
     if (code == QLatin1String("checksum")) return QObject::tr("The file changed while it was being added, so nothing was kept. Try again.");
@@ -65,23 +65,23 @@ QString s_show;
 QString niceSize(double b)
 {
     if (b <= 0) return {};
-    return ferrix::packageSizeText(qint64(b));
+    return zirah::packageSizeText(qint64(b));
 }
 
-// Starts an installed app (a desktop id) as Ferrix's launcher does, a user
+// Starts an installed app (a desktop id) as Zirah's launcher does, a user
 // service in app.slice, by asking systemd --user over the session bus itself
-// (ferrix-open's launch.cpp): the Installer is confined, and systemd-run,
+// (zirah-open's launch.cpp): the Installer is confined, and systemd-run,
 // entered from its profile with a scrubbed environment, couldn't find the bus
 bool startDesktopApp(const QString &id, const QStringList &args = {})
 {
-    QStringList argv = ferrix::appCommand(id, QString());
+    QStringList argv = zirah::appCommand(id, QString());
     argv.removeAll(QString());
     if (argv.isEmpty()) return false;
     argv += args;
     if (!argv.first().startsWith(u'/')) argv[0] = QStandardPaths::findExecutable(argv.first());
     if (argv.first().isEmpty()) return false;
     // With a token for the person's click, so the app comes forward (src/common/activation.h)
-    return ferrixopen::startApp(argv, id, ferrix::appName(id), QDir::homePath(), ferrix::launchToken()).isEmpty();
+    return zirahopen::startApp(argv, id, zirah::appName(id), QDir::homePath(), zirah::launchToken()).isEmpty();
 }
 
 // An app that may be running already (or that D-Bus starts): hand it a token
@@ -91,7 +91,7 @@ bool startDesktopApp(const QString &id, const QStringList &args = {})
 void handTokenTo(const QString &service, const QString &path)
 {
     QDBusMessage m = QDBusMessage::createMethodCall(service, path, QStringLiteral("org.freedesktop.Application"), QStringLiteral("Activate"));
-    m << ferrix::activationPlatformData(ferrix::launchToken());
+    m << zirah::activationPlatformData(zirah::launchToken());
     QDBusConnection::sessionBus().call(m, QDBus::Block, 10000);
 }
 
@@ -109,7 +109,7 @@ QString whenText(const QDateTime &utc)
 QString byText(const QString &via)
 {
     if (via == QLatin1String("firefox")) return QStringLiteral("Firefox");
-    if (via == QLatin1String("you")) return QObject::tr("Ferrix Downloads");
+    if (via == QLatin1String("you")) return QObject::tr("Zirah Downloads");
     return via;
 }
 
@@ -129,9 +129,9 @@ QVariantMap originOf(const QString &path)
         const ssize_t n = ::getxattr(QFile::encodeName(path).constData(), name, buf, sizeof buf);
         return n > 0 ? QString::fromUtf8(buf, int(n)).trimmed() : QString();
     };
-    const QString via = attr("user.ferrix.via");
-    const QDateTime when = QDateTime::fromString(attr("user.ferrix.downloaded"), Qt::ISODate);
-    const QString sum = attr("user.ferrix.checksum");
+    const QString via = attr("user.zirah.via");
+    const QDateTime when = QDateTime::fromString(attr("user.zirah.downloaded"), Qt::ISODate);
+    const QString sum = attr("user.zirah.checksum");
     QVariantMap m{{"known", true}, {"locked", false}};
     if (sum.endsWith(QLatin1String(" match"))) {
         m.insert("check", QObject::tr("checksum matches"));
@@ -141,7 +141,7 @@ QVariantMap originOf(const QString &path)
         m.insert("tone", "warn");
     }
     if (via == QLatin1String("nearby")) {
-        const QString from = attr("user.ferrix.from");
+        const QString from = attr("user.zirah.from");
         QString line = from.isEmpty() ? QObject::tr("Received with Nearby Share") : QObject::tr("Received from %1 with Nearby Share").arg(from);
         if (const QString w = whenText(when); !w.isEmpty()) line += u' ' + w;
         m.insert("line", line);
@@ -177,7 +177,7 @@ Installer::Installer(QObject *parent) : QObject(parent)
     m_path = QFileInfo(s_path).absoluteFilePath();
     // What's known at once (the cache, or a guess from the file's name),
     // then the package read in full in the background
-    m_info = ferrix::cachedPackageInfo(m_path).toMap();
+    m_info = zirah::cachedPackageInfo(m_path).toMap();
     m_info.insert(QStringLiteral("checked"), false);
     m_state = s_askNow ? QStringLiteral("ask") : QStringLiteral("package");
     const QString kind = m_info.value(QStringLiteral("kind")).toString();
@@ -188,9 +188,9 @@ Installer::Installer(QObject *parent) : QObject(parent)
         m_box = {{"system", "windows"}};
         addWindowsChoices();
     }
-    const bool isSample = !s_show.isEmpty() && qEnvironmentVariableIsSet("FERRIX_INSTALLER_SAMPLE");
-    m_onceOffered = ferrix::once::canOpen(m_path) && (isSample || QFile::exists(QString::fromLatin1(ferrix::once::kProgram)));
-    m_onceSuggested = isSample ? ferrix::once::originOf(m_path).known() : !s_askNow && ferrix::once::whyAsk(m_path) == QLatin1String("program");   // (--install: the person already chose)
+    const bool isSample = !s_show.isEmpty() && qEnvironmentVariableIsSet("ZIRAH_INSTALLER_SAMPLE");
+    m_onceOffered = zirah::once::canOpen(m_path) && (isSample || QFile::exists(QString::fromLatin1(zirah::once::kProgram)));
+    m_onceSuggested = isSample ? zirah::once::originOf(m_path).known() : !s_askNow && zirah::once::whyAsk(m_path) == QLatin1String("program");   // (--install: the person already chose)
     addWindowsChoices();
     if (isSample) {
         sample(s_show);
@@ -207,10 +207,10 @@ Installer::Installer(QObject *parent) : QObject(parent)
     }
     m_origin = originOf(m_path);
     checkForViruses();
-    auto *watcher = new QFutureWatcher<ferrix::PackageInfo>(this);
-    connect(watcher, &QFutureWatcher<ferrix::PackageInfo>::finished, this, [this, watcher] {
+    auto *watcher = new QFutureWatcher<zirah::PackageInfo>(this);
+    connect(watcher, &QFutureWatcher<zirah::PackageInfo>::finished, this, [this, watcher] {
         watcher->deleteLater();
-        const ferrix::PackageInfo p = watcher->result();
+        const zirah::PackageInfo p = watcher->result();
         m_info = p.toMap();
         m_info.insert(QStringLiteral("checked"), true);
         m_info.insert(QStringLiteral("sha256"), p.sha256);
@@ -234,7 +234,7 @@ Installer::Installer(QObject *parent) : QObject(parent)
             afterChecked();
         }
     });
-    watcher->setFuture(QtConcurrent::run(ferrix::checkPackage, m_path));
+    watcher->setFuture(QtConcurrent::run(zirah::checkPackage, m_path));
     if (kind == QStringLiteral("deb") || kind == QStringLiteral("rpm") || kind == QStringLiteral("appimage")) lookUpBox();
 }
 
@@ -287,7 +287,7 @@ bool Installer::startedAsking() const { return s_askNow; }
 
 QString Installer::userName() const
 {
-    if (qEnvironmentVariableIsSet("FERRIX_INSTALLER_SAMPLE")) return QStringLiteral("Alex");   // pictures show made-up people
+    if (qEnvironmentVariableIsSet("ZIRAH_INSTALLER_SAMPLE")) return QStringLiteral("Alex");   // pictures show made-up people
     const passwd *pw = getpwuid(getuid());
     if (!pw) return {};
     const QString gecos = QString::fromUtf8(pw->pw_gecos).section(u',', 0, 0).trimmed();
@@ -370,7 +370,7 @@ void Installer::runBox(const QStringList &args)
     if (!QFileInfo(QString::fromLatin1(kAppsBox)).isExecutable()) {
         m_process->deleteLater();
         m_process = nullptr;
-        finished(false, tr("Ferrix’s apps box tool is missing, so nothing was installed."));
+        finished(false, tr("Zirah’s apps box tool is missing, so nothing was installed."));
         return;
     }
     m_process->start(QString::fromLatin1(kAppsBox), args);
@@ -509,8 +509,8 @@ void Installer::openOnce()
 {
     if (!m_onceOffered || m_process) return;
     // Its own "Opening…" window takes over; --say: what goes wrong is a notification, not only a line
-    const QString why = ferrixopen::startApp({QString::fromLatin1(ferrix::once::kProgram), QStringLiteral("open"), m_path, QStringLiteral("--from"), QStringLiteral("Installer"), QStringLiteral("--say")},
-                                             QStringLiteral("org.ferrix.Once"), m_info.value(QStringLiteral("name")).toString(), QDir::homePath(), ferrix::launchToken());
+    const QString why = zirahopen::startApp({QString::fromLatin1(zirah::once::kProgram), QStringLiteral("open"), m_path, QStringLiteral("--from"), QStringLiteral("Installer"), QStringLiteral("--say")},
+                                             QStringLiteral("org.zirah.Once"), m_info.value(QStringLiteral("name")).toString(), QDir::homePath(), zirah::launchToken());
     if (why.isEmpty()) QCoreApplication::quit();
     else setState(m_state, why);
 }
@@ -519,16 +519,16 @@ bool Installer::getFromStore()
 {
     const QString id = m_store.value(QStringLiteral("id")).toString();
     if (id.isEmpty()) return false;
-    // Ferrix Store (Stage A's interface): ShowApp on its D-Bus name, which starts it if needed
-    handTokenTo(QStringLiteral("org.ferrix.Store"), QStringLiteral("/org/ferrix/Store"));
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Store"), QStringLiteral("/org/ferrix/Store"),
-                                                    QStringLiteral("org.ferrix.Store"), QStringLiteral("ShowApp"));
+    // Zirah Store (Stage A's interface): ShowApp on its D-Bus name, which starts it if needed
+    handTokenTo(QStringLiteral("org.zirah.Store"), QStringLiteral("/org/zirah/Store"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Store"), QStringLiteral("/org/zirah/Store"),
+                                                    QStringLiteral("org.zirah.Store"), QStringLiteral("ShowApp"));
     m.setArguments({id});
     const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 8000);
     bool ok = reply.type() == QDBusMessage::ReplyMessage;
-    if (!ok) ok = startDesktopApp(QStringLiteral("org.ferrix.Store"), {QStringLiteral("--app"), id});
+    if (!ok) ok = startDesktopApp(QStringLiteral("org.zirah.Store"), {QStringLiteral("--app"), id});
     if (ok) QCoreApplication::quit();
-    else setState(m_state, tr("Ferrix Store didn’t open."));
+    else setState(m_state, tr("Zirah Store didn’t open."));
     return ok;
 }
 
@@ -537,15 +537,15 @@ bool Installer::openOtherWay()
     const QString what = m_info.value(QStringLiteral("needsWhat")).toString();
     bool ok;
     const bool windows = m_info.value(QStringLiteral("kind")).toString() == QStringLiteral("windows");
-    if (windows && what == QStringLiteral("drivers")) ok = startDesktopApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("hardware")});
-    else if (windows && what == QStringLiteral("store")) ok = startDesktopApp(QStringLiteral("org.ferrix.Store"));
+    if (windows && what == QStringLiteral("drivers")) ok = startDesktopApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("hardware")});
+    else if (windows && what == QStringLiteral("store")) ok = startDesktopApp(QStringLiteral("org.zirah.Store"));
     else if (windows) ok = false;
-    else if (what == QStringLiteral("vpn")) ok = startDesktopApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("network/vpn")});
+    else if (what == QStringLiteral("vpn")) ok = startDesktopApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("network/vpn")});
     else if (what == QStringLiteral("printer") || what == QStringLiteral("scanner"))
-        ok = startDesktopApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("printers")});
+        ok = startDesktopApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("printers")});
     else if (what == QStringLiteral("graphics") || what == QStringLiteral("drivers"))
-        ok = startDesktopApp(QStringLiteral("org.ferrix.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("drivers")});
-    else ok = startDesktopApp(QStringLiteral("org.ferrix.Lockers"));
+        ok = startDesktopApp(QStringLiteral("org.zirah.ControlPanel"), {QStringLiteral("--page"), QStringLiteral("drivers")});
+    else ok = startDesktopApp(QStringLiteral("org.zirah.Lockers"));
     if (ok) QCoreApplication::quit();
     return ok;
 }
@@ -556,8 +556,8 @@ void Installer::carryOnHidden() { m_hidden = true; }
 // can't be read while it's locked). Started by D-Bus if it isn't running.
 void Installer::askDownloads()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"),
-                                                    QStringLiteral("org.ferrix.Downloads"), QStringLiteral("About"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"),
+                                                    QStringLiteral("org.zirah.Downloads"), QStringLiteral("About"));
     m.setArguments({m_path});
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 10000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
@@ -577,12 +577,12 @@ void Installer::askDownloads()
 
 bool Installer::openDownloads()
 {
-    handTokenTo(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"));
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Downloads"), QStringLiteral("/org/ferrix/Downloads"),
-                                                    QStringLiteral("org.ferrix.Downloads"), QStringLiteral("ShowFile"));
+    handTokenTo(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Downloads"), QStringLiteral("/org/zirah/Downloads"),
+                                                    QStringLiteral("org.zirah.Downloads"), QStringLiteral("ShowFile"));
     m.setArguments({m_path});
     const QDBusMessage reply = QDBusConnection::sessionBus().call(m, QDBus::Block, 10000);
-    const bool ok = reply.type() == QDBusMessage::ReplyMessage || startDesktopApp(QStringLiteral("org.ferrix.Downloads"));
+    const bool ok = reply.type() == QDBusMessage::ReplyMessage || startDesktopApp(QStringLiteral("org.zirah.Downloads"));
     if (ok) QCoreApplication::quit();
     else setState(m_state, tr("Downloads didn’t open."));
     return ok;
@@ -592,8 +592,8 @@ void Installer::notify(const QString &title, const QString &body)
 {
     QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                     QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    m.setArguments({QStringLiteral("Installer"), 0u, QStringLiteral("org.ferrix.Installer"), title, body, QStringList(),
-                    QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.ferrix.Installer")}}, 8000});
+    m.setArguments({QStringLiteral("Installer"), 0u, QStringLiteral("org.zirah.Installer"), title, body, QStringList(),
+                    QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.zirah.Installer")}}, 8000});
     QDBusConnection::sessionBus().call(m, QDBus::Block, 3000);
 }
 
@@ -607,10 +607,10 @@ void Installer::finished(bool ok, const QString &message)
     }
     if (ok) {
         m_progress.clear();
-        // Remembered, so Files shows the package as installed and Ferrix later
+        // Remembered, so Files shows the package as installed and Zirah later
         // offers to move it to the Trash
         const QString appId = m_doneApps.isEmpty() ? QString() : m_doneApps.first().toMap().value(QStringLiteral("id")).toString();
-        ferrix::rememberInstalled(m_path, name, appId);
+        zirah::rememberInstalled(m_path, name, appId);
         const QString icon = m_doneApps.isEmpty() ? QString() : m_doneApps.first().toMap().value(QStringLiteral("icon")).toString();
         if (!icon.isEmpty() && QFileInfo(icon).isFile()) m_info.insert(QStringLiteral("icon"), QStringLiteral("file://") + icon);
         setState(QStringLiteral("done"));
@@ -627,7 +627,7 @@ void Installer::finished(bool ok, const QString &message)
         const QString kind = m_info.value(QStringLiteral("kind")).toString();
         if (kind == QStringLiteral("windows")) {
             // Not given the password, or its installer closed: the card again, to try again;
-            // anything else: what went wrong, in ferrix-windows' words
+            // anything else: what went wrong, in zirah-windows' words
             if (m_failCode == QStringLiteral("password") || m_failCode == QStringLiteral("cancelled")) {
                 m_failCode.clear();
                 setState(QStringLiteral("package"), message);
@@ -657,8 +657,8 @@ bool Installer::openApp()
 // or Security Center › Viruses says not to.
 void Installer::checkForViruses()
 {
-    namespace v = ferrix::viruses;
-    if (!v::engineHere() || !v::Settings::load().programs || !ferrix::once::originOf(m_path).known()) return;
+    namespace v = zirah::viruses;
+    if (!v::engineHere() || !v::Settings::load().programs || !zirah::once::originOf(m_path).known()) return;
     m_virus = {{"state", "checking"}, {"title", tr("Checking it for viruses…")}, {"text", tr("On this computer only")}};
     m_viruses = new v::Service(this);
     m_checker = new v::Checker(this);
@@ -679,11 +679,11 @@ void Installer::checkForViruses()
 
 void Installer::virusChecked()
 {
-    const ferrix::viruses::Progress p = m_checker->progress();
+    const zirah::viruses::Progress p = m_checker->progress();
     const QString waiting = std::exchange(m_waitingFor, QString());
     if (!p.known.isEmpty()) {
         m_known = p.known.first();
-        const ferrix::viruses::Threat t = ferrix::viruses::threat(m_known.virus);
+        const zirah::viruses::Threat t = zirah::viruses::threat(m_known.virus);
         m_virus = {{"state", "found"}, {"name", m_known.virus}, {"system", t.system}, {"does", t.does}, {"test", t.test}, {"file", m_known.name()}};
     } else if (p.letThrough > 0) {
         m_virus = {{"state", "none"}, {"title", tr("On the list of known viruses, but let through")}, {"text", tr("You put it back yourself.")}};
@@ -695,7 +695,7 @@ void Installer::virusChecked()
                             : p.skippedCount > 0 ? tr("The checker couldn’t look into it.") : tr("The checker didn’t answer.")}};
     }
     if (p.filesDone > 0) {
-        ferrix::viruses::Check c;
+        zirah::viruses::Check c;
         c.what = QStringLiteral("program");
         c.name = QFileInfo(m_path).fileName();
         c.path = m_path;
@@ -706,7 +706,7 @@ void Installer::virusChecked()
         c.known = int(p.known.size());
         c.skipped = int(p.skippedCount);
         c.through = int(p.letThrough);
-        ferrix::viruses::remember(c);
+        zirah::viruses::remember(c);
         m_virus.insert("when", c.when);
     }
     const bool asking = m_state == QStringLiteral("package") || m_state == QStringLiteral("store") || m_state == QStringLiteral("ask") || m_state == QStringLiteral("cant");
@@ -746,10 +746,10 @@ void Installer::lockAway()
             setState(QStringLiteral("virus"), why);
             return;
         }
-        for (ferrix::viruses::Check c : ferrix::viruses::lastChecks())
+        for (zirah::viruses::Check c : zirah::viruses::lastChecks())
             if (c.when == m_virus.value("when").toLongLong() && c.path == m_path) {
                 c.away = 1;
-                ferrix::viruses::remember(c);
+                zirah::viruses::remember(c);
                 break;
             }
         setState(QStringLiteral("away"));
@@ -799,7 +799,7 @@ void Installer::addWindowsChoices()
 }
 
 // A shortcut from a Windows computer: is its program here? Installed as a Windows app
-// (ferrix-windows list, by the program's path), or beside it (a relative target)
+// (zirah-windows list, by the program's path), or beside it (a relative target)
 void Installer::lookUpShortcut()
 {
     const QVariantMap sc = m_info.value(QStringLiteral("windows")).toMap().value(QStringLiteral("shortcut")).toMap();
@@ -808,7 +808,7 @@ void Installer::lookUpShortcut()
     QString rel = sc.value(QStringLiteral("relativePath")).toString();
     if (rel.isEmpty() || rel.contains(u':') || rel.startsWith(QStringLiteral("\\\\"))) rel.clear();
     QString local = rel.isEmpty() ? QString() : QDir::cleanPath(QFileInfo(m_path).absolutePath() + u'/' + QString(rel).replace(u'\\', u'/'));
-    if (!local.isEmpty() && (!QFileInfo(local).isFile() || ferrix::windowsProgramKind(local) != QStringLiteral("exe"))) local.clear();
+    if (!local.isEmpty() && (!QFileInfo(local).isFile() || zirah::windowsProgramKind(local) != QStringLiteral("exe"))) local.clear();
     m_runPath = local;
     m_runArgs = QProcess::splitCommand(sc.value(QStringLiteral("arguments")).toString());
     addWindowsChoices();
@@ -835,12 +835,12 @@ void Installer::lookUpShortcut()
     p->start(QString::fromLatin1(kWindows), {QStringLiteral("list")});
 }
 
-// Starts ferrix-windows as Ferrix's launcher starts apps (a user service in app.slice,
+// Starts zirah-windows as Zirah's launcher starts apps (a user service in app.slice,
 // src/open/launch.cpp), so the program outlives this window
 bool Installer::launchWindows(const QStringList &args, const QString &unitHint)
 {
     const QString name = m_info.value(QStringLiteral("name")).toString();
-    const QString why = ferrixopen::startApp(QStringList{QString::fromLatin1(kWindows)} + args, unitHint, name, QDir::homePath(), ferrix::launchToken());
+    const QString why = zirahopen::startApp(QStringList{QString::fromLatin1(kWindows)} + args, unitHint, name, QDir::homePath(), zirah::launchToken());
     return why.isEmpty();
 }
 
@@ -860,7 +860,7 @@ void Installer::runWindows(const QString &action)
         static const QRegularExpression valid(QStringLiteral("^[a-z0-9-]{1,40}$"));
         if (!valid.match(id).hasMatch()) return;
         const QString n = QString::number(m_shortcutApp.value(QStringLiteral("n")).toInt());
-        if (launchWindows({QStringLiteral("run"), id, QStringLiteral("--program"), n}, QStringLiteral("ferrix-windows-%1-%2").arg(id, n)))
+        if (launchWindows({QStringLiteral("run"), id, QStringLiteral("--program"), n}, QStringLiteral("zirah-windows-%1-%2").arg(id, n)))
             QCoreApplication::quit();
         else setState(m_state, tr("%1 didn’t start.").arg(m_shortcutApp.value(QStringLiteral("name")).toString()));
         return;
@@ -937,7 +937,7 @@ void Installer::windowsEvent(const QVariantMap &e)
             m_windowsReady = true;
             QStringList args{QStringLiteral("open"), m_runPath.isEmpty() ? m_path : m_runPath};
             if (!m_runPath.isEmpty()) args += m_runArgs;
-            if (launchWindows(args, QStringLiteral("ferrix-windows-once"))) {
+            if (launchWindows(args, QStringLiteral("zirah-windows-once"))) {
                 m_windowsAction.clear();
                 QCoreApplication::quit();
             } else {
@@ -986,23 +986,23 @@ bool Installer::openWindowsApp(int index)
 {
     const QVariantMap app = m_doneApps.value(index).toMap();
     const QString desktop = app.value(QStringLiteral("id")).toString();
-    // ferrix-windows-<id>-<n>: the app's program number is the last part
-    static const QRegularExpression entry(QStringLiteral("^ferrix-windows-([a-z0-9-]{1,40})-(\\d{1,3})(\\.desktop)?$"));
+    // zirah-windows-<id>-<n>: the app's program number is the last part
+    static const QRegularExpression entry(QStringLiteral("^zirah-windows-([a-z0-9-]{1,40})-(\\d{1,3})(\\.desktop)?$"));
     const auto m = entry.match(desktop);
     if (m_windowsId.isEmpty() || !m.hasMatch()) return false;
     const QString n = m.captured(2);
     const QString name = app.value(QStringLiteral("name")).toString();
-    return ferrixopen::startApp({QString::fromLatin1(kWindows), QStringLiteral("run"), m_windowsId, QStringLiteral("--program"), n},
+    return zirahopen::startApp({QString::fromLatin1(kWindows), QStringLiteral("run"), m_windowsId, QStringLiteral("--program"), n},
                                 desktop, name.isEmpty() ? m_info.value(QStringLiteral("name")).toString() : name, QDir::homePath(),
-                                ferrix::launchToken())
+                                zirah::launchToken())
         .isEmpty();
 }
 
-// Pictures of each step without boxes (FERRIX_INSTALLER_SAMPLE=1 --show STEP)
+// Pictures of each step without boxes (ZIRAH_INSTALLER_SAMPLE=1 --show STEP)
 void Installer::sample(const QString &show)
 {
     // The made-up package itself, read for its name and icon
-    QVariantMap i = ferrix::readPackageInfo(m_path).toMap();
+    QVariantMap i = zirah::readPackageInfo(m_path).toMap();
     i.insert(QStringLiteral("checked"), true);
     i.insert(QStringLiteral("canInstall"), show != QStringLiteral("cant"));
     i.insert(QStringLiteral("forMe"), true);
@@ -1011,7 +1011,7 @@ void Installer::sample(const QString &show)
         i.insert(QStringLiteral("needs"), QStringList{QStringLiteral("kernel"), QStringLiteral("service")});
         i.insert(QStringLiteral("needsWhat"), QStringLiteral("vpn"));
         i.insert(QStringLiteral("reason"), tr("It adds its own driver for the system’s core, and a service that runs as the administrator. "
-                                               "Ferrix’s system is sealed, so nothing can be added to it, and a Linux box can’t hold a driver."));
+                                               "Zirah’s system is sealed, so nothing can be added to it, and a Linux box can’t hold a driver."));
     }
     m_info = i;
     m_checked = m_storeLooked = true;
@@ -1023,9 +1023,9 @@ void Installer::sample(const QString &show)
     if (show == QStringLiteral("store"))
         m_store = {{"id", "com.example.OrbitBrowser"}, {"name", i.value(QStringLiteral("name"))}, {"developer", "Orbit Software"}, {"summary", ""}, {"icon", ""}};
     if (show == QStringLiteral("virus") || show == QStringLiteral("away"))
-        m_virus = {{"state", "found"}, {"name", "Win.Trojan.MadeUp-2"}, {"system", ferrix::viruses::threat(QStringLiteral("Win.Trojan.MadeUp-2")).system},
-                   {"does", ferrix::viruses::threat(QStringLiteral("Win.Trojan.MadeUp-2")).does}, {"file", QFileInfo(m_path).fileName()}};
-    else if (qEnvironmentVariable("FERRIX_INSTALLER_SAMPLE") == QLatin1String("checked"))
+        m_virus = {{"state", "found"}, {"name", "Win.Trojan.MadeUp-2"}, {"system", zirah::viruses::threat(QStringLiteral("Win.Trojan.MadeUp-2")).system},
+                   {"does", zirah::viruses::threat(QStringLiteral("Win.Trojan.MadeUp-2")).does}, {"file", QFileInfo(m_path).fileName()}};
+    else if (qEnvironmentVariable("ZIRAH_INSTALLER_SAMPLE") == QLatin1String("checked"))
         m_virus = {{"state", "none"}, {"title", tr("Checked just now: no known virus")}, {"text", tr("A brand-new one wouldn’t be on the list yet.")}};
     m_box = boxFor(kind == QStringLiteral("rpm") ? QStringLiteral("fedora") : QStringLiteral("debian"));
     const bool fedoraNew = kind == QStringLiteral("rpm") && show == QStringLiteral("ask");
@@ -1049,7 +1049,7 @@ void Installer::sample(const QString &show)
         m_timeLeft = tr("About %1 minutes left.").arg(2);
     }
     if (m_state == QStringLiteral("done"))
-        m_doneApps = {QVariantMap{{"id", "ferrix-box-debian-apps-sample"}, {"name", i.value(QStringLiteral("name"))}}};
+        m_doneApps = {QVariantMap{{"id", "zirah-box-debian-apps-sample"}, {"name", i.value(QStringLiteral("name"))}}};
     if (kind == QStringLiteral("windows")) sampleWindows(show);
 }
 
@@ -1068,8 +1068,8 @@ void Installer::sampleWindows(const QString &show)
     w.insert(QStringLiteral("signed"), sig);
     m_info.insert(QStringLiteral("windows"), w);
     if (show == QStringLiteral("cant")) {
-        m_info.insert(QStringLiteral("reason"), tr("This is a driver for Windows itself. Windows apps on Ferrix run programs, not drivers. "
-                                                   "Ferrix may already support this hardware: see Control Panel › Hardware."));
+        m_info.insert(QStringLiteral("reason"), tr("This is a driver for Windows itself. Windows apps on Zirah run programs, not drivers. "
+                                                   "Zirah may already support this hardware: see Control Panel › Hardware."));
         m_info.insert(QStringLiteral("needsWhat"), QStringLiteral("drivers"));
         w.insert(QStringLiteral("refusal"), QStringLiteral("driver"));
         m_info.insert(QStringLiteral("windows"), w);
@@ -1092,6 +1092,6 @@ void Installer::sampleWindows(const QString &show)
     }
     if (m_state == QStringLiteral("done")) {
         m_windowsId = QStringLiteral("sample-3f9a");
-        m_doneApps = {QVariantMap{{"id", "ferrix-windows-sample-3f9a-0"}, {"name", name}, {"icon", QString()}}};
+        m_doneApps = {QVariantMap{{"id", "zirah-windows-sample-3f9a-0"}, {"name", name}, {"icon", QString()}}};
     }
 }

@@ -5,7 +5,7 @@
 //
 // What is known about each file (length, size, format, waveform peaks,
 // markers, tags, the preset it was made with) is kept in an index in
-// ~/.local/share/ferrix/recorder/: index.json, and the peaks compressed in
+// ~/.local/share/zirah/recorder/: index.json, and the peaks compressed in
 // peaks/ID.bin. A file the index doesn't know (or that changed) is read in
 // the background (FFmpeg for length and chapters, TagLib for tags, a decode
 // for the peaks).

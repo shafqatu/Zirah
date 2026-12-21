@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // The store's settings, as on the board: where apps come from (checked
 // publishers, always on; community apps behind one switch, which asks for the
@@ -212,7 +212,7 @@ Item {
                 SettingCard {
                     width: col.half
                     title: qsTr("Where apps live"); icon: "box"; hue: "#2563EB"
-                    text: qsTr("/var/lib/flatpak on the encrypted data disk: one copy for every account, untouched by Ferrix’s own updates.")
+                    text: qsTr("/var/lib/flatpak on the encrypted data disk: one copy for every account, untouched by Zirah’s own updates.")
                 }
             }
 

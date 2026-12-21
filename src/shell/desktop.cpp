@@ -36,7 +36,7 @@ QString kindFor(const QFileInfo &info)
                                      "application/x-ms-ne-executable", "application/x-msi", "application/x-ms-shortcut",
                                      "application/x-win-lnk", "application/x-bat", "application/bat", "application/msix",
                                      "application/appx"};
-    if (windows.contains(name) && !ferrix::windowsProgramKind(info.absoluteFilePath()).isEmpty()) return "pkg";
+    if (windows.contains(name) && !zirah::windowsProgramKind(info.absoluteFilePath()).isEmpty()) return "pkg";
     return "doc";
 }
 
@@ -47,14 +47,14 @@ QString trashFiles()
 
 // ---- workflows' icons (src/workflows/core/starters.cpp writes them) ----
 
-/** A workflow's id as Ferrix Workflows makes them; nothing else reaches its command line. */
-// Try Ferrix's guest (ferrix-welcome-helper guest), on the install stick:
-// Install Ferrix waits on its desktop, first of all
-const QString kInstallIcon = QStringLiteral("ferrix:install-ferrix");
+/** A workflow's id as Zirah Workflows makes them; nothing else reaches its command line. */
+// Try Zirah's guest (zirah-welcome-helper guest), on the install stick:
+// Install Zirah waits on its desktop, first of all
+const QString kInstallIcon = QStringLiteral("zirah:install-zirah");
 bool tryingFromStick()
 {
-    return qEnvironmentVariable("USER") == QLatin1String("ferrix-guest") && QFile::exists(QStringLiteral("/run/ferrix/guest"))
-        && QFile::exists(QStringLiteral("/run/ferrix/install-stick"));
+    return qEnvironmentVariable("USER") == QLatin1String("zirah-guest") && QFile::exists(QStringLiteral("/run/zirah/guest"))
+        && QFile::exists(QStringLiteral("/run/zirah/install-stick"));
 }
 
 bool validWorkflowId(const QString &id)
@@ -78,12 +78,12 @@ QString desktopString(const QString &raw)
     return out.simplified().left(120);
 }
 
-/** A ferrix-workflow-*.desktop file with a valid X-Ferrix-Workflow id fills in
+/** A zirah-workflow-*.desktop file with a valid X-Zirah-Workflow id fills in
  *  the icon's id, name and what it takes; anything else is left as it is. */
 bool readWorkflowIcon(const QFileInfo &info, DesktopModel::Entry &e)
 {
     const QString file = info.fileName();
-    if (!file.startsWith(QLatin1String("ferrix-workflow-")) || !file.endsWith(QLatin1String(".desktop"))) return false;
+    if (!file.startsWith(QLatin1String("zirah-workflow-")) || !file.endsWith(QLatin1String(".desktop"))) return false;
     if (!info.isFile()) return false;   // never a FIFO or a device behind the name
     QFile f(info.absoluteFilePath());
     if (!f.open(QIODevice::ReadOnly)) return false;
@@ -98,10 +98,10 @@ bool readWorkflowIcon(const QFileInfo &info, DesktopModel::Entry &e)
         const QString key = eq > 0 ? line.left(eq).trimmed() : QString();
         if (!key.isEmpty() && !kv.contains(key)) kv.insert(key, line.mid(eq + 1).trimmed());
     }
-    const QString id = kv.value(QStringLiteral("X-Ferrix-Workflow"));
+    const QString id = kv.value(QStringLiteral("X-Zirah-Workflow"));
     if (!validWorkflowId(id)) return false;
     static const QStringList kinds{QStringLiteral("pictures"), QStringLiteral("pdf"), QStringLiteral("text")};
-    const QString takes = kv.value(QStringLiteral("X-Ferrix-Takes"));
+    const QString takes = kv.value(QStringLiteral("X-Zirah-Takes"));
     const QString name = desktopString(kv.value(QStringLiteral("Name")));
     e.workflow = id;
     e.takes = kinds.contains(takes) ? takes : QStringLiteral("files");   // files: any file
@@ -134,22 +134,22 @@ QString droppedFile(const QString &path)
     return QDir::cleanPath(info.absoluteFilePath());
 }
 
-/** Ferrix Workflows with these arguments, started on its own: no shell, never a file's Exec= */
+/** Zirah Workflows with these arguments, started on its own: no shell, never a file's Exec= */
 QString startWorkflows(const QStringList &args)
 {
-    QString exe = QStringLiteral("/usr/bin/ferrix-workflows");
-    if (!QFileInfo(exe).isExecutable()) exe = QStandardPaths::findExecutable(QStringLiteral("ferrix-workflows"));
-    if (exe.isEmpty()) return QObject::tr("Ferrix Workflows isn’t installed.");
+    QString exe = QStringLiteral("/usr/bin/zirah-workflows");
+    if (!QFileInfo(exe).isExecutable()) exe = QStandardPaths::findExecutable(QStringLiteral("zirah-workflows"));
+    if (exe.isEmpty()) return QObject::tr("Zirah Workflows isn’t installed.");
     QProcess p;
     p.setProgram(exe);
     p.setArguments(args);
     // The person's drop or double-click: its window comes forward (activation.h)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
-    const QString token = ferrix::launchToken();
+    const QString token = zirah::launchToken();
     if (!token.isEmpty()) env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), token);
     p.setProcessEnvironment(env);
-    return p.startDetached() ? QString() : QObject::tr("Ferrix Workflows couldn’t be started.");
+    return p.startDetached() ? QString() : QObject::tr("Zirah Workflows couldn’t be started.");
 }
 }
 
@@ -222,13 +222,13 @@ void DesktopModel::watch()
 void DesktopModel::refresh()
 {
     QList<Entry> list;
-    if (tryingFromStick()) list << Entry{tr("Install Ferrix"), kInstallIcon, "install", "install", {}};
+    if (tryingFromStick()) list << Entry{tr("Install Zirah"), kInstallIcon, "install", "install", {}};
     if (m_showHome) list << Entry{tr("Home"), QDir::homePath(), "home", "home", {}};
     if (m_showTrash) list << Entry{tr("Trash"), trashFiles(), "trash", "trash", {}};
     // Drives that are plugged in: what udisks2 mounted for this person
     if (m_showDrives) {
         QList<Entry> drives;
-        for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(qEnvironmentVariable("USER")))) {
+        for (const QStorageInfo &v : zirah::drivesBelow(zirah::driveFolders(qEnvironmentVariable("USER")))) {
             const QString root = v.rootPath();
             const QString name = v.name().isEmpty() ? QFileInfo(root).fileName() : v.name();
             drives << Entry{name, root, "drive", "drive", QString::fromUtf8(v.device())};
@@ -244,7 +244,7 @@ void DesktopModel::refresh()
     for (const QFileInfo &info : infos) {
         const QString kind = kindFor(info);
         // A software package shows the app's name, never its file name
-        items << Entry{kind == "pkg" ? ferrix::guessAppName(info.fileName()) : info.fileName(), info.absoluteFilePath(), kind, QString(), {}};
+        items << Entry{kind == "pkg" ? zirah::guessAppName(info.fileName()) : info.fileName(), info.absoluteFilePath(), kind, QString(), {}};
         // A workflow's icon shows the workflow's name
         readWorkflowIcon(info, items.last());
     }
@@ -286,7 +286,7 @@ QString DesktopModel::open(const QString &path) const
     }
     ShellController *shell = ShellController::instance();
     if (!shell) return {};
-    if (path == kInstallIcon) return shell->launch(QStringLiteral("org.ferrix.InstallFerrix")) ? QString() : tr("Install Ferrix couldn’t start.");
+    if (path == kInstallIcon) return shell->launch(QStringLiteral("org.zirah.InstallZirah")) ? QString() : tr("Install Zirah couldn’t start.");
     if (path == trashFiles()) { shell->openTrash(); return {}; }
     if (QFileInfo(path).isDir()) { shell->openFolder(path); return {}; }
     return shell->openFile(path);

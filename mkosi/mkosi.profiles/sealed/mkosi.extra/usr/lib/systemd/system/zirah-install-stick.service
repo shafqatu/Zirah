@@ -1,0 +1,14 @@
+# Sealed Zirah: says whether this is the install stick (/run/zirah/install-stick),
+# for Install Zirah's polkit rule and the stick's "Repair Zirah" start.
+# See /usr/lib/zirah/zirah-install-stick.
+[Unit]
+Description=Zirah: is this the install stick?
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/zirah/zirah-install-stick
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+# Travel mode's last step (src/travel/CONTRACT.md): the empty space on the
+# disk is written over, the journal wiped, an SSD told what's empty. Started by
+# zirah-travel-engine through systemd (60-zirah-travel.rules); takes nothing
+# from whoever starts it, and does the same thing each time.
+[Unit]
+Description=Zirah travel mode: writing over the empty space
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-travel-sweep
+TimeoutStartSec=infinity
+TimeoutStopSec=60
+Nice=10
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch
+UMask=0077
+LimitCORE=0
+# CAP_SYS_ADMIN: TRIM, the journal and the encrypted disk's options. Nothing
+# else: no network, no files but its own (one without a name, in /home)
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_IPC_LOCK
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home /run
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_ALG
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

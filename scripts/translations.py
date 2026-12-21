@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ferrix's words in other languages: src/language/words.py (see there)."""
+"""Zirah's words in other languages: src/language/words.py (see there)."""
 import runpy
 import sys
 from pathlib import Path

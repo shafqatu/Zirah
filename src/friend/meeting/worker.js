@@ -26,11 +26,11 @@ const say = (status, words) => new Response(words, { status, headers: { "content
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== "/v1") return say(404, "This is where two computers with Ferrix find each other when a friend helps.\n");
-    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return say(426, "Only for Ferrix's help.\n");
-    // A browser says which page is asking: only Ferrix's own. (A desktop says nothing.)
+    if (url.pathname !== "/v1") return say(404, "This is where two computers with Zirah find each other when a friend helps.\n");
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return say(426, "Only for Zirah's help.\n");
+    // A browser says which page is asking: only Zirah's own. (A desktop says nothing.)
     const page = request.headers.get("origin");
-    if (page && !(env.PAGES ?? "").split(" ").includes(page)) return say(403, "Only for Ferrix's help.\n");
+    if (page && !(env.PAGES ?? "").split(" ").includes(page)) return say(403, "Only for Zirah's help.\n");
     const number = url.searchParams.get("n");
     const region = number === null ? nearest(request.cf) : regionOf(number);
     if (region < 0 || region >= REGIONS) return say(400, "Not a number.\n");

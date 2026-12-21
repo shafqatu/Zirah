@@ -1,5 +1,5 @@
 {
-  "_comment": "Made-up containers for Lockers' pictures and tests without Podman: FERRIX_LOCKERS_SAMPLE=sample.json ferrix-lockers. In Podman's own API formats. The vms, vmTotals, vmAddon and discs keys are Lockers' virtual machines (vms.cpp), in the shape the pages read.",
+  "_comment": "Made-up containers for Lockers' pictures and tests without Podman: ZIRAH_LOCKERS_SAMPLE=sample.json zirah-lockers. In Podman's own API formats. The vms, vmTotals, vmAddon and discs keys are Lockers' virtual machines (vms.cpp), in the shape the pages read.",
   "containers": [
     {
       "Id": "c1db",
@@ -72,9 +72,9 @@
       "StartedAt": 1796268000,
       "ExitCode": 0,
       "Labels": {
-        "org.ferrix.box": "1",
-        "org.ferrix.box.system": "Ubuntu 26.04 LTS",
-        "org.ferrix.box.home": "/home/dev/Linux files/ubuntu-26"
+        "org.zirah.box": "1",
+        "org.zirah.box.system": "Ubuntu 26.04 LTS",
+        "org.zirah.box.home": "/home/dev/Linux files/ubuntu-26"
       },
       "Ports": []
     },
@@ -90,9 +90,9 @@
       "ExitedAt": 1795990000,
       "ExitCode": 0,
       "Labels": {
-        "org.ferrix.box": "1",
-        "org.ferrix.box.system": "Fedora 45",
-        "org.ferrix.box.home": "/home/dev/Linux files/fedora-45"
+        "org.zirah.box": "1",
+        "org.zirah.box.system": "Fedora 45",
+        "org.zirah.box.home": "/home/dev/Linux files/fedora-45"
       },
       "Ports": []
     },
@@ -129,11 +129,11 @@
       "StartedAt": 1796268000,
       "ExitCode": 0,
       "Labels": {
-        "org.ferrix.box": "1",
-        "org.ferrix.box.system": "Debian 13",
-        "org.ferrix.box.home": "/home/dev/Linux files/electronics",
-        "org.ferrix.box.uses": "windows,sound,gpu,network,usb,licence,admin",
-        "org.ferrix.box.starter": "electronics"
+        "org.zirah.box": "1",
+        "org.zirah.box.system": "Debian 13",
+        "org.zirah.box.home": "/home/dev/Linux files/electronics",
+        "org.zirah.box.uses": "windows,sound,gpu,network,usb,licence,admin",
+        "org.zirah.box.starter": "electronics"
       },
       "Ports": []
     }
@@ -573,11 +573,11 @@
       "snapshots": []
     },
     {
-      "name": "ferrix-try",
-      "os": "Ferrix 0.9, this computer’s own",
-      "kind": "ferrix",
+      "name": "zirah-try",
+      "os": "Zirah 0.9, this computer’s own",
+      "kind": "zirah",
       "arch": "aarch64",
-      "look": "ferrix",
+      "look": "zirah",
       "cores": 2,
       "memoryMB": 4096,
       "diskGB": 24,
@@ -797,7 +797,7 @@
     }
   },
   "copies": {
-    "_comment": "Copies (copies.h): the lockers' copies in Ferrix Backup, as ferrix-lockers copies --json gives them, plus state/job/progress/manifests. Times shift so that \"now\" is the moment the app starts.",
+    "_comment": "Copies (copies.h): the lockers' copies in Zirah Backup, as zirah-lockers copies --json gives them, plus state/job/progress/manifests. Times shift so that \"now\" is the moment the app starts.",
     "now": "2026-12-12T09:00:00Z",
     "where": "Kestrel 2 TB",
     "lockers": [

@@ -1,16 +1,16 @@
 #!/bin/bash
-# Builds Ferrix's rclone (its source at $SRCDIR/rclone, unpacked and checked
-# by scripts/build-rclone.sh) for $FERRIX_GOARCH (arm64 or amd64) and makes a
-# Debian package of it: ferrix-rclone_<version>-0ferrix1_<arch>.deb with
-# /usr/libexec/ferrix/ferrix-rclone and its licences, in $BUILDDIR/deb/.
+# Builds Zirah's rclone (its source at $SRCDIR/rclone, unpacked and checked
+# by scripts/build-rclone.sh) for $ZIRAH_GOARCH (arm64 or amd64) and makes a
+# Debian package of it: zirah-rclone_<version>-0zirah1_<arch>.deb with
+# /usr/libexec/zirah/zirah-rclone and its licences, in $BUILDDIR/deb/.
 # Pure Go (CGO_ENABLED=0): `mount` is rclone's own FUSE code and needs only
 # fusermount3 (fuse3) at run time.
-# Also makes ferrix-fakecloud-<arch> (a made-up Nextcloud: WebDAV, Login Flow
+# Also makes zirah-fakecloud-<arch> (a made-up Nextcloud: WebDAV, Login Flow
 # v2, share links, the bin) in $BUILDDIR/deb/ for tests; it never goes into
 # the package, and a failure there doesn't stop the build.
 set -euo pipefail
 SRC="$SRCDIR/rclone"
-GOARCH="${FERRIX_GOARCH:?FERRIX_GOARCH is arm64 or amd64}"
+GOARCH="${ZIRAH_GOARCH:?ZIRAH_GOARCH is arm64 or amd64}"
 export GOARCH GOOS=linux CGO_ENABLED=0
 export GOTOOLCHAIN=local
 export GOPATH="$BUILDDIR/gopath" GOMODCACHE="$BUILDDIR/gomod" GOCACHE="$BUILDDIR/gocache-$GOARCH"
@@ -22,57 +22,62 @@ go version
 VERSION=$(sed -n 's/^var VersionTag = "v\(.*\)"/\1/p' fs/versiontag.go)
 [ -n "$VERSION" ] || { echo "No version in fs/versiontag.go" >&2; exit 1; }
 
-# Ferrix's two programs, built inside rclone's module (its go.sum checks
+# Zirah's two programs, built inside rclone's module (its go.sum checks
 # every module they use)
-mkdir -p cmd/ferrix-rclone cmd/ferrix-fakecloud
-cp "$SRCDIR/ferrix/ferrix-rclone.go" cmd/ferrix-rclone/main.go
-cp "$SRCDIR/ferrix/ferrix-fakecloud.go" cmd/ferrix-fakecloud/main.go
-LDFLAGS="-s -w -X github.com/rclone/rclone/fs.VersionSuffix=ferrix"
-go build -ldflags "$LDFLAGS" -o "$BUILDDIR/ferrix-rclone-$GOARCH" ./cmd/ferrix-rclone
-rm -f "$BUILDDIR/ferrix-fakecloud-$GOARCH"
-go build -ldflags "-s -w" -o "$BUILDDIR/ferrix-fakecloud-$GOARCH" ./cmd/ferrix-fakecloud || echo "The test server (ferrix-fakecloud) didn't build" >&2
+mkdir -p cmd/zirah-rclone cmd/zirah-fakecloud
+cp "$SRCDIR/zirah/zirah-rclone.go" cmd/zirah-rclone/main.go
+cp "$SRCDIR/zirah/zirah-fakecloud.go" cmd/zirah-fakecloud/main.go
+LDFLAGS="-s -w -X github.com/rclone/rclone/fs.VersionSuffix=zirah"
+go build -ldflags "$LDFLAGS" -o "$BUILDDIR/zirah-rclone-$GOARCH" ./cmd/zirah-rclone
+rm -f "$BUILDDIR/zirah-fakecloud-$GOARCH"
+go build -ldflags "-s -w" -o "$BUILDDIR/zirah-fakecloud-$GOARCH" ./cmd/zirah-fakecloud || echo "The test server (zirah-fakecloud) didn't build" >&2
 
 ARCH="$GOARCH"
 PKG="$BUILDDIR/pkg-$ARCH"
 rm -rf "$PKG"
 # Its licence and what went into it (every module and its version) in
-# /usr/share/licenses: Ferrix's images leave /usr/share/doc out
-L="$PKG/usr/share/licenses/ferrix-rclone"
-mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/ferrix" "$L"
-install -m 0755 "$BUILDDIR/ferrix-rclone-$GOARCH" "$PKG/usr/libexec/ferrix/ferrix-rclone"
+# /usr/share/licenses: Zirah's images leave /usr/share/doc out
+L="$PKG/usr/share/licenses/zirah-rclone"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/libexec/zirah" "$L"
+install -m 0755 "$BUILDDIR/zirah-rclone-$GOARCH" "$PKG/usr/libexec/zirah/zirah-rclone"
 install -m 0644 COPYING "$L/COPYING"
 install -m 0644 go.mod go.sum "$L/"
-cat > "$L/README.Ferrix" <<TXT
-rclone $VERSION, built by Ferrix from https://github.com/rclone/rclone (tag
+# Every module built into it, with its licence and notice files (modules/,
+# the list in modules.txt), and Go's own licence (LICENSE-Go): BSD, MIT and
+# Apache ask that their notices travel with the program
+python3 "$SRCDIR/notices/go-notices.py" "$BUILDDIR/zirah-rclone-$GOARCH" \
+    --modcache "$GOMODCACHE" --goroot "$(go env GOROOT)" --dir "$L"
+cat > "$L/README.Zirah" <<TXT
+rclone $VERSION, built by Zirah from https://github.com/rclone/rclone (tag
 v$VERSION) with Go 1.27 from Debian 13's backports and the modules its go.sum
 names, with only these backends: drive, dropbox, iclouddrive, local,
 onedrive, union, webdav; and these commands: about, bisync, config, link,
 listremotes, lsjson, mount, rc, rcd, version.
-Ferrix runs it as part of ferrix-clouds.service (src/clouds), walled by the
-AppArmor profile ferrix.clouds.
+Zirah runs it as part of zirah-clouds.service (src/clouds), walled by the
+AppArmor profile zirah.clouds.
 TXT
 SIZE=$(du -k -s "$PKG/usr" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CTL
-Package: ferrix-rclone
-Version: $VERSION-0ferrix1
+Package: zirah-rclone
+Version: $VERSION-0zirah1
 Architecture: $ARCH
-Maintainer: Ferrix developers <dev@ferrix.invalid>
+Maintainer: Zirah developers <dev@zirah.invalid>
 Section: net
 Priority: optional
 Installed-Size: $SIZE
 Depends: fuse3
 Homepage: https://rclone.org/
-Description: cloud drives engine for Ferrix Files (rclone)
- rclone with only the services Ferrix's Files uses (Google Drive, OneDrive,
- Dropbox, WebDAV and Nextcloud, iCloud Drive), run by ferrix-clouds: a
+Description: cloud drives engine for Zirah Files (rclone)
+ rclone with only the services Zirah's Files uses (Google Drive, OneDrive,
+ Dropbox, WebDAV and Nextcloud, iCloud Drive), run by zirah-clouds: a
  FUSE mount per drive with a file cache, and two-way sync for kept folders.
- Built by Ferrix from rclone's own source (MIT).
+ Built by Zirah from rclone's own source (MIT).
 CTL
 # Into the build folder (mkosi 25.3 gives this script no output folder);
 # scripts/build-rclone.sh takes it from there
 mkdir -p "$BUILDDIR/deb"
-rm -f "$BUILDDIR/deb/"ferrix-rclone_*_"$ARCH".deb
-dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/ferrix-rclone_${VERSION}-0ferrix1_${ARCH}.deb"
-rm -f "$BUILDDIR/deb/ferrix-fakecloud-$ARCH"
-[ ! -f "$BUILDDIR/ferrix-fakecloud-$GOARCH" ] || cp "$BUILDDIR/ferrix-fakecloud-$GOARCH" "$BUILDDIR/deb/"
-ls -l "$BUILDDIR/deb" "$PKG/usr/libexec/ferrix/ferrix-rclone"
+rm -f "$BUILDDIR/deb/"zirah-rclone_*_"$ARCH".deb
+dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/zirah-rclone_${VERSION}-0zirah1_${ARCH}.deb"
+rm -f "$BUILDDIR/deb/zirah-fakecloud-$ARCH"
+[ ! -f "$BUILDDIR/zirah-fakecloud-$GOARCH" ] || cp "$BUILDDIR/zirah-fakecloud-$GOARCH" "$BUILDDIR/deb/"
+ls -l "$BUILDDIR/deb" "$PKG/usr/libexec/zirah/zirah-rclone"

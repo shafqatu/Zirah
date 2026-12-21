@@ -1,0 +1,54 @@
+# Zirah: zirah-audio-scan reads music files' tags, cover pictures and
+# loudness for Zirah Audio, from anyone. The parsing of untrusted files
+# happens here, so it may only read: the music in your home folder and on
+# drives (not the secret dotfiles), and the system's libraries. It writes
+# nothing anywhere, runs nothing, has no network and no D-Bus; what it found
+# goes back to Zirah Audio on its standard output. The reader seals itself
+# as well before it reads a byte (not dumpable, no new privileges, no file
+# writing, Landlock read-only, a seccomp filter: src/audio/scan).
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-audio-scan /usr/libexec/zirah-audio-scan {
+  include <abstractions/base>
+  include <abstractions/private-files-strict>
+
+  /usr/libexec/zirah-audio-scan mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/ld.so.cache r,
+  /etc/{fonts,ssl}/** r,
+  # What the C library, Qt and the reader's own seal look at (as zirah.pdf-render's)
+  /dev/urandom r,
+  /dev/random r,
+  /dev/null rw,
+  @{PROC}/@{pid}/{maps,status,stat,cmdline,mountinfo,auxv,limits} r,
+  @{PROC}/@{pid}/task/ r,
+  @{PROC}/@{pid}/fd/ r,
+  @{PROC}/sys/vm/overcommit_memory r,
+  @{PROC}/sys/kernel/random/boot_id r,
+  @{PROC}/sys/crypto/fips_enabled r,
+  @{sys}/devices/system/cpu/** r,
+  @{sys}/devices/system/node/ r,
+  @{sys}/devices/system/node/** r,
+  @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+
+  # Music: read only
+  owner @{HOME}/ r,
+  owner @{HOME}/** r,
+  owner /media/*/ r,
+  owner /media/*/** r,
+  owner /run/media/*/ r,
+  owner /run/media/*/** r,
+  # A song opened from Mail or a download in /tmp
+  owner @{run}/user/@{uid}/zirah-mail/{,**} r,
+  owner /tmp/** r,
+  owner /var/tmp/** r,
+
+  # Nothing written, run or reached
+  deny /** wl,
+  deny network,
+  deny @{run}/user/@{uid}/{bus,pipewire-*,pulse,wayland-*,systemd,gnupg,zirah-keyring}{,/**} rw,
+
+  include if exists <local/zirah.audio-scan>
+}

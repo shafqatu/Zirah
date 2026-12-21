@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Keyboard & Mouse's two views: the keyboard, mouse and shortcuts
 // (KeyboardPage) and Typing (KeyTypingPage: clipboard history and emoji)

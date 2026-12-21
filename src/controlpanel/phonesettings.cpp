@@ -8,7 +8,7 @@
 
 PhoneSettings::PhoneSettings(QObject *parent) : QObject(parent)
 {
-    const QString sample = qEnvironmentVariable("FERRIX_PHONE_SAMPLE");
+    const QString sample = qEnvironmentVariable("ZIRAH_PHONE_SAMPLE");
     if (!sample.isEmpty()) {
         m_sample = m_running = true;
         QFile f(sample);
@@ -58,5 +58,5 @@ void PhoneSettings::openApp(const QString &page, const QString &phone)
     QStringList args;
     if (!page.isEmpty()) args << QStringLiteral("--page") << page;
     if (!phone.isEmpty()) args << QStringLiteral("--phone") << phone;
-    QProcess::startDetached(QStringLiteral("ferrix-phone"), args);
+    QProcess::startDetached(QStringLiteral("zirah-phone"), args);
 }

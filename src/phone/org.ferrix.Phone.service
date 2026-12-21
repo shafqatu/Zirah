@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Phone
-Exec=/usr/libexec/ferrix-phone-bridge
-SystemdService=ferrix-phone.service

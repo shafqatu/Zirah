@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "PaintIcons.js" as Icons
 
 // An on/off pill: a tick when on, a plus when off (Pressure, Tidy shapes, Preview)

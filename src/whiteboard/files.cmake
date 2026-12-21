@@ -1,9 +1,9 @@
-# What Ferrix Whiteboard is made of: the one list both builds read, so a file
+# What Zirah Whiteboard is made of: the one list both builds read, so a file
 # added here is in both.
-#   CMakeLists.txt beside this      Ferrix's own program, ferrix-whiteboard
+#   CMakeLists.txt beside this      Zirah's own program, zirah-whiteboard
 #   ~/work/whiteboard               the Mac app, Whiteboard.app (its own main,
 #                                   window frame, menu bar and print dialog)
-# Paths are from this folder. main.cpp (one copy over D-Bus) is Ferrix's alone.
+# Paths are from this folder. main.cpp (one copy over D-Bus) is Zirah's alone.
 set(WHITEBOARD_QML
     Main.qml
     WbIcons.js

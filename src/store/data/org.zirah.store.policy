@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Zirah Store's two root helpers (src/store/helper). Each checks the rule
+     itself, so the action only says who may start it:
+     - zirah-store-helper: checked apps (Flathub's verified publishers, the
+       remote "flathub", limited to the verified subset), updates, going back, the
+       apps' list. Walled apps can't change the system, so the person at the
+       computer needs no password.
+     - zirah-store-admin: community apps, removing an app (it's gone for
+       every account) and the community switch. The administrator's password,
+       every time. -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.store.install">
+    <description>Install and update checked store apps</description>
+    <message>Zirah Store installs and updates checked apps for everyone on this computer.</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah-store-helper</annotate>
+  </action>
+  <action id="org.zirah.store.admin">
+    <description>Install community apps and remove store apps</description>
+    <message>An administrator’s password is needed to install a community app, remove an app for everyone, or change where apps come from.</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah-store-admin</annotate>
+  </action>
+</policyconfig>

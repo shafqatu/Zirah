@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Help
+import Zirah.Ui
+import Zirah.Help
 import "help/Pages.js" as Pages
 
 // One question: its steps (each shows its place in the picture), a thing worth
@@ -160,7 +160,7 @@ Item {
                 Image {
                     visible: view.host.him
                     width: 32; height: 32; anchors.verticalCenter: parent.verticalCenter
-                    source: "file:///usr/share/ferrix/professor/face-" + (view.t.style === "mono" ? "pen" : "ink") + ".webp"
+                    source: "file:///usr/share/zirah/professor/face-" + (view.t.style === "mono" ? "pen" : "ink") + ".webp"
                     sourceSize: Qt.size(96, 96); smooth: true; mipmap: true
                 }
                 Link { text: qsTr("Something else? Ask Professor"); onClicked: view.host.ask("") }

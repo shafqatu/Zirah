@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
-// One of Ferrix Phone's cards (PhoneLink, phone.h), top right with the
+// One of Zirah Phone's cards (PhoneLink, phone.h), top right with the
 // security questions (canvas board PhoneDesktop, steps "New text", "iPhone
 // alerts", "Call", "Clipboard"):
 //   text      a new text: who, the words, Reply (the reply box takes the keyboard only once clicked)

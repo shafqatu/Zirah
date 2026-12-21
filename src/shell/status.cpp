@@ -92,7 +92,7 @@ void ActivityMonitor::sample()
         m_prevTotal = total; m_prevIdle = idle;
     }
     // Memory and swap
-    const ferrix::Memory memory = ferrix::memoryNow();
+    const zirah::Memory memory = zirah::memoryNow();
     const int mem = qRound(memory.percent());
     const int swap = memory.swapTotal > 0 ? qBound(0, qRound(100.0 * double(memory.swapUsed) / double(memory.swapTotal)), 100) : -1;
     // Graphics, where the driver says how busy it is
@@ -156,8 +156,8 @@ void ActivityMonitor::sample()
     push(m_hist[3], qMax(swap, 0));
     m_values = {
         {"cpu", cpu}, {"gpu", gpu}, {"mem", mem}, {"swap", swap},
-        {"memText", tr("%1 of %2").arg(ferrix::memorySize(memory.used), ferrix::memorySize(memory.installed))},
-        {"swapText", memory.swapTotal > 0 ? tr("%1 of %2").arg(ferrix::memorySize(memory.swapUsed), ferrix::memorySize(memory.swapTotal)) : QString()},
+        {"memText", tr("%1 of %2").arg(zirah::memorySize(memory.used), zirah::memorySize(memory.installed))},
+        {"swapText", memory.swapTotal > 0 ? tr("%1 of %2").arg(zirah::memorySize(memory.swapUsed), zirah::memorySize(memory.swapTotal)) : QString()},
         {"cpuHist", toList(m_hist[0])}, {"gpuHist", toList(m_hist[1])}, {"memHist", toList(m_hist[2])}, {"swapHist", toList(m_hist[3])},
         {"net", m_hist[4].isEmpty() ? 0 : m_hist[4].last()}, {"netDown", qRound64(down)}, {"netUp", qRound64(up)},
         {"netText", QStringLiteral("↓ %1  ↑ %2").arg(rate(down), rate(up))}, {"netShort", QStringLiteral("↓%1").arg(shortRate(down))},
@@ -316,7 +316,7 @@ void PrivacyMonitor::finish(const QStringList &cameraProcs, const QJsonArray &ob
         return from.isEmpty() || std::any_of(from.cbegin(), from.cend(), [&](int n) { return !appPictures.contains(n); });
     };
     // Recording what the computer plays: a capture stream fed by a speaker's
-    // monitor (Ferrix Recorder's "computer sound", a call app recording both
+    // monitor (Zirah Recorder's "computer sound", a call app recording both
     // sides). Not a microphone, but just as private, so it gets its own words.
     auto fromSpeakers = [&](int node) {
         const QList<int> from = feeds.values(node);

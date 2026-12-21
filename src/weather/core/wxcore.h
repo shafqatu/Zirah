@@ -1,17 +1,17 @@
 #pragma once
-// Ferrix Weather's shared basics (the app, the fetcher and the shell):
+// Zirah Weather's shared basics (the app, the fetcher and the shell):
 // where things are kept, your places, the settings, units, MET Norway's
 // symbols in plain words, and the sun.
 //
-//   ~/.config/ferrix/weather/places.json   your places, in order (the first is
+//   ~/.config/zirah/weather/places.json   your places, in order (the first is
 //       the one in the top bar): {"places": [{id, name, admin1, cc, country,
 //       lat, lon, elev?, tz, here?}]} (id 0: typed coordinates)
-//   ~/.config/ferrix/weather/settings.json {when: "use"|"look", askLess: bool,
+//   ~/.config/zirah/weather/settings.json {when: "use"|"look", askLess: bool,
 //       temp: ""|"C"|"F", wind: ""|"ms"|"kmh"|"mph"|"bft", rain: ""|"mm"|"in"}
 //       ("" follows Language & Region)
-//   ~/.cache/ferrix/weather/               what the fetcher brought (wxcache.h)
+//   ~/.cache/zirah/weather/               what the fetcher brought (wxcache.h)
 //
-// Nothing here goes online: only ferrix-weather-fetch does, behind its walls.
+// Nothing here goes online: only zirah-weather-fetch does, behind its walls.
 #include <QDateTime>
 #include <QJsonObject>
 #include <QList>
@@ -106,7 +106,7 @@ bool sunUp(double lat, double lon, const QDateTime &when);
 
 // ---- What is sent -----------------------------------------------------------
 
-/** "Ferrix-Weather/0.21.1 https://github.com/shafqatu/Ferrix": the app's name and
+/** "Zirah-Weather/0.21.1 https://github.com/shafqatu/Zirah": the app's name and
  *  version, the same on every computer, never anything about the person. */
 QByteArray userAgent();
 /** Norway, Sweden, Finland, Denmark: hourly forecasts and radar (Nowcast). */

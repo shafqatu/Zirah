@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Zirah
+Comment=The Zirah desktop
+Exec=zirah-session
+Type=Application
+DesktopNames=Zirah

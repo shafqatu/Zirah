@@ -7,7 +7,7 @@
 #include <QTimer>
 #include <QVariantList>
 
-namespace ferrix { class RowsModel; }
+namespace zirah { class RowsModel; }
 class QAbstractItemModel;
 
 class JournalView : public QObject
@@ -62,7 +62,7 @@ class JournalView : public QObject
     void stopFollowing();
     void countProblems();
 
-    ferrix::RowsModel *m_rows;
+    zirah::RowsModel *m_rows;
     QVariantList m_all;      // newest first
     QString m_topic = "problems", m_level = "warnings", m_search;
     bool m_live = true, m_loading = false, m_systemAccess = false;

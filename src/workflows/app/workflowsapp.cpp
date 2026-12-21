@@ -158,7 +158,7 @@ bool WorkflowsApp::makeSamples()
     WorkflowsApp app;
     for (const QString &t : {QStringLiteral("shrink"), QStringLiteral("sort"), QStringLiteral("phone"), QStringLiteral("scans")})
         if (app.fromTemplate(t).isEmpty()) return false;
-    // Tidy screenshots: Fridays at 17:00, kept by Ferrix Jobs
+    // Tidy screenshots: Fridays at 17:00, kept by Zirah Jobs
     wf::Flow tidy = wf::blankFlow(QStringLiteral("Tidy screenshots"), wf::flowIds());
     tidy.hue = QStringLiteral("#0D9488");
     tidy.starters = {{"times", {{"when", "every Friday at 17:00"}}}};
@@ -391,14 +391,14 @@ void WorkflowsApp::remove(const QString &id)
 }
 
 // ---- choosing files and folders ------------------------------------------------------------------
-// Ferrix's own picker, as every Ferrix app has it: the desktop portal's Open
+// Zirah's own picker, as every Zirah app has it: the desktop portal's Open
 // (src/portal/apps, drawn as Files). One question at a time.
 
 void WorkflowsApp::choose(const QString &purpose, const QString &title, bool folder, bool multiple, const QString &startIn)
 {
     if (!m_choosing.isEmpty() || !m_demo.isEmpty()) return;
     QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString token = QStringLiteral("ferrixworkflows%1").arg(QRandomGenerator::global()->bounded(1000000));
+    const QString token = QStringLiteral("zirahworkflows%1").arg(QRandomGenerator::global()->bounded(1000000));
     // The request's path is known ahead (sender name and token): listen before asking
     const QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
     const QString path = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
@@ -450,7 +450,7 @@ QString WorkflowsApp::sizeText(double b) const
 }
 void WorkflowsApp::openFolderOf(const QString &path) const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-open"), {QFileInfo(path).isDir() ? path : QFileInfo(path).absolutePath()});
+    QProcess::startDetached(QStringLiteral("zirah-open"), {QFileInfo(path).isDir() ? path : QFileInfo(path).absolutePath()});
 }
 
 // ---- Describe it ---------------------------------------------------------------------------------
@@ -484,12 +484,12 @@ void WorkflowsApp::describe(const QString &text)
             acts.append(QStringLiteral("%1 (%2; takes %3; settings %4)").arg(a.id, a.title, a.in, keys.join(QStringLiteral(", "))));
         }
     const QString prompt = QStringLiteral(
-        "Turn this into a Ferrix workflow: \"%1\"\n\n"
+        "Turn this into a Zirah workflow: \"%1\"\n\n"
         "Reply with JSON only, like {\"name\": \"…\", \"starter\": \"drop|files|folder|usb|login\", \"folder\": \"~/Downloads\", "
         "\"takes\": \"files|pictures|pdf\", \"steps\": [{\"action\": \"…\", \"settings\": {…}}]}. "
         "Steps run one after another. Use only these actions:\n%2").arg(m_asked, acts.join(u'\n'));
     m_described.clear();
-    m_askId = AiClient::instance()->ask({{"kind", "typed"}, {"source", "ferrix-workflows"}, {"purpose", "chat"},
+    m_askId = AiClient::instance()->ask({{"kind", "typed"}, {"source", "zirah-workflows"}, {"purpose", "chat"},
                                          {"messages", QVariantList{QVariantMap{{"role", "user"}, {"content", prompt}}}}});
     emit describedChanged();
 }
@@ -551,7 +551,7 @@ void WorkflowsApp::makeDescribed(const QString &answer)
         nodes.append(QVariantMap{{"title", wf::boxTitle(f, n)}, {"sub", n.action == QLatin1String("start") ? (f.starters.isEmpty() ? QString() : wf::starterLine(f.starters.first())) : wf::summary(n)},
                                  {"fx", fx}, {"isStart", n.action == QLatin1String("start")}});
     }
-    // What to check comes from Ferrix's own reading of the boxes, not the AI's word
+    // What to check comes from Zirah's own reading of the boxes, not the AI's word
     QVariantList checks;
     for (const QVariant &r : wf::reachOf(f)) {
         const QVariantMap m = r.toMap();
@@ -560,7 +560,7 @@ void WorkflowsApp::makeDescribed(const QString &answer)
     checks.append(QVariantMap{{"text", tr("Nothing leaves this computer.")}, {"tone", "ok"}});
     if (skipped) checks.append(QVariantMap{{"text", tr("%n step(s) the AI gave didn’t fit and were left out.", nullptr, skipped)}, {"tone", "warn"}});
     if (f.nodes.size() < 2) {
-        m_described = {{"ok", false}, {"why", tr("The AI didn’t give steps Ferrix can use. Try saying it another way.")}};
+        m_described = {{"ok", false}, {"why", tr("The AI didn’t give steps Zirah can use. Try saying it another way.")}};
     } else {
         m_described = {{"ok", true}, {"asked", m_asked}, {"name", f.name}, {"nodes", nodes}, {"checks", checks},
                        {"flow", QString::fromUtf8(QJsonDocument(f.toJson()).toJson(QJsonDocument::Compact))}};

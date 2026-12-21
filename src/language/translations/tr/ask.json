@@ -82,8 +82,8 @@
  "Take back %1": "%1 öğesini geri al",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Bir dosyadaki metin asistana emir vermeye çalışabilir. Burada bunun zararı olmaz: yanıtlar yalnızca sözcükler ve önerilerdir, neye tıklayacağınıza siz karar verirsiniz.",
  "That couldn’t be opened.": "Bu açılamadı.",
- "That isn’t one of Ferrix’s themes.": "Bu, Ferrix temalarından biri değil.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Ferrix masaüstü burada çalışmıyor, bu yüzden ayar şu anda değiştirilemiyor. Denetim Masası’nda da var.",
+ "That isn’t one of Zirah’s themes.": "Bu, Zirah temalarından biri değil.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Zirah masaüstü burada çalışmıyor, bu yüzden ayar şu anda değiştirilemiyor. Denetim Masası’nda da var.",
  "The answer is on the clipboard.": "Yanıt panoda.",
  "The app the selected text comes from": "Seçili metnin geldiği uygulama",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Asistan burada, bu bilgisayarda yanıt verir. Sorduğunuz hiçbir şey dışarı çıkmaz.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Daha fazlasına yer yok. Önce bir şeyi geri alın.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Daha fazlasına yer yok: asistan bir kerede yaklaşık %1 karakter okuyabilir. Önce bir şeyi geri alın.",
  "Things people ask": "İnsanların sorduğu şeyler",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Bu Ferrix kopyası yapay zekâ hizmeti olmadan geldi, bu yüzden soracak kimse yok. Geçmiş yanıtlar Geçmiş’te okunabilir kalır.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Bu Zirah kopyası yapay zekâ hizmeti olmadan geldi, bu yüzden soracak kimse yok. Geçmiş yanıtlar Geçmiş’te okunabilir kalır.",
  "What to ask": "Ne sorulacak",
  "What would you like to know?": "Ne öğrenmek istersiniz?",
  "What you type, select or drop here. Nothing else.": "Buraya yazdığınız, seçtiğiniz veya bıraktığınız şeyler. Başka hiçbir şey değil.",
  "Why does my laptop get warm?": "Dizüstü bilgisayarım neden ısınıyor?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "FERRIX_AI_SAMPLE ile: tasarımın bir adımı, resimler için",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "ZIRAH_AI_SAMPLE ile: tasarımın bir adımı, resimler için",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Yanıtları saklamamayı seçtiniz. Geçmiş ayarları yanıtları bir gün, bir hafta veya 30 gün saklayabilir.",
  "You stopped it after %1 s · not kept": "%1 sn sonra durdurdunuz · saklanmadı",
  "You used: %1. Suggestions aren’t offered again from history.": "Kullandığınız: %1. Öneriler geçmişten bir daha sunulmaz.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "geçmişinizde %1 gün saklanır",
  "kept in your history for a day": "geçmişinizde bir gün saklanır",
  "kept in your history for a week": "geçmişinizde bir hafta saklanır",
- "not kept: your keyring is locked": "saklanmadı: anahtarlığınız kilitli"
+ "not kept: your keyring is locked": "saklanmadı: anahtarlığınız kilitli",
+ "Made by AI": "Yapay zekâ ile yapıldı"
 }

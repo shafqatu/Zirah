@@ -122,14 +122,14 @@ function pageWorld(html, url) {
   check(cases.length >= 15, "the sample page has its cases", cases.length);
   for (const c of cases) {
     const urls = c.urls.map((u) => new URL(u, PAGE_URL).href);
-    const got = world.ferrixFindChecksum({ urls, names: [c.name] });
+    const got = world.zirahFindChecksum({ urls, names: [c.name] });
     check(got === c.expect, "checksum: " + c.what, { got, expect: c.expect });
   }
   // The name alone (a download from a script, no matching address) still finds a table row.
-  check(world.ferrixFindChecksum({ urls: [], names: ["alpha-1.0.iso"] }).startsWith("sha256:237e56"), "checksum: by name only");
-  check(world.ferrixFindChecksum(null) === "" && world.ferrixFindChecksum({ urls: [42], names: [{}] }) === "", "checksum: odd arguments");
+  check(world.zirahFindChecksum({ urls: [], names: ["alpha-1.0.iso"] }).startsWith("sha256:237e56"), "checksum: by name only");
+  check(world.zirahFindChecksum(null) === "" && world.zirahFindChecksum({ urls: [42], names: [{}] }) === "", "checksum: odd arguments");
   // Run the way the background page runs it: its source, called with JSON.
-  const viaSource = vm.runInContext(`(${world.ferrixFindChecksum})(${JSON.stringify({ urls: ["https://cdn.example.org/files/nu.iso"], names: ["nu.iso"] })});`, world);
+  const viaSource = vm.runInContext(`(${world.zirahFindChecksum})(${JSON.stringify({ urls: ["https://cdn.example.org/files/nu.iso"], names: ["nu.iso"] })});`, world);
   check(viaSource === "sha256:379eb9100e0d6edf55345b05d5b6a84dc6c61187e2d91490fc54e2f48990cab1", "checksum: as injected source", viaSource);
 }
 
@@ -171,7 +171,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 const browser = {
   runtime: {
-    id: "downloads@ferrix",
+    id: "downloads@zirah",
     connectNative(name) {
       const onMsg = [], onDisc = [];
       port = {
@@ -213,7 +213,7 @@ const browser = {
       calls.push(["download", clone(o)]);
       const id = nextItem++;
       const item = { id, url: o.url, filename: "/home/alex/Downloads/" + (o.filename || "x"), incognito: false, state: "in_progress",
-                     startTime: new Date().toISOString(), totalBytes: 999 * MB, fileSize: -1, byExtensionId: "downloads@ferrix",
+                     startTime: new Date().toISOString(), totalBytes: 999 * MB, fileSize: -1, byExtensionId: "downloads@zirah",
                      cookieStoreId: o.cookieStoreId || "firefox-default", referrer: "" };
       items.set(id, item);
       // Firefox may tell onCreated before download() resolves.
@@ -323,7 +323,7 @@ check(reason({ incognito: true }) === "private" && reason({ incognito: undefined
 for (const u of ["blob:https://a.example/1234", "data:application/octet-stream;base64,AAAA", "file:///home/alex/x.iso", "ftp://a.example/x.iso",
                  "https://alex:secret@a.example/x.iso", "https://a.example/" + "x".repeat(17000), "https://a.example/ä.iso"])
   check(reason({ url: u }) === "address", "stays in Firefox: " + u.slice(0, 40));
-check(reason({ byExtensionId: "downloads@ferrix" }) === "ours", "a download the add-on started");
+check(reason({ byExtensionId: "downloads@zirah" }) === "ours", "a download the add-on started");
 check(reason({ byExtensionId: "other@example" }) === null, "another add-on's download is a candidate");
 check(reason({ state: "complete" }) === "state", "an already finished download");
 check(reason({ startTime: new Date(now - 5 * 60 * 1000).toISOString() }) === "old", "an old download Firefox lists again");
@@ -376,7 +376,7 @@ check(icons.at(-1).imageData[16].lit === true, "the toolbar button is lit");
 
 // ---- the panel's buttons ------------------------------------------------------------------------------------------
 const ask = async (m, s) => { const r = listeners.message[0](m, s); return r === undefined ? undefined : await r; };
-const fromTab = (tabId) => ({ id: "downloads@ferrix", tab: { id: tabId }, frameId: 0, url: PAGE_URL });
+const fromTab = (tabId) => ({ id: "downloads@zirah", tab: { id: tabId }, frameId: 0, url: PAGE_URL });
 let r = await ask({ type: "keep", token: panel.token }, fromTab(2));
 check(r && r.ok === false, "Keep in Firefox from another tab is refused", r);
 r = await ask({ type: "keep", token: panel.token }, { ...fromTab(1), frameId: 3 });
@@ -467,7 +467,7 @@ start({ incognito: true, totalBytes: 900 * MB });
 start({ url: "blob:https://www.example.org/6f1c", totalBytes: 900 * MB });
 start({ url: "data:application/zip;base64,UEsDBA==", totalBytes: 900 * MB });
 start({ url: "file:///home/alex/big.iso", totalBytes: 900 * MB });
-start({ byExtensionId: "downloads@ferrix", totalBytes: 900 * MB });
+start({ byExtensionId: "downloads@zirah", totalBytes: 900 * MB });
 await idle();
 check(!did("cancel") && !bridgeLog.length, "private, blob:, data:, file: and our own downloads: nothing happens", { calls, bridgeLog });
 

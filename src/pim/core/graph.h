@@ -5,7 +5,7 @@
 // into iCalendar text, contacts into vCards, and changes made here sent
 // back. Invitations are answered with Graph's accept/decline, so Microsoft
 // tells the organizer. Needs a sign-in token with Calendars.ReadWrite and
-// Contacts.ReadWrite, which needs Ferrix's own registration with Microsoft.
+// Contacts.ReadWrite, which needs Zirah's own registration with Microsoft.
 #include <QByteArray>
 #include <QJsonArray>
 #include <QJsonObject>

@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "Ferrix Nearby Share",
+  "name": "Zirah Nearby Share",
   "version": "1.1",
   "description": "Sends the page or a link to a phone or computer nearby with Nearby Share. Nothing is sent until you pick a device there.",
-  "author": "Ferrix",
+  "author": "Zirah",
   "browser_specific_settings": {
     "gecko": {
-      "id": "nearby@ferrix",
+      "id": "nearby@zirah",
       "strict_min_version": "128.0"
     }
   },

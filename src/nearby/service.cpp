@@ -17,7 +17,7 @@ namespace
 QString text(const QJsonObject &o) { return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)); }
 
 // The programs that may change Nearby Share or send with it
-const char *const kOwnPrograms[] = {"/usr/bin/ferrix-nearby", "/usr/bin/ferrix-shell", "/usr/bin/ferrix-control-panel", "/usr/bin/ferrix-files"};
+const char *const kOwnPrograms[] = {"/usr/bin/zirah-nearby", "/usr/bin/zirah-shell", "/usr/bin/zirah-control-panel", "/usr/bin/zirah-files"};
 }
 
 NearbyService::NearbyService(Engine *engine, QObject *parent) : QObject(parent), m_engine(engine)
@@ -46,9 +46,9 @@ QString NearbyService::registerOnBus()
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return QStringLiteral("no session bus");
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Nearby"), this, QDBusConnection::ExportScriptableContents))
-        return QStringLiteral("can't register /org/ferrix/Nearby");
-    if (!bus.registerService(QStringLiteral("org.ferrix.Nearby"))) return QStringLiteral("org.ferrix.Nearby is taken");
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Nearby"), this, QDBusConnection::ExportScriptableContents))
+        return QStringLiteral("can't register /org/zirah/Nearby");
+    if (!bus.registerService(QStringLiteral("org.zirah.Nearby"))) return QStringLiteral("org.zirah.Nearby is taken");
     m_watcher = new QDBusServiceWatcher(this);
     m_watcher->setConnection(bus);
     m_watcher->setWatchMode(QDBusServiceWatcher::WatchForUnregistration);
@@ -71,7 +71,7 @@ void NearbyService::idleCheck()
 
 bool NearbyService::trusted()
 {
-#ifdef FERRIX_NEARBY_TESTING
+#ifdef ZIRAH_NEARBY_TESTING
     return true;
 #else
     if (!calledFromDBus()) return true;
@@ -79,31 +79,31 @@ bool NearbyService::trusted()
     const QDBusReply<uint> pid = bus ? bus->servicePid(message().service()) : QDBusReply<uint>();
     if (!pid.isValid() || pid.value() == 0) return false;
     // The shell can't be looked at (not dumpable): the group it keeps says it
-    if (ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell)) return true;
+    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell)) return true;
     for (const char *program : kOwnPrograms) {
-        if (!ferrix_trust::runs(pid_t(pid.value()), program)) continue;
-        const std::string why = ferrix_trust::distrust(pid_t(pid.value()), program);
+        if (!zirah_trust::runs(pid_t(pid.value()), program)) continue;
+        const std::string why = zirah_trust::distrust(pid_t(pid.value()), program);
         if (why.empty()) return true;
-        qWarning("ferrix-nearby: not trusting %s (pid %u): it %s", program, pid.value(), why.c_str());
+        qWarning("zirah-nearby: not trusting %s (pid %u): it %s", program, pid.value(), why.c_str());
         break;
     }
-    sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix’s own apps can change Nearby Share or send with it."));
+    sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah’s own apps can change Nearby Share or send with it."));
     return false;
 #endif
 }
 
 bool NearbyService::fromShell()
 {
-#ifdef FERRIX_NEARBY_TESTING
+#ifdef ZIRAH_NEARBY_TESTING
     return true;
 #else
     QDBusConnectionInterface *bus = connection().interface();
     if (!bus) return false;
     // The shell's own connection, and the kernel-protected shell
     // (src/capture/capture.h: not dumpable, so known by the group it keeps)
-    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.ferrix.Shell"));
+    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.zirah.Shell"));
     if (owner.isValid() && owner.value() == message().service()
-        && ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell))
+        && zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell))
         return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the desktop’s own card can answer."));
     return false;

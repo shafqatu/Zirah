@@ -1,8 +1,8 @@
 #pragma once
-// rclone, the engine (Ferrix's own build: /usr/libexec/ferrix/ferrix-rclone,
+// rclone, the engine (Zirah's own build: /usr/libexec/zirah/zirah-rclone,
 // scripts/build-rclone.sh), run as one `rclone rcd` per person and asked
 // everything over its remote-control API on a Unix socket only this person
-// can open ($XDG_RUNTIME_DIR/ferrix-clouds/rc.sock, in a 0700 folder; no
+// can open ($XDG_RUNTIME_DIR/zirah-clouds/rc.sock, in a 0700 folder; no
 // TCP port, no web page).
 //
 // Its settings file (sign-in tokens) is encrypted with a key from the
@@ -22,10 +22,10 @@ class Rclone : public QObject
     explicit Rclone(QObject *parent = nullptr);
     ~Rclone() override;
 
-    /** The program: FERRIX_RCLONE, else /usr/libexec/ferrix/ferrix-rclone. */
+    /** The program: ZIRAH_RCLONE, else /usr/libexec/zirah/zirah-rclone. */
     static QString program();
     static bool present();
-    /** "1.76.0-ferrix", or "" when it isn't there. Blocks briefly. */
+    /** "1.76.0-zirah", or "" when it isn't there. Blocks briefly. */
     static QString version();
     static QString configPath();
 

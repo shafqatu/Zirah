@@ -28,18 +28,18 @@ namespace phone
 {
 namespace
 {
-// Ferrix's own programs, which may use the phone link; the shell alone may
+// Zirah's own programs, which may use the phone link; the shell alone may
 // read and answer the desktop's cards (its own window draws them)
-const char *const kOwnPrograms[] = {"/usr/bin/ferrix-phone", "/usr/bin/ferrix-shell", "/usr/bin/ferrix-control-panel"};
+const char *const kOwnPrograms[] = {"/usr/bin/zirah-phone", "/usr/bin/zirah-shell", "/usr/bin/zirah-control-panel"};
 const QSet<QString> kShellOnly{QStringLiteral("Cards"), QStringLiteral("CardDone"), QStringLiteral("Clipboard"), QStringLiteral("Hotspot")};
 const QSet<QString> kLock{QStringLiteral("LockCounts")};
 
 QString enginePath()
 {
-#ifdef FERRIX_PHONE_TESTING
-    if (qEnvironmentVariableIsSet("FERRIX_PHONE_ENGINE")) return qEnvironmentVariable("FERRIX_PHONE_ENGINE");
+#ifdef ZIRAH_PHONE_TESTING
+    if (qEnvironmentVariableIsSet("ZIRAH_PHONE_ENGINE")) return qEnvironmentVariable("ZIRAH_PHONE_ENGINE");
 #endif
-    return QStringLiteral("/usr/libexec/ferrix-phone-engine");
+    return QStringLiteral("/usr/libexec/zirah-phone-engine");
 }
 
 QString gateway()
@@ -60,7 +60,7 @@ QString gateway()
 Bridge::Bridge(QObject *parent) : QObject(parent)
 {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR", QStringLiteral("/run/user/%1").arg(::getuid()));
-    m_run = qEnvironmentVariable("FERRIX_PHONE_RUN", runtime + QStringLiteral("/ferrix-phone"));
+    m_run = qEnvironmentVariable("ZIRAH_PHONE_RUN", runtime + QStringLiteral("/zirah-phone"));
     // The network now: the security service says whether the phone link's door is open
     // (its Changed signal says when that changes; this look, once a minute, is
     // for an answer that got lost, and sooner while it doesn't answer)
@@ -94,9 +94,9 @@ QString Bridge::start()
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return QStringLiteral("no session bus");
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Phone"), this, QDBusConnection::ExportScriptableContents))
-        return QStringLiteral("can't register /org/ferrix/Phone");
-    if (!bus.registerService(QStringLiteral("org.ferrix.Phone"))) return QStringLiteral("org.ferrix.Phone is taken");
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Phone"), this, QDBusConnection::ExportScriptableContents))
+        return QStringLiteral("can't register /org/zirah/Phone");
+    if (!bus.registerService(QStringLiteral("org.zirah.Phone"))) return QStringLiteral("org.zirah.Phone is taken");
 
     m_bluez = new Bluez(this);
     m_obex = new Obex(m_run, this);
@@ -113,7 +113,7 @@ QString Bridge::start()
         for (auto it = extra.begin(); it != extra.end(); ++it) f.insert(it.key(), it.value());
         if (m_link) m_link->send(f);
     });
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"),
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"),
                                          QStringLiteral("Changed"), this, SLOT(network()));
     startEngine();
     m_netTimer.start();
@@ -127,7 +127,7 @@ void Bridge::startEngine()
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     while (!m_starts.isEmpty() && now - m_starts.first() > 60 * 1000) m_starts.removeFirst();
     if (m_starts.size() >= 5) {
-        qWarning("ferrix-phone-bridge: the engine stopped five times in a minute; trying again in a minute");
+        qWarning("zirah-phone-bridge: the engine stopped five times in a minute; trying again in a minute");
         QTimer::singleShot(60 * 1000, this, &Bridge::startEngine);
         return;
     }
@@ -136,10 +136,10 @@ void Bridge::startEngine()
     m_engine = new QProcess(this);
     m_engine->setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("FERRIX_PHONE_RUN"), m_run);
+    env.insert(QStringLiteral("ZIRAH_PHONE_RUN"), m_run);
     m_engine->setProcessEnvironment(env);
     connect(m_engine, &QProcess::finished, this, [this](int code) {
-        qWarning("ferrix-phone-bridge: the engine stopped (%d)", code);
+        qWarning("zirah-phone-bridge: the engine stopped (%d)", code);
         if (m_link) m_link->deleteLater();
         for (auto it = m_waiting.begin(); it != m_waiting.end(); ++it)
             QDBusConnection::sessionBus().send(it->createErrorReply(QDBusError::Failed, QStringLiteral("The phone link stopped; try again.")));
@@ -158,7 +158,7 @@ void Bridge::engineConnected()
         const bool ours = ::getsockopt(int(s->socketDescriptor()), SOL_SOCKET, SO_PEERCRED, &cred, &len) == 0 && m_engine
                           && cred.pid == pid_t(m_engine->processId()) && cred.uid == ::getuid();
         if (!ours || m_link) {
-            qWarning("ferrix-phone-bridge: refused a connection that isn't its engine (pid %d)", int(cred.pid));
+            qWarning("zirah-phone-bridge: refused a connection that isn't its engine (pid %d)", int(cred.pid));
             s->abort();
             s->deleteLater();
             continue;
@@ -234,10 +234,10 @@ void Bridge::engineFrame(const QJsonObject &f)
         const QString e = f.value(QLatin1String("e")).toString();
         QDBusMessage m;
         if (e == QLatin1String("hotspot")) {
-            m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QStringLiteral("PhoneHotspot"));
+            m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QStringLiteral("PhoneHotspot"));
             m.setArguments({f.value(QLatin1String("network")).toString().left(200), f.value(QLatin1String("on")).toBool()});
         } else if (e == QLatin1String("here")) {
-            m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QStringLiteral("PhoneHere"));
+            m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QStringLiteral("PhoneHere"));
             m.setArguments({qBound(60, f.value(QLatin1String("secs")).toInt(), 3600)});
         } else {
             return;
@@ -251,7 +251,7 @@ void Bridge::engineFrame(const QJsonObject &f)
 void Bridge::network()
 {
     if (!m_link) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"), QStringLiteral("Status"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"), QStringLiteral("org.zirah.Security1"), QStringLiteral("Status"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 3000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -268,7 +268,7 @@ void Bridge::network()
             net.insert(QStringLiteral("why"), link.value(QLatin1String("why")).toString());
             net.insert(QStringLiteral("until"), link.value(QLatin1String("until")).toDouble());
         } else {
-#ifdef FERRIX_PHONE_TESTING
+#ifdef ZIRAH_PHONE_TESTING
             // Tests without the security service: as on a network you trust
             net.insert(QStringLiteral("id"), QStringLiteral("test"));
             net.insert(QStringLiteral("name"), QStringLiteral("Test network"));
@@ -290,37 +290,37 @@ void Bridge::network()
 
 QString Bridge::who()
 {
-#ifdef FERRIX_PHONE_TESTING
-    // Tests play each caller by owning org.ferrix.TestAs.<shell|own|lock|none>
+#ifdef ZIRAH_PHONE_TESTING
+    // Tests play each caller by owning org.zirah.TestAs.<shell|own|lock|none>
     if (calledFromDBus() && connection().interface()) {
         for (const char *w : {"shell", "own", "lock", "none"}) {
-            const QDBusReply<QString> o = connection().interface()->serviceOwner(QStringLiteral("org.ferrix.TestAs.") + QLatin1String(w));
+            const QDBusReply<QString> o = connection().interface()->serviceOwner(QStringLiteral("org.zirah.TestAs.") + QLatin1String(w));
             if (o.isValid() && o.value() == message().service()) return qstrcmp(w, "none") == 0 ? QString() : QString::fromLatin1(w);
         }
     }
-    return qEnvironmentVariable("FERRIX_PHONE_TEST_CALLER", QStringLiteral("shell"));
+    return qEnvironmentVariable("ZIRAH_PHONE_TEST_CALLER", QStringLiteral("shell"));
 #else
     if (!calledFromDBus()) return {};
     QDBusConnectionInterface *bus = connection().interface();
     const QDBusReply<uint> pid = bus ? bus->servicePid(message().service()) : QDBusReply<uint>();
     if (!pid.isValid() || pid.value() == 0) return {};
     const pid_t p = pid_t(pid.value());
-    // The shell: its own connection (the owner of org.ferrix.Shell), and the
+    // The shell: its own connection (the owner of org.zirah.Shell), and the
     // kernel-protected shell (src/capture/capture.h: not dumpable, so known
     // by the group it keeps, never by its file)
-    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.ferrix.Shell"));
-    const bool protectedShell = ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::shell);
+    const QDBusReply<QString> owner = bus->serviceOwner(QStringLiteral("org.zirah.Shell"));
+    const bool protectedShell = zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::shell);
     if (owner.isValid() && owner.value() == message().service() && protectedShell) return QStringLiteral("shell");
     if (protectedShell) return QStringLiteral("own");
     for (const char *program : kOwnPrograms) {
-        if (!ferrix_trust::runs(p, program)) continue;
-        const std::string why = ferrix_trust::distrust(p, program);
+        if (!zirah_trust::runs(p, program)) continue;
+        const std::string why = zirah_trust::distrust(p, program);
         if (why.empty()) return QStringLiteral("own");
-        qWarning("ferrix-phone-bridge: not trusting %s (pid %d): it %s", program, int(p), why.c_str());
+        qWarning("zirah-phone-bridge: not trusting %s (pid %d): it %s", program, int(p), why.c_str());
         return {};
     }
-    // The lock screen (src/lock, ferrix-lock, kernel-protected like the shell): counts only
-    if (ferrix::callerIsProtected(connection(), message(), ferrix_trust::protected_program::lock)) return QStringLiteral("lock");
+    // The lock screen (src/lock, zirah-lock, kernel-protected like the shell): counts only
+    if (zirah::callerIsProtected(connection(), message(), zirah_trust::protected_program::lock)) return QStringLiteral("lock");
     return {};
 #endif
 }
@@ -329,7 +329,7 @@ QString Bridge::Call(const QString &method, const QString &args)
 {
     const QString caller = who();
     if (caller.isEmpty()) {
-        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Ferrix’s own apps can use the phone link."));
+        sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only Zirah’s own apps can use the phone link."));
         return {};
     }
     if (kShellOnly.contains(method) && caller != QLatin1String("shell")) {

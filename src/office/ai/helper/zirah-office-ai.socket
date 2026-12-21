@@ -1,0 +1,20 @@
+# Zirah AI inside Zirah Office (src/office/ai): LibreOffice's one door to
+# Zirah's AI service. LibreOffice runs behind zirah-seal's walls (spec
+# "office": no network, no session bus, no system bus); this socket's folder
+# is the only one of the session shown inside them for it, beside
+# zirah-open's. zirah-office-ai checks that the caller is the editor
+# (soffice.bin under zirah-office) and asks zirah-aid as "Zirah Office".
+[Unit]
+Description=Zirah AI's door for Zirah Office
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=%t/zirah-office-ai/socket
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=8
+MaxConnectionsPerSource=8
+
+[Install]
+WantedBy=sockets.target

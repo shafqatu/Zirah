@@ -25,7 +25,7 @@ constexpr qint64 kMaxLocked = (25 << 20);   // the helper's limit for one page
 QString phoneDir()
 {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return runtime.isEmpty() ? QString() : QFileInfo(runtime + QStringLiteral("/ferrix-reader/phone")).canonicalFilePath();
+    return runtime.isEmpty() ? QString() : QFileInfo(runtime + QStringLiteral("/zirah-reader/phone")).canonicalFilePath();
 }
 
 bool isLockedPage(const QString &file)
@@ -37,7 +37,7 @@ bool isLockedPage(const QString &file)
            && QFileInfo(fi.absolutePath()).canonicalFilePath() == dir;
 }
 
-// What the photo is, for its file's name (Ferrix Reader reads it either way)
+// What the photo is, for its file's name (Zirah Reader reads it either way)
 QString suffixOf(const QByteArray &data)
 {
     if (data.startsWith("\xFF\xD8\xFF")) return QStringLiteral(".jpg");
@@ -165,7 +165,7 @@ void PhoneLink::onState(const QString &state, const QVariantMap &info)
 void PhoneLink::onPage(int n, const QString &file, int again)
 {
     // Only the helper's own page files, by name, in its folder: anything else
-    // is left alone (a helper gone wrong mustn't make Ferrix Reader read or
+    // is left alone (a helper gone wrong mustn't make Zirah Reader read or
     // delete other files)
     if (!isLockedPage(file)) return;
     QFile f(file);
@@ -188,7 +188,7 @@ void PhoneLink::onPage(int n, const QString &file, int again)
     }
     // A private file (QTemporaryFile makes it 0600) outside the helper's
     // reach: its profile can't read the temporary folder
-    QTemporaryFile out(QDir::tempPath() + QStringLiteral("/ferrix-reader-phone-XXXXXX") + suffixOf(photo));
+    QTemporaryFile out(QDir::tempPath() + QStringLiteral("/zirah-reader-phone-XXXXXX") + suffixOf(photo));
     out.setAutoRemove(false);
     const bool ok = out.open() && out.write(photo) == photo.size() && out.flush();
     const QString path = out.fileName();

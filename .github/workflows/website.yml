@@ -1,4 +1,4 @@
-# Ferrix's website (website/): put together by website/build.py and published
+# Zirah's website (website/): put together by website/build.py and published
 # with GitHub Pages (https://OWNER.github.io/REPO/, or the domain Pages is
 # given). It's built again whenever the site or the pictures it uses change,
 # and whenever a stick-image release (tag v…) is published or deleted, so the
@@ -20,8 +20,8 @@ on:
       - 'usb-maker/ui/fonts/**'
       - 'branding/icons/**'
       - 'branding/professor/*.webp'
-      - 'branding/ferrix-mark-flat*.svg'
-      - 'branding/ferrix-mark-metal.svg'
+      - 'branding/zirah-mark-flat*.svg'
+      - 'branding/zirah-mark-metal.svg'
       - 'keys/release/FINGERPRINTS'
       - '.github/workflows/website.yml'
   release:

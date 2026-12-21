@@ -34,19 +34,19 @@ void ask(QObject *context, const std::function<void(const NetworkInfo &)> &then)
     QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
         NetworkInfo info;
-        info.error = QStringLiteral("Phone scanning needs Ferrix’s security service, and it can’t be reached.");
+        info.error = QStringLiteral("Phone scanning needs Zirah’s security service, and it can’t be reached.");
         QMetaObject::invokeMethod(context, [then, info] { then(info); }, Qt::QueuedConnection);
         return;
     }
-    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"),
-                                                             QStringLiteral("org.ferrix.Security1"), QStringLiteral("Network"));
+    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                             QStringLiteral("org.zirah.Security1"), QStringLiteral("Network"));
     auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 8000), context);
     QObject::connect(watcher, &QDBusPendingCallWatcher::finished, context, [then](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusPendingReply<QString> reply = *w;
         NetworkInfo info;
         if (reply.isError()) {
-            info.error = QStringLiteral("Phone scanning needs Ferrix’s security service, and it isn’t answering.");
+            info.error = QStringLiteral("Phone scanning needs Zirah’s security service, and it isn’t answering.");
             then(info);
             return;
         }

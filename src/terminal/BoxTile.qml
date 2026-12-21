@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A Linux box's letter on its colour, as in Lockers
 Rectangle {

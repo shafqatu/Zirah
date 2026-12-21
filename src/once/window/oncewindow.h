@@ -68,5 +68,5 @@ private:
     QString m_problem;
     QFileSystemWatcher m_watch;
     QTimer m_soon;
-    std::unique_ptr<ferrix::once::Hold> m_hold;
+    std::unique_ptr<zirah::once::Hold> m_hold;
 };

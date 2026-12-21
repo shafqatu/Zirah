@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Ferrix's stick images as a GitHub release carries them (docs/design.md,
+"""Zirah's stick images as a GitHub release carries them (docs/design.md,
 "Release builds, keys and publishing"; what USB Maker reads and writes).
 
 A release file must stay under 2 GiB, a whole image is about 6 GB: so the
 image goes compressed, and in parts when even that is too big.
 
     image-pack.py pack RAW DIR VERSION ARCH BUILT [NAME [STAGE]]
-        DIR/ferrix_VERSION_ARCH.raw.zst: RAW, zstd -10 --long=27 --check, one
+        DIR/zirah_VERSION_ARCH.raw.zst: RAW, zstd -10 --long=27 --check, one
         frame whose header carries the unpacked size. Over 2,000,000,000 bytes
-        it is split into ferrix_VERSION_ARCH.raw.zst.001, .002, … (each 1 GiB
-        but the last) and the whole one goes. Then DIR/ferrix_VERSION_ARCH.json
+        it is split into zirah_VERSION_ARCH.raw.zst.001, .002, … (each 1 GiB
+        but the last) and the whole one goes. Then DIR/zirah_VERSION_ARCH.json
         names the raw image, the .zst and each part, with sizes and SHA-256.
         BUILT: when it was built, unix seconds. NAME: what it's called, as
-        its os-release's PRETTY_NAME ("Ferrix 0.9 Beta"; "Ferrix VERSION"
+        its os-release's PRETTY_NAME ("Zirah 0.9 Beta"; "Zirah VERSION"
         when not given); STAGE: beta or rc (scripts/release.conf), left out
         for a finished release. USB Maker shows the name.
     image-pack.py check DIR
@@ -27,8 +27,8 @@ import hashlib, json, os, re, subprocess, sys, threading
 LIMIT = 2_000_000_000      # larger than this: parts (GitHub: under 2 GiB a file)
 PART = 1 << 30             # every part but the last
 # (smaller ones only for trying the parts out with a small file)
-LIMIT = int(os.environ.get("FERRIX_IMAGE_PACK_TEST_LIMIT", LIMIT))
-PART = int(os.environ.get("FERRIX_IMAGE_PACK_TEST_PART", PART))
+LIMIT = int(os.environ.get("ZIRAH_IMAGE_PACK_TEST_LIMIT", LIMIT))
+PART = int(os.environ.get("ZIRAH_IMAGE_PACK_TEST_PART", PART))
 WINDOW_LOG = 27            # --long=27; USB Maker decodes with at most this
 CHUNK = 8 << 20
 ARCHES = ("x86-64", "arm64")
@@ -77,12 +77,12 @@ def pack(raw, out, version, arch, built, name="", stage=""):
         sys.exit(f"ARCH: one of {', '.join(ARCHES)}")
     if not re.fullmatch(r"[0-9]+(\.[0-9]+)*", version):
         sys.exit("VERSION: digits and dots")
-    name = name or f"Ferrix {version}"
-    if not re.fullmatch(r"Ferrix [0-9][0-9.]*( Beta| RC)?", name):
-        sys.exit("NAME: like Ferrix 0.9 Beta")
+    name = name or f"Zirah {version}"
+    if not re.fullmatch(r"Zirah [0-9][0-9.]*( Beta| RC)?", name):
+        sys.exit("NAME: like Zirah 0.9 Beta")
     if stage and stage not in STAGES:
         sys.exit(f"STAGE: {' or '.join(STAGES)}, or nothing")
-    base = f"ferrix_{version}_{arch}.raw"
+    base = f"zirah_{version}_{arch}.raw"
     zst = os.path.join(out, base + ".zst")
     for f in os.listdir(out):
         if f.startswith(base):
@@ -111,7 +111,7 @@ def pack(raw, out, version, arch, built, name="", stage=""):
                 if size < PART:
                     break
         os.remove(zst)
-    with open(os.path.join(out, f"ferrix_{version}_{arch}.json"), "w") as f:
+    with open(os.path.join(out, f"zirah_{version}_{arch}.json"), "w") as f:
         json.dump(info, f, indent=1)
         f.write("\n")
     what = f"{len(info['parts'])} parts" if info["parts"] else "one file"
@@ -121,24 +121,24 @@ def pack(raw, out, version, arch, built, name="", stage=""):
 def check(d):
     bad = []
     names = sorted(os.listdir(d))
-    jsons = [n for n in names if re.fullmatch(r"ferrix_[0-9.]+_(x86-64|arm64)\.json", n)]
+    jsons = [n for n in names if re.fullmatch(r"zirah_[0-9.]+_(x86-64|arm64)\.json", n)]
     if not jsons:
-        bad.append("no ferrix_<version>_<arch>.json")
+        bad.append("no zirah_<version>_<arch>.json")
     claimed = set(jsons)
     named = {}
     for jn in jsons:
         try:
             j = json.load(open(os.path.join(d, jn)))
             v, a = j["version"], j["arch"]
-            base = f"ferrix_{v}_{a}.raw"
-            assert jn == f"ferrix_{v}_{a}.json" and isinstance(j["built"], int)
+            base = f"zirah_{v}_{a}.raw"
+            assert jn == f"zirah_{v}_{a}.json" and isinstance(j["built"], int)
             raw, z, parts = j["raw"], j["zst"], j["parts"]
             assert raw["name"] == base and z["name"] == base + ".zst" and isinstance(parts, list)
-            name, stage = j.get("name", f"Ferrix {v}"), j.get("stage", "")
-            assert isinstance(name, str) and re.fullmatch(r"Ferrix [0-9][0-9.]*( Beta| RC)?", name)
+            name, stage = j.get("name", f"Zirah {v}"), j.get("stage", "")
+            assert isinstance(name, str) and re.fullmatch(r"Zirah [0-9][0-9.]*( Beta| RC)?", name)
             assert stage in ("",) + STAGES and (" Beta" in name) == (stage == "beta") and (" RC" in name) == (stage == "rc")
         except (OSError, ValueError, KeyError, TypeError, AssertionError):
-            bad.append(f"{jn}: not a Ferrix image description")
+            bad.append(f"{jn}: not a Zirah image description")
             continue
         if named.setdefault(v, (name, stage)) != (name, stage):
             bad.append(f"{jn}: {name}, but the other image of {v} is {named[v][0]}")
@@ -216,7 +216,7 @@ def check(d):
         else:
             print(f"    unpacks to the raw image ({raw['sha256'][:16]}…), window 2^{wlog}")
     for n in names:
-        if n.startswith("ferrix_") and n not in claimed:
+        if n.startswith("zirah_") and n not in claimed:
             bad.append(f"{n}: no description names it")
     for b in bad:
         print(f"  REFUSED: {b}", file=sys.stderr)

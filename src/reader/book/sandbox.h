@@ -1,7 +1,7 @@
 #pragma once
 // The safe book reader seals itself after MuPDF has started (BookDoc::warmUp
 // lays out and draws a small built-in book) and before it reads a byte of
-// anyone's book. The same walls as ferrix-pdf-render's (src/reader/render/
+// anyone's book. The same walls as zirah-pdf-render's (src/reader/render/
 // sandbox.h, copied and renamed):
 //
 //   - not dumpable, and no new privileges (PR_SET_DUMPABLE 0, PR_SET_NO_NEW_PRIVS)
@@ -15,8 +15,8 @@
 //     BPF, io_uring or kernel modules, no opening files for writing, no
 //     making memory executable
 //
-// AppArmor's ferrix-reader-book profile (mkosi.extra/etc/apparmor.d/
-// ferrix.reader-book) says the same from outside.
+// AppArmor's zirah-reader-book profile (mkosi.extra/etc/apparmor.d/
+// zirah.reader-book) says the same from outside.
 #include <QtGlobal>
 
 class BookDoc;

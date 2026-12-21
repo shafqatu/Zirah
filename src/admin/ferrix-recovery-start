@@ -1,8 +1,0 @@
-#!/bin/sh
-# Started once, after Control Panel › Updates & Recovery › Start in recovery
-# mode (an administrator's password set it up). The repair console opens
-# without asking for root's password (Ferrix has none): only this once, as the
-# flag is gone before it opens. "exit" there starts Ferrix as usual.
-rm -f /var/lib/ferrix/recovery-next
-echo SYSTEMD_SULOGIN_FORCE=1 > /run/ferrix-recovery.env
-systemctl --no-block isolate rescue.target

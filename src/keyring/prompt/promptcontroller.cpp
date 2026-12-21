@@ -155,7 +155,7 @@ void PromptController::cancel()
 void PromptController::loadPasskeyDemo(const QString &kind, QVariantMap &c)
 {
     // The made-up site and account of the design board
-    const QString detail = tr("Asked by Firefox ESR, through the Ferrix Passwords add-on");
+    const QString detail = tr("Asked by Firefox ESR, through the Zirah Passwords add-on");
     const QVariantMap labels{{"password", tr("Your login password (Alex Morgan)")}};
     c.insert("detail", detail);
     c.insert("icon", "passkey");
@@ -169,7 +169,7 @@ void PromptController::loadPasskeyDemo(const QString &kind, QVariantMap &c)
         c.insert("siteLabel", tr("keeps a lock"));
         c.insert("pairLabel", tr("a new key pair"));
         c.insert("hereLabel", tr("keeps the key, here"));
-        c.insert("lines", QVariantList{QVariantMap{{"icon", "lock"}, {"text", tr("The site keeps only a lock. The key stays here, in Ferrix Passwords.")}},
+        c.insert("lines", QVariantList{QVariantMap{{"icon", "lock"}, {"text", tr("The site keeps only a lock. The key stays here, in Zirah Passwords.")}},
                                        QVariantMap{{"icon", "globe"}, {"text", tr("No phone and no cloud: nothing is copied anywhere.")}}});
         c.insert("fields", QStringList{"password"});
         c.insert("labels", labels);
@@ -179,7 +179,7 @@ void PromptController::loadPasskeyDemo(const QString &kind, QVariantMap &c)
         const bool grace = kind.endsWith("grace");
         c.insert("kind", "passkeySignin");
         c.insert("title", tr("Sign in to fieldnote.example"));
-        c.insert("message", tr("With a passkey from Ferrix Passwords. Pick the account:"));
+        c.insert("message", tr("With a passkey from Zirah Passwords. Pick the account:"));
         c.insert("accounts", QVariantList{
             QVariantMap{{"id", "a1"}, {"user", "alex@example.com"}, {"sub", tr("Passkey · Used yesterday")}, {"letter", "F"}, {"tint", "#B45309"}, {"selected", true}},
             QVariantMap{{"id", "a2"}, {"user", "orders@example.com"}, {"sub", tr("Passkey · Used 12 November")}, {"letter", "F"}, {"tint", "#B45309"}, {"selected", false}}});
@@ -191,7 +191,7 @@ void PromptController::loadPasskeyDemo(const QString &kind, QVariantMap &c)
     } else if (kind == "passkey-exists") {
         c.insert("kind", "passkeyExists");
         c.insert("title", tr("You already have a passkey for fieldnote.example"));
-        c.insert("message", tr("Ferrix Passwords keeps one for this account already: sign in with it. To make a new one, delete the old one in Passwords first."));
+        c.insert("message", tr("Zirah Passwords keeps one for this account already: sign in with it. To make a new one, delete the old one in Passwords first."));
         c.insert("choices", QVariantList{QVariantMap{{"action", "ok"}, {"label", tr("OK")}, {"primary", true}}});
     } else {   // passkey-other
         c.insert("kind", "passkeyOther");
@@ -203,7 +203,7 @@ void PromptController::loadPasskeyDemo(const QString &kind, QVariantMap &c)
                         {"chip", tr("Works")}, {"tone", "ok"}, {"icon", "usb"}, {"tint", "#0F766E"}, {"button", tr("Use a security key")}, {"enabled", true}},
             QVariantMap{{"id", "phone"}, {"title", tr("Phone or tablet")}, {"text", tr("Signing in with a phone’s QR code doesn’t work in Firefox on Linux yet.")},
                         {"chip", tr("Not yet")}, {"tone", "none"}, {"icon", "phone"}, {"tint", "#64748B"}, {"button", tr("Not available")}, {"enabled", false}},
-            QVariantMap{{"id", "usepassword"}, {"title", tr("Password")}, {"text", tr("If the site still has one, Ferrix Passwords fills it.")},
+            QVariantMap{{"id", "usepassword"}, {"title", tr("Password")}, {"text", tr("If the site still has one, Zirah Passwords fills it.")},
                         {"chip", tr("Works")}, {"tone", "ok"}, {"icon", "key"}, {"tint", "#B45309"}, {"button", tr("Use the password")}, {"enabled", true}}});
     }
 }
@@ -217,26 +217,26 @@ void PromptController::loadDemo(const QString &spec)
     if (kind == "unlock") {
         c.insert("title", tr("Type your login password to unlock your passwords"));
         c.insert("message", tr("Mail wants to use your keyring, which is locked."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-mail"));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-mail"));
         c.insert("fields", QStringList{"password"});
         c.insert("primary", tr("Unlock"));
         c.insert("secondary", tr("I Don’t Know It…"));
     } else if (kind == "create") {
         c.insert("title", tr("Set up your keyring"));
         c.insert("message", tr("Mail wants to keep a password. Type your login password: your keyring is locked with it and opens when you log in."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-mail"));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-mail"));
         c.insert("fields", QStringList{"password", "repeat"});
         c.insert("primary", tr("Set Up"));
     } else if (kind == "reask") {
         c.insert("title", tr("Firefox ESR wants to fill your password for github.com"));
         c.insert("message", tr("Type your login password to allow this. Firefox ESR won’t ask again for 5 minutes."));
-        c.insert("detail", tr("Asked by /usr/libexec/ferrix/ferrix-passwords-bridge, started by Firefox ESR"));
+        c.insert("detail", tr("Asked by /usr/libexec/zirah/zirah-passwords-bridge, started by Firefox ESR"));
         c.insert("fields", QStringList{"password"});
         c.insert("primary", tr("Allow"));
         c.insert("icon", "key");
     } else if (kind == "access") {
         c.insert("title", tr("Allow Evolution to use a password saved by Mail?"));
-        c.insert("message", tr("Ferrix Mail: me@example.com password"));
+        c.insert("message", tr("Zirah Mail: me@example.com password"));
         c.insert("detail", tr("Asked by /usr/bin/evolution"));
         c.insert("icon", "app");
         c.insert("choices", QVariantList{QVariantMap{{"action", "deny"}, {"label", tr("Don’t Allow")}},
@@ -245,22 +245,22 @@ void PromptController::loadDemo(const QString &spec)
     } else if (kind == "oldpassword") {
         c.insert("title", tr("Your login password was changed"));
         c.insert("message", tr("Type the password you used before. Your keyring opens with it once, and from then on with your new login password."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-mail"));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-mail"));
         c.insert("fields", QStringList{"password"});
         c.insert("labels", QVariantMap{{"password", tr("Previous password")}});
         c.insert("primary", tr("Open"));
         c.insert("secondary", tr("Start a New Keyring…"));
     } else if (kind == "export") {
         c.insert("title", tr("Passwords wants to export your passwords"));
-        c.insert("message", tr("Everything in your keyring is saved to “Passwords 2026-11-30.ferrixkeys”, encrypted with a passphrase you choose. You’ll need it to import the file on your new computer; without it nobody can read the file."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-passwords"));
+        c.insert("message", tr("Everything in your keyring is saved to “Passwords 2026-11-30.zirahkeys”, encrypted with a passphrase you choose. You’ll need it to import the file on your new computer; without it nobody can read the file."));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-passwords"));
         c.insert("fields", QStringList{"password", "passphrase", "repeat"});
         c.insert("primary", tr("Export"));
         c.insert("icon", "export");
     } else if (kind == "import") {
         c.insert("title", tr("Passwords wants to import passwords"));
-        c.insert("message", tr("Type the passphrase “Passwords 2026-11-30.ferrixkeys” was exported with."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-passwords"));
+        c.insert("message", tr("Type the passphrase “Passwords 2026-11-30.zirahkeys” was exported with."));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-passwords"));
         c.insert("fields", QStringList{"passphrase"});
         c.insert("primary", tr("Import"));
         c.insert("icon", "import");
@@ -270,7 +270,7 @@ void PromptController::loadDemo(const QString &spec)
         c.insert("kind", "reset");
         c.insert("title", tr("Start a new keyring?"));
         c.insert("message", tr("Your saved passwords are set aside, still locked with your previous password, in case you remember it. The new keyring opens with your login password."));
-        c.insert("detail", tr("Asked by /usr/bin/ferrix-mail"));
+        c.insert("detail", tr("Asked by /usr/bin/zirah-mail"));
         c.insert("primary", tr("Start New Keyring"));
         c.insert("danger", true);
     }
@@ -279,7 +279,7 @@ void PromptController::loadDemo(const QString &spec)
         c.insert("finger", true);
         c.insert("title", tr("Show the password for harbourbank.example?"));
         c.insert("message", tr("Touch the reader, or type your login password. Then Passwords and Firefox don’t ask again for 5 minutes."));
-        c.insert("detail", tr("Asked by Ferrix Passwords"));
+        c.insert("detail", tr("Asked by Zirah Passwords"));
         c.insert("app", "Passwords");
         c.insert("primary", tr("Show"));
         m_finger = spec.section(':', 2, 2).isEmpty() ? QStringLiteral("waiting") : spec.section(':', 2, 2);

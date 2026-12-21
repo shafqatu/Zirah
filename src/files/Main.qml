@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
 import QtCore
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Files
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.App
+import Zirah.Files
+import Zirah.Clouds
 
-// Ferrix Files. The window as USB Maker draws it: the theme's backdrop with
+// Zirah Files. The window as USB Maker draws it: the theme's backdrop with
 // the sidebar, the folder and the details pane floating on it as panels.
 // Wayfire adds the outline, shadow and resize margin of the theme around it.
 Window {
@@ -785,7 +785,7 @@ Window {
         if (one && item && !item.isDir && Meaning.on && ["online", "fetching"].indexOf(item.cloud) < 0 && (Meaning.pictures || !/\.(jpe?g|png|webp|gif|heic|avif|bmp|tiff?)$/i.test(selection[0])))
             list.push({ id: "similar", label: qsTr("Find similar") })
         if (picture) list.push({ id: "wallpaper", label: qsTr("Set as Wallpaper") })
-        // Workflows ›: the ones that take these files (Ferrix Workflows), asked for now, filled in when known
+        // Workflows ›: the ones that take these files (Zirah Workflows), asked for now, filled in when known
         workflowFiles = FileWorkflows.filesFor(selection)
         if (workflowFiles.length) {
             FileWorkflows.ask(workflowFiles)
@@ -826,7 +826,7 @@ Window {
     readonly property string globeMark: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"
     // In Downloads, where files come from the internet all the time, the globe says what it means
     readonly property bool inDownloads: FileOps.places.some(p => p.fx === "downloads" && p.path === folder.path)
-    // ---- Workflows › (Ferrix Workflows that start from "Right-click in Files") ----
+    // ---- Workflows › (Zirah Workflows that start from "Right-click in Files") ----
     readonly property string flowMark: "M3 5h7v5H3z M14 14h7v5h-7z M10 7.5c4 0 0 9 4 9"
     property var workflowFiles: []      // the files (no folders) the open menu's workflows would get
     function workflowMenu() {
@@ -1401,8 +1401,8 @@ Window {
             onDraggingChanged: if (!dragging) { x = 0; y = 0 }
             function prepare(source, appId, paths) {
                 if (appId) {
-                    payload = { "application/x-ferrix-app": appId }
-                    keys = ["application/x-ferrix-app"]
+                    payload = { "application/x-zirah-app": appId }
+                    keys = ["application/x-zirah-app"]
                 } else {
                     // RFC 2483: one URI per line
                     payload = { "text/uri-list": paths.map(p => "file://" + p.split("/").map(encodeURIComponent).join("/")).join("\r\n") }

@@ -1,6 +1,6 @@
-// Ferrix's helper, the professor: a figure in ink and watercolour, drawn here
+// Zirah's helper, the professor: a figure in ink and watercolour, drawn here
 // from scratch (signed distances, marched on the CPU; moves.h has his poses).
-// Ferrix's own drawing: no photograph or other picture goes in.
+// Zirah's own drawing: no photograph or other picture goes in.
 //
 //   prof OUT STYLES COLS SIZE SAMPLES BACKGROUND MOVE*FRAMES | MOVE:T …
 //

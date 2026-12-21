@@ -1,0 +1,22 @@
+{
+    "about": "Cloud drives in Files (src/clouds): the hosts each service's drive may reach. Zirah's security service (src/securityd, CloudHosts) lets the cloud engine (zirah-clouds and its rclone) reach these and the WebDAV or Nextcloud servers people add, and nothing else. '*.' means the domain and every name under it. Sources are in docs/design.md (Cloud drives in Files › Walls).",
+    "version": 1,
+    "services": {
+        "google": {
+            "label": "Google Drive",
+            "hosts": ["www.googleapis.com", "oauth2.googleapis.com", "content.googleapis.com", "*.googleusercontent.com"]
+        },
+        "microsoft": {
+            "label": "OneDrive",
+            "hosts": ["graph.microsoft.com", "login.microsoftonline.com", "*.sharepoint.com", "*.files.1drv.com", "*.1drv.com", "*.storage.live.com", "*.livefilestore.com", "onedrive.live.com"]
+        },
+        "dropbox": {
+            "label": "Dropbox",
+            "hosts": ["api.dropboxapi.com", "content.dropboxapi.com", "notify.dropboxapi.com"]
+        },
+        "icloud": {
+            "label": "iCloud Drive",
+            "hosts": ["idmsa.apple.com", "*.icloud.com", "*.icloud-content.com", "*.apple-cloudkit.com"]
+        }
+    }
+}

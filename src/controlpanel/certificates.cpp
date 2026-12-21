@@ -69,7 +69,7 @@ QByteArray bioBytes(BIO *b)
 }
 
 // ---- files ----------------------------------------------------------------------
-QString storeBase() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ferrix/certificates"; }
+QString storeBase() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/zirah/certificates"; }
 const char *kSystemBundle = "/etc/ssl/certs/ca-certificates.crt";
 
 QByteArray readFile(const QString &path, qint64 limit = 1024 * 1024)
@@ -330,7 +330,7 @@ Validity validityOf(X509 *cert, bool longForm)
         v.kind = "warn";
     } else {
         v.text = longForm ? QObject::tr("Valid from %1 to %2 · %3").arg(dateText(from), dateText(to),
-                                                                    ferrix::plural(v.daysLeft, QObject::tr("%1 day left"), QObject::tr("%1 days left")))
+                                                                    zirah::plural(v.daysLeft, QObject::tr("%1 day left"), QObject::tr("%1 days left")))
                           : QObject::tr("Valid until %1").arg(dateText(to));
         v.kind = "ok";
     }
@@ -379,7 +379,7 @@ QString trustedFor(X509 *cert)
     return s;
 }
 
-// ---- the authorities that come with Ferrix (read once) ------------------------------
+// ---- the authorities that come with Zirah (read once) ------------------------------
 struct SystemCa
 {
     QString fingerprint, name, org;
@@ -782,7 +782,7 @@ QVariantList CertificateManager::list(const QString &kind) const
                         isOff ? tr("Turned off") : tr("Trusted"), isOff ? "none" : "ok", addedGroup);
         }
         const auto &cas = systemCas();
-        const QString systemGroup = ferrix::plural(qint64(cas.size()), tr("%1 that comes with Ferrix"), tr("%1 that come with Ferrix"));
+        const QString systemGroup = zirah::plural(qint64(cas.size()), tr("%1 that comes with Zirah"), tr("%1 that come with Zirah"));
         for (const SystemCa &ca : cas) {
             const bool isOff = off.contains(ca.fingerprint);
             const Validity v = validityOf(ca.cert.get(), false);
@@ -829,7 +829,7 @@ QVariantMap CertificateManager::details(const QString &kind, const QString &id) 
         const QStringList emails = emailsOf(cert);
         QStringList usedBy;
         if (i.purposes.contains("email-sign") || i.purposes.contains("email-encrypt")) usedBy << tr("Mail");
-        if (i.purposes.contains("doc-sign")) usedBy << tr("Ferrix Reader");
+        if (i.purposes.contains("doc-sign")) usedBy << tr("Zirah Reader");
         fact(tr("Used for"), purposesText(i.purposes));
         fact(tr("Used by"), usedBy.isEmpty() ? tr("Export it (.p12) into the app or network that asks for it") : usedBy.join(", "));
         QString keyLine = keyText(X509_get0_pubkey(cert));
@@ -890,7 +890,7 @@ QVariantMap CertificateManager::details(const QString &kind, const QString &id) 
         const bool off = distrustedSet().contains(fp);
         const Validity v = validityOf(cert, true);
         fact(off ? tr("Would vouch for") : tr("Trusted for"), trustedFor(cert));
-        if (system) fact(tr("Comes with"), tr("Ferrix, in the list most browsers trust; updates keep it current"));
+        if (system) fact(tr("Comes with"), tr("Zirah, in the list most browsers trust; updates keep it current"));
         else fact(tr("Added"), dateText(QFileInfo(storeBase() + "/authorities/" + fp + ".pem").lastModified()));
         fact(tr("Organization"), organisation(cert));
         fact(tr("Key"), keyText(X509_get0_pubkey(cert)));
@@ -902,8 +902,8 @@ QVariantMap CertificateManager::details(const QString &kind, const QString &id) 
         } else {
             action("remove", tr("Remove…"), true);
         }
-        const QString line = off ? tr("Turned off: Mail and Ferrix Reader refuse anything it vouches for")
-                                 : (system ? tr("Comes with Ferrix") : tr("Added by you"));
+        const QString line = off ? tr("Turned off: Mail and Zirah Reader refuse anything it vouches for")
+                                 : (system ? tr("Comes with Zirah") : tr("Added by you"));
         return {{"name", commonName(cert)}, {"line", line}, {"validity", v.text}, {"used", v.used}, {"kind", off ? "none" : v.kind},
                 {"facts", facts}, {"actions", actions}};
     }
@@ -1024,7 +1024,7 @@ QVariantMap CertificateManager::inspect(const QString &path, const QString &pass
         X509 *cert = p.certs.front().get();
         if (alreadyYours(fingerprint(cert))) return out("error", commonName(cert), tr("You already have this certificate."));
         return out("identity", commonName(cert),
-                   tr("Your certificate with its private key: %1. It's kept for your account only; Mail and Ferrix Reader can use it.")
+                   tr("Your certificate with its private key: %1. It's kept for your account only; Mail and Zirah Reader can use it.")
                        .arg(purposesText(purposesOf(cert)).toLower()));
     }
     X509 *leaf = leafOf(p);
@@ -1034,10 +1034,10 @@ QVariantMap CertificateManager::inspect(const QString &path, const QString &pass
                                                               .arg(loadIdentity(answered).name));
     if (isCa(leaf))
         return out("authority", commonName(leaf),
-                   tr("An authority. Once added, Mail and Ferrix Reader trust everything it vouches for, so only add one your organization gave you."));
+                   tr("An authority. Once added, Mail and Zirah Reader trust everything it vouches for, so only add one your organization gave you."));
     const QStringList emails = emailsOf(leaf);
     return out("person", commonName(leaf),
-               emails.isEmpty() ? tr("Someone else's certificate. Ferrix Reader can check what they sign.")
+               emails.isEmpty() ? tr("Someone else's certificate. Zirah Reader can check what they sign.")
                                 : tr("%1’s certificate (%2). Mail can then encrypt to them and check what they sign.").arg(commonName(leaf), emails.join(", ")));
 }
 
@@ -1183,7 +1183,7 @@ QString CertificateManager::remove(const QString &kind, const QString &id)
         touch();
         return {};
     }
-    return tr("Authorities that come with Ferrix can be turned off, not removed.");
+    return tr("Authorities that come with Zirah can be turned off, not removed.");
 }
 
 QString CertificateManager::setTrusted(const QString &id, bool trusted)

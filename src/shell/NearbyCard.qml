@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One of Nearby Share's cards (NearbyAgent, nearby.h), drawn with the
 // security questions in SecurityPrompts.qml, as on the canvas board
@@ -76,7 +76,7 @@ Rectangle {
         Row {
             width: parent.width
             spacing: 11
-            AppTile { size: 34; appId: "org.ferrix.Nearby"; anchors.verticalCenter: parent.verticalCenter }
+            AppTile { size: 34; appId: "org.zirah.Nearby"; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 width: parent.width - 45
                 anchors.verticalCenter: parent.verticalCenter

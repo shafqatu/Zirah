@@ -1,0 +1,13 @@
+# Lockers: starts zirah-box-idle while some Linux box has "Stop when I'm not
+# using it" on (Lockers keeps the boxes and their minutes in this file and
+# deletes it when the last switch goes off). Enabled for everyone
+# (mkosi.postinst.chroot).
+[Unit]
+Description=Zirah Lockers: stop Linux boxes that aren't in use
+
+[Path]
+PathExists=%h/.config/zirah/lockers/box-idle.json
+Unit=zirah-box-idle.service
+
+[Install]
+WantedBy=default.target

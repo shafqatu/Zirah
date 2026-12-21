@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.Reader
 
 // A new signature: drawn with the mouse or a pen, or typed in a script
-// font. Kept on this computer (~/.local/share/ferrix/reader/signatures).
+// font. Kept on this computer (~/.local/share/zirah/reader/signatures).
 Sheet {
     id: sheet
     required property var win

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "EditorIcons.js" as EIcons
 
 // Copy text's side panel, as in the design: the language, the lines found

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A button on the AI pages, as the boards draw them: the page's own
 // (primary, secondary, danger) with a line icon before the words, and the two

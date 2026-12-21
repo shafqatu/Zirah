@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Clocks
+import Zirah.Ui
+import Zirah.App
+import Zirah.Clocks
 
-// Ferrix Clocks, as on the design's boards: the sidebar (alarms, timers, the
+// Zirah Clocks, as on the design's boards: the sidebar (alarms, timers, the
 // stopwatch, world clocks; "Will this computer wake for an alarm?" at the
 // bottom) and the page on the right, floating as panels on the theme's
 // backdrop like USB Maker. The agent keeps and rings everything; this window
@@ -16,7 +16,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("Ferrix Clocks")
+    title: qsTr("Zirah Clocks")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -113,7 +113,7 @@ Window {
                 width: parent.width - 80
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("Waiting for the alarm keeper (ferrix-clocks-agent)…")
+                text: qsTr("Waiting for the alarm keeper (zirah-clocks-agent)…")
                 color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(14)
             }
             Loader {
@@ -164,7 +164,7 @@ Window {
         ConfirmDialog { id: confirm; z: 80 }
     }
 
-    // Pictures of each state, with the sample (ferrix-clocks --demo WHAT)
+    // Pictures of each state, with the sample (zirah-clocks --demo WHAT)
     function demo(what) {
         const [kind, a] = String(what).split(":")
         if (kind === "page") showPage(a)

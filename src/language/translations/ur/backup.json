@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 نے Ferrix کو سائن اِن نہیں ہونے دیا۔ بیک اپ کے لیے ایسی SSH کلید چاہیے جو پاس ورڈ لکھے بغیر کام کرے۔",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 نے زرہ کو سائن اِن نہیں ہونے دیا۔ بیک اپ کے لیے ایسی SSH کلید چاہیے جو پاس ورڈ لکھے بغیر کام کرے۔",
  "A backup is running already.": "ایک بیک اپ پہلے سے چل رہا ہے۔",
  "Backups aren’t set up yet.": "بیک اپ ابھی سیٹ اپ نہیں ہوا۔",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "بیک اپ سیٹ اپ نہیں: کنٹرول پینل › بیک اپ میں چنیں کہ بیک اپ کہاں لیا جائے۔",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "بیک اپ لاک ہے: یا تو کوئی اور چیز اسے استعمال کر رہی ہے، یا کوئی بیک اپ بیچ میں رک گیا تھا اور اس کا لاک باقی رہ گیا۔ اگر اسے کوئی اور استعمال نہیں کر رہا تو لاک کھول دیں۔",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "بیک اپ اب ڈرائیو پر نہیں ہے۔ کیا ڈرائیو صاف کر دی گئی تھی، یا اس کا “%1” فولڈر کہیں اور منتقل ہو گیا؟",
  "The backup password doesn’t open this backup.": "بیک اپ کے پاس ورڈ سے یہ بیک اپ نہیں کھلتا۔",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "بیک اپ کا پاس ورڈ آپ کے محفوظ پاس ورڈز میں نہیں ہے، اس لیے Ferrix بیک اپ نہیں کھول سکتا۔ آگے بڑھنے کے لیے اسے دوبارہ لکھیں۔",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "بیک اپ کا پاس ورڈ آپ کے محفوظ پاس ورڈز میں نہیں ہے، اس لیے زرہ بیک اپ نہیں کھول سکتا۔ آگے بڑھنے کے لیے اسے دوبارہ لکھیں۔",
  "The drive %1 isn’t plugged in.": "%1 ڈرائیو لگی ہوئی نہیں ہے۔",
  "The drive can only be read, not written to.": "یہ ڈرائیو صرف پڑھی جا سکتی ہے، اس پر لکھا نہیں جا سکتا۔",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "ڈرائیو پر پڑھنے یا لکھنے میں خرابی آئی۔ ہو سکتا ہے یہ خراب ہو رہی ہو، یا اسے نکال لیا گیا ہو۔",

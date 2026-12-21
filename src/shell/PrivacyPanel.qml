@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The panel under the top bar's camera and microphone capsule (canvas board
 // "Camera for other apps › While the camera is on"): who uses the camera and

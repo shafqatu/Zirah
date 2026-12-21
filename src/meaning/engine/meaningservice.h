@@ -1,16 +1,16 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Search by meaning's half of ferrix-aid (docs/design.md, "Search by
+// Search by meaning's half of zirah-aid (docs/design.md, "Search by
 // meaning"), on the system bus beside the professor's AI: object
-// /org/ferrix/AI/Meaning, interface org.ferrix.AI.Meaning1. Neither needs the
+// /org/zirah/AI/Meaning, interface org.zirah.AI.Meaning1. Neither needs the
 // other: their switches, files and engines are apart.
 //
 // It fetches the one model (meaning-model.json, sealed: from where, how big,
 // its SHA-256), starts and stops the engine that runs it
-// (ferrix-ai-meaning.service: the same walls as the professor's, and no
+// (zirah-ai-meaning.service: the same walls as the professor's, and no
 // graphics chip), and passes texts and small pictures in and their numbers
 // out. It keeps nothing and writes nothing down: whose words they were and
-// what they meant stays with the person's own search (ferrix-search).
+// what they meant stays with the person's own search (zirah-search).
 //
 //   Status() → s            {words: {here, bytes}, pictures: {here, bytes}, state, why, needs,
 //                           done, total, perSecond, engine, version}
@@ -23,7 +23,7 @@
 //                           256 little-endian floats, "" for one it couldn't take]}
 //   Changed()               (signal)
 //
-// Who may: polkit's org.ferrix.ai.use, the person at the computer.
+// Who may: polkit's org.zirah.ai.use, the person at the computer.
 #include "embedclient.h"
 #include "fetcher.h"
 
@@ -37,18 +37,18 @@
 #include <QObject>
 #include <QTimer>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 class MeaningService : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.AI.Meaning1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.AI.Meaning1")
   public:
     explicit MeaningService(QObject *parent = nullptr);
     /** On the bus, beside the AI service (which owns the name) */
     bool start();
     void stop();
-    /** A download waits for the next start-up: ferrix-aid keeps its wake-up mark */
+    /** A download waits for the next start-up: zirah-aid keeps its wake-up mark */
     static bool waiting();
 
   public slots:

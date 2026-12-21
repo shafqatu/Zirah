@@ -1,4 +1,4 @@
-// Ferrix AI in Writer: Write here (at the cursor), Rewrite the selection, and
+// Zirah AI in Writer: Write here (at the cursor), Rewrite the selection, and
 // Ask about this document (boards OfficeAIDraft, OfficeAIRewrite,
 // OfficeAIDocument, OfficeAIStates).
 #include "panel.hxx"
@@ -30,11 +30,11 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {
-constexpr int kWordsAtOnce = 4500;   // what one question can carry with Ferrix's 8,192-piece engine
+constexpr int kWordsAtOnce = 4500;   // what one question can carry with Zirah's 8,192-piece engine
 
 double nowSeconds()
 {
@@ -147,7 +147,7 @@ public:
         u.sameRow();
         m_tone = u.list({S("As it is"), S("Friendly"), S("Plain"), S("Formal"), S("Warm"), S("Persuasive")}, 1);
         m_write = u.button(S("✦ Write at the cursor"), S("write"), true);
-        m_hint = u.label(S("It writes where the cursor is. What it writes shows as a change by “Professor (Ferrix AI)” until you keep it."), Ui::Muted);
+        m_hint = u.label(S("It writes where the cursor is. What it writes shows as a change by “Professor (Zirah AI)” until you keep it."), Ui::Muted);
         // The small-model note
         m_small = u.cardBegin(Ui::Warn);
         m_smallTitle = u.label(S("This model is small for writing"), Ui::CardTitle);
@@ -182,7 +182,7 @@ public:
         u.sameRow(0);
         m_formal = u.button(S("More formal"), S("change:formal"));
         m_friendly = u.button(S("Friendlier"), S("change:friendly"));
-        m_saved = u.label(S("Saved before you keep it? The file keeps it as a suggestion by “Professor (Ferrix AI)”, which Word shows the same way."),
+        m_saved = u.label(S("Saved before you keep it? The file keeps it as a suggestion by “Professor (Zirah AI)”, which Word shows the same way."),
                           Ui::Small);
         m_draftFirst = u.check(S("Always show me a draft here first"), false);
         m_footer = u.label(S("🔒 Sees only what you hand it · stays on this computer"), Ui::Small);
@@ -329,7 +329,7 @@ public:
         }
         const int words = countWords(cleaned);
         P.ui().setText(m_cardTitle, S("✦ Written: ") + N(words) + S(" words · ") + N(secs) + S(" s"));
-        P.ui().setText(m_cardBody, S("Underlined in the document as a change by “Professor (Ferrix AI)”. Keep makes it yours; Undo takes "
+        P.ui().setText(m_cardBody, S("Underlined in the document as a change by “Professor (Zirah AI)”. Keep makes it yours; Undo takes "
                                      "all of it out in one step."));
         show(Written);
     }
@@ -563,7 +563,7 @@ private:
         if (m_answer) m_answer->used("inserted");
         m_answer.reset();
         P.ui().setText(m_cardTitle, S("✦ Inserted at the cursor"));
-        P.ui().setText(m_cardBody, S("Underlined in the document as a change by “Professor (Ferrix AI)”. Keep makes it yours; Undo takes it out."));
+        P.ui().setText(m_cardBody, S("Underlined in the document as a change by “Professor (Zirah AI)”. Keep makes it yours; Undo takes it out."));
         show(Written);
     }
 
@@ -825,8 +825,8 @@ public:
             u.setText(m_facts, m_style == "translate" ? S("Numbers checked: ") + (f.missing.empty() && f.added.empty() ? S("all kept") : f.summary())
                                                       : f.summary());
         u.setTone(m_card, f.clean() && problem.isEmpty() ? Ui::Ai : Ui::Warn);
-        u.setText(m_cardNote, m_below ? S("Added below the original, as a change by “Professor (Ferrix AI)”. The original stays as it was.")
-                                      : S("In the document as a change by “Professor (Ferrix AI)”: the old words struck through, the new ones underlined."));
+        u.setText(m_cardNote, m_below ? S("Added below the original, as a change by “Professor (Zirah AI)”. The original stays as it was.")
+                                      : S("In the document as a change by “Professor (Zirah AI)”: the old words struck through, the new ones underlined."));
         show(Written);
     }
 

@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Paint
+import Zirah.Ui
+import Zirah.Paint
 
 // The Text tool's typing, right on the picture at the size and colour it
 // will be painted. Enter paints it; Shift+Enter starts a new line; Esc drops it.

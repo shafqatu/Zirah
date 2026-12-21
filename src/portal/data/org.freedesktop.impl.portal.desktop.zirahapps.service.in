@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.zirahapps
+Exec=@PORTAL_APPS_EXE@
+SystemdService=xdg-desktop-portal-zirah-apps.service

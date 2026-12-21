@@ -1,10 +1,10 @@
 #pragma once
 // Control Panel › Power & Battery. The battery's facts come from the battery
 // itself (/sys/class/power_supply); power modes, the 80% charge limit, the lid
-// and the power button go through ferrix-power-helper (root, through pkexec;
+// and the power button go through zirah-power-helper (root, through pkexec;
 // no password for the person at the computer); when the screen goes off and
 // the computer sleeps is each person's own, kept by the shell (session.json).
-// FERRIX_POWER_TEST_ROOT, in development only, reads /sys from another folder
+// ZIRAH_POWER_TEST_ROOT, in development only, reads /sys from another folder
 // so the laptop parts can be seen in a virtual machine.
 #include <QFileSystemWatcher>
 #include <QJsonObject>

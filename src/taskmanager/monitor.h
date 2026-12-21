@@ -10,7 +10,7 @@
 #include <QTimer>
 #include <QVariantList>
 
-namespace ferrix { class RowsModel; }
+namespace zirah { class RowsModel; }
 
 class SystemMonitor : public QObject
 {
@@ -63,7 +63,7 @@ class SystemMonitor : public QObject
     void tick();
     void apply(const Sample &s);
     void rebuildView();
-    ferrix::RowsModel *m_view;
+    zirah::RowsModel *m_view;
     QString m_filter, m_sortBy = "name";
 
     QTimer m_timer;

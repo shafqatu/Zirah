@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-// Search by meaning as Files and Control Panel ask for it: Ferrix's search
-// service over the session bus (org.ferrix.Search, src/search), and the part
-// of ferrix-aid that fetches and runs the model (org.ferrix.AI.Meaning1).
+// Search by meaning as Files and Control Panel ask for it: Zirah's search
+// service over the session bus (org.zirah.Search, src/search), and the part
+// of zirah-aid that fetches and runs the model (org.zirah.AI.Meaning1).
 // Every call is asynchronous; an answer to words typed before the last ones
-// is dropped. (The shell's search box has SearchClient; Ferrix Pictures,
+// is dropped. (The shell's search box has SearchClient; Zirah Pictures,
 // sealed, has its own narrow door: src/search/service/picturesdoor.h.)
 #include <QJsonObject>
 #include <QObject>
@@ -58,7 +58,7 @@ class MeaningClient : public QObject
     Q_INVOKABLE void retryDownload();
     /** topic(id): its files, newest first; topicReady follows */
     Q_INVOKABLE void topic(const QString &id, int limit);
-    /** In its usual app, checked as from anywhere else (ferrix-open) */
+    /** In its usual app, checked as from anywhere else (zirah-open) */
     Q_INVOKABLE void openFile(const QString &path);
     /** Stop fetching and go back to how it was: off */
     Q_INVOKABLE void stop();

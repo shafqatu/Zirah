@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Ferrix hardware notices
-Comment=Warns everyone who signs in when a disk may fail (with Back up now), and says how a firmware update at a restart went
-Exec=/usr/libexec/ferrix/ferrix-health-notices
-NoDisplay=true
-OnlyShowIn=Ferrix;
-X-Ferrix-Part-Of=org.ferrix.ControlPanel

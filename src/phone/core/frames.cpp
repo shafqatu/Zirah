@@ -19,7 +19,7 @@ void FrameLink::send(const QJsonObject &frame)
 {
     if (!connected()) return;
     const QByteArray body = QJsonDocument(frame).toJson(QJsonDocument::Compact);
-    if (body.size() > kMaxFrame) { qWarning("ferrix-phone: a frame too big to send (%lld bytes)", qlonglong(body.size())); return; }
+    if (body.size() > kMaxFrame) { qWarning("zirah-phone: a frame too big to send (%lld bytes)", qlonglong(body.size())); return; }
     const quint32 n = quint32(body.size());
     const char head[4] = {char(n >> 24), char(n >> 16), char(n >> 8), char(n)};
     m_socket->write(head, 4);
@@ -34,7 +34,7 @@ void FrameLink::readMore()
         const auto *u = reinterpret_cast<const unsigned char *>(m_buf.constData());
         const quint32 n = (quint32(u[0]) << 24) | (quint32(u[1]) << 16) | (quint32(u[2]) << 8) | quint32(u[3]);
         if (n > quint32(kMaxFrame)) {
-            qWarning("ferrix-phone: the other half sent a frame too big; closing");
+            qWarning("zirah-phone: the other half sent a frame too big; closing");
             m_buf.clear();
             m_socket->abort();
             return;

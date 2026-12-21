@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 import "RecorderIcons.js" as Icons
 
 // Details & share: the title (which is the file's name), who, the album and
 // a note, the markers (named, and a click away), what kind of file it is,
-// and passing it on: Nearby Share, Show in Files, Open in Ferrix Audio.
+// and passing it on: Nearby Share, Show in Files, Open in Zirah Audio.
 SidePanel {
     id: panel
     required property var editor
@@ -114,7 +114,7 @@ SidePanel {
         spacing: 8
         ShareButton { text: qsTr("Nearby Share"); icon: Icons.share; primary: true; onClicked: panel.editor.share() }
         ShareButton { text: qsTr("Show in Files"); icon: Icons.folder; onClicked: panel.editor.showInFiles() }
-        ShareButton { text: qsTr("Open in Ferrix Audio"); icon: Icons.note; onClicked: panel.editor.openInAudio() }
+        ShareButton { text: qsTr("Open in Zirah Audio"); icon: Icons.note; onClicked: panel.editor.openInAudio() }
     }
 
     // A full-width button with an icon, in the theme's button looks

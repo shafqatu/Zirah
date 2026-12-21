@@ -8,7 +8,7 @@
 #include <QList>
 #include <QString>
 
-namespace ferrix::once
+namespace zirah::once
 {
 struct Look
 {

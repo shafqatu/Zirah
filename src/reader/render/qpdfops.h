@@ -3,7 +3,7 @@
 // safe reader: pages (rotate, reorder, duplicate, delete, insert, extract,
 // combine, straighten), drawn appearances for annotations, redacted pages
 // replaced by pictures, and the steps of Finalize for sharing (flatten,
-// remove hidden data, password). Ferrix Reader asks for them through the
+// remove hidden data, password). Zirah Reader asks for them through the
 // reader's requests (server.cpp) and says what went wrong in its own words:
 // code "password" (the password isn't right), "qpdf" (detail: qpdf's
 // message) or "memory".

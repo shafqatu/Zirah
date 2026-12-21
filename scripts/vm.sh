@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Manage the Lima VM that builds Ferrix images (macOS only).
+# Manage the Lima VM that builds Zirah images (macOS only).
 # Usage: scripts/vm.sh {create|start|stop|shell|status|delete}
 set -euo pipefail
 
@@ -13,7 +13,7 @@ case "${1:-}" in
     # Mount this repository (wherever it lives) into the VM at the same path.
     limactl create --tty=false --name="$VM" \
       --set ".mounts = [{\"location\": \"$ROOT\", \"writable\": true}]" \
-      "$ROOT/build/lima-ferrix.yaml"
+      "$ROOT/build/lima-zirah.yaml"
     limactl start "$VM"
     limactl shell "$VM" -- mkosi --version
     ;;

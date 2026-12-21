@@ -1,0 +1,14 @@
+# Cloud drives' service (src/clouds): Files and Control Panel › Accounts
+# connect here; the first connection starts zirah-clouds.service.
+[Unit]
+Description=Zirah cloud drives (socket)
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
+
+[Socket]
+ListenStream=%t/zirah-clouds/socket
+SocketMode=0600
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

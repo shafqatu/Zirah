@@ -3,7 +3,7 @@
 // apps read: a zip with `mimetype` first and uncompressed, `stack.xml` (the
 // layers, top first, with opacity, visibility and blend mode), each layer as
 // a PNG in data/, a thumbnail and `mergedimage.png` (the whole picture).
-// Paint adds ferrix/paint.json (colours, last brush), which other apps skip.
+// Paint adds zirah/paint.json (colours, last brush), which other apps skip.
 //
 // PNG, JPEG and WebP are flat pictures: opened as one layer, and saved with
 // the layers joined.
@@ -17,7 +17,7 @@ struct Picture {
     QSize size;
     QList<Layer> layers;        // bottom first
     int current = 0;
-    QVariantMap extra;          // ferrix/paint.json
+    QVariantMap extra;          // zirah/paint.json
 };
 
 namespace Ora

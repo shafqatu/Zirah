@@ -8,11 +8,11 @@
 #include <QFileInfo>
 #include <QLocale>
 
-using namespace ferrix::viruses;
+using namespace zirah::viruses;
 
 namespace
 {
-QString number(qint64 n) { return ferrix::language::number(n); }
+QString number(qint64 n) { return zirah::language::number(n); }
 // One plain line of someone else's file name
 QString plain(QString s)
 {
@@ -24,7 +24,7 @@ QString plain(QString s)
 
 VirusInfo::VirusInfo(QObject *parent) : QObject(parent)
 {
-    m_sample = qEnvironmentVariableIsSet("FERRIX_VIRUS_SAMPLE");
+    m_sample = qEnvironmentVariableIsSet("ZIRAH_VIRUS_SAMPLE");
     connect(&m_service, &Service::changed, this, &VirusInfo::serviceChanged);
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &VirusInfo::read);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &VirusInfo::read);
@@ -35,7 +35,7 @@ VirusInfo::VirusInfo(QObject *parent) : QObject(parent)
 void VirusInfo::read()
 {
     m_settings = Settings::load();
-    const QString folder = QDir::homePath() + QStringLiteral("/.local/share/ferrix/viruscheck");
+    const QString folder = QDir::homePath() + QStringLiteral("/.local/share/zirah/viruscheck");
     if (QFileInfo(folder).isDir() && !m_watcher.directories().contains(folder)) m_watcher.addPath(folder);
     if (QFileInfo::exists(Settings::path()) && !m_watcher.files().contains(Settings::path())) m_watcher.addPath(Settings::path());
     m_checks.clear();
@@ -67,11 +67,11 @@ void VirusInfo::read()
 QString VirusInfo::when(qint64 seconds, bool inside) const
 {
     const QDateTime t = QDateTime::fromSecsSinceEpoch(seconds);
-    const QString time = ferrix::language::date(t, QLocale().timeFormat(QLocale::ShortFormat).remove(QLatin1String(":ss")));
+    const QString time = zirah::language::date(t, QLocale().timeFormat(QLocale::ShortFormat).remove(QLatin1String(":ss")));
     const QDate today = QDate::currentDate();
     if (t.date() == today) return inside ? tr("today, %1").arg(time) : tr("Today, %1").arg(time);
     if (t.date() == today.addDays(-1)) return inside ? tr("yesterday, %1").arg(time) : tr("Yesterday, %1").arg(time);
-    return ferrix::language::date(t, t.date().year() == today.year() ? QStringLiteral("d MMMM") : QStringLiteral("d MMMM yyyy"));
+    return zirah::language::date(t, t.date().year() == today.year() ? QStringLiteral("d MMMM") : QStringLiteral("d MMMM yyyy"));
 }
 
 void VirusInfo::serviceChanged()
@@ -103,7 +103,7 @@ void VirusInfo::serviceChanged()
     emit changed();
 }
 
-bool VirusInfo::here() const { return m_sample ? qEnvironmentVariable("FERRIX_VIRUS_SAMPLE") != QLatin1String("no") : m_service.info().value(QStringLiteral("engine")).toBool(); }
+bool VirusInfo::here() const { return m_sample ? qEnvironmentVariable("ZIRAH_VIRUS_SAMPLE") != QLatin1String("no") : m_service.info().value(QStringLiteral("engine")).toBool(); }
 bool VirusInfo::offered() const { return m_sample || m_service.addon().value(QStringLiteral("offered")).toBool(); }
 bool VirusInfo::busy() const { return m_moving || m_listNext || m_service.info().value(QStringLiteral("fetching")).toBool() || m_service.addon().value(QStringLiteral("getting")).toBool(); }
 
@@ -120,12 +120,12 @@ double VirusInfo::progress() const
 QString VirusInfo::listLine() const
 {
     const QVariantMap info = m_service.info(), list = info.value(QStringLiteral("list")).toMap();
-    if (m_sample) return tr("From %1 · %2 known").arg(tr("today, %1").arg(QStringLiteral("06:12")), tr("%1 million").arg(ferrix::language::digits(QLocale().toString(3.6, 'f', 1))));
+    if (m_sample) return tr("From %1 · %2 known").arg(tr("today, %1").arg(QStringLiteral("06:12")), tr("%1 million").arg(zirah::language::digits(QLocale().toString(3.6, 'f', 1))));
     if (info.value(QStringLiteral("fetching")).toBool()) return tr("Being fetched from ClamAV’s server…");
     if (!list.value(QStringLiteral("have")).toBool()) return tr("Not here yet");
     const QString age = when(list.value(QStringLiteral("time")).toLongLong(), true);
     const qint64 known = list.value(QStringLiteral("known")).toLongLong();
-    QString line = tr("From %1 · %2 known").arg(age, known >= 1'000'000 ? tr("%1 million").arg(ferrix::language::digits(QLocale().toString(double(known) / 1e6, 'f', 1))) : number(known));
+    QString line = tr("From %1 · %2 known").arg(age, known >= 1'000'000 ? tr("%1 million").arg(zirah::language::digits(QLocale().toString(double(known) / 1e6, 'f', 1))) : number(known));
     if (info.value(QStringLiteral("error")) == QLatin1String("unreachable")) line += QStringLiteral(". ") + tr("A newer one couldn’t be fetched.");
     return line;
 }
@@ -140,9 +140,9 @@ bool VirusInfo::listOld() const
 QString VirusInfo::sizeLine() const
 {
     const double disk = m_sample ? 131e6 : m_service.info().value(QStringLiteral("disk")).toDouble();
-    return tr("The checker takes %1 of the disk.").arg(ferrix::humanSize(qint64(disk)));
+    return tr("The checker takes %1 of the disk.").arg(zirah::humanSize(qint64(disk)));
 }
-QString VirusInfo::firstSize() const { return ferrix::humanSize(kFirstBytes); }
+QString VirusInfo::firstSize() const { return zirah::humanSize(kFirstBytes); }
 
 void VirusInfo::setPrograms(bool on)
 {
@@ -214,5 +214,5 @@ void VirusInfo::forget()
     read();
 }
 
-void VirusInfo::check() { ferrix::launchDetached({QString::fromLatin1(kProgram)}, QStringLiteral("ferrix-viruscheck")); }
-void VirusInfo::how() { ferrix::launchDetached({QString::fromLatin1(kProgram), QStringLiteral("--how")}, QStringLiteral("ferrix-viruscheck")); }
+void VirusInfo::check() { zirah::launchDetached({QString::fromLatin1(kProgram)}, QStringLiteral("zirah-viruscheck")); }
+void VirusInfo::how() { zirah::launchDetached({QString::fromLatin1(kProgram), QStringLiteral("--how")}, QStringLiteral("zirah-viruscheck")); }

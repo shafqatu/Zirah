@@ -17,16 +17,16 @@
 #include <QQmlEngine>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Updates");
-const QString kPath = QStringLiteral("/org/ferrix/Updates");
-const QString kInterface = QStringLiteral("org.ferrix.Updates1");
+const QString kService = QStringLiteral("org.zirah.Updates");
+const QString kPath = QStringLiteral("/org/zirah/Updates");
+const QString kInterface = QStringLiteral("org.zirah.Updates1");
 // A security fix that waited this long asks once more
 constexpr qint64 kSecurityWait = 3 * 24 * 3600;
 UpdatesWatch *s_instance = nullptr;
 
 QString shownPath()
 {
-    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/ferrix/updates-shown.json");
+    return qEnvironmentVariable("XDG_STATE_HOME", QDir::homePath() + QStringLiteral("/.local/state")) + QStringLiteral("/zirah/updates-shown.json");
 }
 }   // namespace
 
@@ -103,14 +103,14 @@ void UpdatesWatch::consider()
     const QStringList restartOrTonight{QStringLiteral("default"), QString(), QStringLiteral("restart"), tr("Restart now"), QStringLiteral("tonight"), tr("Tonight")};
     if (remind) {
         // (when it has waited that long already, this says both)
-        if (say(tr("A security fix has waited 3 days. Restart today?"), tr("Ferrix %1 is ready: it goes in when you restart.").arg(m_ready), restartOrTonight)) {
+        if (say(tr("A security fix has waited 3 days. Restart today?"), tr("Zirah %1 is ready: it goes in when you restart.").arg(m_ready), restartOrTonight)) {
             m_shownReady = m_shownReminder = m_ready;
             saveShown();
         }
         return;
     }
     if (m_shownReady != m_ready) {
-        if (!say(tr("Ferrix %1 is ready").arg(m_ready), tr("Restart when it suits you."), restartOrLater)) return;
+        if (!say(tr("Zirah %1 is ready").arg(m_ready), tr("Restart when it suits you."), restartOrLater)) return;
         m_shownReady = m_ready;
         saveShown();
     }
@@ -165,7 +165,7 @@ void UpdatesWatch::readAddons()
             const QString title = a.value(QStringLiteral("title")).toString();
             const QString name = title.endsWith(QLatin1String(" driver")) ? title.chopped(7) : title;   // "NVIDIA"
             if (!say(tr("Safe graphics this time"),
-                     tr("The %1 add-on didn’t load, so Ferrix started with the free driver. Games and 3D are slow for now.").arg(name),
+                     tr("The %1 add-on didn’t load, so Zirah started with the free driver. Games and 3D are slow for now.").arg(name),
                      {QStringLiteral("drivers"), tr("Open Drivers"), QStringLiteral("later"), tr("Later")}))
                 return;
             m_shownAddonBoot = boot;
@@ -190,9 +190,9 @@ void UpdatesWatch::restartToUpdate()
         NotificationServer *notes = NotificationServer::instance();
         if (!notes) return;
         const QString why = e.type() == QDBusError::AccessDenied ? tr("That needs an administrator’s password.")
-                          : e.type() == QDBusError::ServiceUnknown ? tr("Ferrix’s update service isn’t running.")
+                          : e.type() == QDBusError::ServiceUnknown ? tr("Zirah’s update service isn’t running.")
                           : e.message();
-        notes->notify(tr("Updates"), 0, iconPath(), tr("Ferrix couldn’t restart to update"), why, QStringList(),
+        notes->notify(tr("Updates"), 0, iconPath(), tr("Zirah couldn’t restart to update"), why, QStringList(),
                       QVariantMap{{QStringLiteral("transient"), true}}, -1);
     });
 }
@@ -230,6 +230,6 @@ QString UpdatesWatch::iconPath() const
                                               {QStringLiteral("Gray Classic"), QStringLiteral("gray")}, {QStringLiteral("Mono"), QStringLiteral("mono")}};
     const ShellController *shell = ShellController::instance();
     const QString key = keys.value(shell ? shell->themeName() : QString(), QStringLiteral("frosted"));
-    const QString path = QStringLiteral("/usr/share/ferrix/icons/%1/updates.png").arg(key);
+    const QString path = QStringLiteral("/usr/share/zirah/icons/%1/updates.png").arg(key);
     return QFileInfo::exists(path) ? path : QString();
 }

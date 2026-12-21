@@ -16,9 +16,9 @@ namespace Audio
 {
 namespace
 {
-const QString kService = QStringLiteral("org.ferrix.Cast");
-const QString kPath = QStringLiteral("/org/ferrix/Cast");
-const QString kIface = QStringLiteral("org.ferrix.Cast");
+const QString kService = QStringLiteral("org.zirah.Cast");
+const QString kPath = QStringLiteral("/org/zirah/Cast");
+const QString kIface = QStringLiteral("org.zirah.Cast");
 }
 
 CastLink::CastLink(Player *player, QueueModel *queue, QObject *parent) : QObject(parent), m_player(player), m_queue(queue)
@@ -135,7 +135,7 @@ void CastLink::castPath(const QString &path, double at)
                   m_sending = false;
                   if (path != m_castPath || m_deviceId.isEmpty()) return;   // another song was sent since
                   if (r.type() == QDBusMessage::ErrorMessage) {
-                      const bool notProven = r.errorName() == QLatin1String("org.ferrix.Cast.Error.NotProven");
+                      const bool notProven = r.errorName() == QLatin1String("org.zirah.Cast.Error.NotProven");
                       m_problem = {{"device", m_deviceName}, {"deviceId", m_deviceId}, {"text", r.errorMessage()}, {"notProven", notProven}};
                       emit problemChanged();
                       end({});

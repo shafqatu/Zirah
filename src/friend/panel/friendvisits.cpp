@@ -39,8 +39,8 @@ void FriendVisits::refresh()
         QVariantMap m = v.view();
         const QDateTime at = QDateTime::fromSecsSinceEpoch(v.start);
         const qint64 ago = at.date().daysTo(today);
-        m.insert(QStringLiteral("day"), ago == 0 ? tr("Today") : ago == 1 ? tr("Yesterday") : ferrix::language::date(at, QStringLiteral("d MMMM")));
-        m.insert(QStringLiteral("clock"), ferrix::language::date(at, QStringLiteral("HH:mm")));
+        m.insert(QStringLiteral("day"), ago == 0 ? tr("Today") : ago == 1 ? tr("Yesterday") : zirah::language::date(at, QStringLiteral("d MMMM")));
+        m.insert(QStringLiteral("clock"), zirah::language::date(at, QStringLiteral("HH:mm")));
         all << m;
     }
     if (all != m_visits) {
@@ -108,7 +108,7 @@ QString FriendVisits::setName(const QString &name)
 
 void FriendVisits::putBack(const QString &visit, int row)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"), QStringLiteral("HelpPutBack"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"), QStringLiteral("HelpPutBack"));
     m << visit << row;
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 10000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
@@ -119,5 +119,5 @@ void FriendVisits::putBack(const QString &visit, int row)
     });
 }
 
-void FriendVisits::getHelp() { ferrix::launchDetached({QStringLiteral("ferrix-friend")}, QStringLiteral("ferrix-friend")); }
-void FriendVisits::giveHelp() { ferrix::launchDetached({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, QStringLiteral("ferrix-friend")); }
+void FriendVisits::getHelp() { zirah::launchDetached({QStringLiteral("zirah-friend")}, QStringLiteral("zirah-friend")); }
+void FriendVisits::giveHelp() { zirah::launchDetached({QStringLiteral("zirah-friend"), QStringLiteral("--give")}, QStringLiteral("zirah-friend")); }

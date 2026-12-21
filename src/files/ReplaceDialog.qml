@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Files
+import Zirah.Ui
+import Zirah.Files
 
 // Some of it is there already: asked once, before anything is copied or moved
 // (FileOps.asked). Many things: where they come from, where they go and what's

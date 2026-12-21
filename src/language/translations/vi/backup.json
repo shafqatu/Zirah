@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Ferrix log in. Backups need an SSH key that works without typing a password.": "%1 không cho Ferrix đăng nhập. Sao lưu cần một khóa SSH hoạt động mà không phải gõ mật khẩu.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 không cho Zirah đăng nhập. Sao lưu cần một khóa SSH hoạt động mà không phải gõ mật khẩu.",
  "A backup is running already.": "Một bản sao lưu đang chạy.",
  "Backups aren’t set up yet.": "Chưa thiết lập sao lưu.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Chưa thiết lập sao lưu: hãy chọn nơi sao lưu trong Bảng điều khiển › Sao lưu.",
@@ -9,7 +9,7 @@
  "The backup is locked: something else is using it, or a backup stopped half-way and left its lock behind. If nothing else is using it, unlock it.": "Bản sao lưu đang bị khóa: có thứ khác đang dùng, hoặc một lần sao lưu đã dừng giữa chừng và để lại khóa. Nếu không có gì khác đang dùng, hãy mở khóa.",
  "The backup isn’t on the drive any more. Was the drive wiped, or its “%1” folder moved?": "Bản sao lưu không còn trên ổ đĩa. Ổ đĩa đã bị xóa sạch, hay thư mục “%1” của nó đã bị di chuyển?",
  "The backup password doesn’t open this backup.": "Mật khẩu sao lưu không mở được bản sao lưu này.",
- "The backup password isn’t in your keyring, so Ferrix can’t open the backup. Type it in again to go on.": "Mật khẩu sao lưu không có trong chuỗi khóa của bạn, nên Ferrix không thể mở bản sao lưu. Hãy nhập lại để tiếp tục.",
+ "The backup password isn’t in your keyring, so Zirah can’t open the backup. Type it in again to go on.": "Mật khẩu sao lưu không có trong chuỗi khóa của bạn, nên Zirah không thể mở bản sao lưu. Hãy nhập lại để tiếp tục.",
  "The drive %1 isn’t plugged in.": "Ổ đĩa %1 chưa được cắm vào.",
  "The drive can only be read, not written to.": "Ổ đĩa chỉ có thể đọc, không ghi được.",
  "The drive had a read or write error. It may be failing, or it was unplugged.": "Ổ đĩa gặp lỗi đọc hoặc ghi. Có thể ổ đang hỏng, hoặc đã bị rút ra.",

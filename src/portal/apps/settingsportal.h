@@ -1,8 +1,8 @@
 #pragma once
 // org.freedesktop.impl.portal.Settings: the desktop's look for other apps,
-// live (AppearanceSource.qml follows ~/.config/ferrix/shell.json):
+// live (AppearanceSource.qml follows ~/.config/zirah/shell.json):
 //
-//   org.freedesktop.appearance       color-scheme (1 dark, 2 light: each Ferrix
+//   org.freedesktop.appearance       color-scheme (1 dark, 2 light: each Zirah
 //                                    theme is one or the other), accent-color
 //                                    (the theme's accent), contrast (1 with
 //                                    Accessibility's high contrast), reduced-motion
@@ -11,7 +11,7 @@
 //                                    icon-theme (Papirus), fonts, cursor,
 //                                    enable-animations, text-scaling-factor
 //   org.gnome.desktop.wm.preferences button-layout: close, minimize, maximize
-//                                    on the left, as Ferrix's own windows have them
+//                                    on the left, as Zirah's own windows have them
 //   org.gnome.desktop.a11y.interface high-contrast
 #include "appsportal.h"
 

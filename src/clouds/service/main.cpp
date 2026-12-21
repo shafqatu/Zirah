@@ -1,6 +1,6 @@
-// ferrix-clouds: cloud drives in Files (service.h). A user service
-// (ferrix-clouds.service), started with the session when there are drives,
-// and by its socket (ferrix-clouds.socket) when Files or Control Panel asks.
+// zirah-clouds: cloud drives in Files (service.h). A user service
+// (zirah-clouds.service), started with the session when there are drives,
+// and by its socket (zirah-clouds.socket) when Files or Control Panel asks.
 #include "service.h"
 
 #include <QCoreApplication>
@@ -20,8 +20,8 @@ void onSignal(int) { const char c = 1; (void)!::write(g_signalPipe[1], &c, 1); }
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-clouds"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
+    app.setApplicationName(QStringLiteral("zirah-clouds"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
 
     // SIGTERM (systemd stopping the session): unmount cleanly first
     if (::socketpair(AF_UNIX, SOCK_STREAM, 0, g_signalPipe) == 0) {
@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
     auto *service = new CloudsService(&app);
     QString error;
     if (!service->start(&error)) {
-        std::fprintf(stderr, "ferrix-clouds: %s\n", qPrintable(error));
+        std::fprintf(stderr, "zirah-clouds: %s\n", qPrintable(error));
         return 1;
     }
     const int code = app.exec();

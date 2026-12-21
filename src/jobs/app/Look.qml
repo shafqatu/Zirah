@@ -1,9 +1,9 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Jobs' colours in each theme, from the design's boards (the same
-// rules as Ferrix Store's and Lockers'): the washed top cards and deep cards,
+// Zirah Jobs' colours in each theme, from the design's boards (the same
+// rules as Zirah Store's and Lockers'): the washed top cards and deep cards,
 // a colour per job, the status colours, the lines between rows. Mono stays
 // one bit: black and white, patterns, no colours.
 QtObject {
@@ -268,6 +268,6 @@ QtObject {
         }
         if (job.where === "container") return { text: job.target, letter: "", letterBg: "transparent", icon: "box" }
         if (job.where === "system" || (job.kind === "own" && !job.user)) return { text: qsTr("System"), letter: "", letterBg: "transparent", icon: "lock" }
-        return { text: qsTr("Ferrix"), letter: "", letterBg: "transparent", icon: "user" }
+        return { text: qsTr("Zirah"), letter: "", letterBg: "transparent", icon: "user" }
     }
 }

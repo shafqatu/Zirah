@@ -1,14 +1,14 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
-import Ferrix.Pim
+import Zirah.Ui
+import Zirah.ControlPanel
+import Zirah.Pim
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
 // A calendar and contacts server (the board "Accounts", step "Own server"):
 // iCloud, Fastmail, Nextcloud or any CalDAV/CardDAV server, with an app
-// password. Ferrix asks the server where its calendars and address books are
-// (ferrix-pim's discover: .well-known, the principal, the home sets) and
+// password. Zirah asks the server where its calendars and address books are
+// (zirah-pim's discover: .well-known, the principal, the home sets) and
 // shows what it found, ticked. The certificate is checked like any site's;
 // a home-made one shows its fingerprint and is trusted only when you say so.
 NetSheet {
@@ -41,7 +41,7 @@ NetSheet {
         open = true
         if (AccountSignIn.demo()) showSample()
     }
-    // Pictures of the sheet (FERRIX_ACCOUNTS_DEMO): the board's made-up server
+    // Pictures of the sheet (ZIRAH_ACCOUNTS_DEMO): the board's made-up server
     function showSample() {
         serverField.text = "cloud.example.org"; userField.text = "alex"; passwordField.text = "q7Kd-3xPa-Wm9e-Lr2T"
         found = { ok: true, scheduling: true, trustedByAuthority: true, principalEmail: "alex@cloud.example.org",
@@ -257,7 +257,7 @@ NetSheet {
                     width: parent.width - 40
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: sheet.finding ? qsTr("Asking %1…").arg(sheet.serverName) : qsTr("Type the server’s address, your user name and an app password, then Find. Ferrix asks the server; nothing is added until you say so.")
+                    text: sheet.finding ? qsTr("Asking %1…").arg(sheet.serverName) : qsTr("Type the server’s address, your user name and an app password, then Find. Zirah asks the server; nothing is added until you say so.")
                     color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(12)
                 }
                 Column {
@@ -301,7 +301,7 @@ NetSheet {
                                 Text { width: parent.width; elide: Text.ElideRight; text: row.modelData.name; color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
-                                    text: row.tasks ? qsTr("Tasks only: Ferrix has no task list yet")
+                                    text: row.tasks ? qsTr("Tasks only: Zirah has no task list yet")
                                           : (row.modelData.kind === "calendar" ? qsTr("Calendar") : qsTr("Address book")) + (row.modelData.description ? " · " + row.modelData.description : "")
                                           + (row.modelData.readOnly ? " · " + qsTr("read-only") : "")
                                     color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11)

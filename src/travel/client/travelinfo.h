@@ -1,9 +1,9 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Travel mode for windows (../CONTRACT.md): the same eyes and hands for
-// ferrix-travel's window, Control Panel › Travel and the top bar's suitcase.
+// zirah-travel's window, Control Panel › Travel and the top bar's suitcase.
 // What's away comes from the state file, watched; everything else from
-// ferrix-travel-engine, which is asked only while a window wants it (follow).
+// zirah-travel-engine, which is asked only while a window wants it (follow).
 #include "travelstate.h"
 
 #include <QDBusMessage>
@@ -50,7 +50,7 @@ class TravelInfo : public QObject
 
     QVariantMap trip() const { return m_trip; }
     bool away() const { return m_state.gone(); }
-    const ferrix::travel::State &state() const { return m_state; }
+    const zirah::travel::State &state() const { return m_state; }
     QVariantMap live() const { return m_live; }
     bool follow() const { return m_follow; }
     void setFollow(bool on);
@@ -131,7 +131,7 @@ class TravelInfo : public QObject
     void sample(const QString &name);
     bool m_sample = false;
 
-    ferrix::travel::State m_state;
+    zirah::travel::State m_state;
     QVariantMap m_trip, m_live, m_look, m_sizes, m_locks, m_disk, m_made;
     QVariantList m_passwords, m_drives, m_found;
     QString m_passwordsProblem, m_problem;

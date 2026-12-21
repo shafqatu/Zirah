@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // The label in front of a field in the editor ("mobile", "work"): plain, or a
 // little menu when the label can be changed (`options`).

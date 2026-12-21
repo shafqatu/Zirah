@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A check box with a label and a line of help under it (Finalize for sharing).
 Item {

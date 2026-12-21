@@ -36,11 +36,11 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-namespace ferrix::viruses
+namespace zirah::viruses
 {
 namespace
 {
-QString tr(const char *s) { return QCoreApplication::translate("ferrix::Viruses", s); }
+QString tr(const char *s) { return QCoreApplication::translate("zirah::Viruses", s); }
 
 constexpr int kMostSkipped = 500, kMostKnown = 500;
 constexpr qsizetype kMostFiles = 2'000'000;
@@ -102,12 +102,12 @@ qint64 memoryLeft()
 
 bool engineHere()
 {
-    return QFileInfo(QString::fromLatin1(kEngine)).isExecutable() || qEnvironmentVariableIsSet("FERRIX_VIRUS_SOCKET");
+    return QFileInfo(QString::fromLatin1(kEngine)).isExecutable() || qEnvironmentVariableIsSet("ZIRAH_VIRUS_SOCKET");
 }
 
 // ---- settings ---------------------------------------------------------------------------------
 
-QString Settings::path() { return QDir::homePath() + QStringLiteral("/.config/ferrix/viruscheck.json"); }
+QString Settings::path() { return QDir::homePath() + QStringLiteral("/.config/zirah/viruscheck.json"); }
 
 Settings Settings::load()
 {
@@ -140,24 +140,24 @@ Threat threat(const QString &name)
     else if (QStringList{"html", "js", "php", "email", "swf", "java", "asp", "svg"}.contains(first)) t.system = tr("From web pages and mail");
 
     static const QList<QPair<QString, const char *>> kinds{
-        {QStringLiteral("trojan"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Pretends to be something else")},
-        {QStringLiteral("ransomware"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Locks your files and asks for money")},
-        {QStringLiteral("worm"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Copies itself to other computers")},
-        {QStringLiteral("virus"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Hides inside other programs")},
-        {QStringLiteral("keylogger"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Writes down what you type")},
-        {QStringLiteral("spyware"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Watches what you do")},
-        {QStringLiteral("infostealer"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Steals passwords")},
-        {QStringLiteral("downloader"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Fetches other viruses")},
-        {QStringLiteral("dropper"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Fetches other viruses")},
-        {QStringLiteral("loader"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Fetches other viruses")},
-        {QStringLiteral("backdoor"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Lets strangers in")},
-        {QStringLiteral("rootkit"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Hides itself deep in the system")},
-        {QStringLiteral("coinminer"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Uses your computer to make money")},
-        {QStringLiteral("adware"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Shows you advertisements")},
-        {QStringLiteral("phishing"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Tries to get your passwords")},
-        {QStringLiteral("exploit"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Uses a mistake in another program")},
-        {QStringLiteral("macro"), QT_TRANSLATE_NOOP("ferrix::Viruses", "A small program inside a document")},
-        {QStringLiteral("malware"), QT_TRANSLATE_NOOP("ferrix::Viruses", "Made to do harm")}};
+        {QStringLiteral("trojan"), QT_TRANSLATE_NOOP("zirah::Viruses", "Pretends to be something else")},
+        {QStringLiteral("ransomware"), QT_TRANSLATE_NOOP("zirah::Viruses", "Locks your files and asks for money")},
+        {QStringLiteral("worm"), QT_TRANSLATE_NOOP("zirah::Viruses", "Copies itself to other computers")},
+        {QStringLiteral("virus"), QT_TRANSLATE_NOOP("zirah::Viruses", "Hides inside other programs")},
+        {QStringLiteral("keylogger"), QT_TRANSLATE_NOOP("zirah::Viruses", "Writes down what you type")},
+        {QStringLiteral("spyware"), QT_TRANSLATE_NOOP("zirah::Viruses", "Watches what you do")},
+        {QStringLiteral("infostealer"), QT_TRANSLATE_NOOP("zirah::Viruses", "Steals passwords")},
+        {QStringLiteral("downloader"), QT_TRANSLATE_NOOP("zirah::Viruses", "Fetches other viruses")},
+        {QStringLiteral("dropper"), QT_TRANSLATE_NOOP("zirah::Viruses", "Fetches other viruses")},
+        {QStringLiteral("loader"), QT_TRANSLATE_NOOP("zirah::Viruses", "Fetches other viruses")},
+        {QStringLiteral("backdoor"), QT_TRANSLATE_NOOP("zirah::Viruses", "Lets strangers in")},
+        {QStringLiteral("rootkit"), QT_TRANSLATE_NOOP("zirah::Viruses", "Hides itself deep in the system")},
+        {QStringLiteral("coinminer"), QT_TRANSLATE_NOOP("zirah::Viruses", "Uses your computer to make money")},
+        {QStringLiteral("adware"), QT_TRANSLATE_NOOP("zirah::Viruses", "Shows you advertisements")},
+        {QStringLiteral("phishing"), QT_TRANSLATE_NOOP("zirah::Viruses", "Tries to get your passwords")},
+        {QStringLiteral("exploit"), QT_TRANSLATE_NOOP("zirah::Viruses", "Uses a mistake in another program")},
+        {QStringLiteral("macro"), QT_TRANSLATE_NOOP("zirah::Viruses", "A small program inside a document")},
+        {QStringLiteral("malware"), QT_TRANSLATE_NOOP("zirah::Viruses", "Made to do harm")}};
     for (const auto &k : kinds)
         if (second == k.first || (second.isEmpty() && first == k.first)) t.does = tr(k.second);
     return t;
@@ -167,7 +167,7 @@ Threat threat(const QString &name)
 
 namespace
 {
-QString checksPath() { return QDir::homePath() + QStringLiteral("/.local/share/ferrix/viruscheck/checks.json"); }
+QString checksPath() { return QDir::homePath() + QStringLiteral("/.local/share/zirah/viruscheck/checks.json"); }
 }
 
 QList<Check> lastChecks()
@@ -304,7 +304,7 @@ void Checker::Work::skip(const QString &path, const QString &why, qint64 bytes)
 
 QString Checker::Work::connect()
 {
-    const QByteArray path = qEnvironmentVariableIsSet("FERRIX_VIRUS_SOCKET") ? qgetenv("FERRIX_VIRUS_SOCKET") : QByteArray("/run/ferrix-virus-engine.sock");
+    const QByteArray path = qEnvironmentVariableIsSet("ZIRAH_VIRUS_SOCKET") ? qgetenv("ZIRAH_VIRUS_SOCKET") : QByteArray("/run/zirah-virus-engine.sock");
     sockaddr_un a{};
     a.sun_family = AF_UNIX;
     if (path.size() >= qsizetype(sizeof a.sun_path)) return QStringLiteral("engine");
@@ -393,7 +393,7 @@ void Checker::Work::verdict(const Todo &t, const struct stat &st, const QString 
         bool through = false;
         if (f.open(QIODevice::ReadOnly) && hash.addData(&f)) {
             i.sha256 = QString::fromLatin1(hash.result().toHex());
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Viruses"), QStringLiteral("/org/ferrix/Viruses"), QStringLiteral("org.ferrix.Viruses1"), QStringLiteral("LetThrough"));
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Viruses"), QStringLiteral("/org/zirah/Viruses"), QStringLiteral("org.zirah.Viruses1"), QStringLiteral("LetThrough"));
             m << i.sha256;
             const QDBusReply<bool> r = QDBusConnection::systemBus().call(m, QDBus::Block, 10000);
             through = r.isValid() && r.value();
@@ -647,11 +647,11 @@ namespace
 {
 QDBusMessage call(const char *method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Viruses"), QStringLiteral("/org/ferrix/Viruses"), QStringLiteral("org.ferrix.Viruses1"), QString::fromLatin1(method));
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Viruses"), QStringLiteral("/org/zirah/Viruses"), QStringLiteral("org.zirah.Viruses1"), QString::fromLatin1(method));
 }
 QDBusMessage updates(const char *method)
 {
-    return QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"), QStringLiteral("org.ferrix.Updates1"), QString::fromLatin1(method));
+    return QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"), QStringLiteral("org.zirah.Updates1"), QString::fromLatin1(method));
 }
 bool wantedPassword(const QDBusError &e)
 {
@@ -700,8 +700,8 @@ int openToTake(const Item &i, QString *why)
 QJsonObject marksOf(const QString &path)
 {
     QJsonObject o;
-    for (const char *m : {ferrix::once::kMarkUrl, ferrix::once::kMarkPage, ferrix::once::kMarkSavedBy, ferrix::once::kMarkMailFrom, ferrix::once::kMarkNewSender, ferrix::once::kMarkWhen})
-        if (const QString v = ferrix::once::readMark(path, m); !v.isEmpty()) o.insert(QString::fromLatin1(m), v.left(2000));
+    for (const char *m : {zirah::once::kMarkUrl, zirah::once::kMarkPage, zirah::once::kMarkSavedBy, zirah::once::kMarkMailFrom, zirah::once::kMarkNewSender, zirah::once::kMarkWhen})
+        if (const QString v = zirah::once::readMark(path, m); !v.isEmpty()) o.insert(QString::fromLatin1(m), v.left(2000));
     return o;
 }
 
@@ -721,9 +721,9 @@ void aside(QObject *here, const std::function<Result()> &work, const std::functi
 
 Service::Service(QObject *parent) : QObject(parent)
 {
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Viruses"), QStringLiteral("/org/ferrix/Viruses"), QStringLiteral("org.ferrix.Viruses1"), QStringLiteral("Changed"), this,
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Viruses"), QStringLiteral("/org/zirah/Viruses"), QStringLiteral("org.zirah.Viruses1"), QStringLiteral("Changed"), this,
                                          SLOT(serviceChanged()));
-    QDBusConnection::systemBus().connect(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"), QStringLiteral("org.ferrix.Updates1"), QStringLiteral("Changed"), this,
+    QDBusConnection::systemBus().connect(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"), QStringLiteral("org.zirah.Updates1"), QStringLiteral("Changed"), this,
                                          SLOT(serviceChanged()));
     m_soon.setSingleShot(true);
     m_soon.setInterval(120);
@@ -761,7 +761,7 @@ void Service::askInfo()
 
 void Service::askAddon()
 {
-    // Only sealed Ferrix has add-ons (src/updated)
+    // Only sealed Zirah has add-ons (src/updated)
     if (!QFileInfo::exists(QStringLiteral("/usr/lib/sysupdate.d"))) {
         m_addon = {{"system", false}};
         return;
@@ -814,13 +814,13 @@ void Service::getAddon()
     m_addon.insert("error", QString());
     m_addon.insert("getting", true);
     emit changed();
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         if (w->isError()) {
             m_addon.insert("getting", false);
             m_addon.insert("error", wantedPassword(w->error()) ? tr("Not fetched: an administrator’s password is needed for add-ons.")
-                                                               : tr("Not fetched: Ferrix’s updates didn’t answer."));
+                                                               : tr("Not fetched: Zirah’s updates didn’t answer."));
             emit changed();
             return;
         }
@@ -835,11 +835,11 @@ void Service::removeAddon(const std::function<void(const QString &)> &then)
     QDBusMessage m = updates("RemoveAddon");
     m << QString::fromLatin1(kAddon);
     m.setInteractiveAuthorizationAllowed(true);
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, then] {
         w->deleteLater();
         if (w->isError()) {
-            then(wantedPassword(w->error()) ? tr("Not removed: an administrator’s password is needed.") : tr("Not removed: Ferrix’s updates didn’t answer."));
+            then(wantedPassword(w->error()) ? tr("Not removed: an administrator’s password is needed.") : tr("Not removed: Zirah’s updates didn’t answer."));
             return;
         }
         // Its list goes at once; the checker itself when the computer restarts
@@ -930,7 +930,7 @@ void Service::putBack(const QString &id, const std::function<void(const QString 
     QDBusMessage m = call("PutBack");
     m << id;
     m.setInteractiveAuthorizationAllowed(true);
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, then, about, id] {
         w->deleteLater();
         const QDBusPendingReply<QDBusUnixFileDescriptor> r = *w;
@@ -981,8 +981,8 @@ void Service::putBack(const QString &id, const std::function<void(const QString 
             // As it was: who may read it (never "run it"), and where it came from
             ::fchmod(to.fd, mode_t(about.value(QStringLiteral("mode")).toInt()) & 0666);
             const QVariantMap marks = about.value(QStringLiteral("marks")).toMap();
-            for (const char *mark : {ferrix::once::kMarkUrl, ferrix::once::kMarkPage, ferrix::once::kMarkSavedBy, ferrix::once::kMarkMailFrom, ferrix::once::kMarkNewSender, ferrix::once::kMarkWhen})
-                if (const QString v = marks.value(QString::fromLatin1(mark)).toString(); !v.isEmpty()) ferrix::once::setMark(out.where, mark, v);
+            for (const char *mark : {zirah::once::kMarkUrl, zirah::once::kMarkPage, zirah::once::kMarkSavedBy, zirah::once::kMarkMailFrom, zirah::once::kMarkNewSender, zirah::once::kMarkWhen})
+                if (const QString v = marks.value(QString::fromLatin1(mark)).toString(); !v.isEmpty()) zirah::once::setMark(out.where, mark, v);
             QDBusMessage d = call("DeleteNow");
             d << id;
             QDBusConnection::systemBus().call(d, QDBus::Block, 20000);
@@ -1005,4 +1005,4 @@ void Service::deleteNow(const QString &id, const std::function<void(const QStrin
         refresh();
     });
 }
-}   // namespace ferrix::viruses
+}   // namespace zirah::viruses

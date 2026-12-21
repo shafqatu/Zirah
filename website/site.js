@@ -1,4 +1,4 @@
-// Ferrix's website: the desktop in six looks and taken apart, the list of
+// Zirah's website: the desktop in six looks and taken apart, the list of
 // features, and the download page drawn from the release data website/build.py
 // puts in each page.
 (() => {
@@ -7,7 +7,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const data = (() => { try { return JSON.parse($('#release-data')?.textContent || 'null'); } catch { return null; } })();
   const rel = data && data.release;
-  const repo = (data && data.repoUrl) || 'https://github.com/shafqatu/Ferrix';
+  const repo = (data && data.repoUrl) || 'https://github.com/shafqatu/Zirah';
 
   const mb = n => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 1 : 2).replace(/\.?0+$/, '') + '\u00a0GB' : Math.max(1, Math.round(n / 1e6)) + '\u00a0MB';
   const day = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -76,12 +76,12 @@
 
   // Screenshots of apps: tabs over one picture.
   const tours = {
-    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Ferrix Office’s home page with recent documents, sheets and slides'],
-    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Ferrix Pictures showing a lake photograph, with a strip of pictures below'],
+    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Zirah Office’s home page with recent documents, sheets and slides'],
+    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Zirah Pictures showing a lake photograph, with a strip of pictures below'],
     whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a hand-drawn mind map of a summer trip, beside the Mermaid text it comes from'],
     paint: ['img/paint.webp', 'Layers, brushes that follow your pen, selections and filters. Tidy shapes straightens what you draw.', 'Paint with a picture of coloured pebbles open, brushes on the left, and colours and layers on the right'],
     notes: ['img/notes.webp', 'Write in Markdown and see the finished page beside it, with an outline to jump by. Plain text stays plain.', 'Notes with a packing list: the outline, the Markdown text and the finished page side by side'],
-    help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in every app.', 'Ferrix Help: the professor holding a book beside “What would you like to do?” and eight topics'],
+    help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in every app.', 'Zirah Help: the professor holding a book beside “What would you like to do?” and eight topics'],
   };
   const tabs = $$('[role=tab][data-shot]');
   const pick = (t, focus) => {
@@ -145,7 +145,7 @@
     }
   }
 
-  // ---- The download page: Ferrix itself first, then what fits this computer
+  // ---- The download page: Zirah itself first, then what fits this computer
   const dl = $('#dl');
   if (!dl) return;
   const status = $('[data-status]');
@@ -176,8 +176,8 @@
       <picture><source srcset="img/professor-wait-still.webp" media="(prefers-reduced-motion: reduce)"><img src="img/professor-wait.webp" width="360" height="360" alt="The professor, waiting"></picture>
       <div class="txt">
         <h2>The first beta isn’t out yet</h2>
-        <p class="muted">Ferrix and Ferrix USB Maker will be here as soon as the first public release is. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
-        <p class="muted">Can’t wait? Build Ferrix yourself on a Mac with Apple Silicon, from the guide in the repository.</p>
+        <p class="muted">Zirah and Zirah USB Maker will be here as soon as the first public release is. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
+        <p class="muted">Can’t wait? Build Zirah yourself on a Mac with Apple Silicon, from the guide in the repository.</p>
         <div class="btns"><a class="btn primary" href="${esc(repo)}">Watch on GitHub</a><a class="btn plain" href="${esc(repo)}/blob/main/docs/building.md">Build it yourself</a></div>
       </div></div>`;
     return;
@@ -203,9 +203,9 @@
   };
   const bestSystem = () => here.os === 'macos' ? 'macos-universal' : here.os === 'windows' ? (here.arm ? 'windows-arm64' : 'windows-x64') : here.os === 'linux' ? (here.arm ? 'linux-aarch64' : 'linux-x86_64') : '';
   const opens = {
-    windows: 'If Windows says it protected your PC, choose <b>More info › Run anyway</b>. If it offers to format the stick afterwards, choose <b>Cancel</b>: it can’t read Ferrix’s partitions.',
+    windows: 'If Windows says it protected your PC, choose <b>More info › Run anyway</b>. If it offers to format the stick afterwards, choose <b>Cancel</b>: it can’t read Zirah’s partitions.',
     macos: 'The first time, macOS says it can’t check USB Maker. Open <b>System Settings › Privacy &amp; Security</b> and choose <b>Open Anyway</b>.',
-    linux: 'For the AppImage, allow it to run first: <code>chmod +x Ferrix-USB-Maker-*.AppImage</code>',
+    linux: 'For the AppImage, allow it to run first: <code>chmod +x Zirah-USB-Maker-*.AppImage</code>',
   };
   const systemName = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 
@@ -236,8 +236,8 @@
     // What fits the computer this page is open on
     const umBest = best && um.files.find(f => f.system === best && f.kind === Object.keys(systems[best][2])[0]);
     const tips = [];
-    if (here.os === 'macos' && mac) tips.push(['On this Mac?', 'Ferrix for Mac runs Ferrix in a window, with no USB stick.', mac, 'Ferrix for Mac']);
-    if (umBest) tips.push([here.os === 'macos' ? 'Making a stick for a PC?' : 'The easy way', 'USB Maker downloads Ferrix, checks it and writes the stick.', umBest, `USB Maker for ${systemName[here.os]}`]);
+    if (here.os === 'macos' && mac) tips.push(['On this Mac?', 'Zirah for Mac runs Zirah in a window, with no USB stick.', mac, 'Zirah for Mac']);
+    if (umBest) tips.push([here.os === 'macos' ? 'Making a stick for a PC?' : 'The easy way', 'USB Maker downloads Zirah, checks it and writes the stick.', umBest, `USB Maker for ${systemName[here.os]}`]);
     const tip = mobile
       ? '<div class="tips"><div><p><b>On a phone or tablet?</b>Open this page on the computer you’ll make the stick with.</p><button type="button" class="btn plain" data-share>Share the link</button></div></div>'
       : tips.length ? `<div class="tips">${tips.map(([head, text, f, name]) => `<div><p><b>${head}</b>${text}</p><a class="btn plain" href="${esc(f.url)}">${arrow}${esc(name)}<span>${mb(f.size)}</span></a></div>`).join('')}</div>` : '';
@@ -258,7 +258,7 @@
       return `<li${k === best ? ' class="best"' : ''}><p><b>${name}${k === best ? '<em>This computer</em>' : ''}</b>${sub}</p><div>${files.map((f, i) => `<a class="${i ? 'alt' : 'btn plain'}" href="${esc(f.url)}" aria-label="USB Maker for ${name}, ${sub}: ${kinds[f.kind]}, ${mb(f.size)}">${i ? '' : arrow}${kinds[f.kind]}<span>${mb(f.size)}</span></a>`).join('')}</div></li>`;
     });
     $('[data-um]').hidden = $('[data-first]').hidden = !lines.length;
-    $('[data-um]').innerHTML = `<h3>Ferrix USB Maker${um.version ? ` <small>${esc(um.version)}</small>` : ''}</h3><ul>${lines.join('')}</ul>`;
+    $('[data-um]').innerHTML = `<h3>Zirah USB Maker${um.version ? ` <small>${esc(um.version)}</small>` : ''}</h3><ul>${lines.join('')}</ul>`;
     const first = here.os ? [here.os] : Object.keys(opens);
     $('[data-first]').innerHTML = `<div class="note"><span>${first.map(k => (here.os ? '' : `<b>${systemName[k]}:</b> `) + opens[k]).join('<br>')}</span></div>`;
   };
@@ -267,7 +267,7 @@
   // The rest of the page, once: the Mac, the signed list and every file
   $$('[data-release]').forEach(el => { el.hidden = false; });
   $$('[data-mac-faq]').forEach(el => { el.hidden = !mac; });
-  if (mac) $('[data-mac]').innerHTML = `<a class="btn primary big" href="${esc(mac.url)}">${arrow}Ferrix for Mac<span>${mb(mac.size)}</span></a>`;
+  if (mac) $('[data-mac]').innerHTML = `<a class="btn primary big" href="${esc(mac.url)}">${arrow}Zirah for Mac<span>${mb(mac.size)}</span></a>`;
   const sums = [['SHA256SUMS', 'A fingerprint of every file'], ['SHA256SUMS.gpg', 'Signature, GnuPG'], ['SHA256SUMS.mldsa', 'Signature, post-quantum']];
   const listed = sums.map(([n, t]) => [(rel.files || []).find(f => f.name === n), t]).filter(x => x[0]);
   if (listed.length) $('[data-sums]').innerHTML = listed.map(([f, t]) => `<li><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a><span>${t}</span></li>`).join('');

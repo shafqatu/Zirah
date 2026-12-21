@@ -126,7 +126,7 @@ struct DisplayLink {
     std::atomic<bool> up{false};
     QByteArray console = "/org/qemu/Display1/Console_0";
     std::mutex mu;
-    QByteArray clipText;          // what Ferrix's clipboard holds, for the system inside
+    QByteArray clipText;          // what Zirah's clipboard holds, for the system inside
     std::atomic<quint32> serial{0};
     bool closing = false;
 
@@ -339,7 +339,7 @@ void clipCall(GDBusConnection *c, const gchar *, const gchar *, const gchar *, c
         return;
     }
     if (!g_strcmp0(method, "Request")) {
-        // The system inside pastes what Ferrix's clipboard holds
+        // The system inside pastes what Zirah's clipboard holds
         QByteArray text;
         {
             std::lock_guard<std::mutex> g(l->mu);
@@ -582,14 +582,14 @@ void VmScreen::start()
             setStatus(QStringLiteral("error"), tr("The screen couldn’t be connected."));
             return;
         }
-        q->call(QStringLiteral("getfd"), {{"fdname", "ferrix-display"}}, [this, q, sv](const QJsonValue &, const QString &e) {
+        q->call(QStringLiteral("getfd"), {{"fdname", "zirah-display"}}, [this, q, sv](const QJsonValue &, const QString &e) {
             ::close(sv[0]);
             if (!e.isEmpty()) {
                 ::close(sv[1]);
                 setStatus(QStringLiteral("error"), e);
                 return;
             }
-            q->call(QStringLiteral("add_client"), {{"protocol", "@dbus-display"}, {"fdname", "ferrix-display"}}, [this, sv](const QJsonValue &, const QString &e2) {
+            q->call(QStringLiteral("add_client"), {{"protocol", "@dbus-display"}, {"fdname", "zirah-display"}}, [this, sv](const QJsonValue &, const QString &e2) {
                 if (!e2.isEmpty()) {
                     ::close(sv[1]);
                     setStatus(QStringLiteral("error"), tr("QEMU has no D-Bus display for it: %1").arg(e2));
@@ -791,7 +791,7 @@ void VmScreen::keyReleaseEvent(QKeyEvent *e)
     if (e->isAutoRepeat()) return;
     const int code = qnumOf(int(e->nativeScanCode()) - 8);
     if (m_down.contains(code)) sendKey(code, false);
-    // Ctrl+Alt on their own: the keyboard comes back to Ferrix
+    // Ctrl+Alt on their own: the keyboard comes back to Zirah
     if (m_ctrlAlt && (code == 0x1d || code == 0x9d || code == 0x38 || code == 0xb8)) letGo();
 }
 

@@ -24,7 +24,7 @@ namespace
 {
 constexpr qint64 kTextLimit = 192 * 1024;   // the start of a long text file
 
-// An office file's pages, drawn from its words by Ferrix Office's sealed
+// An office file's pages, drawn from its words by Zirah Office's sealed
 // reader (officepeek.h), kept for the last few files looked at
 QImage officePage(const QString &path, int number, int width)
 {
@@ -43,7 +43,7 @@ QImage officePage(const QString &path, int number, int width)
     return r.pages.value(number);
 }
 
-// A PDF's page, from Ferrix's safe reader (Files parses no PDF itself)
+// A PDF's page, from Zirah's safe reader (Files parses no PDF itself)
 QImage renderPage(const QString &path, int number, int width)
 {
     if (!officepeek::kindOf(path).isEmpty()) return officePage(path, number, width);
@@ -91,7 +91,7 @@ QQuickImageResponse *PageProvider::requestImageResponse(const QString &id, const
     return new PageResponse(path, page, width);
 }
 
-// Pictures Files doesn't read itself: Quick Look shows them through Ferrix
+// Pictures Files doesn't read itself: Quick Look shows them through Zirah
 // Pictures' walled reader (image://thumb at 1600 px), never inside Files
 static bool walledKind(const QString &mime)
 {
@@ -120,7 +120,7 @@ QVariantMap FileOps::peek(const QString &path) const
     out.insert("sizeText", info.isDir() ? QString() : FolderModel::sizeText(info.size()));
 
     // Word, Excel, PowerPoint and OpenDocument files (zip files inside, but not
-    // archives to unpack): what Ferrix Office's sealed reader finds, and its pages
+    // archives to unpack): what Zirah Office's sealed reader finds, and its pages
     if (kind == "other" && !info.isDir() && !officepeek::kindOf(path).isEmpty()) {
         const officepeek::Result r = officepeek::run(QStringLiteral("facts"), path, {}, 10000);
         if (r.ok && r.facts.value(QLatin1String("ok")).toBool()) {

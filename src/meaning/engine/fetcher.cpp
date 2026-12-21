@@ -10,7 +10,7 @@
 
 #include <sys/stat.h>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 Fetcher::Fetcher(const QString &folder, QObject *parent) : QObject(parent), m_folder(folder)
 {
@@ -91,7 +91,7 @@ void Fetcher::next()
     if (m_done == f.bytes) { ended(); return; }   // all here already: only the check is left
 
     QNetworkRequest req(f.from);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setTransferTimeout(60 * 1000);
     if (m_done > 0) req.setRawHeader("Range", "bytes=" + QByteArray::number(m_done) + '-');

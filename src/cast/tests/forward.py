@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests only: lets a TV on the home network fetch from ferrix-cast running in
+"""Tests only: lets a TV on the home network fetch from zirah-cast running in
 a build VM behind NAT. Listens on this Mac's LAN address and passes each
 connection to the VM's port (Lima forwards it to 127.0.0.1 here).
 

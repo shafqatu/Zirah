@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A tool under the friend's screen: an icon and its word, filled while it's in
 // the hand. Without its word when there's no room.

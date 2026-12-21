@@ -1,7 +1,7 @@
 // The services' own features Files shows: share links, the service's bin
 // ("Recently deleted") and a file's page on the web.
 //
-// Share links: the service makes the link; Ferrix offers only that
+// Share links: the service makes the link; Zirah offers only that
 // service's choices. Nextcloud/ownCloud through its sharing API (OCS),
 // Google Drive, OneDrive and Dropbox through rclone ("operations/publiclink",
 // anyone with the link can view). Plain WebDAV and iCloud have none.
@@ -31,7 +31,7 @@ QNetworkRequest CloudsService::serverRequest(const Drive &d, const QString &path
     r.setRawHeader("Authorization", "Basic " + (d.user.toUtf8() + ':' + secretOf(d)).toBase64());
     r.setRawHeader("OCS-APIRequest", "true");
     r.setRawHeader("Accept", "application/json");
-    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Ferrix Files"));
+    r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah Files"));
     r.setTransferTimeout(30000);
     return r;
 }

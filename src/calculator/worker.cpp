@@ -533,7 +533,7 @@ QVariantMap CalcWorker::evaluateLine(const QString &text, bool degrees, std::sha
     QString note;
     if (rates) {
         const QDateTime when = QDateTime::fromSecsSinceEpoch(CALCULATOR->getExchangeRatesTime(-1));
-        note = tr("currency rates from %1").arg(ferrix::language::date(when.date(), QStringLiteral("d MMM yyyy")));
+        note = tr("currency rates from %1").arg(zirah::language::date(when.date(), QStringLiteral("d MMM yyyy")));
     } else if (const QString unknown = unknownName(expr); !unknown.isEmpty()) {
         note = tr("not sure what “%1” is").arg(unknown);
     } else if (!msgs.warning.isEmpty()) {
@@ -1121,7 +1121,7 @@ QVariantMap CalcWorker::ratesInfo()
 {
     const time_t when = CALCULATOR->getExchangeRatesTime(-1);
     const QDateTime at = QDateTime::fromSecsSinceEpoch(when);
-    return {{QStringLiteral("date"), ferrix::language::date(at.date(), QStringLiteral("d MMM yyyy"))},
+    return {{QStringLiteral("date"), zirah::language::date(at.date(), QStringLiteral("d MMM yyyy"))},
             {QStringLiteral("days"), int(at.daysTo(QDateTime::currentDateTime()))},
             {QStringLiteral("canFetch"), CALCULATOR->canFetch()}};
 }

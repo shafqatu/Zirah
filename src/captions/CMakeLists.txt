@@ -49,12 +49,12 @@ install(DIRECTORY ${BINARY_DIR}/bin/ DESTINATION ${CMAKE_INSTALL_LIBDIR}/whisper
         FILES_MATCHING PATTERN "libwhisper.so*")
 
 # ---- the engine (inside the walls; no Qt)
-add_executable(ferrix-captions-engine engine.cpp)
-set_target_properties(ferrix-captions-engine PROPERTIES AUTOMOC OFF
+add_executable(zirah-captions-engine engine.cpp)
+set_target_properties(zirah-captions-engine PROPERTIES AUTOMOC OFF
     BUILD_RPATH ${BINARY_DIR}/bin INSTALL_RPATH ${WHISPER_LIBDIR})
-add_dependencies(ferrix-captions-engine whisper-cpp)
-target_include_directories(ferrix-captions-engine PRIVATE ${SOURCE_DIR}/include)
-target_link_libraries(ferrix-captions-engine PRIVATE ${BINARY_DIR}/bin/libwhisper.so ggml ggml-base Threads::Threads)
+add_dependencies(zirah-captions-engine whisper-cpp)
+target_include_directories(zirah-captions-engine PRIVATE ${SOURCE_DIR}/include)
+target_link_libraries(zirah-captions-engine PRIVATE ${BINARY_DIR}/bin/libwhisper.so ggml ggml-base Threads::Threads)
 # Without their debugging information
 install(CODE "
     file(GLOB _whisper \"\$ENV{DESTDIR}${WHISPER_LIBDIR}/lib*.so*\")
@@ -64,17 +64,17 @@ install(CODE "
         endif()
     endforeach()")
 
-# ---- the model download (as the system user ferrix-captions) and the listener (the shell's)
-add_executable(ferrix-captions-fetch fetch.cpp)
-target_link_libraries(ferrix-captions-fetch PRIVATE Qt6::Core Qt6::Network)
-add_executable(ferrix-captions-listen listen.cpp)
-target_link_libraries(ferrix-captions-listen PRIVATE Qt6::Core Qt6::Network PkgConfig::CAPTIONS_PW)
-set_target_properties(ferrix-captions-fetch ferrix-captions-listen PROPERTIES AUTOMOC OFF)
+# ---- the model download (as the system user zirah-captions) and the listener (the shell's)
+add_executable(zirah-captions-fetch fetch.cpp)
+target_link_libraries(zirah-captions-fetch PRIVATE Qt6::Core Qt6::Network)
+add_executable(zirah-captions-listen listen.cpp)
+target_link_libraries(zirah-captions-listen PRIVATE Qt6::Core Qt6::Network PkgConfig::CAPTIONS_PW)
+set_target_properties(zirah-captions-fetch zirah-captions-listen PROPERTIES AUTOMOC OFF)
 
-install(TARGETS ferrix-captions-engine ferrix-captions-fetch ferrix-captions-listen RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ferrix)
-install(FILES ferrix-captions-engine.socket ferrix-captions-engine@.service ferrix-captions-fetch@.service ferrix-captions-remove@.service
+install(TARGETS zirah-captions-engine zirah-captions-fetch zirah-captions-listen RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
+install(FILES zirah-captions-engine.socket zirah-captions-engine@.service zirah-captions-fetch@.service zirah-captions-remove@.service
         DESTINATION lib/systemd/system)
-install(FILES 71-ferrix-captions.preset DESTINATION lib/systemd/system-preset)
-install(FILES ferrix-captions.sysusers DESTINATION lib/sysusers.d RENAME ferrix-captions.conf)
-install(FILES 60-ferrix-captions.rules DESTINATION share/polkit-1/rules.d)
-install(FILES models.json DESTINATION share/ferrix/captions)
+install(FILES 71-zirah-captions.preset DESTINATION lib/systemd/system-preset)
+install(FILES zirah-captions.sysusers DESTINATION lib/sysusers.d RENAME zirah-captions.conf)
+install(FILES 60-zirah-captions.rules DESTINATION share/polkit-1/rules.d)
+install(FILES models.json DESTINATION share/zirah/captions)

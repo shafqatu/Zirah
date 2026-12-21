@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One key of the simple keypad, painted the theme's way: digits like the
 // theme's buttons, operators and functions on the segment colour, = as the

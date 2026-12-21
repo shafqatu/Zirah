@@ -1,0 +1,10 @@
+# Ends the start-up screen once the login screen's wait screen has put up the
+# same picture (/usr/libexec/zirah/zirah-plymouth-done). Started with the
+# login screen (greetd.service.d/zirah-vt1.conf).
+[Unit]
+Description=End the start-up screen once the login screen is up
+After=greetd.service plymouth-quit.service plymouth-quit-wait.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/zirah/zirah-plymouth-done

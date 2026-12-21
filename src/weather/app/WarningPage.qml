@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Weather
+import Zirah.Ui
+import Zirah.Weather
 
 // An official warning, as on the board: its level, area and hours, the
 // issuer's own words, and the source with its issue time and link (as

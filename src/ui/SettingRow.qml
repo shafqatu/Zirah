@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One setting in a card: what it is on the left (with a line of help under
 // it), its control on the right, and a divider below unless it's the last.

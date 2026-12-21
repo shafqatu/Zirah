@@ -1,17 +1,17 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The desktop's icons: Home and the Trash at the top right, then what's in
 // the Desktop folder, in columns running down and then leftwards. They stay
 // clear of the top bar and of the dock, wherever it sits.
 // Click selects, double-click opens, right-click for a menu; Delete, Enter
 // and F2 work once the desktop has been clicked.
-// A workflow's icon (Ferrix Workflows, "Dropped on its icon") takes files
+// A workflow's icon (Zirah Workflows, "Dropped on its icon") takes files
 // dragged onto it, only those it takes, and runs the workflow on them
 // (canvas board WorkflowsDesktop, step "Drop on its icon").
-// Trying Ferrix from the install stick (the guest): Install Ferrix first of
+// Trying Zirah from the install stick (the guest): Install Zirah first of
 // all, and a card saying nothing here is kept (GuestCard.qml).
 Item {
     id: desk
@@ -262,7 +262,7 @@ Item {
                     PathSvg { path: "M1 1H65V65H1Z" }
                 }
             }
-            // Try Ferrix's Install Ferrix: a download arrow on the installer's blue
+            // Try Zirah's Install Zirah: a download arrow on the installer's blue
             Rectangle {
                 id: installTile
                 visible: cell.kind === "install"
@@ -288,7 +288,7 @@ Item {
                 x: (parent.width - width) / 2; y: 6
                 kind: cell.kind
             }
-            // A workflow: Ferrix's drawing for Workflows, or until that's
+            // A workflow: Zirah's drawing for Workflows, or until that's
             // installed the flow mark on a tile
             FxIcon {
                 id: flowPicture
@@ -438,7 +438,7 @@ Item {
         }
     }
 
-    // Trying Ferrix from the stick: what that means, until hidden
+    // Trying Zirah from the stick: what that means, until hidden
     property bool guestCardHidden: false
     Loader {
         active: icons.trying && !desk.guestCardHidden
@@ -446,7 +446,7 @@ Item {
         y: Math.round(desk.height * 0.5)
         sourceComponent: GuestCard {
             onHide: desk.guestCardHidden = true
-            onInstall: { desk.guestCardHidden = true; desk.openPath("ferrix:install-ferrix") }
+            onInstall: { desk.guestCardHidden = true; desk.openPath("zirah:install-zirah") }
         }
     }
 

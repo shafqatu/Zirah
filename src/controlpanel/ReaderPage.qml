@@ -1,16 +1,16 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Accessibility › Screen reader (canvas board AccessibilityMore,
 // step "Reader settings"): the switch and a sample to hear the voice, the
 // voice with its speed and pitch, the reader key (Caps Lock on laptops, Insert
 // on desktops, each drawn), what to say while typing, how much punctuation,
-// and braille displays (honestly: not yet). Ferrix's own settings
-// (ReaderSettings, ~/.config/ferrix/reader.json); the shell turns them into
+// and braille displays (honestly: not yet). Zirah's own settings
+// (ReaderSettings, ~/.config/zirah/reader.json); the shell turns them into
 // Orca's and starts Orca (src/shell/reader.cpp). Before the add-on is here the
 // page says what turning it on fetches. Loaded by AccessibilityPage.qml for the
 // sub-page "reader" (`page.go("")` goes back).
@@ -137,7 +137,7 @@ Column {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Reads what has the focus and what you type, in Ferrix’s apps, Firefox and the desktop.")
+                    text: qsTr("Reads what has the focus and what you type, in Zirah’s apps, Firefox and the desktop.")
                     color: rp.deep.muted; font.family: rp.t.font; font.pixelSize: Theme.fs(12.5); lineHeight: 1.2
                 }
                 Flow {
@@ -380,7 +380,7 @@ Column {
                 onPicked: (v) => rp.set("punctuation", v)
             }
         }
-        // Braille: BRLTTY isn't in Ferrix yet, and the page says so
+        // Braille: BRLTTY isn't in Zirah yet, and the page says so
         Rectangle {
             width: (parent.width - 24) / 3
             height: Math.max(brailleCol.implicitHeight + 24, 70)
@@ -395,15 +395,15 @@ Column {
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     text: ReaderSettings.braille !== ""
-                          ? qsTr("%1 is plugged in, but Ferrix can’t use braille displays yet: BRLTTY, which drives them, isn’t in Ferrix.").arg(ReaderSettings.braille)
-                          : qsTr("None found. Braille displays need BRLTTY, which isn’t in Ferrix yet; speech works without it.")
+                          ? qsTr("%1 is plugged in, but Zirah can’t use braille displays yet: BRLTTY, which drives them, isn’t in Zirah.").arg(ReaderSettings.braille)
+                          : qsTr("None found. Braille displays need BRLTTY, which isn’t in Zirah yet; speech works without it.")
                     color: rp.c.muted; font.family: rp.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.15
                 }
             }
         }
     }
 
-    // ---- the speech panel, and what Ferrix does -------------------------------------------------
+    // ---- the speech panel, and what Zirah does -------------------------------------------------
     Card {
         width: parent.width
         padding: 12
@@ -428,7 +428,7 @@ Column {
         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2; color: rp.c.muted; path: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5h.01" }
         Text {
             width: parent.width - 22; wrapMode: Text.Wrap
-            text: qsTr("Ferrix runs Orca, GNOME’s screen reader, and draws its settings and speech panel; Orca’s own windows never open. Apps opened before the reader was on may need opening again.")
+            text: qsTr("Zirah runs Orca, GNOME’s screen reader, and draws its settings and speech panel; Orca’s own windows never open. Apps opened before the reader was on may need opening again.")
             color: rp.c.muted; font.family: rp.t.font; font.pixelSize: Theme.fs(12)
         }
     }

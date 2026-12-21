@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Hardware's firmware (the canvas board "Firmware updates", step
@@ -10,7 +10,7 @@ import "Paint.js" as Paint
 // changes) on a deep card; beside it this computer's own firmware (UEFI) as a
 // line of versions with fwupd's history under it; then every part with
 // firmware, its version, and where its updates come from: the maker through
-// the LVFS, Ferrix itself (microcode, Wi-Fi and graphics), or nobody. All
+// the LVFS, Zirah itself (microcode, Wi-Fi and graphics), or nobody. All
 // read from fwupd without a password (Firmware).
 Column {
     id: fw
@@ -263,7 +263,7 @@ Column {
                 readonly property var pill: modelData.source === "lvfs"
                                             ? (modelData.ready ? { kind: "warn", d: tone.downD, text: qsTr("The maker, via LVFS · %1 ready").arg(modelData.ready) }
                                                                : { kind: "info", d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9", text: qsTr("The maker, via LVFS") })
-                                            : modelData.source === "ferrix" ? { kind: "ok", d: tone.checkD, text: qsTr("Comes with Ferrix") }
+                                            : modelData.source === "zirah" ? { kind: "ok", d: tone.checkD, text: qsTr("Comes with Zirah") }
                                             : { kind: "none", d: "M6 12h12", text: qsTr("No updates published") }
                 PathIcon {
                     x: 16; anchors.verticalCenter: parent.verticalCenter

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
@@ -11,7 +11,7 @@ import "PqTs.js" as P
 // key, when the last one came, what it protects (traffic recorded today,
 // broken years later, still secret), and today's keys, one mark each, with
 // any stretch without one. While the server's Rosenpass doesn't answer it
-// shows what Ferrix checked and what you can do instead.
+// shows what Zirah checked and what you can do instead.
 Column {
     id: wq
     property var page

@@ -1,4 +1,4 @@
-# Ferrix window frames: a Wayfire plugin (C++, no Qt).
+# Zirah window frames: a Wayfire plugin (C++, no Qt).
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYFIRE REQUIRED IMPORTED_TARGET wayfire)
 pkg_get_variable(WAYFIRE_PLUGIN_DIR wayfire plugindir)
@@ -18,7 +18,7 @@ add_custom_command(OUTPUT ${FXDECO_GEN}/xdg-shell-protocol.h
     DEPENDS ${FXDECO_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml
     COMMENT "wayland-scanner xdg-shell")
 
-add_library(ferrix-decoration MODULE
+add_library(zirah-decoration MODULE
     decoration.cpp
     deco-subsurface.cpp deco-subsurface.hpp
     deco-layout.cpp deco-layout.hpp
@@ -26,10 +26,10 @@ add_library(ferrix-decoration MODULE
     deco-theme.cpp deco-theme.hpp
     deco-once.cpp deco-once.hpp once.hpp ../once/onceclient.hpp ${FXDECO_GEN}/xdg-shell-protocol.h
 )
-set_target_properties(ferrix-decoration PROPERTIES AUTOMOC OFF PREFIX "lib")
-target_compile_definitions(ferrix-decoration PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
-target_include_directories(ferrix-decoration PRIVATE ${FXDECO_GEN})
-target_link_libraries(ferrix-decoration PRIVATE PkgConfig::WAYFIRE)
+set_target_properties(zirah-decoration PROPERTIES AUTOMOC OFF PREFIX "lib")
+target_compile_definitions(zirah-decoration PRIVATE WLR_USE_UNSTABLE WAYFIRE_PLUGIN)
+target_include_directories(zirah-decoration PRIVATE ${FXDECO_GEN})
+target_link_libraries(zirah-decoration PRIVATE PkgConfig::WAYFIRE)
 
-install(TARGETS ferrix-decoration LIBRARY DESTINATION ${WAYFIRE_PLUGIN_DIR})
-install(FILES ferrix-decoration.xml DESTINATION ${WAYFIRE_METADATA_DIR})
+install(TARGETS zirah-decoration LIBRARY DESTINATION ${WAYFIRE_PLUGIN_DIR})
+install(FILES zirah-decoration.xml DESTINATION ${WAYFIRE_METADATA_DIR})

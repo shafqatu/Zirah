@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // When it didn't work, or is over: the professor, one big sentence and a plain
 // explanation; the two of them with what stood between; and what to do now.

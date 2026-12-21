@@ -1,10 +1,10 @@
-// ferrix-phone-engine: the half of the phone link that reads what phones
-// send (README.md). Started only by the bridge (ferrix-phone --service),
-// behind ferrix-seal's walls (spec "phone": the network, its own folder in
+// zirah-phone-engine: the half of the phone link that reads what phones
+// send (README.md). Started only by the bridge (zirah-phone --service),
+// behind zirah-seal's walls (spec "phone": the network, its own folder in
 // the runtime folder, the keyring's socket; no session or system bus, no
 // other programs' sockets). It talks to the bridge on one socket and to
 // phones over the network; it writes only the phone link's folders and
-// Downloads › Nearby (its AppArmor profile, ferrix.phone-engine).
+// Downloads › Nearby (its AppArmor profile, zirah.phone-engine).
 #include "engine.h"
 #include "frames.h"
 #include "seal.h"
@@ -34,8 +34,8 @@ bool fromParent(QLocalSocket *s)
 
 QByteArray messageKey()
 {
-#ifdef FERRIX_PHONE_TESTING
-    if (const QByteArray hex = qgetenv("FERRIX_PHONE_TEST_KEY"); hex.size() == 64) return QByteArray::fromHex(hex);
+#ifdef ZIRAH_PHONE_TESTING
+    if (const QByteArray hex = qgetenv("ZIRAH_PHONE_TEST_KEY"); hex.size() == 64) return QByteArray::fromHex(hex);
 #endif
     if (!mail::keyringAvailable()) return {};
     auto store = mail::makeKeyringSecretStore();
@@ -53,16 +53,16 @@ QByteArray messageKey()
 
 int main(int argc, char *argv[])
 {
-    ferrix::seal("phone", argc, argv);
+    zirah::seal("phone", argc, argv);
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-phone-engine"));
+    app.setApplicationName(QStringLiteral("zirah-phone-engine"));
     std::signal(SIGPIPE, SIG_IGN);
 
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR", QStringLiteral("/run/user/%1").arg(::getuid()));
     phone::Engine::Paths paths;
-    paths.settings = QDir::homePath() + QStringLiteral("/.config/ferrix/phone.json");
-    paths.data = QDir::homePath() + QStringLiteral("/.local/share/ferrix/phone");
-    paths.run = qEnvironmentVariable("FERRIX_PHONE_RUN", runtime + QStringLiteral("/ferrix-phone"));
+    paths.settings = QDir::homePath() + QStringLiteral("/.config/zirah/phone.json");
+    paths.data = QDir::homePath() + QStringLiteral("/.local/share/zirah/phone");
+    paths.run = qEnvironmentVariable("ZIRAH_PHONE_RUN", runtime + QStringLiteral("/zirah-phone"));
     paths.shares = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + QStringLiteral("/Nearby");
 
     phone::Engine engine(paths);
@@ -71,7 +71,7 @@ int main(int argc, char *argv[])
     auto *socket = new QLocalSocket;
     socket->connectToServer(paths.run + QStringLiteral("/bridge.sock"));
     if (!socket->waitForConnected(5000) || !fromParent(socket)) {
-        qWarning("ferrix-phone-engine: the bridge isn't there (start ferrix-phone --service)");
+        qWarning("zirah-phone-engine: the bridge isn't there (start zirah-phone --service)");
         return 1;
     }
     auto *bridge = new phone::FrameLink(socket, &app);

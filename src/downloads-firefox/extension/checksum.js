@@ -3,7 +3,7 @@
 // run in the page the download came from (tabs.executeScript), so it must stay
 // one self-contained function that only reads the page and returns a string.
 //
-//   ferrixFindChecksum({urls: [download address, final address], names: [file names]})
+//   zirahFindChecksum({urls: [download address, final address], names: [file names]})
 //     → "sha256:<64 hex>", "sha512:<128 hex>" or ""
 //
 // Where it looks, in order:
@@ -18,7 +18,7 @@
 // or a block that also links to other downloads, count as no answer.
 "use strict";
 
-function ferrixFindChecksum(args) {
+function zirahFindChecksum(args) {
   "use strict";
   const ROWS = ["TR", "LI", "DT", "DD", "P"];
   const MAX_TEXT = 20000;       // text of one block

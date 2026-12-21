@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit tests for Ferrix's firmware pass (ferrix-pass-tpm, firmware-pass-tpm.c)
+# Unit tests for Zirah's firmware pass (zirah-pass-tpm, firmware-pass-tpm.c)
 # on a software TPM (swtpm) and a LUKS2 disk image, before any real start:
 #
 #   - the policy digest: as stored in the pass, as the formulas give it, as
@@ -14,12 +14,12 @@
 #   - making a pass: refused while one exists, undone when it can't finish
 #
 # Needs root (cryptsetup on an image, a key file under /run), swtpm, tpm2-tools,
-# cryptsetup, openssl, python3 and libtss2-tcti-swtpm. In Ferrix's build VM:
-#   sudo SWTPM_ROOT=/var/tmp/mha-ref/swroot bash firmware-pass-test.sh /path/to/ferrix-pass-tpm
+# cryptsetup, openssl, python3 and libtss2-tcti-swtpm. In Zirah's build VM:
+#   sudo SWTPM_ROOT=/var/tmp/mha-ref/swroot bash firmware-pass-test.sh /path/to/zirah-pass-tpm
 set -u
-TOOL=${1:?usage: firmware-pass-test.sh FERRIX-PASS-TPM}
+TOOL=${1:?usage: firmware-pass-test.sh ZIRAH-PASS-TPM}
 # A copy built with the test hook that imitates IMA extending PCR 10 mid-session
-# (FERRIX_PASS_TEST_RACE in firmware-pass-tpm.c; never in Ferrix's own builds)
+# (ZIRAH_PASS_TEST_RACE in firmware-pass-tpm.c; never in Zirah's own builds)
 HERE=$(cd "$(dirname "$0")" && pwd)
 SWTPM_ROOT=${SWTPM_ROOT:-}
 PORT=${PORT:-23210}
@@ -59,14 +59,14 @@ tpm_stop() {
 cleanup() { tpm_stop; rm -rf "$W" "$KEYDIR"; }
 trap cleanup EXIT
 
-# A start: the chip powered on afresh (PCRs zero), then PCR 11 as a Ferrix
+# A start: the chip powered on afresh (PCRs zero), then PCR 11 as a Zirah
 # start file leaves it on entering the initrd (here: one extend of our own)
-UKI=$(printf 'a Ferrix UKI' | sha256sum | cut -d' ' -f1)
+UKI=$(printf 'a Zirah UKI' | sha256sum | cut -d' ' -f1)
 # (shut down in order first: a chip that loses power without TPM2_Shutdown
 # counts that as a failed authorisation, towards its lockout)
 boot() { tpm2_shutdown -c 2>/dev/null; tpm_stop; tpm_start; tpm2_pcrextend 11:sha256="$UKI"; }
 
-# Ferrix's initrd PCR key signs PCR 11's policy digest for that start
+# Zirah's initrd PCR key signs PCR 11's policy digest for that start
 # (systemd-measure's .pcrsig): PolicyPCR(PCR 11) from a zero digest
 sign_pcr11() {
     tpm2_pcrread -Q sha256:11 -o "$W/pcr11.bin"
@@ -104,7 +104,7 @@ make_pass() {   # make_pass [PIN] -> $slot, $count
     count=$(sed -n 's/^made: key slot \([0-9]*\), counter \([0-9]*\)$/\2/p' <<<"$out")
     return $rc
 }
-make_pass_cred() {   # as ferrix-disk-helper does it: the PIN as a credential, stdin empty
+make_pass_cred() {   # as zirah-disk-helper does it: the PIN as a credential, stdin empty
     mkdir -p "$W/creds"
     printf '%s' "$1" > "$W/creds/pass-pin"
     local out
@@ -128,7 +128,7 @@ key_opens() { cryptsetup open --test-passphrase --key-slot "$slot" --key-file "$
 no_key() { [ ! -e "$KEY" ]; }
 opened() { [ "$urc" = 0 ] && key_opens; }         # unlock gave a key, and it opens the pass's slot
 refused() { [ "$urc" = "$1" ] && no_key; }        # unlock said no (with that exit code), and left no key file
-pass_tokens() { cryptsetup luksDump "$W/disk.img" | grep -c 'ferrix-firmware-pass'; }
+pass_tokens() { cryptsetup luksDump "$W/disk.img" | grep -c 'zirah-firmware-pass'; }
 counter_there() { tpm2_getcap handles-nv-index | grep -qi "${NV#0x}"; }
 
 # The policy digest by an independent implementation of Part 3's formulas
@@ -152,8 +152,8 @@ EOF
 }
 
 echo "== setup"
-RACE_TOOL="$W/ferrix-pass-tpm-race"
-gcc -std=gnu11 -O2 -Wall -Wextra -DFERRIX_PASS_TEST_RACE=1 -o "$RACE_TOOL" "$HERE/../ferrix-pass-tpm.c" "$HERE/../firmware-pass-tpm.c" || { echo "the test copy didn't build" >&2; exit 2; }
+RACE_TOOL="$W/zirah-pass-tpm-race"
+gcc -std=gnu11 -O2 -Wall -Wextra -DZIRAH_PASS_TEST_RACE=1 -o "$RACE_TOOL" "$HERE/../zirah-pass-tpm.c" "$HERE/../firmware-pass-tpm.c" || { echo "the test copy didn't build" >&2; exit 2; }
 tpm_start
 # The storage root key as systemd-tpm2-setup makes it (TCG's template: ECC P-256, noDA)
 SRK_ATTRS='fixedtpm|fixedparent|sensitivedataorigin|userwithauth|noda|restricted|decrypt'
@@ -192,17 +192,17 @@ check "make: refused while a pass exists" [ $r = 1 ]
 echo "== PCR 11 and PCR 12"
 tpm2_pcrextend 11:sha256="$(printf 'disk opened' | sha256sum | cut -d' ' -f1)"
 unlock
-check "refused: PCR 11 moved on (after the disk is open: ferrix-pcr-close)" refused 1
+check "refused: PCR 11 moved on (after the disk is open: zirah-pcr-close)" refused 1
 boot; tpm2_pcrextend 11:sha256="$UKI"
 unlock
-check "refused: PCR 11 isn't a value Ferrix's key signed (another start file)" refused 1
+check "refused: PCR 11 isn't a value Zirah's key signed (another start file)" refused 1
 boot
 cp "$W/sig.json" "$W/sig.good"
 openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$W/other.key"
 openssl dgst -sha256 -sign "$W/other.key" -out "$W/sig.bin" "$W/pol.bin"
 python3 -c "import base64,json,sys; w=sys.argv[1]; print(json.dumps({'sha256':[{'pcrs':[11],'pol':open(w+'/pol.bin','rb').read().hex(),'sig':base64.b64encode(open(w+'/sig.bin','rb').read()).decode()}]}))" "$W" > "$W/sig.json"
 unlock
-check "refused: PCR 11's signature not made with Ferrix's key" refused 1
+check "refused: PCR 11's signature not made with Zirah's key" refused 1
 cp "$W/sig.good" "$W/sig.json"
 tpm2_pcrextend 12:sha256="$(printf 'a command line' | sha256sum | cut -d' ' -f1)"
 unlock
@@ -233,12 +233,12 @@ cryptsetup luksHeaderRestore -q "$W/disk.img" --header-backup-file "$W/hdr.copy"
 check "  (the copy brings the pass's token back)" [ "$(pass_tokens)" -ge 1 ]
 unlock
 check "refused: the header copy written back after the pass ended" refused 1
-python3 -c "import hashlib,sys; open(sys.argv[1],'wb').write(hashlib.sha256(b'Ferrix firmware pass counter').digest())" "$W/mark.bin"
+python3 -c "import hashlib,sys; open(sys.argv[1],'wb').write(hashlib.sha256(b'Zirah firmware pass counter').digest())" "$W/mark.bin"
 tpm2_nvdefine -Q "$NV" -C o -s 8 -a "nt=counter|authread|authwrite|no_da" -L "$W/mark.bin"
 tpm2_nvincrement -Q -C "$NV" "$NV"
 v=$(tpm2_nvread -C "$NV" -s 8 "$NV" | od -An -tx1 | tr -d ' \n')
 echo "  pass's value $c1, counter defined again: $((16#$v))"
-check "a counter deleted and defined again (looking exactly like Ferrix's) starts above the pass's value" [ "$((16#$v))" -gt "$c1" ]
+check "a counter deleted and defined again (looking exactly like Zirah's) starts above the pass's value" [ "$((16#$v))" -gt "$c1" ]
 unlock
 check "refused: the header copy with the counter defined again" refused 1
 tpm2_nvundefine -Q -C o "$NV"
@@ -248,7 +248,7 @@ new_disk; boot
 make_pass; c2=$count
 check "  (a new pass's counter is above every earlier one)" [ "$c2" -gt "$c1" ]
 cryptsetup luksHeaderBackup "$W/disk.img" --header-backup-file "$W/hdr.copy2"
-id=$(cryptsetup luksDump "$W/disk.img" | sed -n 's/^ *\([0-9]*\): ferrix-firmware-pass$/\1/p' | head -1)
+id=$(cryptsetup luksDump "$W/disk.img" | sed -n 's/^ *\([0-9]*\): zirah-firmware-pass$/\1/p' | head -1)
 cryptsetup token remove --token-id "$id" "$W/disk.img"
 boot
 o=$(T end "$W/disk.img"); echo "$o" | sed 's/^/  /'
@@ -296,7 +296,7 @@ echo "== a pass from before the counter (a marker token on a slot of its own)"
 new_disk; boot
 printf 'an-older-pass-0123456789abcdef' > "$W/old.key"
 cryptsetup luksAddKey -q --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file "$W/mgmt.key" "$W/disk.img" "$W/old.key"
-echo '{"type":"ferrix-firmware-pass","keyslots":["1"],"made":"1","boot":"x"}' > "$W/old.json"
+echo '{"type":"zirah-firmware-pass","keyslots":["1"],"made":"1","boot":"x"}' > "$W/old.json"
 cryptsetup token import --json-file "$W/old.json" "$W/disk.img"
 unlock
 check "unlock leaves an older pass alone" refused 1
@@ -312,7 +312,7 @@ race_unlock() {   # race_unlock N,STAGE [PIN]: unlock with PCR 10 extended mid-s
     local pins=""
     [ $# -gt 1 ] && pins=$(printf '%s\n' "$2")
     local t0=$(date +%s%N)
-    out=$(printf '%s' "$pins" | FERRIX_PASS_TEST_RACE=$1 R --pin-stdin unlock "$W/disk.img" "$KEY" 2>"$W/err")
+    out=$(printf '%s' "$pins" | ZIRAH_PASS_TEST_RACE=$1 R --pin-stdin unlock "$W/disk.img" "$KEY" 2>"$W/err")
     urc=$?
     ms=$(( ($(date +%s%N) - t0) / 1000000 ))
     tries=$(grep -c 'trying again' "$W/err")

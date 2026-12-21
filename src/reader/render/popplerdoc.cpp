@@ -1,4 +1,4 @@
-// Moved here from Ferrix Reader's src/reader/pdfdocument.cpp largely as it was:
+// Moved here from Zirah Reader's src/reader/pdfdocument.cpp largely as it was:
 // opening, the layout, words, links, search, annotations (specOf, create,
 // applySpec), form fields, the bytes with changes, and redaction's pictures.
 #include "popplerdoc.h"
@@ -23,7 +23,7 @@ namespace
 {
 const QString kRedactPrefix = QString::fromLatin1(pdfrender::kRedactPrefix);
 
-QString newId() { return QStringLiteral("ferrix-pdf-") + QUuid::createUuid().toString(QUuid::WithoutBraces); }
+QString newId() { return QStringLiteral("zirah-pdf-") + QUuid::createUuid().toString(QUuid::WithoutBraces); }
 
 QString hex(const QColor &c) { return c.isValid() && c.alpha() > 0 ? c.name(QColor::HexRgb).toUpper() : QString(); }
 
@@ -320,7 +320,7 @@ std::unique_ptr<Poppler::Annotation> PopplerDoc::findAnnot(Poppler::Page *page, 
     return nullptr;
 }
 
-// What Ferrix Reader needs of one annotation. It adds the label and the date as
+// What Zirah Reader needs of one annotation. It adds the label and the date as
 // people read them itself.
 QCborMap PopplerDoc::specOf(Poppler::Annotation *a, int page) const
 {

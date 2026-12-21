@@ -2,11 +2,11 @@
 # The start-up screen's words, as pictures (the initrd has no text
 # renderer; Plymouth's label plugin pulls in Pango). scripts/branding.sh runs
 # this in the build VM (rsvg-convert, the Sora font) and the theme script
-# (ferrix.script) puts the pieces together:
-#   "Starting Ferrix 1.5 · try 2 of 3"            (a new version on trial)
-#   "Ferrix 1.5 didn't start, so this computer is starting 1.4 again."
-#   "Switching to Ferrix 1.5"                      (restarting into an update)
-#   "Enter your PIN to start Ferrix", the recovery key and the start-up
+# (zirah.script) puts the pieces together:
+#   "Starting Zirah 1.5 · try 2 of 3"            (a new version on trial)
+#   "Zirah 1.5 didn't start, so this computer is starting 1.4 again."
+#   "Switching to Zirah 1.5"                      (restarting into an update)
+#   "Enter your PIN to start Zirah", the recovery key and the start-up
 #   password (unlocking the encrypted disk; board "Start-up screens", step 5),
 #   and "Too many tries. Use your recovery key" (the chip's lockout)
 #   "Getting the firmware update ready" (restarting for a firmware update)
@@ -27,26 +27,26 @@ STYLES = {   # name: (size px, weight, colour, canvas height, baseline)
     "warn": (14, 600, "#B45309", 22, 16),
 }
 PIECES = {
-    "big": {"starting": "Starting Ferrix", "switching": "Switching to Ferrix", "ferrix": "Ferrix",
+    "big": {"starting": "Starting Zirah", "switching": "Switching to Zirah", "zirah": "Zirah",
             "didnt": "didn’t start, so this computer is starting", "again": "again.",
             # Unlocking the disk (systemd-cryptsetup's question, picked by its words)
-            "pin": "Enter your PIN to start Ferrix", "couldnt": "This computer couldn’t unlock by itself.",
+            "pin": "Enter your PIN to start Zirah", "couldnt": "This computer couldn’t unlock by itself.",
             "password": "Enter your start-up password", "unlockdisk": "Enter the key that unlocks the disk",
             # The chip's lockout after too many wrong PINs (it refuses even the right one for a while)
             "toomany": "Too many tries. Use your recovery key",
-            # Restarting for a firmware update (ferrix-firmware-helper)
+            # Restarting for a firmware update (zirah-firmware-helper)
             "firmware": "Getting the firmware update ready",
             "shutdown": "Shutting down…", "restart": "Restarting…"},
     "gold": {"dot": "·", "try": "try", "of": "of", "recovery": "Enter your recovery key"},
     "small": {"ifnot": "If it doesn’t start, this computer goes back to", "byitself": "by itself.",
-              "nothing": "Nothing of yours is changed. Ferrix tells you more once it’s running.",
+              "nothing": "Nothing of yours is changed. Zirah tells you more once it’s running.",
               "files": "Your files stay as they are.", "tries": "Each try that doesn’t reach the login screen counts.",
-              "pinhelp": "6 or more digits, then Enter. After a few wrong tries, Ferrix asks for your recovery key.",
+              "pinhelp": "6 or more digits, then Enter. After a few wrong tries, Zirah asks for your recovery key.",
               "recoveryhelp": "8 groups of 8 small letters. Type a dash (-) between the groups, then Enter.",
-              "nochip": "This computer has no security chip, so Ferrix asks for this at every start.",
+              "nochip": "This computer has no security chip, so Zirah asks for this at every start.",
               "recoverytoo": "Your recovery key works here too, typed with its dashes. Then Enter.",
               "lockout": "After too many wrong PINs the security chip waits a while before it takes one again.",
-              "lockoutpin": "Type any digits and press Enter until Ferrix asks for your recovery key.",
+              "lockoutpin": "Type any digits and press Enter until Zirah asks for your recovery key.",
               "enter": "Then press Enter.",
               "dontoff": "Don’t turn off your computer. It may restart a few times."},
     "warn": {"wrong": "That wasn’t right. Try again."},
@@ -55,7 +55,7 @@ PIECES = {
 # the names of the services systemd starts; the login screen's wait screen,
 # src/greeter/waitscreen.cpp, carries on from "Opening the login screen…")
 PIECES["small"].update({
-    "s-start": "Starting Ferrix…", "s-disk": "Checking the disk…", "s-ready": "Getting the system ready…",
+    "s-start": "Starting Zirah…", "s-disk": "Checking the disk…", "s-ready": "Getting the system ready…",
     "s-guard": "Starting the firewall and app guard…", "s-net": "Starting Wi-Fi and Bluetooth…",
     "s-login": "Opening the login screen…"})
 CHARS = {"big": "0123456789.", "gold": "0123456789", "small": "0123456789.%"}

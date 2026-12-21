@@ -1,6 +1,6 @@
 #include "capture.h"
 
-#include "ferrix-capture-v1-client-protocol.h"
+#include "zirah-capture-v1-client-protocol.h"
 
 #include <QGuiApplication>
 #include <wayland-client.h>
@@ -16,7 +16,7 @@
 #include <unistd.h>
 #include <vector>
 
-namespace FerrixCapture {
+namespace ZirahCapture {
 
 namespace {
 
@@ -55,14 +55,14 @@ struct Frame {
 const char *reasonText(uint32_t reason)
 {
     switch (reason) {
-    case FERRIX_CAPTURE_FRAME_V1_REASON_LOCKED: return "locked";
-    case FERRIX_CAPTURE_FRAME_V1_REASON_GONE: return "gone";
-    case FERRIX_CAPTURE_FRAME_V1_REASON_BUSY: return "busy";
+    case ZIRAH_CAPTURE_FRAME_V1_REASON_LOCKED: return "locked";
+    case ZIRAH_CAPTURE_FRAME_V1_REASON_GONE: return "gone";
+    case ZIRAH_CAPTURE_FRAME_V1_REASON_BUSY: return "busy";
     default: return "invalid";
     }
 }
 
-void frameBuffer(void *data, ferrix_capture_frame_v1 *, uint32_t format, uint32_t width, uint32_t height,
+void frameBuffer(void *data, zirah_capture_frame_v1 *, uint32_t format, uint32_t width, uint32_t height,
                  uint32_t stride)
 {
     auto f = static_cast<Frame *>(data);
@@ -72,27 +72,27 @@ void frameBuffer(void *data, ferrix_capture_frame_v1 *, uint32_t format, uint32_
     f->stride = stride;
 }
 
-void frameScale(void *data, ferrix_capture_frame_v1 *, wl_fixed_t scale)
+void frameScale(void *data, zirah_capture_frame_v1 *, wl_fixed_t scale)
 {
     static_cast<Frame *>(data)->scale = wl_fixed_to_double(scale);
 }
 
-void frameGeometry(void *data, ferrix_capture_frame_v1 *, int32_t x, int32_t y, int32_t w, int32_t h)
+void frameGeometry(void *data, zirah_capture_frame_v1 *, int32_t x, int32_t y, int32_t w, int32_t h)
 {
     static_cast<Frame *>(data)->logical = QRect(x, y, w, h);
 }
 
-void frameBufferDone(void *data, ferrix_capture_frame_v1 *)
+void frameBufferDone(void *data, zirah_capture_frame_v1 *)
 {
     static_cast<Frame *>(data)->described = true;
 }
 
-void frameReady(void *data, ferrix_capture_frame_v1 *, uint32_t, uint32_t, uint32_t)
+void frameReady(void *data, zirah_capture_frame_v1 *, uint32_t, uint32_t, uint32_t)
 {
     static_cast<Frame *>(data)->finished = true;
 }
 
-void frameFailed(void *data, ferrix_capture_frame_v1 *, uint32_t reason)
+void frameFailed(void *data, zirah_capture_frame_v1 *, uint32_t reason)
 {
     auto f = static_cast<Frame *>(data);
     f->failed = true;
@@ -101,7 +101,7 @@ void frameFailed(void *data, ferrix_capture_frame_v1 *, uint32_t reason)
     f->finished = true;
 }
 
-const ferrix_capture_frame_v1_listener frameListener = {
+const zirah_capture_frame_v1_listener frameListener = {
     frameBuffer, frameScale, frameGeometry, frameBufferDone, frameReady, frameFailed,
 };
 
@@ -296,7 +296,7 @@ struct Client::Private {
     wl_event_queue *queue = nullptr;
     wl_display *wrapper = nullptr;   // the display, with our queue
     wl_registry *registry = nullptr;
-    ferrix_capture_manager_v1 *manager = nullptr;
+    zirah_capture_manager_v1 *manager = nullptr;
     wl_shm *shm = nullptr;
     std::vector<ShmBuffer> buffers;
     QString startError;   // why the constructor's round trip failed, if it did
@@ -304,9 +304,9 @@ struct Client::Private {
     static void global(void *data, wl_registry *registry, uint32_t name, const char *interface, uint32_t)
     {
         auto d = static_cast<Private *>(data);
-        if (!strcmp(interface, ferrix_capture_manager_v1_interface.name) && !d->manager) {
-            d->manager = static_cast<ferrix_capture_manager_v1 *>(
-                wl_registry_bind(registry, name, &ferrix_capture_manager_v1_interface, 1));
+        if (!strcmp(interface, zirah_capture_manager_v1_interface.name) && !d->manager) {
+            d->manager = static_cast<zirah_capture_manager_v1 *>(
+                wl_registry_bind(registry, name, &zirah_capture_manager_v1_interface, 1));
         } else if (!strcmp(interface, wl_shm_interface.name) && !d->shm) {
             d->shm = static_cast<wl_shm *>(wl_registry_bind(registry, name, &wl_shm_interface, 1));
         }
@@ -345,7 +345,7 @@ struct Client::Private {
         }
 
         const size_t size = size_t(f.stride) * f.height;
-        int fd = memfd_create("ferrix-capture", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+        int fd = memfd_create("zirah-capture", MFD_CLOEXEC | MFD_ALLOW_SEALING);
         if (fd < 0)
             return nullptr;
         if (ftruncate(fd, off_t(size)) < 0) {
@@ -382,7 +382,7 @@ struct Client::Private {
         }
     }
 
-    Shot capture(const std::function<ferrix_capture_frame_v1 *()> &make)
+    Shot capture(const std::function<zirah_capture_frame_v1 *()> &make)
     {
         Shot shot;
         if (!manager || !shm) {
@@ -395,13 +395,13 @@ struct Client::Private {
         }
 
         Frame f;
-        ferrix_capture_frame_v1 *frame = make();
-        ferrix_capture_frame_v1_add_listener(frame, &frameListener, &f);
+        zirah_capture_frame_v1 *frame = make();
+        zirah_capture_frame_v1_add_listener(frame, &frameListener, &f);
         wl_display_flush(display);
 
         QString error = waitFor([&] { return f.described; });
         if (error == QLatin1String("timeout"))
-            qWarning("ferrix-capture: no answer from the compositor in %d s (waiting for the frame's size)",
+            qWarning("zirah-capture: no answer from the compositor in %d s (waiting for the frame's size)",
                      TimeoutMs / 1000);
         if (error.isEmpty() && f.failed)
             error = QString::fromLatin1(reasonText(f.reason));
@@ -416,11 +416,11 @@ struct Client::Private {
                 error = QStringLiteral("memory");
         }
         if (error.isEmpty()) {
-            ferrix_capture_frame_v1_copy(frame, buffer->buffer);
+            zirah_capture_frame_v1_copy(frame, buffer->buffer);
             wl_display_flush(display);
             error = waitFor([&] { return f.finished; });
             if (error == QLatin1String("timeout"))
-                qWarning("ferrix-capture: no answer from the compositor in %d s (waiting for a %ux%u copy; "
+                qWarning("zirah-capture: no answer from the compositor in %d s (waiting for a %ux%u copy; "
                          "Wayfire's log says how long it took if it was only slow)",
                          TimeoutMs / 1000, f.width, f.height);
             if (error.isEmpty() && f.failed)
@@ -431,7 +431,7 @@ struct Client::Private {
                 buffer = nullptr;
             }
         }
-        ferrix_capture_frame_v1_destroy(frame);
+        zirah_capture_frame_v1_destroy(frame);
         wl_display_flush(display);
 
         shot.scale = f.scale > 0 ? f.scale : 1;
@@ -468,7 +468,7 @@ Client::Client() : d(std::make_unique<Private>())
     wl_registry_add_listener(d->registry, &Private::registryListener, d.get());
     d->startError = d->roundtrip();
     if (d->startError == QLatin1String("timeout"))
-        qWarning("ferrix-capture: no answer from the compositor in %d s (waiting for its globals)", TimeoutMs / 1000);
+        qWarning("zirah-capture: no answer from the compositor in %d s (waiting for its globals)", TimeoutMs / 1000);
 
     // The compositor can't look inside an installed capture program (it isn't
     // dumpable), so the program looks at itself: code from outside /usr
@@ -476,8 +476,8 @@ Client::Client() : d(std::make_unique<Private>())
     if (d->manager) {
         const QString foreign = foreignCode();
         if (!foreign.isEmpty()) {
-            qWarning("ferrix-capture: not reading the screen: code is loaded from %s", qPrintable(foreign));
-            ferrix_capture_manager_v1_destroy(d->manager);
+            qWarning("zirah-capture: not reading the screen: code is loaded from %s", qPrintable(foreign));
+            zirah_capture_manager_v1_destroy(d->manager);
             d->manager = nullptr;
             d->startError = QStringLiteral("unavailable");
         }
@@ -495,7 +495,7 @@ Client::~Client()
     // buffers, the manager and wl_shm only get their own), so all of it can
     // go. Outputs live in the process-wide OutputRegistry and are never freed.
     if (d->manager)
-        ferrix_capture_manager_v1_destroy(d->manager);
+        zirah_capture_manager_v1_destroy(d->manager);
     if (d->shm)
         wl_shm_destroy(d->shm);
     if (d->registry)
@@ -516,7 +516,7 @@ void Client::setLabel(const QString &label)
 {
     if (!d->manager || d->broken())
         return;
-    ferrix_capture_manager_v1_set_label(d->manager, label.toUtf8().constData());
+    zirah_capture_manager_v1_set_label(d->manager, label.toUtf8().constData());
     wl_display_flush(d->display);
 }
 
@@ -534,7 +534,7 @@ Shot Client::captureOutput(const QString &outputName, int flags)
         shot.error = QStringLiteral("gone");
         return shot;
     }
-    return d->capture([&] { return ferrix_capture_manager_v1_capture_output(d->manager, output, uint32_t(flags)); });
+    return d->capture([&] { return zirah_capture_manager_v1_capture_output(d->manager, output, uint32_t(flags)); });
 }
 
 Shot Client::captureRegion(const QRect &r, int flags)
@@ -545,14 +545,14 @@ Shot Client::captureRegion(const QRect &r, int flags)
         return shot;
     }
     return d->capture([&] {
-        return ferrix_capture_manager_v1_capture_region(d->manager, r.x(), r.y(), r.width(), r.height(),
+        return zirah_capture_manager_v1_capture_region(d->manager, r.x(), r.y(), r.width(), r.height(),
                                                          uint32_t(flags));
     });
 }
 
 Shot Client::captureView(quint32 viewId, int flags)
 {
-    return d->capture([&] { return ferrix_capture_manager_v1_capture_view(d->manager, viewId, uint32_t(flags)); });
+    return d->capture([&] { return zirah_capture_manager_v1_capture_view(d->manager, viewId, uint32_t(flags)); });
 }
 
-} // namespace FerrixCapture
+} // namespace ZirahCapture

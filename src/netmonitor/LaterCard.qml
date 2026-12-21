@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // Decide later: what Quiet mode blocked without asking, each with Block and
 // Allow. Answers you already gave still apply while Quiet mode is on.
@@ -69,7 +69,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 size: 26
                 letter: item.model.letter; icon: item.model.icon; hasIcon: item.model.hasIcon
-                appId: /^(container|project|containers):/.test(item.model.appKey || item.model.key || "") ? "org.ferrix.Lockers" : (item.model.key || "").replace(/^app:/, "")
+                appId: /^(container|project|containers):/.test(item.model.appKey || item.model.key || "") ? "org.zirah.Lockers" : (item.model.key || "").replace(/^app:/, "")
                 light: item.model.light; dark: item.model.dark
             }
             Column {

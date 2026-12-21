@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // The suitcase around what comes along: its handle, leather and stitching.
 Item {

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Ferrix Downloads",
+  "name": "Zirah Downloads",
   "version": "1.1.0",
-  "description": "Hands big downloads over to Ferrix Downloads, which carries on after a restart. Nothing leaves this computer.",
+  "description": "Hands big downloads over to Zirah Downloads, which carries on after a restart. Nothing leaves this computer.",
   "minimum_chrome_version": "120",
   "permissions": [
     "nativeMessaging",
@@ -20,7 +20,7 @@
   },
   "incognito": "not_allowed",
   "action": {
-    "default_title": "Ferrix Downloads",
+    "default_title": "Zirah Downloads",
     "default_icon": {
       "16": "icons/downloads-16.png",
       "32": "icons/downloads-32.png"

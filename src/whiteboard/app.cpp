@@ -37,7 +37,7 @@ QString configPath()
 {
     QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (base.isEmpty()) base = QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/whiteboard.json");
+    return base + QStringLiteral("/zirah/whiteboard.json");
 }
 
 QStringList pictureSuffixes()
@@ -364,13 +364,13 @@ void WhiteboardApp::showInFiles(const QString &path) const
     return;
 #endif
     const QString folder = QFileInfo(path).isDir() ? path : QFileInfo(path).absolutePath();
-    const QString files = QStandardPaths::findExecutable("ferrix-files");
+    const QString files = QStandardPaths::findExecutable("zirah-files");
     if (!files.isEmpty()) QProcess::startDetached(files, {folder});
 }
 
 void WhiteboardApp::olderVersions(const QString &path) const
 {
-    const QString files = QStandardPaths::findExecutable("ferrix-files");
+    const QString files = QStandardPaths::findExecutable("zirah-files");
     if (!files.isEmpty()) QProcess::startDetached(files, {QStringLiteral("--older-versions"), path});
 }
 
@@ -497,10 +497,10 @@ bool Service::registerOnBus()
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) return false;
     // org.freedesktop.Application too: a second start hands over its activation token
-    new ferrix::AppActivation(this);
-    if (!bus.registerObject(QStringLiteral("/org/ferrix/Whiteboard"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
-    if (!bus.registerService(QStringLiteral("org.ferrix.Whiteboard"))) {
-        bus.unregisterObject(QStringLiteral("/org/ferrix/Whiteboard"));
+    new zirah::AppActivation(this);
+    if (!bus.registerObject(QStringLiteral("/org/zirah/Whiteboard"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportAdaptors)) return false;
+    if (!bus.registerService(QStringLiteral("org.zirah.Whiteboard"))) {
+        bus.unregisterObject(QStringLiteral("/org/zirah/Whiteboard"));
         return false;
     }
     return true;

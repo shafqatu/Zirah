@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Share (board menu › Share…, or the Share button): the board, for a while,
 // with people on the same network (share.h). Before: one's name and what

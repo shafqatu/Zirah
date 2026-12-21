@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Phones (canvas board PhoneSettings): both phones at a glance,
@@ -408,7 +408,7 @@ Column {
         Row {
             width: parent.width; spacing: 10
             Repeater {
-                model: [[qsTr("Encrypted here"), qsTr("In your home folder, with a key kept in the Ferrix keyring; only the phone service can open them.")],
+                model: [[qsTr("Encrypted here"), qsTr("In your home folder, with a key kept in the Zirah keyring; only the phone service can open them.")],
                         [qsTr("Not in Backup"), qsTr("The phone has the real copies. Backup leaves this folder out.")],
                         [qsTr("Names stay here"), qsTr("The phone’s contacts are used for names only; nothing is added to Contacts.")]]
                 Card { required property var modelData; width: (parent.width - 20) / 3
@@ -441,7 +441,7 @@ Column {
                     id: centre
                     anchors.centerIn: parent; width: 150; height: 96; radius: page.c.radius; color: page.c.card; border.width: 2; border.color: page.c.text
                     Column { anchors.centerIn: parent; spacing: 4
-                        AppIcon { anchors.horizontalCenter: parent.horizontalCenter; appId: "org.ferrix.Phone"; size: 34 }
+                        AppIcon { anchors.horizontalCenter: parent.horizontalCenter; appId: "org.zirah.Phone"; size: 34 }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Phone service"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("one per person"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10) } }
                 }
@@ -468,8 +468,8 @@ Column {
         Grid {
             width: parent.width; columns: 2; columnSpacing: 12; rowSpacing: 12
             Repeater {
-                model: [[qsTr("ferrix-phone (new)"), qsTr("A service of yours in two halves: everything that reads what phones send runs sealed (no buses, its own folders, the network); a small bridge talks to the buses and Bluetooth and only carries bytes.")],
-                        [qsTr("Bluetooth: BlueZ 5.82"), qsTr("obexd, rebuilt by Ferrix without Evolution’s libraries, runs its message client on a private bus only the service reaches; notifications through BlueZ’s GATT API.")],
+                model: [[qsTr("zirah-phone (new)"), qsTr("A service of yours in two halves: everything that reads what phones send runs sealed (no buses, its own folders, the network); a small bridge talks to the buses and Bluetooth and only carries bytes.")],
+                        [qsTr("Bluetooth: BlueZ 5.82"), qsTr("obexd, rebuilt by Zirah without Evolution’s libraries, runs its message client on a private bus only the service reaches; notifications through BlueZ’s GATT API.")],
                         [qsTr("The firewall door"), qsTr("Ports 1714–1764 open only on networks you trust, a linked phone’s own hotspot you said yes to, or for an hour when you ask.")],
                         [qsTr("Keys"), qsTr("Each Android phone’s certificate is kept when it’s linked; a different one is refused. An iPhone’s Bluetooth bond is kept by BlueZ. Never a password.")],
                         [qsTr("Locked, shared, cast"), qsTr("Counts only on the lock screen; texts wait while the screen is shared or Do Not Disturb is on; replies need the computer unlocked.")],

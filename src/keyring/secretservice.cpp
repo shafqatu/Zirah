@@ -623,7 +623,7 @@ void SecretService::collection(const QDBusMessage &m, const Caller &c, const Tar
         createItem(m, c, t);
     } else if (member == "Delete") {
         if (t.cid == Keyring::kLogin || t.cid == Keyring::kPasswords) {
-            error(m, "org.freedesktop.DBus.Error.AccessDenied", QStringLiteral("This collection is part of Ferrix and can’t be deleted"));
+            error(m, "org.freedesktop.DBus.Error.AccessDenied", QStringLiteral("This collection is part of Zirah and can’t be deleted"));
             return;
         }
         if (collectionLocked(c, t.cid)) {

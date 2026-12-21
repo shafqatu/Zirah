@@ -20,17 +20,17 @@ ScanClient::~ScanClient() { cancel(); }
 
 QString ScanClient::program()
 {
-    const QString env = qEnvironmentVariable("FERRIX_AUDIO_SCAN");
+    const QString env = qEnvironmentVariable("ZIRAH_AUDIO_SCAN");
     if (!env.isEmpty()) return env;
-    const QString installed = QStringLiteral("/usr/libexec/ferrix-audio-scan");
-#if defined(FERRIX_AUDIO_SCAN_DEV) && defined(FERRIX_BUILD_DIR)
+    const QString installed = QStringLiteral("/usr/libexec/zirah-audio-scan");
+#if defined(ZIRAH_AUDIO_SCAN_DEV) && defined(ZIRAH_BUILD_DIR)
     // A program running from a build tree uses that tree's scanner. Only then:
-    // an installed Ferrix Audio never runs something from a build folder
+    // an installed Zirah Audio never runs something from a build folder
     // (/var/tmp is anyone's to write in).
     const QString self = QCoreApplication::applicationFilePath();
-    const QString tree = QStringLiteral(FERRIX_BUILD_DIR) + u'/';
-    if (!self.isEmpty() && self.startsWith(tree) && QFileInfo(QStringLiteral(FERRIX_AUDIO_SCAN_DEV)).isExecutable())
-        return QStringLiteral(FERRIX_AUDIO_SCAN_DEV);
+    const QString tree = QStringLiteral(ZIRAH_BUILD_DIR) + u'/';
+    if (!self.isEmpty() && self.startsWith(tree) && QFileInfo(QStringLiteral(ZIRAH_AUDIO_SCAN_DEV)).isExecutable())
+        return QStringLiteral(ZIRAH_AUDIO_SCAN_DEV);
 #endif
     return installed;
 }
@@ -95,7 +95,7 @@ void ScanClient::readLines()
     // A line is a song's tags and two small covers; a reader that sends more
     // than this without ending a line has been taken over: stop it
     if (!m_proc->canReadLine() && m_proc->bytesAvailable() > (16 << 20)) {
-        qWarning("ferrix-audio-scan sent too much without a line end; stopped");
+        qWarning("zirah-audio-scan sent too much without a line end; stopped");
         m_proc->kill();
         return;
     }

@@ -24,10 +24,10 @@ HelpApp *HelpApp::create(QQmlEngine *, QJSEngine *)
 // The shell does it; nothing is waited for
 static bool shell(const char *method, const QVariantList &args)
 {
-    const QString name = QStringLiteral("org.ferrix.Shell");
+    const QString name = QStringLiteral("org.zirah.Shell");
     const QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected() || !bus.interface()->isServiceRegistered(name)) return false;
-    QDBusMessage m = QDBusMessage::createMethodCall(name, QStringLiteral("/org/ferrix/Shell"), name, QLatin1String(method));
+    QDBusMessage m = QDBusMessage::createMethodCall(name, QStringLiteral("/org/zirah/Shell"), name, QLatin1String(method));
     m.setArguments(args);
     m.setAutoStartService(false);
     return bus.send(m);
@@ -39,13 +39,13 @@ bool HelpApp::askProfessor(const QString &question) const { return shell("AskPro
 
 QVariantMap HelpApp::app(const QString &id) const
 {
-    QString name = ferrix::appName(id);
-    // Not installed (a Ferrix app left out of a build): its id says it, "DiskUsage"
+    QString name = zirah::appName(id);
+    // Not installed (a Zirah app left out of a build): its id says it, "DiskUsage"
     if (name == id || name.isEmpty()) {
         static const QRegularExpression hump(QStringLiteral("(?<=[a-z])(?=[A-Z])"));
         name = id.section(u'.', -1);
         name.replace(hump, QStringLiteral(" "));
         if (name.startsWith(QLatin1String("firefox"))) name = QStringLiteral("Firefox");
     }
-    return {{QStringLiteral("name"), name}, {QStringLiteral("icon"), ferrix::appIcon(id)}};
+    return {{QStringLiteral("name"), name}, {QStringLiteral("icon"), zirah::appIcon(id)}};
 }

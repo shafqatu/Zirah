@@ -659,10 +659,10 @@ void EditorSession::showInFiles()
 
 void EditorSession::openInAudio()
 {
-    // In its default app (Ferrix Audio), through ferrix-open: the recorder's
+    // In its default app (Zirah Audio), through zirah-open: the recorder's
     // AppArmor profile lets it start nothing else
     if (m_path.isEmpty()) return;
-    const QString why = ferrix::askOpener({QStringLiteral("file"), m_path});
+    const QString why = zirah::askOpener({QStringLiteral("file"), m_path});
     if (!why.isEmpty()) setError(why);
 }
 

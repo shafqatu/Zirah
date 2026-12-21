@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes Ferrix's lists of the roots Windows trusts for signed programs and for
+"""Makes Zirah's lists of the roots Windows trusts for signed programs and for
 their timestamps, from the list Windows itself downloads (authroot.stl).
 
 Windows apps (src/windows, src/common/peinfo.cpp) check a program's signature
@@ -292,7 +292,7 @@ def main():
                 f.write(f"# The roots Windows trusts for {what}: {len(chosen)} of them.\n"
                         f"# From Windows' own root list of {when} (number {number}), checked against\n"
                         f"# Microsoft's signature; made {made} by scripts/code-signing-roots.sh.\n"
-                        f"# Ferrix's Windows apps read it (src/common/peinfo.cpp); nothing else does.\n\n")
+                        f"# Zirah's Windows apps read it (src/common/peinfo.cpp); nothing else does.\n\n")
                 for sha1, _ in chosen:
                     subject, sha256, until, pem = pems[sha1]
                     f.write(f"# {subject}\n# SHA-256 {sha256}\n# until {until}\n{pem}\n")

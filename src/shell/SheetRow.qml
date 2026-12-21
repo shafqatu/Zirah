@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // One shortcut in a list on the sheet (ShortcutSheet.qml): its picture, what
 // it does and its keys. The strip under the keyboard has the keys first.

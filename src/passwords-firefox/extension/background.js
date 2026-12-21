@@ -1,5 +1,5 @@
 // The add-on's background page: it owns the one connection to the bridge
-// (org.ferrix.passwords, started by Firefox) and decides what each page may
+// (org.zirah.passwords, started by Firefox) and decides what each page may
 // ask for. Content scripts run inside web pages' processes, so everything
 // they say is checked here, and where a request comes from is always taken
 // from the browser (the sender's tab and frame URL), never from the message.
@@ -12,14 +12,14 @@
 // passwords made for a tab (to keep the one used at sign-up).
 //
 // The same file is the Chrome-type browsers' extension (Chrome, Edge, Brave,
-// Chromium from the Ferrix Store): there it runs in a service worker
+// Chromium from the Zirah Store): there it runs in a service worker
 // (chrome-background.js loads it), with chrome.* and the bridge reached
-// through ferrix-browser-shim (src/browser-helpers). What differs is kept to
+// through zirah-browser-shim (src/browser-helpers). What differs is kept to
 // `api`, `action`, `answer` and drawing without a page; in Firefox
 // everything is as before.
 "use strict";
 
-const HOST = "org.ferrix.passwords";
+const HOST = "org.zirah.passwords";
 const PROTOCOL = 1;
 const QUICK_MS = 30 * 1000;          // most answers
 const PROMPT_MS = 200 * 1000;        // the keyring's prompt waits up to 3 minutes
@@ -35,7 +35,7 @@ const api = globalThis.browser || globalThis.chrome;
 const action = api.action || api.browserAction;
 const RETRY_OFF_MS = 50 * 1000;      // Chrome-type browsers: after "turned off for this browser"
 
-let look = FerrixLook.clean(null);
+let look = ZirahLook.clean(null);
 
 // ---- the bridge -------------------------------------------------------------------------------------------
 class BridgeError extends Error {
@@ -103,7 +103,7 @@ function bridge(type, params = {}, mayPrompt = false) {
 function helperIs(state) {
   if (state === helper) return;
   helper = state;
-  if (typeof globalThis.ferrixHelperState === "function") globalThis.ferrixHelperState(state);
+  if (typeof globalThis.zirahHelperState === "function") globalThis.zirahHelperState(state);
 }
 
 function fromBridge(m) {
@@ -112,7 +112,7 @@ function fromBridge(m) {
     setLook(m.look);
     return;
   }
-  // A Chrome-type browser's helper the person turned off (ferrix-browser-host says so and hangs up)
+  // A Chrome-type browser's helper the person turned off (zirah-browser-host says so and hangs up)
   if (m.event === "off") {
     failedAt = Date.now();
     helperIs("off");
@@ -527,12 +527,12 @@ api.tabs.onRemoved.addListener((id) => {
 });
 
 // ---- signing in to a VPN on its own web page ---------------------------------------------------------------
-// A company's VPN often signs people in on a web page (its own, Google's, Microsoft's). Ferrix opens it here,
-// in the person's browser, through an address on this computer: http://127.0.0.1:PORT/ferrix-vpn/TOKEN. The
-// token is all that's taken from it. Ferrix's security service says whether such a sign-in is waiting, on which
+// A company's VPN often signs people in on a web page (its own, Google's, Microsoft's). Zirah opens it here,
+// in the person's browser, through an address on this computer: http://127.0.0.1:PORT/zirah-vpn/TOKEN. The
+// token is all that's taken from it. Zirah's security service says whether such a sign-in is waiting, on which
 // site (the VPN's own) and which of its cookies or headers finish it; only those are looked at, only in that
 // tab, and they go nowhere but back to that service. Google's or Microsoft's own pages are never looked at.
-const VPN_ADDRESS = /^http:\/\/127\.0\.0\.1:\d{1,5}\/ferrix-vpn\/([0-9a-f]{32})$/;
+const VPN_ADDRESS = /^http:\/\/127\.0\.0\.1:\d{1,5}\/zirah-vpn\/([0-9a-f]{32})$/;
 const VPN_MS = 15 * 60 * 1000;       // a sign-in page is waited on this long
 const signIns = new Map();           // tab id → {token, watch (null until it's known), headers, at, said}
 let signInsHeard = false;
@@ -623,7 +623,7 @@ async function lookAtSignIn(tabId, address, loaded) {
 api.webNavigation.onBeforeNavigate.addListener((d) => {
   const m = d.frameId === 0 && VPN_ADDRESS.exec(d.url);
   if (!m) return;
-  // (the page on this computer loads itself again until Ferrix knows it's watched: one look is enough)
+  // (the page on this computer loads itself again until Zirah knows it's watched: one look is enough)
   const now = signIns.get(d.tabId);
   if (now && now.token === m[1]) return;
   const s = { token: m[1], watch: null, headers: [], at: Date.now(), said: "", before: {} };
@@ -669,7 +669,7 @@ function canvasOf(size) {
 // ---- a Firefox opened just this once (src/once) -------------------------------------------------------------
 // Nothing is filled or saved there. What its window's chip says ("share-files.example asks for a password")
 // comes from here: whether the page in front has a password field a person can see, looked at now and then.
-const ONCE_LOOK = "!!(typeof FerrixForms !== 'undefined' && Array.from(document.querySelectorAll('input[type=password]')).some((e) => " +
+const ONCE_LOOK = "!!(typeof ZirahForms !== 'undefined' && Array.from(document.querySelectorAll('input[type=password]')).some((e) => " +
   "{ const r = e.getBoundingClientRect(); return r.width >= 4 && r.height >= 4 && getComputedStyle(e).visibility === 'visible'; }))";
 let onceTimer = null;
 let onceSaid = "";
@@ -692,7 +692,7 @@ function watchOnce() {
 
 // ---- the toolbar button -----------------------------------------------------------------------------------
 function drawIcon(size, pending) {
-  const tk = FerrixLook.tokens(look);
+  const tk = ZirahLook.tokens(look);
   const canvas = canvasOf(size);
   const g = canvas.getContext("2d");
   if (pending) {
@@ -723,20 +723,20 @@ function setIcon(tabId, pending) {
       call(() => action.setIcon({ imageData: { 16: drawIcon(16, false), 32: drawIcon(32, false) } })).catch(() => {});
     } else if (pending) {
       call(() => action.setIcon({ tabId, imageData: { 16: drawIcon(16, true), 32: drawIcon(32, true) } })).catch(() => {});
-      call(() => action.setTitle({ tabId, title: "Ferrix Passwords: save this password?" })).catch(() => {});
+      call(() => action.setTitle({ tabId, title: "Zirah Passwords: save this password?" })).catch(() => {});
     } else {
       // Back to the window's icon (which follows the theme); if this browser
       // won't clear a tab's icon, draw the plain one for the tab instead.
       call(() => action.setIcon({ tabId, imageData: null })).catch(() =>
         call(() => action.setIcon({ tabId, imageData: { 16: drawIcon(16, false), 32: drawIcon(32, false) } })).catch(() => {}));
       call(() => action.setTitle({ tabId, title: null })).catch(() =>
-        call(() => action.setTitle({ tabId, title: "Ferrix Passwords" })).catch(() => {}));
+        call(() => action.setTitle({ tabId, title: "Zirah Passwords" })).catch(() => {}));
     }
   } catch (e) { /* the tab is gone, or no canvas */ }
 }
 
 function setLook(l) {
-  look = FerrixLook.clean(l);
+  look = ZirahLook.clean(l);
   setIcon(undefined, false);
   for (const [id, t] of tabs) if (t.pending) setIcon(id, true);
 }

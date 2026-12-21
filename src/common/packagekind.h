@@ -1,15 +1,15 @@
 #pragma once
 // Is this file a software package, and of which kind? Read from the file's
 // first bytes (never by running it), so a renamed file is still known. Header
-// only: the opener (src/common/opener.cpp) uses it in every Ferrix program,
+// only: the opener (src/common/opener.cpp) uses it in every Zirah program,
 // and PackageInfo (packageinfo.h) builds on it.
 //
-// Kinds (for Ferrix's own code; people only ever see "Software package"):
+// Kinds (for Zirah's own code; people only ever see "Software package"):
 //   "deb"       a Debian package
 //   "appimage"  a single-file app (AppImage type 2)
 //   "rpm"       an RPM package
 //   "flatpak"   a Flatpak bundle or a Flatpak reference file
-//   "other"     a package Ferrix can't read (an old type-1 AppImage)
+//   "other"     a package Zirah can't read (an old type-1 AppImage)
 //   "windows"   a Windows program: .exe, .msi, .lnk, .bat/.cmd, .msix/.appx (people
 //               see "Windows program"; src/common/peinfo.h reads it)
 //   ""          not a software package
@@ -19,7 +19,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrix
+namespace zirah
 {
 /**
  * Is this a Windows program, and which kind: "exe" (MZ: PE, NE or DOS), "msi" (an
@@ -164,4 +164,4 @@ inline QString guessAppName(const QString &fileName, QString *version = nullptr)
     }
     return name;
 }
-}   // namespace ferrix
+}   // namespace zirah

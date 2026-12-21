@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.Lockers
 
 // The VM window's panel for folders and USB devices, as on the board: the
 // folders it sees (read and write, or read only) and the devices on this
@@ -168,7 +168,7 @@ Glass {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("A device you give leaves this computer until %1 lets go or stops. Ferrix asks you first on its own card. USB control still asks first about new devices.").arg(panel.v.name || "")
+                    text: qsTr("A device you give leaves this computer until %1 lets go or stops. Zirah asks you first on its own card. USB control still asks first about new devices.").arg(panel.v.name || "")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
                 }
             }
@@ -184,7 +184,7 @@ Glass {
                 Repeater {
                     model: [
                         [qsTr("Copy and paste between them"), qsTr("Text and pictures, both ways"), panel.v.clipboard !== false],
-                        [qsTr("Sound"), qsTr("Through Ferrix’s sound"), panel.v.sound !== false],
+                        [qsTr("Sound"), qsTr("Through Zirah’s sound"), panel.v.sound !== false],
                         [qsTr("Microphone and camera"), qsTr("Not yet"), false]
                     ]
                     delegate: Row {

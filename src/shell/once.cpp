@@ -40,11 +40,11 @@ const QLatin1String kPanel("once:");
 
 QString stateDir()
 {
-    const QString sample = qEnvironmentVariable("FERRIX_ONCE_DIR");
+    const QString sample = qEnvironmentVariable("ZIRAH_ONCE_DIR");
     if (!sample.isEmpty()) return sample;
     QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (run.isEmpty()) run = QStringLiteral("/run/user/%1").arg(::getuid());
-    return run + QStringLiteral("/ferrix-once");
+    return run + QStringLiteral("/zirah-once");
 }
 
 // One line of plain words: no control characters, and none that turn the line
@@ -138,7 +138,7 @@ bool cardOpen()
 }
 
 OnceLockers::OnceLockers(QObject *parent)
-    : QObject(parent), m_dir(stateDir()), m_sample(!qEnvironmentVariableIsEmpty("FERRIX_ONCE_DIR"))
+    : QObject(parent), m_dir(stateDir()), m_sample(!qEnvironmentVariableIsEmpty("ZIRAH_ONCE_DIR"))
 {
     s_instance = this;
     m_clock.start();
@@ -157,8 +157,8 @@ OnceLockers::OnceLockers(QObject *parent)
     m_tick.setInterval(15000);
     connect(&m_tick, &QTimer::timeout, this, &OnceLockers::tick);
 
-    const bool picture = !qEnvironmentVariableIsEmpty("FERRIX_SHELL_PICTURE");
-    if (!m_sample && !picture && QFile::exists(QLatin1String(ferrix::once::kProgram))) run({QStringLiteral("tidy")});
+    const bool picture = !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE");
+    if (!m_sample && !picture && QFile::exists(QLatin1String(zirah::once::kProgram))) run({QStringLiteral("tidy")});
     watch();
     readSettings();
     read();
@@ -188,7 +188,7 @@ void OnceLockers::watch()
         if (!m_sample) ::mkdir(QFile::encodeName(m_dir).constData(), 0700);
         if (QFileInfo(m_dir).isDir()) m_watcher.addPath(m_dir);
     }
-    const QString settings = QFileInfo(ferrix::once::Settings::path()).path();
+    const QString settings = QFileInfo(zirah::once::Settings::path()).path();
     if (!watched.contains(settings) && QFileInfo(settings).isDir()) m_watcher.addPath(settings);
 }
 
@@ -260,7 +260,7 @@ QString OnceLockers::sizeText(double bytes) const
 QString OnceLockers::ageText(double started, qint64 now) const
 {
     const int minutes = started > 0 ? int(std::clamp((double(now) - started) / 60, 0.0, 60.0 * 24 * 365)) : 0;
-    const auto n = [](int v) { return ferrix::language::digits(QString::number(v)); };
+    const auto n = [](int v) { return zirah::language::digits(QString::number(v)); };
     if (minutes < 1) return {};
     return minutes < 60 ? tr("%1 min").arg(n(minutes)) : tr("%1 h %2 min").arg(n(minutes / 60), n(minutes % 60));
 }
@@ -279,7 +279,7 @@ QRectF OnceLockers::panelAt() const
     if (!m_underPill) return m_chip;
     // The bar is turned round in a language read from the right, the panel's place is the screen's
     QRectF at = m_pill;
-    if (!ferrix::language::rightToLeft()) return at;
+    if (!zirah::language::rightToLeft()) return at;
     for (const QScreen *s : QGuiApplication::screens())
         if (s->name() == m_panelScreen) at.moveLeft(s->geometry().width() - at.x() - at.width());
     return at;
@@ -397,7 +397,7 @@ void OnceLockers::seen(const QString &id)
 void OnceLockers::run(const QStringList &args) const
 {
     if (m_sample) return;
-    if (!QProcess::startDetached(QLatin1String(ferrix::once::kProgram), args)) qWarning() << "ferrix-shell: ferrix-once didn't start" << args;
+    if (!QProcess::startDetached(QLatin1String(zirah::once::kProgram), args)) qWarning() << "zirah-shell: zirah-once didn't start" << args;
 }
 
 // The button rests until the keeper has done it (or a few seconds, if it can't)
@@ -440,7 +440,7 @@ bool OnceLockers::throwAllAway()
 void OnceLockers::readSettings()
 {
     watch();
-    m_copyOut = ferrix::once::Settings::load().clipboard == QLatin1String("both");
+    m_copyOut = zirah::once::Settings::load().clipboard == QLatin1String("both");
     applySettings(false);
 }
 
@@ -452,11 +452,11 @@ void OnceLockers::applySettings(bool again)
     // reads all its settings again for each, so only what's new is sent
     const auto set = [shell](const QString &option, const QJsonValue &value) {
         shell->ipc()->call(QStringLiteral("wayfire/set-config-options"), QJsonObject{{option, value}}, [option](const QJsonObject &r) {
-            if (r.contains(QLatin1String("error"))) qWarning("ferrix-shell: %s: %s", qPrintable(option), qPrintable(r.value(QLatin1String("error")).toString()));
+            if (r.contains(QLatin1String("error"))) qWarning("zirah-shell: %s: %s", qPrintable(option), qPrintable(r.value(QLatin1String("error")).toString()));
         });
     };
-    if (again || !m_labelSent) set(QStringLiteral("ferrix-decoration/once_label"), tr("Just this once"));
+    if (again || !m_labelSent) set(QStringLiteral("zirah-decoration/once_label"), tr("Just this once"));
     m_labelSent = true;
-    if (again || m_copyOutSent != m_copyOut) set(QStringLiteral("ferrix-desktop/once_copy_out"), m_copyOut);
+    if (again || m_copyOutSent != m_copyOut) set(QStringLiteral("zirah-desktop/once_copy_out"), m_copyOut);
     m_copyOutSent = m_copyOut;
 }

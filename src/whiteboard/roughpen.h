@@ -8,7 +8,7 @@
 //
 // `rough` is how sketchy: 0 draws clean, exact geometry (the normal style);
 // 0.5, 1 and 1.8 are A little, Medium and Very. Catmull-Rom smoothing is
-// Ferrix.Draw's (FerrixDraw::Sketch::throughPoints), shared with Screenshot.
+// Zirah.Draw's (ZirahDraw::Sketch::throughPoints), shared with Screenshot.
 #include <QList>
 #include <QPainterPath>
 #include <QPointF>

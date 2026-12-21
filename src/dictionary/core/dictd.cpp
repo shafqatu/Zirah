@@ -159,8 +159,8 @@ std::string foldKey(const QString &word)
             QString arabic;
             for (const QChar d : folded.normalized(QString::NormalizationForm_KD))
                 if (d.unicode() >= 0x0600 && d.unicode() <= 0x06FF) {
-                    const char32_t f = ferrix::detail::foldLetter(d.unicode());
-                    if (f && !ferrix::detail::foldDropped(d.unicode())) arabic += QChar(char16_t(f));
+                    const char32_t f = zirah::detail::foldLetter(d.unicode());
+                    if (f && !zirah::detail::foldDropped(d.unicode())) arabic += QChar(char16_t(f));
                 } else {
                     arabic += d;
                 }
@@ -194,7 +194,7 @@ QByteArray readFile(const QString &path)
 bool Dictd::open(const QString &base)
 {
     m_base = base;
-    // NAME.index, or gzipped (Ferrix's Urdu and Pashto: NAME.index.gz)
+    // NAME.index, or gzipped (Zirah's Urdu and Pashto: NAME.index.gz)
     m_index = readFile(base + QStringLiteral(".index"));
     if (m_index.isEmpty()) m_index = readFile(base + QStringLiteral(".index.gz"));
     if (m_index.isEmpty()) return false;

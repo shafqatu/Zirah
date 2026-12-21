@@ -17,7 +17,7 @@ int below(int n)
     const quint32 limit = (0xFFFFFFFFu / quint32(n)) * quint32(n);
     quint32 r = 0;
     do {
-        if (RAND_bytes(reinterpret_cast<unsigned char *>(&r), sizeof r) != 1) qFatal("ferrix-keyring: no randomness");
+        if (RAND_bytes(reinterpret_cast<unsigned char *>(&r), sizeof r) != 1) qFatal("zirah-keyring: no randomness");
     } while (r >= limit);
     return int(r % quint32(n));
 }

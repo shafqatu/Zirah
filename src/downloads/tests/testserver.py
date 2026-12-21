@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A web server for testing Ferrix Downloads (not installed).
+"""A web server for testing Zirah Downloads (not installed).
 
 Every file is made up on the fly from its name, size and version, so any size
 costs no disk. Each connection is held to a speed cap, the way a busy site or
@@ -18,7 +18,7 @@ connections get around.
   /config?sums=on|off|bad      SHA256SUMS: there, missing (404, the default), or wrong
   /go?to=<path>                a redirect (302) to path
   /stats                       requests and connections seen, as JSON (with the last 200 ranges asked for)
-  /page?size=300M              a download page: a link to /f/ferrix-test.raw.xz with its SHA-256 beside it
+  /page?size=300M              a download page: a link to /f/zirah-test.raw.xz with its SHA-256 beside it
   /version?name=..&v=N         make <name> be version N from now on (the file "changes on its site")
 """
 import argparse
@@ -116,12 +116,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_text("ok\n")
         if url.path == "/page":
             size = parse_size(q.get("size", "300M"))
-            name = q.get("name", "ferrix-test.raw.xz")
+            name = q.get("name", "zirah-test.raw.xz")
             digest = checksum(name, VERSIONS.get(name, "1"), size)
             small = "release-notes.txt"
-            html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Ferrix test downloads</title>
+            html = f"""<!doctype html><html><head><meta charset="utf-8"><title>Zirah test downloads</title>
 <style>body{{font:16px sans-serif;margin:40px}} td{{padding:10px 18px;border-top:1px solid #ddd}} code{{font-size:12px}}</style></head>
-<body><h1>Ferrix test downloads</h1><p>Pick a file.</p><table>
+<body><h1>Zirah test downloads</h1><p>Pick a file.</p><table>
 <tr><td><a id="big" href="/f/{name}?size={q.get('size','300M')}">{name}</a></td><td>{size/1e6:.0f} MB</td><td><code>{digest}</code></td></tr>
 <tr><td><a id="small" href="/f/{small}?size=200K">{small}</a></td><td>0.2 MB</td><td></td></tr>
 </table></body></html>"""
@@ -247,7 +247,7 @@ def main():
     DEFAULT_RATE = args.rate
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     server.daemon_threads = True
-    print(f"Ferrix Downloads test server on :{args.port}, {args.rate} MB/s per connection", flush=True)
+    print(f"Zirah Downloads test server on :{args.port}, {args.rate} MB/s per connection", flush=True)
     server.serve_forever()
 
 

@@ -1,8 +1,8 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The meaning engine's door: HTTP over the unix socket Debian's llama-server
-// listens on (/run/ferrix-ai-meaning/engine.sock), inside its walls
-// (ferrix-ai-meaning.service). Only ferrix-aid (root) can open it. One request
+// listens on (/run/zirah-ai-meaning/engine.sock), inside its walls
+// (zirah-ai-meaning.service). Only zirah-aid (root) can open it. One request
 // at a time: texts and pictures go in, numbers come out, nothing else.
 #include <QByteArray>
 #include <QJsonArray>
@@ -15,7 +15,7 @@
 
 class QLocalSocket;
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 class EmbedClient : public QObject
 {
@@ -32,7 +32,7 @@ class EmbedClient : public QObject
     /** Let go of the request that's out: its answer never comes, and the engine stops working on it */
     void abort();
 
-    static constexpr const char *kMarker = "<__media__>";   // where a picture goes in a text (ferrix-ai-meaning.service sets it)
+    static constexpr const char *kMarker = "<__media__>";   // where a picture goes in a text (zirah-ai-meaning.service sets it)
 
   private:
     void send(const QByteArray &method, const QByteArray &path, const QByteArray &body, int limitMs,

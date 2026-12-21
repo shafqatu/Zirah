@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One of the toolbar's tools (34 × 32), lit while chosen; its name and key
 // show after a moment. Tab reaches it; Space or Return presses it. A dot in

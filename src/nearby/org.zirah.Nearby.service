@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Nearby
+Exec=/usr/bin/zirah-nearby --service
+SystemdService=zirah-nearby.service

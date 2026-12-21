@@ -1,9 +1,9 @@
-// ferrix-capture-window: a plain window (or layer surface) in known colours,
+// zirah-capture-window: a plain window (or layer surface) in known colours,
 // for testing captures: the fill colour, a white square at the top left and a
 // black square at the bottom right, so a capture shows whether rows and
 // colour channels came out the right way round. Not installed.
 //
-//   ferrix-capture-window [--app-id ID] [--color #rrggbb|#aarrggbb] [--size WxH]
+//   zirah-capture-window [--app-id ID] [--color #rrggbb|#aarrggbb] [--size WxH]
 //                         [--layer NAMESPACE --pos X,Y] [--seconds N]
 #include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
@@ -31,7 +31,7 @@ protected:
         p.fillRect(width() - 40, height() - 40, 40, 40, Qt::black);
     }
 
-    // Prints wheel events, for testing ferrix-capture/scroll.
+    // Prints wheel events, for testing zirah-capture/scroll.
     void wheelEvent(QWheelEvent *e) override
     {
         printf("wheel %d at %.0f,%.0f\n", e->angleDelta().y(), e->position().x(), e->position().y());
@@ -42,7 +42,7 @@ protected:
 
 int main(int argc, char **argv)
 {
-    QString appId = QStringLiteral("org.ferrix.CaptureTestWindow"), layer, color;
+    QString appId = QStringLiteral("org.zirah.CaptureTestWindow"), layer, color;
     QSize size(400, 300);
     QPoint pos;
     int seconds = 60;

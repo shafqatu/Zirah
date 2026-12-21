@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 import "DrawIcons.js" as Icons
 
 // The drawing tools down the left side, as the screenshot editor's design

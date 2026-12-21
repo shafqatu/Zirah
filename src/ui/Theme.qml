@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// The six Ferrix themes from the design, as QML tokens. Main.qml binds
+// The six Zirah themes from the design, as QML tokens. Main.qml binds
 // name/level/accent/reduceMotion from the shell's settings; everything else
 // reads Theme.t.<token>.
 QtObject {
@@ -25,15 +25,15 @@ QtObject {
     // Classic Night, Gray Classic Charcoal, Mono Inverted: the canvas board
     // "Fuller themes: light and dark"). shell.json "night".
     property bool night: false
-    // The picture behind the desktop: a Ferrix wallpaper's id ("silk"), a
+    // The picture behind the desktop: a Zirah wallpaper's id ("silk"), a
     // path to the person's own picture, or "" for the theme's drawn pattern.
     property string wallpaper: ""
     readonly property string wallpaperSource: wallpaper === "" ? ""
-        : (wallpaper.startsWith("/") ? "file://" + wallpaper : "file:///usr/share/ferrix/wallpapers/" + wallpaper + ".webp")
+        : (wallpaper.startsWith("/") ? "file://" + wallpaper : "file:///usr/share/zirah/wallpapers/" + wallpaper + ".webp")
 
     // This program is in a once-locker ("Open it just this once",
     // src/once/CONTRACT.md): TitleBar leaves room for the compositor's chip.
-    // Set by registerAppTypes (src/common/ferrixapp.cpp).
+    // Set by registerAppTypes (src/common/zirahapp.cpp).
     property bool once: false
 
     // How long things move, the same few lengths in every app (none with
@@ -60,8 +60,8 @@ QtObject {
     }
     // Text size names (shell.json "textSize") and their scale
     function scaleFor(size) { return ({ "Small": 0.9, "Large": 1.15, "Larger": 1.3 })[size] || 1.0 }
-    // Ferrix's own wallpapers, by theme, and what each theme shows until the
-    // person chooses (index.json in /usr/share/ferrix/wallpapers, see
+    // Zirah's own wallpapers, by theme, and what each theme shows until the
+    // person chooses (index.json in /usr/share/zirah/wallpapers, see
     // wallpaperindex.h): [{ id, name }] per theme name.
     readonly property var wallpapers: WallpaperIndex.themes
     function defaultWallpaper(themeName) { return WallpaperIndex.defaults[themeName] || "" }
@@ -216,7 +216,7 @@ QtObject {
         return t
     }
 
-    // Tokens for app windows (Files and the other Ferrix apps), from the
+    // Tokens for app windows (Files and the other Zirah apps), from the
     // design's window markup: sidebar, toolbar, content, selection, file
     // icons and the window buttons (which match the frames Wayfire draws).
     function appTokens(name) {

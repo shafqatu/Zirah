@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Ferrix's browser socket end to end, with bwrap sandboxes playing the browsers.
+"""Zirah's browser socket end to end, with bwrap sandboxes playing the browsers.
 
     dbus-run-session -- python3 host_test.py BUILD_DIR    (run-host-tests.sh builds what it needs first)
 
-BUILD_DIR is configured with FERRIX_KEYRING_TEST_HOOKS=ON (the keyring's
-prompt is played by ferrix-keyring-tests) and has the browser helpers, both
+BUILD_DIR is configured with ZIRAH_KEYRING_TEST_HOOKS=ON (the keyring's
+prompt is played by zirah-keyring-tests) and has the browser helpers, both
 bridges, the keyring and the stand-in Downloads built. Only made-up data.
 
 The harness plays three parts:
-  - systemd: it listens on $XDG_RUNTIME_DIR/ferrix-bridges/browser.sock and
-    starts the test build of ferrix-browser-host for each connection, with
-    the connection as stdin and stdout (as ferrix-browser-helpers.socket,
+  - systemd: it listens on $XDG_RUNTIME_DIR/zirah-bridges/browser.sock and
+    starts the test build of zirah-browser-host for each connection, with
+    the connection as stdin and stdout (as zirah-browser-helpers.socket,
     Accept=yes);
-  - the browser: ferrix-browser-shim runs in a bwrap sandbox with its own
+  - the browser: zirah-browser-shim runs in a bwrap sandbox with its own
     /.flatpak-info (as Flatpak gives Chrome one), the socket's folder bound in
-    read-only (as `flatpak override --filesystem=xdg-run/ferrix-bridges:ro`),
+    read-only (as `flatpak override --filesystem=xdg-run/zirah-bridges:ro`),
     and the harness speaks native messaging's framing on its stdin and stdout;
   - Flatpak's exports: .desktop files naming the browsers, which the keyring
     names prompts by.
@@ -38,14 +38,14 @@ import zipfile
 
 BUILD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 HERE = os.path.join(BUILD, "browser-helpers")
-HOST = os.path.join(HERE, "ferrix-browser-host-test")
-SHIM = os.path.join(HERE, "ferrix-browser-shim")
-SCRIPT = os.path.join(HERE, "generated", "ferrix-browser-helpers")
-PW_BRIDGE = os.path.join(BUILD, "passwords-firefox", "ferrix-passwords-bridge")
-DL_BRIDGE = os.path.join(BUILD, "downloads-firefox", "ferrix-downloads-bridge-test")
-FAKE_DL = os.path.join(BUILD, "downloads-firefox", "ferrix-downloads-fake")
-DAEMON = os.path.join(BUILD, "keyring", "ferrix-keyring")
-PROMPT = os.path.join(BUILD, "keyring", "ferrix-keyring-tests")
+HOST = os.path.join(HERE, "zirah-browser-host-test")
+SHIM = os.path.join(HERE, "zirah-browser-shim")
+SCRIPT = os.path.join(HERE, "generated", "zirah-browser-helpers")
+PW_BRIDGE = os.path.join(BUILD, "passwords-firefox", "zirah-passwords-bridge")
+DL_BRIDGE = os.path.join(BUILD, "downloads-firefox", "zirah-downloads-bridge-test")
+FAKE_DL = os.path.join(BUILD, "downloads-firefox", "zirah-downloads-fake")
+DAEMON = os.path.join(BUILD, "keyring", "zirah-keyring")
+PROMPT = os.path.join(BUILD, "keyring", "zirah-keyring-tests")
 PW_ID = open(os.path.join(HERE, "passwords.id")).read().strip()
 DL_ID = open(os.path.join(HERE, "downloads.id")).read().strip()
 LOGIN_PW = "login-pw-Alex"
@@ -69,7 +69,7 @@ tmp = tempfile.mkdtemp(prefix="bhfx-")
 os.chmod(tmp, 0o755)
 home, run = os.path.join(tmp, "home"), os.path.join(tmp, "run")
 exports = os.path.join(home, ".local", "share", "flatpak", "exports", "share", "applications")
-os.makedirs(os.path.join(home, ".config", "ferrix"))
+os.makedirs(os.path.join(home, ".config", "zirah"))
 os.makedirs(exports)
 os.makedirs(run, mode=0o700)
 for app, name in [("com.google.Chrome", "Google Chrome"), ("com.brave.Browser", "Brave"), ("org.example.Notes", "Notes")]:
@@ -81,12 +81,12 @@ open(prompt_log, "w").close()
 
 env = dict(os.environ, HOME=home, XDG_RUNTIME_DIR=run, XDG_CONFIG_HOME=os.path.join(home, ".config"),
            XDG_DATA_HOME=os.path.join(home, ".local", "share"),
-           FERRIX_KEYRING_TEST="1", FERRIX_KEYRING_KDF="fast", FERRIX_KEYRING_GRACE_SECONDS=str(GRACE),
-           FERRIX_KEYRING_PROMPTER=PROMPT, FERRIX_TEST_ANSWERS=answers, FERRIX_TEST_PROMPT_LOG=prompt_log,
+           ZIRAH_KEYRING_TEST="1", ZIRAH_KEYRING_KDF="fast", ZIRAH_KEYRING_GRACE_SECONDS=str(GRACE),
+           ZIRAH_KEYRING_PROMPTER=PROMPT, ZIRAH_TEST_ANSWERS=answers, ZIRAH_TEST_PROMPT_LOG=prompt_log,
            # the build folder's Passwords bridge may speak for a browser (the installed one's path otherwise)
-           FERRIX_KEYRING_TEST_SPEAKER=os.path.realpath(PW_BRIDGE),
-           FERRIX_BROWSER_TEST_PASSWORDS_BRIDGE=os.path.realpath(PW_BRIDGE),
-           FERRIX_BROWSER_TEST_DOWNLOADS_BRIDGE=os.path.realpath(DL_BRIDGE))
+           ZIRAH_KEYRING_TEST_SPEAKER=os.path.realpath(PW_BRIDGE),
+           ZIRAH_BROWSER_TEST_PASSWORDS_BRIDGE=os.path.realpath(PW_BRIDGE),
+           ZIRAH_BROWSER_TEST_DOWNLOADS_BRIDGE=os.path.realpath(DL_BRIDGE))
 env.pop("XDG_CONFIG_DIRS", None)
 
 
@@ -132,7 +132,7 @@ def fields(b):
 
 
 def crx_check(name, expected_id):
-    data = open(os.path.join(HERE, f"ferrix-{name}.crx"), "rb").read()
+    data = open(os.path.join(HERE, f"zirah-{name}.crx"), "rb").read()
     check(data[:4] == b"Cr24" and struct.unpack("<I", data[4:8])[0] == 3, f"{name}.crx: a CRX3 file")
     hlen = struct.unpack("<I", data[8:12])[0]
     header, archive = data[12:12 + hlen], data[12 + hlen:]
@@ -147,7 +147,7 @@ def crx_check(name, expected_id):
     check(crx_id == want, f"{name}.crx: the signed id is the key's")
     text = "".join("abcdefghijklmnop"[c >> 4] + "abcdefghijklmnop"[c & 15] for c in want)
     check(text == expected_id, f"{name}.crx: the id the policies name", (text, expected_id))
-    # The signature, checked by openssl (independent of ferrix-pack-crx)
+    # The signature, checked by openssl (independent of zirah-pack-crx)
     work = os.path.join(tmp, f"crx-{name}")
     os.makedirs(work)
     with open(os.path.join(work, "key.der"), "wb") as w:
@@ -177,26 +177,26 @@ dl_manifest = crx_check("downloads", DL_ID)
 gen = os.path.join(HERE, "generated")
 policy = json.load(open(os.path.join(gen, "etc", "policy.json")))["ExtensionSettings"]
 check(set(policy) == {PW_ID, DL_ID} and all(p["installation_mode"] == "force_installed" and p["override_update_url"] is True
-                                            and p["update_url"] == "file:///run/host/etc/ferrix/browser-helpers/updates.xml"
-                                            for p in policy.values()), "Chrome/Edge/Brave policy: both force-installed from Ferrix's files only", policy)
+                                            and p["update_url"] == "file:///run/host/etc/zirah/browser-helpers/updates.xml"
+                                            for p in policy.values()), "Chrome/Edge/Brave policy: both force-installed from Zirah's files only", policy)
 cpolicy = json.load(open(os.path.join(gen, "chromium", "policy.json")))["ExtensionSettings"]
-check(all(p["update_url"] == "file:///app/chromium/extensions/ferrix/updates.xml" for p in cpolicy.values()), "Chromium policy: its extension point", cpolicy)
+check(all(p["update_url"] == "file:///app/chromium/extensions/zirah/updates.xml" for p in cpolicy.values()), "Chromium policy: its extension point", cpolicy)
 updates = open(os.path.join(gen, "etc", "updates.xml")).read()
 check(f"appid='{DL_ID}'" in updates and f"version='{dl_manifest['version']}'" in updates
-      and "codebase='file:///run/host/etc/ferrix/browser-helpers/ferrix-downloads.crx'" in updates, "updates.xml names the files and versions", updates)
-nm = json.load(open(os.path.join(gen, "chromium", "native-messaging-hosts", "org.ferrix.passwords.json")))
-check(nm["path"] == "/app/chromium/extensions/ferrix/ferrix-browser-shim" and nm["allowed_origins"] == [f"chrome-extension://{PW_ID}/"],
+      and "codebase='file:///run/host/etc/zirah/browser-helpers/zirah-downloads.crx'" in updates, "updates.xml names the files and versions", updates)
+nm = json.load(open(os.path.join(gen, "chromium", "native-messaging-hosts", "org.zirah.passwords.json")))
+check(nm["path"] == "/app/chromium/extensions/zirah/zirah-browser-shim" and nm["allowed_origins"] == [f"chrome-extension://{PW_ID}/"],
       "Chromium's host manifest: the shim, Passwords' extension only", nm)
 ids_h = open(os.path.join(gen, "extension-ids.h")).read()
-check(PW_ID in ids_h and DL_ID in ids_h, "ferrix-browser-host knows both ids")
+check(PW_ID in ids_h and DL_ID in ids_h, "zirah-browser-host knows both ids")
 
 # ---- 2. the keyring, the stand-in Downloads, the socket ------------------------------------------------------
 keyring = subprocess.Popen([DAEMON, "--daemon"], env=env, stdout=subprocess.DEVNULL, stderr=open(os.path.join(tmp, "daemon.log"), "w"))
 for _ in range(100):
-    if bus_has("org.ferrix.Keyring") and os.path.exists(os.path.join(run, "ferrix-keyring", "control")):
+    if bus_has("org.zirah.Keyring") and os.path.exists(os.path.join(run, "zirah-keyring", "control")):
         break
     time.sleep(0.05)
-r = subprocess.run([DAEMON, "--unlock"], input=LOGIN_PW + "\n", env=dict(env, FERRIX_KEYRING_TEST_AS_ROOT="1"), capture_output=True, text=True)
+r = subprocess.run([DAEMON, "--unlock"], input=LOGIN_PW + "\n", env=dict(env, ZIRAH_KEYRING_TEST_AS_ROOT="1"), capture_output=True, text=True)
 check(r.returncode == 0, "the test keyring is set up", r.stderr)
 
 fake_config, fake_log = os.path.join(tmp, "fake.json"), os.path.join(tmp, "fake.log")
@@ -205,7 +205,7 @@ with open(fake_config, "w") as f:
 open(fake_log, "w").close()
 fake = subprocess.Popen([FAKE_DL, fake_config, fake_log], env=env, stdout=subprocess.DEVNULL, stderr=open(os.path.join(tmp, "fake.err"), "w"))
 for _ in range(100):
-    if bus_has("org.ferrix.Downloads"):
+    if bus_has("org.zirah.Downloads"):
         break
     time.sleep(0.05)
 
@@ -230,7 +230,7 @@ def fake_calls():
         return [json.loads(l) for l in f if l.strip()]
 
 
-bridges = os.path.join(run, "ferrix-bridges")
+bridges = os.path.join(run, "zirah-bridges")
 os.makedirs(bridges, mode=0o700)
 sock_path = os.path.join(bridges, "browser.sock")
 server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -241,7 +241,7 @@ host_log = os.path.join(tmp, "host.log")
 
 
 def serve():
-    # systemd's Accept=yes: one ferrix-browser-host per connection
+    # systemd's Accept=yes: one zirah-browser-host per connection
     while True:
         try:
             conn, _ = server.accept()
@@ -262,7 +262,7 @@ def host_lines():
 
 # ---- 3. a browser in its sandbox --------------------------------------------------------------------------------
 WALLS = ["--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/bin", "/bin", "--symlink", "usr/sbin", "/sbin",
-         "--proc", "/proc", "--dev", "/dev", "--ro-bind", bridges, bridges, "--ro-bind", SHIM, "/app/ferrix-browser-shim",
+         "--proc", "/proc", "--dev", "/dev", "--ro-bind", bridges, bridges, "--ro-bind", SHIM, "/app/zirah-browser-shim",
          "--setenv", "XDG_RUNTIME_DIR", run]
 if os.path.exists("/lib64"):
     WALLS += ["--symlink", "usr/lib64", "/lib64"]
@@ -284,7 +284,7 @@ class Browser:
     def __init__(self, app, ext_id, sandboxed=True, origin=None):
         origin = origin or f"chrome-extension://{ext_id}/"
         if sandboxed:
-            argv = ["bwrap", *WALLS, "--ro-bind", info_file(app), "/.flatpak-info", "--", "/app/ferrix-browser-shim", origin]
+            argv = ["bwrap", *WALLS, "--ro-bind", info_file(app), "/.flatpak-info", "--", "/app/zirah-browser-shim", origin]
         else:
             argv = [SHIM, origin]
         self.p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -369,7 +369,7 @@ if sandboxes_work:
     title = p[0].get("title", "") if p else ""
     check(title == "Google Chrome wants to fill your password for fieldnote.example", "the keyring names Chrome, not the bridge or the harness", title)
     detail = json.dumps(p[0], ensure_ascii=False) if p else ""
-    check("through the Ferrix Passwords extension" in detail and "com.google.Chrome" in detail, "…and says it came through the extension", detail)
+    check("through the Zirah Passwords extension" in detail and "com.google.Chrome" in detail, "…and says it came through the extension", detail)
     asked = len(prompts())
     m = chrome.call("fill", origin=SITE, login=alex)
     check(m and m.get("ok") and len(prompts()) == asked, "Chrome: within its five minutes, no prompt", m)
@@ -400,13 +400,13 @@ if sandboxes_work:
     with open(kept, "wb") as f:
         f.write(b"MZ")
     m = dl.call("mark", path=kept, url="https://tinytasks.example/Setup.exe")
-    check(m and m.get("marked") is True and os.getxattr(kept, "user.ferrix.saved-by") == b"Google Chrome"
+    check(m and m.get("marked") is True and os.getxattr(kept, "user.zirah.saved-by") == b"Google Chrome"
           and os.getxattr(kept, "user.xdg.origin.url") == b"https://tinytasks.example/Setup.exe", "Chrome: a finished download is marked, by its name", m)
     dl.close()
 
     # ---- turned off for this browser ---------------------------------------------------------------------
     r = helpers("disable", "com.google.Chrome", "passwords")
-    check(r.returncode == 0, "ferrix-browser-helpers disable", r.stderr)
+    check(r.returncode == 0, "zirah-browser-helpers disable", r.stderr)
     time.sleep(0.3)
     check(chrome.read(5) == "EOF", "disable stops the running bridge for that browser")
     off = Browser("com.google.Chrome", PW_ID)
@@ -442,7 +442,7 @@ if sandboxes_work:
 
     refused(Browser("org.example.Notes", PW_ID), "not one of the browsers", "another Store app is refused")
     refused(Browser("com.google.Chrome", PW_ID, sandboxed=False), "not a Flatpak app", "a program outside any sandbox is refused")
-    refused(Browser("com.google.Chrome", "a" * 32), "not one of Ferrix's extensions", "another extension is refused")
+    refused(Browser("com.google.Chrome", "a" * 32), "not one of Zirah's extensions", "another extension is refused")
     # A greeting that isn't the shim's, from inside the sandbox
     py = subprocess.run(["bwrap", *WALLS, "--ro-bind", info_file("com.google.Chrome"), "/.flatpak-info", "--", "/usr/bin/python3", "-I", "-c",
                            "import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall(b'hello there\\n');"
@@ -483,7 +483,7 @@ if sandboxes_work:
     b.close()
     lone.wait(5)
 
-# ---- 4. ferrix-browser-helpers -----------------------------------------------------------------------------
+# ---- 4. zirah-browser-helpers -----------------------------------------------------------------------------
 root = os.path.join(tmp, "root")
 stubs = os.path.join(tmp, "stubs")
 os.makedirs(stubs)
@@ -494,9 +494,9 @@ for name in ["flatpak", "systemctl", "pkill"]:
         if name == "flatpak":
             # as Flatpak keeps a --user override
             f.write('id=$(eval echo \\${$#}); d="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides"; mkdir -p "$d"; '
-                    'printf "[Context]\\nfilesystems=xdg-run/ferrix-bridges:ro;\\n" > "$d/$id"\n')
+                    'printf "[Context]\\nfilesystems=xdg-run/zirah-bridges:ro;\\n" > "$d/$id"\n')
     os.chmod(os.path.join(stubs, name), 0o755)
-senv = {"PATH": stubs + ":/usr/bin:/bin", "FERRIX_BROWSER_HELPERS_TEST_ROOT": root,
+senv = {"PATH": stubs + ":/usr/bin:/bin", "ZIRAH_BROWSER_HELPERS_TEST_ROOT": root,
         "HOME": os.path.join(tmp, "home2"), "XDG_CONFIG_HOME": "", "XDG_DATA_HOME": ""}
 os.makedirs(senv["HOME"])
 senv = {k: v for k, v in senv.items() if v != ""}
@@ -516,29 +516,29 @@ r = sh("status", "org.mozilla.firefox")
 check(r.returncode == 2, "status: a browser the helpers aren't for", r.returncode)
 r = sh("setup", "com.google.Chrome")
 check(r.returncode == 0 and "doesn't have the helpers' files" in r.stderr and not stubbed(), "setup without the image's files: nothing done", r.stderr)
-etc = os.path.join(root, "etc", "ferrix", "browser-helpers")
+etc = os.path.join(root, "etc", "zirah", "browser-helpers")
 os.makedirs(etc)
 shutil.copy(SHIM, etc)
 shutil.copy(os.path.join(gen, "etc", "updates.xml"), etc)
 os.makedirs(os.path.join(root, "var", "lib", "flatpak", "app", "com.google.Chrome", "current"))
-os.makedirs(os.path.join(senv["HOME"], ".var", "app", "com.google.Chrome", "data", "ferrix-sites", "gmail"))
+os.makedirs(os.path.join(senv["HOME"], ".var", "app", "com.google.Chrome", "data", "zirah-sites", "gmail"))
 r = sh("status", "com.google.Chrome")
 check(json.loads(r.stdout or "{}") == {"passwords": True, "downloads": True, "available": True}, "status: installed and available", r.stdout + r.stderr)
 r = sh("setup", "com.google.Chrome")
 check(r.returncode == 0, "setup", r.stderr)
 app = os.path.join(senv["HOME"], ".var", "app", "com.google.Chrome")
-for where in ["config/google-chrome", "data/ferrix-sites/gmail"]:
+for where in ["config/google-chrome", "data/zirah-sites/gmail"]:
     for helper, ext in [("passwords", PW_ID), ("downloads", DL_ID)]:
         try:
-            nm = json.load(open(os.path.join(app, where, "NativeMessagingHosts", f"org.ferrix.{helper}.json")))
+            nm = json.load(open(os.path.join(app, where, "NativeMessagingHosts", f"org.zirah.{helper}.json")))
         except (OSError, ValueError) as e:
             nm = {"error": str(e)}
-        check(nm.get("name") == f"org.ferrix.{helper}" and nm.get("type") == "stdio"
-              and nm.get("path") == "/run/host/etc/ferrix/browser-helpers/ferrix-browser-shim"
+        check(nm.get("name") == f"org.zirah.{helper}" and nm.get("type") == "stdio"
+              and nm.get("path") == "/run/host/etc/zirah/browser-helpers/zirah-browser-shim"
               and nm.get("allowed_origins") == [f"chrome-extension://{ext}/"], f"setup: {helper}'s host manifest in {where}", nm)
-check("flatpak override --user --filesystem=xdg-run/ferrix-bridges:ro com.google.Chrome" in stubbed(), "setup: the socket's folder, read-only, and nothing else", stubbed())
+check("flatpak override --user --filesystem=xdg-run/zirah-bridges:ro com.google.Chrome" in stubbed(), "setup: the socket's folder, read-only, and nothing else", stubbed())
 check(not any("talk-name" in l or "org.freedesktop.Flatpak" in l or "--socket" in l for l in stubbed()), "setup: no bus names, no host commands", stubbed())
-settings = open(os.path.join(senv["HOME"], ".config", "ferrix", "browser-helpers", "com.google.Chrome")).read()
+settings = open(os.path.join(senv["HOME"], ".config", "zirah", "browser-helpers", "com.google.Chrome")).read()
 check("passwords=on" in settings and "downloads=on" in settings, "setup: both on", settings)
 before = stubbed()
 r = sh("setup", "com.google.Chrome")
@@ -546,7 +546,7 @@ check(r.returncode == 0 and [l for l in stubbed()[len(before):] if l.startswith(
 r = sh("disable", "com.google.Chrome", "downloads")
 st = json.loads(sh("status", "com.google.Chrome").stdout or "{}")
 check(r.returncode == 0 and st.get("downloads") is False and st.get("passwords") is True, "disable downloads", st)
-check(any(l.startswith("pkill") and "ferrix-downloads-bridge --browser com\\.google\\.Chrome " in l for l in stubbed()), "disable stops that browser's bridge", stubbed())
+check(any(l.startswith("pkill") and "zirah-downloads-bridge --browser com\\.google\\.Chrome " in l for l in stubbed()), "disable stops that browser's bridge", stubbed())
 r = sh("setup", "com.google.Chrome")
 st = json.loads(sh("status", "com.google.Chrome").stdout or "{}")
 check(st.get("downloads") is False, "setup at the next login keeps the person's off", st)
@@ -556,24 +556,24 @@ check(st.get("downloads") is True, "enable downloads", st)
 r = sh("enable", "com.google.Chrome", "history")
 check(r.returncode == 2, "enable: only the two helpers", r.returncode)
 # Chromium: its own place for the shim, its extension point linked in /var/lib/flatpak/extension
-chromium_dir = os.path.join(root, "usr", "share", "ferrix", "browser-helpers", "chromium")
+chromium_dir = os.path.join(root, "usr", "share", "zirah", "browser-helpers", "chromium")
 os.makedirs(os.path.join(chromium_dir, "policies", "managed"))
 shutil.copy(SHIM, chromium_dir)
-shutil.copy(os.path.join(gen, "chromium", "policy.json"), os.path.join(chromium_dir, "policies", "managed", "ferrix-helpers.json"))
+shutil.copy(os.path.join(gen, "chromium", "policy.json"), os.path.join(chromium_dir, "policies", "managed", "zirah-helpers.json"))
 os.makedirs(os.path.join(root, "var", "lib", "flatpak", "app", "org.chromium.Chromium", "current"))
 r = sh("status", "org.chromium.Chromium")
 check(json.loads(r.stdout or "{}").get("available") is False, "Chromium: not available without its extension point's link", r.stdout)
-link = os.path.join(root, "var", "lib", "flatpak", "extension", "org.chromium.Chromium.Extension.ferrix", os.uname().machine)
+link = os.path.join(root, "var", "lib", "flatpak", "extension", "org.chromium.Chromium.Extension.zirah", os.uname().machine)
 os.makedirs(link)
 os.symlink(chromium_dir, os.path.join(link, "1"))
 r = sh("status", "org.chromium.Chromium")
 check(json.loads(r.stdout or "{}").get("available") is True, "Chromium: available with it", r.stdout + r.stderr)
 sh("setup", "org.chromium.Chromium")
 try:
-    nm = json.load(open(os.path.join(senv["HOME"], ".var", "app", "org.chromium.Chromium", "config", "chromium", "NativeMessagingHosts", "org.ferrix.passwords.json")))
+    nm = json.load(open(os.path.join(senv["HOME"], ".var", "app", "org.chromium.Chromium", "config", "chromium", "NativeMessagingHosts", "org.zirah.passwords.json")))
 except (OSError, ValueError) as e:
     nm = {"error": str(e)}
-check(nm.get("path") == "/app/chromium/extensions/ferrix/ferrix-browser-shim", "Chromium: the shim from its extension point", nm)
+check(nm.get("path") == "/app/chromium/extensions/zirah/zirah-browser-shim", "Chromium: the shim from its extension point", nm)
 
 # ---- done ------------------------------------------------------------------------------------------------
 server.close()

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Keyboard & Mouse (the canvas board "Users, Power & Battery,
@@ -28,7 +28,7 @@ Column {
     readonly property var layouts: Input.layouts
     readonly property string firstCode: layouts.length ? layouts[0].code : "us"
 
-    // The letter keys of the layouts Ferrix can draw (the three rows from Q,
+    // The letter keys of the layouts Zirah can draw (the three rows from Q,
     // A and Z); others show their keys blank
     readonly property var letterRows: {
         const qwerty = ["QWERTYUIOP[]", "ASDFGHJKL;'", "ZXCVBNM,./"]
@@ -343,7 +343,7 @@ Column {
                             width: parent.width
                             text: page.layouts.length > 1 ? qsTr("Switch with Alt+Shift (lit on the keyboard).")
                                 : page.rows ? qsTr("Add another to switch between them with Alt+Shift.")
-                                : qsTr("Ferrix has no drawing of this layout’s letters yet; the keys type as the layout sets them.")
+                                : qsTr("Zirah has no drawing of this layout’s letters yet; the keys type as the layout sets them.")
                         }
                         // The keyboard before anyone logs in: the start-up screen (the
                         // disk's PIN or password) and the login screen, for everyone

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A card that pops up over the picture (brushes, blend modes): solid, with
 // the theme's shadow, bevel or one-bit outline

@@ -5,9 +5,9 @@ Designed on the canvas (SearchMeaning, SearchMeaningAround) and taken as drawn
 
 ## Forgetting a folder (travel mode, locking away)
 
-    ferrix-search --forget PATH…      files or folders, absolute or ~/…
+    zirah-search --forget PATH…      files or folders, absolute or ~/…
 
-or, on the session bus, `org.ferrix.Search` /org/ferrix/Search:
+or, on the session bus, `org.zirah.Search` /org/zirah/Search:
 
     Forget(as paths) → s               "" when done, else why not, in words for the person
 

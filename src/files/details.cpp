@@ -66,14 +66,14 @@ ItemDetails::Measured measure(const QString &path, bool isDir, std::shared_ptr<s
         const QString mime = mimes.mimeTypeForFile(path, QMimeDatabase::MatchExtension).name();
         if (mime.startsWith("image/")) {
             // Files reads only the everyday kinds itself; the rest (HEIC, raw, PSD, EXR …) are
-            // measured by Ferrix Pictures behind its AppArmor walls, as their previews are
+            // measured by Zirah Pictures behind its AppArmor walls, as their previews are
             static const QStringList everyday{"image/jpeg", "image/png", "image/gif", "image/bmp", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"};
             QSize size;
             if (everyday.contains(mime)) {
                 QImageReader reader(path);
                 size = reader.size();
                 if (size.isValid() && (reader.transformation() & QImageIOHandler::TransformationRotate90)) size.transpose();
-            } else if (const QString walled = QStandardPaths::findExecutable(QStringLiteral("ferrix-pictures")); !walled.isEmpty()) {
+            } else if (const QString walled = QStandardPaths::findExecutable(QStringLiteral("zirah-pictures")); !walled.isEmpty()) {
                 QProcess p;
                 p.start(walled, {QStringLiteral("--size"), path});
                 if (p.waitForFinished(10000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
@@ -88,7 +88,7 @@ ItemDetails::Measured measure(const QString &path, bool isDir, std::shared_ptr<s
                 m.extra = ItemDetails::tr("%1 × %2 pixels").arg(QLocale().toString(size.width()), QLocale().toString(size.height()));
         }
         else if (mime == QLatin1String("application/pdf")) {
-            // Counted by Ferrix's safe reader (Files parses no PDF itself)
+            // Counted by Zirah's safe reader (Files parses no PDF itself)
             const pdfpreview::Info pdf = pdfpreview::info(path);
             if (pdf.ok) {
                 const int n = pdf.pages;
@@ -179,8 +179,8 @@ void ItemDetails::reload()
     if (!isDir) {
         info.insert("bytes", double(fi.size()));
         info.insert("sizeText", FolderModel::sizeText(fi.size()));
-        const QString app = ferrix::defaultAppFor(m_path);
-        if (!app.isEmpty()) info.insert("opensWith", ferrix::appName(app));
+        const QString app = zirah::defaultAppFor(m_path);
+        if (!app.isEmpty()) info.insert("opensWith", zirah::appName(app));
     } else {
         const int n = QDir(m_path).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size();
         info.insert("items", n);

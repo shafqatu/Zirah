@@ -1,0 +1,7 @@
+{
+  "name": "org.zirah.webapps",
+  "description": "Zirah Make App: makes a site an app of its own (zirah-site)",
+  "path": "@ZIRAH_WEBAPPS_BRIDGE@",
+  "type": "stdio",
+  "allowed_extensions": ["webapps@zirah"]
+}

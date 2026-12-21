@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.NetworkMonitor
+import Zirah.Ui
+import Zirah.NetworkMonitor
 
 // Below the map with no app chosen: the blocklists (for every app) and where
 // the map's countries come from, with clearing the history.
@@ -112,7 +112,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 lineHeight: 1.2
-                text: qsTr("Each line runs from this computer to the country of a server an app talked to. Countries come from a list that arrives with Ferrix updates and is read on this computer only. Big companies often answer from a copy of their servers near you, so a line shows roughly where, not exactly.")
+                text: qsTr("Each line runs from this computer to the country of a server an app talked to. Countries come from a list that arrives with Zirah updates and is read on this computer only. Big companies often answer from a copy of their servers near you, so a line shows roughly where, not exactly.")
                 color: cards.c.text
                 font.family: cards.t.font; font.pixelSize: Theme.fs(12)
             }

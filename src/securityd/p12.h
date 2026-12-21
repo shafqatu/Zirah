@@ -21,7 +21,7 @@ struct Opened {
 inline Opened open(const QByteArray &data, const QByteArray &password, bool withKey = false)
 {
     Opened o;
-    QTemporaryDir dir(QStringLiteral("/run/ferrix-p12-XXXXXX"));   // only its owner can look in; memory, not a disk
+    QTemporaryDir dir(QStringLiteral("/run/zirah-p12-XXXXXX"));   // only its owner can look in; memory, not a disk
     if (data.isEmpty() || !dir.isValid()) return o;
     const QString file = dir.filePath(QStringLiteral("f"));
     if (!tools::writeFile(file, data, 0600)) return o;

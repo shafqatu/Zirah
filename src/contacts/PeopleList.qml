@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Contacts
+import Zirah.Ui
+import Zirah.Contacts
 
 // The middle list: the people of the chosen book or group, under their
 // letters, each with a face, a line of who they are, and a mark for a

@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Accessibility › Screen reader (canvas board AccessibilityMore,
-// step "Reader settings"): Ferrix's own settings for the screen reader, kept
-// in ~/.config/ferrix/reader.json. The shell (src/shell/reader.cpp) starts
+// step "Reader settings"): Zirah's own settings for the screen reader, kept
+// in ~/.config/zirah/reader.json. The shell (src/shell/reader.cpp) starts
 // Orca, turns these into Orca's settings and has Orca reload them when the
 // file changes; turning the reader on and off is the pref "a11y.reader".
 //
@@ -27,7 +27,7 @@ class ReaderSettings : public QObject
     QML_NAMED_ELEMENT(ReaderSettings)
     QML_SINGLETON
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY changed)
-    // The add-on is on this computer (/usr/libexec/ferrix-orca)
+    // The add-on is on this computer (/usr/libexec/zirah-orca)
     Q_PROPERTY(bool installed READ installed NOTIFY changed)
     // The shell's reader: off | getting | starting | on | stopping, and why not
     Q_PROPERTY(QString state READ state NOTIFY changed)
@@ -38,7 +38,7 @@ class ReaderSettings : public QObject
     Q_PROPERTY(QVariantList voices READ voices NOTIFY voicesChanged)
     // The sample is playing
     Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
-    // A braille display is plugged in (USB IDs BRLTTY knows), and BRLTTY isn't in Ferrix
+    // A braille display is plugged in (USB IDs BRLTTY knows), and BRLTTY isn't in Zirah
     Q_PROPERTY(QString braille READ braille NOTIFY changed)
     // The page is open: the shell is asked how its reader is every 2 s
     Q_PROPERTY(bool watching READ watching WRITE setWatching NOTIFY watchingChanged)

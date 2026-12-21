@@ -1,4 +1,0 @@
-[D-BUS Service]
-Name=org.ferrix.Downloads
-Exec=/usr/bin/ferrix-downloads --background
-SystemdService=ferrix-downloads.service

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-viruscheck: "Check for viruses" (../CONTRACT.md).
-//   ferrix-viruscheck PATH…    check these
-//   ferrix-viruscheck          what should I check?
-//   ferrix-viruscheck --how    how the virus check works
+// zirah-viruscheck: "Check for viruses" (../CONTRACT.md).
+//   zirah-viruscheck PATH…    check these
+//   zirah-viruscheck          what should I check?
+//   zirah-viruscheck --how    how the virus check works
 #include "activation.h"
 #include "checkapp.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "fullframes.h"
 #include "themeicon.h"
 
@@ -23,16 +23,16 @@
 
 int main(int argc, char *argv[])
 {
-    ferrix::prepareRendering();
+    zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-viruscheck"));
-    app.setOrganizationName(QStringLiteral("Ferrix"));
+    app.setApplicationName(QStringLiteral("zirah-viruscheck"));
+    app.setOrganizationName(QStringLiteral("Zirah"));
     app.setApplicationDisplayName(QObject::tr("Check for viruses"));
-    app.setDesktopFileName(QStringLiteral("org.ferrix.VirusCheck"));
+    app.setDesktopFileName(QStringLiteral("org.zirah.VirusCheck"));
     app.setQuitOnLastWindowClosed(false);                 // hidden, the check goes on
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
-    ferrix::useActivationTokens();
+    zirah::useActivationTokens();
 
     QStringList paths;
     bool how = false;
@@ -42,19 +42,19 @@ int main(int argc, char *argv[])
             continue;
         }
         if (a.startsWith(QLatin1String("--"))) {
-            std::fprintf(stderr, "usage: ferrix-viruscheck [--how] [PATH…]\n");
+            std::fprintf(stderr, "usage: zirah-viruscheck [--how] [PATH…]\n");
             return 2;
         }
         const QString path = a.startsWith(QLatin1String("file:")) ? QUrl(a).toLocalFile() : a;
         const QFileInfo info(path);
         if (!path.isEmpty() && info.exists()) paths << info.absoluteFilePath();
-        else std::fprintf(stderr, "ferrix-viruscheck: %s isn't there\n", qPrintable(a));
+        else std::fprintf(stderr, "zirah-viruscheck: %s isn't there\n", qPrintable(a));
     }
     // One that's checking this already, with its window away, comes back instead
-    if (!how && qEnvironmentVariableIsEmpty("FERRIX_VIRUS_SAMPLE") && paths.size() <= 1) {
+    if (!how && qEnvironmentVariableIsEmpty("ZIRAH_VIRUS_SAMPLE") && paths.size() <= 1) {
         QDBusConnection bus = QDBusConnection::sessionBus();
-        if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.VirusCheck"))) {
-            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.VirusCheck"), QStringLiteral("/org/ferrix/VirusCheck"), QStringLiteral("org.ferrix.VirusCheck1"), QStringLiteral("Show"));
+        if (bus.interface() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.VirusCheck"))) {
+            QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.VirusCheck"), QStringLiteral("/org/zirah/VirusCheck"), QStringLiteral("org.zirah.VirusCheck1"), QStringLiteral("Show"));
             m << paths.value(0) << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
             const QDBusReply<bool> r = bus.call(m, QDBus::Block, 3000);
             if (r.isValid() && r.value()) return 0;
@@ -63,11 +63,11 @@ int main(int argc, char *argv[])
     CheckApp::setStart(paths, how);
 
     QQmlApplicationEngine engine;
-    ferrix::registerAppTypes(engine);
-    engine.addImageProvider(QStringLiteral("themeicon"), new ferrix::ThemeIconProvider);
-    engine.loadFromModule("Ferrix.VirusCheck", "Main");
+    zirah::registerAppTypes(engine);
+    engine.addImageProvider(QStringLiteral("themeicon"), new zirah::ThemeIconProvider);
+    engine.loadFromModule("Zirah.VirusCheck", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
-    ferrix::paintWholeFramesForAllWindows();
-    ferrix::snapshotIfAsked();
+    zirah::paintWholeFramesForAllWindows();
+    zirah::snapshotIfAsked();
     return app.exec();
 }

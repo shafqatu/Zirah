@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-desktop-keeper: starts the desktop (ferrix-shell) and starts it again
+// zirah-desktop-keeper: starts the desktop (zirah-shell) and starts it again
 // when it stops by itself. Open apps have nothing to do with the desktop's
 // program, so they stay as they are. Started by Wayfire (wayfire.ini's
 // autostart), as the person, in their login session: the desktop is trusted by
 // its session's Wayfire (src/capture/program.cpp), not by who started it, so
 // this program has no rights of its own and needs none.
 //
-//   ferrix-desktop-keeper [DESKTOP [STRIP]]     (other programs: for the tests)
+//   zirah-desktop-keeper [DESKTOP [STRIP]]     (other programs: for the tests)
 //
-//   - The desktop drew itself this time (ferrix-desktop-ready) and then stopped:
-//     the next one is told (FERRIX_SHELL_STOPPED=SIGNAL) and the professor says
+//   - The desktop drew itself this time (zirah-desktop-ready) and then stopped:
+//     the next one is told (ZIRAH_SHELL_STOPPED=SIGNAL) and the professor says
 //     so. One that stops earlier is only a longer wait behind the wait screen.
 //   - Three starts again in five minutes (rules.h), the last one drawn without
 //     the graphics chip. After that a strip at the top of the screen says the
-//     desktop keeps stopping, with the ways on (ferrix-wait-screen --stopped):
+//     desktop keeps stopping, with the ways on (zirah-wait-screen --stopped):
 //     the apps under it can still be used and their work saved.
 //   - Signing out, shutting down or Wayfire gone: nothing is started again.
 //
@@ -38,7 +38,7 @@
 
 namespace
 {
-using ferrixkeeper::Rules;
+using zirahkeeper::Rules;
 // What the strip ends with (src/greeter/stopped.cpp)
 constexpr int kAgain = 10, kSignOut = 11, kRestart = 12;
 
@@ -62,7 +62,7 @@ std::string env(const char *name)
 std::string readyFile()
 {
     const std::string run = env("XDG_RUNTIME_DIR");
-    return run.empty() || run[0] != '/' ? std::string() : run + "/ferrix-desktop-ready";
+    return run.empty() || run[0] != '/' ? std::string() : run + "/zirah-desktop-ready";
 }
 
 // Is there still a Wayfire to show a desktop on?
@@ -104,11 +104,11 @@ pid_t start(const char *program, const char *argument, int stopped, bool plainly
     const pid_t pid = ::fork();
     if (pid != 0) return pid;
     ::sigprocmask(SIG_SETMASK, &g_before, nullptr);
-    if (stopped >= 0) ::setenv("FERRIX_SHELL_STOPPED", std::to_string(stopped).c_str(), 1);
-    else ::unsetenv("FERRIX_SHELL_STOPPED");
+    if (stopped >= 0) ::setenv("ZIRAH_SHELL_STOPPED", std::to_string(stopped).c_str(), 1);
+    else ::unsetenv("ZIRAH_SHELL_STOPPED");
     if (plainly) ::setenv("QT_QUICK_BACKEND", "software", 1);
     ::execl(program, program, argument, static_cast<char *>(nullptr));
-    std::fprintf(stderr, "ferrix-desktop-keeper: can't start %s: %s\n", program, std::strerror(errno));
+    std::fprintf(stderr, "zirah-desktop-keeper: can't start %s: %s\n", program, std::strerror(errno));
     ::_exit(127);
 }
 
@@ -151,8 +151,8 @@ void run(const std::initializer_list<const char *> words)
 
 int main(int argc, char **argv)
 {
-    const char *desktop = argc > 1 ? argv[1] : "/usr/bin/ferrix-shell";
-    const char *strip = argc > 2 ? argv[2] : "/usr/bin/ferrix-wait-screen";
+    const char *desktop = argc > 1 ? argv[1] : "/usr/bin/zirah-shell";
+    const char *strip = argc > 2 ? argv[2] : "/usr/bin/zirah-wait-screen";
 
     sigset_t mine;
     sigemptyset(&mine);
@@ -178,7 +178,7 @@ int main(int argc, char **argv)
         const int signal = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
         const std::string ready = readyFile();
         const bool drawn = !ready.empty() && ::access(ready.c_str(), F_OK) == 0;
-        std::fprintf(stderr, "ferrix-desktop-keeper: the desktop stopped after %.1f s (%s %d), %s\n", double(now() - began) / 1000,
+        std::fprintf(stderr, "zirah-desktop-keeper: the desktop stopped after %.1f s (%s %d), %s\n", double(now() - began) / 1000,
                      signal ? "signal" : "exit", signal ? signal : WEXITSTATUS(status), drawn ? "drawn" : "not drawn yet");
         stopped = drawn ? signal : -1;
         long long wait = rules.stopped(now());
@@ -188,7 +188,7 @@ int main(int argc, char **argv)
             // It won't stay: the wait screen goes if it's still there, and the person is told
             if (!drawn && !ready.empty())
                 if (const int fd = ::open(ready.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600); fd >= 0) ::close(fd);
-            std::fprintf(stderr, "ferrix-desktop-keeper: it keeps stopping; asking what to do\n");
+            std::fprintf(stderr, "zirah-desktop-keeper: it keeps stopping; asking what to do\n");
             const pid_t s = start(strip, "--stopped", -1, false);
             const int said = s > 0 ? waitOut(s) : 0;
             if (g_over || !compositorThere()) break;

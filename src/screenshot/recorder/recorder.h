@@ -62,7 +62,7 @@ public:
     // what = { kind: "area"|"output"|"view", rect: {x, y, w|width, h|height}
     //          (global logical; for a view, where it is now), output: name,
     //          viewId: n }, and optionally format, fps, microphone, appSound
-    // to override the settings (~/.config/ferrix/screenshot.json).
+    // to override the settings (~/.config/zirah/screenshot.json).
     Q_INVOKABLE void start(const QVariantMap &what);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void pause();

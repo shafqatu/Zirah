@@ -1,8 +1,8 @@
 #pragma once
 // Paint as a whole, for QML: the open picture (Document), the tools'
-// settings (~/.config/ferrix/paint.json), the two colours and the recent
+// settings (~/.config/zirah/paint.json), the two colours and the recent
 // ones, layers, selections, adjustments and filters, opening and saving
-// (Pictures), the clipboard, and the D-Bus service org.ferrix.Paint.
+// (Pictures), the clipboard, and the D-Bus service org.zirah.Paint.
 #include "brush.h"
 #include "canvas.h"
 #include "document.h"
@@ -214,11 +214,11 @@ class PaintApp : public QObject
     QVariantMap m_demo;
 };
 
-// org.ferrix.Paint on the session bus
+// org.zirah.Paint on the session bus
 class Service : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Paint")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Paint")
 
   public:
     explicit Service(PaintApp *app);

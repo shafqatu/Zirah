@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Recorder
+import Zirah.Ui
+import Zirah.Recorder
 
 // A button with a stroke icon (or a short text, like "1×"), for the bars
-// on the stage and the panels (copied from Ferrix Video). `on` keeps it lit.
+// on the stage and the panels (copied from Zirah Video). `on` keeps it lit.
 Item {
     id: b
     property string icon: ""

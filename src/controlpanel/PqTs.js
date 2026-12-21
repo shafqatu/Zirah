@@ -25,7 +25,7 @@ function mmss(s) {
     return m + ":" + (r < 10 ? "0" : "") + r
 }
 
-// The add-on's sizes as ferrix-updated counts them for people: 38 MB, 1.2 GB (binary)
+// The add-on's sizes as zirah-updated counts them for people: 38 MB, 1.2 GB (binary)
 function mib(b) {
     b = Number(b) || 0
     const m = b / 1048576

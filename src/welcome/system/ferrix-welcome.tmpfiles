@@ -1,2 +1,0 @@
-# Welcome's home (font and Qt caches while it runs)
-d /var/lib/ferrix-welcome 0700 ferrix-welcome ferrix-welcome -

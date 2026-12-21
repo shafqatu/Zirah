@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The red light in the top bar while something records or shares the screen
 // (the canvas board "Screen recording", steps Recording and Hidden windows):
 // "01:24" while Screenshot records, "Sharing with Meetly" while an app sees
-// the screen through Ferrix's portal. A click opens the panel (who, since
+// the screen through Zirah's portal. A click opens the panel (who, since
 // when); the square at its end stops it at once. Drawn like the status
 // area's solid capsules (StatusRow.qml), and like "Screen shared" it can't be
 // hidden from the top bar.

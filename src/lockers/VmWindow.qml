@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Lockers
+import Zirah.Ui
+import Zirah.App
+import Zirah.Lockers
 
-// A virtual machine's own window, in Ferrix's frame (ferrix-lockers --vm
+// A virtual machine's own window, in Zirah's frame (zirah-lockers --vm
 // NAME): its screen through QEMU's D-Bus display, the keyboard going in only
 // while it has the focus, and a bar with shared folders, USB devices, a
 // snapshot, full screen, pause and shut down.

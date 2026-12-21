@@ -1,5 +1,5 @@
 #pragma once
-// Ferrix Reader as a whole: files asked for at start and from other programs
+// Zirah Reader as a whole: files asked for at start and from other programs
 // (D-Bus), remembered settings, saved signatures, and small helpers for QML.
 #include <QObject>
 #include <QQmlEngine>
@@ -37,7 +37,7 @@ class PdfApp : public QObject
     QVariantList signatures() const;
     QString scriptFont() const;
 
-    /** "pdf", "markdown", "book" (EPUB), "image", "folder" (a folder of Markdown and PDF files) or "" (not something Ferrix Reader opens). */
+    /** "pdf", "markdown", "book" (EPUB), "image", "folder" (a folder of Markdown and PDF files) or "" (not something Zirah Reader opens). */
     Q_INVOKABLE QString kindOf(const QString &path) const;
     Q_INVOKABLE QString displayPath(const QString &path) const;
     Q_INVOKABLE QString folderOf(const QString &path) const;

@@ -20,13 +20,13 @@
 namespace origin
 {
 // Any of these and it came from the internet: it gets the globe
-inline constexpr const char *kCameFrom[] = {ferrix::once::kMarkUrl, ferrix::once::kMarkPage, ferrix::once::kMarkSavedBy, ferrix::once::kMarkMailFrom};
+inline constexpr const char *kCameFrom[] = {zirah::once::kMarkUrl, zirah::once::kMarkPage, zirah::once::kMarkSavedBy, zirah::once::kMarkMailFrom};
 // What goes along with a copy of a file, and with what's unpacked from it
-inline constexpr const char *kCarried[] = {ferrix::once::kMarkUrl, ferrix::once::kMarkPage, ferrix::once::kMarkSavedBy,
-                                           ferrix::once::kMarkMailFrom, ferrix::once::kMarkNewSender, ferrix::once::kMarkWhen,
-                                           "user.ferrix.via", "user.ferrix.from", "user.ferrix.key"};
+inline constexpr const char *kCarried[] = {zirah::once::kMarkUrl, zirah::once::kMarkPage, zirah::once::kMarkSavedBy,
+                                           zirah::once::kMarkMailFrom, zirah::once::kMarkNewSender, zirah::once::kMarkWhen,
+                                           "user.zirah.via", "user.zirah.from", "user.zirah.key"};
 // Says something about the very bytes: a copy keeps it, an unpacked file doesn't
-inline constexpr const char *kChecksum = "user.ferrix.checksum";
+inline constexpr const char *kChecksum = "user.zirah.checksum";
 
 /** What a file's attributes are called, all in one question to the disk (it
     costs as much as reading one, so a folder isn't slower to show for it). */
@@ -119,7 +119,7 @@ inline bool forget(const QString &path)
     const QByteArray file = QFile::encodeName(path);
     const QList<QByteArray> have = names(file);
     QList<const char *> all(std::begin(kCarried), std::end(kCarried));
-    all << kChecksum << ferrix::once::kMarkOpened;
+    all << kChecksum << zirah::once::kMarkOpened;
     for (const char *name : all) {
         if (!have.contains(name)) continue;
         if (!onFile(file, [&] { return ::removexattr(file.constData(), name) == 0 || errno == ENODATA; })) return false;
@@ -130,7 +130,7 @@ inline bool forget(const QString &path)
 /** What the marks add up to, for the status line, the details pane and the sheet. */
 struct Facts
 {
-    ferrix::once::Origin mark;
+    zirah::once::Origin mark;
     QString device;      // received: from which phone or computer
     QString checksum;    // "sha256 match", "sha512 kept"…
     QString by;          // the app that saved it, or ""
@@ -139,11 +139,11 @@ struct Facts
     static Facts of(const QString &path)
     {
         Facts f;
-        f.mark = ferrix::once::originOf(path);
-        const QString via = ferrix::once::readMark(path, "user.ferrix.via");
+        f.mark = zirah::once::originOf(path);
+        const QString via = zirah::once::readMark(path, "user.zirah.via");
         f.nearby = via == QLatin1String("nearby");
-        f.device = ferrix::once::readMark(path, "user.ferrix.from");
-        f.checksum = ferrix::once::readMark(path, kChecksum);
+        f.device = zirah::once::readMark(path, "user.zirah.from");
+        f.checksum = zirah::once::readMark(path, kChecksum);
         // The one who asked for it, when Downloads fetched it for another app
         if (f.nearby) f.by = QStringLiteral("Nearby Share");
         else if (via == QLatin1String("firefox")) f.by = QStringLiteral("Firefox");

@@ -17,7 +17,7 @@
 #include <QFile>
 #include <QString>
 
-namespace ferrix::backlight
+namespace zirah::backlight
 {
 struct Lamp {
     QString device;                              // "intel_backlight", "" when there is none

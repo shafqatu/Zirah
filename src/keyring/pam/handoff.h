@@ -1,5 +1,5 @@
-#ifndef FERRIX_KEYRING_HANDOFF_H
-#define FERRIX_KEYRING_HANDOFF_H
+#ifndef ZIRAH_KEYRING_HANDOFF_H
+#define ZIRAH_KEYRING_HANDOFF_H
 /*
  * Handing the login password from PAM to the user's keyring, without PAM
  * headers so it can be tested on its own.
@@ -7,7 +7,7 @@
  * The PAM module runs as root inside the login manager (greetd). It forks; the
  * child forks again and exits, so the grandchild belongs to nobody and the
  * login never waits for it. While it is still root, the grandchild connects to
- * the keyring's control socket, $XDG_RUNTIME_DIR/ferrix-keyring/control
+ * the keyring's control socket, $XDG_RUNTIME_DIR/zirah-keyring/control
  * (waiting up to 30 s, 2 s for passwd, for the user's service manager to make
  * it). Then it drops to the user (groups, gid, uid: all three ids, no way
  * back), makes itself non-dumpable, writes the password into a pipe and execs
@@ -28,7 +28,7 @@
  *   - The password is never on disk: it goes PAM → pipe → helper → Unix
  *     socket → daemon, all in memory, all between processes of this user.
  *   - Root does nothing with the user's files but find the socket: each step
- *     (the runtime folder, ferrix-keyring/, the socket) is opened O_PATH and
+ *     (the runtime folder, zirah-keyring/, the socket) is opened O_PATH and
  *     O_NOFOLLOW and must be the user's own, the folders writable by nobody
  *     else; connect() then goes through /proc/self/fd to exactly that inode,
  *     and the listener must run as the user (their service manager or the
@@ -52,8 +52,8 @@
 extern "C" {
 #endif
 
-struct ferrix_handoff {
-    const char *helper;        /* /usr/libexec/ferrix/ferrix-keyring */
+struct zirah_handoff {
+    const char *helper;        /* /usr/libexec/zirah/zirah-keyring */
     const char *mode;          /* "unlock", "unlock-keys" or "change" */
     uid_t uid;
     gid_t gid;
@@ -65,7 +65,7 @@ struct ferrix_handoff {
     const char *secret2;       /* the new password (change), or NULL */
     size_t len2;
     int wait_ms;               /* 0: don't wait for the helper; otherwise up to this long */
-    const char *socket_name;   /* in runtime_dir/ferrix-keyring/: NULL for "control" (tests name their own) */
+    const char *socket_name;   /* in runtime_dir/zirah-keyring/: NULL for "control" (tests name their own) */
 };
 
 /*
@@ -73,7 +73,7 @@ struct ferrix_handoff {
  * with status 0 in time), -1 otherwise. Async-signal-safe after fork: every
  * allocation happens before.
  */
-int ferrix_handoff_run(const struct ferrix_handoff *h);
+int zirah_handoff_run(const struct zirah_handoff *h);
 
 #ifdef __cplusplus
 }

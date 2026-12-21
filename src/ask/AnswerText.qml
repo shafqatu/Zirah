@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
+import Zirah.Ui
+import Zirah.App
 
 // An answer's words, laid out as the boards show them: paragraphs, numbered
 // steps in small purple circles, bullets, and commands in a box with Copy

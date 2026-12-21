@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A visit as a bar: when the friend pointed, when they had the mouse and when
 // it was paused, with the times under it (afterwards in the window, and in

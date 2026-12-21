@@ -1,0 +1,3 @@
+# Zirah's disk watcher writes its findings to /run/zirah/disk-health.json
+# (zirah-disk-health.service); /run/zirah is shared with Zirah's other services
+d /run/zirah 0755 root root -

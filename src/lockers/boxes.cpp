@@ -38,7 +38,7 @@ static const QStringList appRoles{"key", "name", "comment", "icon", "iconPath", 
 struct System { QString key, name, version, image, note, pm; };
 
 // The Electronics box: Debian 13 with the tools for FPGA, microcontroller and
-// circuit work, downloaded inside the box when it's made (never into Ferrix).
+// circuit work, downloaded inside the box when it's made (never into Zirah).
 // Sizes: Debian 13's arm64 packages above a toolbox image, measured 8 Dec 2026
 // (x86-64's are about the same).
 static const QString kElectronicsImage = QStringLiteral("quay.io/toolbx-images/debian-toolbox:13");
@@ -53,7 +53,7 @@ static const QStringList kElectronicsTools{
     // Verilator's --build and most projects' Makefiles
     "make",
     // the box's own X server, for apps that only draw with X11 (KiCad; see "Apps that need X11"),
-    // and the X libraries Ferrix's xwayland-satellite uses there
+    // and the X libraries Zirah's xwayland-satellite uses there
     "xwayland", "libxcb1", "libxcb-cursor0", "libegl1", "libgl1-mesa-dri"};
 struct Extra { const char *key, *name, *size; QStringList packages; };
 static const QList<Extra> &electronicsExtras()
@@ -73,7 +73,7 @@ static const QList<System> &catalog()
     static const QList<System> list{
         {"ubuntu", "Ubuntu", "26.04 LTS", "quay.io/toolbx/ubuntu-toolbox:26.04", QT_TRANSLATE_NOOP("Boxes", "Apps made for Ubuntu"), "apt"},
         {"fedora", "Fedora", "45", "registry.fedoraproject.org/fedora-toolbox:45", QT_TRANSLATE_NOOP("Boxes", "Apps made for Fedora"), "dnf"},
-        {"debian", "Debian", "13", "quay.io/toolbx-images/debian-toolbox:13", QT_TRANSLATE_NOOP("Boxes", "Same base as Ferrix"), "apt"},
+        {"debian", "Debian", "13", "quay.io/toolbx-images/debian-toolbox:13", QT_TRANSLATE_NOOP("Boxes", "Same base as Zirah"), "apt"},
         {"arch", "Arch Linux", "", "quay.io/toolbx/arch-toolbox:latest", QT_TRANSLATE_NOOP("Boxes", "Newest versions"), "pacman"},
         {"opensuse", "openSUSE", "Tumbleweed", "registry.opensuse.org/opensuse/toolbox:latest", QT_TRANSLATE_NOOP("Boxes", "Rolling, tested in batches"), "zypper"},
         {"rocky", "Rocky Linux", "9", "quay.io/toolbx-images/rockylinux-toolbox:9", QT_TRANSLATE_NOOP("Boxes", "Tools made for Red Hat"), "dnf"},
@@ -94,15 +94,15 @@ static QString runtimePath()
     QString r = qEnvironmentVariable("XDG_RUNTIME_DIR");
     return r.isEmpty() ? "/run/user/" + QString::number(getuid()) : r;
 }
-static QString switchesFile() { return QDir::homePath() + "/.config/ferrix/lockers/box-devices.json"; }
-static QString x11File() { return QDir::homePath() + "/.config/ferrix/lockers/x11-boxes"; }
-static QString seenFile() { return QDir::homePath() + "/.config/ferrix/lockers/box-devices-seen.json"; }
-static QString idleFile() { return QDir::homePath() + "/.config/ferrix/lockers/box-idle.json"; }
-static QString idleStateFile() { return runtimePath() + "/ferrix-lockers/box-idle.json"; }
-static QString hardwareStateFile() { return runtimePath() + "/ferrix-lockers/box-devices.json"; }
-static const QString kHardwareFlag = QStringLiteral("/etc/ferrix/devboards");
+static QString switchesFile() { return QDir::homePath() + "/.config/zirah/lockers/box-devices.json"; }
+static QString x11File() { return QDir::homePath() + "/.config/zirah/lockers/x11-boxes"; }
+static QString seenFile() { return QDir::homePath() + "/.config/zirah/lockers/box-devices-seen.json"; }
+static QString idleFile() { return QDir::homePath() + "/.config/zirah/lockers/box-idle.json"; }
+static QString idleStateFile() { return runtimePath() + "/zirah-lockers/box-idle.json"; }
+static QString hardwareStateFile() { return runtimePath() + "/zirah-lockers/box-devices.json"; }
+static const QString kHardwareFlag = QStringLiteral("/etc/zirah/devboards");
 
-Boxes::Boxes(QObject *parent) : QObject(parent), m_apps(new ferrix::RowsModel(appRoles, this))
+Boxes::Boxes(QObject *parent) : QObject(parent), m_apps(new zirah::RowsModel(appRoles, this))
 {
     connect(Engine::instance(), &Engine::itemsUpdated, this, [this] {
         // A box that went away
@@ -118,7 +118,7 @@ Boxes::Boxes(QObject *parent) : QObject(parent), m_apps(new ferrix::RowsModel(ap
         QStringList on = switches(), seen = sf.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(sf.read(65536)).toVariant().toStringList() : QStringList();
         sf.close();
         bool changed = false;
-        const ferrix::RowsModel *items = Engine::instance()->items();
+        const zirah::RowsModel *items = Engine::instance()->items();
         for (int i = 0; i < items->count(); ++i) {
             const QVariantMap it = items->get(i);
             const QString name = it.value("name").toString();
@@ -140,7 +140,7 @@ Boxes::Boxes(QObject *parent) : QObject(parent), m_apps(new ferrix::RowsModel(ap
     connect(&m_appsTimer, &QTimer::timeout, this, &Boxes::scan);
     connect(&m_appsWatch, &QFileSystemWatcher::directoryChanged, this, [this] { m_appsTimer.start(); });
     // USB and serial devices: the agent's report, the switches and the computer's flag
-    for (const QString &dir : {QFileInfo(hardwareStateFile()).path(), QFileInfo(switchesFile()).path(), QStringLiteral("/etc/ferrix")}) {
+    for (const QString &dir : {QFileInfo(hardwareStateFile()).path(), QFileInfo(switchesFile()).path(), QStringLiteral("/etc/zirah")}) {
         QDir().mkpath(dir);
         m_hwWatch.addPath(dir);
     }
@@ -149,13 +149,13 @@ Boxes::Boxes(QObject *parent) : QObject(parent), m_apps(new ferrix::RowsModel(ap
     readHardware();
     readIdle();
     readLevel();
-    QDBusConnection::systemBus().connect("org.ferrix.Security", "/org/ferrix/Security", "org.ferrix.Security1", "Changed", this, SLOT(securityChanged()));
+    QDBusConnection::systemBus().connect("org.zirah.Security", "/org/zirah/Security", "org.zirah.Security1", "Changed", this, SLOT(securityChanged()));
 }
 
 // Standard or Strict, from the security service (its own file is root's)
 void Boxes::readLevel()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Security", "/org/ferrix/Security", "org.ferrix.Security1", "Status");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Security", "/org/zirah/Security", "org.zirah.Security1", "Status");
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w](QDBusPendingCallWatcher *) {
         w->deleteLater();
@@ -177,7 +177,7 @@ void Boxes::readIdle()
         return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(1 << 20)).object() : QJsonObject();
     };
     QVariantMap idle;
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         idle = object(sample).value("idle").toObject().toVariantMap();
         QVariantMap stopped;   // in the sample: minutes ago
         for (const auto &[box, ago] : idle.value("stopped").toMap().asKeyValueRange()) stopped.insert(box, QDateTime::currentMSecsSinceEpoch() - ago.toDouble() * 60000);
@@ -197,7 +197,7 @@ void Boxes::lookIdle()
     // A file beside the agent's report, touched: the agent watches the folder.
     // Both its times, as touch does: with one alone (QFile::setFileTime) the
     // kernel calls it a write, which Qt's folder watching doesn't listen for
-    const QString path = runtimePath() + "/ferrix-lockers/box-idle.look";
+    const QString path = runtimePath() + "/zirah-lockers/box-idle.look";
     if (utimensat(AT_FDCWD, QFile::encodeName(path).constData(), nullptr, 0) != 0) QFile(path).open(QIODevice::WriteOnly);
 }
 
@@ -249,7 +249,7 @@ void Boxes::writeSwitches(const QStringList &boxes)
 void Boxes::readHardware()
 {
     QVariantMap hw;
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) hw = QJsonDocument::fromJson(f.readAll()).object().value("hardware").toObject().toVariantMap();
     } else {
@@ -275,7 +275,7 @@ void Boxes::askComputer(bool on, std::function<void(bool)> done)
 {
     m_hardware.insert("asking", true);
     emit hardwareChanged();
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.VmUsb", "/org/ferrix/VmUsb", "org.ferrix.VmUsb1", "SetBoxDevices");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.VmUsb", "/org/zirah/VmUsb", "org.zirah.VmUsb1", "SetBoxDevices");
     m << on;
     // The password card may be up for a while
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 3 * 60 * 1000), this);
@@ -313,12 +313,12 @@ void Boxes::setDevices(const QString &name, bool on)
 
 bool Boxes::x11Available() const
 {
-    return !qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE").isEmpty() || QFileInfo(QStringLiteral("/usr/libexec/ferrix/xwayland-satellite")).isExecutable();
+    return !qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE").isEmpty() || QFileInfo(QStringLiteral("/usr/libexec/zirah/xwayland-satellite")).isExecutable();
 }
 
 QStringList Boxes::x11Boxes() const
 {
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value("x11Boxes").toVariant().toStringList() : QStringList();
     }
@@ -351,7 +351,7 @@ void Boxes::setX11(const QString &name, bool on)
         return;
     }
     if (!x11Available()) {
-        emit message(tr("This copy of Ferrix has no X server for Linux boxes."));
+        emit message(tr("This copy of Zirah has no X server for Linux boxes."));
         emit x11Changed();
         return;
     }
@@ -360,21 +360,21 @@ void Boxes::setX11(const QString &name, bool on)
     emit x11Changed();
     // Xwayland (with Mesa's EGL and drivers: without them its drawing code
     // aborts at start) and the two X libraries xwayland-satellite uses, from the box's
-    // own Linux. Ferrix's xwayland-satellite is built on Debian 13 and needs
+    // own Linux. Zirah's xwayland-satellite is built on Debian 13 and needs
     // glibc 2.39 or newer: Debian 13, Ubuntu 24.04 and later, Fedora, Arch,
     // openSUSE Tumbleweed, Rocky 10. Its copy built on Rocky Linux 9
-    // (xwayland-satellite-el9, ferrix-box-devices picks it) needs 2.34: Rocky,
+    // (xwayland-satellite-el9, zirah-box-devices picks it) needs 2.34: Rocky,
     // Alma and RHEL 9. Not Alpine (musl). And xwayland-satellite needs
     // Xwayland 23.1 or newer: Debian 12 and Ubuntu 22.04 have 22.1, so they're
     // told so after the install (13 Dec 2026)
-    const bool el9 = QFileInfo(QStringLiteral("/usr/libexec/ferrix/xwayland-satellite-el9")).isExecutable();
+    const bool el9 = QFileInfo(QStringLiteral("/usr/libexec/zirah/xwayland-satellite-el9")).isExecutable();
     const QString script = takeTurns() + QStringLiteral("el9=%1\n").arg(el9 ? 1 : 0) + QStringLiteral(
         "v=$(getconf GNU_LIBC_VERSION 2>/dev/null | cut -d' ' -f2)\n"
         "maj=${v%%.*}; min=${v#*.}; min=${min%%.*}\n"
         "case \"$maj$min\" in ''|*[!0-9]*) maj=0; min=0 ;; esac\n"
         "need=2.39; [ \"$el9\" = 1 ] && need=2.34\n"
         "if [ \"$maj\" -lt 2 ] || { [ \"$maj\" -eq 2 ] && [ \"$min\" -lt \"${need#2.}\" ]; }; then\n"
-        "  echo \"Its Linux is too old for Ferrix's X server (glibc ${v:-none}; $need or newer is needed).\" >&2; exit 4; fi\n"
+        "  echo \"Its Linux is too old for Zirah's X server (glibc ${v:-none}; $need or newer is needed).\" >&2; exit 4; fi\n"
         "begin >/dev/null\n"
         "if command -v apt-get >/dev/null; then export DEBIAN_FRONTEND=noninteractive; pm apt-get update -q >/dev/null 2>&1; pm apt-get install -y -q --no-install-recommends xwayland libxcb1 libxcb-cursor0 libegl1 libegl-mesa0 libgl1-mesa-dri\n"
         "elif command -v dnf >/dev/null; then pm dnf install -y -q xorg-x11-server-Xwayland libxcb xcb-util-cursor mesa-libEGL mesa-dri-drivers\n"
@@ -390,7 +390,7 @@ void Boxes::setX11(const QString &name, bool on)
         "xmaj=${xv%%.*}; xmin=${xv#*.}\n"
         "case \"$xmaj$xmin\" in ''|*[!0-9]*) xmaj=0; xmin=0 ;; esac\n"
         "if [ \"$xmaj\" -lt 23 ] || { [ \"$xmaj\" -eq 23 ] && [ \"$xmin\" -lt 1 ]; }; then\n"
-        "  echo \"Its Xwayland is too old for Ferrix's X server (${xv:-${line:-none}}; 23.1 or newer is needed).\" >&2; exit 5; fi\n");
+        "  echo \"Its Xwayland is too old for Zirah's X server (${xv:-${line:-none}}; 23.1 or newer is needed).\" >&2; exit 5; fi\n");
     Engine::instance()->run("podman", {"exec", "--user", "root", name, "sh", "-c", script}, [this, name, write](int code, QByteArray, QByteArray err) {
         m_addingX11 = {};
         if (code != 0) {
@@ -404,7 +404,7 @@ void Boxes::setX11(const QString &name, bool on)
         write(true);
         // Its X server now, if the box runs (else the next app from it starts it)
         if (Engine::instance()->item(name).value("running").toBool())
-            Engine::instance()->run("/usr/libexec/ferrix/ferrix-box-x11", {name}, {});
+            Engine::instance()->run("/usr/libexec/zirah/zirah-box-x11", {name}, {});
         emit message(tr("Apps in %1 that need X11 work now. Their X server runs inside this box only.").arg(name));
     });
 }
@@ -477,7 +477,7 @@ QString Boxes::homeOf(const QString &name) const
 
 void Boxes::openDiary(const QString &name) const
 {
-    QProcess::startDetached(QStringLiteral("ferrix-control-panel"), {QStringLiteral("--page"), QStringLiteral("security/diary/box:") + name});
+    QProcess::startDetached(QStringLiteral("zirah-control-panel"), {QStringLiteral("--page"), QStringLiteral("security/diary/box:") + name});
 }
 
 QStringList Boxes::terminalCommand(const QString &name) const
@@ -486,7 +486,7 @@ QStringList Boxes::terminalCommand(const QString &name) const
     // An Installer's box isn't one of those, and a box may be called like one of box's own words
     static const QStringList own{"use", "see", "help"};
     const bool plain = own.contains(name) || !Engine::instance()->item(name).value("appsBox").toString().isEmpty();
-    return plain ? QStringList{"ferrix-box", "enter", name} : QStringList{"box", name};
+    return plain ? QStringList{"zirah-box", "enter", name} : QStringList{"box", name};
 }
 
 void Boxes::setMaking(int step, const QString &text, const QString &error)
@@ -572,11 +572,11 @@ void Boxes::createContainer(const QVariantMap &spec, const QString &image)
     const QString inRun = "/run/user/" + uid;
     QStringList uses;
     QStringList args{"create", "--name", name, "--hostname", name,
-                     "--label", "org.ferrix.box=1", "--label", "org.ferrix.box.system=" + spec.value("systemName").toString(),
-                     "--label", "org.ferrix.box.home=" + boxHome, "--label", "org.ferrix.lockers=1",
+                     "--label", "org.zirah.box=1", "--label", "org.zirah.box.system=" + spec.value("systemName").toString(),
+                     "--label", "org.zirah.box.home=" + boxHome, "--label", "org.zirah.lockers=1",
                      // The same in its OCI file, where the security service reads
                      // it to call its traffic "a Linux box" (labels aren't there)
-                     "--annotation", "org.ferrix.box=1", "--annotation", "org.ferrix.box.system=" + spec.value("systemName").toString(),
+                     "--annotation", "org.zirah.box=1", "--annotation", "org.zirah.box.system=" + spec.value("systemName").toString(),
                      "--userns", "keep-id", "--init",
                      // Its own home, where its apps keep their settings and files
                      "--volume", boxHome + ':' + home,
@@ -593,8 +593,8 @@ void Boxes::createContainer(const QVariantMap &spec, const QString &image)
         args << "--volume" << sock + ':' + inRun + "/wayland-0" << "--env" << "WAYLAND_DISPLAY=wayland-0"
              << "--env" << "XDG_SESSION_TYPE=wayland" << "--env" << "QT_QPA_PLATFORM=wayland;xcb" << "--env" << "GDK_BACKEND=wayland,x11"
              << "--env" << "SDL_VIDEODRIVER=wayland,x11" << "--env" << "MOZ_ENABLE_WAYLAND=1" << "--env" << "ELECTRON_OZONE_PLATFORM_HINT=wayland"
-             // Ferrix's fonts, so apps inside look like the rest
-             << "--volume" << "/usr/share/fonts:/usr/local/share/fonts/ferrix:ro";
+             // Zirah's fonts, so apps inside look like the rest
+             << "--volume" << "/usr/share/fonts:/usr/local/share/fonts/zirah:ro";
         uses << "windows";
     }
     if (spec.value("sound", true).toBool()) {
@@ -606,7 +606,7 @@ void Boxes::createContainer(const QVariantMap &spec, const QString &image)
     if (spec.value("gpu", true).toBool() && QFileInfo::exists("/dev/dri")) { args << "--device" << "/dev/dri"; uses << "gpu"; }
     if (!spec.value("network", true).toBool()) args << "--network" << "none"; else uses << "network";
     // USB and serial devices aren't given here (a device given at making stays
-    // the one plugged in then): ferrix-box-devices puts them in while the box
+    // the one plugged in then): zirah-box-devices puts them in while the box
     // runs and its switch is on (set once it's made)
     if (spec.value("usb", false).toBool()) uses << "usb";
     // Licences tied to this computer (FlexNet and the like read the network
@@ -618,15 +618,15 @@ void Boxes::createContainer(const QVariantMap &spec, const QString &image)
         const QVariantMap id = licenceId();
         if (!id.value("mac").toString().isEmpty()) {
             args << "--network" << "pasta:--ns-ifname,eth0,--ns-mac-addr," + id.value("mac").toString();
-            args << "--label" << "org.ferrix.box.licence=" + id.value("mac").toString();
+            args << "--label" << "org.zirah.box.licence=" + id.value("mac").toString();
             const int at = args.indexOf("--hostname");
             if (at >= 0 && !id.value("hostname").toString().isEmpty()) args[at + 1] = id.value("hostname").toString();
             uses << "licence";
         }
     }
-    if (spec.value("system").toString() == "electronics") args << "--label" << "org.ferrix.box.starter=electronics";
+    if (spec.value("system").toString() == "electronics") args << "--label" << "org.zirah.box.starter=electronics";
     if (spec.value("admin", true).toBool()) uses << "admin";
-    args << "--label" << "org.ferrix.box.uses=" + uses.join(',');
+    args << "--label" << "org.zirah.box.uses=" + uses.join(',');
     args << image << "sleep" << "infinity";
     Engine::instance()->run("podman", args, [this, spec, name](int code, QByteArray, QByteArray err) {
         if (code != 0) { setMaking(2, tr("Couldn't make the box."), QString::fromUtf8(err).trimmed().section('\n', -1)); return; }
@@ -645,7 +645,7 @@ void Boxes::setUp(const QVariantMap &spec)
             "set -e\n"
             "u=$(getent passwd %1 | cut -d: -f1)\n"
             "[ -n \"$u\" ] || { echo 'Your account is missing in the box' >&2; exit 1; }\n"
-            // Its runtime folder (where the window and sound sockets are) is yours, as on Ferrix
+            // Its runtime folder (where the window and sound sockets are) is yours, as on Zirah
             "mkdir -p /run/user/%1 && chown %1:$(id -g \"$u\") /run/user/%1 && chmod 0700 /run/user/%1\n"
             "echo %2 > /etc/hostname 2>/dev/null || true\n"
             "if [ %3 = 1 ]; then\n"
@@ -655,8 +655,8 @@ void Boxes::setUp(const QVariantMap &spec)
             "    { command -v zypper >/dev/null && zypper -nq install sudo; } || { command -v apk >/dev/null && apk add -q sudo; } || true\n"
             "  fi\n"
             "  mkdir -p /etc/sudoers.d\n"
-            "  printf '%s ALL=(ALL) NOPASSWD: ALL\\n' \"$u\" > /etc/sudoers.d/ferrix-box\n"
-            "  chmod 0440 /etc/sudoers.d/ferrix-box\n"
+            "  printf '%s ALL=(ALL) NOPASSWD: ALL\\n' \"$u\" > /etc/sudoers.d/zirah-box\n"
+            "  chmod 0440 /etc/sudoers.d/zirah-box\n"
             "fi\n")
             .arg(getuid()).arg(name).arg(spec.value("admin", true).toBool() ? 1 : 0);
         e->run("podman", {"exec", "--user", "root", name, "sh", "-c", script}, [this, e, name, spec](int code2, QByteArray, QByteArray err2) {
@@ -739,7 +739,7 @@ void Boxes::installTools(const QVariantMap &spec)
     p->start("podman", {"exec", "--user", "root", name, "sh", "-c",
                         "export DEBIAN_FRONTEND=noninteractive; apt-get update -q >/dev/null && "
                         "apt-get install -y -q --no-install-recommends -o APT::Status-Fd=3 " + packages.join(' ') +
-                        " 3>&1 >/var/tmp/ferrix-tools.log 2>&1 || { r=$?; tail -n 4 /var/tmp/ferrix-tools.log >&2; exit $r; }; apt-get clean"});
+                        " 3>&1 >/var/tmp/zirah-tools.log 2>&1 || { r=$?; tail -n 4 /var/tmp/zirah-tools.log >&2; exit $r; }; apt-get clean"});
 }
 
 // ---------------------------------------------------------------- apps
@@ -770,7 +770,7 @@ QString Boxes::desktopIdFor(const QString &box, const QString &appKey) const
 {
     QString key = appKey;
     key.replace(QRegularExpression("[^A-Za-z0-9_.-]"), "_");
-    return "ferrix-box-" + box + '-' + key;
+    return "zirah-box-" + box + '-' + key;
 }
 
 static QHash<QString, QString> parseEntry(const QString &text)
@@ -809,8 +809,8 @@ void Boxes::watchApps(const QString &box)
 void Boxes::scan()
 {
     if (m_current.isEmpty()) return;
-    // Made-up apps for pictures (FERRIX_LOCKERS_SAMPLE, see engine.cpp): its "boxApps" and "commands"
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    // Made-up apps for pictures (ZIRAH_LOCKERS_SAMPLE, see engine.cpp): its "boxApps" and "commands"
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         if (f.open(QIODevice::ReadOnly)) {
             const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
@@ -853,7 +853,7 @@ void Boxes::scan()
         // What is exported already
         QHash<QString, QHash<QString, QString>> exported;
         const QStringList pinned = [] {
-            QFile f(QDir::homePath() + "/.config/ferrix/shell.json");
+            QFile f(QDir::homePath() + "/.config/zirah/shell.json");
             QStringList p;
             if (f.open(QIODevice::ReadOnly)) {
                 const QString s = QString::fromUtf8(f.readAll());
@@ -864,12 +864,12 @@ void Boxes::scan()
             }
             return p;
         }();
-        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + box + "-*.desktop"}, QDir::Files)) {
+        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + box + "-*.desktop"}, QDir::Files)) {
             QFile f(fi.filePath());
             if (!f.open(QIODevice::ReadOnly)) continue;
             QHash<QString, QString> kv = parseEntry(QString::fromUtf8(f.readAll()));
             kv.insert("@id", fi.completeBaseName());
-            exported.insert(kv.value("X-Ferrix-Box-App"), kv);
+            exported.insert(kv.value("X-Zirah-Box-App"), kv);
         }
         QVariantList rows;
         QSet<QString> seen;
@@ -904,8 +904,8 @@ void Boxes::scan()
             for (auto it = exported.begin(); it != exported.end(); ++it) {
                 if (seen.contains(it.key())) continue;
                 // A single-file app the Installer kept in the box: its entry
-                // isn't among the box's own (ferrix-apps-box removes it)
-                if (it.value().value("X-Ferrix-Installed") == "appimage") continue;
+                // isn't among the box's own (zirah-apps-box removes it)
+                if (it.value().value("X-Zirah-Installed") == "appimage") continue;
                 QFile::remove(appsDir() + '/' + it.value().value("@id") + ".desktop");
                 setPinned(it.value().value("@id"), false);
             }
@@ -927,7 +927,7 @@ void Boxes::scan()
         for (const QFileInfo &fi : QDir(QDir::homePath() + "/.local/bin").entryInfoList(QDir::Files)) {
             QFile f(fi.filePath());
             if (fi.size() > 4096 || !f.open(QIODevice::ReadOnly)) continue;
-            if (QString::fromUtf8(f.readAll()).contains("# ferrix-box " + box + "\n")) m_commands << fi.fileName();
+            if (QString::fromUtf8(f.readAll()).contains("# zirah-box " + box + "\n")) m_commands << fi.fileName();
         }
         emit appsChanged();
     });
@@ -935,7 +935,7 @@ void Boxes::scan()
 
 void Boxes::setPinned(const QString &desktopId, bool on)
 {
-    QDBusMessage m = QDBusMessage::createMethodCall("org.ferrix.Shell", "/org/ferrix/Shell", "org.ferrix.Shell", "SetPinned");
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "SetPinned");
     m.setArguments({desktopId, on});
     QDBusConnection::sessionBus().asyncCall(m);
 }
@@ -954,24 +954,24 @@ void Boxes::exportApp(const QVariantMap &app, bool dock, bool search)
     QDir().mkpath(appsDir());
     // The icon, copied out of the box (the desktop can't see inside it)
     const QString iconName = app.value("icon").toString();
-    const QString iconDir = QDir::homePath() + "/.local/share/ferrix/boxes/" + box + "/icons";
+    const QString iconDir = QDir::homePath() + "/.local/share/zirah/boxes/" + box + "/icons";
     QDir().mkpath(iconDir);
     const QString systemName = Engine::instance()->item(box).value("system").toString();
     const QVariantMap boxTile = Engine::instance()->tileFor(systemName.isEmpty() ? box : systemName.toLower());
     auto write = [this, app, dock, search, box, id, file, systemName, boxTile](const QString &icon) {
         QString exec = app.value("exec").toString();
-        // ferrix-box runs it inside: field codes stay for the shell to fill in
+        // zirah-box runs it inside: field codes stay for the shell to fill in
         QStringList lines{"[Desktop Entry]", "Type=Application", "Name=" + app.value("name").toString()};
         if (!app.value("comment").toString().isEmpty()) lines << "Comment=" + app.value("comment").toString();
         lines << "Icon=" + (icon.isEmpty() ? QStringLiteral("application-x-executable") : icon)
-              << "Exec=ferrix-box run " + box + ' ' + exec
-              << "TryExec=ferrix-box"
+              << "Exec=zirah-box run " + box + ' ' + exec
+              << "TryExec=zirah-box"
               << "Terminal=" + QString(app.value("terminal").toBool() ? "true" : "false");
         if (!app.value("categories").toString().isEmpty()) lines << "Categories=" + app.value("categories").toString();
         lines << "StartupWMClass=" + app.value("wmClass").toString()
-              << "X-Ferrix-Box=" + box << "X-Ferrix-Box-App=" + app.value("key").toString()
-              << "X-Ferrix-Box-System=" + systemName << "X-Ferrix-Box-Letter=" + boxTile.value("letter").toString()
-              << "X-Ferrix-Box-Hue=" + boxTile.value("hue").toString();
+              << "X-Zirah-Box=" + box << "X-Zirah-Box-App=" + app.value("key").toString()
+              << "X-Zirah-Box-System=" + systemName << "X-Zirah-Box-Letter=" + boxTile.value("letter").toString()
+              << "X-Zirah-Box-Hue=" + boxTile.value("hue").toString();
         if (!search) lines << "NoDisplay=true";
         QSaveFile f(file);
         if (!f.open(QIODevice::WriteOnly)) { emit message(tr("Couldn't write %1.").arg(file)); return; }
@@ -1076,7 +1076,7 @@ void Boxes::findPackages(const QString &textIn)
         emit foundChanged();
     };
     // Made-up software for pictures: its "found", as apt says it
-    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+    if (const QString sample = qEnvironmentVariable("ZIRAH_LOCKERS_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
         QStringList lines;
         if (f.open(QIODevice::ReadOnly)) lines = QJsonDocument::fromJson(f.readAll()).object().value("found").toVariant().toStringList();
@@ -1109,7 +1109,7 @@ void Boxes::install(const QString &package)
         m_installing.insert("ok", code == 0);
         emit installingChanged();
         emit message(code == 0 ? tr("%1 is installed in %2.").arg(package, box) : tr("%1 wasn't installed. The log says why.").arg(package));
-        // Its commands work in Ferrix Terminal at once; one that somebody else answers is asked about
+        // Its commands work in Zirah Terminal at once; one that somebody else answers is asked about
         if (code == 0) BoxCommands::instance()->installed(box);
         if (box == m_current) scan();
     });
@@ -1137,7 +1137,7 @@ void Boxes::setMicAndCamera(const QString &name, bool on)
         else emit message(why.isEmpty() ? tr("Couldn’t change %1.").arg(name) : why);
         Engine::instance()->refresh();
     });
-    p->start("/usr/libexec/ferrix/ferrix-apps-box", {"walls", system, "--mic", on ? "on" : "off"});
+    p->start("/usr/libexec/zirah/zirah-apps-box", {"walls", system, "--mic", on ? "on" : "off"});
 }
 
 void Boxes::removeBox(const QString &name, bool withHome)
@@ -1147,14 +1147,14 @@ void Boxes::removeBox(const QString &name, bool withHome)
     e->run("podman", {"rm", "--force", "--time", "5", name}, [this, name, withHome](int code, QByteArray, QByteArray err) {
         if (code != 0) { emit message(QString::fromUtf8(err).trimmed()); return; }
         // Its apps, icons and commands go with it
-        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + name + "-*.desktop"}, QDir::Files)) {
+        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"zirah-box-" + name + "-*.desktop"}, QDir::Files)) {
             setPinned(fi.completeBaseName(), false);
             QFile::remove(fi.filePath());
         }
-        QDir(QDir::homePath() + "/.local/share/ferrix/boxes/" + name).removeRecursively();
+        QDir(QDir::homePath() + "/.local/share/zirah/boxes/" + name).removeRecursively();
         for (const QFileInfo &fi : QDir(QDir::homePath() + "/.local/bin").entryInfoList(QDir::Files)) {
             QFile f(fi.filePath());
-            if (fi.size() < 4096 && f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()).contains("# ferrix-box " + name + "\n")) {
+            if (fi.size() < 4096 && f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()).contains("# zirah-box " + name + "\n")) {
                 f.close();
                 QFile::remove(fi.filePath());
             }

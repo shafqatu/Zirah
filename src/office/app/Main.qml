@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Print
-import Ferrix.Office
+import Zirah.Ui
+import Zirah.App
+import Zirah.Print
+import Zirah.Office
 
-// Ferrix Office, as on the design's boards ("Next: Documents, like office"):
+// Zirah Office, as on the design's boards ("Next: Documents, like office"):
 // the sidebar (New, Home, Recent, Templates, places and kinds, where editing
 // happens) and the page (home, templates, getting the editor, the safe
 // viewer), floating as panels on the theme's backdrop like USB Maker.
@@ -16,7 +16,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: page === "viewer" && viewing ? viewing.name + qsTr(" — Ferrix Office") : qsTr("Ferrix Office")
+    title: page === "viewer" && viewing ? viewing.name + qsTr(" — Zirah Office") : qsTr("Zirah Office")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -74,7 +74,7 @@ Window {
     function toast(text) { message = text; toastTimer.restart() }
     Timer { id: toastTimer; interval: 4200; onTriggered: win.message = "" }
     function printFile(path) {
-        printOverlay.open({ title: String(path).split("/").pop(), remakes: true, appName: qsTr("Ferrix Office") })
+        printOverlay.open({ title: String(path).split("/").pop(), remakes: true, appName: qsTr("Zirah Office") })
         printOverlay.path = path
     }
 
@@ -222,7 +222,7 @@ Window {
         }
     }
 
-    // ---- pictures of each state (ferrix-office --demo WHAT) ----
+    // ---- pictures of each state (zirah-office --demo WHAT) ----
     function demo(what) {
         const [kind, a] = String(what).split("=")
         if (kind === "home") { showFilter(a || "") }

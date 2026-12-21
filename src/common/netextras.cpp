@@ -20,9 +20,9 @@
 #include <QUrl>
 
 namespace {
-const QString kService = QStringLiteral("org.ferrix.Security");
-const QString kPath = QStringLiteral("/org/ferrix/Security");
-const QString kIface = QStringLiteral("org.ferrix.Security1");
+const QString kService = QStringLiteral("org.zirah.Security");
+const QString kPath = QStringLiteral("/org/zirah/Security");
+const QString kIface = QStringLiteral("org.zirah.Security1");
 NetExtras *s_instance = nullptr;
 
 QVariantMap parse(const QString &json) { return QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap(); }
@@ -30,7 +30,7 @@ QString compact(const QVariantMap &m) { return QString::fromUtf8(QJsonDocument(Q
 
 QString downloadsSettings()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/ferrix/downloads.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/zirah/downloads.json");
 }
 
 // Wi-Fi QR codes escape these with a backslash
@@ -44,8 +44,8 @@ QString qrEscape(QString s)
 QString words(const QDBusError &e)
 {
     if (e.type() == QDBusError::AccessDenied) return QObject::tr("That needs someone at this computer (or an administrator’s password).");
-    if (e.type() == QDBusError::ServiceUnknown) return QObject::tr("Ferrix’s security service isn’t running.");
-    if (e.type() == QDBusError::NoReply || e.type() == QDBusError::Timeout) return QObject::tr("Ferrix’s security service didn’t answer in time.");
+    if (e.type() == QDBusError::ServiceUnknown) return QObject::tr("Zirah’s security service isn’t running.");
+    if (e.type() == QDBusError::NoReply || e.type() == QDBusError::Timeout) return QObject::tr("Zirah’s security service didn’t answer in time.");
     return e.message();
 }
 }   // namespace
@@ -60,13 +60,13 @@ NetExtras::NetExtras(QObject *parent) : QObject(parent)
     connect(&m_debounce, &QTimer::timeout, this, &NetExtras::refresh);
     // Pictures without the service (headless renders of the pages): the
     // state from a file, and changes ask nothing
-    if (!qEnvironmentVariableIsEmpty("FERRIX_NET_SAMPLE")) { refresh(); return; }
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_NET_SAMPLE")) { refresh(); return; }
     QDBusConnection bus = QDBusConnection::systemBus();
     bus.connect(kService, kPath, kIface, QStringLiteral("Changed"), this, SLOT(onChanged()));
     bus.connect(kService, kPath, kIface, QStringLiteral("VpnAsk"), this, SLOT(onVpnAsk(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("VpnAskDone"), this, SLOT(onVpnAskDone(QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("NetNote"), this, SLOT(onNote(QString,QString)));
-    bus.connect(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"), QStringLiteral("org.ferrix.Updates1"),
+    bus.connect(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"), QStringLiteral("org.zirah.Updates1"),
                 QStringLiteral("Changed"), this, SLOT(onChanged()));
     auto *watcher = new QDBusServiceWatcher(kService, bus, QDBusServiceWatcher::WatchForRegistration, this);
     connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &NetExtras::refresh);
@@ -77,8 +77,8 @@ void NetExtras::onChanged() { m_debounce.start(); }
 
 void NetExtras::refresh()
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_NET_SAMPLE")) {
-        QFile f(qEnvironmentVariable("FERRIX_NET_SAMPLE"));
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_NET_SAMPLE")) {
+        QFile f(qEnvironmentVariable("ZIRAH_NET_SAMPLE"));
         const QVariantMap all = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().toVariantMap() : QVariantMap();
         m_present = true;
         m_vpn = all.value(QStringLiteral("vpn")).toMap();
@@ -108,7 +108,7 @@ void NetExtras::refresh()
         m_level = all.value(QStringLiteral("level")).toString();
         readUpdates();
         readAddon();
-        // Downloads keeps its own switch (~/.config/ferrix/downloads.json)
+        // Downloads keeps its own switch (~/.config/zirah/downloads.json)
         QFile f(downloadsSettings());
         if (f.open(QIODevice::ReadOnly))
             m_downloadsWait = QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("metered")).toString(QStringLiteral("pause")) != QLatin1String("go");
@@ -118,8 +118,8 @@ void NetExtras::refresh()
 
 void NetExtras::readUpdates()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                    QStringLiteral("org.ferrix.Updates1"), QStringLiteral("Status"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                    QStringLiteral("org.zirah.Updates1"), QStringLiteral("Status"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 5000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -130,12 +130,12 @@ void NetExtras::readUpdates()
     });
 }
 
-// The Tailscale add-on as ferrix-updated sees it (sealed Ferrix): there, its
+// The Tailscale add-on as zirah-updated sees it (sealed Zirah): there, its
 // size before it's fetched, and how far a download is
 void NetExtras::readAddon()
 {
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                    QStringLiteral("org.ferrix.Updates1"), QStringLiteral("Addons"));
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                    QStringLiteral("org.zirah.Updates1"), QStringLiteral("Addons"));
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 5000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
@@ -159,7 +159,7 @@ void NetExtras::readAddon()
                 out = QVariantMap{{"available", offered}, {"state", state},
                                   // Not offered (yet) because: asking, unreachable, none
                                   {"offer", a.value(QLatin1String("offer")).toString()},
-                                  // Ferrix's own update is being written: it comes after that
+                                  // Zirah's own update is being written: it comes after that
                                   {"behind", a.value(QLatin1String("job")).toObject().value(QLatin1String("behind")).toBool()},
                                   {"progress", a.value(QLatin1String("job")).toObject().value(QLatin1String("progress")).toInt()},
                                   {"size", a.value(QLatin1String("downloadSize")).toVariant()}, {"installedSize", a.value(QLatin1String("installedSize")).toVariant()},
@@ -197,14 +197,14 @@ void NetExtras::clearError() { setError({}); }
 
 void NetExtras::call(const QString &method, const QVariantList &args, const QString &busy, std::function<void(const QVariant &)> done)
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_NET_SAMPLE")) return;
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_NET_SAMPLE")) return;
     QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, method);
     m.setArguments(args);
     m.setInteractiveAuthorizationAllowed(true);   // Strict: an administrator's password for some
     if (!busy.isEmpty()) setBusy(busy);
     setError({});
     // A password may take a while (passwordwait.h: the service gives up first)
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, busy, done](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage reply = w->reply();
@@ -303,10 +303,10 @@ void NetExtras::openVpnPage(const QString &askId, const QString &url)
     const QUrl u(url, QUrl::StrictMode);
     if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return;
     call(QStringLiteral("VpnAnswer"), {askId, compact({{"open", true}})}, {}, [u](const QVariant &) {
-        QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+        QString app = zirah::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
         if (app.isEmpty()) app = QStringLiteral("firefox-esr");
-        const QStringList argv = ferrix::appCommand(app, u.toString(QUrl::FullyEncoded));
-        if (!argv.isEmpty()) ferrix::launchDetached(argv, app);
+        const QStringList argv = zirah::appCommand(app, u.toString(QUrl::FullyEncoded));
+        if (!argv.isEmpty()) zirah::launchDetached(argv, app);
     });
 }
 
@@ -404,9 +404,9 @@ void NetExtras::retryPq() { call(QStringLiteral("VpnPqRetry"), {}, QStringLitera
 
 void NetExtras::installTailscale()
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_NET_SAMPLE")) return;
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                    QStringLiteral("org.ferrix.Updates1"), QStringLiteral("InstallAddon"));
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_NET_SAMPLE")) return;
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                    QStringLiteral("org.zirah.Updates1"), QStringLiteral("InstallAddon"));
     m << QStringLiteral("tailscale");
     m.setInteractiveAuthorizationAllowed(true);
     setBusy(QStringLiteral("ts-install"));
@@ -417,7 +417,7 @@ void NetExtras::installTailscale()
         m_tsAddon[QStringLiteral("error")] = QString();
         emit changed();
     }
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         if (m_busy == QLatin1String("ts-install")) setBusy({});
@@ -458,11 +458,11 @@ void NetExtras::setPlan(const QString &networkId, const QVariantMap &plan) { cal
 void NetExtras::setWait(const QString &what, bool on)
 {
     if (what == QLatin1String("updates")) {
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Updates"), QStringLiteral("/org/ferrix/Updates"),
-                                                        QStringLiteral("org.ferrix.Updates1"), QStringLiteral("SetWaitOnMetered"));
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Updates"), QStringLiteral("/org/zirah/Updates"),
+                                                        QStringLiteral("org.zirah.Updates1"), QStringLiteral("SetWaitOnMetered"));
         m << on;
         m.setInteractiveAuthorizationAllowed(true);
-        auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
+        auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, ZirahPassword::kCallerWaitMs), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
             w->deleteLater();
             if (w->isError()) setError(words(w->error()));
@@ -489,8 +489,8 @@ void NetExtras::setWait(const QString &what, bool on)
 
 QVariantMap NetExtras::dataUse()
 {
-    if (!qEnvironmentVariableIsEmpty("FERRIX_NET_SAMPLE")) {
-        QFile f(qEnvironmentVariable("FERRIX_NET_SAMPLE"));
+    if (!qEnvironmentVariableIsEmpty("ZIRAH_NET_SAMPLE")) {
+        QFile f(qEnvironmentVariable("ZIRAH_NET_SAMPLE"));
         return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("data")).toObject().toVariantMap() : QVariantMap();
     }
     const QDBusMessage r = QDBusConnection::systemBus().call(QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("NetData")), QDBus::Block, 8000);

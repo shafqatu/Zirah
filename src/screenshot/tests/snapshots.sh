@@ -1,12 +1,12 @@
 #!/bin/sh
 # Pictures of Screenshot's surfaces in every theme, light and dark, without a
 # desktop: an offscreen 1440x900 screen, a made-up desktop picture standing in
-# for the capture plugin (FERRIX_SCREENSHOT_FAKE), and a scripted session
+# for the capture plugin (ZIRAH_SCREENSHOT_FAKE), and a scripted session
 # (selftest.h). For checking against the Screenshot and ScreenshotEdit boards.
 #
 #   tests/snapshots.sh BUILD_DIR OUT_DIR [theme...]
 #
-# BUILD_DIR must be configured with -DFERRIX_SCREENSHOT_SELFTEST=ON (development only).
+# BUILD_DIR must be configured with -DZIRAH_SCREENSHOT_SELFTEST=ON (development only).
 # Needs ffmpeg (for the made-up desktop) and dbus-run-session. Writes only
 # under OUT_DIR (a home folder per theme for the settings files, and the PNGs).
 set -eu
@@ -14,7 +14,7 @@ build=$1
 out=$2
 shift 2
 themes=${*:-"Frosted Glass Gel Unix_Classic Gray_Classic Mono"}
-app="$build/screenshot/ferrix-screenshot"
+app="$build/screenshot/zirah-screenshot"
 mkdir -p "$out"
 
 # The desktop: a wallpaper colour, a Files-like and a Notes-like window, a dock
@@ -50,14 +50,14 @@ for theme in $themes; do
         name=$(echo "$theme" | tr '_' ' ')
         tag="$theme"; [ "$dark" = true ] && tag="$theme-dark"
         home="$out/home-$tag"
-        mkdir -p "$home/.config/ferrix" "$home/run"
+        mkdir -p "$home/.config/zirah" "$home/run"
         chmod 700 "$home/run"
-        printf '{ "theme": "%s", "dark": %s }\n' "$name" "$dark" > "$home/.config/ferrix/shell.json"
-        rm -f "$home/.config/ferrix/screenshot.json"
+        printf '{ "theme": "%s", "dark": %s }\n' "$name" "$dark" > "$home/.config/zirah/shell.json"
+        rm -f "$home/.config/zirah/screenshot.json"
         HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_RUNTIME_DIR="$home/run" \
         QT_QPA_PLATFORM="offscreen:configfile=$out/screen.json" \
-        FERRIX_SCREENSHOT_FAKE="$desk" FERRIX_SCREENSHOT_SCRIPT="$script" \
-        FERRIX_SCREENSHOT_SNAPSHOTS="$out/$tag" \
+        ZIRAH_SCREENSHOT_FAKE="$desk" ZIRAH_SCREENSHOT_SCRIPT="$script" \
+        ZIRAH_SCREENSHOT_SNAPSHOTS="$out/$tag" \
             dbus-run-session -- "$app" --background 2>"$out/$tag.log" || echo "$tag: exit $?"
         echo "$tag: $(ls "$out/$tag" 2>/dev/null | wc -l) pictures"
     done

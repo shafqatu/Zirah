@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Ferrix's release signing keys, in an encrypted disk image on this Mac
+# Zirah's release signing keys, in an encrypted disk image on this Mac
 # (docs/design.md, "Release builds, keys and publishing"; step by step in
 # keys/README.md). Run it in your own terminal: it asks for the passphrase
 # itself, and nobody else needs to see it.
 #
-#   scripts/release-keys.sh create     make the image (~/Ferrix release keys.dmg,
+#   scripts/release-keys.sh create     make the image (~/Zirah release keys.dmg,
 #                                      AES-256) and every release key inside it;
 #                                      exports the public parts to keys/release/
 #   scripts/release-keys.sh mount      open it, read-only (for a release build
@@ -17,7 +17,7 @@
 #                                      how to copy the image to a USB stick; with
 #                                      the path of such a copy, checks it
 #
-# --test (any command) works on a TEST RELEASE image instead (~/Ferrix TEST
+# --test (any command) works on a TEST RELEASE image instead (~/Zirah TEST
 # RELEASE keys.dmg, public parts in keys/release-test/, never committed): keys
 # for trying the release tools, marked TEST RELEASE everywhere, which a real
 # release (scripts/build.sh … --release) refuses.
@@ -27,7 +27,7 @@
 # VM's memory (a tmpfs) while it runs. The update GPG key is made by the
 # build VM's GnuPG in memory (/dev/shm) and written straight into the image,
 # because this Mac has no GnuPG; nothing of it stays in the VM.
-# FERRIX_KEYS_IMAGE (FERRIX_TEST_KEYS_IMAGE) puts the image somewhere else.
+# ZIRAH_KEYS_IMAGE (ZIRAH_TEST_KEYS_IMAGE) puts the image somewhere else.
 set -euo pipefail
 
 FX_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -49,7 +49,7 @@ IMG=$(fx_image "$KIND")
 VOLNAME=$(fx_volname "$KIND")
 VOL="/Volumes/$VOLNAME"
 PUBDIR=$(fx_pubdir "$KIND")
-if [ "$KIND" = test ]; then LABEL="Ferrix TEST RELEASE"; TFLAG=" --test"; else LABEL="Ferrix release"; TFLAG=""; fi
+if [ "$KIND" = test ]; then LABEL="Zirah TEST RELEASE"; TFLAG=" --test"; else LABEL="Zirah release"; TFLAG=""; fi
 
 # The passphrase: typed at the terminal (not shown), or one line on stdin
 # when there's no terminal (scripted tests with a made-up passphrase). It
@@ -95,11 +95,11 @@ export_public() {
     local k="$VOL/keys" o
     o=$(fx_openssl)
     ( umask 022; mkdir -p "$PUBDIR" ); chmod 755 "$PUBDIR"
-    cp "$k/secureboot.crt" "$PUBDIR/ferrix-secureboot.crt"
-    "$o" x509 -in "$k/secureboot.crt" -outform DER -out "$PUBDIR/ferrix-mok.der"
+    cp "$k/secureboot.crt" "$PUBDIR/zirah-secureboot.crt"
+    "$o" x509 -in "$k/secureboot.crt" -outform DER -out "$PUBDIR/zirah-mok.der"
     cp "$k/pcr-initrd.pem" "$PUBDIR/tpm2-pcr-public-key.pem"
     cp "$k/import-pubring.gpg" "$PUBDIR/import-pubring.gpg"
-    cp "$k/mldsa.pem" "$PUBDIR/ferrix-mldsa.pem"
+    cp "$k/mldsa.pem" "$PUBDIR/zirah-mldsa.pem"
     cp "$k/FINGERPRINTS" "$PUBDIR/FINGERPRINTS"
     {
         echo "# $LABEL keys: the public parts"
@@ -111,10 +111,10 @@ export_public() {
         echo
         echo "| File | What it is | SHA-256 fingerprint |"
         echo "|---|---|---|"
-        echo "| ferrix-secureboot.crt, ferrix-mok.der | Secure Boot / MOK certificate (RSA 2048, SHA-256), \`$($o x509 -in "$k/secureboot.crt" -noout -subject -nameopt RFC2253 | sed 's/^subject=//')\`, valid $($o x509 -in "$k/secureboot.crt" -noout -startdate | sed 's/.*=//') to $($o x509 -in "$k/secureboot.crt" -noout -enddate | sed 's/.*=//') | \`$(fx_fpr "$k/FINGERPRINTS" SECUREBOOT_SHA256)\` |"
+        echo "| zirah-secureboot.crt, zirah-mok.der | Secure Boot / MOK certificate (RSA 2048, SHA-256), \`$($o x509 -in "$k/secureboot.crt" -noout -subject -nameopt RFC2253 | sed 's/^subject=//')\`, valid $($o x509 -in "$k/secureboot.crt" -noout -startdate | sed 's/.*=//') to $($o x509 -in "$k/secureboot.crt" -noout -enddate | sed 's/.*=//') | \`$(fx_fpr "$k/FINGERPRINTS" SECUREBOOT_SHA256)\` |"
         echo "| tpm2-pcr-public-key.pem | the security chip's initrd PCR key (RSA 2048) | \`$(fx_fpr "$k/FINGERPRINTS" PCR_SHA256)\` |"
         echo "| import-pubring.gpg | the update key (GnuPG, ed25519, no expiry): $(fx_fpr "$k/FINGERPRINTS" GPG_UID) | \`$(fx_fpr "$k/FINGERPRINTS" GPG_FPR)\` (GnuPG fingerprint) |"
-        echo "| ferrix-mldsa.pem | the post-quantum signing key (ML-DSA-65) | \`$(fx_fpr "$k/FINGERPRINTS" MLDSA_SHA256)\` |"
+        echo "| zirah-mldsa.pem | the post-quantum signing key (ML-DSA-65) | \`$(fx_fpr "$k/FINGERPRINTS" MLDSA_SHA256)\` |"
         echo
         echo "To check a copy of the key image against these: \`scripts/release-keys.sh$TFLAG status\` with it mounted."
     } > "$PUBDIR/README.md"
@@ -130,7 +130,7 @@ create)
     limactl shell "$FX_VM" -- gpg --version < /dev/null > /dev/null 2>&1 || fx_die "The build VM ($FX_VM) must be running: its GnuPG makes the update key (scripts/vm.sh start)"
     echo "Making $IMG: an encrypted disk image (AES-256) for the $LABEL keys."
     echo "Choose a passphrase you won't forget: without it the keys are gone, and a"
-    echo "new key means every installed Ferrix has to be told about it by hand."
+    echo "new key means every installed Zirah has to be told about it by hand."
     PW=$(read_pass "New passphrase" again) || exit 1
     printf '%s\0' "$PW" | hdiutil create -quiet -size 32m -fs APFS -volname "$VOLNAME" -encryption AES-256 -stdinpass "$IMG" \
         || fx_die "hdiutil couldn't make $IMG"
@@ -141,18 +141,18 @@ create)
     T=$(mktemp -d "$VOL/.making.XXXXXX")
     cd "$T"
     if [ "$KIND" = test ]; then
-        CN_SB="Ferrix TEST RELEASE Secure Boot key (TEST ONLY)"
-        GPG_UID="Ferrix TEST RELEASE update signing key (TEST ONLY)"
+        CN_SB="Zirah TEST RELEASE Secure Boot key (TEST ONLY)"
+        GPG_UID="Zirah TEST RELEASE update signing key (TEST ONLY)"
     else
-        CN_SB="Ferrix release Secure Boot key"
-        GPG_UID="Ferrix release update signing key"
+        CN_SB="Zirah release Secure Boot key"
+        GPG_UID="Zirah release update signing key"
     fi
     # Secure Boot / MOK: RSA 2048 with SHA-256, the size Debian's shim and
     # MokManager, every UEFI firmware, the kernel's module and dm-verity
     # checks and the stages tested so far all take; a code-signing
     # certificate that isn't a CA. Valid for 30 years: shim, MokManager and
-    # the kernel ignore the dates, but Ferrix's own userspace checks
-    # (ferrix-addons-link, systemd's verity.d check) don't, and an expired
+    # the kernel ignore the dates, but Zirah's own userspace checks
+    # (zirah-addons-link, systemd's verity.d check) don't, and an expired
     # certificate would stop add-ons on computers that missed the key change
     # (which is planned, not forced by a date: docs/design.md).
     cat > sb.cnf <<EOF
@@ -161,7 +161,7 @@ distinguished_name = dn
 prompt = no
 x509_extensions = ext
 [dn]
-O = Ferrix
+O = Zirah
 CN = $CN_SB
 [ext]
 basicConstraints = critical,CA:FALSE
@@ -187,14 +187,14 @@ EOF
         trap 'gpgconf --homedir \"\$h\" --kill all 2>/dev/null; rm -rf \"\$h\"' EXIT
         gpg --homedir \"\$h\" --batch --quiet --passphrase '' --quick-gen-key '$GPG_UID' ed25519 sign never 2>/dev/null
         gpg --homedir \"\$h\" --batch --armor --export-secret-keys
-        echo '-----FERRIX PUBRING-----'
+        echo '-----ZIRAH PUBRING-----'
         gpg --homedir \"\$h\" --batch --export | base64 -w 76
-        echo '-----FERRIX FPR-----'
+        echo '-----ZIRAH FPR-----'
         gpg --homedir \"\$h\" --batch --with-colons --list-keys 2>/dev/null | awk -F: '\$1==\"fpr\"{print \$10; exit}'
     " < /dev/null > gpg.out
-    sed -n '1,/^-----FERRIX PUBRING-----$/p' gpg.out | sed '$d' > updates-signing.asc
-    sed -n '/^-----FERRIX PUBRING-----$/,/^-----FERRIX FPR-----$/p' gpg.out | sed '1d;$d' | base64 -D > import-pubring.gpg
-    GPGFPR=$(sed -n '/^-----FERRIX FPR-----$/,$p' gpg.out | sed -n 2p)
+    sed -n '1,/^-----ZIRAH PUBRING-----$/p' gpg.out | sed '$d' > updates-signing.asc
+    sed -n '/^-----ZIRAH PUBRING-----$/,/^-----ZIRAH FPR-----$/p' gpg.out | sed '1d;$d' | base64 -D > import-pubring.gpg
+    GPGFPR=$(sed -n '/^-----ZIRAH FPR-----$/,$p' gpg.out | sed -n 2p)
     rm -f gpg.out
     grep -q 'BEGIN PGP PRIVATE KEY BLOCK' updates-signing.asc && [ -s import-pubring.gpg ] && [[ "$GPGFPR" =~ ^[0-9A-F]{40,64}$ ]] \
         || fx_die "Making the update key didn't work"
@@ -213,7 +213,7 @@ EOF
     cd "$VOL"
     mv "$T" "$VOL/keys"
     cat > "$VOL/README.txt" <<EOF
-$LABEL signing keys (scripts/release-keys.sh in the Ferrix repository).
+$LABEL signing keys (scripts/release-keys.sh in the Zirah repository).
 keys/ holds the private keys: never copy them anywhere but a second copy of
 this whole encrypted image (scripts/release-keys.sh backup). What each one
 signs: docs/design.md, "Release builds, keys and publishing".
@@ -283,16 +283,16 @@ readable without your passphrase. You do the copying; this only checks it.
 
  1. Close the image if it's open:      scripts/release-keys.sh$TFLAG unmount
  2. Plug in a USB stick you use only for this. If it's new, format it in
-    Disk Utility (Erase, "APFS" or "ExFAT"); note its name, e.g. FERRIXKEYS.
+    Disk Utility (Erase, "APFS" or "ExFAT"); note its name, e.g. ZIRAHKEYS.
  3. Copy the image onto it:
-       cp "$IMG" /Volumes/FERRIXKEYS/
+       cp "$IMG" /Volumes/ZIRAHKEYS/
  4. Check the copy is identical:
-       scripts/release-keys.sh$TFLAG backup "/Volumes/FERRIXKEYS/$(basename "$IMG")"
+       scripts/release-keys.sh$TFLAG backup "/Volumes/ZIRAHKEYS/$(basename "$IMG")"
  5. Check the copy opens with your passphrase (read-only, then close it):
-       hdiutil attach -readonly "/Volumes/FERRIXKEYS/$(basename "$IMG")"
+       hdiutil attach -readonly "/Volumes/ZIRAHKEYS/$(basename "$IMG")"
        scripts/release-keys.sh$TFLAG status      (the same fingerprints as keys/release/README.md)
        hdiutil detach "/Volumes/$VOLNAME"
- 6. Eject the stick (diskutil eject /Volumes/FERRIXKEYS) and put it away.
+ 6. Eject the stick (diskutil eject /Volumes/ZIRAHKEYS) and put it away.
     Write the passphrase down only if you keep that paper somewhere else
     than the stick.
 Do this again only if you ever make new keys: the keys never change on their own.

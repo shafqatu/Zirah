@@ -1,4 +1,4 @@
-// --screenshot: Ferrix Audio as the AudioPlayer board shows it. A library of
+// --screenshot: Zirah Audio as the AudioPlayer board shows it. A library of
 // albums (rows only, in the throwaway home main.cpp makes; none of the files
 // exist), covers painted here, playlists, a queue, a song "playing" at 1:35
 // of 4:18 with its words, and the Sound panel's outputs. Nothing plays.
@@ -265,7 +265,7 @@ void AudioApp::setUpDemo(const QString &step)
             byTitle.insert(s.title, s.path);
         }
     }
-    // Recordings: Ferrix Recorder's, kept apart
+    // Recordings: Zirah Recorder's, kept apart
     for (int i = 0; i < 3; ++i) {
         Song r;
         r.path = QStringLiteral("%1/Recordings/Recording 2026-12-0%2 at 14.2%3.opus").arg(music).arg(3 - i).arg(i);

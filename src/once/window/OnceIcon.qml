@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.Once
 
 // What it is: the program's own picture when it has one, else a tile by its kind.
 Item {

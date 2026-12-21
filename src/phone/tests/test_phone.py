@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Ferrix Phone against a pretend Android phone (peer.py): the bridge and the
-engine (a FERRIX_PHONE_TESTING build) on a private session bus, the phone on
+"""Zirah Phone against a pretend Android phone (peer.py): the bridge and the
+engine (a ZIRAH_PHONE_TESTING build) on a private session bus, the phone on
 this computer's own addresses. Run by run-tests.sh."""
 import base64
 import json
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from peer import Phone, verification_key  # noqa: E402
 
 HOME = os.environ["HOME"]
-ENGINE_CERT = os.path.join(HOME, ".local/share/ferrix/phone/identity/certificate.pem")
+ENGINE_CERT = os.path.join(HOME, ".local/share/zirah/phone/identity/certificate.pem")
 passed = failed = 0
 
 
@@ -36,13 +36,13 @@ class Caller:
 
     def __init__(self, who):
         self.bus = dbus.bus.BusConnection(os.environ["DBUS_SESSION_BUS_ADDRESS"])
-        self.bus.request_name("org.ferrix.TestAs." + who)
+        self.bus.request_name("org.zirah.TestAs." + who)
         self.obj = None
 
     def call(self, method, *args, raw=False):
         if self.obj is None:
-            self.obj = self.bus.get_object("org.ferrix.Phone", "/org/ferrix/Phone")
-        r = self.obj.Call(method, json.dumps(list(args)), dbus_interface="org.ferrix.Phone1", timeout=40)
+            self.obj = self.bus.get_object("org.zirah.Phone", "/org/zirah/Phone")
+        r = self.obj.Call(method, json.dumps(list(args)), dbus_interface="org.zirah.Phone1", timeout=40)
         if raw:
             return str(r)
         try:
@@ -95,12 +95,12 @@ check(p.peer_identity is None, "an unknown phone isn't connected to while nobody
 # ---- linking: discovery, the handshake, the key ----
 own.call("Look", True)
 p.announce()
-check(wait(lambda: p.peer_identity is not None), "while linking, Ferrix hears the phone and connects to it (UDP 1716 → TCP)")
+check(wait(lambda: p.peer_identity is not None), "while linking, Zirah hears the phone and connects to it (UDP 1716 → TCP)")
 check(p.pre_identity.get("targetDeviceId") == p.id and p.pre_identity.get("targetProtocolVersion") == 8, "before TLS it names the phone it wants (protocol 8)")
-check("deviceName" in p.pre_identity and p.pre_identity["deviceName"] == "Ferrix", "outside TLS only a plain name")
+check("deviceName" in p.pre_identity and p.pre_identity["deviceName"] == "Zirah", "outside TLS only a plain name")
 ident = p.peer_identity
 check(ident["deviceId"] == engine_id and ident["protocolVersion"] == 8 and ident["deviceType"] in ("desktop", "laptop"), "inside TLS its full identity")
-check(ident["deviceName"] == "Alex’s Ferrix", "and its real name, inside TLS only (%s)" % ident["deviceName"])
+check(ident["deviceName"] == "Alex’s Zirah", "and its real name, inside TLS only (%s)" % ident["deviceName"])
 check("kdeconnect.sms.messages" in ident["incomingCapabilities"] and "kdeconnect.sms.request" in ident["outgoingCapabilities"], "it takes texts and can send them")
 check(p.peer_cert is not None and x509.load_der_x509_certificate(p.peer_cert).subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value == engine_id,
       "its certificate's Common Name is its device id")
@@ -278,7 +278,7 @@ card = wait(lambda: [c for c in shell.call("Cards") if c["kind"] == "file"])
 dest = card[0]["path"] if card else ""
 check(card and dest == os.path.join(HOME, "Downloads/Nearby/_.bashrc"), "a file from the app lands in Downloads › Nearby, its name made safe")
 check(dest and open(dest, "rb").read() == data, "whole")
-check(dest and os.getxattr(dest, "user.ferrix.via") == b"phone" and os.getxattr(dest, "user.ferrix.from").decode() == "Alex’s phone", "marked where it came from")
+check(dest and os.getxattr(dest, "user.zirah.via") == b"phone" and os.getxattr(dest, "user.zirah.from").decode() == "Alex’s phone", "marked where it came from")
 p.send("kdeconnect.share.request", {"url": "javascript:alert(1)"})
 p.send("kdeconnect.share.request", {"url": "https://example.com/cottages/12"})
 card = wait(lambda: [c for c in shell.call("Cards") if c["kind"] == "link"])
@@ -286,7 +286,7 @@ check(card and len(card) == 1 and card[0]["url"] == "https://example.com/cottage
 
 # ---- kept encrypted ----
 time.sleep(2.5)
-mdir = os.path.join(HOME, ".local/share/ferrix/phone/messages")
+mdir = os.path.join(HOME, ".local/share/zirah/phone/messages")
 files = [f for f in os.listdir(mdir) if f.endswith(".fxph")]
 check(files and os.path.exists(os.path.join(mdir, "CACHEDIR.TAG")), "kept on disk, in a folder Backup leaves out (CACHEDIR.TAG)")
 blob = b"".join(open(os.path.join(mdir, f), "rb").read() for f in files)
@@ -298,7 +298,7 @@ check(len(pics) >= 2, "the picture is kept encrypted too")
 p.send("kdeconnect.sms.messages", {"version": 2, "messages": [sms(5, 4, ["+44 7700 900999"], "Old news", now - 45 * 86400_000)]})
 wait(lambda: len(own.call("Threads", p.id)) == 4)
 time.sleep(2)
-subprocess.run(["pkill", "-x", "ferrix-phone-en"])   # the bridge starts it again; its key comes back
+subprocess.run(["pkill", "-x", "zirah-phone-en"])   # the bridge starts it again; its key comes back
 th = wait(lambda: (lambda t: t if t and len(t) >= 3 else None)(own.call("Threads", p.id)), 20)
 if not check(th and not any(t["id"] == "4" for t in th) and any(t["id"] == "1" for t in th), "after a restart: kept ones back, a 45-day-old one gone"):
     print("   threads now:", [(t["id"], t["last"]["body"][:20]) for t in (own.call("Threads", p.id) or [])], own.call("Status")["store"])
@@ -315,7 +315,7 @@ except Exception:  # noqa: BLE001
 check(impostor, "the same device id with another key is refused (pinned certificate)")
 time.sleep(1.2)
 p.connect("127.0.0.1", own.call("Status")["port"], engine_id, engine_pem)
-check(wait(lambda: [x for x in own.call("Status")["phones"] if x["id"] == p.id and x["here"]]), "the real phone connects in again (TLS server side, Ferrix shows its key)")
+check(wait(lambda: [x for x in own.call("Status")["phones"] if x["id"] == p.id and x["here"]]), "the real phone connects in again (TLS server side, Zirah shows its key)")
 
 # ---- what it shares ----
 own.call("SetShare", p.id, "texts", False)

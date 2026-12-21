@@ -1,0 +1,22 @@
+# Live captions' speech engine (docs/design.md, "Live captions"): each
+# listener that connects gets an engine of its own, walled like the AI engine
+# (zirah-captions-engine@.service). Only the listener may connect: it runs
+# setgid zirah-captions-listen (mkosi.postinst.chroot), connects first thing
+# and drops the group (listen.cpp), and the shell is what starts it. Two
+# engines at most (one per person signed in, or one being replaced): each
+# takes at most 1 GB (MemoryMax), and a model is used only when it needs no
+# more than half the memory and 1 GB (needGB in models.json, as the AI's).
+[Unit]
+Description=Zirah live captions engine socket
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=/run/zirah-captions.sock
+SocketUser=root
+SocketGroup=zirah-captions-listen
+SocketMode=0660
+Accept=yes
+MaxConnections=2
+
+[Install]
+WantedBy=sockets.target

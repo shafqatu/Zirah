@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A phone drawn in lines, with what its screen shows inside (the linking
 // steps show what to tap on the phone). Not a picture of any real phone.

@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Ask Professor's colours in each theme, from the boards (AIDesktop, AIRecords;
 // ai-common.js): the assistant's purple (#9333EA, FxIcon "ai") as ink, a soft

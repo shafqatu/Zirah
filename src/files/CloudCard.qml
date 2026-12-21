@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Clouds
+import Zirah.Ui
+import Zirah.Clouds
 import "CloudParts.js" as P
 
 // The details pane's part for a file or folder in a cloud drive (the board's

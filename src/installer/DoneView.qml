@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Installer
+import Zirah.Ui
+import Zirah.Installer
 
 // Installed: the app on the dock with its box's badge, a drag to the Trash
 // drawn beside it, and what living in the box means.
@@ -50,7 +50,7 @@ FocusScope {
                     text: view.windows ? (view.several ? qsTr("It added %1 apps to Applications, search and the dock.").arg(Installer.doneApps.length)
                                                        : view.canOpen ? qsTr("In Applications, search and the dock.")
                                                        : qsTr("Its installer added nothing to open. Its C: drive is in Control Panel › Software."))
-                        : !view.canOpen && view.boxed ? (Installer.doneCommands.length ? qsTr("It has no window of its own: type %1 in Ferrix Terminal.").arg(Installer.doneCommands.join(", "))
+                        : !view.canOpen && view.boxed ? (Installer.doneCommands.length ? qsTr("It has no window of its own: type %1 in Zirah Terminal.").arg(Installer.doneCommands.join(", "))
                                                                                       : qsTr("It has no window of its own, so it isn’t in Apps."))
                         : view.boxed ? qsTr("In Apps, search and the dock. The %1 says where it lives.").arg(view.box.letter || "D")
                         : qsTr("In Applications and the launcher.")
@@ -105,15 +105,15 @@ FocusScope {
                     id: dockRow
                     anchors.centerIn: parent
                     spacing: 8
-                    AppIcon { size: 40; appId: "org.ferrix.Files"; icon: "system-file-manager" }
-                    AppIcon { size: 40; appId: "org.ferrix.Terminal"; icon: "utilities-terminal" }
+                    AppIcon { size: 40; appId: "org.zirah.Files"; icon: "system-file-manager" }
+                    AppIcon { size: 40; appId: "org.zirah.Terminal"; icon: "utilities-terminal" }
                     Item {
                         id: appCell
                         width: 40; height: 40
                         PackageIcon { anchors.fill: parent; size: 40; source: view.windows ? view.iconOf(Installer.doneApps[0]) || view.info.icon || "" : view.info.icon || "" }
                         BoxTag { visible: !view.windows; x: 40 - 13; y: 40 - 13; size: 16; letter: view.box.letter || "D"; hue: view.box.hue || "#BE123C" }
                     }
-                    AppIcon { size: 40; appId: "org.ferrix.ControlPanel"; icon: "preferences-system" }
+                    AppIcon { size: 40; appId: "org.zirah.ControlPanel"; icon: "preferences-system" }
                     Rectangle { width: 1; height: 32; anchors.verticalCenter: parent.verticalCenter; color: view.c.divider }
                     Item { id: trashCell; width: 40; height: 40; AppIcon { anchors.fill: parent; size: 40; appId: "user-trash"; icon: "user-trash" } }
                 }
@@ -166,11 +166,11 @@ FocusScope {
             Repeater {
                 model: view.windows ? [{ d: Look.icons.window, hue: "#2563EB", title: qsTr("In a C: drive of its own"), text: qsTr("Walled: it sees your visible folders, never your hidden settings or other apps.") },
                                        { d: Look.icons.gear, hue: "#7C3AED", title: qsTr("Its Windows settings"), text: qsTr("In Control Panel › Software: its folders, drives, network and how it’s drawn.") },
-                                       { d: Look.icons.trash, hue: "#64748B", title: qsTr("Goes with a drag to the Trash"), text: qsTr("Ferrix removes it with its drive.") }]
+                                       { d: Look.icons.trash, hue: "#64748B", title: qsTr("Goes with a drag to the Trash"), text: qsTr("Zirah removes it with its drive.") }]
                     : [{ d: Look.icons.box, hue: view.box.hue || "#BE123C", title: qsTr("Lives in the %1").arg(view.box.title || ""), text: qsTr("Walled from the system. It sees your visible folders only.") },
                         { d: Look.icons.refresh, hue: "#059669", title: qsTr("Updates by itself"), text: qsTr("The box updates its packages every day, and the repositories its apps added.") },
-                        view.canOpen ? { d: Look.icons.trash, hue: "#64748B", title: qsTr("Goes with a drag to the Trash"), text: qsTr("Ferrix takes it out of the box, with the parts only it needed.") }
-                                     : { d: Look.icons.trash, hue: "#64748B", title: qsTr("Removed in Control Panel › Software"), text: qsTr("Ferrix takes it out of the box, with the parts only it needed.") }]
+                        view.canOpen ? { d: Look.icons.trash, hue: "#64748B", title: qsTr("Goes with a drag to the Trash"), text: qsTr("Zirah takes it out of the box, with the parts only it needed.") }
+                                     : { d: Look.icons.trash, hue: "#64748B", title: qsTr("Removed in Control Panel › Software"), text: qsTr("Zirah takes it out of the box, with the parts only it needed.") }]
                 delegate: Item {
                     required property var modelData
                     readonly property var tone: Look.hue(modelData.hue)

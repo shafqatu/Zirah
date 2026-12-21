@@ -82,8 +82,8 @@
  "Take back %1": "Lấy lại %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "Văn bản trong tệp có thể thử ra lệnh cho trợ lý. Điều đó không gây hại ở đây: trợ lý chỉ đưa ra câu trả lời và gợi ý, còn bạn quyết định nhấn vào đâu.",
  "That couldn’t be opened.": "Không thể mở mục đó.",
- "That isn’t one of Ferrix’s themes.": "Đó không phải là một giao diện của Ferrix.",
- "The Ferrix desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Màn hình nền Ferrix không chạy ở đây, nên không thể đổi cài đặt lúc này. Bảng điều khiển cũng có cài đặt này.",
+ "That isn’t one of Zirah’s themes.": "Đó không phải là một giao diện của Zirah.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "Màn hình nền Zirah không chạy ở đây, nên không thể đổi cài đặt lúc này. Bảng điều khiển cũng có cài đặt này.",
  "The answer is on the clipboard.": "Câu trả lời đang ở trong bảng nhớ tạm.",
  "The app the selected text comes from": "Ứng dụng chứa văn bản đã chọn",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "Trợ lý trả lời ngay trên máy tính này. Không có gì bạn hỏi rời khỏi máy.",
@@ -102,12 +102,12 @@
  "There’s no room for more. Take something back first.": "Không còn chỗ. Hãy lấy lại một mục trước.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "Không còn chỗ: trợ lý có thể đọc khoảng %1 ký tự cùng lúc. Hãy lấy lại một mục trước.",
  "Things people ask": "Những câu mọi người hay hỏi",
- "This copy of Ferrix came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Bản Ferrix này không có dịch vụ AI, nên không có gì để hỏi. Các câu trả lời cũ vẫn đọc được trong Lịch sử.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "Bản Zirah này không có dịch vụ AI, nên không có gì để hỏi. Các câu trả lời cũ vẫn đọc được trong Lịch sử.",
  "What to ask": "Hỏi gì",
  "What would you like to know?": "Bạn muốn biết điều gì?",
  "What you type, select or drop here. Nothing else.": "Những gì bạn gõ, chọn hoặc thả vào đây. Không gì khác.",
  "Why does my laptop get warm?": "Tại sao máy tính xách tay của tôi bị nóng?",
- "With FERRIX_AI_SAMPLE: a step of the design, for pictures": "Với FERRIX_AI_SAMPLE: một bước của thiết kế, để vẽ hình",
+ "With ZIRAH_AI_SAMPLE: a step of the design, for pictures": "Với ZIRAH_AI_SAMPLE: một bước của thiết kế, để vẽ hình",
  "You chose not to keep answers. History settings can keep them for a day, a week or 30 days.": "Bạn đã chọn không lưu câu trả lời. Cài đặt lịch sử có thể giữ chúng một ngày, một tuần hoặc 30 ngày.",
  "You stopped it after %1 s · not kept": "Bạn đã dừng sau %1 giây · không lưu",
  "You used: %1. Suggestions aren’t offered again from history.": "Bạn đã dùng: %1. Gợi ý từ lịch sử sẽ không được đưa ra lần nữa.",
@@ -119,5 +119,6 @@
  "kept in your history for %1 days": "được giữ trong lịch sử của bạn %1 ngày",
  "kept in your history for a day": "được giữ trong lịch sử của bạn một ngày",
  "kept in your history for a week": "được giữ trong lịch sử của bạn một tuần",
- "not kept: your keyring is locked": "không lưu: chuỗi khóa của bạn đang bị khóa"
+ "not kept: your keyring is locked": "không lưu: chuỗi khóa của bạn đang bị khóa",
+ "Made by AI": "Do AI tạo"
 }

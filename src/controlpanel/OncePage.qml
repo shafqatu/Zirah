@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "AiPaint.js" as AiPaint
 import "NetFormat.js" as F
@@ -9,7 +9,7 @@ import "NetFormat.js" as F
 // and "Settings"; src/once/CONTRACT.md): what a throwaway locker does for each
 // kind of file, how often one was used this week, the last ones with what they
 // tried (a click opens a row: the sites, what it wrote, started and left), and
-// the settings: when Ferrix asks first, and what a once-locker may do. The
+// the settings: when Zirah asks first, and what a once-locker may do. The
 // ones open now are at the top, with a way to throw them all away. Reached by
 // its card in Security Center, by searching, and by security/once (its
 // settings: security/once/settings; one entry: security/once/ and its id).
@@ -32,7 +32,7 @@ Column {
         linux: { d: "M4 7l8-4 8 4v10l-8 4-8-4z M12 11v10 M4 7l8 4 8-4", hue: "#EA580C", one: qsTr("Linux app"),
                  title: qsTr("Linux apps"), files: ".AppImage .deb .rpm .sh", runs: qsTr("A fresh Debian or Fedora box"), sees: qsTr("Only the file"), start: qsTr("about 1 s, packages a little longer") },
         document: { d: AiPaint.icons.doc, hue: "#16A34A", one: qsTr("Document"),
-                    title: qsTr("Documents"), files: qsTr("PDF, Office, pictures"), runs: qsTr("Ferrix’s own app, sealed"), sees: qsTr("Only the file"), start: qsTr("about 1 s") },
+                    title: qsTr("Documents"), files: qsTr("PDF, Office, pictures"), runs: qsTr("Zirah’s own app, sealed"), sees: qsTr("Only the file"), start: qsTr("about 1 s") },
         link: { d: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1", hue: "#7C3AED", one: qsTr("Link"),
                 title: qsTr("Links"), files: qsTr("from Mail or anywhere"), runs: qsTr("A fresh Firefox: no cookies, no passwords"), sees: qsTr("Nothing of yours"), start: qsTr("about 1 s") } })
 

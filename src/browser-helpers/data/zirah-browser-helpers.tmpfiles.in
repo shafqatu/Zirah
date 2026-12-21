@@ -1,0 +1,7 @@
+# Flathub's Chromium reads its extensions, policies and native-messaging hosts
+# from its extension point (org.chromium.Chromium.Extension), and takes one
+# from /var/lib/flatpak/extension too: Zirah's, a link to the image's files
+# (the files themselves are real files, as Flatpak wants). Mounted at
+# /app/chromium/extensions/zirah in its sandbox. (Chrome, Edge and Brave read
+# the computer's /etc instead: nothing to do for them here.)
+L+ /var/lib/flatpak/extension/org.chromium.Chromium.Extension.zirah/@FLATPAK_ARCH@/1 - - - - @CHROMIUM_DIR@

@@ -1,7 +1,7 @@
 #pragma once
-// Ferrix Clocks, the window's helpers: the agent's link ("Clocks"), and
+// Zirah Clocks, the window's helpers: the agent's link ("Clocks"), and
 // "ClocksApp" for what QML can't do by itself: other time zones, the offline
-// places list (src/common/places.h, shared with Ferrix Weather), Weather's
+// places list (src/common/places.h, shared with Zirah Weather), Weather's
 // own places, songs in Music for an alarm, the clipboard, and "Test waking"
 // (asked of the root wake helper directly; the app isn't sealed, the agent is).
 #include <QJsonObject>
@@ -34,7 +34,7 @@ class ClocksApp : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(ClocksApp)
     QML_SINGLETON
-    // Pictures with made-up alarms, places and times (ferrix-clocks --demo)
+    // Pictures with made-up alarms, places and times (zirah-clocks --demo)
     Q_PROPERTY(bool sample READ sample CONSTANT)
     Q_PROPERTY(double sampleNow READ sampleNow CONSTANT)
     Q_PROPERTY(QString zone READ zone NOTIFY zoneChanged)            // "Europe/Oslo"

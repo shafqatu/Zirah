@@ -1,27 +1,27 @@
-# Sources of what Ferrix builds itself
+# Sources of what Zirah builds itself
 
-Ferrix's own source is this repository: each release's source is at the
+Zirah's own source is this repository: each release's source is at the
 commit its tag names (GitHub adds it to the release as zip and tar files).
 
-Most of a Ferrix image is Debian 13's packages, unchanged. A few programs are
-built by Ferrix itself, from the sources below, with the scripts named here
+Most of a Zirah image is Debian 13's packages, unchanged. A few programs are
+built by Zirah itself, from the sources below, with the scripts named here
 (which are the build instructions: each runs the whole build, from the
 checked download to the Debian package). The images of a release use the
 versions this file lists at that release's commit.
 
-| Program | In Ferrix | Licence | Source | Built by |
+| Program | In Zirah | Licence | Source | Built by |
 |---|---|---|---|---|
-| Wine 11.16 (PCs) | Windows apps (`ferrix-windows-runtime`) | LGPL-2.1-or-later | `https://dl.winehq.org/wine/source/11.x/wine-11.16.tar.xz`, with Ferrix's changes in `mkosi/wine/patches/` | `scripts/build-wine.sh`, `mkosi/wine/` |
-| Hangover 11.16: its Wine, FEX and Box64 (ARM computers) | Windows apps (`ferrix-windows-runtime`) | Wine: LGPL-2.1-or-later; FEX and Box64: MIT | the commits its tag `hangover-11.16` names (`https://github.com/AndreRH/hangover/tree/hangover-11.16`): Wine `https://github.com/AndreRH/wine/archive/3ea3a14941b6a122b892c84141ce9662c008081e.tar.gz`, FEX `https://github.com/AndreRH/FEX/tree/fa556167d5a64ec7adb5503c2aa15b169c292cac` (with its git submodules at that commit), Box64 `https://github.com/AndreRH/box64/archive/2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a.tar.gz`; Wine with the same patches | `scripts/build-wine.sh` |
-| Wine Mono 11.3.0, Wine Gecko 2.47.4 | Windows apps (.NET and the web control) | Mono: MIT and others; Gecko: MPL-2.0 | `https://dl.winehq.org/wine/wine-mono/11.3.0/wine-mono-11.3.0-src.tar.xz`, `https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-src.tar.xz` (Ferrix ships WineHQ's builds unchanged) | `scripts/build-wine.sh` |
-| MuPDF 1.25.1 | Ferrix Reader's books (`libmupdf25.1`) | AGPL-3.0-or-later | Debian 13's `mupdf` source package, 1.25.1+ds1-6+deb13u1 (`https://snapshot.debian.org/package/mupdf/1.25.1%2Bds1-6%2Bdeb13u1/`); Ferrix leaves out fonts (`mkosi/mupdf/`) | `scripts/build-mupdf.sh` |
-| BlueZ 5.82 (obexd) | Ferrix Phone (`bluez-obexd`) | GPL-2.0-or-later | Debian 13's `bluez` source package, 5.82-1.1 (`https://snapshot.debian.org/package/bluez/5.82-1.1/`), or the newer one the package's version names; Ferrix builds it without Evolution's libraries (`mkosi/obexd/`) | `scripts/build-obexd.sh` |
-| rclone 1.76.0 | Cloud drives in Files (`ferrix-rclone`) | MIT | `https://github.com/rclone/rclone/archive/refs/tags/v1.76.0.tar.gz` and the Go modules its `go.sum` names; Ferrix's additions in `mkosi/rclone/` | `scripts/build-rclone.sh` |
+| Wine 11.16 (PCs) | Windows apps (`zirah-windows-runtime`) | LGPL-2.1-or-later | `https://dl.winehq.org/wine/source/11.x/wine-11.16.tar.xz`, with Zirah's changes in `mkosi/wine/patches/` | `scripts/build-wine.sh`, `mkosi/wine/` |
+| Hangover 11.16: its Wine, FEX and Box64 (ARM computers) | Windows apps (`zirah-windows-runtime`) | Wine: LGPL-2.1-or-later; FEX and Box64: MIT | the commits its tag `hangover-11.16` names (`https://github.com/AndreRH/hangover/tree/hangover-11.16`): Wine `https://github.com/AndreRH/wine/archive/3ea3a14941b6a122b892c84141ce9662c008081e.tar.gz`, FEX `https://github.com/AndreRH/FEX/tree/fa556167d5a64ec7adb5503c2aa15b169c292cac` (with its git submodules at that commit), Box64 `https://github.com/AndreRH/box64/archive/2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a.tar.gz`; Wine with the same patches | `scripts/build-wine.sh` |
+| Wine Mono 11.3.0, Wine Gecko 2.47.4 | Windows apps (.NET and the web control) | Mono: MIT and others; Gecko: MPL-2.0 | `https://dl.winehq.org/wine/wine-mono/11.3.0/wine-mono-11.3.0-src.tar.xz`, `https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-src.tar.xz` (Zirah ships WineHQ's builds unchanged) | `scripts/build-wine.sh` |
+| MuPDF 1.25.1 | Zirah Reader's books (`libmupdf25.1`) | AGPL-3.0-or-later | Debian 13's `mupdf` source package, 1.25.1+ds1-6+deb13u1 (`https://snapshot.debian.org/package/mupdf/1.25.1%2Bds1-6%2Bdeb13u1/`); Zirah leaves out fonts (`mkosi/mupdf/`) | `scripts/build-mupdf.sh` |
+| BlueZ 5.82 (obexd) | Zirah Phone (`bluez-obexd`) | GPL-2.0-or-later | Debian 13's `bluez` source package, 5.82-1.1 (`https://snapshot.debian.org/package/bluez/5.82-1.1/`), or the newer one the package's version names; Zirah builds it without Evolution's libraries (`mkosi/obexd/`) | `scripts/build-obexd.sh` |
+| rclone 1.76.0 | Cloud drives in Files (`zirah-rclone`) | MIT | `https://github.com/rclone/rclone/archive/refs/tags/v1.76.0.tar.gz` and the Go modules its `go.sum` names; Zirah's additions in `mkosi/rclone/` | `scripts/build-rclone.sh` |
 | Rosenpass 0.2.3 | Post-quantum VPN keys (`rosenpass`) | MIT or Apache-2.0 | `https://github.com/rosenpass/rosenpass/archive/refs/tags/v0.2.3.tar.gz` and the crates its `Cargo.lock` names | `scripts/build-rosenpass.sh` |
-| xwayland-satellite 0.8.3 | X11 apps in Linux boxes (`ferrix-xwayland-satellite`) | MPL-2.0 | `https://github.com/Supreeeme/xwayland-satellite/archive/refs/tags/v0.8.3.tar.gz` and the crates its `Cargo.lock` names | `scripts/build-xwayland-satellite.sh` |
+| xwayland-satellite 0.8.3 | X11 apps in Linux boxes (`zirah-xwayland-satellite`) | MPL-2.0 | `https://github.com/Supreeeme/xwayland-satellite/archive/refs/tags/v0.8.3.tar.gz` and the crates its `Cargo.lock` names | `scripts/build-xwayland-satellite.sh` |
 
 The SHA-256 of every download is in the build script or in
-`mkosi/wine/sources.sh`. Ferrix links to these sources where their authors
+`mkosi/wine/sources.sh`. Zirah links to these sources where their authors
 and Debian publish them, and keeps no copies of its own (decided 16 Dec
 2026). If one of these links stops working, please open an issue.
 
@@ -30,6 +30,6 @@ and Debian publish them, and keeps no copies of its own (decided 16 Dec
 Every other package comes from Debian 13 (trixie) and its security updates,
 unchanged. Their sources are in Debian's archive (`apt-get source <package>`)
 and, for every version Debian has ever published, at
-`https://snapshot.debian.org`. On an installed Ferrix, `dpkg -l` lists the
+`https://snapshot.debian.org`. On an installed Zirah, `dpkg -l` lists the
 packages and their versions, and `/usr/share/doc/<package>/copyright` each
 one's licence.

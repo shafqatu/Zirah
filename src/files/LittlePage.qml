@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // One version of a file as a little page: paper, with the shape of what's on
 // it (image://oldpage, oldfile.cpp).

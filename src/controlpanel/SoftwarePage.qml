@@ -1,19 +1,19 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Software: everything installed, wherever it lives (the
 // board "Control Panel › Software"): a ring of where the space goes and the
-// homes as tiles (Ferrix Store, the Debian apps box, the Fedora box, add-ons)
+// homes as tiles (Zirah Store, the Debian apps box, the Fedora box, add-ons)
 // that are also filters; one list by home or by size, each with its
 // size and Remove (the shell's dialog, as dragging to the Trash), add-ons
 // pointing to Drivers; a box picked shows what it is and sees. Each Linux box
 // the person made in Lockers is a home too (key "box:NAME", own: true), with
 // its apps that are in Applications: no box is started to show them, so only
 // the whole box has a size. Windows apps
-// are a home of their own (WindowsApps, `ferrix-windows list`): picked, a card
+// are a home of their own (WindowsApps, `zirah-windows list`): picked, a card
 // of their windows, count and sizes, and the apps as tiles (SoftwareWindows.qml);
 // one picked, its page (SoftwareWindowsApp.qml): --page software/windows and
 // software/windows/<id>. Then what opens each kind of file, and what starts
@@ -26,7 +26,7 @@ Column {
     property Component headerTools: Component {
         PushButton {
             implicitHeight: 30; fontSize: 12
-            text: qsTr("Open Ferrix Store")
+            text: qsTr("Open Zirah Store")
             onClicked: { const why = Software.openStore(); if (why && page.host) page.host.toast(why) }
         }
     }
@@ -38,8 +38,8 @@ Column {
     readonly property var bySize: apps.slice().sort((a, b) => (b.bytes || 0) - (a.bytes || 0))
     readonly property real biggest: bySize.length ? Math.max(1, bySize[0].bytes || 0) : 1
     readonly property real totalBytes: apps.reduce((n, a) => n + Math.max(0, a.bytes || 0), 0)
-    readonly property real ferrixBytes: apps.filter((a) => a.builtIn).reduce((n, a) => n + Math.max(0, a.bytes || 0), 0)
-    readonly property int ferrixCount: apps.filter((a) => a.builtIn).length
+    readonly property real zirahBytes: apps.filter((a) => a.builtIn).reduce((n, a) => n + Math.max(0, a.bytes || 0), 0)
+    readonly property int zirahCount: apps.filter((a) => a.builtIn).length
 
     function humanSize(bytes) {
         if (!(bytes > 0)) return ""
@@ -194,18 +194,18 @@ Column {
     // The box being looked at went (removed in Lockers, or its last app's entry was all there was)
     onHomesChanged: if (isOwnBox(filter) && Software.installedReady && !homeOf(filter).key) filter = "all"
     // The person's own Flatpak installs ("Just for you") join the ring only when there are some
-    readonly property var ringHomes: homes.filter(h => h.key !== "ferrix" && (h.key !== "user" || h.count > 0))
+    readonly property var ringHomes: homes.filter(h => h.key !== "zirah" && (h.key !== "user" || h.count > 0))
     // A part of a joined line: in a language read from the right, "1.6 GB" stays together
     function inOnePiece(text) { return Say.rightToLeft ? "\u2068" + text + "\u2069" : text }
     // What a home adds to the ring: a Linux that two boxes share counts once
     function ringBytes(h) { return (h.ring === undefined ? h.bytes : h.ring) || 0 }
     readonly property real ringTotal: ringHomes.reduce((n, h) => n + ringBytes(h), 0)
-    readonly property int ringCount: everything.filter(r => r.home !== "ferrix" && !r.part).length
+    readonly property int ringCount: everything.filter(r => r.home !== "zirah" && !r.part).length
     function hueOf(key) {
         const h = homeOf(key).hue || "#64748B"
         return c.mono ? c.text : t.dark ? Qt.lighter(h, 1.35) : h
     }
-    readonly property var homeOrder: ["store", "user", "debian", "fedora"].concat(homes.filter(h => h.own).map(h => h.key), ["windows", "addon", "ferrix"])
+    readonly property var homeOrder: ["store", "user", "debian", "fedora"].concat(homes.filter(h => h.own).map(h => h.key), ["windows", "addon", "zirah"])
     readonly property var rows: {
         const out = []
         const pick = everything.filter(r => filter === "all" ? true : r.home === filter)
@@ -225,14 +225,14 @@ Column {
             out.push({ kind: "head", home: key })
             const apps = group.filter(r => !r.part).sort((a, b) => (b.bytes || 0) - (a.bytes || 0))
             const parts = group.filter(r => r.part)
-            const limit = key === "ferrix" ? 0 : key === "store" ? 3 : 8
+            const limit = key === "zirah" ? 0 : key === "store" ? 3 : 8
             const full = opened[key] || filter === key
             const shown = full ? apps : apps.slice(0, limit)
             for (const r of shown) out.push({ kind: "item", r: r })
             if (apps.length > shown.length) {
                 const n = apps.length - shown.length
                 out.push({ kind: "more", home: key,
-                           text: key === "ferrix" ? qsTr("%1 apps that came with Ferrix").arg(n)
+                           text: key === "zirah" ? qsTr("%1 apps that came with Zirah").arg(n)
                                : parts.length && !isOwnBox(key) ? qsTr("And %1 more, with their shared runtimes (%2)").arg(n).arg(humanSize(parts.reduce((x, p) => x + p.bytes, 0)))
                                : qsTr("And %1 more").arg(n) })
                 if (key === "store") continue          // the runtimes go with the rest
@@ -463,8 +463,8 @@ Column {
             width: parent.width - sortSeg.width - 14
             spacing: 6
             Repeater {
-                model: [{ key: "all", name: qsTr("All"), count: page.everything.filter(r => !r.part && r.home !== "ferrix").length }]
-                       .concat(page.homes.filter(h => h.count > 0).map(h => ({ key: h.key, name: h.key === "ferrix" ? qsTr("Ferrix") : h.name, count: h.count })))
+                model: [{ key: "all", name: qsTr("All"), count: page.everything.filter(r => !r.part && r.home !== "zirah").length }]
+                       .concat(page.homes.filter(h => h.count > 0).map(h => ({ key: h.key, name: h.key === "zirah" ? qsTr("Zirah") : h.name, count: h.count })))
                 delegate: Rectangle {
                     id: chip
                     required property var modelData
@@ -701,7 +701,7 @@ Column {
                     }
                     if (it.r.action === "removePackage") {
                         const home = page.homeOf(it.r.home).name || ""
-                        page.host.confirm.ask(qsTr("Remove %1?").arg(it.r.name), qsTr("Ferrix takes it out of the %1, with the parts only it needed, and its commands go from Ferrix Terminal. Your files stay where they are. No password: the box is yours.").arg(home),
+                        page.host.confirm.ask(qsTr("Remove %1?").arg(it.r.name), qsTr("Zirah takes it out of the %1, with the parts only it needed, and its commands go from Zirah Terminal. Your files stay where they are. No password: the box is yours.").arg(home),
                                               qsTr("Remove"), () => Software.removePackage(it.r.removeId))
                         return
                     }
@@ -843,7 +843,7 @@ Column {
                     width: parent.width - x - 16 - startRight.width - 14
                     spacing: 1
                     Text { width: parent.width; wrapMode: Text.Wrap; text: start.modelData.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: start.modelData.system ? (start.modelData.comment || qsTr("Comes with Ferrix")) : (start.modelData.comment || qsTr("Added by you")); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { width: parent.width; wrapMode: Text.Wrap; text: start.modelData.system ? (start.modelData.comment || qsTr("Comes with Zirah")) : (start.modelData.comment || qsTr("Added by you")); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Row {
                     id: startRight

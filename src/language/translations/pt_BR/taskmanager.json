@@ -12,7 +12,7 @@
  "100% busy": "100% ocupado",
  "90 seconds": "90 segundos",
  "Accessibility bus": "Barramento de acessibilidade",
- "Apps, background tasks and Ferrix itself": "Apps, tarefas em segundo plano e o próprio Ferrix",
+ "Apps, background tasks and Zirah itself": "Apps, tarefas em segundo plano e o próprio Zirah",
  "Asked %1 to close.": "Pedido a %1 que feche.",
  "At start": "Na inicialização",
  "Available": "Disponível",
@@ -58,11 +58,11 @@
  "Sound devices": "Dispositivos de som",
  "Sound for older apps": "Som para apps antigos",
  "Sound server": "Servidor de som",
- "Started by Ferrix": "Iniciado pelo Ferrix",
+ "Started by Zirah": "Iniciado pelo Zirah",
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Iniciar e parar serviços do sistema exige um administrador e virá mais tarde; até lá, use “systemctl” no Terminal. Os apps que você abriu estão na aba Processos.",
  "Starts": "Inicia",
  "Swap used": "Swap usado",
- "This is part of Ferrix or belongs to the system, so it can't be ended from here.": "Isto faz parte do Ferrix ou pertence ao sistema, então não pode ser encerrado daqui.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Isto faz parte do Zirah ou pertence ao sistema, então não pode ser encerrado daqui.",
  "Threads": "Threads",
  "Up for": "Ligado há",
  "Used": "Usado",
@@ -74,5 +74,5 @@
  "When needed": "Quando necessário",
  "Window manager": "Gerenciador de janelas",
  "Yours: started for your login": "Seus: iniciados no seu login",
- "part of Ferrix or the system": "parte do Ferrix ou do sistema"
+ "part of Zirah or the system": "parte do Zirah ou do sistema"
 }

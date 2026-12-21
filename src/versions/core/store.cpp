@@ -587,7 +587,7 @@ qint64 Store::putBack(const State &s, qint64 kept, qint64 now)
 
 void Store::scrub(uint uid, const QByteArray &path)
 {
-    for (const KeptIn &k : listIn(uid, path)) ferrix::scrubAndRemove(QFile::encodeName(object(k.version.id)).constData());
+    for (const KeptIn &k : listIn(uid, path)) zirah::scrubAndRemove(QFile::encodeName(object(k.version.id)).constData());
     exec("PRAGMA secure_delete=ON");
     {
         Transaction t(m_db);

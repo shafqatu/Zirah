@@ -4,16 +4,16 @@
 // friend sees lies on the screen, what is covered in it, and, when the person
 // said "use it with you", the friend's mouse and keys as devices of their own.
 //
-// Part of the ferrix-capture plugin, so that what is black in the picture and
+// Part of the zirah-capture plugin, so that what is black in the picture and
 // what the friend can't reach are decided by the same list. Only the desktop
 // may call it (src/capture/ipc-server.cpp: every method but a few named ones
 // is the shell's alone):
 //
-//   ferrix-friend/watch                      → events "ferrix-friend/over" {"why": mine|time|lock}
-//   ferrix-friend/area   {"output": name} | {"view": id} | {}   what's shared from now on
+//   zirah-friend/watch                      → events "zirah-friend/over" {"why": mine|time|lock}
+//   zirah-friend/area   {"output": name} | {"view": id} | {}   what's shared from now on
 //                        → {"x","y","w","h" (the screens' own points), "covered": [[x,y,w,h]…] (0…1), "locked", "gone"}
-//   ferrix-friend/use    {"seconds": n}      n > 0: they may; 0: no longer
-//   ferrix-friend/input  {"t": move|button|wheel|key, …}        CONTRACT.md, "What the two may say"
+//   zirah-friend/use    {"seconds": n}      n > 0: they may; 0: no longer
+//   zirah-friend/input  {"t": move|button|wheel|key, …}        CONTRACT.md, "What the two may say"
 //
 // It stops by itself, whatever the desktop does: after the time it was given
 // (ten minutes at most), when the person moves their own mouse, when the
@@ -26,7 +26,7 @@
 #include <wayfire/geometry.hpp>
 #include <wayfire/view.hpp>
 
-namespace ferrix_capture
+namespace zirah_capture
 {
 class friend_hand_t
 {

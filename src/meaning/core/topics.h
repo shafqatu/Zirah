@@ -1,7 +1,7 @@
 #pragma once
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The fixed lists: what "What it knows" groups a person's files by, and the
-// albums Ferrix Pictures makes by itself. Everyday words and nothing else:
+// albums Zirah Pictures makes by itself. Everyday words and nothing else:
 // no faces, no names of people, no places, and nothing guessed about the
 // person (the user's pick, 18 Dec 2026). Each is a few English phrases the
 // model turns into numbers once; a file belongs to the closest one when it's
@@ -12,7 +12,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace ferrix::meaning
+namespace zirah::meaning
 {
 struct Topic
 {

@@ -43,7 +43,7 @@ bool sameFilter(const FileFilter &a, const FileFilter &b)
 
 QSettings &memory()
 {
-    static QSettings s(QStringLiteral("Ferrix"), QStringLiteral("file-picker"));
+    static QSettings s(QStringLiteral("Zirah"), QStringLiteral("file-picker"));
     return s;
 }
 
@@ -203,7 +203,7 @@ void FileChooserPortal::request(Mode mode, const QDBusMessage &call, const QStri
             memory().sync();
         }
         req->reply(Success, results);
-        ferrix::diaryTell(ferrix::diaryWord(store, paths));   // (what a Store app was given is in its diary)
+        zirah::diaryTell(zirah::diaryWord(store, paths));   // (what a Store app was given is in its diary)
     });
     // The app gave up: the window goes
     connect(request, &Request::closed, this, [window] {

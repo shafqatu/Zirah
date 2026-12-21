@@ -1,10 +1,10 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Workflows
+import Zirah.Ui
+import Zirah.Workflows
 import "Icons.js" as Icons
 
 // Describe it (canvas step "Describe it"): a sentence, and the built-in AI
-// draws the boxes. What to check comes from Ferrix's own reading of those
+// draws the boxes. What to check comes from Zirah's own reading of those
 // boxes, not from the AI. Nothing is saved or run until you open it.
 Rectangle {
     id: sheet

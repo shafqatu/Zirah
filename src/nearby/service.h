@@ -1,8 +1,8 @@
 #pragma once
-// org.ferrix.Nearby on the session bus: the background service's face.
+// org.zirah.Nearby on the session bus: the background service's face.
 //
 //   Status()                 everything the window, Quick settings and Control Panel show (JSON)
-//   Code()                   the code senders must type          (Ferrix's own parts only)
+//   Code()                   the code senders must type          (Zirah's own parts only)
 //   SetMode(mode) UseHere(s) SetLooking(b) LookHarder() AddAddress(host)
 //   Send(peer, paths, text) Cancel(job) GiveCode(job, code)
 //   Answer(ask, accept, always, keep)                            (the shell only: its card)
@@ -10,7 +10,7 @@
 //   SetName(name) SetSaveDir(dir) ClearHistory() Watch()
 //   signals Changed() Asking(json) AskDone(id) Message(json) Received(json)
 //
-// Only Ferrix's own programs may change anything or send: Nearby Share's
+// Only Zirah's own programs may change anything or send: Nearby Share's
 // window, the shell (Quick settings and its cards), Control Panel and Files,
 // recognised by the file they run (the same inode) and not steered (see
 // src/capture/trust.hpp). Another app could otherwise open this computer to
@@ -27,7 +27,7 @@ class QDBusServiceWatcher;
 class NearbyService : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.ferrix.Nearby1")
+    Q_CLASSINFO("D-Bus Interface", "org.zirah.Nearby1")
 
 public:
     explicit NearbyService(Engine *engine, QObject *parent = nullptr);
@@ -67,7 +67,7 @@ signals:
     Q_SCRIPTABLE void Received(const QString &json);
 
 private:
-    bool trusted();       // the caller is one of Ferrix's own programs
+    bool trusted();       // the caller is one of Zirah's own programs
     bool fromShell();     // the caller is the desktop's shell
     void idleCheck();
 

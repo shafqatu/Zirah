@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.TaskManager
+import Zirah.Ui
+import Zirah.App
+import Zirah.TaskManager
 
-// Task Manager: Processes (apps, background tasks, Ferrix itself),
+// Task Manager: Processes (apps, background tasks, Zirah itself),
 // Performance (with the memory monitor) and Services. The window as USB
 // Maker draws it: the theme's backdrop with a sidebar (the app, its three
 // views and each resource's last half minute) and the chosen view floating
@@ -204,7 +204,7 @@ Window {
                         AppIcon {
                             id: appMark
                             x: 4; anchors.verticalCenter: parent.verticalCenter
-                            appId: "org.ferrix.TaskManager"
+                            appId: "org.zirah.TaskManager"
                             size: 42
                         }
                         Column {
@@ -336,7 +336,7 @@ Window {
                         text: win.tab === "services"
                               ? (win.failedServices > 0 ? qsTr("%1 failed").arg(win.failedServices) + " · " : "")
                                 + (Monitor.services.length === 1 ? qsTr("1 service") : qsTr("%1 services").arg(Monitor.services.length))
-                              : qsTr("Apps, background tasks and Ferrix itself")
+                              : qsTr("Apps, background tasks and Zirah itself")
                         color: win.failedServices > 0 && win.tab === "services" ? win.c.bad : win.c.muted
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
@@ -408,7 +408,7 @@ Window {
                     text: win.selectedRow.key
                           ? [win.selectedRow.name, win.selectedRow.command,
                              win.selectedRow.count === 1 ? qsTr("1 process") : qsTr("%1 processes").arg(win.selectedRow.count),
-                             win.selectedRow.canEnd ? "" : qsTr("part of Ferrix or the system")].filter(x => x).join(" · ")
+                             win.selectedRow.canEnd ? "" : qsTr("part of Zirah or the system")].filter(x => x).join(" · ")
                           : qsTr("%1 processes running").arg(Monitor.processCount)
                     color: win.c.muted
                     font.family: win.t.font; font.pixelSize: Theme.fs(12)

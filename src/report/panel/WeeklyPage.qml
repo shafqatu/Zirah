@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 
 // Control Panel › Notifications › The professor's weekly report (src/report;
 // canvas board WeeklyReportAround, "What's in it"): how often he writes, the six
@@ -17,7 +17,7 @@ Column {
                                          crumb: qsTr("Personal › Notifications"), back: () => page.host.open("notifications"),
                                          label: qsTr("The professor’s weekly report"), long: qsTr("A short note about last week. Made on this computer, for you only.") })
     property Component headerTools: Component {
-        PushButton { height: 30; text: Weekly.latest !== "" ? qsTr("Show me last week’s") : qsTr("How he counts"); onClicked: Weekly.open("app:org.ferrix.WeeklyReport" + (Weekly.latest !== "" ? "" : " --how")) }
+        PushButton { height: 30; text: Weekly.latest !== "" ? qsTr("Show me last week’s") : qsTr("How he counts"); onClicked: Weekly.open("app:org.zirah.WeeklyReport" + (Weekly.latest !== "" ? "" : " --how")) }
     }
 
     HeroCard {

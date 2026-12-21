@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // An on/off switch as the board draws them (Quiet mode 38 x 22, blocklists
 // 34 x 20). It doesn't flip itself: the page sets `checked` from what the

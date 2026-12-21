@@ -1,5 +1,5 @@
 {
- "about": "Made-up data for Network Monitor (FERRIX_NETMON_SAMPLE=sample.json): the design's board, at 15:12 on a Tuesday. Big public services use their real names; everything else is example.org-style on documentation addresses. \"countries\" places every address, so pictures match the board without the country lists. Times move to today when the file is read.",
+ "about": "Made-up data for Network Monitor (ZIRAH_NETMON_SAMPLE=sample.json): the design's board, at 15:12 on a Tuesday. Big public services use their real names; everything else is example.org-style on documentation addresses. \"countries\" places every address, so pictures match the board without the country lists. Times move to today when the file is read.",
  "monitor": {
   "time": 1796137920,
   "quiet": {
@@ -96,7 +96,7 @@
     ]
    },
    {
-    "key": "app:org.ferrix.Mail",
+    "key": "app:org.zirah.Mail",
     "name": "Mail",
     "icon": "",
     "kind": "app",
@@ -120,7 +120,7 @@
     ]
    },
    {
-    "key": "app:org.ferrix.Calculator",
+    "key": "app:org.zirah.Calculator",
     "name": "Calculator",
     "icon": "",
     "kind": "app",
@@ -145,7 +145,7 @@
    },
    {
     "key": "system",
-    "name": "Ferrix",
+    "name": "Zirah",
     "icon": "",
     "kind": "system",
     "down": 0,

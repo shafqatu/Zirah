@@ -10,8 +10,8 @@
 // the same numbers (src/friend/go/proof/twin).
 import "./tweetnacl.js";
 
-/** Names Ferrix's help to the meeting point, and is part of the proof. */
-export const APP = "shafqatu.github.io/Ferrix/help-v1";
+/** Names Zirah's help to the meeting point, and is part of the proof. */
+export const APP = "shafqatu.github.io/Zirah/help-v1";
 const MAX_NOTE = 24 * 1024;
 
 const utf8 = (s) => new TextEncoder().encode(s);

@@ -88,7 +88,7 @@ QString runDir(const QString &name)
 {
     QString rt = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (rt.isEmpty()) rt = QStringLiteral("/run/user/%1").arg(getuid());
-    return rt + QStringLiteral("/ferrix-vm/") + name;
+    return rt + QStringLiteral("/zirah-vm/") + name;
 }
 
 QString passtSocket(const QString &name)
@@ -96,7 +96,7 @@ QString passtSocket(const QString &name)
     // A Unix socket's path has room for 107 bytes
     const QString p = dirOf(name) + QStringLiteral("/.passt.sock");
     if (p.toLocal8Bit().size() < 100) return p;
-    return QStringLiteral("/tmp/ferrix-vm-%1-%2.sock").arg(getuid()).arg(name);
+    return QStringLiteral("/tmp/zirah-vm-%1-%2.sock").arg(getuid()).arg(name);
 }
 
 bool validName(const QString &name)
@@ -251,10 +251,10 @@ QJsonObject probeDisc(const QString &path)
     if (words.contains(QLatin1String("cccoma")) || words.contains(QLatin1String("win11")) || words.contains(QLatin1String("windows"))) {
         kind = QStringLiteral("windows");
         os = arch == QLatin1String("aarch64") ? QStringLiteral("Windows 11 for Arm") : QStringLiteral("Windows 11");
-    } else if (words.contains(QLatin1String("ferrix"))) {
-        kind = QStringLiteral("ferrix");
-        os = QStringLiteral("Ferrix");
-        static const QRegularExpression v(QStringLiteral("ferrix[_-]([0-9]+(\\.[0-9]+)+)"));
+    } else if (words.contains(QLatin1String("zirah"))) {
+        kind = QStringLiteral("zirah");
+        os = QStringLiteral("Zirah");
+        static const QRegularExpression v(QStringLiteral("zirah[_-]([0-9]+(\\.[0-9]+)+)"));
         if (const auto m = v.match(fi.fileName().toLower()); m.hasMatch()) os += u' ' + m.captured(1);
     } else {
         kind = QStringLiteral("linux");
@@ -302,7 +302,7 @@ QStringList qemuArgs(const QString &name, const QJsonObject &cfg, const Firmware
         return {};
     }
     QStringList a;
-    a << QStringLiteral("-name") << QStringLiteral("guest=%1,process=ferrix-vm-%1,debug-threads=on").arg(name)
+    a << QStringLiteral("-name") << QStringLiteral("guest=%1,process=zirah-vm-%1,debug-threads=on").arg(name)
       << QStringLiteral("-nodefaults") << QStringLiteral("-no-user-config")
       << QStringLiteral("-msg") << QStringLiteral("timestamp=on")
       // QEMU's own walls: no new programs, no privileges, no old system calls
@@ -334,7 +334,7 @@ QStringList qemuArgs(const QString &name, const QJsonObject &cfg, const Firmware
     // disk is NVMe (in Windows itself); other systems get virtio.
     a << QStringLiteral("-blockdev") << jsonArg({{"driver", "file"}, {"filename", dir + QStringLiteral("/disk.qcow2")}, {"node-name", "disk-file"}, {"discard", "unmap"}});
     a << QStringLiteral("-blockdev") << jsonArg({{"driver", "qcow2"}, {"file", "disk-file"}, {"node-name", "disk"}, {"discard", "unmap"}});
-    a << QStringLiteral("-device") << (windows ? QStringLiteral("nvme,drive=disk,serial=ferrix-%1,bootindex=1").arg(name)
+    a << QStringLiteral("-device") << (windows ? QStringLiteral("nvme,drive=disk,serial=zirah-%1,bootindex=1").arg(name)
                                                : QStringLiteral("virtio-blk-pci,drive=disk,bootindex=1"));
 
     // USB: keyboard and pointer (work in every system and firmware without
@@ -365,7 +365,7 @@ QStringList qemuArgs(const QString &name, const QJsonObject &cfg, const Firmware
     }
     // Copy and paste with the system inside (its spice-vdagent), and QEMU's
     // guest agent (qemu-guest-agent, or the drivers disc's on Windows): when
-    // Lockers copies the VM while it runs (ferrix-lockers backup), the system
+    // Lockers copies the VM while it runs (zirah-lockers backup), the system
     // inside finishes writing first, so the copy is clean (qga.sock)
     a << QStringLiteral("-device") << QStringLiteral("virtio-serial-pci,id=vser0");
     if (cfg.value(QLatin1String("clipboard")).toBool(true)) {
@@ -390,7 +390,7 @@ QStringList qemuArgs(const QString &name, const QJsonObject &cfg, const Firmware
         a << QStringLiteral("-device") << (arm ? QStringLiteral("tpm-tis-device,tpmdev=tpm0") : QStringLiteral("tpm-crb,tpmdev=tpm0"));
     }
 
-    // Shared folders (virtio-fs; one virtiofsd each, started by ferrix-vm)
+    // Shared folders (virtio-fs; one virtiofsd each, started by zirah-vm)
     const QJsonArray shares = cfg.value(QLatin1String("shares")).toArray();
     for (const QJsonValue &v : shares) {
         const QJsonObject s = v.toObject();
@@ -405,7 +405,7 @@ QStringList qemuArgs(const QString &name, const QJsonObject &cfg, const Firmware
     if (!windows) a << QStringLiteral("-device") << QStringLiteral("virtio-rng-pci");
 
     // Control: one socket for Lockers, one for the VM's window, one for its
-    // copies (ferrix-lockers backup; each socket serves one at a time)
+    // copies (zirah-lockers backup; each socket serves one at a time)
     a << QStringLiteral("-chardev") << QStringLiteral("socket,id=qmp-app,path=%1/qmp-app.sock,server=on,wait=off").arg(rt)
       << QStringLiteral("-mon") << QStringLiteral("chardev=qmp-app,mode=control");
     a << QStringLiteral("-chardev") << QStringLiteral("socket,id=qmp-win,path=%1/qmp-win.sock,server=on,wait=off").arg(rt)

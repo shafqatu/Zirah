@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Accessibility › On-screen keyboard (canvas board
@@ -10,7 +10,7 @@ import "Paint.js" as Paint
 // picked, when it comes up (a tap in a text box, or whenever a text box has
 // the focus), and its size. The keyboard is the shell's own
 // (src/shell/OnScreenKeyboard.qml, typing.cpp): in text boxes it types
-// through Fcitx 5's Ferrix add-on, so every way of typing in Language &
+// through Fcitx 5's Zirah add-on, so every way of typing in Language &
 // Region › Typing works from it, with the candidates on its strip; elsewhere
 // it presses keys through the shell's virtual keyboard. Prefs a11y.osk,
 // a11y.oskWhen ("touch" | "always"), a11y.oskSize ("S" | "M" | "L").
@@ -238,8 +238,8 @@ Column {
         Text { text: qsTr("How it types"); color: op.c.text; font.family: op.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
         Repeater {
             model: [
-                { title: qsTr("Every way you type."), text: qsTr("Its keys go through Fcitx 5, Ferrix’s typing service, so Pinyin, Hangul or Japanese work from it as from a real keyboard; the candidates show on its strip. Ctrl+Space or its language key switches.") },
-                { title: qsTr("Only the shell talks to it."), text: qsTr("It types through a small Ferrix add-on inside Fcitx that only the shell can reach; Fcitx’s own keyboard service, which any app could use, is left out.") },
+                { title: qsTr("Every way you type."), text: qsTr("Its keys go through Fcitx 5, Zirah’s typing service, so Pinyin, Hangul or Japanese work from it as from a real keyboard; the candidates show on its strip. Ctrl+Space or its language key switches.") },
+                { title: qsTr("Only the shell talks to it."), text: qsTr("It types through a small Zirah add-on inside Fcitx that only the shell can reach; Fcitx’s own keyboard service, which any app could use, is left out.") },
                 { title: qsTr("Emoji and symbols"), text: qsTr("Its ☺ key opens the same picker as Super+.") },
                 { title: qsTr("At login"), text: qsTr("The login screen draws its own keyboard; your settings apply once you’re in.") }]
             delegate: Row {

@@ -1,26 +1,26 @@
-// ferrix-backup: Ferrix Backup's background program, without a window (the
+// zirah-backup: Zirah Backup's background program, without a window (the
 // Control Panel's Backup page is its face).
 //
-//   ferrix-backup run [--now]       back up if one is due (the user timer looks
+//   zirah-backup run [--now]       back up if one is due (the user timer looks
 //                                   every 15 minutes), or now; then thin out the
 //                                   old backups by the keeping rule
-//   ferrix-backup run --first       now, the most important folders first (after a
+//   zirah-backup run --first       now, the most important folders first (after a
 //                                   disk warning): passwords and keys, documents,
 //                                   desktop, pictures, mail, each its own backup,
 //                                   then everything as usual
-//   ferrix-backup status            what happened, as JSON
-//   ferrix-backup init --drive UUID [--folder F] [--existing]
-//   ferrix-backup init --sftp sftp:user@host:/path [--existing]
+//   zirah-backup status            what happened, as JSON
+//   zirah-backup init --drive UUID [--folder F] [--existing]
+//   zirah-backup init --sftp sftp:user@host:/path [--existing]
 //                                   make a new backup there, keeping a new password
 //                                   in the keyring and printing it once (to be
 //                                   written down); with --existing, use the backup
 //                                   that's there, its password read from stdin
-//   ferrix-backup restic CMD ARGS…  restic on the backup, with its password (for the
+//   zirah-backup restic CMD ARGS…  restic on the backup, with its password (for the
 //                                   Control Panel: snapshots, ls, find, dump,
 //                                   restore, stats, unlock)
-//   ferrix-backup locker …          Lockers' copies of containers, boxes and VMs
-//                                   (ferrix-lockers backup, src/lockers/copy), in the
-//                                   same backup, tagged ferrix-locker:
+//   zirah-backup locker …          Lockers' copies of containers, boxes and VMs
+//                                   (zirah-lockers backup, src/lockers/copy), in the
+//                                   same backup, tagged zirah-locker:
 //     locker put NAME PART COPY KIND --stdin FILE
 //                                   one part of a copy from standard input (a box's
 //                                   system, saved data, a VM's disk…) as the file
@@ -59,7 +59,7 @@
 #include <unistd.h>
 #include <vector>
 
-using namespace ferrix::backup;
+using namespace zirah::backup;
 
 namespace
 {
@@ -70,13 +70,13 @@ void complain(const QString &words) { std::fprintf(stderr, "%s\n", qPrintable(wo
 void usage(FILE *to)
 {
     std::fputs("Usage:\n"
-               "  ferrix-backup run [--now] [--first]\n"
-               "  ferrix-backup status\n"
-               "  ferrix-backup init (--drive UUID [--folder FOLDER] | --sftp sftp:user@host:/path) [--existing]\n"
-               "  ferrix-backup restic snapshots|ls|find|dump|restore|stats|unlock [ARGS…]\n"
-               "  ferrix-backup locker put NAME PART COPY KIND (--stdin FILE | [--exclude PATTERN]… -- PATH…)\n"
-               "  ferrix-backup locker snapshots\n"
-               "  ferrix-backup locker forget [--prune] ID…\n",
+               "  zirah-backup run [--now] [--first]\n"
+               "  zirah-backup status\n"
+               "  zirah-backup init (--drive UUID [--folder FOLDER] | --sftp sftp:user@host:/path) [--existing]\n"
+               "  zirah-backup restic snapshots|ls|find|dump|restore|stats|unlock [ARGS…]\n"
+               "  zirah-backup locker put NAME PART COPY KIND (--stdin FILE | [--exclude PATTERN]… -- PATH…)\n"
+               "  zirah-backup locker snapshots\n"
+               "  zirah-backup locker forget [--prune] ID…\n",
                to);
 }
 
@@ -201,8 +201,8 @@ int init(const QStringList &args)
     }
 
     const QString id = makeId();
-    const QString label = c.kind == QLatin1String("drive") ? tr("Ferrix Backup password (the drive “%1”)").arg(c.driveLabel)
-                                                           : tr("Ferrix Backup password (%1)").arg(serverName(c.sftp));
+    const QString label = c.kind == QLatin1String("drive") ? tr("Zirah Backup password (the drive “%1”)").arg(c.driveLabel)
+                                                           : tr("Zirah Backup password (%1)").arg(serverName(c.sftp));
     QByteArray password;
     QString why, errorText;
     if (existing) {
@@ -333,7 +333,7 @@ int resticCommand(int argc, char *argv[], int first)
 {
     static const QSet<QByteArray> allowed{"snapshots", "ls", "find", "dump", "restore", "stats", "unlock"};
     if (first >= argc || !allowed.contains(QByteArray(argv[first]))) {
-        complain(tr("ferrix-backup passes on only these restic commands: snapshots, ls, find, dump, restore, stats, unlock."));
+        complain(tr("zirah-backup passes on only these restic commands: snapshots, ls, find, dump, restore, stats, unlock."));
         return NotAllowed;
     }
     QList<QByteArray> args;
@@ -494,7 +494,7 @@ int status()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("ferrix-backup"));
+    app.setApplicationName(QStringLiteral("zirah-backup"));
     const QString command = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (command == QLatin1String("run")) {
         const QStringList rest = app.arguments().mid(2);

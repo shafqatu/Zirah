@@ -1,8 +1,8 @@
 #pragma once
-// The apps' side of ferrix-clouds' socket (cloudswire.h): Files and Control
+// The apps' side of zirah-clouds' socket (cloudswire.h): Files and Control
 // Panel › Accounts. Connects by itself, and again when the service restarts;
 // requests made meanwhile wait (30 s at most). Watches the service, so
-// `state` is always the latest. From QML (module Ferrix.Clouds):
+// `state` is always the latest. From QML (module Zirah.Clouds):
 //
 //   Clouds.drives                    [{id, name, kind, label, mount, status, quota, kept, queue, conflicts…}]
 //   Clouds.ask("keep", {path: p}, function (r) { … r.error … })
@@ -13,7 +13,7 @@
 // drive (no request: worked out from the pushed state and rclone's cache
 // folder, so listing stays quick and nothing is fetched).
 //
-// FERRIX_CLOUDS_SAMPLE=<file.json> (pictures of the pages): that state, and
+// ZIRAH_CLOUDS_SAMPLE=<file.json> (pictures of the pages): that state, and
 // no connection to the service.
 #include <QHash>
 #include <QJSValue>
@@ -114,5 +114,5 @@ class CloudsClient : public QObject
     QHash<QString, QSet<QString>> m_conflicted; // drive id → paths (the file and its copies)
 };
 
-/** The Clouds singleton for QML (module Ferrix.Clouds). */
+/** The Clouds singleton for QML (module Zirah.Clouds). */
 CloudsClient *registerClouds(QQmlEngine &engine);

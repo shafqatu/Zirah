@@ -50,7 +50,7 @@ class MediaServer : public QObject
     QUrl url(const QString &path) const;
 
     /**
-     * Tests only (ferrix-cast's command line, never the service): the TV
+     * Tests only (zirah-cast's command line, never the service): the TV
      * fetches through a forwarder on another machine (a build VM behind NAT),
      * so URLs name that machine, the server listens on a fixed port and the
      * forwarder's address is let in too.

@@ -1,4 +1,4 @@
-// Ferrix AI in Impress: slides from an outline (board OfficeAIImpress). A few
+// Zirah AI in Impress: slides from an outline (board OfficeAIImpress). A few
 // lines become a plan shown in the panel first; Make slides adds them after
 // the current slide with the presentation's own master and layouts, in one
 // Undo step. Facts it wasn't given stay as [brackets].
@@ -24,7 +24,7 @@
 
 using namespace ::com::sun::star;
 
-namespace ferrixai
+namespace zirahai
 {
 namespace
 {

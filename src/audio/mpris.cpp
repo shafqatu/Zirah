@@ -52,8 +52,8 @@ bool Mpris::registerOnBus()
     if (!bus.isConnected()) return false;
     if (!bus.registerObject(kPath, this)) return false;
     // One name per running player, as MPRIS asks
-    if (!bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.ferrix_audio")))
-        return bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.ferrix_audio.instance%1").arg(QCoreApplication::applicationPid()));
+    if (!bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.zirah_audio")))
+        return bus.registerService(QStringLiteral("org.mpris.MediaPlayer2.zirah_audio.instance%1").arg(QCoreApplication::applicationPid()));
     return true;
 }
 
@@ -115,7 +115,7 @@ QVariantMap MprisPlayer::metadata() const
     const Song s = q->currentSong();
     QVariantMap md;
     const qint64 entry = q->get(q->currentIndex()).value("entryId").toLongLong();
-    md.insert(QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/ferrix/Audio/track/%1").arg(entry))));
+    md.insert(QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/zirah/Audio/track/%1").arg(entry))));
     const double length = a->player()->duration() > 0 ? a->player()->duration() : s.length;
     md.insert(QStringLiteral("mpris:length"), qlonglong(length * 1e6));
     if (const QString art = ArtCache::fileUrl(s.art); !art.isEmpty()) md.insert(QStringLiteral("mpris:artUrl"), art);

@@ -1,20 +1,20 @@
-// Tests for Ferrix Passwords' side of the keyring (PasswordsApp), against the
+// Tests for Zirah Passwords' side of the keyring (PasswordsApp), against the
 // real keyring daemon on a private session bus, without a screen or a login:
 //
-//   ninja ferrix-passwords-tests ferrix-keyring
-//   dbus-run-session -- ./passwords/ferrix-passwords-tests
+//   ninja zirah-passwords-tests zirah-keyring
+//   dbus-run-session -- ./passwords/zirah-passwords-tests
 //
-// It starts ferrix-keyring --daemon with a test HOME, opens the login keyring
+// It starts zirah-keyring --daemon with a test HOME, opens the login keyring
 // as the PAM helper would, seeds made-up items through the client library,
 // and plays the keyring's prompt itself (started by the daemon with "--fd 3",
-// answering from FERRIX_TEST_ANSWERS and logging every card to
-// FERRIX_TEST_PROMPT_LOG), as src/keyring/tests does. Then: groups, search,
+// answering from ZIRAH_TEST_ANSWERS and logging every card to
+// ZIRAH_TEST_PROMPT_LOG), as src/keyring/tests does. Then: groups, search,
 // the re-ask when opening, showing and copying, codes counting down and
 // rolling over, editing, Recently deleted, the security check, export, import
 // into a fresh keyring, CSV import and the Trash, and the clipboard clearing.
 //
 // Also, for snapshots against a daemon someone else started:
-//   ferrix-passwords-tests --seed      adds the design's made-up items (all
+//   zirah-passwords-tests --seed      adds the design's made-up items (all
 //                                      saved without a prompt; "Old forum"
 //                                      goes to Recently deleted, which asks)
 // Passwords here are made up; nothing is printed except check results.
@@ -47,7 +47,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 
-using namespace ferrix::keyring;
+using namespace zirah::keyring;
 
 static int failures = 0, checks = 0;
 #define CHECK(cond) do { ++checks; if (!(cond)) { ++failures; std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
@@ -69,7 +69,7 @@ static void writeAll(const QString &path, const QByteArray &data)
 // ==== the fake prompt (as src/keyring/tests/tests.cpp) =========================================
 static QString popAnswer()
 {
-    const QString path = qEnvironmentVariable("FERRIX_TEST_ANSWERS");
+    const QString path = qEnvironmentVariable("ZIRAH_TEST_ANSWERS");
     QStringList lines = QString::fromUtf8(readAll(path)).split('\n', Qt::SkipEmptyParts);
     if (lines.isEmpty()) return QStringLiteral("cancel");
     const QString first = lines.takeFirst();
@@ -80,7 +80,7 @@ static QString popAnswer()
 static int fakePrompt(int fd)
 {
     auto log = [](const QJsonObject &o) {
-        QFile f(qEnvironmentVariable("FERRIX_TEST_PROMPT_LOG"));
+        QFile f(qEnvironmentVariable("ZIRAH_TEST_PROMPT_LOG"));
         if (f.open(QIODevice::Append)) f.write(QJsonDocument(o).toJson(QJsonDocument::Compact) + "\n");
     };
     auto answer = [&](const QString &line) {
@@ -150,12 +150,12 @@ class Daemon
         QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
         e.insert("HOME", home);
         e.insert("XDG_RUNTIME_DIR", run);
-        e.insert("FERRIX_KEYRING_TEST", "1");
-        e.insert("FERRIX_KEYRING_KDF", "fast");
-        e.insert("FERRIX_KEYRING_GRACE_SECONDS", QString::number(m_grace));
-        e.insert("FERRIX_KEYRING_PROMPTER", QCoreApplication::applicationFilePath());
-        e.insert("FERRIX_TEST_ANSWERS", answers);
-        e.insert("FERRIX_TEST_PROMPT_LOG", log);
+        e.insert("ZIRAH_KEYRING_TEST", "1");
+        e.insert("ZIRAH_KEYRING_KDF", "fast");
+        e.insert("ZIRAH_KEYRING_GRACE_SECONDS", QString::number(m_grace));
+        e.insert("ZIRAH_KEYRING_PROMPTER", QCoreApplication::applicationFilePath());
+        e.insert("ZIRAH_TEST_ANSWERS", answers);
+        e.insert("ZIRAH_TEST_PROMPT_LOG", log);
         e.remove("QT_QPA_PLATFORM");
         return e;
     }
@@ -163,11 +163,11 @@ class Daemon
     {
         m_process.setProcessEnvironment(environment());
         m_process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        m_process.start(m_bin + "/ferrix-keyring", {"--daemon"});
+        m_process.start(m_bin + "/zirah-keyring", {"--daemon"});
         if (!m_process.waitForStarted(5000)) return false;
         bool up = false;
         for (int i = 0; i < 100 && !up; ++i) {
-            up = QDBusConnection::sessionBus().interface()->isServiceRegistered("org.ferrix.Keyring");
+            up = QDBusConnection::sessionBus().interface()->isServiceRegistered("org.zirah.Keyring");
             if (!up) QThread::msleep(50);
         }
         if (!up) return false;
@@ -178,10 +178,10 @@ class Daemon
         he.insert("XDG_RUNTIME_DIR", run);
         // A test build hands over through its stand-in for root's connection
         // (only root's hand-off may set the keyring up: src/keyring/control.h)
-        he.insert("FERRIX_KEYRING_TEST", "1");
-        he.insert("FERRIX_KEYRING_TEST_AS_ROOT", "1");
+        he.insert("ZIRAH_KEYRING_TEST", "1");
+        he.insert("ZIRAH_KEYRING_TEST_AS_ROOT", "1");
         helper.setProcessEnvironment(he);
-        helper.start(m_bin + "/ferrix-keyring", {"--pam-helper", "unlock"});
+        helper.start(m_bin + "/zirah-keyring", {"--pam-helper", "unlock"});
         helper.waitForStarted();
         helper.write(loginPassword);
         helper.closeWriteChannel();
@@ -193,7 +193,7 @@ class Daemon
         if (m_process.state() == QProcess::NotRunning) return;
         m_process.terminate();
         m_process.waitForFinished(5000);
-        for (int i = 0; i < 100 && QDBusConnection::sessionBus().interface()->isServiceRegistered("org.ferrix.Keyring"); ++i)
+        for (int i = 0; i < 100 && QDBusConnection::sessionBus().interface()->isServiceRegistered("org.zirah.Keyring"); ++i)
             QThread::msleep(50);
     }
     void answer(const QStringList &lines) { writeAll(answers, lines.join('\n').toUtf8() + "\n"); }
@@ -287,7 +287,7 @@ static int seedOnly()
     Client c;
     if (!c.isAvailable()) { std::fprintf(stderr, "no keyring on this bus\n"); return 1; }
     const QString old = seed(c);
-    if (qEnvironmentVariableIsSet("FERRIX_SEED_PASSKEYS")) std::printf("seeded %d passkeys\n", seedPasskeys(c));
+    if (qEnvironmentVariableIsSet("ZIRAH_SEED_PASSKEYS")) std::printf("seeded %d passkeys\n", seedPasskeys(c));
     Error err;
     waitFor([&](auto done) { c.remove(old, [&, done](Error e) { err = e; done(); }); });
     std::printf("seeded %zu items%s\n", std::size(kSeed), err.ok() ? "" : " (Old forum not deleted: no grace)");
@@ -348,16 +348,16 @@ int main(int argc, char *argv[])
     qputenv("XDG_CONFIG_HOME", QFile::encodeName(root + "/config"));
     qputenv("XDG_DATA_HOME", QFile::encodeName(root + "/data"));
     qputenv("QT_QPA_PLATFORM", "offscreen");
-    // The app's clipboard wait, shortened for the test (only honoured with FERRIX_KEYRING_TEST=1).
-    qputenv("FERRIX_KEYRING_TEST", "1");
-    qputenv("FERRIX_PASSWORDS_CLIPBOARD_MS", "1500");
+    // The app's clipboard wait, shortened for the test (only honoured with ZIRAH_KEYRING_TEST=1).
+    qputenv("ZIRAH_KEYRING_TEST", "1");
+    qputenv("ZIRAH_PASSWORDS_CLIPBOARD_MS", "1500");
     QGuiApplication qapp(argc, argv);
     const QString bin = QFileInfo(QCoreApplication::applicationDirPath() + "/../keyring").absoluteFilePath();
-    if (qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS") || !QFileInfo::exists(bin + "/ferrix-keyring")) {
-        std::printf("run under dbus-run-session with ferrix-keyring built (%s)\n", qPrintable(bin));
+    if (qEnvironmentVariableIsEmpty("DBUS_SESSION_BUS_ADDRESS") || !QFileInfo::exists(bin + "/zirah-keyring")) {
+        std::printf("run under dbus-run-session with zirah-keyring built (%s)\n", qPrintable(bin));
         return 2;
     }
-    if (QDBusConnection::sessionBus().interface()->isServiceRegistered("org.ferrix.Keyring")) {
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered("org.zirah.Keyring")) {
         std::printf("a keyring already runs on this bus (use dbus-run-session)\n");
         return 2;
     }
@@ -557,7 +557,7 @@ int main(int argc, char *argv[])
     CHECK_EQ(a->prompts().size(), afterOpen);   // all of it within the 5 minutes
 
     // ---- export ---------------------------------------------------------------------------------------------------------
-    const QString exported = root + "/Passwords test.ferrixpasswords";
+    const QString exported = root + "/Passwords test.zirahpasswords";
     int exportedItems = 0;
     {
         QSignalSpy finished(&app, &PasswordsApp::finished);
@@ -568,7 +568,7 @@ int main(int argc, char *argv[])
         CHECK_EQ(exportedItems, 15);   // not Recently deleted (empty now)
         CHECK(QFileInfo(exported).size() > 0 && !QFileInfo::exists(exported + ".part"));
         const QByteArray bytes = readAll(exported);
-        CHECK(bytes.contains("ferrix-keyring-export") && !bytes.contains("kXu4vb") && !bytes.contains("Gitforge"));
+        CHECK(bytes.contains("zirah-keyring-export") && !bytes.contains("kXu4vb") && !bytes.contains("Gitforge"));
     }
 
     // ---- the 5 minutes end: everything secret goes, and copying asks again ---------------------------------------------

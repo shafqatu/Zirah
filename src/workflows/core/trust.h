@@ -1,10 +1,10 @@
 #pragma once
 // Whether a workflow may run, and what it can reach.
 //
-// A workflow made or changed in Ferrix Workflows is allowed as it's saved.
+// A workflow made or changed in Zirah Workflows is allowed as it's saved.
 // One that came from someone else, or whose file changed behind the app's
 // back, opens view only until the person allows it: the app keeps a hash of
-// each allowed file in ~/.local/state/ferrix/workflows/allowed.json, outside
+// each allowed file in ~/.local/state/zirah/workflows/allowed.json, outside
 // the file, so a file can't allow itself. The runner checks it before it
 // runs anything.
 #include "flow.h"

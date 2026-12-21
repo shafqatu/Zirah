@@ -11,10 +11,10 @@
 namespace {
 CaptureMonitor *s_instance = nullptr;
 // What the plugin lets capture, by program (its allowlist is compiled in)
-const QString kScreenshot = QStringLiteral("ferrix-screenshot");
-const QString kPortal = QStringLiteral("xdg-desktop-portal-ferrix");
+const QString kScreenshot = QStringLiteral("zirah-screenshot");
+const QString kPortal = QStringLiteral("xdg-desktop-portal-zirah");
 // Cast's mirror (src/cast/mirror): its own rose light in the top bar (CastLight.qml)
-const QString kCastMirror = QStringLiteral("ferrix-cast-mirror");
+const QString kCastMirror = QStringLiteral("zirah-cast-mirror");
 // … or a friend who helps (src/friend), which the same program shows the screen to
 const QString kFriend = QStringLiteral("Friend · ");
 
@@ -50,13 +50,13 @@ CaptureMonitor::CaptureMonitor(QObject *parent) : QObject(parent), m_ipc(new Way
         m_poll.setInterval(1000);
         m_poll.start();
         sendProtect();
-        m_ipc->call(QStringLiteral("ferrix-capture/watch"), {}, [this](const QJsonObject &r) {
+        m_ipc->call(QStringLiteral("zirah-capture/watch"), {}, [this](const QJsonObject &r) {
             m_told = !r.contains(QLatin1String("error"));   // an older plugin: asked every second, as before
         });
         poll();
     });
     connect(m_ipc, &WayfireIpc::event, this, [this](const QString &name) {
-        if (name != QLatin1String("ferrix-capture")) return;
+        if (name != QLatin1String("zirah-capture")) return;
         m_poll.start();
         m_asking = false;                                   // (an answer on its way may be from before)
         poll();
@@ -86,7 +86,7 @@ void CaptureMonitor::poll()
 {
     if (m_asking || !m_ipc->connected()) return;
     m_asking = true;
-    m_ipc->call(QStringLiteral("ferrix-capture/sessions"), {}, [this](const QJsonObject &r) { m_asking = false; read(r); });
+    m_ipc->call(QStringLiteral("zirah-capture/sessions"), {}, [this](const QJsonObject &r) { m_asking = false; read(r); });
 }
 
 void CaptureMonitor::read(const QJsonObject &reply)
@@ -139,9 +139,9 @@ void CaptureMonitor::read(const QJsonObject &reply)
 
 void CaptureMonitor::stopRecording()
 {
-    // ferrix-screenshot (src/screenshot): it saves what it has and opens the trim window
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Screenshot"), QStringLiteral("/org/ferrix/Screenshot"),
-                                                          QStringLiteral("org.ferrix.Screenshot"), QStringLiteral("StopRecording"));
+    // zirah-screenshot (src/screenshot): it saves what it has and opens the trim window
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Screenshot"), QStringLiteral("/org/zirah/Screenshot"),
+                                                          QStringLiteral("org.zirah.Screenshot"), QStringLiteral("StopRecording"));
     send(m);
     QTimer::singleShot(300, this, &CaptureMonitor::poll);
 }
@@ -149,9 +149,9 @@ void CaptureMonitor::stopRecording()
 void CaptureMonitor::stopSharing()
 {
     // The portal's backend (src/portal) answers on its own bus name
-    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.impl.portal.desktop.ferrix"),
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.impl.portal.desktop.zirah"),
                                                           QStringLiteral("/org/freedesktop/portal/desktop"),
-                                                          QStringLiteral("org.ferrix.ScreenShare"), QStringLiteral("Stop"));
+                                                          QStringLiteral("org.zirah.ScreenShare"), QStringLiteral("Stop"));
     send(m);
     QTimer::singleShot(300, this, &CaptureMonitor::poll);
 }
@@ -174,6 +174,6 @@ void CaptureMonitor::protectOverlay(bool on)
 void CaptureMonitor::sendProtect()
 {
     if (!m_ipc->connected()) return;   // (sent again on connecting)
-    m_ipc->call(QStringLiteral("ferrix-capture/protect"),
-                QJsonObject{{QStringLiteral("app-id"), QStringLiteral("ferrix-overlay")}, {QStringLiteral("on"), m_protect}});
+    m_ipc->call(QStringLiteral("zirah-capture/protect"),
+                QJsonObject{{QStringLiteral("app-id"), QStringLiteral("zirah-overlay")}, {QStringLiteral("on"), m_protect}});
 }

@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A Control Panel item's icon: its illustrated picture in the current theme,
 // or, where those aren't installed, its line drawing on a themed tile.
@@ -7,7 +7,7 @@ Item {
     id: tile
     property var item: null          // an entry of Items.items
     property int size: 48
-    // Items that share a drawing with a Ferrix app (a page inside a page has its line drawing)
+    // Items that share a drawing with a Zirah app (a page inside a page has its line drawing)
     readonly property string iconId: item && item.id.indexOf("/") < 0 ? (({ sharing: "cast", tasks: "taskmanager", disks: "diskusage" })[item.id] || item.id) : ""
     width: size; height: size
     FxIcon { id: picture; anchors.fill: parent; size: tile.size; iconId: tile.iconId }

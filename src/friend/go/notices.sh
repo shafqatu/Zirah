@@ -27,7 +27,7 @@ if grep -E "^$debian/github.com/pion/(dtls/v2[^ ]*|stun) " "$files.known" >&2; t
     exit 1
 fi
 while read -r dir name; do
-    case "$dir" in '' | */ferrix.local/*) continue ;; esac
+    case "$dir" in '' | */zirah.local/*) continue ;; esac
     dir=$(readlink -f "$dir")
     case "$dir" in "$own"/*) dir=$debian/${dir#"$own"/} ;; esac
     echo "$dir/$name"
@@ -45,8 +45,8 @@ readlink -f "$(command -v "$go")" > "$files"
 go_deb=$(owners "$files")
 [ -n "$debs" ] && [ -n "$go_deb" ]
 {
-    echo "$(basename "$package") is Ferrix's own (GPL-3.0-or-later). Linked into it, from Debian's packages"
-    echo "(pion's dtls and stun with pion's own security fixes: src/friend/fixes in Ferrix's source):"
+    echo "$(basename "$package") is Zirah's own (GPL-3.0-or-later). Linked into it, from Debian's packages"
+    echo "(pion's dtls and stun with pion's own security fixes: src/friend/fixes in Zirah's source):"
     for p in $go_deb $debs; do
         printf '\n\n======== %s ========\n\n' "$p"
         cat "/usr/share/doc/$p/copyright"

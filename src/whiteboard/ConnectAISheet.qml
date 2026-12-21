@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // Connect to AI… (board menu): Whiteboard into the AI apps on this computer
 // with one click, and out again (aiconnect.h). An app added can then draw on

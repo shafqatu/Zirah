@@ -297,7 +297,7 @@ void App::refreshSelected()
     m["watched"] = d->watched;
     m["appName"] = d->appName;
     m["appIcon"] = d->appIcon;
-    m["appHome"] = d->appKind == QLatin1String("store") ? tr("From Ferrix Store, in its own walls") : tr("In the %1").arg(d->appHome);
+    m["appHome"] = d->appKind == QLatin1String("store") ? tr("From Zirah Store, in its own walls") : tr("In the %1").arg(d->appHome);
     m["appBadge"] = d->appKind == QLatin1String("box") ? d->appBadge : QString();
     m["appHue"] = d->appHue.isEmpty() ? QStringLiteral("#64748B") : d->appHue;
     m["appNote"] = d->watched ? tr("%1 does this download itself: Downloads doesn’t pause it, speed it up or carry it on after a restart. "
@@ -428,7 +428,7 @@ void App::showInFiles(const QString &id)
     const Download *d = m_engine->find(id);
     if (!d) return;
     const QString path = d->finalPath.isEmpty() ? d->folder : d->finalPath;
-    if (!ferrix::launchApp(QStringLiteral("org.ferrix.Files"), {QFileInfo(path).isDir() ? path : QFileInfo(path).absolutePath()}))
+    if (!zirah::launchApp(QStringLiteral("org.zirah.Files"), {QFileInfo(path).isDir() ? path : QFileInfo(path).absolutePath()}))
         toast(tr("Files didn’t start."));
 }
 
@@ -440,7 +440,7 @@ void App::openFile(const QString &id)
         toast(tr("It’s locked: its checksum didn’t match. Keep it anyway first, if you trust it."));
         return;
     }
-    const QString problem = ferrix::openDocument(d->finalPath);
+    const QString problem = zirah::openDocument(d->finalPath);
     if (!problem.isEmpty()) toast(problem);
 }
 

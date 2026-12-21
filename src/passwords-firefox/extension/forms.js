@@ -4,7 +4,7 @@
 // the same way as fields that were there from the start, and nothing is
 // scanned or filled when a page loads.
 //
-//   FerrixForms.analyze(field) → null or {
+//   ZirahForms.analyze(field) → null or {
 //     kind:     "login" | "signup" | "change" | "username" (the first step of a two-step sign-in)
 //     scope:    the <form>, or the element around a form without one
 //     username: the user name or email field, or null
@@ -13,7 +13,7 @@
 //   }
 "use strict";
 
-var FerrixForms = (() => {
+var ZirahForms = (() => {
   const passwordish = new WeakSet();   // fields that were type=password (a "show password" button makes them text)
   const TEXT_TYPES = new Set(["text", "email", "tel"]);
   const USER_HINT = /user|e-?mail|login|logon|account|ident|handle|phone|mobile|member|benutzer|courriel|utilisateur|usuario|correo/i;

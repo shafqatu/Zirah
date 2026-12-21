@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Items.js" as Items
 
 // Control Panel: a home grid of everything, grouped and searchable; a page
@@ -45,7 +45,7 @@ Window {
     // ---- where we are ----------------------------------------------------------
     property string page: ""                     // "" is the home grid
     // What F1 is about here (src/common/helpmark.h)
-    readonly property string helpFor: page !== "" ? "page:" + page : "app:org.ferrix.ControlPanel"
+    readonly property string helpFor: page !== "" ? "page:" + page : "app:org.zirah.ControlPanel"
     property string query: ""
     readonly property var current: page ? Items.byId(page) : null
 

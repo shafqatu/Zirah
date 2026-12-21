@@ -1,13 +1,13 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
 // Network › Metered networks (the board "Metered networks", steps "What
 // waits" and "Guesses"): what waits on a metered network (Updates,
 // Downloads, Backup; Lockers asks first), each switch kept by
-// its own owner; every network Ferrix knows with its choice; and how Ferrix
+// its own owner; every network Zirah knows with its choice; and how Zirah
 // guesses, drawn as the last time it did.
 Column {
     id: mp
@@ -23,7 +23,7 @@ Column {
     readonly property var waits: NetExtras.waits || ({})
     readonly property bool joined: !!net.id && net.id !== "none"
     readonly property bool hereMetered: net.metered === true
-    // Last time Ferrix guessed by itself: this network, if the guess made it metered
+    // Last time Zirah guessed by itself: this network, if the guess made it metered
     readonly property bool guessedHere: hereMetered && (net.choice || "auto") === "auto" && (net.guess || "") !== ""
 
     Component.onCompleted: if (page && page.anchor === "guesses") Qt.callLater(() => page.host.scrollToItem(guessHead))
@@ -122,7 +122,7 @@ Column {
         width: parent.width
         padding: 16
         Heading { text: qsTr("Metered networks can’t be shown right now") }
-        Small { width: parent.width; text: qsTr("Ferrix’s security service keeps them, and it isn’t answering.") }
+        Small { width: parent.width; text: qsTr("Zirah’s security service keeps them, and it isn’t answering.") }
     }
 
     // ================= What waits =================
@@ -155,13 +155,13 @@ Column {
                         onToggled: (on) => NetExtras.setWait("ask", on) }
     }
 
-    // ================= Networks Ferrix knows =================
+    // ================= Networks Zirah knows =================
     Card {
         visible: NetExtras.present
         width: parent.width
         padding: 14
         spacing: 0
-        Heading { text: qsTr("Networks Ferrix knows"); bottomPadding: 6 }
+        Heading { text: qsTr("Networks Zirah knows"); bottomPadding: 6 }
         Small { visible: mp.known.length === 0; width: parent.width; text: qsTr("None yet. Each network this computer joins is listed here.") }
         Repeater {
             model: mp.known
@@ -211,15 +211,15 @@ Column {
             }
         }
     }
-    Small { visible: NetExtras.present; width: parent.width; text: qsTr("Only Ferrix’s own services wait. Firefox and other apps aren’t told, and download as usual.") }
+    Small { visible: NetExtras.present; width: parent.width; text: qsTr("Only Zirah’s own services wait. Firefox and other apps aren’t told, and download as usual.") }
 
-    // ================= How Ferrix guesses =================
+    // ================= How Zirah guesses =================
     Item { width: 1; height: 6 }
     Column {
         id: guessHead
         width: parent.width
         spacing: 3
-        Heading { text: qsTr("How Ferrix guesses"); font.pixelSize: Theme.fs(16) }
+        Heading { text: qsTr("How Zirah guesses"); font.pixelSize: Theme.fs(16) }
         Small { width: parent.width; text: qsTr("A guess is only a start: you can always say otherwise, network by network.") }
     }
     PageHero {
@@ -280,7 +280,7 @@ Column {
         Text {
             id: notGuessed
             x: 40; y: 12; width: parent.width - 54; wrapMode: Text.Wrap
-            text: qsTr("Not guessed: hotel, train and plane Wi-Fi often limit data but don’t say so. Mark them once and Ferrix remembers. A VPN on top changes nothing: the network underneath stays metered.")
+            text: qsTr("Not guessed: hotel, train and plane Wi-Fi often limit data but don’t say so. Mark them once and Zirah remembers. A VPN on top changes nothing: the network underneath stays metered.")
             color: mp.c.text; font.family: mp.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }

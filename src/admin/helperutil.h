@@ -116,7 +116,7 @@ inline std::string readFile(const std::string &path, size_t limit = 1 << 20)
 // Whole or not at all: a temporary file beside it, then rename
 inline bool writeFile(const std::string &path, const std::string &data, mode_t mode = 0644)
 {
-    const std::string tmp = path + ".ferrix-new";
+    const std::string tmp = path + ".zirah-new";
     const int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, mode);
     if (fd < 0) return false;
     bool ok = write(fd, data.data(), data.size()) == ssize_t(data.size());

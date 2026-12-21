@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Video
+import Zirah.Ui
+import Zirah.Video
 import "VideoIcons.js" as Icons
 
-// What Ferrix Video plays, what does the decoding, what can't play (anything
+// What Zirah Video plays, what does the decoding, what can't play (anything
 // locked), and the walls round the player.
 Item {
     id: sheet
@@ -133,7 +133,7 @@ Item {
                                 width: parent.width
                                 Repeater {
                                     model: [
-                                        { a: qsTr("AMD Radeon"), b: qsTr("Mesa's driver, already in Ferrix") },
+                                        { a: qsTr("AMD Radeon"), b: qsTr("Mesa's driver, already in Zirah") },
                                         { a: qsTr("Intel"), b: qsTr("Debian's free Intel media driver") },
                                         { a: qsTr("NVIDIA"), b: qsTr("with the NVIDIA add-on and its own driver") },
                                         { a: qsTr("VMs and most ARM boards"), b: qsTr("the processor decodes; 4K HEVC may stutter") }
@@ -165,7 +165,7 @@ Item {
                                 model: [
                                     qsTr("<b>Netflix, Disney+, Prime Video:</b> locked streams play only in a web browser that can unlock them."),
                                     qsTr("<b>Shop-bought DVDs:</b> locked with CSS; the unlocking library (libdvdcss) isn't in Debian."),
-                                    qsTr("<b>Shop-bought Blu-rays:</b> locked with AACS keys Ferrix doesn't have."),
+                                    qsTr("<b>Shop-bought Blu-rays:</b> locked with AACS keys Zirah doesn't have."),
                                     qsTr("<b>Films bought from online shops:</b> locked to the shop's own app.")
                                 ]
                                 delegate: Text {
@@ -185,7 +185,7 @@ Item {
                     Text { text: qsTr("Walls round every video"); color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
                     Text {
                         width: parent.width; wrapMode: Text.WordWrap
-                        text: qsTr("Video files and streams come from anywhere, so Ferrix Video plays them behind its own AppArmor profile.")
+                        text: qsTr("Video files and streams come from anywhere, so Zirah Video plays them behind its own AppArmor profile.")
                         color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                     Repeater {
@@ -194,7 +194,7 @@ Item {
                             { k: "bad", i: Icons.netOff, a: qsTr("A file can't call home"), b: qsTr("Files play with network protocols off, so a playlist hidden inside one can't reach the internet") },
                             { k: "info", i: Icons.globe, a: qsTr("Web addresses only when you open one"), b: qsTr("“Open a web address…” plays the link you give it; OpenSnitch still asks the first time") },
                             { k: "bad", i: Icons.key, a: qsTr("Not your keys or passwords"), b: qsTr("~/.ssh, ~/.gnupg, the keyring and browser data stay shut") },
-                            { k: "bad", i: Icons.prog, a: qsTr("Starts no programs"), b: qsTr("No scripts or downloaders; “Open with” goes through Ferrix's launcher") }
+                            { k: "bad", i: Icons.prog, a: qsTr("Starts no programs"), b: qsTr("No scripts or downloaders; “Open with” goes through Zirah's launcher") }
                         ]
                         delegate: Rectangle {
                             id: wall
@@ -224,7 +224,7 @@ Item {
                         Text {
                             id: eng
                             x: 9; y: 8; width: parent.width - 18; wrapMode: Text.WordWrap; textFormat: Text.StyledText
-                            text: qsTr("<b>The engine:</b> libmpv (mpv 0.40) on Debian 13's FFmpeg 7.1, with libass for styled subtitles and libplacebo for scaling and HDR, drawn inside Ferrix Video's own Qt Quick window.")
+                            text: qsTr("<b>The engine:</b> libmpv (mpv 0.40) on Debian 13's FFmpeg 7.1, with libass for styled subtitles and libplacebo for scaling and HDR, drawn inside Zirah Video's own Qt Quick window.")
                             color: sheet.c.muted; font.family: sheet.t.font; font.pixelSize: Theme.fs(11)
                         }
                     }

@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // Paint's colours and shapes over the theme's, from the design's tokens (the
 // boards' k and w): tiles, chips, sliders, the picture's surround. Light in

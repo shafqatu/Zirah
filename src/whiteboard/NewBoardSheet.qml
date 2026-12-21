@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Whiteboard
+import Zirah.Ui
+import Zirah.Whiteboard
 
 // New board (board WhiteboardMore › Templates): blank, flowchart, mind map,
 // task board or meeting notes, drawn in the chosen style; recent boards beside them.

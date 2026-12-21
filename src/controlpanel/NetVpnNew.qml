@@ -1,11 +1,11 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 
 // A WireGuard VPN typed in (the board "VPN", step "Type it in"): for a
-// server you or your work run. Ferrix's security service makes this
+// server you or your work run. Zirah's security service makes this
 // computer's key pair; the public half shows here, as text and as a QR code,
 // to pass on to whoever runs the server; the private half never leaves the
 // system. "Only these addresses" sends just those through the tunnel.

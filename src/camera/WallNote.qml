@@ -1,8 +1,8 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Camera
+import Zirah.Ui
+import Zirah.Camera
 
-// The green note at the bottom of the side panel: what Ferrix Camera can reach
+// The green note at the bottom of the side panel: what Zirah Camera can reach
 Rectangle {
     id: note
     property string text: ""

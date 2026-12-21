@@ -42,15 +42,15 @@ HelperLink::~HelperLink()
     m_proc->disconnect(this);
     if (m_proc->state() == QProcess::NotRunning) return;
     // Its stdin closing tells it to close the door and go. (AppArmor doesn't
-    // let Ferrix Reader signal it, so QProcess's kill-and-wait at destruction
+    // let Zirah Reader signal it, so QProcess's kill-and-wait at destruction
     // would only wait: if it hasn't gone by then, it's left to go by itself.)
     m_proc->closeWriteChannel();
     if (!m_proc->waitForFinished(2000)) m_proc->setParent(nullptr);
 }
 
-// Sealed (src/seal), Ferrix Reader can't start a program that may use the network
+// Sealed (src/seal), Zirah Reader can't start a program that may use the network
 // or the system bus: the helper runs as a service of the session instead, one
-// per connection on its socket (ferrix-reader-scan.socket), which the walls show.
+// per connection on its socket (zirah-reader-scan.socket), which the walls show.
 bool HelperLink::ensureService()
 {
     if (m_sock && m_sock->state() == QLocalSocket::ConnectedState) return true;
@@ -62,11 +62,11 @@ bool HelperLink::ensureService()
     connect(s, &QLocalSocket::disconnected, this, [this, s] {
         if (s != m_sock) return;
         readEvents();
-        gone(tr("Ferrix Reader’s scan helper stopped."));
+        gone(tr("Zirah Reader’s scan helper stopped."));
     });
-    s->connectToServer(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/ferrix-reader-scan/socket"));
+    s->connectToServer(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-reader-scan/socket"));
     if (s->waitForConnected(5000)) return true;
-    const QString why = tr("Ferrix Reader’s scan helper couldn’t start: %1").arg(s->errorString());
+    const QString why = tr("Zirah Reader’s scan helper couldn’t start: %1").arg(s->errorString());
     s->disconnect(this);
     s->deleteLater();
     m_sock = nullptr;
@@ -76,29 +76,29 @@ bool HelperLink::ensureService()
 
 bool HelperLink::ensure()
 {
-    if (g_program.isEmpty() && qEnvironmentVariableIsSet("FERRIX_SEALED")) return ensureService();
+    if (g_program.isEmpty() && qEnvironmentVariableIsSet("ZIRAH_SEALED")) return ensureService();
     if (m_proc && m_proc->state() != QProcess::NotRunning) return true;
     if (m_proc) m_proc->deleteLater();
     QString program = g_program;
     if (program.isEmpty()) {
-        // Next to ferrix-reader in a build folder; installed, both are in /usr/bin
-        const QString near = QCoreApplication::applicationDirPath() + QStringLiteral("/ferrix-reader-scanhelper");
-        program = QFileInfo(near).isExecutable() ? near : QStringLiteral("/usr/bin/ferrix-reader-scanhelper");
+        // Next to zirah-reader in a build folder; installed, both are in /usr/bin
+        const QString near = QCoreApplication::applicationDirPath() + QStringLiteral("/zirah-reader-scanhelper");
+        program = QFileInfo(near).isExecutable() ? near : QStringLiteral("/usr/bin/zirah-reader-scanhelper");
     }
     auto *p = new QProcess(this);
     m_proc = p;
     m_buf.clear();
     p->setProgram(program);
     p->setArguments(g_arguments);
-    p->setProcessChannelMode(QProcess::ForwardedErrorChannel);   // its warnings go where Ferrix Reader's go
+    p->setProcessChannelMode(QProcess::ForwardedErrorChannel);   // its warnings go where Zirah Reader's go
     connect(p, &QProcess::readyReadStandardOutput, this, &HelperLink::readEvents);
     connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
         if (p != m_proc) return;
         readEvents();
-        gone(status == QProcess::NormalExit ? tr("Ferrix Reader’s scan helper stopped (%1).").arg(code) : tr("Ferrix Reader’s scan helper crashed."));
+        gone(status == QProcess::NormalExit ? tr("Zirah Reader’s scan helper stopped (%1).").arg(code) : tr("Zirah Reader’s scan helper crashed."));
     });
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
-        if (p == m_proc && e == QProcess::FailedToStart) gone(tr("Ferrix Reader’s scan helper couldn’t start: %1").arg(p->errorString()));
+        if (p == m_proc && e == QProcess::FailedToStart) gone(tr("Zirah Reader’s scan helper couldn’t start: %1").arg(p->errorString()));
     });
     p->start();
     return p->waitForStarted(5000);
@@ -115,7 +115,7 @@ int HelperLink::run(const QStringList &argv, const QVariantMap &env)
 {
     const int id = m_nextId++;
     if (!ensure()) {
-        QMetaObject::invokeMethod(this, [this, id] { emit finished(id, -2, tr("Ferrix Reader’s scan helper couldn’t start.")); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, id] { emit finished(id, -2, tr("Zirah Reader’s scan helper couldn’t start.")); }, Qt::QueuedConnection);
         return id;
     }
     m_running.insert(id);
@@ -196,7 +196,7 @@ void HelperLink::event(const QJsonObject &e)
     } else if (ev == QLatin1String("phone-time")) {
         emit phoneTime(e.value(QLatin1String("expires")).toInteger());
     } else if (ev == QLatin1String("error")) {
-        qWarning("ferrix-reader-scanhelper: %s", qPrintable(e.value(QLatin1String("message")).toString()));
+        qWarning("zirah-reader-scanhelper: %s", qPrintable(e.value(QLatin1String("message")).toString()));
     }
 }
 

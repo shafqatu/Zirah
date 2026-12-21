@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Audio
+import Zirah.Ui
+import Zirah.Audio
 
 // A button with a stroke icon (or a short text, like "1×"), for the playing
 // bar and the panels. `on` keeps it lit (a panel it opens is open).

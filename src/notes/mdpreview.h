@@ -6,11 +6,11 @@
 //
 // Every picture form shows: inline and reference-style Markdown pictures and
 // HTML <img> tags (other HTML stays text), with paths taken from each file's
-// own folder. Pictures are drawn by ferrix-notes-pictures behind walls
+// own folder. Pictures are drawn by zirah-notes-pictures behind walls
 // (picturehelper.h); Notes never decodes them itself. Pictures on the
 // internet load only from the sites the person allowed (allowedSites); the
 // others are listed in blockedSites for the bar that asks. ```mermaid blocks
-// are drawn by Ferrix Whiteboard's own Mermaid reader.
+// are drawn by Zirah Whiteboard's own Mermaid reader.
 //
 // Ticking a checkbox asks the window to change the text (taskToggled);
 // nothing here writes a file. The item is the size of the visible area; QML

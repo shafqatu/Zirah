@@ -1,18 +1,18 @@
-// ferrix-draw-demo: tests for Ferrix.Draw without a screen, and the
+// zirah-draw-demo: tests for Zirah.Draw without a screen, and the
 // screenshot editor on a picture while the Screenshot app is being written.
 // Not installed.
 //
-//   ferrix-draw-demo --render DIR          every kind of mark in both styles → DIR/*.png, plus checks
-//   ferrix-draw-demo --shapes              shape recognition on made-up strokes
-//   ferrix-draw-demo --make-text DIR       pictures of text, for --ocr
-//   ferrix-draw-demo --ocr PICTURE [LANG]  read the text in a picture
-//   ferrix-draw-demo --editor PICTURE [--text] [--marks]
-//                                          the editor window (FERRIX_SNAPSHOT=out.png saves it and quits)
-//   ferrix-draw-demo --interact PICTURE DIR  the editor driven by synthetic pointer and keys, with checks
+//   zirah-draw-demo --render DIR          every kind of mark in both styles → DIR/*.png, plus checks
+//   zirah-draw-demo --shapes              shape recognition on made-up strokes
+//   zirah-draw-demo --make-text DIR       pictures of text, for --ocr
+//   zirah-draw-demo --ocr PICTURE [LANG]  read the text in a picture
+//   zirah-draw-demo --editor PICTURE [--text] [--marks]
+//                                          the editor window (ZIRAH_SNAPSHOT=out.png saves it and quits)
+//   zirah-draw-demo --interact PICTURE DIR  the editor driven by synthetic pointer and keys, with checks
 #include "drawcanvas.h"
 #include "drawdocument.h"
 #include "editor/ocr.h"
-#include "ferrixapp.h"
+#include "zirahapp.h"
 #include "renderer.h"
 #include "shapes.h"
 
@@ -34,7 +34,7 @@
 #include <QUrl>
 #include <cmath>
 
-using namespace FerrixDraw;
+using namespace ZirahDraw;
 
 namespace
 {
@@ -695,25 +695,25 @@ int main(int argc, char *argv[])
     const QString mode = args.value(0);
     const bool windowed = mode == "--editor" || mode == "--interact";
     if (!windowed && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
-    if (windowed) ferrix::prepareRendering();
+    if (windowed) zirah::prepareRendering();
     QGuiApplication app(argc, argv);
-    app.setApplicationName("ferrix-draw-demo");
-    app.setOrganizationName("Ferrix");
+    app.setApplicationName("zirah-draw-demo");
+    app.setOrganizationName("Zirah");
 
     if (mode == "--render") return render(args.value(1, "draw-demo-out"));
     if (mode == "--shapes") return shapes();
     if (mode == "--make-text") return makeText(args.value(1, "draw-demo-out"));
     if (mode == "--ocr") return ocr(args.value(1), args.value(2, "eng"));
     if (windowed) {
-        app.setDesktopFileName("org.ferrix.Screenshot");
+        app.setDesktopFileName("org.zirah.Screenshot");
         QQmlApplicationEngine engine;
-        ferrix::registerAppTypes(engine);
+        zirah::registerAppTypes(engine);
         StubApp stub;
         engine.rootContext()->setContextProperty("ScreenshotApp", &stub);
         engine.setInitialProperties({{"source", QFileInfo(args.value(1)).absoluteFilePath()},
                                      {"startMode", args.contains("--text") ? "text" : "markup"},
                                      {"sampleMarks", args.contains("--marks")}});
-        engine.loadFromModule("Ferrix.DrawDemo", "Editor");
+        engine.loadFromModule("Zirah.DrawDemo", "Editor");
         if (engine.rootObjects().isEmpty()) return 1;
         auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
         if (mode == "--interact") return args.contains("--text") ? interactText(win, args.value(2, "draw-demo-out"))
@@ -728,10 +728,10 @@ int main(int argc, char *argv[])
                         if (kindName(m.kind) == kind) { canvas->selectMark(m.id); break; }
             });
         }
-        ferrix::snapshotIfAsked();
+        zirah::snapshotIfAsked();
         return app.exec();
     }
-    out << "ferrix-draw-demo --render DIR | --shapes | --make-text DIR | --ocr PICTURE [LANG] | --editor PICTURE [--text] [--marks]\n";
+    out << "zirah-draw-demo --render DIR | --shapes | --make-text DIR | --ocr PICTURE [LANG] | --editor PICTURE [--text] [--marks]\n";
     return 2;
 }
 

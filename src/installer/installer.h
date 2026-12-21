@@ -1,33 +1,33 @@
 #pragma once
-// The installer's side of the window: the package (ferrix::PackageInfo), the
+// The installer's side of the window: the package (zirah::PackageInfo), the
 // store's copy when it has one, the one question, and the install itself.
 //
-// Ferrix's own system is sealed, so packages never go into it. Every kind
+// Zirah's own system is sealed, so packages never go into it. Every kind
 // goes into a Linux box of the person's own (src/lockers/appsbox.cpp,
-// /usr/libexec/ferrix/ferrix-apps-box, which asks polkit for the
-// administrator's password, org.ferrix.software.box, before it changes
+// /usr/libexec/zirah/zirah-apps-box, which asks polkit for the
+// administrator's password, org.zirah.software.box, before it changes
 // anything):
 //
 //   Debian packages   the Debian apps box (Debian 13), with apt there fetching what it needs
 //   RPM packages      the Fedora box, made the first time after a question with its size
 //   single-file apps  open just this once (src/once, no password), or kept in Apps (password)
 //   Flatpak           for you, with flatpak itself, as before
-//   Windows programs  ferrix-windows (src/windows/CONTRACT.md): Install (its installer
-//                     runs in a C: drive of its own; password, org.ferrix.software.windows),
+//   Windows programs  zirah-windows (src/windows/CONTRACT.md): Install (its installer
+//                     runs in a C: drive of its own; password, org.zirah.software.windows),
 //                     Keep as an app (a portable program copied into its own drive;
 //                     password) or Open just this once (src/once, no password). The card
 //                     shows the program as itself (src/common/peinfo.h: its icon, name,
 //                     maker, version, signature); drivers, kernel anti-cheat, Store
 //                     packages, 16-bit and ARM-only programs are refused with why.
 //
-// Before any of that, a .deb or .rpm is looked up in Ferrix Store's checked
+// Before any of that, a .deb or .rpm is looked up in Zirah Store's checked
 // Flathub data (storematch.h): when it clearly has the same app, the store's
 // walled copy is offered first. A package that needs the system itself
 // (kernel drivers, system services, setuid helpers…) is refused with the
 // reason and the other way (Network › VPN, Printers, Drivers, Lockers).
 //
 // Where the package came from is read from the marks Downloads and browsers
-// put on a download (user.xdg.origin.url, user.ferrix.downloaded, .via,
+// put on a download (user.xdg.origin.url, user.zirah.downloaded, .via,
 // .checksum): "Downloaded from example.com today by Firefox · checksum
 // matches". A locked package (Downloads found its checksum didn't match, and
 // took every permission away) isn't read at all: the window says why, with
@@ -72,7 +72,7 @@ class Installer : public QObject
     Q_PROPERTY(QString timeLeft READ timeLeft NOTIFY changed)
     // What was installed: the apps in Apps now, [{ id, name }]
     Q_PROPERTY(QVariantList doneApps READ doneApps NOTIFY changed)
-    // A package with no window: its commands in Ferrix Terminal
+    // A package with no window: its commands in Zirah Terminal
     Q_PROPERTY(QStringList doneCommands READ doneCommands NOTIFY changed)
     // A single-file app is being opened once (not kept)
     Q_PROPERTY(bool once READ once NOTIFY changed)
@@ -124,9 +124,9 @@ class Installer : public QObject
     /** Back from the question to the package's window. */
     Q_INVOKABLE void back();
     Q_INVOKABLE void install();
-    /** In a locker of its own that sees only this file, thrown away when it closes (ferrix-once). */
+    /** In a locker of its own that sees only this file, thrown away when it closes (zirah-once). */
     Q_INVOKABLE void openOnce();
-    /** Ferrix Store at the store's copy. */
+    /** Zirah Store at the store's copy. */
     Q_INVOKABLE bool getFromStore();
     /** "The other way" for a package that needs the system (a Control Panel page, Lockers). */
     Q_INVOKABLE bool openOtherWay();
@@ -185,9 +185,9 @@ class Installer : public QObject
     QString m_windowsAction, m_failCode, m_windowsId, m_runPath;
     QStringList m_runArgs;
     QVariantMap m_virus;
-    ferrix::viruses::Service *m_viruses = nullptr;
-    ferrix::viruses::Checker *m_checker = nullptr;
-    ferrix::viruses::Item m_known;
+    zirah::viruses::Service *m_viruses = nullptr;
+    zirah::viruses::Checker *m_checker = nullptr;
+    zirah::viruses::Item m_known;
     QString m_waitingFor;        // "install", "keep", …: pressed while the check was still on
     QVariantMap m_shortcutApp;   // a shortcut's program, installed here: { id, n, name }
     bool m_windowsReady = false; // Open once: the account's Windows drive is made

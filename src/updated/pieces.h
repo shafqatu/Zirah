@@ -4,7 +4,7 @@
 // data partition from
 //   - the pieces this computer already has: each 4 KiB piece of the new file
 //     is looked up, by its fingerprint, in the files given as sources (both
-//     copies of Ferrix, the start files on the ESP, the add-on's earlier
+//     copies of Zirah, the start files on the ESP, the add-on's earlier
 //     versions), and copied from there;
 //   - byte ranges of the plain file on the update server for the rest (one
 //     range per request, as GitHub answers them; a few at once).

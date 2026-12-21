@@ -16,7 +16,7 @@ namespace friendwindow
 /** Starts the other window, and calls gone() once it has come. False: it didn't start. */
 inline bool openInstead(const QStringList &command, QObject *owner, const std::function<void()> &gone)
 {
-    if (!ferrix::launchDetached(command, QStringLiteral("ferrix-friend"))) return false;
+    if (!zirah::launchDetached(command, QStringLiteral("zirah-friend"))) return false;
     // It has come when it takes the keyboard; a moment more, so that it's drawn
     QObject::connect(qGuiApp, &QGuiApplication::focusWindowChanged, owner, [owner, gone](QWindow *w) {
         if (!w) QTimer::singleShot(150, owner, gone);

@@ -1,9 +1,9 @@
 pragma Singleton
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
-// Ferrix Recorder's colours on top of the theme, as the canvas board
-// "Recorder" draws them, in Ferrix Video's look: the stage is black in the
+// Zirah Recorder's colours on top of the theme, as the canvas board
+// "Recorder" draws them, in Zirah Video's look: the stage is black in the
 // glassy themes (the classic ones' own dark, white in Mono), what floats on
 // it (the control bar, cards) is dark glass, the classic themes' solid bar,
 // or black on white in Mono.

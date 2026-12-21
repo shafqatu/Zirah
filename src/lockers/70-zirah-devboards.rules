@@ -1,0 +1,195 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Zirah: debug probes, JTAG cables, programmers, logic analysers and USB
+# serial ports, for the tools in Linux boxes (Lockers' "USB and serial
+# devices" switch; docs/design.md, "Hardware in boxes").
+#
+# Every such device is marked ZIRAH_BOX_DEVICE (what it is: probe, cable,
+# programmer, analyser, instrument, board, serial, probe-hid); USB devices
+# matched by their IDs also ZIRAH_BOX_LISTED=1 (near the end of the list).
+# Lockers' agent (zirah-box-devices, run as the person) passes only marked
+# devices into the person's boxes that have the switch on, one device file
+# at a time.
+#
+# The person at the computer (systemd's uaccess: the active seat only, never
+# a remote login) may open them only while /etc/zirah/devboards exists: it
+# is made the first time someone turns the switch on (zirah-vm-usb, polkit
+# org.zirah.lockers.devboards; an administrator at Strict), and Lockers can
+# turn it off for the computer. On a computer where nobody does hardware
+# work no device gets an ACL from here. Nobody is put in "dialout" (that
+# would give every serial port, built-in ones too).
+#
+# USBGuard still decides first: a device it blocked has no interfaces, so no
+# serial port, and the agent passes only devices whose "authorized" is 1.
+#
+# The device IDs are facts gathered from the lists of openocd
+# (contrib/60-openocd.rules), libsigrok, avrdude, dfu-util, stlink,
+# openFPGALoader, platformio and the makers' own (Xilinx, Intel, Lattice,
+# Microchip, SEGGER, Raspberry Pi, Espressif); the rules are Zirah's own.
+
+ACTION=="remove", GOTO="zirah_devboards_end"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", GOTO="zirah_devboards_usb"
+SUBSYSTEM=="tty", KERNEL=="ttyUSB[0-9]*|ttyACM[0-9]*", GOTO="zirah_devboards_tty"
+SUBSYSTEM=="hidraw", GOTO="zirah_devboards_hidraw"
+GOTO="zirah_devboards_end"
+
+# ---------------------------------------------------------------- USB devices
+LABEL="zirah_devboards_usb"
+ATTR{idVendor}=="", GOTO="zirah_devboards_end"
+
+# FTDI chips (JTAG cables and boards: Digilent, Lattice HW-USBN-2B, Olimex,
+# ESP-Prog, Tigard, Efinix and Gowin boards, many FPGA boards' own)
+ATTR{idVendor}=="0403", ATTR{idProduct}=="6001|6010|6011|6014|6015", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="0403", ATTR{idProduct}=="8220|8867|8a98|8a99|9e90|a6d0|a6d1|baf8|bbe2|bca0|bca1|bcd9|bcda|bdc8|c140|c141|cff8|ed72|ed73|f1a0", ENV{ZIRAH_BOX_DEVICE}="cable"
+# Xilinx Platform Cable USB / USB II (before its firmware, then 0008)
+ATTR{idVendor}=="03fd", ATTR{idProduct}=="0007|0008|0009|000d|000f|0013|0015", ENV{ZIRAH_BOX_DEVICE}="cable"
+# Digilent Adept (older Digilent cables and boards)
+ATTR{idVendor}=="1443", ENV{ZIRAH_BOX_DEVICE}="cable"
+# Intel (Altera) USB-Blaster, USB-Blaster II (before and after its firmware)
+ATTR{idVendor}=="09fb", ATTR{idProduct}=="6001|6002|6003|6010|6810", ENV{ZIRAH_BOX_DEVICE}="cable"
+# Lattice USB programmer, Anlogic, Gowin GWU2X, Numato, dirtyJTAG, orbtrace
+ATTR{idVendor}=="1134", ATTR{idProduct}=="8001", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="0547", ATTR{idProduct}=="1002", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="33aa", ATTR{idProduct}=="0120", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="2a19", ATTR{idProduct}=="1009", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="1209", ATTR{idProduct}=="c0ca|3442", ENV{ZIRAH_BOX_DEVICE}="cable"
+ATTR{idVendor}=="1d50", ATTR{idProduct}=="6146", ENV{ZIRAH_BOX_DEVICE}="cable"
+# Microsemi/Microchip FlashPro
+ATTR{idVendor}=="1514", ENV{ZIRAH_BOX_DEVICE}="cable"
+# WCH CH347 (UART + JTAG), CH341A in programmer mode, WCH-Link
+ATTR{idVendor}=="1a86", ATTR{idProduct}=="55dd|55de|5512|8010|8012", ENV{ZIRAH_BOX_DEVICE}="cable"
+
+# Debug probes: SEGGER J-Link, ST-LINK, CMSIS-DAP probes (NXP, ARM mbed
+# DAPLink, Raspberry Pi Debug Probe, Cypress KitProg), TI XDS110/ICDI,
+# Nuvoton Nu-Link, Infineon, Hitex, Keil ULINK, Ambiq, Espressif USB JTAG,
+# Black Magic Probe, OSBDM, Olimex ARM-USB, Raisonance, Ashling
+ATTR{idVendor}=="1366", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0483", ATTR{idProduct}=="3744|3748|374a|374b|374d|374e|374f|3752|3753|3754", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="1fc9", ATTR{idProduct}=="0090|0143", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="2e8a", ATTR{idProduct}=="0004|000c", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="04b4", ATTR{idProduct}=="0007|f138|f139", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0451", ATTR{idProduct}=="bef3|bef4|c32a", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="1cbe", ATTR{idProduct}=="00fd|00ff|02a5", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0416", ATTR{idProduct}=="511b|511c|511d|5200|5201", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="058b", ATTR{idProduct}=="0043", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0640", ATTR{idProduct}=="0026|0028|002c|002d|0032", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="c251", ATTR{idProduct}=="2710|2750", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="2aec", ATTR{idProduct}=="6010|6011|1106", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="303a", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="1d50", ATTR{idProduct}=="6017|6018", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="15a2", ATTR{idProduct}=="0042|0058|005e", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="15ba", ATTR{idProduct}=="0003|0004|001e|002a|002b", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0fbb", ATTR{idProduct}=="1000", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="138e", ATTR{idProduct}=="9000", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="0b6b", ATTR{idProduct}=="0040", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="22b7", ATTR{idProduct}=="150d", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="263d", ATTR{idProduct}=="4001", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="1781", ATTR{idProduct}=="0c63", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="16c0", ATTR{idProduct}=="06ad", ENV{ZIRAH_BOX_DEVICE}="probe"
+ATTR{idVendor}=="03eb", ATTR{idProduct}=="204f", ENV{ZIRAH_BOX_DEVICE}="probe"
+
+# Programmers: Atmel/Microchip (JTAGICE, AVR ISP, Dragon, Atmel-ICE, EDBG,
+# PICkit, Snap, ICD), USBasp, USBtinyISP, Teensy, Micronucleus, Arduino ISP
+ATTR{idVendor}=="03eb", ATTR{idProduct}=="2103|2104|2106|2107|2110|2111|2140|2141|2144|2145|2175|2177|2178|2179|217f|2180|2181|c7b4", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="04d8", ATTR{idProduct}=="9009|900a|9012|9014|9015|9017|9018|9019|9036", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="16c0", ATTR{idProduct}=="05dc|0478|092f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="16d0", ATTR{idProduct}=="0753|0ba5", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="1781", ATTR{idProduct}=="0c9f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="1209", ATTR{idProduct}=="6570|7331", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="2341|2a03", ATTR{idProduct}=="0049|0c9f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+# Chips waiting in their USB loaders (DFU and the like): STM32, GD32,
+# Atmel/AVR, Raspberry Pi RP2040/RP2350 (picotool), nRF, any DFU interface
+ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="28e9", ATTR{idProduct}=="0189", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="1d50", ATTR{idProduct}=="607f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="03eb", ATTR{idProduct}=="2fd6|2fd7|2fda|2fdb|2fde|2fdf|2fe0|2fe1|2fe2|2fe3|2fe4|2fe5|2fe6|2fe7|2fe8|2fea|2fec|2fed|2fee|2fef|2ff0|2ff1|2ff3|2ff4|2ff6|2ff7|2ff8|2ff9|2ffa|2ffb|2ffd|2fff", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="2e8a", ATTR{idProduct}=="0003|000f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+ATTR{idVendor}=="1915", ATTR{idProduct}=="521f", ENV{ZIRAH_BOX_DEVICE}="programmer"
+
+# Logic analysers and measuring instruments sigrok and PulseView drive
+# (FX2-based analysers: fx2lafw, Saleae, DSLogic, Hantek, USBee; scopes,
+# meters and supplies with USB)
+ATTR{idVendor}=="04b4", ATTR{idProduct}=="8613|2090|2150|2250|5200|520a|6022|602a", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="04b5", ATTR{idProduct}=="2090|2150|2250|5200|520a|4032", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="0925", ATTR{idProduct}=="3881", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="1d50", ATTR{idProduct}=="608c|608d|608e|608f", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="21a9", ATTR{idProduct}=="1001|1006", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="2a0e", ATTR{idProduct}=="0001|0002|0003|0020|0021", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="08a9", ATTR{idProduct}=="0005|0009|0014|0015", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="a600", ATTR{idProduct}=="a000", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="20a0", ATTR{idProduct}=="4123", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="2961", ATTR{idProduct}=="6688|6689|66b0", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="05ff", ATTR{idProduct}=="a001|a002", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="3195", ATTR{idProduct}=="f190", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="04d8", ATTR{idProduct}=="000a|fa95|fb00", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="8102", ATTR{idProduct}=="8102", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="d4a2", ATTR{idProduct}=="5660", ENV{ZIRAH_BOX_DEVICE}="analyser"
+ATTR{idVendor}=="1ab1", ATTR{idProduct}=="0588|04ce|04b0|04b1|0641|0e11|0515", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="0957", ATTR{idProduct}=="0588|0607|0618|1735", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="0aad", ATTR{idProduct}=="0117|0118|0119", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="f4ec|f4ed", ATTR{idProduct}=="ee3a", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="0c12", ATTR{idProduct}=="7002|7007|7009|700a|700b|700c|700d|700e|7016|7025|7100", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="05ff", ATTR{idProduct}=="1023", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="16d0", ATTR{idProduct}=="0498", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="1041", ATTR{idProduct}=="8101", ENV{ZIRAH_BOX_DEVICE}="instrument"
+ATTR{idVendor}=="128d", ATTR{idProduct}=="0003", ENV{ZIRAH_BOX_DEVICE}="instrument"
+
+# Development boards and their USB serial chips (their own ports and loaders):
+# Arduino, SparkFun, Adafruit, Seeed, Raspberry Pi (Pico, RP2040/RP2350),
+# Particle, Nordic, STM32 virtual COM port, Teensy's serial; WCH CH340/CH341,
+# CH9102, CH343, Silicon Labs CP2105/CP2108, Prolific PL2303GC
+ATTR{idVendor}=="2341|2a03|1b4f|239a|2886|2e8a|2b04|1915", ENV{ZIRAH_BOX_DEVICE}=="", ENV{ZIRAH_BOX_DEVICE}="board"
+ATTR{idVendor}=="0483", ATTR{idProduct}=="5740", ENV{ZIRAH_BOX_DEVICE}="board"
+ATTR{idVendor}=="16c0", ATTR{idProduct}=="0483", ENV{ZIRAH_BOX_DEVICE}="board"
+ATTR{idVendor}=="1a86", ATTR{idProduct}=="7523|5523|55d3|55d4", ENV{ZIRAH_BOX_DEVICE}="board"
+ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea70|ea71", ENV{ZIRAH_BOX_DEVICE}="board"
+ATTR{idVendor}=="067b", ATTR{idProduct}=="23a3", ENV{ZIRAH_BOX_DEVICE}="board"
+
+# Everything above is listed by its USB IDs. At the Standard level, while
+# hardware access is on, USB control lets such a device in without asking
+# when all its interfaces are serial ports, the maker's own or a firmware
+# loader (src/common/devboard.h, the shell's security.cpp): this marks it
+ENV{ZIRAH_BOX_DEVICE}!="", ENV{ZIRAH_BOX_LISTED}="1"
+# Not by ID, so they always ask: a probe that calls itself CMSIS-DAP, and any
+# device with a firmware-loader (DFU) interface
+ENV{ZIRAH_BOX_DEVICE}=="", ATTR{product}=="*CMSIS-DAP*", ENV{ZIRAH_BOX_DEVICE}="probe"
+ENV{ZIRAH_BOX_DEVICE}=="", ENV{ID_USB_INTERFACES}=="*:fe01??:*", ENV{ZIRAH_BOX_DEVICE}="programmer"
+
+ENV{ZIRAH_BOX_DEVICE}=="", GOTO="zirah_devboards_end"
+# Never a modem: ModemManager (not in Zirah, but a box or add-on may bring
+# it) leaves these alone
+ENV{ID_MM_DEVICE_IGNORE}="1"
+GOTO="zirah_devboards_access"
+
+# ---------------------------------------------------------------- serial ports
+# USB serial adapters and boards' own ports (FTDI, CP210x, CH340, PL2303,
+# CDC-ACM boards); never the computer's built-in ports (ttyS, ttyAMA)
+LABEL="zirah_devboards_tty"
+ENV{ZIRAH_BOX_DEVICE}="serial", ENV{ID_MM_DEVICE_IGNORE}="1"
+GOTO="zirah_devboards_access"
+
+# ---------------------------------------------------------------- HID probes
+# CMSIS-DAP v1 probes speak HID, and openocd reaches them through hidraw.
+# Only these probes' own IDs, and never a security key, keyboard or mouse
+# (the agent checks those properties again before passing a node).
+LABEL="zirah_devboards_hidraw"
+ENV{ID_SECURITY_TOKEN}=="1", GOTO="zirah_devboards_end"
+ENV{ID_FIDO_TOKEN}=="1", GOTO="zirah_devboards_end"
+ATTRS{idVendor}=="0d28", ATTRS{idProduct}=="0204", ENV{ZIRAH_BOX_DEVICE}="probe-hid"
+ATTRS{idVendor}=="1fc9", ATTRS{idProduct}=="0090|0143", ENV{ZIRAH_BOX_DEVICE}="probe-hid"
+ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2111|2141|2144|2145|2175", ENV{ZIRAH_BOX_DEVICE}="probe-hid"
+ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="f138", ENV{ZIRAH_BOX_DEVICE}="probe-hid"
+ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="000c", ENV{ZIRAH_BOX_DEVICE}="probe-hid"
+ENV{ZIRAH_BOX_DEVICE}!="probe-hid", GOTO="zirah_devboards_end"
+
+LABEL="zirah_devboards_access"
+TEST=="/etc/zirah/devboards", TAG+="uaccess", GOTO="zirah_devboards_end"
+# Without the flag, no access, also for a device that had it while the flag
+# was there: udev keeps a device's tags from its earlier events, and on its
+# next event 73-seat-late.rules (and logind, when someone else's session
+# takes the seat) would give the person at the computer access again. Such
+# a device is put on a seat nobody sits at, so nobody gets it.
+TAG=="uaccess", ENV{ID_SEAT}="seat-zirah-off"
+
+LABEL="zirah_devboards_end"

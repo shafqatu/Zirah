@@ -1,9 +1,9 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.DiskUsage
+import Zirah.Ui
+import Zirah.DiskUsage
 
 // Erase a whole drive or disk: what would be lost, a warning when it holds
-// Ferrix Backup's copies or is the Ferrix USB stick, what it becomes after,
+// Zirah Backup's copies or is the Zirah USB stick, what it becomes after,
 // and the Erase button only wakes once you've typed the drive's name.
 // Your password comes after that.
 Item {
@@ -12,7 +12,7 @@ Item {
     visible: false
     z: 60
     property var disk: ({})
-    property string after: "shared"          // shared | ferrix (inside) | password (plugged in)
+    property string after: "shared"          // shared | zirah (inside) | password (plugged in)
     property real cornerRadius: 0
     readonly property var t: Theme.t
     readonly property var c: Theme.c
@@ -22,7 +22,7 @@ Item {
     readonly property bool typedOk: typed.text.trim().toLowerCase() === String(disk.title || "").toLowerCase()
     readonly property bool passOk: after !== "password" || (pass1.text.length >= 8 && pass1.text === pass2.text)
 
-    // Just before erasing: what the drive becomes (shared | password | ferrix), for the Now/After pictures
+    // Just before erasing: what the drive becomes (shared | password | zirah), for the Now/After pictures
     signal erasing(string kind, string name)
     function open(d) {
         disk = d
@@ -91,8 +91,8 @@ Item {
                         }
                     }
                 }
-                WarnNote { visible: dlg.disk.backup === true; text: qsTr("It holds Ferrix Backup’s copies of this computer. After erasing, this computer has no backup until the next one.") }
-                WarnNote { visible: dlg.disk.stick === true; text: qsTr("It’s the Ferrix USB stick: Repair and starting from the stick stop working until you make a new one with USB Maker.") }
+                WarnNote { visible: dlg.disk.backup === true; text: qsTr("It holds Zirah Backup’s copies of this computer. After erasing, this computer has no backup until the next one.") }
+                WarnNote { visible: dlg.disk.stick === true; text: qsTr("It’s the Zirah USB stick: Repair and starting from the stick stop working until you make a new one with USB Maker.") }
                 WarnNote { visible: (dlg.disk.windows || {}).version !== undefined; text: qsTr("Windows is on it. Erasing removes Windows and everything in it.") }
 
                 Text { topPadding: 4; text: qsTr("Afterwards"); color: dlg.c.muted; font.family: dlg.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
@@ -105,9 +105,9 @@ Item {
                     }
                     Pick {
                         width: parent.columns === 2 ? (parent.width - 8) / 2 : parent.width
-                        title: dlg.usb ? qsTr("Locked with a password") : qsTr("Ferrix only")
+                        title: dlg.usb ? qsTr("Locked with a password") : qsTr("Zirah only")
                         note: dlg.usb ? qsTr("Encrypted; asks for it when plugged in. Linux only.") : qsTr("Encrypted, opens with Your files at start")
-                        on: dlg.after !== "shared"; onChosen: dlg.after = dlg.usb ? "password" : "ferrix"
+                        on: dlg.after !== "shared"; onChosen: dlg.after = dlg.usb ? "password" : "zirah"
                     }
                 }
                 Text { topPadding: 4; text: qsTr("Its name in Files"); color: dlg.c.muted; font.family: dlg.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }

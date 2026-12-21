@@ -15,7 +15,7 @@
 #include <sys/sysmacros.h>
 #include <unistd.h>
 
-namespace ferrix_trust
+namespace zirah_trust
 {
 namespace
 {
@@ -422,7 +422,7 @@ long pidfd_pid(int pidfd)
 
 const char* program_name(protected_program program)
 {
-    return program == protected_program::shell ? "ferrix-shell" : "ferrix-lock";
+    return program == protected_program::shell ? "zirah-shell" : "zirah-lock";
 }
 }
 

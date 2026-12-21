@@ -1,7 +1,7 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.ControlPanel
-import Ferrix.Pim
+import Zirah.Ui
+import Zirah.ControlPanel
+import Zirah.Pim
 import "Paint.js" as Paint
 import "AccountsParts.js" as P
 
@@ -103,7 +103,7 @@ NetSheet {
         DialogField { id: linkField; width: parent.width; mono: true; placeholder: "webcal://example.com/term-dates.ics"; name: qsTr("Link"); onAccepted: if (sheet.ready) sheet.go() }
         Label { text: qsTr("Name (shown in Calendar)") }
         DialogField { id: nameField; width: parent.width; placeholder: P.hostOf(linkField.text) || qsTr("Oakfield term dates"); name: qsTr("Name") }
-        Small { text: qsTr("Ferrix fetches the file from that site twice a day (only https). The site sees that something fetched it, nothing more. To copy a file in once instead, open it in Calendar.") }
+        Small { text: qsTr("Zirah fetches the file from that site twice a day (only https). The site sees that something fetched it, nothing more. To copy a file in once instead, open it in Calendar.") }
     }
 
     // ---- kept here only

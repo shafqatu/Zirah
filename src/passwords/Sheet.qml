@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A sheet over the window (New password, Export, Import): a title and a line
 // on what it does, its blocks, then a footnote with Cancel and the action.

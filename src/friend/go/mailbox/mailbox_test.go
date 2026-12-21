@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"ferrix.local/friend/localmailbox"
-	"ferrix.local/friend/mailbox"
-	"ferrix.local/friend/proof"
+	"zirah.local/friend/localmailbox"
+	"zirah.local/friend/mailbox"
+	"zirah.local/friend/proof"
 	"github.com/coder/websocket"
 )
 
@@ -125,7 +125,7 @@ func TestCancelled(t *testing.T) {
 // An error in the welcome is the server's last word
 func TestWelcomeSaysNo(t *testing.T) {
 	for _, welcome := range []map[string]any{
-		{"error": "Ferrix may not use this server"},
+		{"error": "Zirah may not use this server"},
 		{"permission-required": map[string]any{"hashcash": map[string]any{"bits": 6}}},
 	} {
 		s := localmailbox.New()
@@ -272,7 +272,7 @@ func TestCrowded(t *testing.T) {
 	}
 }
 
-// Ferrix's own meeting point: a locked address that hears the number, says at once when nobody
+// Zirah's own meeting point: a locked address that hears the number, says at once when nobody
 // has it, and notices a connection that died while somebody waited.
 func TestOwnMeetingPoint(t *testing.T) {
 	s := localmailbox.New()

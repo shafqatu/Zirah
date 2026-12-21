@@ -1,10 +1,10 @@
-// Small text rules of Windows that ferrix-windows follows (tests/tst_windows.cpp)
+// Small text rules of Windows that zirah-windows follows (tests/tst_windows.cpp)
 #pragma once
 
 #include <QString>
 #include <QStringList>
 
-namespace ferrixwindows
+namespace zirahwindows
 {
 // Windows' command-line rules, enough for shortcuts' arguments
 inline QStringList splitArgs(const QString &line)

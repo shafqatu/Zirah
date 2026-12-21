@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import Ferrix.Ui
+import Zirah.Ui
 
 // The app's first page: two doors, one for each of the two. Behind the second
 // is another program (instead.h), which to the person is the same app.

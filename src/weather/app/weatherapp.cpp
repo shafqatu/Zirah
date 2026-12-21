@@ -36,7 +36,7 @@ QJsonObject readJson(const QString &path)
 QString shellJson()
 {
     const QString base = qEnvironmentVariableIsSet("XDG_CONFIG_HOME") ? qEnvironmentVariable("XDG_CONFIG_HOME") : QDir::homePath() + QStringLiteral("/.config");
-    return base + QStringLiteral("/ferrix/shell.json");
+    return base + QStringLiteral("/zirah/shell.json");
 }
 
 QString minus(QString s) { return s.replace(u'-', QChar(0x2212)); }
@@ -55,11 +55,11 @@ QString levelName(const QString &level)
 
 QString fetchProgram()
 {
-    const QString env = qEnvironmentVariable("FERRIX_WEATHER_FETCH");
+    const QString env = qEnvironmentVariable("ZIRAH_WEATHER_FETCH");
     if (!env.isEmpty()) return env;
-    const QString beside = QCoreApplication::applicationDirPath() + QStringLiteral("/ferrix-weather-fetch");
+    const QString beside = QCoreApplication::applicationDirPath() + QStringLiteral("/zirah-weather-fetch");
     if (!QCoreApplication::applicationDirPath().startsWith(QLatin1String("/usr/")) && QFileInfo::exists(beside)) return beside;
-    return QStringLiteral("/usr/libexec/ferrix-weather-fetch");
+    return QStringLiteral("/usr/libexec/zirah-weather-fetch");
 }
 }
 
@@ -193,7 +193,7 @@ QString WeatherApp::dateText(double ms) const
 {
     const QTimeZone tz = m_current < m_list.size() ? m_list[m_current].zone() : QTimeZone::systemTimeZone();
     const QDateTime d = QDateTime::fromSecsSinceEpoch(qint64(ms / 1000), tz);
-    return ferrix::language::date(d.date(), QStringLiteral("dddd d MMMM")) + u' ' + clockText(d.toSecsSinceEpoch(), tz, m_h24);
+    return zirah::language::date(d.date(), QStringLiteral("dddd d MMMM")) + u' ' + clockText(d.toSecsSinceEpoch(), tz, m_h24);
 }
 
 QVariantMap WeatherApp::units() const
@@ -214,8 +214,8 @@ bool WeatherApp::topBar() const
     return readJson(shellJson()).value("prefs").toObject().value("bar.weather").toBool(true);
 }
 
-bool WeatherApp::placesAvailable() const { return ferrix::Places::shared()->available(); }
-QString WeatherApp::placesDate() const { return ferrix::Places::shared()->dataDate(); }
+bool WeatherApp::placesAvailable() const { return zirah::Places::shared()->available(); }
+QString WeatherApp::placesDate() const { return zirah::Places::shared()->dataDate(); }
 
 // ---- What the window shows -------------------------------------------------------------
 
@@ -328,9 +328,9 @@ void WeatherApp::rebuild()
         m.insert("from", w.onset ? dateText(double(w.onset) * 1000) : QString());
         m.insert("to", w.expires ? dateText(double(w.expires) * 1000) : QString());
         m.insert("short", tr("%1 warning: %2 – %3").arg(w.event.isEmpty() ? levelName(w.level) : w.event,
-                                                         ferrix::language::date(QDateTime::fromSecsSinceEpoch(w.onset, tz), QStringLiteral("ddd HH:mm")),
-                                                         ferrix::language::date(QDateTime::fromSecsSinceEpoch(w.expires, tz), QStringLiteral("ddd HH:mm"))));
-        m.insert("sentText", w.sent ? tr("%1 at %2").arg(ferrix::language::date(QDateTime::fromSecsSinceEpoch(w.sent, tz), QStringLiteral("dddd")), ferrix::language::date(QDateTime::fromSecsSinceEpoch(w.sent, tz), QStringLiteral("HH:mm"))) : QString());
+                                                         zirah::language::date(QDateTime::fromSecsSinceEpoch(w.onset, tz), QStringLiteral("ddd HH:mm")),
+                                                         zirah::language::date(QDateTime::fromSecsSinceEpoch(w.expires, tz), QStringLiteral("ddd HH:mm"))));
+        m.insert("sentText", w.sent ? tr("%1 at %2").arg(zirah::language::date(QDateTime::fromSecsSinceEpoch(w.sent, tz), QStringLiteral("dddd")), zirah::language::date(QDateTime::fromSecsSinceEpoch(w.sent, tz), QStringLiteral("HH:mm"))) : QString());
         m.insert("sourceName", w.source == QLatin1String("nws") ? tr("US National Weather Service") : tr("EUMETNET – MeteoAlarm"));
         m.insert("linkText", w.source == QLatin1String("nws") ? QStringLiteral("weather.gov") : QStringLiteral("meteoalarm.org"));
         m_warnings.append(m);
@@ -344,7 +344,7 @@ void WeatherApp::rebuild()
         const qint64 a = QDateTime(d.date, QTime(0, 0), tz).toSecsSinceEpoch(), b = a + 86400;
         for (const Warning &w : ws) if (w.onset < b && (w.expires == 0 || w.expires > a)) { warn = true; warnText = tr("%1 warning").arg(w.event.isEmpty() ? levelName(w.level) : w.event); break; }
         m_days.append(QVariantMap{
-            {"label", i == 0 ? tr("Today") : ferrix::language::date(d.date, QStringLiteral("ddd d"))},
+            {"label", i == 0 ? tr("Today") : zirah::language::date(d.date, QStringLiteral("ddd d"))},
             {"date", d.date.toString(Qt::ISODate)}, {"kind", kindOf(d.sym)}, {"words", wordsOf(d.sym)},
             {"hi", tempValue(d.hi)}, {"lo", tempValue(d.lo)}, {"hiText", temp(d.hi)}, {"loText", temp(d.lo)},
             {"mm", d.mm}, {"mmText", rain(d.mm)}, {"pct", std::isfinite(d.pct) ? d.pct : 0.0}, {"wind", wind(d.wind)},
@@ -393,7 +393,7 @@ QVariantList WeatherApp::search(const QString &text) const
     const qint64 now = nowSecs();
     const QVariantMap typedPlace = typed(text);
     if (!typedPlace.isEmpty()) out << typedPlace;
-    for (const QVariant &v : ferrix::Places::shared()->search(text, typedPlace.isEmpty() ? 6 : 5)) {   // as many as the sheet shows
+    for (const QVariant &v : zirah::Places::shared()->search(text, typedPlace.isEmpty() ? 6 : 5)) {   // as many as the sheet shows
         QVariantMap m = v.toMap();
         const QTimeZone tz(m.value("tz").toString().toUtf8());
         m.insert("there", tz.isValid() ? tr("%1 there now").arg(clockText(now, tz, m_h24)) : QString());
@@ -407,13 +407,13 @@ QVariantList WeatherApp::search(const QString &text) const
 
 QVariantMap WeatherApp::typed(const QString &text) const
 {
-    QVariantMap m = ferrix::Places::shared()->typed(text);
+    QVariantMap m = zirah::Places::shared()->typed(text);
     if (m.isEmpty()) {
         // Without the list the coordinates still work: plain numbers, the computer's time zone
         static const QRegularExpression pair(QStringLiteral("^\\s*([+-]?\\d{1,2}(?:\\.\\d+)?)\\s*[,;\\s]\\s*([+-]?\\d{1,3}(?:\\.\\d+)?)\\s*$"));
         const auto r = pair.match(text);
-        if (!r.hasMatch() || ferrix::Places::shared()->available()) return {};
-        m = ferrix::Places::shared()->atCoordinates(r.captured(1).toDouble(), r.captured(2).toDouble());
+        if (!r.hasMatch() || zirah::Places::shared()->available()) return {};
+        m = zirah::Places::shared()->atCoordinates(r.captured(1).toDouble(), r.captured(2).toDouble());
         if (m.isEmpty()) return {};
         m.insert("tz", QString::fromUtf8(QTimeZone::systemTimeZoneId()));
     }
@@ -498,8 +498,8 @@ void WeatherApp::setSetting(const QString &key, const QVariant &value)
 void WeatherApp::setTopBar(bool on)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered(QStringLiteral("org.ferrix.Shell"))) {
-        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Shell"), QStringLiteral("/org/ferrix/Shell"), QStringLiteral("org.ferrix.Shell"), QStringLiteral("SetPref"));
+    if (bus.isConnected() && bus.interface()->isServiceRegistered(QStringLiteral("org.zirah.Shell"))) {
+        QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"), QStringLiteral("org.zirah.Shell"), QStringLiteral("SetPref"));
         m.setArguments({QStringLiteral("bar.weather"), on ? QStringLiteral("true") : QStringLiteral("false")});
         bus.call(m, QDBus::Block, 3000);
     }

@@ -30,7 +30,7 @@ struct Op
         Unbind,    // take away what is mounted at path in the box, and the empty file under it
         Link,      // a symbolic link at path in the box, pointing at target
         Unlink,    // remove the symbolic link at path in the box (never anything else)
-        BindFile,  // the host's program at target, read only at path in the box (only Ferrix's
+        BindFile,  // the host's program at target, read only at path in the box (only Zirah's
                    // xwayland-satellite: kX11Program or kX11ProgramEl9 → kX11InBox)
     } kind;
     std::string path;
@@ -39,11 +39,11 @@ struct Op
 };
 
 /** The only programs BindFile puts into boxes (Lockers' "Apps that need X11"):
- *  Ferrix's xwayland-satellite as built on Debian 13 (for boxes with glibc
+ *  Zirah's xwayland-satellite as built on Debian 13 (for boxes with glibc
  *  2.39 or newer), or the same built on Rocky Linux 9 (glibc 2.34 to 2.38) */
-inline constexpr const char *kX11Program = "/usr/libexec/ferrix/xwayland-satellite";
-inline constexpr const char *kX11ProgramEl9 = "/usr/libexec/ferrix/xwayland-satellite-el9";
-inline constexpr const char *kX11InBox = "/usr/local/libexec/ferrix/xwayland-satellite";
+inline constexpr const char *kX11Program = "/usr/libexec/zirah/xwayland-satellite";
+inline constexpr const char *kX11ProgramEl9 = "/usr/libexec/zirah/xwayland-satellite-el9";
+inline constexpr const char *kX11InBox = "/usr/local/libexec/zirah/xwayland-satellite";
 
 /** Does the steps inside the box whose first process is boxPid, cloning host
  *  files in the namespaces of conmonPid (the box's conmon, in Podman's own
@@ -58,10 +58,10 @@ struct Mount
     std::string source;    // the file in devtmpfs it shows ("/ttyUSB0")
     bool deleted = false;  // that file is gone from the host (unplugged): the bind is stale
 };
-/** The binds of devtmpfs files in a box at paths Ferrix manages (/dev/ttyUSB*,
+/** The binds of devtmpfs files in a box at paths Zirah manages (/dev/ttyUSB*,
  *  /dev/ttyACM*, /dev/hidraw*, /dev/bus/usb/*). Others (/dev/null, /dev/dri…)
  *  are Podman's and are left alone. */
 std::vector<Mount> managedMounts(pid_t boxPid, bool *ok);
-/** Whether a path in a box is one Ferrix manages. */
+/** Whether a path in a box is one Zirah manages. */
 bool managedPath(const std::string &path);
 }

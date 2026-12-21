@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Ferrix Reader: the page a phone opens from the code Ferrix Reader shows, to send
-     photos of pages to this computer. Served by ferrix-reader-scanhelper, which
+<!-- Zirah Reader: the page a phone opens from the code Zirah Reader shows, to send
+     photos of pages to this computer. Served by zirah-reader-scanhelper, which
      fills in __BASE__ (/p/<token>) and __NAME__ ("Alex’s computer"). No inline
      script or style: the page's Content-Security-Policy allows neither. -->
 <html lang="en">
@@ -10,7 +10,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
-<title>Ferrix Reader</title>
+<title>Zirah Reader</title>
 <link rel="icon" href="__BASE__/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="__BASE__/phone.css">
 <script src="__BASE__/nacl-fast.min.js" defer></script>
@@ -21,7 +21,7 @@
   <header class="head">
     <img class="mark" src="__BASE__/mark.svg" alt="" width="44" height="44">
     <div class="who">
-      <h1>Ferrix Reader</h1>
+      <h1>Zirah Reader</h1>
       <p class="sub">on <span id="computer">__NAME__</span></p>
     </div>
   </header>
@@ -38,7 +38,7 @@
     <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3 M20 4v4h-4 M20 12a8 8 0 0 1-14 5.3 M4 20v-4h4"/></svg>
     <div class="note-body">
       <h2 id="note-title"></h2>
-      <p>Ferrix Reader would like another photo of it.</p>
+      <p>Zirah Reader would like another photo of it.</p>
       <div class="note-actions">
         <label id="again-btn" class="btn small primary" for="again">Take it again</label>
         <button id="note-close" class="btn small plain" type="button">Not now</button>

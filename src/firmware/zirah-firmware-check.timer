@@ -1,0 +1,16 @@
+# Zirah looks for firmware updates once a day, only after the person said yes
+# (fwupd's own hourly timer is off: see 70-zirah-desktop.preset). What runs is
+# fwupd's own refresh (as its unprivileged user), with Zirah's condition
+# (fwupd-refresh.service.d/zirah.conf). Only fwupd's public list comes down;
+# nothing about this computer is sent.
+[Unit]
+Description=Zirah: look for firmware updates once a day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=3h
+Persistent=true
+Unit=fwupd-refresh.service
+
+[Install]
+WantedBy=timers.target

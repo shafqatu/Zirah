@@ -694,13 +694,13 @@ QByteArray newBoundary()
 {
     QByteArray rnd(16, 0);
     for (char &c : rnd) c = char(QRandomGenerator::system()->bounded(256));
-    return "=_ferrix_" + rnd.toHex();
+    return "=_zirah_" + rnd.toHex();
 }
 
 QString newMessageId(const QString &fromEmail)
 {
     QString domain = fromEmail.mid(fromEmail.lastIndexOf('@') + 1).trimmed();
-    if (domain.isEmpty() || !fromEmail.contains('@')) domain = "ferrix.invalid";
+    if (domain.isEmpty() || !fromEmail.contains('@')) domain = "zirah.invalid";
     return "<" + QUuid::createUuid().toString(QUuid::WithoutBraces) + "@" + QString::fromLatin1(QUrl::toAce(domain)) + ">";
 }
 

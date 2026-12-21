@@ -1,20 +1,20 @@
-# Sealed Ferrix: /usr's dm-verity hashes, beside it (see 10-usr.transfer)
+# Sealed Zirah: /usr's dm-verity hashes, beside it (see 10-usr.transfer)
 [Transfer]
 # The running version is never replaced (the other copy is)
 ProtectVersion=%A
-# Only files listed in SHA256SUMS, signed with Ferrix's key
+# Only files listed in SHA256SUMS, signed with Zirah's key
 # (/usr/lib/systemd/import-pubring.gpg)
 Verify=yes
 
 [Source]
 Type=url-file
 Path=@URL@
-MatchPattern=ferrix_@v.usr-%a-verity.@u.raw.xz
+MatchPattern=zirah_@v.usr-%a-verity.@u.raw.xz
 
 [Target]
 Type=partition
 Path=auto
-MatchPattern=ferrix_@v_verity
+MatchPattern=zirah_@v_verity
 MatchPartitionType=usr-verity
 ReadOnly=yes
 InstancesMax=2

@@ -1,9 +1,9 @@
 #pragma once
-// fwupd on the system bus (org.freedesktop.fwupd, fwupd 2.0): what Ferrix's
-// firmware helper (ferrix-firmware-helper) and Control Panel read from it.
+// fwupd on the system bus (org.freedesktop.fwupd, fwupd 2.0): what Zirah's
+// firmware helper (zirah-firmware-helper) and Control Panel read from it.
 // fwupd answers its "Get…" calls to anyone, without polkit; what changes
-// firmware is checked by polkit (fwupd's own actions, which Ferrix's rule
-// 10-ferrix-fwupd.rules turns into an administrator's password every time).
+// firmware is checked by polkit (fwupd's own actions, which Zirah's rule
+// 10-zirah-fwupd.rules turns into an administrator's password every time).
 //
 // fwupd's dictionaries (a{sv}) keep their nested lists (a device's
 // "Releases", a history entry's "Release") as D-Bus arguments; mapList()

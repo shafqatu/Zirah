@@ -16,7 +16,7 @@
 
 class QSocketNotifier;
 
-namespace ferrix::downloads
+namespace zirah::downloads
 {
 class Framing : public QObject
 {

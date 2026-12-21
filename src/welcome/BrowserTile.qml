@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A browser's made-up letter tile (no real logos): its letter on a rounded
 // square of its colour, lighter above; Mono: black on white, ringed

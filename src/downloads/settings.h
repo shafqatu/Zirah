@@ -1,5 +1,5 @@
 #pragma once
-// Downloads' settings (~/.config/ferrix/downloads.json), as on the design's
+// Downloads' settings (~/.config/zirah/downloads.json), as on the design's
 // Settings sheet. The defaults are the ones the user chose: automatic
 // connections (8 per file, 3 files at once), no speed limit, any time, pause
 // on metered networks, pause below 20% on battery, Firefox hands over files

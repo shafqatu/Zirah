@@ -1,0 +1,71 @@
+# One virus check: the program from the "viruscheck" add-on
+# (mkosi/addons/viruscheck), linked with ClamAV's library. A virus checker
+# opens files made to break it, and has had holes of its own, so these walls
+# treat it as already taken over (docs/design.md, "Check for viruses"):
+#
+#   - no network, and not one socket of its own: it can only use the one
+#     connection it was started for;
+#   - none of anyone's files: no home folders, no sticks, /var and /run empty
+#     but for the list of known viruses, read only. What it looks at arrives
+#     on that connection, already open, to read only;
+#   - a user that exists only while it runs, no rights, none to gain;
+#   - zirah-ai-wallcheck (src/ai) tries the ways out first and refuses the
+#     start when one is open;
+#   - AppArmor holds it as well (/etc/apparmor.d/zirah.virus-engine).
+[Unit]
+Description=Zirah: a virus check
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+ConditionFileIsExecutable=/usr/libexec/zirah/zirah-virus-engine
+
+[Service]
+Type=exec
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+ExecStart=/usr/libexec/zirah/zirah-virus-engine
+Environment=TMPDIR=/var/tmp
+StandardInput=null
+StandardOutput=null
+StandardError=journal
+TimeoutStopSec=5
+# The rest of the computer comes first, and it goes first when memory is short
+Nice=10
+CPUWeight=40
+IOWeight=40
+OOMScoreAdjust=800
+MemoryMax=2200M
+TasksMax=32
+LimitCORE=0
+LimitFSIZE=5G
+DynamicUser=yes
+UMask=0077
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+IPAddressDeny=any
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro /run:ro
+BindReadOnlyPaths=-/var/lib/zirah-viruslist
+InaccessiblePaths=-/media -/mnt -/srv -/opt -/boot -/efi
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

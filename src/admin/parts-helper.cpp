@@ -1,52 +1,52 @@
-// ferrix-parts-helper: the hands of Disks (src/diskusage, once Disk Usage).
-// Root, through pkexec only (polkit actions org.ferrix.disks.*): looking
+// zirah-parts-helper: the hands of Disks (src/diskusage, once Disk Usage).
+// Root, through pkexec only (polkit actions org.zirah.disks.*): looking
 // needs no password, every change asks for an administrator's. C++ without
 // Qt, like the other helpers. Its JSON reader, its program runner and its
-// look at Windows are Install Ferrix's (install-helper.cpp), kept in step by
+// look at Windows are Install Zirah's (install-helper.cpp), kept in step by
 // hand. Everything it prints is JSON, one object per line, on standard output.
 //
 //   look
 //       {"disks":[…],"rootEncrypted":bool} — every disk: its partitions as
 //       the partition table has them (start, size, type, names, file system,
-//       how full, where open), what each one is to Ferrix ("role": esp, msr,
-//       winre, ferrix-boot, ferrix (a system copy: slot "a" or "b", its
+//       how full, where open), what each one is to Zirah ("role": esp, msr,
+//       winre, zirah-boot, zirah (a system copy: slot "a" or "b", its
 //       version, running or not), files (the data partition), place (one Disks
 //       made), windows, bitlocker, ntfs, swap, data, other) and whether Disks
 //       may change it ("locked"); the empty space between them ("gaps"), the
 //       disk's spare partition table left in the middle by a copy onto a
 //       bigger disk ("misplaced"), Windows' state (shut down fully,
-//       BitLocker, how small it can be made), whether it holds Ferrix
+//       BitLocker, how small it can be made), whether it holds Zirah
 //       Backup's copies.
 //   shrink-windows DISK PART BYTES
 //       Windows' partition made BYTES big: ntfsresize --check, a dry run,
 //       ntfsresize (it moves the files near its end inside the partition),
 //       then the partition itself, from the same start; checked again.
-//   make-place DISK START BYTES ferrix|shared NAME
+//   make-place DISK START BYTES zirah|shared NAME
 //       A new "place for files" in empty space: a partition, then either
 //       LUKS2 with a random key kept on the (encrypted) data partition and
-//       ext4 (ferrix: it opens with Your files at start-up, ferrix-places)
+//       ext4 (zirah: it opens with Your files at start-up, zirah-places)
 //       or exFAT (shared: Windows and Macs read it too). Opened at once at
 //       /media/USER/NAME, so Files shows it.
-//   set-up DISK ferrix|shared NAME [BYTES NAME2]
+//   set-up DISK zirah|shared NAME [BYTES NAME2]
 //       An empty disk inside the computer: a new partition table and one
 //       place, or two (the first BYTES big).
-//   erase DISK ferrix|shared NAME
+//   erase DISK zirah|shared NAME
 //       A disk inside the computer erased (its parts closed first, its
-//       places forgotten) and set up as one place. Never the disk Ferrix
+//       places forgotten) and set up as one place. Never the disk Zirah
 //       runs from, nor a drive you plugged in (Disks erases those through
 //       udisks2, as Files formats them).
 //   grow-files
 //       Your files (the data partition) grows into the empty space right
-//       after it, while Ferrix runs: the spare partition table goes to the
+//       after it, while Zirah runs: the spare partition table goes to the
 //       disk's end, then the partition, its encryption (with the management
-//       key) and its ext4, in that order. Ferrix's start-up would grow it
+//       key) and its ext4, in that order. Zirah's start-up would grow it
 //       too (systemd-repart); this does it now.
 //   restart-to-stick DISK
-//       The next start (only the next) goes to the Ferrix USB stick DISK:
+//       The next start (only the next) goes to the Zirah USB stick DISK:
 //       an entry in the firmware's start list and BootNext. Repair there
 //       makes Your files smaller (install-helper shrink-files).
 //   open-places
-//       At start-up (ferrix-places.service; polkit has no action for it):
+//       At start-up (zirah-places.service; polkit has no action for it):
 //       every place opened and mounted for its owner.
 //
 // Changes print {"stage":"…","pct":N,"message":"…"} lines as they go, then
@@ -103,21 +103,21 @@ constexpr const char *kMsr = "e3c9e316-0b5c-4db8-817d-f92df00215ae";
 constexpr const char *kWinRe = "de94bba4-06d1-4d40-a16a-bfd50179d6ac";
 constexpr const char *kLinux = "0fc63daf-8483-4772-8e79-3d69d8477de4";
 constexpr const char *kSwap = "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f";
-// Ferrix's own, for either kind of computer: /usr, its verity and signature, and root (the data partition)
+// Zirah's own, for either kind of computer: /usr, its verity and signature, and root (the data partition)
 const std::set<std::string> kUsrTypes{"b0e01050-ee5f-4390-949a-9101b17104e9", "8484680c-9521-48c6-9c11-b0720656f69e"};
 const std::set<std::string> kUsrExtraTypes{"6e11a4e7-fbca-4ded-b9e9-e1a512bb664e", "77ff5f63-e7b6-4633-acf4-1565b864c0e6",
                                            "c23ce4ff-44bd-4b00-b2d4-b41b3419e02a", "e7bb33fb-06cf-4e81-8273-e543b413e2e2"};
 const std::set<std::string> kRootTypes{"b921b045-1df0-41c3-af44-4c6f280d3fae", "4f68bce3-e8cd-4db1-96e7-fbcaf984b709"};
 
-// Disks' places and their keys, on the data partition (encrypted on a computer Install Ferrix set up)
-constexpr const char *kDiskDir = "/var/lib/ferrix/disk";
-constexpr const char *kPlacesFile = "/var/lib/ferrix/disk/places.json";
-constexpr const char *kKeysDir = "/var/lib/ferrix/disk/places";
+// Disks' places and their keys, on the data partition (encrypted on a computer Install Zirah set up)
+constexpr const char *kDiskDir = "/var/lib/zirah/disk";
+constexpr const char *kPlacesFile = "/var/lib/zirah/disk/places.json";
+constexpr const char *kKeysDir = "/var/lib/zirah/disk/places";
 // Places Repair left to make (install-helper shrink-files, from the stick)
-constexpr const char *kPendingFile = "/var/lib/ferrix/disk/pending.json";
-// The disk key's management slot (ferrix-disk-helper): how the running system gets into LUKS
-constexpr const char *kManagementKey = "/var/lib/ferrix/disk/management.key";
-constexpr const char *kStickEntry = "Ferrix USB stick (Repair)";
+constexpr const char *kPendingFile = "/var/lib/zirah/disk/pending.json";
+// The disk key's management slot (zirah-disk-helper): how the running system gets into LUKS
+constexpr const char *kManagementKey = "/var/lib/zirah/disk/management.key";
+constexpr const char *kStickEntry = "Zirah USB stick (Repair)";
 
 struct Failure { std::string why; };
 [[noreturn]] void fail(const std::string &why) { throw Failure{why}; }
@@ -424,13 +424,13 @@ void settle()
 
 // ---- mounts for looking: all in a private namespace ----
 
-std::string g_work;   // /run/ferrix-parts.XXXXXX
+std::string g_work;   // /run/zirah-parts.XXXXXX
 std::vector<std::string> g_mounts;
 void privateMounts()
 {
     if (unshare(CLONE_NEWNS) != 0 || mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) != 0)
         fail("The helper couldn’t keep its work to itself (a private mount namespace).");
-    char tmpl[] = "/run/ferrix-parts.XXXXXX";
+    char tmpl[] = "/run/zirah-parts.XXXXXX";
     if (!mkdtemp(tmpl)) fail("The helper couldn’t make its working folder in /run.");
     g_work = tmpl;
 }
@@ -523,7 +523,7 @@ std::map<std::string, std::vector<std::string>> mountTable()
                 at += f[4][i];
             }
         }
-        if (at.rfind("/run/ferrix-parts.", 0) == 0) continue;   // this helper's own looks
+        if (at.rfind("/run/zirah-parts.", 0) == 0) continue;   // this helper's own looks
         out[f[2]].push_back(at);
     }
     return out;
@@ -599,7 +599,7 @@ std::string sourceOf(const char *mountPoint)
     const std::string dm = dmName(name);
     return dm.empty() ? "/dev/" + name : "/dev/mapper/" + dm;
 }
-// The disks Ferrix runs from: under /, /usr, the start-up partitions and swap
+// The disks Zirah runs from: under /, /usr, the start-up partitions and swap
 std::set<std::string> bootDisks(std::set<std::string> *bootParts = nullptr)
 {
     std::set<std::string> parts, disks;
@@ -707,7 +707,7 @@ void probe(Part &p)
     }
 }
 
-bool g_test = false;   // FERRIX_PARTS_TEST=1, as root without pkexec: see listDisks
+bool g_test = false;   // ZIRAH_PARTS_TEST=1, as root without pkexec: see listDisks
 
 std::vector<Disk> listDisks()
 {
@@ -720,7 +720,7 @@ std::vector<Disk> listDisks()
         d.name = b["name"].str();
         d.path = b["path"].str().empty() ? "/dev/" + d.name : b["path"].str();
         d.size = b["size"].num();
-        // Tests (root without pkexec, FERRIX_PARTS_TEST=1): loop devices count as disks inside the computer
+        // Tests (root without pkexec, ZIRAH_PARTS_TEST=1): loop devices count as disks inside the computer
         const bool testLoop = b["type"].str() == "loop" && g_test;
         if (d.size == 0 || (b["type"].str() != "disk" && !testLoop)) continue;
         if (d.name.rfind("zram", 0) == 0 || d.name.find("boot") != std::string::npos || d.name.find("rpmb") != std::string::npos) continue;
@@ -772,7 +772,7 @@ std::vector<Gap> gaps(const Disk &d)
     if (end > from && end - from >= kSmallestGap) out.push_back({from, roundDown(end - from, MiB)});
     return out;
 }
-// The spare table isn't at the disk's end (Ferrix copied onto a bigger disk)
+// The spare table isn't at the disk's end (Zirah copied onto a bigger disk)
 bool misplaced(const Disk &d) { return d.pttype == "gpt" && d.lastUsable + 2 * MiB < realEnd(d); }
 void relocateSpareTable(Disk &d)
 {
@@ -889,10 +889,10 @@ std::vector<Place> loadPlaces()
     }
     return out;
 }
-// /var/lib/ferrix/disk (and /var/lib/ferrix, on a computer without it yet), root only
+// /var/lib/zirah/disk (and /var/lib/zirah, on a computer without it yet), root only
 void makeDiskDir()
 {
-    mkdir("/var/lib/ferrix", 0755);
+    mkdir("/var/lib/zirah", 0755);
     mkdir(kDiskDir, 0700);
 }
 void savePlaces(const std::vector<Place> &places)
@@ -906,7 +906,7 @@ void savePlaces(const std::vector<Place> &places)
     if (!writeFile(kPlacesFile, s, 0600)) fail("Disks couldn’t write down its places (" + std::string(kPlacesFile) + ").");
 }
 std::string keyPath(const std::string &uuid) { return std::string(kKeysDir) + "/" + uuid + ".key"; }
-std::string mapperFor(const std::string &uuid) { return "ferrix-place-" + uuid.substr(0, 8); }
+std::string mapperFor(const std::string &uuid) { return "zirah-place-" + uuid.substr(0, 8); }
 
 // A name for a place: shown in Files, and its folder there
 std::string checkName(const std::string &name)
@@ -965,7 +965,7 @@ void luksFormatOpen(const std::string &dev, const std::string &key, const std::s
     if (c.init(&cd, dev.c_str()) != 0) fail("The new part " + dev + " couldn’t be prepared for encryption.");
     PbkdfType pbkdf{"pbkdf2", "sha256", 0, 1000, 0, 0, 1u << 1 /* CRYPT_PBKDF_NO_BENCHMARK */};
     const std::string lb = firstBytes(label, 47);
-    Luks2Params params{&pbkdf, nullptr, nullptr, 0, nullptr, 0, lb.c_str(), "ferrix-place"};
+    Luks2Params params{&pbkdf, nullptr, nullptr, 0, nullptr, 0, lb.c_str(), "zirah-place"};
     int r = c.format(cd, "LUKS2", "aes", "xts-plain64", nullptr, nullptr, 64, &params);
     if (r == 0) r = c.addByVolumeKey(cd, -1, nullptr, 0, key.data(), key.size()) >= 0 ? 0 : -1;
     if (r == 0) r = c.activate(cd, name.c_str(), -1, key.data(), key.size(), 0) >= 0 ? 0 : -1;
@@ -1034,7 +1034,7 @@ std::string openPlace(const Place &p)
     const std::string link = "/dev/disk/by-partuuid/" + p.uuid;
     if (!realpath(link.c_str(), real)) return "its disk isn’t here";
     std::string dev = real;
-    if (p.kind == "ferrix") {
+    if (p.kind == "zirah") {
         const std::string name = mapperFor(p.uuid);
         if (!exists("/dev/mapper/" + name)) {
             std::string key = readFile(keyPath(p.uuid), 4096);
@@ -1053,7 +1053,7 @@ std::string openPlace(const Place &p)
     mkdir(dir.c_str(), 0700);
     const unsigned long flags = MS_NOSUID | MS_NODEV | MS_RELATIME;
     int r;
-    if (p.kind == "ferrix") {
+    if (p.kind == "zirah") {
         r = mount(dev.c_str(), dir.c_str(), "ext4", flags, nullptr);
     } else {
         const std::string opts = "uid=" + std::to_string(pw->pw_uid) + ",gid=" + std::to_string(pw->pw_gid) + ",fmask=0133,dmask=0022,iocharset=utf8";
@@ -1061,7 +1061,7 @@ std::string openPlace(const Place &p)
     }
     if (r != 0) { const std::string why = std::strerror(errno); rmdir(dir.c_str()); return "it didn’t mount (" + why + ")"; }
     // mkfs.ext4's (or e2fsck's) empty lost+found: root's, of no use to its owner; rmdir leaves one that holds anything
-    if (p.kind == "ferrix") rmdir((dir + "/lost+found").c_str());
+    if (p.kind == "zirah") rmdir((dir + "/lost+found").c_str());
     return {};
 }
 
@@ -1117,7 +1117,7 @@ void makePlaceInner(const Part &part, const std::string &kind, const std::string
     Place pl{part.uuid, name, kind, owner};
     const passwd *pw = ownerOf(owner);
     const std::string uid = std::to_string(pw ? pw->pw_uid : 0), gid = std::to_string(pw ? pw->pw_gid : 0);
-    if (kind == "ferrix") {
+    if (kind == "zirah") {
         unsigned char raw[48];
         if (getrandom(raw, sizeof raw, 0) != sizeof raw) fail("No random numbers for the place’s key.");
         static const char *hex = "0123456789abcdef";
@@ -1159,7 +1159,7 @@ uid_t caller()
 }
 void checkKind(const std::string &kind)
 {
-    if (kind != "ferrix" && kind != "shared") fail("A place is “ferrix” (encrypted, Ferrix only) or “shared” (exFAT).");
+    if (kind != "zirah" && kind != "shared") fail("A place is “zirah” (encrypted, Zirah only) or “shared” (exFAT).");
 }
 // The name isn't taken: by another place of theirs, or by a drive open under /media/USER
 void checkFree(const std::string &name, uid_t owner)
@@ -1235,31 +1235,31 @@ int look()
             probe(whole);
             if (!whole.fs.empty()) d.parts.push_back(whole);
         }
-        bool ferrix = false, hasNtfs = false, backup = false;
+        bool zirah = false, hasNtfs = false, backup = false;
         int slots = 0;
         for (Part &p : d.parts) {
             if (p.fs.empty()) probe(p);
             p.mounts = mountsOf(p.name, table);
             if (p.fs == "ntfs" || p.fs == "BitLocker") hasNtfs = true;
-            if (kUsrTypes.count(p.type)) ferrix = true;
+            if (kUsrTypes.count(p.type)) zirah = true;
         }
         Windows w;
         if (hasNtfs) w = inspectWindows(d);
         for (Part &p : d.parts) {
-            // What it is to Ferrix
+            // What it is to Zirah
             if (p.type == kEsp || p.type == "ef") p.role = "esp";
             else if (p.type == kMsr) p.role = "msr";
             else if (p.type == kWinRe || p.type == "27") p.role = "winre";
-            else if (p.type == kXbootldr) p.role = "ferrix-boot";
+            else if (p.type == kXbootldr) p.role = "zirah-boot";
             else if (kUsrTypes.count(p.type)) {
-                p.role = "ferrix";
+                p.role = "zirah";
                 p.slot = ++slots == 1 ? "a" : "b";
-                if (p.label.rfind("ferrix_", 0) == 0) p.version = p.label.substr(7);
+                if (p.label.rfind("zirah_", 0) == 0) p.version = p.label.substr(7);
                 p.running = usrParts.count(p.path) > 0;
             } else if (kUsrExtraTypes.count(p.type)) {
-                p.role = "ferrix";
+                p.role = "zirah";
                 p.slot = slots <= 1 ? "a" : "b";
-            } else if (rootParts.count(p.path) || (kRootTypes.count(p.type) && p.label == "ferrix-data")) {
+            } else if (rootParts.count(p.path) || (kRootTypes.count(p.type) && p.label == "zirah-data")) {
                 p.role = "files";
                 p.running = rootParts.count(p.path) > 0;
             } else if (p.type == kSwap || p.fs == "swap") p.role = "swap";
@@ -1269,14 +1269,14 @@ int look()
             else p.role = p.fs.empty() ? "other" : "data";
             for (const Place &pl : places)
                 if (!p.uuid.empty() && pl.uuid == p.uuid) { p.role = "place"; p.placeName = pl.name; p.placeKind = pl.kind; }
-            // Locked: start-up parts, Windows' own, Ferrix's system, what's
-            // in use that Disks can't close, and everything on a disk Ferrix runs
+            // Locked: start-up parts, Windows' own, Zirah's system, what's
+            // in use that Disks can't close, and everything on a disk Zirah runs
             // from that isn't Your files or a place
-            p.locked = p.role == "esp" || p.role == "msr" || p.role == "winre" || p.role == "ferrix-boot" || p.role == "ferrix" ||
+            p.locked = p.role == "esp" || p.role == "msr" || p.role == "winre" || p.role == "zirah-boot" || p.role == "zirah" ||
                        p.role == "bitlocker" || (p.role == "swap" && !p.mounts.empty()) || bootParts.count(p.path) > 0 ||
                        (p.role == "files" && !p.running);
             if (p.role == "files" && p.running) p.locked = false;
-            // Ferrix's slot versions: the verity and signature parts share their usr's
+            // Zirah's slot versions: the verity and signature parts share their usr's
             // How full
             if (p.used < 0) {
                 if (p.role == "files" && p.running) p.used = usedOf("/");
@@ -1288,19 +1288,19 @@ int look()
                 }
             }
             for (const std::string &m : p.mounts)
-                if (m != "/" && isDir(m + "/Ferrix Backup")) backup = true;
+                if (m != "/" && isDir(m + "/Zirah Backup")) backup = true;
         }
         // The verity and signature parts carry their usr's version
         std::string slotVersion[2];
         bool slotRunning[2] = {false, false};
         for (const Part &p : d.parts)
-            if (p.role == "ferrix" && kUsrTypes.count(p.type)) {
+            if (p.role == "zirah" && kUsrTypes.count(p.type)) {
                 const int i = p.slot == "a" ? 0 : 1;
                 slotVersion[i] = p.label == "_empty" ? "" : p.version;
                 slotRunning[i] = p.running;
             }
         for (Part &p : d.parts)
-            if (p.role == "ferrix") { const int i = p.slot == "a" ? 0 : 1; p.version = slotVersion[i]; p.running = slotRunning[i]; }
+            if (p.role == "zirah") { const int i = p.slot == "a" ? 0 : 1; p.version = slotVersion[i]; p.running = slotRunning[i]; }
 
         std::string parts = "[", gapsJson = "[";
         for (size_t i = 0; i < d.parts.size(); ++i) parts += (i ? "," : "") + partJson(d.parts[i]);
@@ -1320,8 +1320,8 @@ int look()
         out += std::string(first ? "" : ",") + "{\"path\":" + q(d.path) + ",\"name\":" + q(d.name) + ",\"model\":" + q(d.model) +
                ",\"vendor\":" + q(d.vendor) + ",\"serial\":" + q(d.serial) + ",\"tran\":" + q(d.tran) + ",\"size\":" + num(d.size) +
                ",\"removable\":" + flag(d.removable) + ",\"rotational\":" + flag(d.rotational) + ",\"readOnly\":" + flag(d.readOnly) +
-               ",\"pttype\":" + q(d.pttype) + ",\"system\":" + flag(system) + ",\"ferrix\":" + flag(ferrix) +
-               ",\"stick\":" + flag(ferrix && d.removable && !system) + ",\"inUse\":" + flag(busy) + ",\"backup\":" + flag(backup) +
+               ",\"pttype\":" + q(d.pttype) + ",\"system\":" + flag(system) + ",\"zirah\":" + flag(zirah) +
+               ",\"stick\":" + flag(zirah && d.removable && !system) + ",\"inUse\":" + flag(busy) + ",\"backup\":" + flag(backup) +
                ",\"misplaced\":" + flag(misplaced(d)) + ",\"parts\":" + parts + ",\"gaps\":" + gapsJson + ",\"windows\":" + win + "}";
         first = false;
     }
@@ -1416,7 +1416,7 @@ int makePlace(const std::string &diskPath, const std::string &startArg, const st
     for (const Gap &g : gaps(d))
         if (start >= g.start && start + size <= g.start + g.size) fits = true;
     if (!fits) fail("That space isn’t empty any more. Look again.");
-    const Part part = newPartition(d, start, size, kind == "ferrix" ? kLinux : kMsData, name);
+    const Part part = newPartition(d, start, size, kind == "zirah" ? kLinux : kMsData, name);
     makePlaceIn(d, part, kind, name, owner);
     progress("done", 100, "“" + name + "” is ready");
     emit("{\"ok\":true,\"path\":" + q(part.path) + "}");
@@ -1426,7 +1426,7 @@ int makePlace(const std::string &diskPath, const std::string &startArg, const st
 // A disk inside the computer that Disks may give a new partition table
 void checkWholeDisk(const Disk &d)
 {
-    if (bootDisks().count(d.path)) fail("Ferrix runs from this disk; it can’t be erased while it runs.");
+    if (bootDisks().count(d.path)) fail("Zirah runs from this disk; it can’t be erased while it runs.");
     if (d.removable) fail("Plugged-in drives are erased by Disks itself (through udisks2), not here.");
     if (d.readOnly) fail("This disk is read-only.");
 }
@@ -1454,22 +1454,22 @@ void layOut(Disk &d, const std::string &kind, const std::string &name, u64 first
 {
     const u64 start = MiB, end = roundDown(realEnd(d), MiB);
     if (name2.empty()) {
-        const Part p = newPartition(d, start, end - start, kind == "ferrix" ? kLinux : kMsData, name);
+        const Part p = newPartition(d, start, end - start, kind == "zirah" ? kLinux : kMsData, name);
         makePlaceIn(d, p, kind, name, owner);
         return;
     }
     const u64 one = roundDown(firstSize, MiB);
     if (one < GiB || one + GiB > end - start) fail("Each place needs at least 1 GB.");
-    const Part a = newPartition(d, start, one, kind == "ferrix" ? kLinux : kMsData, name);
+    const Part a = newPartition(d, start, one, kind == "zirah" ? kLinux : kMsData, name);
     makePlaceIn(d, a, kind, name, owner);
     progress("table", 50, "Adding the second part");
-    const Part b = newPartition(d, start + one, end - start - one, kind == "ferrix" ? kLinux : kMsData, name2);
+    const Part b = newPartition(d, start + one, end - start - one, kind == "zirah" ? kLinux : kMsData, name2);
     makePlaceIn(d, b, kind, name2, owner);
 }
 
 int setUp(const std::vector<std::string> &a)
 {
-    if (a.size() != 4 && a.size() != 6) fail("set-up DISK ferrix|shared NAME [BYTES NAME2]");
+    if (a.size() != 4 && a.size() != 6) fail("set-up DISK zirah|shared NAME [BYTES NAME2]");
     checkKind(a[2]);
     const uid_t owner = caller();
     const std::string name = checkName(a[3]);
@@ -1588,7 +1588,7 @@ int growFiles()
 int restartToStick(const std::string &diskPath)
 {
     Disk d = diskAt(diskPath);
-    if (bootDisks().count(d.path)) fail("Ferrix is running from that stick already.");
+    if (bootDisks().count(d.path)) fail("Zirah is running from that stick already.");
     if (!d.removable) fail("That isn’t a USB stick.");
     privateMounts();
     const Part *esp = nullptr;
@@ -1634,7 +1634,7 @@ int restartToStick(const std::string &diskPath)
     return 0;
 }
 
-// Places Repair left to make: on the Ferrix USB stick, Your files was made
+// Places Repair left to make: on the Zirah USB stick, Your files was made
 // smaller and the freed space given a partition of its own (so systemd-repart
 // at the start doesn't grow Your files back into it). Here, before anyone
 // logs in, it gets its file system, its key and its place in Files.
@@ -1651,7 +1651,7 @@ void makePending()
         for (const Disk &d : disks)
             for (const Part &x : d.parts)
                 if (!uuid.empty() && x.uuid == uuid) found = &x;
-        if (!found || (kind != "ferrix" && kind != "shared")) {
+        if (!found || (kind != "zirah" && kind != "shared")) {
             std::fprintf(stderr, "pending place %s: its partition isn’t there; left out\n", uuid.c_str());
             continue;
         }
@@ -1687,8 +1687,8 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
     umask(022);
     std::vector<std::string> a(argv + 1, argv + argc);
-    g_test = std::getenv("FERRIX_PARTS_TEST") && !std::getenv("PKEXEC_UID") && getuid() == 0;
-    if (geteuid() != 0) { std::fprintf(stderr, "ferrix-parts-helper runs as root (through pkexec).\n"); return 3; }
+    g_test = std::getenv("ZIRAH_PARTS_TEST") && !std::getenv("PKEXEC_UID") && getuid() == 0;
+    if (geteuid() != 0) { std::fprintf(stderr, "zirah-parts-helper runs as root (through pkexec).\n"); return 3; }
     int code = 0;
     try {
         if (a.size() == 1 && a[0] == "look") code = look();
@@ -1700,8 +1700,8 @@ int main(int argc, char **argv)
         else if (a.size() == 2 && a[0] == "restart-to-stick") code = restartToStick(a[1]);
         else if (a.size() == 1 && a[0] == "open-places") code = openPlaces();
         else {
-            std::fprintf(stderr, "ferrix-parts-helper look | shrink-windows DISK PART BYTES | make-place DISK START BYTES ferrix|shared NAME |\n"
-                                 "  set-up DISK ferrix|shared NAME [BYTES NAME2] | erase DISK ferrix|shared NAME | grow-files |\n"
+            std::fprintf(stderr, "zirah-parts-helper look | shrink-windows DISK PART BYTES | make-place DISK START BYTES zirah|shared NAME |\n"
+                                 "  set-up DISK zirah|shared NAME [BYTES NAME2] | erase DISK zirah|shared NAME | grow-files |\n"
                                  "  restart-to-stick DISK | open-places\n");
             code = 2;
         }

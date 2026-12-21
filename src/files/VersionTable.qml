@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A sheet's cells on paper. The ones that are different are filled in on the
 // old table, and filled in and underlined on the new one.

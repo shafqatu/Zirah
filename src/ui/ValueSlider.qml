@@ -1,5 +1,5 @@
 import QtQuick
-import Ferrix.Ui
+import Zirah.Ui
 
 // A slider for an app's page (volume, balance). Like Toggle it doesn't move
 // itself: it says where it was dragged, and the page sets `value` from the

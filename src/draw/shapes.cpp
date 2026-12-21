@@ -4,7 +4,7 @@
 #include <QTransform>
 #include <cmath>
 
-namespace FerrixDraw::Shapes
+namespace ZirahDraw::Shapes
 {
 namespace
 {

@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.Reader
+import Zirah.Ui
+import Zirah.App
+import Zirah.Reader
 import "Icons.js" as Icons
 
-// A book open in Ferrix Reader (the board ReaderBook): two pages side by side
+// A book open in Zirah Reader (the board ReaderBook): two pages side by side
 // when the window is wide, one page, or one long column per chapter; the bar
 // at the bottom marks every chapter and how far you are; Look sets the
 // paper, the type, its size, the lines and margins. Words can be chosen and
@@ -101,7 +101,7 @@ Item {
             if (book.status !== "ok" || view.width < 200 || view.height < 200) return
             view.keepPlace()
             // The book's own stylesheet always counts (its layout); "Use the book's own
-            // fonts and colours" decides whether Ferrix's type and paper colours win (css())
+            // fonts and colours" decides whether Zirah's type and paper colours win (css())
             book.layout(view.textW, view.textH, view.typeSize, view.css(), true, view.scroll)
         }
     }
@@ -550,7 +550,7 @@ Item {
                 visible: book.status === "drm"
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("Ferrix Reader opens books without DRM only. It won’t try to unlock this one, and it never talks to a book shop.")
+                text: qsTr("Zirah Reader opens books without DRM only. It won’t try to unlock this one, and it never talks to a book shop.")
                 color: view.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(12.5)
             }
         }

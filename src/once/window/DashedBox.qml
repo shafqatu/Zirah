@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.Once
+import Zirah.Ui
+import Zirah.Once
 
 // The once-tone's soft box with its dashed edge, as on a once-window's chip.
 Item {

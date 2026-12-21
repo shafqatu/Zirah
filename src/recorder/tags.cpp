@@ -52,7 +52,7 @@ TagLib::Ogg::XiphComment *xiphOf(TagLib::File *f)
 
 QVariantMap defaults(const QString &title, const QString &date)
 {
-    return {{"title", title}, {"album", QObject::tr("Recordings")}, {"date", date}, {"encoder", QStringLiteral("Ferrix Recorder")}};
+    return {{"title", title}, {"album", QObject::tr("Recordings")}, {"date", date}, {"encoder", QStringLiteral("Zirah Recorder")}};
 }
 
 QVariantMap read(const QString &path)

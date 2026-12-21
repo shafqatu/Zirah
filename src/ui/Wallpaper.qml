@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
+import Zirah.Ui
 
 // The desktop background for the current theme, drawn to any size. Positions
 // come from the 1440×900 design and scale with the screen.

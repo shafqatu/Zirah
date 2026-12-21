@@ -13,7 +13,7 @@
 #include <QTimeZone>
 #include <cmath>
 
-namespace ferrix::sunclock {
+namespace zirah::sunclock {
 
 struct Place {
     bool known = false;
@@ -84,4 +84,4 @@ inline bool sunTimes(const Place &p, const QDate &date, double &rise, double &se
     return true;
 }
 
-} // namespace ferrix::sunclock
+} // namespace zirah::sunclock

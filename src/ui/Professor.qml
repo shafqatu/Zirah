@@ -1,6 +1,6 @@
 import QtQuick
 
-// Ferrix's helper: the professor, in ink and watercolour (pen and ink only in
+// Zirah's helper: the professor, in ink and watercolour (pen and ink only in
 // Mono). He plays a move twice, then keeps still; a click plays it again. With
 // Reduce motion he doesn't move at all. His pictures are branding/professor,
 // animated WebP of 360 pixels, read from the disk one picture at a time.
@@ -25,7 +25,7 @@ Item {
     // What he is doing, for screen readers
     property string description: ""
     readonly property string style: Theme.t.style === "mono" ? "pen" : "ink"
-    readonly property string dir: "file:///usr/share/ferrix/professor/"
+    readonly property string dir: "file:///usr/share/zirah/professor/"
     implicitWidth: 176; implicitHeight: 176
 
     Accessible.role: Accessible.Graphic

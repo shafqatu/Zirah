@@ -1,0 +1,9 @@
+# Started by zirah-lockers backup when the backup drive is away and a Jobs
+# job is waiting for it; stopped once the drive is back.
+[Unit]
+Description=Lockers: look for the backup drive every few minutes
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s

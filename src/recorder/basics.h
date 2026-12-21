@@ -62,20 +62,20 @@ class PeakMaker
     int m_count = 0;
 };
 
-// Folders. FERRIX_RECORDER_DIR, FERRIX_RECORDER_DATA and FERRIX_RECORDER_CACHE
-// move them (tests). Ferrix's AppArmor profiles don't let apps write hidden
+// Folders. ZIRAH_RECORDER_DIR, ZIRAH_RECORDER_DATA and ZIRAH_RECORDER_CACHE
+// move them (tests). Zirah's AppArmor profiles don't let apps write hidden
 // files in visible folders, so nothing half-made is ever in ~/Music/Recordings:
 // the recording in progress and the new versions of edits are made in
-// ~/.local/share/ferrix/recorder (the same disk as home, so putting them in
+// ~/.local/share/zirah/recorder (the same disk as home, so putting them in
 // place is a rename).
 QString recordingsFolder();                 // ~/Music/Recordings
-QString indexFolder();                      // ~/.local/share/ferrix/recorder
-QString inProgressFolder();                 // ~/.local/share/ferrix/recorder/recording (.part files)
-QString workFolder();                       // ~/.local/share/ferrix/recorder/work (edits being made)
-QString cacheFolder();                      // ~/.cache/ferrix/recorder (previews)
-QString settingsFile();                     // ~/.config/ferrix/recorder.json
+QString indexFolder();                      // ~/.local/share/zirah/recorder
+QString inProgressFolder();                 // ~/.local/share/zirah/recorder/recording (.part files)
+QString workFolder();                       // ~/.local/share/zirah/recorder/work (edits being made)
+QString cacheFolder();                      // ~/.cache/zirah/recorder (previews)
+QString settingsFile();                     // ~/.config/zirah/recorder.json
 
-// "4.05", "1.02.33" (minutes.seconds or hours.minutes.seconds, as Ferrix writes times)
+// "4.05", "1.02.33" (minutes.seconds or hours.minutes.seconds, as Zirah writes times)
 QString clockText(double seconds);
 // "00:01:02.500", for Vorbis chapter comments
 QString chapterTime(double seconds);

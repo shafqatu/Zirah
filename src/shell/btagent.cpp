@@ -9,7 +9,7 @@
 namespace {
 BtAgent *s_instance = nullptr;
 const QString kBluez = QStringLiteral("org.bluez");
-const QString kPath = QStringLiteral("/org/ferrix/Shell/BtAgent");
+const QString kPath = QStringLiteral("/org/zirah/Shell/BtAgent");
 const QString kRejected = QStringLiteral("org.bluez.Error.Rejected");
 const QString kCanceled = QStringLiteral("org.bluez.Error.Canceled");
 

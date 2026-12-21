@@ -1,22 +1,22 @@
 #pragma once
-// Ferrix's updates, on the desktop (the canvas board "Updates", Ready: "How
-// Ferrix tells you"). While an update waits for a restart, the top bar's power
+// Zirah's updates, on the desktop (the canvas board "Updates", Ready: "How
+// Zirah tells you"). While an update waits for a restart, the top bar's power
 // button has a dot and its menu "Restart to update" (TopBar.qml,
-// PowerMenu.qml); one notification says so ("Ferrix 1.5 is ready · Restart
+// PowerMenu.qml); one notification says so ("Zirah 1.5 is ready · Restart
 // when it suits you."), and a security fix that has waited three days asks
 // once more. Never a countdown, never a restart by itself.
 //
-// It listens to Ferrix's update service (ferrix-updated, src/updated:
-// org.ferrix.Updates1 on the system bus), whose Changed() means "read
+// It listens to Zirah's update service (zirah-updated, src/updated:
+// org.zirah.Updates1 on the system bus), whose Changed() means "read
 // Status() again". A build without the service has nothing to show, and
 // nothing is logged: the shell asks once, a moment after it starts (which
 // starts the service if it's installed), and otherwise waits for the name to
 // appear on the bus. What was said already is kept in
-// ~/.local/state/ferrix/updates-shown.json, so the shell starting again
+// ~/.local/state/zirah/updates-shown.json, so the shell starting again
 // doesn't say it twice.
 //
 // System add-ons (docs/design.md, "System add-ons"): when a graphics add-on
-// such as NVIDIA's didn't load at this start, Ferrix started with the free
+// such as NVIDIA's didn't load at this start, Zirah started with the free
 // driver; one note after login says so ("Safe graphics this time"), with
 // Open Drivers. Once per start.
 #include <QHash>

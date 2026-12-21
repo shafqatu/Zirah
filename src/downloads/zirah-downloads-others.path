@@ -1,0 +1,15 @@
+# Other apps' big downloads: when an app in a Linux box (the Debian apps box,
+# the Fedora box) or a store app saves a big file into Downloads, Zirah's
+# security service leaves a note in /run/zirah-downloads/<uid>/ (a folder
+# only this person can read). This starts Downloads in the background to list
+# the file and check its checksum; it reads the notes and quits when it's
+# done. Nothing runs otherwise. Enabled for everyone (mkosi.postinst.chroot).
+[Unit]
+Description=Zirah Downloads: other apps' big downloads
+
+[Path]
+DirectoryNotEmpty=/run/zirah-downloads/%U
+Unit=zirah-downloads.service
+
+[Install]
+WantedBy=default.target

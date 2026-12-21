@@ -1,16 +1,16 @@
 import QtQuick
 import QtQuick.Shapes
-import Ferrix.Ui
-import Ferrix.App
-import Ferrix.ControlPanel
+import Zirah.Ui
+import Zirah.App
+import Zirah.ControlPanel
 import "Paint.js" as Paint
 
 // Control Panel › Accessibility (canvas board AccessibilityMore, step
 // "Accessibility"; the sizes and looks from "Control Panel: Everyday"):
-//   - "Already here": what Ferrix had before, as chips (each scrolls to its
+//   - "Already here": what Zirah had before, as chips (each scrolls to its
 //     setting further down);
 //   - four parts, each a card with a live picture, a switch and "Set up ›":
-//     the screen reader (Orca from its add-on, drawn by Ferrix: ReaderPage),
+//     the screen reader (Orca from its add-on, drawn by Zirah: ReaderPage),
 //     the on-screen keyboard (OskPage), sticky, slow and bounce keys
 //     (TypingHelpPage) and captions with visual alerts (HearingPage);
 //   - text and pointer sizes with a live preview, zoom, and four looks each
@@ -20,7 +20,7 @@ import "Paint.js" as Paint
 // "/keys" or "/typing", "/hearing"; `go("")` comes back). Everything applies
 // at once (the shell keeps it: shell.json "prefs", "textSize",
 // "reduceMotion"; zoom and inverted colours are Wayfire's own plugins, the
-// keys Ferrix's ferrix-a11y plugin).
+// keys Zirah's zirah-a11y plugin).
 Column {
     id: page
     property var host
@@ -218,7 +218,7 @@ Column {
             Repeater {
                 model: [
                     { kind: "reader", hue: "#7C3AED", d: "M4 9.5h3.5L12 5.6v12.8L7.5 14.5H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11",
-                      title: qsTr("Screen reader"), sub: qsTr("Orca reads what has the focus; Ferrix draws its settings. Super+Alt+S turns it on anywhere."), to: "reader" },
+                      title: qsTr("Screen reader"), sub: qsTr("Orca reads what has the focus; Zirah draws its settings. Super+Alt+S turns it on anywhere."), to: "reader" },
                     { kind: "osk", hue: "#2563EB", d: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10",
                       title: qsTr("On-screen keyboard"), sub: qsTr("Shows when you tap a text box on a touch screen, or always. Every language you type."), to: "keyboard" },
                     { kind: "keys", hue: "#D97706", d: "M12 4l8 8h-4.5v7h-7v-7H4z",
@@ -492,7 +492,7 @@ Column {
                     Row {
                         spacing: 8
                         Text { id: sizeTitle; text: qsTr("Text size"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                        Text { anchors.baseline: sizeTitle.baseline; text: qsTr("Ferrix and its apps"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        Text { anchors.baseline: sizeTitle.baseline; text: qsTr("Zirah and its apps"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
                     Row {
                         width: parent.width

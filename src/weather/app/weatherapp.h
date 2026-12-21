@@ -1,7 +1,7 @@
 #pragma once
-// Ferrix Weather's window model: your places with their weather, the chosen
+// Zirah Weather's window model: your places with their weather, the chosen
 // place's now, next 24 hours, nine days, rain and wind, warnings, the sun,
-// the settings. It reads what ferrix-weather-fetch keeps in the cache and
+// the settings. It reads what zirah-weather-fetch keeps in the cache and
 // starts that fetcher when the window opens, every few minutes while it is
 // open, and on Refresh; the app itself never goes online.
 #include "wxcore.h"

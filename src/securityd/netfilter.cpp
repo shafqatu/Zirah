@@ -39,10 +39,10 @@ QByteArray portList(const QList<quint16> &ports)
 bool setOffline(bool on)
 {
     // Delete it if it's there, then (if on) make it again
-    QByteArray script = "add table inet ferrix_offline\ndelete table inet ferrix_offline\n";
+    QByteArray script = "add table inet zirah_offline\ndelete table inet zirah_offline\n";
     if (on) {
         script +=
-            "table inet ferrix_offline {\n"
+            "table inet zirah_offline {\n"
             "  chain incoming { type filter hook input priority filter - 10; policy drop; iifname \"lo\" accept; }\n"
             "  chain outgoing { type filter hook output priority filter - 10; policy drop; oifname \"lo\" accept; }\n"
             "  chain passing { type filter hook forward priority filter - 10; policy drop; }\n"
@@ -53,29 +53,29 @@ bool setOffline(bool on)
 
 bool setOpenPorts(const QList<quint16> &tcp, const QList<quint16> &udp)
 {
-    QByteArray script = "flush set inet ferrix open_tcp\nflush set inet ferrix open_udp\n";
-    if (!tcp.isEmpty()) script += "add element inet ferrix open_tcp { " + portList(tcp) + " }\n";
-    if (!udp.isEmpty()) script += "add element inet ferrix open_udp { " + portList(udp) + " }\n";
+    QByteArray script = "flush set inet zirah open_tcp\nflush set inet zirah open_udp\n";
+    if (!tcp.isEmpty()) script += "add element inet zirah open_tcp { " + portList(tcp) + " }\n";
+    if (!udp.isEmpty()) script += "add element inet zirah open_udp { " + portList(udp) + " }\n";
     return nft(script);
 }
 
 bool setTailnet(bool reach, const QList<quint16> &tcp, const QList<quint16> &udp)
 {
-    QByteArray script = "flush set inet ferrix tailnet_if\nflush set inet ferrix tailnet_tcp\nflush set inet ferrix tailnet_udp\n";
+    QByteArray script = "flush set inet zirah tailnet_if\nflush set inet zirah tailnet_tcp\nflush set inet zirah tailnet_udp\n";
     if (reach) {
-        script += "add element inet ferrix tailnet_if { \"tailscale0\" }\n";
-        if (!tcp.isEmpty()) script += "add element inet ferrix tailnet_tcp { " + portList(tcp) + " }\n";
-        if (!udp.isEmpty()) script += "add element inet ferrix tailnet_udp { " + portList(udp) + " }\n";
+        script += "add element inet zirah tailnet_if { \"tailscale0\" }\n";
+        if (!tcp.isEmpty()) script += "add element inet zirah tailnet_tcp { " + portList(tcp) + " }\n";
+        if (!udp.isEmpty()) script += "add element inet zirah tailnet_udp { " + portList(udp) + " }\n";
     }
     return nft(script);
 }
 
 bool setCastPeers(const QList<QPair<QString, quint16>> &peers)
 {
-    QByteArray script = "flush set inet ferrix cast_peers\n";
+    QByteArray script = "flush set inet zirah cast_peers\n";
     QByteArrayList parts;
     for (const auto &p : peers) parts << p.first.toLatin1() + " . " + QByteArray::number(p.second);
-    if (!parts.isEmpty()) script += "add element inet ferrix cast_peers { " + parts.join(", ") + " }\n";
+    if (!parts.isEmpty()) script += "add element inet zirah cast_peers { " + parts.join(", ") + " }\n";
     return nft(script);
 }
 
@@ -83,7 +83,7 @@ qint64 blockedIn()
 {
     QByteArray out;
     if (!nft({}, &out, {QStringLiteral("-j"), QStringLiteral("list"), QStringLiteral("counter"), QStringLiteral("inet"),
-                        QStringLiteral("ferrix"), QStringLiteral("blocked_in")}))
+                        QStringLiteral("zirah"), QStringLiteral("blocked_in")}))
         return -1;
     const QJsonArray items = QJsonDocument::fromJson(out).object().value(QLatin1String("nftables")).toArray();
     for (const QJsonValue &v : items) {

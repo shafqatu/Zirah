@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Store
+import Zirah.Ui
+import Zirah.Store
 
 // One installed app (or the shared runtimes): icon, name and labels, maker
 // and version, a bar for its size against the biggest, the size, when it

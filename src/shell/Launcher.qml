@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Window
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // The launcher: search, then a grid of apps. Super opens and closes it;
 // Super+Space and Super+S open it straight into search (canvas board Search;
 // SearchView.qml), which finds apps, settings, sums and the person's files by
-// name and by what's in them (Ferrix's own index, ferrix-search). Typing
+// name and by what's in them (Zirah's own index, zirah-search). Typing
 // switches to search; Enter opens the picked row; Esc closes. When what's
 // typed reads like a question and the built-in assistant is on, "Ask Professor"
 // comes first (canvas board AIDesktop "Ask Professor"): Tab or a click hands
@@ -53,7 +53,7 @@ Window {
     readonly property bool sized: width > 1 && height > 1
     property double shownAt: 0
     Component.onCompleted: {
-        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, 0, Layer.KeyboardNone, "ferrix-launcher", 28)
+        Layer.setup(win, Layer.Overlay, Layer.AnchorTop, 0, Layer.KeyboardNone, "zirah-launcher", 28)
         updateInput()
         presence.ready = true
     }
@@ -208,7 +208,7 @@ Window {
         return starts.concat(contains, called)
     }
     onResultsChanged: selected = 0
-    function isSite(a) { return a.id.startsWith("org.ferrix.Site.") }
+    function isSite(a) { return a.id.startsWith("org.zirah.Site.") }
 
     // Ask Professor: only while the assistant is on and has a model
     readonly property bool askShown: Ai.present && Ai.on && !["nomodel", "off"].includes(Ai.status.state || "off")
@@ -219,10 +219,10 @@ Window {
     }
     // The box the professor underlines (GuideHost.qml)
     readonly property Item guideField: searchField
-    // Pictures (ferrix-shell's FERRIX_SHELL_PICTURE_TYPE) and the tour's "Do it for me": words in the search field
+    // Pictures (zirah-shell's ZIRAH_SHELL_PICTURE_TYPE) and the tour's "Do it for me": words in the search field
     function typeText(text) { search.text = text }
     // His card takes it, and carries on in a window if wanted (ProfessorPanel.qml)
-    function askFerrix() {
+    function askZirah() {
         if (!askShown) return
         const q = query.trim()
         Shell.closePanels()
@@ -232,10 +232,10 @@ Window {
         if (searching) {
             const c = searchView.current
             if (c) searchView.activate(c, ctrl)
-            else if (askShown) askFerrix()
+            else if (askShown) askZirah()
             return
         }
-        if (results.length === 0 && askShown) askFerrix()
+        if (results.length === 0 && askShown) askZirah()
         else start(selected)
     }
 
@@ -258,7 +258,7 @@ Window {
         const running = Shell.windows.some(w => w.app === appId)
         const list = [{ id: "open", label: running ? qsTr("New window") : qsTr("Open") },
                       { id: "pin", label: pinned ? qsTr("Remove from dock") : qsTr("Keep in dock") }]
-        if (!appId.startsWith("org.ferrix.") || appId.startsWith("org.ferrix.Site.")) list.push({ separator: true }, { id: "uninstall", label: appId.startsWith("org.ferrix.Site.") ? qsTr("Remove…") : qsTr("Uninstall…") })
+        if (!appId.startsWith("org.zirah.") || appId.startsWith("org.zirah.Site.")) list.push({ separator: true }, { id: "uninstall", label: appId.startsWith("org.zirah.Site.") ? qsTr("Remove…") : qsTr("Uninstall…") })
         appMenu.openAt(x, y, list)
     }
 
@@ -371,7 +371,7 @@ Window {
                     // Enter opens the top app (in search: the picked row); with nothing found, a question goes to Ask Professor
                     Keys.onReturnPressed: (ev) => win.enter((ev.modifiers & Qt.ControlModifier) !== 0)
                     Keys.onEnterPressed: (ev) => win.enter((ev.modifiers & Qt.ControlModifier) !== 0)
-                    Keys.onTabPressed: (ev) => { if (win.askShown) win.askFerrix(); else if (win.searching) searchView.filtersOpen = !searchView.filtersOpen; ev.accepted = true }
+                    Keys.onTabPressed: (ev) => { if (win.askShown) win.askZirah(); else if (win.searching) searchView.filtersOpen = !searchView.filtersOpen; ev.accepted = true }
                     // (in the photos found, once the caret has nowhere to go)
                     Keys.onRightPressed: (ev) => { if (win.searching) ev.accepted = search.cursorPosition === search.length && searchView.sideways(1); else win.selected = Math.min(win.results.length - 1, win.selected + 1) }
                     Keys.onLeftPressed: (ev) => { if (win.searching) ev.accepted = search.cursorPosition === search.length && searchView.sideways(-1); else win.selected = Math.max(0, win.selected - 1) }
@@ -435,7 +435,7 @@ Window {
                 color: "transparent"
                 Image {
                     anchors.fill: parent
-                    source: askRow.visible ? "file:///usr/share/ferrix/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp" : ""
+                    source: askRow.visible ? "file:///usr/share/zirah/professor/face-" + (AiLook.mono ? "pen" : "ink") + ".webp" : ""
                     sourceSize: Qt.size(34 * Screen.devicePixelRatio, 34 * Screen.devicePixelRatio)
                     smooth: true; mipmap: true
                 }
@@ -472,7 +472,7 @@ Window {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Ask Professor: %1").arg(win.query.trim())
-                onClicked: win.askFerrix()
+                onClicked: win.askZirah()
             }
         }
 

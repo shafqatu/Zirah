@@ -1,6 +1,6 @@
 import QtQuick
-import Ferrix.Ui
-import Ferrix.Shell
+import Zirah.Ui
+import Zirah.Shell
 
 // At the top of a locker app's menu in the dock: what it did today, in four
 // numbers (Diary.today; the canvas board LockerDiary, "From the dock").
