@@ -1,6 +1,7 @@
 # Install Zirah: the window that puts Zirah from the install stick onto this
 # computer's disk (whole disk, or beside Windows), and Repair for a Zirah that
-# won't start. The disk work is zirah-install-helper's (src/admin), through pkexec.
+# won't start; "Choose my own" (Own*.qml) picks the parts, Your files' kind and size
+# and extra places. The disk work is zirah-install-helper's (src/admin), through pkexec.
 #   zirah-install-system [--repair]
 qt_add_executable(zirah-install-system
     main.cpp
@@ -46,6 +47,12 @@ qt_add_qml_module(zirah-install-system
         FirstStartFrame.qml
         StickSteps.qml
         RestartPage.qml
+        OwnPlan.qml
+        OwnHead.qml
+        OwnRoomPage.qml
+        OwnPartsPage.qml
+        OwnCheckPage.qml
+        PageBody.qml
     RESOURCES
         ${INSTALL_ZIRAH_MARK}
     SOURCES

@@ -136,6 +136,52 @@ The user's decision (3 Dec 2026): close the Secure-Boot-off gap by binding PCR 1
 - **A start with something added** (PCR 12 not zero) isn't a failed chip: `sealWait` "extra", and the tile says "Something was added to this start, so the chip didn't unlock it. A normal start unlocks by itself" (no action).
 - **Tested** (QEMU x86-64, swtpm, 0.5.6; the test disk was the image with the install mark added, sealed at its first start with Secure Boot in setup mode, i.e. off): the slot binds PCRs 7 and 12 (`"tpm2-pcrs":[7,12]`) plus the signed PCR 11; PCR 12 is all zeros on a clean start, Secure Boot off and on; the start-up partition is read ("installed keyboard"), Plymouth shows its theme without SMBIOS. Secure Boot turned on: the chip refused, the recovery key opened it, auto-reseal sealed it again at that start (`chip-state` now Secure Boot on's PCR 7), the next start unlocked by itself. A keyboard change (de) still unlocked by itself and the start-up screen typed German. The SMBIOS extra command line with Secure Boot on: refused (PCR 12 `D26F…`), nothing sealed again. Secure Boot off: refused, `sealWait` "sb-off", nothing sealed; refused again at the next start; back on: unlocked by itself. Off again, "Set up anyway" (sealed under Secure Boot off), the next start unlocked; one start with one more option from a boot menu entry: refused (PCR 12 `C062…`); Secure Boot back on: refused once, the recovery key, sealed again by itself, the next start unlocked. The update 0.5.6 → 0.5.7 and going back both unlocked by themselves; 0.5.7 with the SMBIOS extra: refused, `sealWait` "extra", not a failed chip. `systemd-pcrlock-make-policy` skipped; Install Zirah with Zirah's certificate in db: `"mok":"enrolled"`. (Found on the way and fixed in 0.5.6: efivarfs files can't be read with `tail -c`, so 0.5.5's initrd didn't find the start-up partition.)
 
+### Choose my own: the disk's parts and Your files' kind (designed and built 21 December 2026, 0.9.6)
+
+Wish 6 of 0.9.6, board **InstallerOwn** on the canvas, approved as drawn. Today's two ways stay as they were and
+first: Where gets a third card, **Choose my own** ("More choices"), with three short pages inside Where (Room,
+Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the choices in `OwnPlan.qml`).
+- **Room:** every part of the disk gets Keep, Make smaller (Windows only, with the same checks as beside Windows)
+  or Remove. Windows' reserved part and Recovery go with Windows; a start-up partition stays while anything else
+  stays. Zirah's room is the biggest empty piece once the choices are made (at least 40 GB); a part "marked the way
+  Zirah marks its own" (the DPS root, /usr, verity, XBOOTLDR, home, srv, var and tmp types: GNOME OS, ParticleOS,
+  another Zirah) must be removed, or Zirah's first start would take it for its own. Old-style (MBR) disks with
+  parts, read-only disks and the stick can't be chosen ("ownWhy").
+- **Parts:** Your files is **ext4** (as before, and the first choice), **btrfs** (zstd compression set at the first
+  start on every folder there is, by `zirah-files-compress.service` in the initrd; new files and folders inherit it)
+  or **XFS** (never shrinks: Disks offers no Make smaller, Repair refuses with errorKind "xfs"). Its size is all the
+  room left (as before) or a size of its own (30 GB at least); the rest stays empty for Disks to grow it into.
+  Up to four **places**: Shared (exFAT, made by the installer so Windows can use it at once) or Zirah only (made
+  blank, encrypted and formatted as Disks makes places once Welcome has made the first account, which owns them).
+  Always the same: the start-up part (only when none stays or the one that stays is too small: 1 GB, XBOOTLDR
+  beside another start-up partition), the two sealed copies, no swap part.
+- **The helper** (`install DISK own 0 CODE`, the layout as lines on standard input: remove=, shrink=, room=,
+  format=, files=, place=) checks everything again, then: Windows made smaller, the parts removed (`sfdisk
+  --delete`), Zirah's parts added at exact places in the room with one `sfdisk --append` (systemd-repart would put
+  them in the smallest empty piece that fits, anywhere on the disk), copy A written and checked as Erase does, the
+  shared places formatted, the start files set up. With Windows removed, its folder on a kept start-up partition
+  goes, its fallback copy becomes Zirah's and its firmware entries go. Other Linux systems that stay get an entry
+  in Zirah's menu (`zirah-also-*.conf`: their shim or GRUB on the kept start-up partition, when their grub.cfg
+  names a kept part).
+- **The first start** reads the install mark's extra lines (`format=`, `files-min=`, `files-max=`, `files-pad=`,
+  `place=`; up to 2048 bytes now): `zirah-data-partition` writes copies of the data partition's definitions to
+  `/run/zirah-repart/` with Format= and, the first time, SizeMinBytes and PaddingMinBytes (so systemd-repart picks
+  the piece the installer left and leaves the chosen space empty after it); every later start keeps SizeMaxBytes,
+  so Your files never grows into that space by itself. Disks grows it when asked (`grow-files`: resize2fs for ext4,
+  systemd-growfs for btrfs and XFS) and shows its kind ("Encrypted · btrfs").
+- **Swap:** none is made, and `systemd.swap=no` is on the sealed command line now, so a swap partition another
+  system left on the disk is never turned on (it would be unencrypted). Zirah turns on no swap of its own either:
+  no zram, no swap file, no hibernation (nothing in mkosi/ sets one up, checked 21 Dec). Whoever adds swap later
+  must make it encrypted and say so here, and know that systemd.swap=no stops swap units made from fstab/GPT.
+- **The start-up's tools:** mkfs.btrfs was in the initrd already; mkfs.xfs was not (the xfsprogs package pulls in
+  Python and ICU). The user OK'd (21 Dec) xfsprogs as a *build* package of the sealed initrd: its build script copies
+  only `mkfs.xfs` and the two libraries it needs (libinih, liburcu), about 1 MB (0.4 MB packed); the main image
+  is unchanged.
+- **Long words:** the pages scroll when a language's words don't fit (`PageBody.qml`, also on Where), rows and
+  labels grow for tall letters (Urdu's Nastaliq), and a label that doesn't fit its piece of a bar isn't shown. In
+  right-to-left languages the bars are mirrored with the window (they weren't in 0.9.5). Place names: 40 letters
+  in the app, 36 in the partition table, 11 in an exFAT label.
+
 ### Firmware updates and disk health (designed and built 4 Dec 2026)
 
 The canvas boards "Firmware updates" and "Disk health" (v162); the user's answers of 4 Dec 2026: firmware checks are asked in Welcome with **"Once a day" picked**, an **administrator's password for every firmware install** (plugged-in parts too), **bolt** for Thunderbolt docks, the disk warning for **everyone who signs in**, and after a firmware or Secure Boot list update the chip **skips its PCR 7 check for that one restart** and Zirah seals it again at once (**Strict still asks for the PIN**).

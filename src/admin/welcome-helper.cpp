@@ -37,6 +37,8 @@
 //   zirah-welcome-helper end-guest            the guest gone again: logged out, its home and
 //                                              account removed (Welcome at its start, and the
 //                                              stick's zirah-install-stick at every start)
+//   (finish also opens the places Install Zirah's "Choose my own" made, now
+//   that an account owns them: zirah-parts-helper open-places)
 //   zirah-welcome-helper carried              root only, not through pkexec (zirah-carried.service,
 //                                              before the login screen): what the install stick
 //                                              carried to this computer (/run/zirah-start/carry,
@@ -79,6 +81,7 @@ const char *kWelcomeUser = "zirah-welcome";
 const char *kDiskHelper = "/usr/libexec/zirah/zirah-disk-helper";
 const char *kUsersHelper = "/usr/libexec/zirah/zirah-users-helper";
 const char *kSettingsHelper = "/usr/libexec/zirah/zirah-settings-helper";
+const char *kPartsHelper = "/usr/libexec/zirah/zirah-parts-helper";
 const char *kPictures = "/var/lib/zirah/users";
 // Try Zirah (install stick only): the guest, its home a tmpfs that goes with
 // it, and the marks Welcome, the shell and Install Zirah read
@@ -371,6 +374,14 @@ int finish()
             r = run({"/usr/bin/busctl", "call", "--timeout=20", "org.zirah.AI", "/org/zirah/AI", "org.zirah.AI1", "Download", "s", aiModel});
             if (r.status != 0) note("The AI model didn’t start downloading; choose it in Control Panel › Professor", r);
         }
+    }
+
+    // ---- the places Install Zirah's "Choose my own" made: now there's an
+    // account to own them, made, written down and opened (zirah-parts-helper
+    // open-places, which zirah-places.service also runs at each start) ----
+    if (access("/run/zirah-start/installed", R_OK) == 0) {
+        r = run({kPartsHelper, "open-places"});
+        if (r.status != 0) note("The places made while installing open at the next start", r);
     }
 
     for (const std::string &n : notes) std::printf("note: %s\n", n.c_str());

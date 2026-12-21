@@ -258,18 +258,37 @@ void Setup::refresh()
     startHelperProcess(p, {QStringLiteral("list-disks")});
 }
 
-void Setup::install(const QString &disk, const QString &mode, double bytesForZirah)
+// What goes to the computer: the helper checks each of these again
+QByteArray Setup::carryInput() const
 {
-    if (m_running) return;
-    QStringList args{disk, mode, QString::number(qint64(bytesForZirah)), m_code};
-    // What goes to the computer: the helper checks each of these again
     QByteArray input;
     for (const char *key : {"language", "keyboard", "variant", "timezone"}) {
         const QString v = m_carry.value(QLatin1String(key)).toString().remove('\n').remove('\r');
         if (!v.isEmpty()) input += QByteArray(key) + '=' + v.toUtf8() + '\n';
     }
     if (m_bringWifi && !m_wifiName.isEmpty()) input += "wifi=" + m_wifiName.toUtf8().replace('\n', "") + '\n';
+    return input;
+}
+
+void Setup::install(const QString &disk, const QString &mode, double bytesForZirah)
+{
+    if (m_running) return;
+    QStringList args{disk, mode, QString::number(qint64(bytesForZirah)), m_code};
+    const QByteArray input = carryInput();
     if (!input.isEmpty()) args << QStringLiteral("carry");
+    m_carried.clear();
+    startHelper(QStringLiteral("install"), args, input);
+}
+
+void Setup::installOwn(const QString &disk, const QStringList &lines)
+{
+    if (m_running) return;
+    QStringList args{disk, QStringLiteral("own"), QStringLiteral("0"), m_code};
+    QByteArray input;
+    for (const QString &l : lines) input += l.toUtf8().replace('\n', "").replace('\r', "") + '\n';
+    const QByteArray carry = carryInput();
+    if (!carry.isEmpty()) args << QStringLiteral("carry");
+    input += carry;
     m_carried.clear();
     startHelper(QStringLiteral("install"), args, input);
 }
@@ -518,6 +537,52 @@ void Setup::loadDemo()
                             {"besideWhy", "Windows wasn’t found on this disk."}, {"besideMaxBytes", 0}};
     m_disks = {ssd, stick};
     if (s_step.startsWith(QLatin1String("cop"))) m_disks.append(drive);
+    // "Choose my own", as the design board "InstallerOwn" draws it: a 1 TB disk with Windows 11,
+    // Ubuntu and empty space (--step own, room, parts, check), and a 2 TB disk with GNOME OS,
+    // whose parts are marked as Zirah marks its own (--step cant)
+    if (s_step.startsWith(QLatin1String("own")) || s_step.startsWith(QLatin1String("room")) || s_step.startsWith(QLatin1String("parts"))
+        || s_step.startsWith(QLatin1String("check")) || s_step.startsWith(QLatin1String("cant"))) {
+        const double M = 1024.0 * 1024.0;
+        auto part = [](int n, const char *path, double start, double size, const char *type, const char *fs, const char *label,
+                       const char *role, const char *system, double used, double free) {
+            return QVariantMap{{"path", path}, {"number", n}, {"start", start}, {"size", size}, {"type", type}, {"fs", fs},
+                               {"label", label}, {"role", role}, {"system", system}, {"used", used > 0 ? QVariant(used) : QVariant()},
+                               {"free", free > 0 ? QVariant(free) : QVariant()}, {"windowsBoot", QString::fromLatin1(path) == u"/dev/nvme0n1p1"},
+                               {"canShrink", QString::fromLatin1(role) == u"windows"}};
+        };
+        const char *esp = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", *msr = "e3c9e316-0b5c-4db8-817d-f92df00215ae",
+                   *bd = "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", *re = "de94bba4-06d1-4d40-a16a-bfd50179d6ac",
+                   *lx = "0fc63daf-8483-4772-8e79-3d69d8477de4";
+        const QVariantMap win{{"found", true}, {"version", "Windows 11"}, {"bitlocker", false}, {"hibernated", false},
+                              {"fastStartup", false}, {"partition", "/dev/nvme0n1p3"}, {"size", 440 * G}, {"used", 296 * G},
+                              {"minSize", 310 * G}, {"gapAfter", 0}, {"espSize", 100 * M}, {"espFree", 70 * M},
+                              {"readable", true}, {"ntfsTools", true}};
+        const double end = 1000 * G - 34 * 512;
+        const QVariantMap own{
+            {"path", "/dev/nvme0n1"}, {"name", "nvme0n1"}, {"model", "Samsung SSD 990 PRO"}, {"size", 1000 * G}, {"removable", false},
+            {"transport", "nvme"}, {"table", "gpt"}, {"isBootDisk", false}, {"inUse", false},
+            {"partitions", QVariantList{part(1, "/dev/nvme0n1p1", 1 * M, 100 * M, esp, "vfat", "EFI system partition", "esp", "", 30 * M, 70 * M),
+                                        part(2, "/dev/nvme0n1p2", 101 * M, 16 * M, msr, "", "Microsoft reserved partition", "msr", "", 0, 0),
+                                        part(3, "/dev/nvme0n1p3", 117 * M, 440 * G, bd, "ntfs", "Basic data partition", "windows", "", 296 * G, 144 * G),
+                                        part(4, "/dev/nvme0n1p4", 117 * M + 440 * G, 1 * G, re, "ntfs", "", "winre", "", 0, 0),
+                                        part(5, "/dev/nvme0n1p5", 117 * M + 441 * G, 160 * G, lx, "ext4", "", "linux", "Ubuntu 22.04", 41 * G, 119 * G)}},
+            {"windows", win}, {"zirah", QVariantMap{{"found", false}}},
+            {"freeBytes", end - (117 * M + 601 * G)}, {"minBytes", 40 * G}, {"canInstall", true}, {"canInstallBeside", true},
+            {"besideWhy", ""}, {"besideMaxBytes", 120 * G}, {"canInstallOwn", true}, {"ownWhy", ""}, {"sector", 512},
+            {"firstUsable", 1 * M}, {"lastUsable", end}, {"ukiBytes", 84 * M}, {"filesMinBytes", 30 * G}, {"maxPlaces", 4}};
+        const QVariantMap cant{
+            {"path", "/dev/nvme1n1"}, {"name", "nvme1n1"}, {"model", "WD_BLACK SN770"}, {"size", 2000 * G}, {"removable", false},
+            {"transport", "nvme"}, {"table", "gpt"}, {"isBootDisk", false}, {"inUse", false},
+            {"partitions", QVariantList{part(1, "/dev/nvme1n1p1", 1 * M, 600 * M, esp, "vfat", "", "esp", "", 200 * M, 400 * M),
+                                        part(2, "/dev/nvme1n1p2", 601 * M, 1200 * G, "b921b045-1df0-41c3-af44-4c6f280d3fae", "btrfs", "root-arm64",
+                                             "conflict", "GNOME OS", 412 * G, 788 * G)}},
+            {"windows", QVariantMap{{"found", false}}}, {"zirah", QVariantMap{{"found", false}}},
+            {"freeBytes", 799 * G}, {"minBytes", 40 * G}, {"canInstall", true}, {"canInstallBeside", false},
+            {"besideWhy", "Windows wasn’t found on this disk."}, {"besideMaxBytes", 0}, {"canInstallOwn", true}, {"ownWhy", ""},
+            {"sector", 512}, {"firstUsable", 1 * M}, {"lastUsable", 2000 * G - 34 * 512}, {"ukiBytes", 84 * M},
+            {"filesMinBytes", 30 * G}, {"maxPlaces", 4}};
+        m_disks = s_step.startsWith(QLatin1String("cant")) ? QVariantList{cant, own, stick} : QVariantList{own, cant, stick};
+    }
     m_mok = QStringLiteral("queued");
     if (s_step.endsWith(QLatin1String("-trusted"))) m_mok = QStringLiteral("enrolled");
     // Pictures of the later steps: halfway through copying, or done
