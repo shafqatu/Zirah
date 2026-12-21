@@ -24,6 +24,9 @@
 //       camera=on                  on|off (the system's camera switch); mic=on|off (the person's)
 //       firmware=daily             daily|manual|never: whether Zirah looks for firmware updates
 //                                  (fwupd's list from the LVFS; zirah-firmware-helper set-check)
+//       problems=ask               ask|itself|never: problem reports (Welcome's Privacy step; only
+//                                  when reports are on in this Zirah), kept in ~/.config/zirah/problems.json
+//                                  with the time of the yes and the words' version for "itself"
 //       ai=off                     on|off: the AI assistant (Welcome's step 8), and aimodel=qwen3-8b,
 //                                  the listed model to download after setup
 //       picture=/run/user/…/zirah-welcome/picture.png   (a round PNG Welcome drew; may be empty)
@@ -68,6 +71,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <ctime>
 #include <map>
 #include <regex>
 #include <set>
@@ -231,6 +235,9 @@ int finish()
     const bool ai = v["ai"] == "on";
     const std::string firmware = v["firmware"].empty() ? "daily" : v["firmware"];
     if (firmware != "daily" && firmware != "manual" && firmware != "never") return refuse("That firmware choice isn’t known.", 2);
+    // Problem reports (src/problems/CONTRACT.md): "itself" needs the date of the yes and the words' version
+    const std::string problems = v["problems"].empty() ? "ask" : v["problems"];
+    if (problems != "ask" && problems != "itself" && problems != "never") return refuse("That problem reports choice isn’t known.", 2);
     const std::string aiModel = v["aimodel"];
     // The web browser (Welcome's "Your web browser"): Firefox is built in; the
     // others come from Flathub after setup (Pending), which another part of
@@ -322,6 +329,22 @@ int finish()
         if (!variant.empty()) opts += ", \"input/xkb_variant\": \"" + variant + "\"";
         if (!writeAsPerson(uid, gid, user, config, "session.json", "{\n    \"options\": { " + opts + " }\n}\n"))
             notes.push_back("Your keyboard wasn’t saved; choose it again in Control Panel");
+    }
+    // Problem reports: how they go (src/problems/core/store.cpp reads it). Only a
+    // choice other than the plain "ask" is written; the words' version is 1, as
+    // Welcome shows it (problems::kWords).
+    if (problems != "ask") {
+        std::string json = "{\n    \"mode\": \"" + problems + "\"";
+        if (problems == "itself") {
+            char when[32] = {};
+            const time_t now = time(nullptr);
+            struct tm utc{};
+            if (gmtime_r(&now, &utc)) strftime(when, sizeof when, "%Y-%m-%dT%H:%M:%SZ", &utc);
+            json += ",\n    \"since\": \"" + std::string(when) + "\",\n    \"words\": 1";
+        }
+        json += "\n}\n";
+        if (!writeAsPerson(uid, gid, user, config, "problems.json", json))
+            notes.push_back("Your problem reports choice wasn’t saved; choose it in Control Panel › Privacy");
     }
     // The web browser, as QSettings reads it (Pending: one to download after setup)
     {

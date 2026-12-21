@@ -107,7 +107,10 @@ Item {
                 x: 10; width: parent.width - 20
                 topPadding: 8; bottomPadding: 10
                 wrapMode: Text.Wrap
-                text: view.page ? view.page.note || "" : ""
+                // With problem reports on, the crash page's "Nothing is sent by itself" isn't the whole story
+                text: !view.page ? "" : view.page.id === "went-wrong" && Help.reports
+                      ? qsTr("A report goes only when you say yes, or by itself if you chose that in Control Panel › Privacy. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.")
+                      : view.page.note || ""
                 color: view.c.muted
                 lineHeight: 1.2
                 font.family: view.t.font; font.pixelSize: Theme.fs(14.5)
@@ -118,6 +121,13 @@ Item {
                 primary: true
                 text: qsTr("Show me on my screen")
                 onClicked: view.host.showMe(view.page.id, view.step)
+            }
+            // The board ReportsAround: "Something went wrong › Report it"
+            PushButton {
+                x: 10; height: 38; fontSize: 14; padding: 18
+                visible: view.page !== null && view.page.id === "went-wrong" && Help.reports
+                text: qsTr("Report it")
+                onClicked: Help.reportProblem()
             }
         }
     }

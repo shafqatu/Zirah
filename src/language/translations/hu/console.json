@@ -66,6 +66,7 @@
  "Report kept until": "A jelentés megőrzési ideje",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "A jelentések és naplók ezen a számítógépen maradnak. Semmi sem megy sehová.",
  "Search the log": "Keresés a naplóban",
+ "Send a report…": "Jelentés küldése…",
  "Software was installed, updated or removed.": "Szoftvert telepítettek, frissítettek vagy eltávolítottak.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Valaki engedélyezte egy parancs rendszergazdaként futtatását sudóval (a Zirahen run0), jelszóval vagy ujjal. A parancs zárójelben van.",
  "Someone logged in or out.": "Valaki bejelentkezett vagy kijelentkezett.",

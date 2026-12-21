@@ -1,6 +1,7 @@
 #include "warnings.h"
 #include "diary.h"
 #include "../common/travelsweep.h"
+#include "../problems/core/store.h"
 
 #include "notifications.h"
 #include "onbattery.h"
@@ -409,6 +410,7 @@ void Warnings::press(const QString &idRef, const QString &key)
 
     if (key == QLatin1String("open")) openAgain(*c);
     else if (key == QLatin1String("why")) whyStopped(*c);
+    else if (key.startsWith(QLatin1String("report-"))) { reportPressed(*c, key); }
     else if (key == QLatin1String("report")) { shell->launchArgs(QStringLiteral("org.zirah.Console"), {QStringLiteral("--crashes")}); remove(id); return; }
     else if (key == QLatin1String("tasks")) { shell->openTaskManager(); remove(id); return; }
     else if (key == QLatin1String("update")) {
@@ -573,6 +575,7 @@ void Warnings::appStopped(qint64 pid, const Window &w, int signal, bool memory)
         buttons << button("update", tr("Look for an update"));
     }
     say(c, QStringLiteral("main"), QStringLiteral("sad"), tr("%1 stopped.").arg(w.name.isEmpty() ? tr("A program") : w.name), body, buttons, 60);
+    if (!memory) offerReport(c, pid, w.app, w.name, false);
     put(c);
     arrange();
     if (LockerDiary *d = LockerDiary::instance()) d->stopped(w.app);
@@ -602,8 +605,68 @@ void Warnings::desktopCameBack(int signal)
         buttons << button("update", tr("Look for an update"));
     }
     say(c, QStringLiteral("main"), QStringLiteral("surprised"), tr("The desktop stopped and came back."), body, buttons, 60);
+    offerReport(c, 0, QStringLiteral("org.zirah.Desktop"), tr("Zirah’s desktop"), true);
     put(c);
     arrange();
+}
+
+// ---- its report (src/problems) ---------------------------------------------------
+
+void Warnings::offerReport(Card &c, qint64 pid, const QString &appId, const QString &name, bool desktop)
+{
+    if (!problems::available()) return;           // this Zirah has no report server
+    const problems::Choice choice = problems::choice();
+    if (choice.mode == QLatin1String("never")) return;
+    const bool own = desktop || problems::ownProgram({}, appId);
+    c.data["reportPid"] = pid;
+    c.data["reportApp"] = appId;
+    c.data["reportName"] = name;
+    c.data["reportDesktop"] = desktop;
+    // By themselves: only Zirah's own; the agent keeps to five a day, the same crash once
+    if (choice.mode == QLatin1String("itself") && own) {
+        if (problems::ask(pid, appId, name, QStringLiteral("itself"), desktop)) {
+            startReportAgent();
+            c.view["report"] = QVariantMap{{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
+        }
+        return;
+    }
+    c.view["report"] = QVariantMap{{"mode", "ask"}, {"own", own}, {"itself", false}};
+}
+
+void Warnings::reportPressed(Card &c, const QString &key)
+{
+    QVariantMap report = c.view.value("report").toMap();
+    if (report.value("mode").toString() != QLatin1String("ask")) return;
+    const qint64 pid = c.data.value("reportPid").toLongLong();
+    const QString appId = c.data.value("reportApp").toString(), name = c.data.value("reportName").toString();
+    const bool desktop = c.data.value("reportDesktop").toBool();
+    if (key == QLatin1String("report-itself")) {
+        report["itself"] = !report.value("itself").toBool() && report.value("own").toBool();
+        c.view["report"] = report;
+    } else if (key == QLatin1String("report-privacy")) {
+        QProcess::startDetached(QStringLiteral("zirah-problems"), {QStringLiteral("--privacy")});
+    } else if (key == QLatin1String("report-look")) {
+        QStringList args{QStringLiteral("--crash"), QString::number(pid), QStringLiteral("--app"), appId, QStringLiteral("--name"), name};
+        if (desktop) args = QStringList{QStringLiteral("--crash"), QStringLiteral("desktop"), QStringLiteral("--app"), appId, QStringLiteral("--name"), name};
+        QProcess::startDetached(QStringLiteral("zirah-problems"), args);
+        c.view.remove(QStringLiteral("report"));
+    } else if (key == QLatin1String("report-no")) {
+        c.view.remove(QStringLiteral("report"));
+    } else if (key == QLatin1String("report-send")) {
+        // The box: from now on Zirah's own go by themselves (the words of version 1, as in Welcome)
+        if (report.value("itself").toBool()) problems::setChoice(QStringLiteral("itself"));
+        if (problems::ask(pid, appId, name, QStringLiteral("person"), desktop)) {
+            startReportAgent();
+            c.view["report"] = QVariantMap{{"mode", "sent"}, {"line", tr("A crash report about %1 was sent. See it or delete it in Control Panel › Privacy.").arg(name)}};
+        } else {
+            c.view.remove(QStringLiteral("report"));
+        }
+    }
+}
+
+void Warnings::startReportAgent()
+{
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("--user"), QStringLiteral("--no-block"), QStringLiteral("start"), QStringLiteral("zirah-problems.service")});
 }
 
 void Warnings::whyStopped(Card &c)

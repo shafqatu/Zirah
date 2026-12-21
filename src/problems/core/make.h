@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+// Making a report: what systemd-coredump and the computer's log say about a
+// crash (or what an app wrote while something went wrong), the person's own
+// words, and this computer's facts, as the text that goes, cleaned
+// (scrub.h). The text is in English, as the makers read it; the window around
+// it speaks the person's language.
+#include "scrub.h"
+#include "store.h"
+
+#include <QDateTime>
+#include <QJsonObject>
+#include <QList>
+#include <QMap>
+#include <QString>
+#include <QStringList>
+
+namespace problems
+{
+/** Zirah's version, the chip, memory, graphics and language: "0.9.6 · arm64 · 8 GB · panthor · en_GB" */
+struct Facts {
+    QString zirah, arch, memory, graphics, language;
+    QString line() const;
+};
+Facts facts();
+
+struct Frame {
+    QString name;       // "QImage::transformed()", or "n/a +0x2c2f10"
+    QString module;     // "libQt6Gui.so.6"
+};
+
+/** A program that stopped by mistake, as systemd-coredump wrote it down */
+struct Crash {
+    bool found = false;
+    qint64 pid = 0;
+    QDateTime when;
+    int signal = 0;
+    QString exe;              // "/usr/bin/zirah-paint"
+    QList<Frame> frames;      // the crashing thread, at most 16
+    QStringList log;          // "14:31:40  message", its last lines before it stopped
+};
+/** The newest crash of this process of the person's (coredumpctl, journalctl) */
+Crash readCrash(qint64 pid);
+/** The desktop's own: the newest crash of the shell or Wayfire in the last five minutes */
+Crash readDesktopCrash();
+/** What a running app wrote in the last minutes ("14:31:40  message") */
+QStringList readLog(qint64 pid, int minutes, int maxLines);
+/** systemd-coredump's "Stack trace of thread" block, as frames (for the tests too) */
+QList<Frame> parseFrames(const QString &coredumpInfo, int most = 16);
+/** "_ZN6QImage11transformed…" → "QImage::transformed()" */
+QString shortName(const QString &symbol);
+
+/** SIGSEGV for 11 */
+QString signalName(int signal);
+/** What it means, in the report's English: "used memory it didn’t own" */
+QString signalWords(int signal);
+
+/** The app's version: Zirah's for Zirah's own, the package's for Debian's, or "" */
+QString appVersion(const QString &exe, const QString &appId);
+
+/** A report being made: its parts, which the person can switch off */
+struct Draft {
+    QString kind = QStringLiteral("crash");     // crash | problem
+    QString sentBy = QStringLiteral("person");  // person | itself
+    QString appId, appName, appVersion;
+    QString problemKind;                         // doesnt-work | looks-wrong | too-slow | closed-or-froze | idea
+    Crash crash;                                 // for a crash
+    QStringList log;                             // for a problem: what the app wrote lately
+    int logMinutes = 10;
+    QString words;                               // a crash: what they were doing
+    QString happened, expected;                  // a problem
+    bool withFrames = true, withLog = true, withFacts = true;
+    QStringList takenOut;                        // what the person selected and took out
+    Facts facts;
+    Choice consent;                              // sent by itself: when they said yes, and to which words
+};
+
+/** The same crash, wherever it happens: app, signal and the first three frames */
+QString signature(const Draft &d);
+/** The whole report as it goes, cleaned; counts says what was taken out (tag → times). */
+QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *counts = nullptr);
+/** What goes to the receiver: the receiver's format 1 (receiver/README.md) */
+QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber);
+}

@@ -157,6 +157,11 @@ const std::vector<Spec> &specs()
         // no screen, the network (the firewall lets it reach en.wiktionary.org
         // only), no files of yours: it answers on its standard output
         {"dictionary", "/usr/libexec/zirah-dictionary-fetch", false, true, {}},
+        // Problem reports' sender (src/problems): one report, a status question or
+        // a delete to Zirah's report server; no screen, the network (the firewall
+        // lets it reach reports.zirah.org only), no files of yours: the report
+        // comes in on its standard input and the answer goes out on its output
+        {"problems-send", "/usr/libexec/zirah-problems-send", false, true, {}},
         // Zirah Notes' pictures (src/notes/pictures): a Markdown note's pictures
         // turned into plain pixels. No screen, no files of yours (the bytes come
         // in on stdin); pictures on this computer without the network, pictures

@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-21T00:00:00Z",
+  "updated": "2026-12-21T00:00:00Z",
+  "name": "045-zirah-problems-hosts",
+  "description": "Problem reports: their sender (zirah-problems-send) may reach Zirah's report server, and nothing else (065-zirah-problems-others)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "[{\"type\":\"simple\",\"operand\":\"process.path\",\"sensitive\":false,\"data\":\"/usr/libexec/zirah-problems-send\",\"list\":null},{\"type\":\"regexp\",\"operand\":\"dest.host\",\"sensitive\":false,\"data\":\"^reports\\\\.zirah\\\\.org$\",\"list\":null}]",
+    "list": [
+      {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "/usr/libexec/zirah-problems-send",
+        "list": null
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^reports\\.zirah\\.org$",
+        "list": null
+      }
+    ]
+  }
+}

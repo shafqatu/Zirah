@@ -66,6 +66,7 @@
  "Report kept until": "Pārskats tiek glabāts līdz",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Pārskati un žurnāli paliek šajā datorā. Nekas netiek nekur sūtīts.",
  "Search the log": "Meklēt žurnālā",
+ "Send a report…": "Nosūtīt pārskatu…",
  "Software was installed, updated or removed.": "Programmatūra tika instalēta, atjaunināta vai noņemta.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Kāds atļāva komandu palaist kā administrators ar sudo (sistēmā Zirah run0), ar paroli vai pirkstu. Komanda ir iekavās.",
  "Someone logged in or out.": "Kāds pierakstījās vai izrakstījās.",

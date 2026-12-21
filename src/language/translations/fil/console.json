@@ -66,6 +66,7 @@
  "Report kept until": "Itinatago ang report hanggang",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Nananatili sa computer na ito ang mga report at log. Walang ipinapadala kahit saan.",
  "Search the log": "Hanapin sa log",
+ "Send a report…": "Magpadala ng report…",
  "Software was installed, updated or removed.": "May software na na-install, na-update o inalis.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "May nagpahintulot na magpatakbo ng command bilang administrator gamit ang sudo (run0 sa Zirah), gamit ang password o daliri. Nasa loob ng bracket ang command.",
  "Someone logged in or out.": "May nag-log in o nag-log out.",

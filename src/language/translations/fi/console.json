@@ -66,6 +66,7 @@
  "Report kept until": "Raportti säilytetään asti",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Raportit ja lokit pysyvät tässä tietokoneessa. Mitään ei lähetetä minnekään.",
  "Search the log": "Hae lokista",
+ "Send a report…": "Lähetä raportti…",
  "Software was installed, updated or removed.": "Ohjelmisto asennettiin, päivitettiin tai poistettiin.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Joku salli komennon suorittamisen ylläpitäjänä sudolla (Zirahissä run0) salasanalla tai sormella. Komento on sulkeissa.",
  "Someone logged in or out.": "Joku kirjautui sisään tai ulos.",
