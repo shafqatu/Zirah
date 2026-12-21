@@ -58,9 +58,14 @@ Window {
 
     // ---- the library (books, and the documents you open) ---------------------------------
     // Zirah Reader opens on its library; documents open as tabs over it, and
-    // the Library button (or the book's "‹ Library") comes back to it
-    property bool showLibrary: false
-    readonly property bool libraryShown: mode !== "scan" && (showLibrary || paneList.length === 0)
+    // the Library button (or the book's "‹ Library") comes back to it. The
+    // toolbar stays over the library, so Open, Combine, Scan and Convert are
+    // there with nothing open; Library again (nothing open) shows the start
+    // panel with Open, Combine and Scan
+    property bool showLibrary: true
+    readonly property bool libraryShown: showLibrary
+    // The document the toolbar and its menus act on: none while the library covers it
+    readonly property var shownPane: libraryShown ? null : pane
     property string libraryFilter: "all"
     property string selectedBook: ""
     readonly property bool bookShown: !libraryShown && pane !== null && pane.isBook
@@ -161,6 +166,7 @@ Window {
         p.anchors.fill = stack
         paneList = paneList.concat([p])
         current = paneList.length - 1
+        showLibrary = false             // a new document (Combine, pictures) shows over the library
         return p
     }
     function openFiles(paths) {
@@ -188,6 +194,7 @@ Window {
             if (current >= list.length) current = list.length - 1
             else if (current > i) current = current - 1
             paneList = list
+            if (list.length === 0) showLibrary = true      // the last one closed: back to the library
             p.destroy()
             if (then) then()
         }
@@ -216,42 +223,7 @@ Window {
     }
 
     // ---- tools and style -------------------------------------------------------------------
-    property string mode: "view"            // view, pages, sign, scan
-    // Scanning (the scan view): what is chosen, and where the pages go
-    readonly property var scan: scanState
-    readonly property bool phoneAvailable: true
-    readonly property alias phone: phoneLink
-    property var phoneAgain: ({})
-    // Pages from a phone (scan with your phone): each photo becomes a page
-    PhoneLink {
-        id: phoneLink
-        // A retaken page says which page it replaces just after it arrives
-        onPageArrived: (path, n) => Qt.callLater(() => ScanSession.addPhonePhoto(path, n, root.phoneAgain[n] || 0))
-        onPageRetaken: (n, replaces) => { const m = root.phoneAgain; m[n] = replaces; root.phoneAgain = m }
-        onPageRefused: (n, why) => root.toast(why)
-        onClosed: (why) => { if (why === "time") root.note(qsTr("The phone’s code ran out. Pick Phone again for a new one.")) }
-    }
-    readonly property alias menuControl: menu
-    QtObject {
-        id: scanState
-        property string source: "glass"       // glass, feeder, both, phone
-        property string colours: "colour"     // colour, grey, bw
-        property int dpi: 300
-        property string paper: "find"         // find, a4, letter, glass
-        property bool separate: false
-        property bool skipBlank: true
-        property string stage: "glass"        // glass, feeder, table, into
-        property int picked: -1
-        property int rescanRow: -1
-        property string dest: "new"           // new, into
-        property string name: ""
-        property string folder: ""
-        property string where: "after"        // after, before, instead
-        property int wherePage: 1
-        property bool lookedAt: false
-        // The page index the scanned pages go before
-        function insertAt() { return where === "after" ? wherePage : wherePage - 1 }
-    }
+    property string mode: "view"            // view, pages, sign
     property string tool: "select"
     property int fillSwatch: 0
     property int inkSwatch: 5
@@ -404,7 +376,7 @@ Window {
         case "rotateLeft": if (pdf) p.doc.rotatePages([p.currentPage], -90); break
         case "straighten": if (pdf) straighten(p.currentPage); break
         case "pages": if (pdf) mode = mode === "pages" ? "view" : "pages"; break
-        case "scan": if (mode === "scan") leaveScan(); else enterScan(); break
+        case "scan": startScan(); break
         case "combine": combineSheet.start(); break
         case "sign": if (pdf) { mode = mode === "sign" ? "view" : "sign"; tool = "select" } break
         case "find":
@@ -445,8 +417,8 @@ Window {
             if (tool !== "select") tool = "select"
             else if (mode === "pages") mode = "view"
             break
-        case "nextTab": if (tabCount > 1) current = (current + 1) % tabCount; break
-        case "previousTab": if (tabCount > 1) current = (current - 1 + tabCount) % tabCount; break
+        case "nextTab": if (tabCount > 1) { current = (current + 1) % tabCount; showLibrary = false } break
+        case "previousTab": if (tabCount > 1) { current = (current - 1 + tabCount) % tabCount; showLibrary = false } break
         // From the page's menu
         case "highlight": case "underline": case "strike": if (pdf) p.markSelection(id); break
         case "redactSelection": if (pdf) p.redactSelection(); break
@@ -478,95 +450,52 @@ Window {
         else pane.findNext(backward, findBar.matchCase)
     }
     function focusPages() { frame.forceActiveFocus() }
-    // ---- scanning ------------------------------------------------------------------------------
-    function enterScan() {
-        mode = "scan"
-        findOpen = false
-        if (scan.name === "") {
-            const path = ScanSession.suggestedPath()
-            scan.name = PdfApp.fileName(path)
-            scan.folder = PdfApp.folderOf(path)
-        }
-        if (pane && pane.isPdf && pane.ready) { scan.wherePage = Math.max(1, pane.currentPage + 1); scan.dest = ScanSession.count > 0 ? scan.dest : "new" }
-        scan.stage = scan.source === "glass" ? "glass" : scan.source === "phone" ? "phone" : "feeder"
-        if (scan.source === "phone" && phoneLink.state === "") phoneLink.start()
-        if (!Scanner.listed && Scanner.state === "") Scanner.list()
-        else lookAtGlass()
-    }
-    function leaveScan() {
-        if (ScanSession.count === 0) { phoneLink.stop(); mode = "view"; return }
-        confirm.ask(qsTr("Leave the scan?"), ScanSession.count === 1 ? qsTr("The scanned page stays here until you save it or close Zirah Reader.") : qsTr("The %1 scanned pages stay here until you save them or close Zirah Reader.").arg(ScanSession.count),
-                    qsTr("Leave"), () => { phoneLink.stop(); mode = "view" }, { danger: false })
-    }
-    function lookAtGlass() {
-        if (mode === "scan" && scan.stage === "glass" && scan.source === "glass" && Scanner.device !== "" && Scanner.state === "" && !scan.lookedAt) {
-            scan.lookedAt = true
-            Scanner.runPreview()
-        }
-    }
-    function pickSource(id) {
-        if (id !== "phone" && phoneLink.state !== "") phoneLink.stop()
-        scan.source = id
-        scan.stage = id === "glass" ? "glass" : id === "phone" ? "phone" : "feeder"
-        if (id === "phone" && phoneLink.state === "") phoneLink.start()
-        lookAtGlass()
-    }
+    // ---- scanning: Zirah Scan's (src/scan) -------------------------------------------------------
+    // Scan with a PDF open: Zirah Scan is told a PDF waits for pages (its title,
+    // page count, the page shown), and its pages come back into it as one change
+    // (PdfApp.scanArrived); with nothing open, Zirah Scan by itself
+    property var scanWaits: ({})        // the number Zirah Scan gives back → that PDF's pane
     function startScan() {
-        Scanner.scan({ source: scan.source, colours: scan.colours, dpi: scan.dpi, paper: scan.separate ? "glass" : scan.paper,
-                       separate: scan.separate, skipBlank: scan.skipBlank, replaceRow: scan.rescanRow })
-    }
-    function scanAgain(row) {
-        scan.rescanRow = row
-        scan.stage = scan.source === "glass" ? "glass" : "feeder"
-        note(qsTr("Put page %1 back, then Scan").arg(row + 1))
-    }
-    function pickScanFolder() {
-        chooser.openIn("save", scan.folder, { name: scan.name, title: qsTr("Save the Scan"), action: qsTr("Choose") }, (path) => {
-            scan.folder = PdfApp.folderOf(path)
-            scan.name = PdfApp.fileName(path)
-        })
-    }
-    function finishScan() { ScanSession.make() }
-    function pagesText(n) { return n === 1 ? qsTr("1 page") : qsTr("%1 pages").arg(n) }
-    Connections {
-        target: ScanSession
-        function onMade(path, error) {
-            if (path === "") { if (error !== "") toast(error); return }
-            if (root.scan.dest === "into" && root.pane && root.pane.isPdf && root.pane.ready) {
-                const doc = root.pane.doc
-                const at = Math.max(0, Math.min(doc.pageCount, root.scan.insertAt()))
-                const n = ScanSession.count
-                let r = doc.insertFiles([path], at)
-                if (r.ok && root.scan.where === "instead") r = doc.deletePages([at + n])
-                if (!r.ok) { toast(r.error); return }
-                note(n === 1 ? qsTr("1 scanned page put in") : qsTr("%1 scanned pages put in").arg(n))
-            } else {
-                let name = root.scan.name.trim()
-                if (name === "") name = PdfApp.fileName(ScanSession.suggestedPath())
-                if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf"
-                const target = PdfApp.join(root.scan.folder, name)
-                const err = ScanSession.saveCopy(path, target)
-                if (err !== "") { toast(err); return }
-                root.openFiles([target])
-                note(qsTr("Saved in %1").arg(PdfApp.displayPath(root.scan.folder)))
-                root.scan.name = ""
-            }
-            phoneLink.stop()
-            ScanSession.clear()
-            root.scan.rescanRow = -1
-            root.scan.picked = -1
-            root.mode = "view"
+        const p = libraryShown ? null : pane
+        if (p !== null && p.isPdf && p.ready) {
+            const token = PdfApp.scanInto(p.title, p.doc.pageCount, p.currentPage + 1, p.doc.signedDigitally)
+            if (token === "") { toast(qsTr("Zirah Scan didn't open.")); return }
+            const w = scanWaits
+            w[token] = p
+            scanWaits = w
+            note(qsTr("Zirah Scan is opening for “%1”").arg(p.title))
+            return
         }
+        const why = PdfApp.openScan()
+        if (why !== "") toast(why)
+    }
+    function takeScan(s) {
+        const p = scanWaits[s.token]
+        const w = scanWaits
+        delete w[s.token]
+        scanWaits = w
+        raise()
+        requestActivate()
+        const i = p ? paneList.indexOf(p) : -1
+        if (i < 0 || !p.isPdf || !p.ready) {
+            // The PDF isn't open any more (closed, or Zirah Reader started again): the pages by themselves
+            const folder = PdfApp.lastFolder
+            openNew("combine", [s.file], PdfApp.join(folder, PdfApp.freeName(folder, qsTr("Scan.pdf"))))
+            toast(qsTr("The PDF the pages were for isn't open any more, so they're a new PDF here. Save it to keep them."))
+            return
+        }
+        showLibrary = false
+        current = i
+        const n = p.doc.pageCount
+        const r = p.doc.insertScanned(s.file, s.where, Math.max(1, Math.min(n, s.at)))
+        if (!r.ok) { toast(r.error); return }
+        const added = p.doc.pageCount - n + (s.where === "instead" ? 1 : 0)
+        p.goToPage(s.where === "after" ? s.at : s.at - 1)
+        note(added === 1 ? qsTr("1 scanned page put in") : qsTr("%1 scanned pages put in").arg(added))
     }
     Connections {
-        target: Scanner
-        function onOpened() { root.lookAtGlass() }
-        function onScanned(pages) {
-            if (root.scan.rescanRow >= 0) { root.scan.rescanRow = -1; root.scan.stage = "table"; return }
-            if (pages === 0 && Scanner.error === "") root.toast(qsTr("Nothing came in."))
-            // Ready for the next page: look at the glass again
-            if (root.scan.stage === "glass") { root.scan.lookedAt = false; root.lookAtGlass() }
-        }
+        target: PdfApp
+        function onScanArrived(scan) { root.takeScan(scan) }
     }
     // Ask before something that can't be undone (for the panes)
     function ask(title, text, action, go, options) { confirm.ask(title, text, action, go, options) }
@@ -582,13 +511,13 @@ Window {
         const p = item.mapToItem(frame, 0, item.height + 2)
         menu.menuWidth = 260
         menu.openAt(p.x, p.y, [
-            { id: "exportPdf", label: qsTr("Export Markdown as PDF…"), enabled: pane !== null && !pane.isPdf && pane.ready },
+            { id: "exportPdf", label: qsTr("Export Markdown as PDF…"), enabled: shownPane !== null && !shownPane.isPdf && shownPane.ready },
             { id: "pictures", label: qsTr("Make a PDF from Pictures…") },
-            { id: "readText", label: qsTr("Make Text Searchable"), enabled: pane !== null && pane.isPdf && pane.ready && pane.doc.reading < 0 },
+            { id: "readText", label: qsTr("Make Text Searchable"), enabled: shownPane !== null && shownPane.isPdf && shownPane.ready && shownPane.doc.reading < 0 },
             { separator: true },
-            { id: "saveAs", label: qsTr("Save a Copy As…"), enabled: pane !== null && pane.isPdf && pane.ready },
-            { id: "versions", label: qsTr("Older Versions…"), enabled: pane !== null && pane.path !== "" },
-            { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P", enabled: pane !== null && pane.isPdf && pane.ready }
+            { id: "saveAs", label: qsTr("Save a Copy As…"), enabled: shownPane !== null && shownPane.isPdf && shownPane.ready },
+            { id: "versions", label: qsTr("Older Versions…"), enabled: shownPane !== null && shownPane.path !== "" },
+            { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P", enabled: shownPane !== null && shownPane.isPdf && shownPane.ready }
         ])
     }
     function pageMenu(x, y, page, p, annot) {
@@ -669,7 +598,6 @@ Window {
             case "combine": combineSheet.start(); break
             case "open": root.openDialog(); break
             case "straighten": if (root.pane && root.pane.isPdf) root.straighten(0); break
-            case "scan": root.enterScan(); break
             case "library": root.showLibrary = true; break
             case "library-reading": root.showLibrary = true; root.libraryFilter = "reading"; break
             case "library-info": { root.showLibrary = true; const b = BookLibrary.books.find((x) => x.started && !x.locked); if (b) root.selectedBook = b.path; break }
@@ -682,10 +610,6 @@ Window {
             case "book-notes": if (root.pane && root.pane.bookView) root.pane.bookView.test("notes"); break
             case "book-search": if (root.pane && root.pane.bookView) root.pane.bookView.test("search"); break
             case "book-highlight": if (root.pane && root.pane.bookView) root.pane.bookView.test("highlight"); break
-            case "scan-feeder": root.pickSource("feeder"); root.enterScan(); break
-            case "scan-table": ScanSession.addDemoPages(6); root.enterScan(); root.scan.stage = "table"; root.scan.picked = 2; break
-            case "scan-phone": root.pickSource("phone"); root.enterScan(); break
-            case "scan-into": ScanSession.addDemoPages(3); root.enterScan(); root.scan.dest = "into"; root.scan.wherePage = 1; root.scan.stage = "into"; break
             case "select": if (root.pane) { const n = root.pane.doc.wordCount(0); root.pane.selection = { sp: 0, si: 0, ep: 0, ei: Math.min(n - 1, 12) } } break
             case "note": if (root.pane && root.pane.isPdf) { const c = root.pane.doc.comments(); if (c.length) root.openEditor({ mode: "edit", id: c[0].id, type: c[0].type, page: 0, at: Qt.point(420, 300) }) } break
             }
@@ -694,8 +618,10 @@ Window {
 
     Component.onCompleted: {
         openFiles(PdfApp.startFiles)
+        // Zirah Scan's pages, when they started this window
+        if (PdfApp.startScan.file !== undefined) Qt.callLater(() => takeScan(PdfApp.startScan))
         // The first start after Zirah PDF became Zirah Reader (zirah-migrate noted what came over)
-        if (BookLibrary.welcomePending && PdfApp.startFiles.length === 0 && Object.keys(PdfApp.testOptions).length === 0) Qt.callLater(() => welcomeCard.open())
+        if (BookLibrary.welcomePending && PdfApp.startFiles.length === 0 && PdfApp.startScan.file === undefined && Object.keys(PdfApp.testOptions).length === 0) Qt.callLater(() => welcomeCard.open())
     }
     // --screenshot FILE (tests): a picture of the window once it has settled
     Timer {
@@ -809,19 +735,13 @@ Window {
             Panel {
                 id: sidePanel
                 kind: "side"
-                visible: root.mode === "scan" || (!root.libraryShown && root.pane !== null && !root.pane.isBook && root.pane.ready && root.mode !== "pages" && frame.width >= 840)
-                width: visible ? (root.mode === "scan" ? 150 : side.implicitWidth + 2) : 0
+                visible: !root.libraryShown && root.pane !== null && !root.pane.isBook && root.pane.ready && root.mode !== "pages" && frame.width >= 840
+                width: visible ? side.implicitWidth + 2 : 0
                 height: parent.height
                 Thumbnails {
                     id: side
                     win: root
                     anchors.fill: parent
-                    visible: root.mode !== "scan"
-                }
-                Loader {
-                    anchors.fill: parent
-                    active: root.mode === "scan"
-                    sourceComponent: ScanColumn { win: root }
                 }
             }
 
@@ -829,20 +749,14 @@ Window {
             Panel {
                 id: inspectorPanel
                 kind: "side"
-                visible: root.mode === "scan" || (root.inspectorShown && !root.libraryShown && !root.bookShown)
+                visible: root.inspectorShown && !root.libraryShown && !root.bookShown
                 anchors.right: parent.right
-                width: visible ? (root.mode === "scan" ? 268 : inspector.implicitWidth + 2) : 0
+                width: visible ? inspector.implicitWidth + 2 : 0
                 height: parent.height
                 Inspector {
                     id: inspector
                     win: root
                     anchors.fill: parent
-                    visible: root.mode !== "scan"
-                }
-                Loader {
-                    anchors.fill: parent
-                    active: root.mode === "scan"
-                    sourceComponent: ScanSettings { win: root }
                 }
             }
 
@@ -857,7 +771,7 @@ Window {
                     id: toolbar
                     win: root
                     width: parent.width
-                    visible: !root.libraryShown && !root.bookShown
+                    visible: !root.bookShown
                     height: visible ? implicitHeight : 0
                 }
 
@@ -870,7 +784,7 @@ Window {
                     ToolRail {
                         id: rail
                         win: root
-                        visible: root.pane !== null && root.pane.isPdf && root.pane.ready && root.mode !== "pages" && root.mode !== "scan"
+                        visible: !root.libraryShown && root.pane !== null && root.pane.isPdf && root.pane.ready && root.mode !== "pages"
                         width: visible ? implicitWidth : 0
                         height: parent.height
                     }
@@ -894,7 +808,7 @@ Window {
                             anchors.top: findBar.bottom
                             anchors.bottom: parent.bottom
                             width: parent.width
-                            visible: root.mode !== "scan" && !root.libraryShown
+                            visible: !root.libraryShown
                         }
                         // The library
                         Loader {
@@ -904,18 +818,10 @@ Window {
                             sourceComponent: LibraryView { win: root }
                         }
 
-                        // Scanning
-                        Loader {
-                            anchors.fill: parent
-                            z: 20
-                            active: root.mode === "scan"
-                            sourceComponent: ScanStage { win: root }
-                        }
-
                         // Nothing open yet
                         Item {
                             anchors.fill: parent
-                            visible: root.paneList.length === 0 && root.mode !== "scan" && !root.libraryShown
+                            visible: root.paneList.length === 0 && !root.libraryShown
                             Column {
                                 anchors.centerIn: parent
                                 width: Math.min(380, parent.width - 40)
@@ -961,7 +867,7 @@ Window {
                     width: parent.width
                     // A book on its own reads without the strip; the library shows it
                     // only when documents are open, to go back to them
-                    visible: root.libraryShown ? root.tabCount > 0 : !(root.bookShown && root.tabCount <= 1)
+                    visible: root.tabCount > 0 && !(root.bookShown && root.tabCount <= 1)
                     height: visible ? implicitHeight : 0
                 }
             }

@@ -1,5 +1,6 @@
 #include "capture.h"
 #include "shell.h"
+#include "updates.h"
 #include "homefolders.h"
 #include "sessionsettings.h"
 #include "onbattery.h"
@@ -433,7 +434,7 @@ void ShellController::loadSettings()
     const QJsonObject slide = o.value("slideshow").toObject();
     const QString interval = slide.value("interval").toString();
     m_slideInterval = QStringList{"hour", "day"}.contains(interval) ? interval : QString();
-    m_slideSource = slide.value("source").toString() == "all" ? QStringLiteral("all") : QStringLiteral("mine");
+    m_slideSource = slideSource(slide.value("source").toString());
     m_slideLast = qint64(slide.value("last").toDouble());
     if (o.contains("pinned")) {
         m_pinned.clear();
@@ -644,21 +645,40 @@ QString ShellController::setWallpaperFromFile(const QString &path)
     return {};
 }
 
-// Zirah's own pictures for a theme, in order (the slideshow's "all")
-static QStringList zirahPictures(const QString &theme)
+// Zirah's own pictures for a theme, in order: the theme's own ("theme"), one
+// group of index.json ("modern", "classic", "technology"; in a theme with a
+// style of its own, redrawn in its colours), or all of them ("all")
+static QStringList zirahPictures(const QString &theme, const QString &group)
 {
     QStringList out;
-    for (const QJsonValue &v : wallpaperIndex().value("themes").toObject().value(theme).toArray()) {
-        const QString id = v.toObject().value("id").toString();
-        if (wallpaperInstalled(id)) out << id;
+    if (group == "all" || group == "theme")
+        for (const QJsonValue &v : wallpaperIndex().value("themes").toObject().value(theme).toArray()) {
+            const QString id = v.toObject().value("id").toString();
+            if (wallpaperInstalled(id)) out << id;
+        }
+    const QString style = wallpaperIndex().value("styles").toObject().value(theme).toString();
+    for (const QJsonValue &g : wallpaperIndex().value("groups").toArray()) {
+        if (group != "all" && g.toObject().value("id").toString() != group) continue;
+        for (const QJsonValue &v : g.toObject().value("pictures").toArray()) {
+            const QString id = (style.isEmpty() ? QString() : style + '-') + v.toObject().value("id").toString();
+            if (wallpaperInstalled(id) && !out.contains(id)) out << id;
+        }
     }
     return out;
+}
+
+// What the slideshow goes through: your pictures ("mine"), Zirah's for the
+// theme and yours ("all"), or one group of Zirah's
+QString ShellController::slideSource(const QString &source)
+{
+    static const QStringList known{"mine", "all", "theme", "modern", "classic", "technology"};
+    return known.contains(source) ? source : QStringLiteral("mine");
 }
 
 void ShellController::setSlideshow(const QString &interval, const QString &source)
 {
     const QString i = QStringList{"hour", "day"}.contains(interval) ? interval : QString();
-    const QString s = source == "all" ? QStringLiteral("all") : QStringLiteral("mine");
+    const QString s = slideSource(source);
     if (i == m_slideInterval && s == m_slideSource) return;
     m_slideInterval = i;
     m_slideSource = s;
@@ -675,8 +695,8 @@ void ShellController::advanceSlideshow(bool force)
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     const qint64 every = m_slideInterval == "hour" ? 3600 : 86400;
     if (!force && now - m_slideLast < every) return;
-    QStringList list = zirah::wallpapers::collection();
-    if (m_slideSource == "all") list = zirahPictures(m_theme) + list;
+    QStringList list = m_slideSource == "mine" || m_slideSource == "all" ? zirah::wallpapers::collection() : QStringList();
+    if (m_slideSource != "mine") list = zirahPictures(m_theme, m_slideSource) + list;
     m_slideLast = now;
     if (list.size() < 2) { saveSettings(); return; }
     // Nothing chosen yet means the theme's default is showing: move on from it,
@@ -1753,6 +1773,7 @@ void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
     if (m_powerStage == QLatin1String("closing") || m_powerStage == QLatin1String("waiting")) cancelPower();
+    m_powerKeep = false;
     closePanels();
     m_powerAsk = what;
     m_powerStage = QStringLiteral("asking");
@@ -1776,6 +1797,13 @@ void ShellController::askPower(const QString &what)
     }
     m_powerTimer.start();
     emit powerChanged();
+}
+
+void ShellController::askPowerKeeping(const QString &what)
+{
+    if (what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    askPower(what);
+    m_powerKeep = true;
 }
 
 void ShellController::confirmPower()
@@ -1863,10 +1891,17 @@ void ShellController::checkAppsClosed()
 void ShellController::powerNow(const QString &whatRef)
 {
     const QString what = whatRef;   // a copy: it is often m_powerAsk, which cancelPower() clears
+    const bool keep = m_powerKeep && what != QLatin1String("logout");
+    m_powerKeep = false;
     const uint note = m_powerNote;
     m_powerNote = 0;
     cancelPower();
     if (note) if (NotificationServer *notes = NotificationServer::instance()) notes->close(note, 3);
+    // Without the update that's ready: today's version starts next, then down
+    if (keep && UpdatesWatch::instance() && UpdatesWatch::instance()->ready()) {
+        UpdatesWatch::instance()->keepThen([this, what] { what == QLatin1String("restart") ? restart() : shutDown(); });
+        return;
+    }
     if (what == QLatin1String("logout")) logOut();
     else if (what == QLatin1String("restart")) restart();
     else if (what == QLatin1String("shutdown")) shutDown();
@@ -1874,6 +1909,7 @@ void ShellController::powerNow(const QString &whatRef)
 
 void ShellController::cancelPower()
 {
+    m_powerKeep = false;
     m_powerTimer.stop();
     m_closeTimer.stop();
     if (m_powerNote) {

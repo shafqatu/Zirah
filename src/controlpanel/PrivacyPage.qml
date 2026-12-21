@@ -9,7 +9,8 @@ import "Paint.js" as Paint
 // system"): what Zirah sends about how you use it (nothing, said plainly);
 // the camera, microphone, screen and location at a glance, with the camera
 // and microphone off for every app at a switch; today's timeline of which
-// apps used them and when; and the recent-files list some apps keep.
+// apps used them and when; and the recent-files list some apps keep. With
+// problem reports in this Zirah, their card comes first (ProblemReportsCard).
 Column {
     id: page
     property var host
@@ -67,12 +68,18 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
                 Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Zirah sends nothing about how you use it"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("No usage reports, no crash uploads, no advertising ID. What this page shows never leaves this computer."); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                Text { width: parent.width; wrapMode: Text.Wrap
+                       // With problem reports in this Zirah: they go only as chosen below (src/problems)
+                       text: ProblemReports.available ? qsTr("Problem reports go only the way you chose below.")
+                                                      : qsTr("No usage reports, no crash uploads, no advertising ID. What this page shows never leaves this computer.")
+                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
             }
             Repeater {
-                model: [qsTr("usage reports sent"), qsTr("crash reports sent"), qsTr("advertising IDs kept")]
+                model: [{ n: 0, label: qsTr("usage reports sent") },
+                        ProblemReports.available ? { n: ProblemReports.sentEver, label: qsTr("problem reports sent") } : { n: 0, label: qsTr("crash reports sent") },
+                        { n: 0, label: qsTr("advertising IDs kept") }]
                 delegate: Rectangle {
-                    required property string modelData
+                    required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
                     width: 92; height: 70
                     radius: page.c.itemRadius
@@ -81,12 +88,20 @@ Column {
                     Column {
                         anchors.centerIn: parent
                         width: parent.width - 10
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "0"; color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.Bold }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.n; color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(24); font.weight: Font.Bold }
+                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: modelData.label; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                     }
                 }
             }
         }
+    }
+
+    // ---- Problem reports (src/problems): only while this Zirah has a report server
+    Loader {
+        active: ProblemReports.available
+        visible: active
+        width: parent.width
+        sourceComponent: ProblemReportsCard { width: parent ? parent.width : 0; host: page.host }
     }
 
     // ---- At a glance ---------------------------------------------------------

@@ -72,6 +72,7 @@ class Updates : public QObject, protected QDBusContext
     Q_PROPERTY(qulonglong Size READ size)
     Q_PROPERTY(QString Channel READ channel)
     Q_PROPERTY(bool AutoDownload READ autoDownload)
+    Q_PROPERTY(QString Mode READ mode)
     Q_PROPERTY(bool WaitOnMetered READ waitOnMetered)
     Q_PROPERTY(QString Metered READ metered)
     Q_PROPERTY(qlonglong LastCheck READ lastCheck)
@@ -93,6 +94,8 @@ public:
     qulonglong size() const;
     QString channel() const;
     bool autoDownload() const;
+    QString mode() const;   // auto | ask | manual
+    QStringList userSkipped() const;
     bool waitOnMetered() const;
     // The network now, as Zirah's security service tells it (/run/zirah-net/network.json): yes | no | unknown
     QString metered() const;
@@ -113,6 +116,12 @@ public slots:
     void Skip(const QString &version);
     void SetChannel(const QString &channel);
     void SetAutoDownload(bool on);
+    // How updates come: auto (by themselves), ask (after asking), manual (only when checked)
+    void SetMode(const QString &how);
+    // A version the person skipped: offered again ("Take it after all")
+    void Unskip(const QString &version);
+    // The next start is the running version's, this once (an update stays ready)
+    void KeepForNextStart();
     void SetWaitOnMetered(bool on);
 
     // System add-ons: what this computer has and could have, as a JSON array

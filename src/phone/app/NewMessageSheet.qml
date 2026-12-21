@@ -106,6 +106,7 @@ Sheet {
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Text message")
             Text { visible: !words.text; text: qsTr("Text message"); color: Theme.c.muted; font: words.font }
+            SpellCheck { field: "phone/message"; place: qsTr("Phone’s messages"); app: "Phone" }
         }
     }
     Text {

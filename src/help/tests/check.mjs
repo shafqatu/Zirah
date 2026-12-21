@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const pagesDir = path.join(src, "help/pages")
-const files = { Start: 15, Files: 22, Apps: 16, Net: 19, Look: 14, Media: 13, Safe: 26, Fix: 12 }
+const files = { Start: 15, Files: 22, Apps: 16, Net: 21, Look: 16, Media: 13, Safe: 26, Fix: 12 }
 const read = f => fs.readFileSync(f, "utf8")
 // A QML library read as plain JavaScript: .import lines become arguments
 function lib(file, give = {}, out = "pages") {

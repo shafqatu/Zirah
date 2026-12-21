@@ -2,6 +2,10 @@
  "%1 chapters changed since you opened them": "%1 lukua on muuttunut avaamisesi jälkeen",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 luvussa on muutoksia. Jos et tallenna, ne menetetään.",
  "%1 — Notes": "%1 — Muistio",
+ "%n to look at · F7": [
+  "%n tarkistettava · F7",
+  "%n tarkistettavaa · F7"
+ ],
  "A chapter can't go inside itself.": "Lukua ei voi sijoittaa itsensä sisään.",
  "A picture inside the note": "Kuva muistiinpanon sisällä",
  "Added to SUMMARY.md": "Lisätty tiedostoon SUMMARY.md",
@@ -12,6 +16,7 @@
  "Another program saved newer versions. Save yours over them?": "Toinen ohjelma tallensi uudempia versioita. Tallennetaanko omasi niiden päälle?",
  "Book: %1": "Kirja: %1",
  "Bulleted List": "Luettelomerkit",
+ "Check Spelling": "Tarkista oikeinkirjoitus",
  "Checklist": "Tarkistuslista",
  "Choose a Picture": "Valitse kuva",
  "Choose where to save it first.": "Valitse ensin, minne tallennat.",
@@ -47,6 +52,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Ei vielä lukuja. Tähän kansioon laittamasi Markdown-tiedostot näkyvät täällä.",
  "Not in the contents": "Ei sisällysluettelossa",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Muistio säilytti tallentamattomat muutoksesi viime kerralta. Tallenna ne tai sulje antaaksesi niiden mennä.",
+ "Notes’ text": "Muistion teksti",
  "Numbered List": "Numeroitu luettelo",
  "Open Folder as a Book…": "Avaa kansio kirjana…",
  "Open a Folder as a Book": "Avaa kansio kirjana",

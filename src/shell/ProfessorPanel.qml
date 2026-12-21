@@ -406,7 +406,7 @@ Item {
                 if (d && d.label) buttons.push({ s: sg, d: d })
             }
             panel.setTurn(i, { a: words, state: "answer", buttons: buttons, paint: !r.stopped && r.paint === true })
-            if (!r.stopped && AiHistory.keepDays > 0)
+            if (!r.stopped && AiHistory.keepDays !== 0)
                 AiHistory.add({ source: "Professor", kind: "typed", question: panel.turns[i].q, handed: read && read.readName ? [{ kind: "file", label: read.readName, size: 0 }] : [], answer: words, model: r.model || Ai.status.model || "",
                                 modelName: r.modelName || "", ms: r.ms !== undefined ? r.ms : Date.now() - panel.started, suggestions: r.suggestions || [] })
             panel.save()

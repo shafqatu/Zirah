@@ -28,6 +28,11 @@ public:
     Q_INVOKABLE bool askProfessor(const QString &question) const;
     // An app as the pictures show it: {name, icon}
     Q_INVOKABLE QVariantMap app(const QString &id) const;
+    // Problem reports (src/problems): on while this Zirah has a report server; the
+    // crash page then offers "Report it", which opens the report window
+    Q_PROPERTY(bool reports READ reports CONSTANT)
+    bool reports() const;
+    Q_INVOKABLE bool reportProblem() const;
 
     void handle(const QStringList &args) { m_about = args.value(0); emit request(m_about); }
     // What the first start asked for (the window reads it once)

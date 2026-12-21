@@ -2,6 +2,10 @@
  "%1 chapters changed since you opened them": "%1 kapitler er ændret, siden du åbnede dem",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 kapitler har ændringer. Hvis du ikke gemmer, går de tabt.",
  "%1 — Notes": "%1 — Noter",
+ "%n to look at · F7": [
+  "%n ord at se på · F7",
+  "%n ord at se på · F7"
+ ],
  "A chapter can't go inside itself.": "Et kapitel kan ikke komme inde i sig selv.",
  "A picture inside the note": "Et billede inde i noten",
  "Added to SUMMARY.md": "Føjet til SUMMARY.md",
@@ -12,6 +16,7 @@
  "Another program saved newer versions. Save yours over them?": "Et andet program gemte nyere versioner. Gem dine over dem?",
  "Book: %1": "Bog: %1",
  "Bulleted List": "Punktliste",
+ "Check Spelling": "Kontroller stavning",
  "Checklist": "Tjekliste",
  "Choose a Picture": "Vælg et billede",
  "Choose where to save it first.": "Vælg først, hvor den skal gemmes.",
@@ -47,6 +52,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Ingen kapitler endnu. Markdown-filer, du lægger i denne mappe, vises her.",
  "Not in the contents": "Ikke i indholdsfortegnelsen",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Noter beholdt dine ugemte ændringer fra sidste gang. Gem dem, eller luk for at give slip på dem.",
+ "Notes’ text": "Tekst i Noter",
  "Numbered List": "Nummereret liste",
  "Open Folder as a Book…": "Åbn mappe som bog…",
  "Open a Folder as a Book": "Åbn en mappe som en bog",

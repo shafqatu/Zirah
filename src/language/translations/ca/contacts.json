@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Certificat fins al %1 %2",
  "Choose a .vcf or .csv file": "Trieu un fitxer .vcf o .csv",
  "Choose a file": "Trieu un fitxer",
+ "Contacts’ notes": "Notes de Contactes",
  "Copied %1.": "S’ha copiat %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Ho copia tot a %1 i suprimeix la fitxa de %2 d’allà. No es pot desfer al servidor.",
  "Delete %1?": "Voleu suprimir %1?",

@@ -2,6 +2,12 @@
  "%1 chapters changed since you opened them": "Poglavja, spremenjena od odprtja: %1",
  "%1 chapters have changes. If you don't save, they will be lost.": "Poglavja s spremembami: %1. Če ne shranite, bodo izgubljene.",
  "%1 — Notes": "%1 – Beležke",
+ "%n to look at · F7": [
+  "%n beseda za pregled · F7",
+  "%n besedi za pregled · F7",
+  "%n besede za pregled · F7",
+  "%n besed za pregled · F7"
+ ],
  "A chapter can't go inside itself.": "Poglavje ne more iti vase.",
  "A picture inside the note": "Slika znotraj beležke",
  "Added to SUMMARY.md": "Dodano v SUMMARY.md",
@@ -12,6 +18,7 @@
  "Another program saved newer versions. Save yours over them?": "Drug program je shranil novejše različice. Shranim svoje čez njih?",
  "Book: %1": "Knjiga: %1",
  "Bulleted List": "Označen seznam",
+ "Check Spelling": "Preveri črkovanje",
  "Checklist": "Kontrolni seznam",
  "Choose a Picture": "Izberi sliko",
  "Choose where to save it first.": "Najprej izberite, kam shraniti.",
@@ -47,6 +54,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Še ni poglavij. Datoteke Markdown, ki jih date v to mapo, se prikažejo tukaj.",
  "Not in the contents": "Ni v kazalu vsebine",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Beležke so ohranile vaše neshranjene spremembe od zadnjič. Shranite jih ali zaprite, da jih izpustite.",
+ "Notes’ text": "Besedilo v Beležkah",
  "Numbered List": "Oštevilčen seznam",
  "Open Folder as a Book…": "Odpri mapo kot knjigo …",
  "Open a Folder as a Book": "Odpri mapo kot knjigo",

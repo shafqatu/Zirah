@@ -238,7 +238,7 @@ private:
         uint pid = 0;
         Identity who;
     };
-    // Phone scanning in Zirah Reader: its helper's door, open while its code shows
+    // Phone scanning in Zirah Scan: its helper's door, open while its code shows
     struct PhoneDoor {
         quint16 port = 0;
         uint uid = 0, pid = 0;

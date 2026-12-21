@@ -60,7 +60,12 @@ int main(int argc, char *argv[])
     QCommandLineOption demoOpt("demo", "Add sample markup to the first page, for tests");
     QCommandLineOption shotOpt("screenshot", "Save a picture of the window to FILE once it has settled, then quit (for tests)", "file");
     QCommandLineOption selftestOpt("selftest", "Run the headless checks, with pictures of the results in DIR, and quit", "dir");
-    parser.addOptions({infoOpt, viewOpt, toolOpt, findOpt, pageOpt, zoomOpt, demoOpt, selftestOpt, shotOpt});
+    // Zirah Scan's pages coming back (through zirah-open): into the PDF waiting as INTO
+    QCommandLineOption insertScanOpt("insert-scan", "Pages Zirah Scan made, to put into a PDF (zirah-open passes them on)", "file");
+    QCommandLineOption intoOpt("into", "The number of the PDF the scanned pages are for", "number");
+    QCommandLineOption whereOpt("where", "after, before or instead", "where");
+    QCommandLineOption atOpt("at", "The page they go after, before or in place of", "page");
+    parser.addOptions({infoOpt, viewOpt, toolOpt, findOpt, pageOpt, zoomOpt, demoOpt, selftestOpt, shotOpt, insertScanOpt, intoOpt, whereOpt, atOpt});
     parser.process(app);
 
     if (parser.isSet(selftestOpt)) return runSelftest(parser.value(selftestOpt));
@@ -82,19 +87,27 @@ int main(int argc, char *argv[])
     if (parser.isSet(demoOpt)) test["demo"] = true;
     if (parser.isSet(shotOpt)) test["screenshot"] = QFileInfo(parser.value(shotOpt)).absoluteFilePath();
     const bool testing = !test.isEmpty() || qEnvironmentVariableIsSet("ZIRAH_READER_TEST_EVENTS");
+    QStringList request = files;
+    if (parser.isSet(insertScanOpt))
+        request << "--insert-scan=" + parser.value(insertScanOpt) << "--into=" + parser.value(intoOpt) << "--where=" + parser.value(whereOpt)
+                << "--at=" + parser.value(atOpt);
 
-    // Already running: the files go there (as new tabs). Otherwise this window
-    // takes the next starts' files (src/common/instancesocket.h).
+    // Already running: the files go there (as new tabs), and Zirah Scan's pages
+    // into the PDF they're for. Otherwise this window takes the next starts'
+    // (src/common/instancesocket.h).
     zirah::InstanceSocket instance(QStringLiteral("zirah-reader"));
-    if (!testing && instance.handOverOrListen(files, [](const QStringList &more) {
+    if (!testing && instance.handOverOrListen(request, [](const QStringList &more) {
             QStringList paths;
             for (const QString &p : more)
                 if (p.startsWith(u'/')) paths << p;
-            PdfApp::instance()->requestOpen(paths);
+            const QVariantMap scan = PdfApp::scanFrom(more);
+            if (!paths.isEmpty() || scan.isEmpty()) PdfApp::instance()->requestOpen(paths);   // (none: come forward)
+            PdfApp::instance()->requestScan(scan);
         }))
         return 0;
 
     PdfApp::setStart(files, test);
+    PdfApp::setStartScan(PdfApp::scanFrom(request));
     PdfDocument::setAuthorName(PdfApp::instance()->authorName());
 
     QQmlApplicationEngine engine;

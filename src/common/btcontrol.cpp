@@ -1,5 +1,7 @@
 #include "btcontrol.h"
 
+#include "../earbuds/core/models.h"
+
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -8,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QFile>
 #include <QProcess>
 
 namespace {
@@ -34,6 +37,26 @@ QString kindOf(const QString &icon, uint cls)
     default: return QStringLiteral("device");
     }
 }
+
+// Earbuds and headphones (src/earbuds): whose they are, apple, samsung or other, and which drawing is theirs
+struct Buds { QString brand, shape; };
+Buds budsOf(const QJsonObject &dev, const QString &name)
+{
+    std::vector<std::string> services;
+    for (const QJsonValue &v : prop(dev, "UUIDs").toArray()) services.push_back(v.toString().toLower().toStdString());
+    const std::string n = name.toStdString();
+    auto m = earbuds::recognise(prop(dev, "Modalias").toString().toStdString(), services, n);
+    if (!m) m = earbuds::anyOther(prop(dev, "Icon").toString().toStdString(), services, n);
+    if (!m) return {};
+    QString brand = m->brand == earbuds::Brand::Apple ? QStringLiteral("apple") : m->brand == earbuds::Brand::Samsung ? QStringLiteral("samsung") : QStringLiteral("other");
+    QString shape = QString::fromStdString(m->shape);
+    // Not paired yet, they've only said their name
+    if (m->brand == earbuds::Brand::Other && !prop(dev, "Paired").toBool() && name.contains(QLatin1String("AirPods"))) {
+        brand = QStringLiteral("apple");
+        shape = name.contains(QLatin1String("Max")) ? QStringLiteral("headset") : QStringLiteral("stem");
+    }
+    return {brand, shape};
+}
 }   // namespace
 
 BtControl::BtControl(QObject *parent) : QObject(parent)
@@ -52,6 +75,12 @@ void BtControl::somethingChanged() { m_debounce.start(); }
 
 void BtControl::refresh()
 {
+    // Pictures without Bluetooth: what BlueZ would say, as busctl prints it
+    if (const QString sample = qEnvironmentVariable("ZIRAH_BLUETOOTH_SAMPLE"); !sample.isEmpty()) {
+        QFile f(sample);
+        if (f.open(QIODevice::ReadOnly)) readObjects(f.readAll());
+        return;
+    }
     auto *p = new QProcess(this);
     connect(p, &QProcess::finished, this, [this, p] {
         p->deleteLater();
@@ -90,14 +119,15 @@ void BtControl::readObjects(const QByteArray &json)
         const bool named = !name.isEmpty();
         const QString shown = named ? prop(dev, "Alias").toString() : addr;
         const QString kind = kindOf(prop(dev, "Icon").toString(), prop(dev, "Class").toInt());
+        const Buds buds = budsOf(dev, shown);
         m_names.insert(it.key(), shown);
         m_kinds.insert(it.key(), kind);
         if (prop(dev, "Paired").toBool() || prop(dev, "Bonded").toBool()) {
             devices << QVariantMap{{"path", it.key()}, {"name", shown}, {"kind", kind}, {"connected", prop(dev, "Connected").toBool()},
-                                   {"battery", battery.value(it.key(), -1)}, {"address", addr}};
+                                   {"battery", battery.value(it.key(), -1)}, {"address", addr}, {"earbuds", buds.brand}, {"shape", buds.shape}};
         } else {
             nearby << QVariantMap{{"path", it.key()}, {"name", shown}, {"kind", kind}, {"named", named},
-                                  {"rssi", prop(dev, "RSSI").toInt()}, {"address", addr}};
+                                  {"rssi", prop(dev, "RSSI").toInt()}, {"address", addr}, {"earbuds", buds.brand}, {"shape", buds.shape}};
         }
     }
     if (m_adapter.isEmpty()) { m_powered = m_discoverable = m_discovering = false; }

@@ -161,5 +161,171 @@
         "name": "Sky (photo)"
       }
     ]
-  }
+  },
+  "styles": {
+    "Unix Classic": "unix",
+    "Gray Classic": "gray",
+    "Mono": "mono"
+  },
+  "groups": [
+    {
+      "id": "modern",
+      "name": "Modern",
+      "pictures": [
+        {
+          "id": "dusk",
+          "name": "Dusk"
+        },
+        {
+          "id": "aurora",
+          "name": "Aurora"
+        },
+        {
+          "id": "paper-hills",
+          "name": "Paper hills"
+        },
+        {
+          "id": "bloom",
+          "name": "Bloom"
+        },
+        {
+          "id": "tide",
+          "name": "Tide"
+        },
+        {
+          "id": "prism",
+          "name": "Prism"
+        }
+      ]
+    },
+    {
+      "id": "classic",
+      "name": "Classic",
+      "pictures": [
+        {
+          "id": "great-wave",
+          "name": "The Great Wave",
+          "title": "Under the Wave off Kanagawa (The Great Wave), from Thirty-six Views of Mount Fuji",
+          "maker": "Katsushika Hokusai",
+          "year": "1830–32",
+          "circa": true,
+          "owner": "The Metropolitan Museum of Art, New York",
+          "number": "JP1847",
+          "licence": "cc0",
+          "url": "https://www.metmuseum.org/art/collection/search/45434",
+          "whole": "great-wave-whole"
+        },
+        {
+          "id": "kanbara-snow",
+          "name": "Evening Snow at Kanbara",
+          "title": "Evening Snow at Kanbara, from the series “Fifty-three Stations of the Tōkaidō”",
+          "maker": "Utagawa Hiroshige",
+          "year": "1833–34",
+          "circa": true,
+          "owner": "The Metropolitan Museum of Art, New York",
+          "number": "JP2492",
+          "licence": "cc0",
+          "url": "https://www.metmuseum.org/art/collection/search/56915",
+          "whole": "kanbara-snow-whole"
+        },
+        {
+          "id": "wheat-field",
+          "name": "Wheat Field with Cypresses",
+          "title": "Wheat Field with Cypresses",
+          "maker": "Vincent van Gogh",
+          "year": "1889",
+          "owner": "The Metropolitan Museum of Art, New York",
+          "number": "1993.132",
+          "licence": "cc0",
+          "url": "https://www.metmuseum.org/art/collection/search/436535",
+          "whole": "wheat-field-whole"
+        },
+        {
+          "id": "water-lilies",
+          "name": "Water Lilies",
+          "title": "Water Lilies",
+          "maker": "Claude Monet",
+          "year": "1906",
+          "owner": "The Art Institute of Chicago",
+          "number": "1933.1157",
+          "licence": "cc0",
+          "url": "https://www.artic.edu/artworks/16568",
+          "whole": "water-lilies-whole",
+          "copy": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg"
+        },
+        {
+          "id": "oxbow",
+          "name": "The Oxbow",
+          "title": "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm (The Oxbow)",
+          "maker": "Thomas Cole",
+          "year": "1836",
+          "owner": "The Metropolitan Museum of Art, New York",
+          "number": "08.228",
+          "licence": "cc0",
+          "url": "https://www.metmuseum.org/art/collection/search/10497",
+          "whole": "oxbow-whole"
+        },
+        {
+          "id": "carpet",
+          "name": "Carpet of vines and blossoms",
+          "title": "Carpet with Scrolling Vines and Blossoms",
+          "place": "Kashmir or Lahore",
+          "year": "1650",
+          "circa": true,
+          "owner": "The Metropolitan Museum of Art, New York",
+          "number": "14.40.725",
+          "licence": "cc0",
+          "url": "https://www.metmuseum.org/art/collection/search/446646",
+          "whole": "carpet-whole",
+          "turned": 90
+        }
+      ]
+    },
+    {
+      "id": "technology",
+      "name": "Technology",
+      "pictures": [
+        {
+          "id": "circuit",
+          "name": "Circuit"
+        },
+        {
+          "id": "wafer",
+          "name": "Wafer"
+        },
+        {
+          "id": "contours",
+          "name": "Contours"
+        },
+        {
+          "id": "signal",
+          "name": "Signal"
+        },
+        {
+          "id": "earthrise",
+          "name": "Earthrise",
+          "title": "Earthrise",
+          "mission": "Apollo 8",
+          "day": "1968-12-24",
+          "owner": "NASA",
+          "number": "AS08-14-2383",
+          "licence": "public-domain",
+          "url": "https://images.nasa.gov/details/as08-14-2383",
+          "whole": "earthrise-whole"
+        },
+        {
+          "id": "earthset",
+          "name": "Earthset",
+          "title": "Earthset",
+          "mission": "Artemis II",
+          "day": "2026-04-06",
+          "owner": "NASA",
+          "number": "art002e021278",
+          "licence": "public-domain",
+          "url": "https://images.nasa.gov/details/art002e021278",
+          "whole": "earthset-whole"
+        }
+      ]
+    }
+  ]
 }

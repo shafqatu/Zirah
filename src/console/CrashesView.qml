@@ -126,6 +126,12 @@ Item {
                     onClicked: { Clipboard.copy(Crashes.reportText()); view.host.toast(qsTr("Copied. Paste it into a bug report for the app's developers.")) }
                 }
                 PushButton {
+                    readonly property var row: Crashes.list.find(x => x.key === view.selected) || ({})
+                    visible: Crashes.reports && row.kind === "crash"
+                    text: qsTr("Send a report…")
+                    onClicked: Crashes.sendReport(view.selected)
+                }
+                PushButton {
                     text: qsTr("Remove from list")
                     onClicked: Crashes.dismiss(view.selected)
                 }

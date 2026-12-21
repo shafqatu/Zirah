@@ -1,0 +1,20 @@
+# Earbuds (src/earbuds, README.md): AirPods, Galaxy Buds and other Bluetooth
+# headphones. Started by D-Bus activation when the shell sees paired earbuds
+# (or Control Panel asks), so it never runs on a computer without any; never
+# enabled.
+[Unit]
+Description=Earbuds (AirPods, Galaxy Buds and other Bluetooth headphones)
+After=pipewire.service
+
+[Service]
+Type=dbus
+BusName=org.zirah.Earbuds
+ExecStart=/usr/libexec/zirah-earbuds
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+Slice=app.slice
+Nice=5
+# No seccomp-style walls here: in a user unit they imply NoNewPrivileges=,
+# which stops AppArmor moving the microphone's program into its own profile
+UMask=0077

@@ -16,6 +16,10 @@
 # LibreOffice they need, and nothing else comes into the add-on. Office's
 # words do nothing until the Office add-on is there; LibreOffice's help in
 # the language (about 33 MB more) stays out.
+# Spell check everywhere (0.9.6, OK'd 21 Dec 2026: "English in Zirah, other
+# languages in their language packs"): each pack also brings its language's
+# spelling list for the spelling service (src/spell), which Office and
+# Firefox use too; Swahili has a pack with its spelling list alone.
 # Run again after changing the table:   python3 scripts/language-addons.py
 #
 # The table: Zirah's code (src/language/words.py), name, Debian's
@@ -55,8 +59,30 @@ LANGS = [
     ("zh_CN", "Chinese (Simplified)", "zh-cn", "zh-cn", 552, 4130),
     ("ar", "Arabic", "ar", "ar", 574, 3061),
     ("hi", "Hindi", "hi-in", "hi", 485, 2209),
-    # Swahili: Debian has neither (Zirah's own words only)
+    # Swahili: Debian has neither Firefox's nor Office's; its pack is its
+    # spelling list alone (Zirah's own words aren't in Swahili yet)
+    ("sw", "Swahili", None, None, 0, 0),
 ]
+
+# Each language's spelling list (src/spell/core/languages.cpp says the same):
+# Debian's package, the lists in /usr/share/hunspell that are another
+# language's and stay out (Nynorsk, Finland's Swedish, Valencian), and the
+# installed KB of the lists kept (21 December 2026). Finnish is Voikko's: the
+# library, HFST's speller it uses and the Finnish morphology. Malay, Filipino
+# (and Urdu and Pashto, which have no pack) have no good free list.
+SPELL = {
+    "sv": ("hunspell-sv", ["sv_FI"], 2285), "da": ("hunspell-da", [], 3786), "nb": ("hunspell-no", ["nn_NO"], 5166),
+    "de": ("hunspell-de-de", [], 1107), "nl": ("hunspell-nl", [], 2474), "fr": ("hunspell-fr-classical", [], 2816),
+    "es": ("hunspell-es", [], 864), "ca": ("hunspell-ca", ["ca_ES-valencia"], 3110), "it": ("hunspell-it", [], 1332),
+    "pt": ("hunspell-pt-pt", [], 1532), "pt_BR": ("hunspell-pt-br", [], 5328), "pl": ("hunspell-pl", [], 4673),
+    "cs": ("hunspell-cs", [], 3678), "sk": ("hunspell-sk", [], 3502), "hu": ("hunspell-hu", [], 3898),
+    "ro": ("hunspell-ro", [], 2197), "hr": ("hunspell-hr", [], 807), "sl": ("hunspell-sl", [], 2912),
+    "et": ("myspell-et", [], 4511), "lv": ("hunspell-lv", [], 1928), "lt": ("hunspell-lt", [], 1149),
+    "tr": ("hunspell-tr", [], 37519), "id": ("hunspell-id", [], 457), "vi": ("hunspell-vi", [], 38),
+    "af": ("hunspell-af", [], 1190), "ar": ("hunspell-ar", [], 7131), "hi": ("hunspell-hi", [], 296),
+    "sw": ("hunspell-sw", [], 616),
+}
+VOIKKO = (["libvoikko1", "libhfstospell11", "voikko-fi"], 4467)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = os.path.join(ROOT, "mkosi", "addons")
@@ -70,17 +96,53 @@ def write(path, text, mode=0o644):
     os.chmod(path, mode)
 
 
+COPY_ALL = """for p in {packages}; do
+    dpkg-query -L "$p" | while IFS= read -r f; do
+        case "$f" in /usr/share/doc/*|/usr/share/lintian/*|/usr/share/bug/*) continue ;; esac
+        if [ -L "$f" ] || [ -f "$f" ]; then
+            mkdir -p "/out$(dirname "$f")"
+            cp -a "$f" "/out$f"
+        fi
+    done
+done
+"""
+
+# A hunspell package: only its lists in /usr/share/hunspell (not Chromium's
+# .bdic copies or dictionaries-common's files), less another language's
+COPY_LISTS = """# The spelling list: {package}'s lists in /usr/share/hunspell, nothing else
+dpkg-query -L {package} | while IFS= read -r f; do
+    case "$f" in{skip}
+        /usr/share/hunspell/*) ;;
+        *) continue ;;
+    esac
+    if [ -L "$f" ] || [ -f "$f" ]; then
+        mkdir -p "/out$(dirname "$f")"
+        cp -a "$f" "/out$f"
+    fi
+done
+"""
+
 for code, name, ff, lo, ff_kb, lo_kb in LANGS:
+    spell = SPELL.get(code)
+    voikko = code == "fi"
     # Add-on names are a-z, 0-9 and - only (build-addon.sh, zirah-updated):
     # pt_BR's pack is lang-pt-br, zh_CN's lang-zh-cn (Control Panel asks for
     # it the same way, TypingSettings::getLanguagePack)
     code = code.lower().replace("_", "-")
-    packages = [f"firefox-esr-l10n-{ff}"] + ([f"libreoffice-l10n-{lo}"] if lo else [])
-    which = "Firefox and Zirah Office" if lo else "Firefox"
-    mb = round((ff_kb + lo_kb) / 1000, 1)
+    packages = ([f"firefox-esr-l10n-{ff}"] if ff else []) + ([f"libreoffice-l10n-{lo}"] if lo else [])
+    spelling = [spell[0]] if spell else list(VOIKKO[0]) if voikko else []
+    everything = packages + spelling
+    apps = "Firefox and Zirah Office" if lo else "Firefox" if ff else ""
+    which = f"{apps.replace(' and ', ', ')} and spelling" if apps and spelling else apps or "spelling"
+    mb = round((ff_kb + lo_kb + (spell[2] if spell else VOIKKO[1] if voikko else 0)) / 1000, 1)
+    whole = packages + (spelling if voikko else [])         # every file of these
+    copy = COPY_ALL.format(packages=" ".join(whole)) if whole else ""
+    if spell:
+        skip = "".join(f"\n        /usr/share/hunspell/{s}.*) continue ;;" for s in spell[1])
+        copy += COPY_LISTS.format(package=spell[0], skip=skip)
     folder = os.path.join(ADDONS, f"lang-{code}")
     write(os.path.join(folder, "addon.conf"), f"""# {name} for {which} (made by scripts/language-addons.py; change the
-# table there): Debian's {' and '.join(packages)}, about {mb} MB
+# table there): Debian's {' and '.join(everything)}, about {mb} MB
 # installed. Fetched when {name} is added in Control Panel › Language & Region
 # (an administrator's password, as for every add-on); Live=yes: apps opened
 # afterwards have it. build.sh copies only those packages' files; what they
@@ -90,27 +152,25 @@ ARCHES="x86-64 arm64"
 # shellcheck disable=SC2034
 PACKAGES=""
 DKMS_PACKAGES=""
-BUILD_PACKAGES="{' '.join(packages)}"
+BUILD_PACKAGES="{' '.join(everything)}"
 DRIVER_VERSION="1"
 RELOAD_MANAGER=0
 MODULE=""
 """)
     write(os.path.join(folder, "build.sh"), f"""#!/bin/sh
 # {name} for {which} (made by scripts/language-addons.py): the files of
-# {' and '.join(packages)} from the build root and their copyright files, nothing else.
+# {' and '.join(everything)} from the build root and their copyright files, nothing else.
 set -eu
-for p in {' '.join(packages)}; do
-    dpkg-query -L "$p" | while IFS= read -r f; do
-        case "$f" in /usr/share/doc/*|/usr/share/lintian/*|/usr/share/bug/*) continue ;; esac
-        if [ -L "$f" ] || [ -f "$f" ]; then
-            mkdir -p "/out$(dirname "$f")"
-            cp -a "$f" "/out$f"
-        fi
-    done
-done
-# Their licences (Debian's copyright files) go with them
-sh /src/scripts/addon-copyright.sh {' '.join(packages)}
+{copy}# Their licences (Debian's copyright files) go with them
+sh /src/scripts/addon-copyright.sh {' '.join(everything)}
 """, 0o755)
+    if apps and spelling:
+        where = "Zirah's apps" if voikko else "Zirah's apps, Zirah Office and Firefox"
+        description = f"{apps} in {name}: their menus and words; and {name} spelling for {where}. Zirah's own apps speak it already."
+    elif apps:
+        description = f"{apps} in {name}: their menus and words. Zirah's own apps speak it already."
+    else:
+        description = f"{name} spelling for Zirah's apps, Zirah Office and Firefox."
     write(os.path.join(CATALOG, f"lang-{code}.conf"), f"""# Zirah's system add-ons (docs/design.md, "System add-ons"): what
 # Control Panel and zirah-updated know about each one before it's
 # installed. Made by scripts/language-addons.py; built by
@@ -120,7 +180,7 @@ sh /src/scripts/addon-copyright.sh {' '.join(packages)}
 # Language & Region; hidden from Software. Live=yes: it joins /usr at once.
 [Addon]
 Title={name} for {which}
-Description={which} in {name}: their menus and words. Zirah's own apps speak it already.
+Description={description}
 Kind=other
 NonFree=no
 Driver=1

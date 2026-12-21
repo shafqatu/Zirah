@@ -1,7 +1,7 @@
 {
  "%1 can’t be installed": "Sovellusta %1 ei voi asentaa",
  "%1 can’t be installed on Zirah": "Sovellusta %1 ei voi asentaa Zirahiin",
- "%1 can’t run on Zirah": "%1 ei toimi Zirahillä",
+ "%1 can’t run on Zirah": "%1 ei toimi Zirahilla",
  "%1 didn’t start. Try it from Applications.": "%1 ei käynnistynyt. Kokeile sitä Sovelluksista.",
  "%1 is in Applications": "%1 on Sovelluksissa",
  "%1 is locked, so it isn’t installed": "%1 on lukittu, joten sitä ei ole asennettu",
@@ -200,7 +200,7 @@
  "Zirah can run it in a Fedora box: another Linux, walled like the Debian apps box. The box is made once, then other Fedora apps go in it too.": "Zirah voi ajaa sen Fedora-laatikossa: toisessa Linuxissa, joka on eristetty samoin kuin Debian-sovelluslaatikko. Laatikko luodaan kerran, ja sen jälkeen muutkin Fedora-sovellukset menevät siihen.",
  "Zirah can’t check who made this file": "Zirah ei voi tarkistaa, kuka on tehnyt tämän tiedoston",
  "Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.": "Zirah yhdistää WireGuard- ja OpenVPN-palvelimiin itse. Pyydä sovelluksen %1 tekijöiltä WireGuard- tai OpenVPN-tiedosto ja avaa se.",
- "Zirah has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.": "Zirahissä on ajurit useimmille laitteille sisäänrakennettuna. Laitteisto näyttää, mikä toimii ja mitkä ajurit voi lisätä.",
+ "Zirah has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.": "Zirahissa on ajurit useimmille laitteille sisäänrakennettuna. Laitteisto näyttää, mikä toimii ja mitkä ajurit voi lisätä.",
  "Zirah removes it with its drive.": "Zirah poistaa sen asemansa kanssa.",
  "Zirah takes it out of the box, with the parts only it needed.": "Zirah poistaa sen laatikosta sekä osat, joita vain se tarvitsi.",
  "Zirah’s apps box tool is missing, so nothing was installed.": "Zirahin sovelluslaatikon työkalu puuttuu, joten mitään ei asennettu.",

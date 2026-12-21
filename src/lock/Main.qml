@@ -18,6 +18,7 @@ Window {
     property bool largeText: false
     property bool highContrast: false
     property string menu: ""              // "", "restart", "power", "a11y"
+    property bool keysShown: false        // the lock screen's own keyboard
     readonly property real textScale: largeText ? 1.12 : 1
 
     // Morning steel (10 Dec 2026, the person's pick of four light looks):
@@ -226,7 +227,9 @@ Window {
         visible: win.primary
         anchors.centerIn: parent
         // Below a ringing alarm's card, however tall the counts above it are
-        anchors.verticalCenterOffset: 40 + (alarmCard.visible ? Math.max(0, alarmCard.y + alarmCard.height + 20 - (win.height - height) / 2 - 40) : 0)
+        // and above the screen keyboard, so the password's dots stay in sight
+        anchors.verticalCenterOffset: Math.min(40 + (alarmCard.visible ? Math.max(0, alarmCard.y + alarmCard.height + 20 - (win.height - height) / 2 - 40) : 0),
+                                               lockKeys.visible ? lockKeys.y - 16 - height / 2 - win.height / 2 : 100000)
         width: 340 * win.textScale
         height: cardColumn.implicitHeight + 48
         radius: 16
@@ -442,12 +445,12 @@ Window {
             icon: "M12 4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z M5 9l7 1 7-1 M12 10v4 M9 21l3-7 3 7"
             onClicked: win.menu = win.menu === "a11y" ? "" : "a11y"
         }
-        // The lock screen's own on-screen keyboard, once it exists (a hook)
+        // The lock screen's own on-screen keyboard (Accessibility's "a11y.osk")
         RoundButton {
             visible: Lock.keyboardButton
-            label: qsTr("On-screen keyboard")
+            label: qsTr("On-screen keyboard"); on: win.keysShown
             icon: "M3 7h18v11H3z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M7 14h10"
-            onClicked: Lock.showKeyboard()
+            onClicked: { win.keysShown = !win.keysShown; password.forceActiveFocus() }
         }
         RoundButton {
             label: qsTr("Restart"); on: win.menu === "restart"
@@ -536,6 +539,94 @@ Window {
                         Accessible.checked: a11yRow.on
                     }
                 }
+            }
+        }
+    }
+
+    // ---- The keyboard: the person's layout, typed straight into the password (0.9.6) ----
+    // No Fcitx here: a keyboard way's letters (KeyFaces) go into the field as
+    // they are; the sign goes to the next of the person's keyboard ways.
+    // Nothing of what's typed shows, and there are no candidates.
+    property int wayIndex: 0
+    readonly property string wayId: Lock.keyboardWays[wayIndex % Math.max(1, Lock.keyboardWays.length)] || "keyboard-us"
+    readonly property var way: KeyFaces.layoutOf(wayId)
+    readonly property var wayFaces: KeyFaces.faces(way.layout, way.variant)
+    // The sign: the language in its own words (اردو, Deutsch, العربية), as on
+    // the screen keyboard's space bar; else the layout's letters
+    function ownName(code) {
+        const loc = Qt.locale(code)
+        const n = loc.name !== "C" ? loc.nativeLanguageName : ""
+        return n ? n.charAt(0).toUpperCase() + n.slice(1) : ""
+    }
+    readonly property string wayName: {
+        const l = way.layout, v = way.variant || ""
+        if (l === "pk" && v.startsWith("urd")) return "اردو"
+        if (l === "af" && v === "ps" || l === "pk" && v === "ps") return "پښتو"
+        if (l === "ara") return ownName("ar")
+        if (l === "ir") return ownName("fa")
+        if (["us", "gb", "au", "ca", "ie", "nz", "za"].includes(l) && !v) return "English"
+        return ownName(l) || (v ? l + " " + v : l).toUpperCase()
+    }
+    Rectangle {
+        id: lockKeys
+        visible: win.primary && win.keysShown && Lock.keyboardButton
+        anchors.horizontalCenter: parent.horizontalCenter
+        // Down beside the corner buttons when there's room for both
+        anchors.bottom: parent.bottom; anchors.bottomMargin: (win.width - width) / 2 >= 250 ? 24 : 92
+        width: Math.min(900, win.width - 48)
+        height: lockKeyGrid.implicitHeight + 64
+        radius: win.t.popRadius === 0 ? 0 : 16
+        // (in the person's theme, as the desktop's keyboard)
+        color: win.t.popSolid
+        border.width: 1; border.color: win.t.popBorder
+        // A shade under the keys, so the light keys stand out (as on the desktop)
+        Rectangle {
+            visible: win.t.style !== "mono"
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0, parent.radius - 1)
+            color: win.t.dark ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.07)
+        }
+        Rectangle {
+            id: lockSign
+            x: 12; y: 10
+            width: signText.implicitWidth + 18; height: 30
+            radius: win.t.popRadius === 0 ? 0 : 6
+            color: win.accent
+            Text {
+                id: signText
+                anchors.centerIn: parent
+                text: win.wayName
+                color: win.accentInk
+                font.family: /[\u0600-\u06FF]/.test(text) ? "Noto Naskh Arabic" : win.t.font
+                font.pixelSize: Theme.fs(13); font.weight: Font.Bold
+            }
+            MouseArea {
+                anchors.fill: parent
+                enabled: Lock.keyboardWays.length > 1
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.wayIndex = (win.wayIndex + 1) % Lock.keyboardWays.length
+            }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Next way to type: %1").arg(win.wayName)
+        }
+        ScreenKeys {
+            id: lockKeyGrid
+            x: 12; y: 50
+            width: parent.width - 24
+            showMods: false
+            keyH: 40
+            faces: win.wayFaces.keys || {}
+            rtl: win.wayFaces.rtl === true
+            spaceLabel: win.wayName
+            onTyped: (text, place) => { if (password.enabled) password.insert(password.cursorPosition, text) }
+            onSpecial: (name) => {
+                if (!password.enabled) return
+                if (name === "BackSpace" && password.cursorPosition > 0) password.remove(password.cursorPosition - 1, password.cursorPosition)
+                else if (name === "Return") win.submit()
+                else if (name === "Left") password.cursorPosition = Math.max(0, password.cursorPosition - 1)
+                else if (name === "Right") password.cursorPosition = Math.min(password.length, password.cursorPosition + 1)
+                else if (name === "space") password.insert(password.cursorPosition, " ")
+                else if (name === "Tab") password.forceActiveFocus()
             }
         }
     }

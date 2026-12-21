@@ -5,6 +5,7 @@
 //   zirah-vpn-run --gateway   its half that talks to a company's gateway,
 //                              without rights (gateway.h); fd 3 is the other half
 //   zirah-vpn-run --probe A   which kind of VPN answers at A (probe.h), as the person
+//   zirah-vpn-run --reach U   whether the site of page U answers from here (probe.h)
 //   zirah-vpn-run --ping      how far servers are, as the person
 //   zirah-vpn-run --lookup H  a server's address now, past the kill switch
 //                              (zirah-vpn-lookup@.service; the answer is in vpn-ip.json)
@@ -38,6 +39,7 @@ int main(int argc, char **argv)
     if (what == "--ping") return runPing();
     QCoreApplication app(argc, argv);
     if (what == "--probe" && argc > 2) return runProbe(QString::fromLocal8Bit(argv[2]));
+    if (what == "--reach" && argc > 2) return runReach(QString::fromLocal8Bit(argv[2]));
     if (::geteuid() != 0) { qWarning("zirah-vpn-run: run by Zirah's security service"); return 1; }
     if (what == "--cleanup") { tunnel::undo(); return 0; }
     if (what == "--lookup" && argc > 2) {

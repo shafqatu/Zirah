@@ -99,7 +99,7 @@
  "The file’s extra key (PresharedKey) isn’t one.": "A fájl kiegészítő kulcsa (PresharedKey) nem valódi kulcs.",
  "The hotspot didn’t start: %1": "A hotspot nem indult el: %1",
  "The password needs 8 to 63 characters (letters, digits and signs, without accents).": "A jelszó 8–63 karakter (betűk, számjegyek és jelek, ékezetek nélkül).",
- "The server and Zirah have no kind of protection in common.": "A kiszolgálónak és a Zirahnek nincs közös védelmi típusa.",
+ "The server and Zirah have no kind of protection in common.": "A kiszolgálónak és a Zirahnak nincs közös védelmi típusa.",
  "The server didn’t accept the shared key.": "A kiszolgáló nem fogadta el a megosztott kulcsot.",
  "The server didn’t accept this computer’s certificate.": "A kiszolgáló nem fogadta el a számítógép tanúsítványát.",
  "The server’s Rosenpass didn’t answer.": "A kiszolgáló Rosenpassa nem válaszolt.",

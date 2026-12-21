@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "سرټيفکېټ تر %1 %2 پورې",
  "Choose a .vcf or .csv file": ".vcf يا .csv فائل خوښ کړئ",
  "Choose a file": "فائل خوښ کړئ",
+ "Contacts’ notes": "د رابطې نوټس",
  "Copied %1.": "%1 کاپي شو.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "هر څۀ %1 ته کاپي کوي او په %2 کښې کارډ ډيليټ کوي. په سرور دا بيا واپس نۀ شي کېدے.",
  "Delete %1?": "%1 ډيليټ کړو؟",

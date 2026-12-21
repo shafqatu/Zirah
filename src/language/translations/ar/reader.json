@@ -1,0 +1,12 @@
+{
+ "Put In Scanned Page": "إدراج صفحة ممسوحة ضوئيا",
+ "Put In Scanned Pages": "إدراج صفحات ممسوحة ضوئيا",
+ "Reader’s PDF forms": "نماذج PDF في تطبيق القارئ",
+ "Reader’s notes": "الملاحظات في تطبيق القارئ",
+ "Scan.pdf": "مسح ضوئي.pdf",
+ "That page isn't in this PDF any more.": "لم تعد تلك الصفحة في ملف PDF هذا.",
+ "The PDF the pages were for isn't open any more, so they're a new PDF here. Save it to keep them.": "لم يعد ملف PDF الذي كانت الصفحات له مفتوحا، لذا صارت هنا ملف PDF جديدا. احفظه للاحتفاظ بها.",
+ "The scanned pages couldn't be read.": "تعذرت قراءة الصفحات الممسوحة ضوئيا.",
+ "Zirah Scan didn't open.": "لم يُفتح زرہ الماسح.",
+ "Zirah Scan is opening for “%1”": "جارٍ فتح زرہ الماسح من أجل «%1»"
+}

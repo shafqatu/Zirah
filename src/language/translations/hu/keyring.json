@@ -149,7 +149,7 @@
  "You already have a passkey for %1": "Már van jelkulcsa ehhez: %1",
  "You already have a passkey for fieldnote.example": "Már van jelkulcsa ehhez: fieldnote.example",
  "You typed your login password in the last 5 minutes, so it isn’t asked again yet.": "Az utolsó 5 percben beírta a bejelentkezési jelszavát, ezért még nem kéri újra.",
- "Your keyring’s files were changed outside Zirah and can’t be trusted: %1": "A kulcstartója fájljait a Zirahen kívül módosították, ezért nem megbízhatók: %1",
+ "Your keyring’s files were changed outside Zirah and can’t be trusted: %1": "A kulcstartója fájljait a Zirahon kívül módosították, ezért nem megbízhatók: %1",
  "Your login password (%1)": "A bejelentkezési jelszava (%1)",
  "Your login password (Alex Morgan)": "A bejelentkezési jelszava (Alex Morgan)",
  "Your login password was changed": "A bejelentkezési jelszava megváltozott",

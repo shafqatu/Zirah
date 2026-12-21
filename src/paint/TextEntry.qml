@@ -45,7 +45,8 @@ Item {
         Keys.onReturnPressed: (e) => { if (e.modifiers & Qt.ShiftModifier) e.accepted = false; else entry.commit() }
         Keys.onEnterPressed: entry.commit()
         Keys.onEscapePressed: entry.cancel()
-        onActiveFocusChanged: if (!activeFocus && entry.visible) entry.commit()
+        onActiveFocusChanged: if (!activeFocus && entry.visible && !paintSpell.menuOpen) entry.commit()
         Accessible.name: qsTr("Text to paint")
+        SpellCheck { id: paintSpell; field: "paint/text"; place: qsTr("Paint’s text"); app: "Paint" }
     }
 }

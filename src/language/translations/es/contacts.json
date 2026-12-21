@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Certificado hasta %1 %2",
  "Choose a .vcf or .csv file": "Elige un archivo .vcf o .csv",
  "Choose a file": "Elegir un archivo",
+ "Contacts’ notes": "Notas de Contactos",
  "Copied %1.": "Copiado %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Copia todo en %1 y elimina allí la tarjeta de %2. No se puede deshacer en el servidor.",
  "Delete %1?": "¿Eliminar %1?",

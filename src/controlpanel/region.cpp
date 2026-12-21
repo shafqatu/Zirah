@@ -194,9 +194,11 @@ QVariantList Region::languageChoices() const
         // and English words
         const QString code = m.captured(1), lang = code.section(u'_', 0, 0);
         static const QString words = QStringLiteral("/usr/share/zirah/translations/zirah_");
-        if (QFile::exists(words + code + QStringLiteral(".qm")) || (lang != u"zh" && QFile::exists(words + lang + QStringLiteral(".qm"))))
-            sub += QStringLiteral(" · ") + tr("Zirah speaks it");
-        out << QVariantMap{{"value", code}, {"label", languageLabel(loc)}, {"sub", sub}};
+        const bool speaks = QFile::exists(words + code + QStringLiteral(".qm")) || (lang != u"zh" && QFile::exists(words + lang + QStringLiteral(".qm")));
+        if (speaks) sub += QStringLiteral(" · ") + tr("Zirah speaks it");
+        // (speaks, english: spell check's "Add a language" says what each brings)
+        out << QVariantMap{{"value", code}, {"label", languageLabel(loc)}, {"sub", sub}, {"speaks", speaks},
+                           {"english", QLocale::languageToString(loc.language())}};
     }
     QCollator col;
     std::sort(out.begin(), out.end(), [&](const QVariant &a, const QVariant &b) { return col.compare(a.toMap().value("label").toString(), b.toMap().value("label").toString()) < 0; });

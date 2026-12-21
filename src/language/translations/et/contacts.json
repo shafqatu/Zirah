@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Sertifikaat kuni %1 %2",
  "Choose a .vcf or .csv file": "Valige .vcf- või .csv-fail",
  "Choose a file": "Valige fail",
+ "Contacts’ notes": "Kontaktide märkmed",
  "Copied %1.": "Kopeeritud: %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Kopeerib kõik kontole %1 ja kustutab sealt kaardi %2. Serveris ei saa seda tagasi võtta.",
  "Delete %1?": "Kas kustutada %1?",

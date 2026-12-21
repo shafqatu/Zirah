@@ -24,6 +24,10 @@ qt_add_resources(zirah-control-panel "weekly_services" PREFIX "/netmonitor" BASE
 # Travel (src/travel): its page
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
 target_include_directories(zirah-control-panel PRIVATE ${ZIRAH_TRAVEL_INCLUDES})
+# Problem reports (src/problems): their card under Privacy, with the sheet of what's
+# sent by itself (the client by path: report/core has a store.h too)
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/problems/client)
 # Help from a friend (src/friend): its card under Sharing, its visits in Security Center
 include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
 target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/friend ${CMAKE_SOURCE_DIR}/friend/panel ${CMAKE_SOURCE_DIR}/language)
@@ -57,6 +61,7 @@ qt_add_qml_module(zirah-control-panel
         DisplaysPage.qml
         AboutPage.qml
         WallpaperPage.qml
+        WallpaperAbout.qml
         CertificatesPage.qml
         PlannedPage.qml
         SharingPage.qml
@@ -65,6 +70,18 @@ qt_add_qml_module(zirah-control-panel
         BrowserTile.qml
         NetworkPage.qml
         BluetoothPage.qml
+        # Bluetooth › your earbuds: AirPods, Galaxy Buds and any other (src/earbuds; canvas board AirPods)
+        BudsPage.qml
+        BudsHero.qml
+        BudsListening.qml
+        BudsButtons.qml
+        BudsMic.qml
+        BudsPhone.qml
+        BudsAbout.qml
+        BudsConnect.qml
+        BudsFinger.qml
+        BudsGrid.qml
+        BudsTile.qml
         SoundPage.qml
         UsersPage.qml
         # Fingerprint login: Users' fingers, the administrator's card, Hardware's reader
@@ -103,6 +120,10 @@ qt_add_qml_module(zirah-control-panel
         # Language & Region › Typing: the ways to type (Fcitx 5) and adding one
         TypingCard.qml
         AddTypingSheet.qml
+        # Spell check everywhere: Language & Region's Spelling card, Words I added, Add a language
+        SpellingCard.qml
+        WordsSheet.qml
+        AddLanguageSheet.qml
         # Keyboard & Mouse › Typing: clipboard history and the emoji picker
         KeyTabs.qml
         KeyTypingPage.qml
@@ -122,9 +143,10 @@ qt_add_qml_module(zirah-control-panel
         HealthChart.qml
         HealthTones.qml
         PrivacyPage.qml
+        ProblemReportsCard.qml
+        ${ZIRAH_PROBLEMS_SHARED_QML}
         CameraPrivacy.qml
         PrintersPage.qml
-        ScanDialog.qml
         BackupPage.qml
         VersionsCard.qml
         RestoreDialog.qml
@@ -242,6 +264,7 @@ qt_add_qml_module(zirah-control-panel
         # Just this once: its settings, its diary and the once-lockers open now
         onceinfo.cpp onceinfo.h ${CMAKE_SOURCE_DIR}/common/once.h ${CMAKE_SOURCE_DIR}/common/packagekind.h
         ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT}
+        ${ZIRAH_PROBLEMS_CLIENT}
         ${ZIRAH_TRAVEL_CLIENT}
         ${ZIRAH_FRIEND_VISITS} ${ZIRAH_FRIEND_PANEL}
         # Viruses: the list, the last checks and what's locked away (zirah-virusd)
@@ -262,7 +285,11 @@ qt_add_qml_module(zirah-control-panel
         ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         ${CMAKE_SOURCE_DIR}/common/aihistory.cpp ${CMAKE_SOURCE_DIR}/common/aihistory.h
         ${CMAKE_SOURCE_DIR}/common/btcontrol.cpp ${CMAKE_SOURCE_DIR}/common/btcontrol.h
+        ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
         ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
+        # Bluetooth › your earbuds: what their service says, and the five-second microphone try
+        ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.cpp ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbudsbus.h
+        mictry.cpp mictry.h
         software.cpp software.h
         displays.cpp displays.h
         certificates.cpp certificates.h
@@ -294,7 +321,6 @@ qt_add_qml_module(zirah-control-panel
         typingsettings.cpp typingsettings.h ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
         clipsettings.cpp clipsettings.h
         printing.cpp printing.h
-        scanning.cpp scanning.h
         backupsettings.cpp backupsettings.h
         # Accounts: signing in to Google and Microsoft (Mail's OAuth code), the shared accounts.json
         accountsignin.cpp accountsignin.h
@@ -310,7 +336,7 @@ qt_add_qml_module(zirah-control-panel
         ${CMAKE_SOURCE_DIR}/backup/backupsecret.cpp ${CMAKE_SOURCE_DIR}/backup/backupsecret.h
         ${CMAKE_SOURCE_DIR}/common/shortcuts.h ${CMAKE_SOURCE_DIR}/common/wayfireini.h
 )
-target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/earbuds/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
     # Accounts: Mail's sign-in code, the shared accounts list and zirah-pim's socket (last, so their names never shadow ours)
     ${CMAKE_SOURCE_DIR}/mail ${CMAKE_SOURCE_DIR}/pim/core ${CMAKE_SOURCE_DIR}/pim/client
     ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common)

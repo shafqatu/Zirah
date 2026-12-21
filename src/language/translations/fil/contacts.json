@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Certificate hanggang %1 %2",
  "Choose a .vcf or .csv file": "Pumili ng .vcf o .csv na file",
  "Choose a file": "Pumili ng file",
+ "Contacts’ notes": "Mga tala sa Contacts",
  "Copied %1.": "Nakopya ang %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Kinokopya ang lahat sa %1 at dine-delete ang card na %2 doon. Hindi na maaaring i-undo sa server.",
  "Delete %1?": "I-delete ang %1?",

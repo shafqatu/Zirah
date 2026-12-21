@@ -2,6 +2,11 @@
  "%1 chapters changed since you opened them": "Kapitoly zmenené od ich otvorenia: %1",
  "%1 chapters have changes. If you don't save, they will be lost.": "Kapitoly so zmenami: %1. Ak ich neuložíte, stratia sa.",
  "%1 — Notes": "%1 — Poznámky",
+ "%n to look at · F7": [
+  "%n na kontrolu · F7",
+  "%n na kontrolu · F7",
+  "%n na kontrolu · F7"
+ ],
  "A chapter can't go inside itself.": "Kapitola nemôže ísť sama do seba.",
  "A picture inside the note": "Obrázok vnútri poznámky",
  "Added to SUMMARY.md": "Pridané do SUMMARY.md",
@@ -12,6 +17,7 @@
  "Another program saved newer versions. Save yours over them?": "Iný program uložil novšie verzie. Uložiť vaše cez ne?",
  "Book: %1": "Kniha: %1",
  "Bulleted List": "Odrážkový zoznam",
+ "Check Spelling": "Skontrolovať pravopis",
  "Checklist": "Kontrolný zoznam",
  "Choose a Picture": "Vybrať obrázok",
  "Choose where to save it first.": "Najprv vyberte, kam ho uložiť.",
@@ -47,6 +53,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Zatiaľ žiadne kapitoly. Súbory Markdown, ktoré dáte do tohto priečinka, sa zobrazia tu.",
  "Not in the contents": "Nie je v obsahu",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Poznámky ponechali vaše neuložené zmeny z minulého razu. Uložte ich alebo zavrite, aby sa zahodili.",
+ "Notes’ text": "Text v aplikácii Poznámky",
  "Numbered List": "Číslovaný zoznam",
  "Open Folder as a Book…": "Otvoriť priečinok ako knihu…",
  "Open a Folder as a Book": "Otvoriť priečinok ako knihu",

@@ -14,6 +14,8 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QFont>
+#include <QKeySequence>
+#include <QRectF>
 #include <QList>
 #include <QPointer>
 #include <QQuickItem>
@@ -63,6 +65,39 @@ class TerminalView : public QQuickItem
     Q_PROPERTY(bool hasSelection READ hasSelection NOTIFY selectionChanged)
     Q_PROPERTY(int scrollback READ scrollback NOTIFY scrollChanged)        // lines above the screen
     Q_PROPERTY(int scrollOffset READ scrollOffset WRITE setScrollOffset NOTIFY scrollChanged)   // lines scrolled back
+    // ---- 0.9.6 ----
+    // Type (L5): weight, letter spacing, joined symbols, bold in the bright colours
+    Q_PROPERTY(int fontWeight READ fontWeight WRITE setFontWeight NOTIFY lookChanged)
+    Q_PROPERTY(qreal letterSpacing READ letterSpacing WRITE setLetterSpacing NOTIFY lookChanged)
+    Q_PROPERTY(bool ligatures READ ligatures WRITE setLigatures NOTIFY lookChanged)
+    Q_PROPERTY(bool boldBright READ boldBright WRITE setBoldBright NOTIFY lookChanged)
+    // Room at the left for the marks of finished commands (a shell that sends them)
+    Q_PROPERTY(int gutter READ gutter WRITE setGutter NOTIFY lookChanged)
+    // Find: the pattern isn't a valid regular expression
+    Q_PROPERTY(bool findError READ findError NOTIFY matchesChanged)
+    Q_PROPERTY(qreal cellWidth READ cellWidth NOTIFY sizeChanged)
+    Q_PROPERTY(qreal cellHeight READ cellHeight NOTIFY sizeChanged)
+    // Where the cursor is drawn, in the view (for its glide, L6)
+    Q_PROPERTY(QRectF cursorRect READ cursorRect NOTIFY cursorMoved)
+    Q_PROPERTY(bool cursorShown READ cursorShown NOTIFY cursorMoved)
+    // The keys the window uses (F12): every other key goes to the program. Empty: Ctrl+Shift keys, as before
+    Q_PROPERTY(QStringList windowKeys READ windowKeys WRITE setWindowKeys NOTIFY windowKeysChanged)
+    // Type in all sides (F3): keys typed here are also told by keyTyped
+    Q_PROPERTY(bool broadcast READ broadcast WRITE setBroadcast NOTIFY broadcastChanged)
+    // Behaviour
+    Q_PROPERTY(bool clickMoves READ clickMoves WRITE setClickMoves NOTIFY behaviourChanged)       // F13
+    Q_PROPERTY(bool askPaste READ askPaste WRITE setAskPaste NOTIFY behaviourChanged)             // F10: pastes go to pasteRequested
+    Q_PROPERTY(bool copyOnSelect READ copyOnSelect WRITE setCopyOnSelect NOTIFY behaviourChanged)
+    Q_PROPERTY(bool altScreen READ altScreen NOTIFY altScreenChanged)                             // a full-screen program
+    // Command blocks (F1), from the shell's marks (OSC 133)
+    Q_PROPERTY(int blockCount READ blockCount NOTIFY blocksChanged)
+    Q_PROPERTY(int hoveredBlock READ hoveredBlock NOTIFY hoveredBlockChanged)
+    Q_PROPERTY(bool atPrompt READ atPrompt NOTIFY blocksChanged)                                  // typing a command
+    // Progress a program reports (OSC 9;4): -1 none, else 0..100; state normal, error, paused, busy
+    Q_PROPERTY(int progress READ progress NOTIFY progressChanged)
+    Q_PROPERTY(QString progressState READ progressState NOTIFY progressChanged)
+    // Root (F5): "" not root, "here" on this computer, else the server's name
+    Q_PROPERTY(QString root READ root NOTIFY rootChanged)
 
   public:
     explicit TerminalView(QQuickItem *parent = nullptr);
@@ -139,6 +174,64 @@ class TerminalView : public QQuickItem
     /** Where the matches are, as fractions of all the lines (for marks beside the scroll bar). */
     Q_INVOKABLE QVariantList matchFractions() const;
 
+    // ---- 0.9.6 ----
+    int fontWeight() const { return m_weight; }
+    void setFontWeight(int w);
+    qreal letterSpacing() const { return m_letterSpacing; }
+    void setLetterSpacing(qreal px);
+    bool ligatures() const { return m_ligatures; }
+    void setLigatures(bool on);
+    bool boldBright() const { return m_boldBright; }
+    void setBoldBright(bool on);
+    int gutter() const { return m_gutter; }
+    void setGutter(int px);
+    bool findError() const { return m_findError; }
+    qreal cellWidth() const { return m_cellW; }
+    qreal cellHeight() const { return m_cellH; }
+    QRectF cursorRect() const;
+    bool cursorShown() const;
+    QStringList windowKeys() const { return m_windowKeyText; }
+    void setWindowKeys(const QStringList &keys);
+    bool broadcast() const { return m_broadcast; }
+    void setBroadcast(bool on);
+    bool clickMoves() const { return m_clickMoves; }
+    void setClickMoves(bool on) { if (m_clickMoves != on) { m_clickMoves = on; emit behaviourChanged(); } }
+    bool askPaste() const { return m_askPaste; }
+    void setAskPaste(bool on) { if (m_askPaste != on) { m_askPaste = on; emit behaviourChanged(); } }
+    bool copyOnSelect() const { return m_copyOnSelect; }
+    void setCopyOnSelect(bool on) { if (m_copyOnSelect != on) { m_copyOnSelect = on; emit behaviourChanged(); } }
+    bool altScreen() const { return m_altScreen; }
+    int blockCount() const { return int(m_blocks.size()); }
+    int hoveredBlock() const { return m_hoverBlock; }
+    bool atPrompt() const;
+    int progress() const { return m_progress; }
+    QString progressState() const { return m_progressState; }
+    QString root() const { return m_root; }
+
+    /** Find, with more choices: a regular expression, whole words, and only in one command's output (block, -1: everywhere). */
+    Q_INVOKABLE void findIn(const QString &text, bool backward, bool matchCase, bool regex, bool wholeWord, int block);
+    /** Paste text as typed (control codes removed, as a bracketed paste), without asking. */
+    Q_INVOKABLE void pasteText(const QString &text);
+    /** Type a key here as if pressed (Type in all sides). */
+    Q_INVOKABLE void typeKey(int key, int modifiers, const QString &text);
+    /** Type a saved command whose blanks (▢) wait to be filled: the cursor goes to the first, Tab to the next. */
+    Q_INVOKABLE void typeWithBlanks(const QString &command);
+    // Command blocks
+    /** { command, exit (-1 unknown), ms, running, done, top, bottom (px in the view), promptLine } */
+    Q_INVOKABLE QVariantMap blockInfo(int index) const;
+    Q_INVOKABLE QString blockOutput(int index, int maxLines = 5000) const;
+    /** The block whose command has scrolled off the top while its output is shown, or -1. */
+    Q_INVOKABLE int stickyBlock() const;
+    Q_INVOKABLE int lastFinishedBlock() const;
+    Q_INVOKABLE void showBlock(int index);   // its command at the top
+    /** Back (step < 0) or on (step > 0) to a command's prompt. */
+    Q_INVOKABLE void goToCommand(int step);
+    /** Each command's place on the scroll bar: [{ at, kind: ok|bad|run }] */
+    Q_INVOKABLE QVariantList blockFractions() const;
+    // Links (F7, F8)
+    /** Links, paths, commits and addresses on the screen: [{ x, y, width, height, text, kind, uri, at }] (at: a file's line) */
+    Q_INVOKABLE QVariantList linkTargets() const;
+
   signals:
     void lookChanged();
     void titleChanged();
@@ -150,6 +243,21 @@ class TerminalView : public QQuickItem
     void matchesChanged();
     void finished(int exitCode);
     void bell();
+    void cursorMoved();
+    void windowKeysChanged();
+    void broadcastChanged();
+    void behaviourChanged();
+    void altScreenChanged();
+    void blocksChanged();
+    void hoveredBlockChanged();
+    void progressChanged();
+    void rootChanged();
+    void keyTyped(int key, int modifiers, const QString &text);
+    void pasteRequested(const QString &text);
+    void commandStarted(int index);
+    void commandFinished(int index, int exitCode, qint64 ms);
+    /** Ctrl+click on a link: kind url, file, commit, address; uri for a program's own link (OSC 8) */
+    void linkActivated(const QString &text, const QString &kind, const QString &uri);
 
   protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
@@ -164,6 +272,9 @@ class TerminalView : public QQuickItem
     void mouseReleaseEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
+    void hoverMoveEvent(QHoverEvent *e) override;
+    void hoverLeaveEvent(QHoverEvent *e) override;
+    void keyReleaseEvent(QKeyEvent *e) override;
     void focusInEvent(QFocusEvent *e) override;
     void focusOutEvent(QFocusEvent *e) override;
 
@@ -242,6 +353,39 @@ class TerminalView : public QQuickItem
                        const std::function<QColor(int)> &colourAt) const;
     void scrollToLine(qint64 line);
 
+    // ---- 0.9.6 ----
+    struct Block
+    {
+        qint64 prompt = -1, input = -1, output = -1, end = -1;   // buffer lines
+        int inputCol = 0;
+        int exit = -1;
+        bool ran = false, done = false;
+        qint64 startMs = 0, ms = 0;
+        QString command;
+    };
+    struct Link { qint64 line; int from, to; QString uri; };
+    struct Found { int from, to; QString text, kind, uri; int at = 0; };   // at: a file's line
+    void shellMark(const QByteArray &payload);
+    void programLink(const QByteArray &payload);
+    void programProgress(const QByteArray &payload);
+    int blockAtLine(qint64 line) const;          // the block holding a line, or -1
+    std::function<void()> blockMover(int oldCols, int oldRows, int newCols);
+    qint64 blockLastLine(int index) const;
+    void repaintBlock(int index);
+    void dropOldBlocks();
+    QString blockLabel(const Block &b) const;
+    QList<Found> linksOnLine(qint64 line) const;
+    void updateHoverLink(const QPointF &p, Qt::KeyboardModifiers mods);
+    void checkRoot();
+    void setRoot(const QString &r);
+    bool moveCursorTo(const Pos &target);
+    void typeArrows(int count);
+    void deliverPaste(const QString &text);
+    void paintMark(QPainter *p, const Block &b, qreal y, qreal band) const;
+    void paintTime(QPainter *p, const Block &b, const QList<VTermScreenCell> &cells, qreal y) const;
+    Pos cellUnder(const QPointF &p) const;   // the cell under a point (posAt gives the nearer edge)
+    qreal left() const { return m_padding + m_gutter; }   // where column 0 starts
+
     VTerm *m_vt = nullptr;
     VTermScreen *m_screen = nullptr;
     int m_master = -1;
@@ -300,4 +444,34 @@ class TerminalView : public QQuickItem
     QString m_title, m_cwd;
     QByteArray m_titleBuf, m_oscBuf;
     QString m_preedit;
+
+    // ---- 0.9.6 ----
+    int m_weight = 400;
+    qreal m_letterSpacing = 0;
+    bool m_ligatures = false, m_boldBright = true;
+    QStringList m_windowKeyText;
+    QList<QKeySequence> m_windowKeys;
+    bool m_broadcast = false, m_typing = false;
+    bool m_clickMoves = true, m_askPaste = false, m_copyOnSelect = false;
+    QList<Block> m_blocks;
+    QElapsedTimer m_clock;
+    QTimer m_running;           // repaints the time of a running command
+    int m_hoverBlock = -1;
+    QList<Link> m_links;
+    bool m_linkOpen = false;
+    Link m_openLink{};
+    qint64 m_hoverLinkLine = -1;
+    int m_hoverLinkFrom = 0, m_hoverLinkTo = 0;
+    QPointF m_hoverPos{-1, -1};
+    int m_progress = -1;
+    QString m_progressState;
+    QString m_root;
+    QTimer m_rootCheck;
+    QList<int> m_blanks;        // characters after each blank still to fill (typeWithBlanks)
+    bool m_clickMaybeMove = false;
+    int m_gutter = 0;
+    bool m_findError = false;
+    QString m_findKey;          // the last search and its choices (the next one is "again")
+    Pos m_clickTarget;
+    bool m_cursorDirty = false;
 };

@@ -1,5 +1,7 @@
 #include "terminalview.h"
 
+#include <functional>
+
 #include <QClipboard>
 #include <QCursor>
 #include <QDBusConnection>
@@ -12,7 +14,11 @@
 #include <QGuiApplication>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
+#include <QLocale>
+#include <algorithm>
 #include <QPainter>
+#include <QPainterPath>
+#include <QRegularExpression>
 #include <QProcessEnvironment>
 #include <QQuickPaintedItem>
 #include <QQuickWindow>
@@ -130,6 +136,8 @@ TerminalView::TerminalView(QQuickItem *parent) : QQuickItem(parent)
     setAcceptedMouseButtons(Qt::AllButtons);
     setCursor(QCursor(Qt::IBeamCursor));
     setActiveFocusOnTab(true);
+    setAcceptHoverEvents(true);   // command blocks and links under the pointer
+    m_clock.start();
 
     // xterm's colours until the theme sets its own
     static const char *xterm[16] = {"#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
@@ -185,6 +193,19 @@ TerminalView::TerminalView(QQuickItem *parent) : QQuickItem(parent)
         flushRepaint();
     });
 
+    // A running command's time, on its line, once a second
+    m_running.setInterval(1000);
+    connect(&m_running, &QTimer::timeout, this, [this] {
+        bool any = false;
+        for (int i = qMax(0, int(m_blocks.size()) - 4); i < m_blocks.size(); ++i)
+            if (m_blocks.at(i).ran && !m_blocks.at(i).done) { repaintLine(m_blocks.at(i).input); any = true; }
+        if (!any) m_running.stop();
+        emit blocksChanged();
+    });
+    // Root (sudo, su, a root shell): looked at every two seconds while a program runs
+    m_rootCheck.setInterval(2000);
+    connect(&m_rootCheck, &QTimer::timeout, this, &TerminalView::checkRoot);
+
     updateMetrics();
     applyColors();
 }
@@ -211,6 +232,41 @@ void TerminalView::setPadding(int p) { if (m_padding == p) return; m_padding = q
 void TerminalView::setFillBackground(bool on) { if (m_fillBackground == on) return; m_fillBackground = on; update(); emit lookChanged(); }
 void TerminalView::setMonochrome(bool on) { if (m_monochrome == on) return; m_monochrome = on; repaintAll(); emit lookChanged(); }
 void TerminalView::setCursorBlink(bool on) { if (m_userBlink == on) return; m_userBlink = on; resetBlink(); emit lookChanged(); }
+void TerminalView::setFontWeight(int w) { w = qBound(100, w, 900); if (m_weight == w) return; m_weight = w; updateMetrics(); emit lookChanged(); }
+void TerminalView::setLetterSpacing(qreal px) { px = qBound(-1.0, px, 3.0); if (qFuzzyCompare(m_letterSpacing + 10, px + 10)) return; m_letterSpacing = px; updateMetrics(); emit lookChanged(); }
+void TerminalView::setLigatures(bool on) { if (m_ligatures == on) return; m_ligatures = on; updateMetrics(); emit lookChanged(); }
+void TerminalView::setBoldBright(bool on)
+{
+    if (m_boldBright == on) return;
+    m_boldBright = on;
+    vterm_state_set_bold_highbright(vterm_obtain_state(m_vt), on ? 1 : 0);
+    repaintAll();
+    emit lookChanged();
+}
+void TerminalView::setGutter(int px)
+{
+    px = qBound(0, px, 48);
+    if (m_gutter == px) return;
+    m_gutter = px;
+    resizeTerminal();
+    layoutRows();
+    emit lookChanged();
+}
+
+void TerminalView::setWindowKeys(const QStringList &keys)
+{
+    if (keys == m_windowKeyText) return;
+    m_windowKeyText = keys;
+    m_windowKeys.clear();
+    for (const QString &k : keys) {
+        const QKeySequence seq = QKeySequence::fromString(k, QKeySequence::PortableText);
+        if (seq.count() == 1) m_windowKeys << seq;
+    }
+    emit windowKeysChanged();
+}
+
+void TerminalView::setBroadcast(bool on) { if (m_broadcast == on) return; m_broadcast = on; emit broadcastChanged(); }
+
 void TerminalView::setScrollbackLimit(int lines)
 {
     lines = qBound(100, lines, 1000000);
@@ -261,8 +317,15 @@ void TerminalView::updateMetrics()
     m_font.setFixedPitch(true);
     m_font.setKerning(false);
     m_font.setHintingPreference(QFont::PreferFullHinting);
+    m_font.setWeight(QFont::Weight(m_weight));
+    // Joined symbols (=> != ->): the font's ligatures and contextual forms, or none
+    m_font.setFeature(QFont::Tag("liga"), m_ligatures ? 1 : 0);
+    m_font.setFeature(QFont::Tag("calt"), m_ligatures ? 1 : 0);
+    m_font.setFeature(QFont::Tag("dlig"), 0);
+    const QFont plain = m_font;   // its cell, without the letter spacing
+    m_font.setLetterSpacing(QFont::AbsoluteSpacing, m_letterSpacing);
     m_fontBold = m_font;
-    m_fontBold.setBold(true);
+    m_fontBold.setWeight(m_weight >= 600 ? QFont::Black : QFont::Bold);
     m_fontItalic = m_font;
     m_fontItalic.setItalic(true);
     m_fontBoldItalic = m_fontBold;
@@ -275,14 +338,17 @@ void TerminalView::updateMetrics()
     m_rtlFontBold = m_rtlFont;
     m_rtlFontBold.setBold(true);
 
-    const QFontMetricsF fm(m_font);
+    const QFontMetricsF fm(plain);
     m_cellW = fm.horizontalAdvance(QLatin1Char('M'));
     if (m_cellW <= 0) m_cellW = m_fontSize * 0.6;
+    m_cellW = qMax(2.0, m_cellW + m_letterSpacing);
     m_cellH = std::ceil(fm.height() * m_lineHeight);
     m_ascent = std::round(fm.ascent() + (m_cellH - fm.height()) / 2);
     resizeTerminal();
     layoutRows();
     repaintAll();
+    m_cursorDirty = true;
+    emit sizeChanged();
 }
 
 void TerminalView::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
@@ -316,6 +382,63 @@ void TerminalView::unwrapTopRow()
 {
     const VTermLineInfo *info = vterm_state_get_lineinfo(vterm_obtain_state(m_vt), 0);
     if (info) const_cast<VTermLineInfo *>(info)->continuation = 0;
+}
+
+// libvterm rewraps the screen's lines to a new width, so a line of the screen
+// may start on another row after a resize, and the commands' marks (absolute
+// lines) must go with them. libvterm lays the lines out upwards from the one
+// the cursor is on, each taking as many rows as its cells need at the new
+// width; rows that no longer fit go into the history as they were, and the
+// history's own lines keep their numbers. So each line's new place is counted
+// up from where the cursor is after the resize. Taken before vterm_set_size,
+// run after it.
+std::function<void()> TerminalView::blockMover(int oldCols, int oldRows, int newCols)
+{
+    if (m_blocks.isEmpty() || m_altScreen || oldCols <= 0 || oldRows <= 0 || newCols <= 0) return [] {};
+    const qint64 base = m_dropped + m_scrollback.size();
+    VTermState *state = vterm_obtain_state(m_vt);
+    QList<int> start, width;          // each line of the screen: its first row, and its cells as libvterm counts them
+    QList<bool> cont(oldRows, false);
+    for (int r = 1; r < oldRows; ++r) {
+        const VTermLineInfo *info = vterm_state_get_lineinfo(state, r);
+        cont[r] = info && info->continuation;
+    }
+    for (int r = 0; r < oldRows; ++r) {
+        if (!cont[r]) { start.append(r); width.append(0); }
+        int used = oldCols;                                   // libvterm's popcount: up to the last cell written
+        while (used > 0 && cellAt(base + r, used - 1).chars[0] == 0) --used;
+        width.last() += r + 1 < oldRows && cont[r + 1] ? oldCols : used;
+    }
+    VTermPos cur;
+    vterm_state_get_cursorpos(state, &cur);
+    int ci = 0;
+    while (ci + 1 < start.size() && start.at(ci + 1) <= cur.row) ++ci;
+    const qint64 cursorCells = qint64(cur.row - start.at(ci)) * oldCols + cur.col;
+    return [this, base, start, width, ci, cursorCells, oldCols, newCols] {
+        const qint64 now = m_dropped + m_scrollback.size();   // the new screen's first line
+        const qint64 pushed = qMax<qint64>(0, now - base);      // old rows moved into the history as they were
+        VTermPos at;
+        vterm_state_get_cursorpos(vterm_obtain_state(m_vt), &at);
+        auto rows = [&](int i) { return qMax(1, int((width.at(i) + newCols - 1) / newCols)); };
+        QList<qint64> first(start.size());
+        first[ci] = now + at.row - cursorCells / newCols;
+        for (int i = ci - 1; i >= 0; --i) first[i] = first.at(i + 1) - rows(i);
+        for (int i = ci + 1; i < start.size(); ++i) first[i] = first.at(i - 1) + rows(i - 1);
+        auto moved = [&](qint64 line) -> qint64 {
+            if (line < base) return line;
+            const int r = int(line - base);
+            if (r < pushed) return line;
+            int i = 0;
+            while (i + 1 < start.size() && start.at(i + 1) <= r) ++i;
+            const qint64 row = qMin(qint64(r - start.at(i)) * oldCols / newCols, qint64(rows(i) - 1));
+            return qMax(now, first.at(i) + row);
+        };
+        for (Block &b : m_blocks)
+            for (qint64 *l : {&b.prompt, &b.input, &b.output, &b.end})
+                if (*l >= 0) *l = moved(*l);
+        emit blocksChanged();
+        repaintAll();
+    };
 }
 
 QSGNode *TerminalView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
@@ -368,14 +491,17 @@ void TerminalView::itemChange(ItemChange change, const ItemChangeData &data)
 void TerminalView::resizeTerminal()
 {
     if (width() <= 0 || height() <= 0) return;
-    const int cols = qMax(2, int((width() - 2 * m_padding) / m_cellW));
+    const int cols = qMax(2, int((width() - 2 * m_padding - m_gutter) / m_cellW));
     const int rows = qMax(1, int((height() - 2 * m_padding) / m_cellH));
     if (cols == m_cols && rows == m_rows) return;
     m_resize.stop();
+    const int oldCols = m_cols, oldRows = m_rows;
+    unwrapTopRow();
+    const auto moveMarks = blockMover(oldCols, oldRows, cols);   // reads the rows at the old size
     m_cols = cols;
     m_rows = rows;
-    unwrapTopRow();
     vterm_set_size(m_vt, rows, cols);
+    moveMarks();
     vterm_screen_flush_damage(m_screen);
     if (m_master >= 0) {
         winsize ws{};
@@ -406,7 +532,8 @@ void TerminalView::flushRepaint()
     }
     m_allDirty = false;
     m_dirtyRows.fill(false);
-    if (m_scrollDirty) { m_scrollDirty = false; emit scrollChanged(); }
+    if (m_scrollDirty) { m_scrollDirty = false; dropOldBlocks(); emit scrollChanged(); }
+    if (m_cursorDirty) { m_cursorDirty = false; emit cursorMoved(); }
 }
 
 void TerminalView::repaintAll()
@@ -478,6 +605,9 @@ bool TerminalView::start(const QString &directory, const QStringList &command)
         if (const passwd *pw = getpwuid(getuid()); pw && pw->pw_shell && *pw->pw_shell) shell = QString::fromLocal8Bit(pw->pw_shell);
         if (shell.isEmpty() || !QFileInfo(shell).isExecutable()) shell = QStringLiteral("/bin/sh");
         argv << shell;
+        // Zirah's zsh marks its commands (OSC 133): room for their marks, before
+        // the shell learns its width
+        if (shell.endsWith(QLatin1String("/zsh")) && m_gutter == 0) setGutter(18);
     }
 
     // Everything the child needs is prepared before fork(): after it, only
@@ -527,6 +657,7 @@ bool TerminalView::start(const QString &directory, const QStringList &command)
     m_readNotifier = new QSocketNotifier(master, QSocketNotifier::Read, this);
     connect(m_readNotifier, &QSocketNotifier::activated, this, &TerminalView::readPty);
     m_cwd = dir;
+    m_rootCheck.start();
     emit workingDirectoryChanged();
     emit runningChanged();
     return true;
@@ -583,6 +714,10 @@ void TerminalView::childGone()
     if (m_readNotifier) { m_readNotifier->setEnabled(false); m_readNotifier->deleteLater(); }
     if (m_writeNotifier) { m_writeNotifier->setEnabled(false); m_writeNotifier->deleteLater(); }
     if (m_master >= 0) { ::close(m_master); m_master = -1; }
+    m_rootCheck.stop();
+    m_running.stop();
+    setRoot(QString());
+    if (m_progress >= 0) { m_progress = -1; m_progressState.clear(); emit progressChanged(); }
     if (m_child <= 0) return;
     const pid_t pid = m_child;
     m_child = -1;
@@ -639,6 +774,7 @@ int TerminalView::onMoveCursor(VTermPos pos, VTermPos oldpos, int visible, void 
     v->repaintLine(v->firstScreenLine() + v->m_cursor.row);
     v->m_cursor = pos;
     v->m_cursorVisible = visible;
+    v->m_cursorDirty = true;
     v->resetBlink();
     return 1;
 }
@@ -657,10 +793,10 @@ int TerminalView::onSetTermProp(VTermProp prop, VTermValue *val, void *user)
             // Titles come from programs: one line, printable, not too long
             QString t = QString::fromUtf8(v->m_titleBuf).simplified().left(200);
             t.removeIf([](QChar c) { return c.category() == QChar::Other_Control; });
-            if (t != v->m_title) { v->m_title = t; emit v->titleChanged(); }
+            if (t != v->m_title) { v->m_title = t; emit v->titleChanged(); v->checkRoot(); }
         }
         break;
-    case VTERM_PROP_CURSORVISIBLE: v->m_cursorVisible = val->boolean; v->repaintCursor(); break;
+    case VTERM_PROP_CURSORVISIBLE: v->m_cursorVisible = val->boolean; v->m_cursorDirty = true; v->repaintCursor(); break;
     case VTERM_PROP_CURSORBLINK: v->m_cursorBlinkWanted = val->boolean; v->resetBlink(); break;
     case VTERM_PROP_CURSORSHAPE: v->m_appCursorShape = val->number; v->repaintCursor(); break;
     case VTERM_PROP_MOUSE: v->m_mouseMode = val->number; break;
@@ -671,6 +807,9 @@ int TerminalView::onSetTermProp(VTermProp prop, VTermValue *val, void *user)
         v->m_altScreen = val->boolean;
         v->setScrollOffset(0);
         v->repaintAll();
+        if (v->m_hoverBlock >= 0) { v->m_hoverBlock = -1; emit v->hoveredBlockChanged(); }
+        emit v->altScreenChanged();
+        emit v->blocksChanged();
         break;
     default: break;
     }
@@ -745,17 +884,27 @@ int TerminalView::onClearScrollback(void *user)
     v->m_scrollback.clear();
     v->m_scrollOffset = 0;
     v->m_scrollDirty = true;
+    v->dropOldBlocks();
     v->repaintAll();
     return 1;
 }
 
+// Programs' messages to the terminal that libvterm leaves to us:
+//   OSC 7    the shell's current folder, as a file:// URL
+//   OSC 8    a link: the text written until the next OSC 8 goes to its address
+//   OSC 9;4  progress (as Windows Terminal and Ghostty take it), for the tab and the Dock
+//   OSC 133  where a prompt, a command and its output start and end (zirah.zsh sends them)
 int TerminalView::onOsc(int command, VTermStringFragment frag, void *user)
 {
-    if (command != 7) return 0;   // OSC 7: the shell's current folder, as a file:// URL
+    if (command != 7 && command != 8 && command != 9 && command != 133) return 0;
     auto *v = static_cast<TerminalView *>(user);
     if (frag.initial) v->m_oscBuf.clear();
-    if (v->m_oscBuf.size() < 8192) v->m_oscBuf.append(frag.str, qsizetype(frag.len));
-    if (frag.final) {
+    if (v->m_oscBuf.size() < 8192) v->m_oscBuf.append(frag.str, qsizetype(std::min<size_t>(frag.len, size_t(8192 - v->m_oscBuf.size()))));
+    if (!frag.final) return 1;
+    if (command == 8) { v->programLink(v->m_oscBuf); return 1; }
+    if (command == 9) { v->programProgress(v->m_oscBuf); return 1; }
+    if (command == 133) { v->shellMark(v->m_oscBuf); return 1; }
+    {
         const QUrl url(QString::fromUtf8(v->m_oscBuf));
         // file://HOST/folder: with the host in it, toLocalFile() would say
         // //HOST/folder. Another computer's, or a box's, folder isn't one here.
@@ -846,7 +995,7 @@ QString TerminalView::textBetween(Pos a, Pos b) const
 
 TerminalView::Pos TerminalView::posAt(const QPointF &p) const
 {
-    int col = qBound(0, int(std::round((p.x() - m_padding) / m_cellW)), m_cols);
+    int col = qBound(0, int(std::round((p.x() - left()) / m_cellW)), m_cols);
     const int row = qBound(0, int(std::floor((p.y() - m_padding) / m_cellH)), m_rows - 1);
     const qint64 line = topVisibleLine() + row;
     // A line with right-to-left words: the column drawn under the pointer, and
@@ -855,7 +1004,7 @@ TerminalView::Pos TerminalView::posAt(const QPointF &p) const
     for (int c = 0; c < m_cols; ++c) cells[c] = cellAt(line, c);
     const Order order = lineOrder(line, cells);
     if (order.rtl) {
-        const qreal fx = (p.x() - m_padding) / m_cellW;
+        const qreal fx = (p.x() - left()) / m_cellW;
         const int v = qBound(0, int(std::floor(fx)), m_cols - 1);
         const int c = order.logical.at(v);
         const bool rightHalf = fx - v >= 0.5;
@@ -926,11 +1075,11 @@ TerminalView::Order TerminalView::lineOrder(qint64 line, const QList<VTermScreen
 // columns may have swapped)
 qreal TerminalView::columnX(const Order &order, const QList<VTermScreenCell> &cells, int col) const
 {
-    if (!order.rtl || col < 0 || col >= order.visual.size()) return m_padding + col * m_cellW;
+    if (!order.rtl || col < 0 || col >= order.visual.size()) return left() + col * m_cellW;
     int v = order.visual.at(col);
     const int w = col < cells.size() ? qMax(1, int(cells.at(col).width)) : 1;
     for (int i = 1; i < w && col + i < order.visual.size(); ++i) v = qMin(v, order.visual.at(col + i));
-    return m_padding + v * m_cellW;
+    return left() + v * m_cellW;
 }
 
 // The text of a line with right-to-left words. Each right-to-left word is
@@ -996,7 +1145,7 @@ void TerminalView::paintBidiText(QPainter *p, qint64 line, const QList<VTermScre
         layout.beginLayout();
         QTextLine text = layout.createLine();
         layout.endLayout();
-        const qreal x = m_padding + v * m_cellW, room = (end - v) * m_cellW;
+        const qreal x = left() + v * m_cellW, room = (end - v) * m_cellW;
         const qreal natural = text.isValid() ? text.naturalTextWidth() : 0;
         if (natural > 0) {
             // Fitted to the cells; a word much narrower or wider than its cells
@@ -1049,7 +1198,7 @@ void TerminalView::paintRow(QPainter *p, int r, qreal shift, qreal band) const
     if (selB < selA) std::swap(selA, selB);
     const bool selecting = hasSelection();
     const bool showCursor = m_scrollOffset == 0 && m_cursorVisible && m_preedit.isEmpty();
-    qreal cursorX = m_padding + m_cursor.col * m_cellW;
+    qreal cursorX = left() + m_cursor.col * m_cellW;
 
     {
         const qint64 line = topVisibleLine() + r;
@@ -1076,6 +1225,17 @@ void TerminalView::paintRow(QPainter *p, int r, qreal shift, qreal band) const
             return fg;
         };
 
+        // The command under the pointer: its lines tinted, red when it failed
+        const bool altLine = m_altScreen && line >= firstScreenLine();
+        const int blockHere = altLine || m_blocks.isEmpty() ? -1 : blockAtLine(line);
+        if (blockHere >= 0 && blockHere == m_hoverBlock && !m_monochrome) {
+            const Block &hb = m_blocks.at(blockHere);
+            const bool failed = hb.done && hb.exit > 0;
+            QColor tint = failed ? m_palette.value(1, QColor(0xDC, 0x26, 0x26)) : m_fg;
+            tint.setAlphaF(failed ? 0.11 : 0.055);
+            p->fillRect(QRectF(0, 0, width(), band), tint);
+        }
+
         // Backgrounds and selection
         for (int c = 0; c < m_cols; ++c) {
             const VTermScreenCell &cell = cells.at(c);
@@ -1100,7 +1260,7 @@ void TerminalView::paintRow(QPainter *p, int r, qreal shift, qreal band) const
                 if (first.attrs.underline || first.attrs.strike) {
                     const QColor fg = first.attrs.reverse ? resolve(first.bg, false) : resolve(first.fg, true);
                     p->setPen(QPen(fg, 1));
-                    const qreal x = m_padding + c * m_cellW;
+                    const qreal x = left() + c * m_cellW;
                     if (first.attrs.underline) p->drawLine(QPointF(x, y + m_ascent + 2.5), QPointF(x + m_cellW, y + m_ascent + 2.5));
                     if (first.attrs.strike) p->drawLine(QPointF(x, y + m_cellH / 2), QPointF(x + m_cellW, y + m_cellH / 2));
                 }
@@ -1136,11 +1296,37 @@ void TerminalView::paintRow(QPainter *p, int r, qreal shift, qreal band) const
             }
             p->setFont(bold ? (italic ? m_fontBoldItalic : m_fontBold) : (italic ? m_fontItalic : m_font));
             p->setPen(fg);
-            const qreal x = m_padding + start * m_cellW;
+            const qreal x = left() + start * m_cellW;
             p->drawText(QPointF(x, y + m_ascent), run);
-            const qreal endX = m_padding + c * m_cellW;
+            const qreal endX = left() + c * m_cellW;
             if (first.attrs.underline) p->drawLine(QPointF(x, y + m_ascent + 2.5), QPointF(endX, y + m_ascent + 2.5));
             if (first.attrs.strike) p->drawLine(QPointF(x, y + m_cellH / 2), QPointF(endX, y + m_cellH / 2));
+        }
+
+        // A finished command's mark at its prompt, and its time on its line
+        if (blockHere >= 0) {
+            const Block &b = m_blocks.at(blockHere);
+            if (b.ran && b.prompt == line) paintMark(p, b, y, band);
+            if (b.ran && b.input == line) paintTime(p, b, cells, y);
+        }
+        // Links: a program's own (OSC 8) dotted; the one under the pointer with Ctrl held, underlined
+        if (!m_links.isEmpty() && !altLine) {
+            QPen dots(m_fg, 1, Qt::DotLine);
+            for (const Link &l : m_links) {
+                if (l.line != line) continue;
+                p->setPen(dots);
+                for (int c = l.from; c < l.to && c < m_cols; ++c) {
+                    const qreal x = columnX(order, cells, c);
+                    p->drawLine(QPointF(x, y + m_ascent + 2.5), QPointF(x + m_cellW, y + m_ascent + 2.5));
+                }
+            }
+        }
+        if (line == m_hoverLinkLine && m_hoverLinkTo > m_hoverLinkFrom) {
+            p->setPen(QPen(colourAt(qBound(0, m_hoverLinkFrom, m_cols - 1)), 1));
+            for (int c = m_hoverLinkFrom; c < m_hoverLinkTo && c < m_cols; ++c) {
+                const qreal x = columnX(order, cells, c);
+                p->drawLine(QPointF(x, y + m_ascent + 2.5), QPointF(x + m_cellW, y + m_ascent + 2.5));
+            }
         }
 
         // Cursor
@@ -1193,9 +1379,24 @@ bool TerminalView::event(QEvent *e)
         const auto m = k->modifiers();
         const bool ctrl = m & Qt::ControlModifier, shift = m & Qt::ShiftModifier;
         const int key = k->key();
-        const bool forWindow = (ctrl && shift)
-                            || (ctrl && (key == Qt::Key_PageUp || key == Qt::Key_PageDown))
-                            || (ctrl && !shift && (key == Qt::Key_Equal || key == Qt::Key_Plus || key == Qt::Key_Minus || key == Qt::Key_0));
+        bool forWindow = false;
+        if (m_windowKeys.isEmpty()) {
+            forWindow = (ctrl && shift)
+                     || (ctrl && (key == Qt::Key_PageUp || key == Qt::Key_PageDown))
+                     || (ctrl && !shift && (key == Qt::Key_Equal || key == Qt::Key_Plus || key == Qt::Key_Minus || key == Qt::Key_0));
+        } else {
+            // The window's keys, as Settings › Keys has them; every other key is the program's
+            auto taken = [this](Qt::KeyboardModifiers mods, int k) {
+                const QKeySequence seq(QKeyCombination(mods, Qt::Key(k)));
+                for (const QKeySequence &w : std::as_const(m_windowKeys))
+                    if (w == seq) return true;
+                return false;
+            };
+            const Qt::KeyboardModifiers mods = m & ~Qt::KeypadModifier;
+            forWindow = taken(mods, key);
+            // Ctrl++ is Ctrl+Shift+= on most keyboards: the symbol counts, not the Shift
+            if (!forWindow && shift && !(key >= Qt::Key_A && key <= Qt::Key_Z)) forWindow = taken(mods & ~Qt::ShiftModifier, key);
+        }
         if (!forWindow) { e->accept(); return true; }
     }
     return QQuickItem::event(e);
@@ -1203,6 +1404,32 @@ bool TerminalView::event(QEvent *e)
 
 void TerminalView::keyPressEvent(QKeyEvent *e)
 {
+    if (e->key() == Qt::Key_Control) {
+        updateHoverLink(m_hoverPos, e->modifiers() | Qt::ControlModifier);   // Ctrl shows the link under the pointer
+        e->ignore();
+        return;
+    }
+    if (m_broadcast && !m_typing) emit keyTyped(e->key(), int(e->modifiers()), e->text());
+    // A saved command's blanks: Tab goes to the next one, and from the last to the end
+    if (!m_blanks.isEmpty()) {
+        if (e->key() == Qt::Key_Tab && e->modifiers() == Qt::NoModifier && atPrompt()) {
+            if (m_blanks.size() >= 2) {
+                const int move = m_blanks.at(0) - m_blanks.at(1);
+                m_blanks.removeFirst();
+                typeArrows(move);
+            } else {
+                typeArrows(m_blanks.first());
+                m_blanks.clear();
+            }
+            resetBlink();
+            e->accept();
+            return;
+        }
+        const int k = e->key();
+        if (k == Qt::Key_Return || k == Qt::Key_Enter || k == Qt::Key_Escape || k == Qt::Key_Up || k == Qt::Key_Down
+            || (e->modifiers() & Qt::ControlModifier))
+            m_blanks.clear();
+    }
     const auto m = e->modifiers();
     if (m == Qt::ShiftModifier) {
         switch (e->key()) {
@@ -1281,8 +1508,15 @@ void TerminalView::keyPressEvent(QKeyEvent *e)
     typed();
 }
 
+void TerminalView::keyReleaseEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Control) updateHoverLink(m_hoverPos, e->modifiers() & ~Qt::ControlModifier);
+    QQuickItem::keyReleaseEvent(e);
+}
+
 void TerminalView::inputMethodEvent(QInputMethodEvent *e)
 {
+    if (!e->commitString().isEmpty() && m_broadcast && !m_typing) emit keyTyped(0, 0, e->commitString());
     if (!e->commitString().isEmpty()) {
         for (char32_t ch : e->commitString().toUcs4()) vterm_keyboard_unichar(m_vt, uint32_t(ch), VTERM_MOD_NONE);
         if (m_scrollOffset) setScrollOffset(0);
@@ -1347,6 +1581,17 @@ void TerminalView::mousePressEvent(QMouseEvent *e)
 {
     forceActiveFocus(Qt::MouseFocusReason);
     const Pos at = posAt(e->position());
+    m_clickMaybeMove = false;
+    // Ctrl+click on a link, a file:line, a commit or an address: open it
+    if (e->button() == Qt::LeftButton && (e->modifiers() & Qt::ControlModifier) && !(e->modifiers() & Qt::ShiftModifier)) {
+        const Pos cell = cellUnder(e->position());
+        for (const Found &f : linksOnLine(cell.line)) {
+            if (cell.col < f.from || cell.col >= f.to) continue;
+            emit linkActivated(f.at > 0 ? QStringLiteral("%1:%2").arg(f.uri).arg(f.at) : f.text, f.kind, f.uri);
+            e->accept();
+            return;
+        }
+    }
     if (mouseReporting(e->modifiers())) {
         const int row = int(at.line - firstScreenLine());
         vterm_mouse_move(m_vt, row, qMin(at.col, m_cols - 1), vtermMods(e->modifiers()));
@@ -1359,14 +1604,7 @@ void TerminalView::mousePressEvent(QMouseEvent *e)
     if (e->button() == Qt::MiddleButton) {
         // Paste the primary selection, as on other Linux desktops
         const QString text = QGuiApplication::clipboard()->text(QClipboard::Selection);
-        if (!text.isEmpty()) {
-            QString clean = text;
-            clean.remove(QChar(0x1b));
-            clean.replace(QLatin1String("\r\n"), QLatin1String("\r")).replace('\n', '\r');
-            vterm_keyboard_start_paste(m_vt);
-            sendText(clean);
-            vterm_keyboard_end_paste(m_vt);
-        }
+        if (!text.isEmpty()) deliverPaste(text);
         e->accept();
         return;
     }
@@ -1386,6 +1624,9 @@ void TerminalView::mousePressEvent(QMouseEvent *e)
         e->accept();
         return;
     }
+    // A click in the command being typed moves the cursor there (on release, if it didn't select)
+    m_clickMaybeMove = m_clickCount == 1 && m_clickMoves && e->modifiers() == Qt::NoModifier && m_scrollOffset == 0 && atPrompt();
+    m_clickTarget = at;
     m_selAnchor = at;
     m_selStart = m_selEnd = at;
     m_selActive = true;
@@ -1435,8 +1676,15 @@ void TerminalView::mouseReleaseEvent(QMouseEvent *e)
         return;
     }
     m_selecting = false;
-    // A selection also goes to the primary selection (middle-click paste)
-    if (hasSelection()) QGuiApplication::clipboard()->setText(textBetween(m_selStart, m_selEnd), QClipboard::Selection);
+    if (m_clickMaybeMove && !hasSelection()) moveCursorTo(m_clickTarget);
+    m_clickMaybeMove = false;
+    // A selection also goes to the primary selection (middle-click paste), and to
+    // the clipboard when Settings › Behaviour says so
+    if (hasSelection()) {
+        const QString text = textBetween(m_selStart, m_selEnd);
+        QGuiApplication::clipboard()->setText(text, QClipboard::Selection);
+        if (m_copyOnSelect) QGuiApplication::clipboard()->setText(text);
+    }
     else if (m_selActive) {
         const Shown before = shownSelection();
         m_selActive = false;
@@ -1465,9 +1713,41 @@ void TerminalView::wheelEvent(QWheelEvent *e)
     e->accept();
 }
 
+void TerminalView::hoverMoveEvent(QHoverEvent *e)
+{
+    m_hoverPos = e->position();
+    int b = -1;
+    if (!m_blocks.isEmpty()) {
+        const Pos at = cellUnder(m_hoverPos);
+        if (!(m_altScreen && at.line >= firstScreenLine())) b = blockAtLine(at.line);
+        if (b >= 0 && !m_blocks.at(b).ran) b = -1;
+    }
+    if (b != m_hoverBlock) {
+        if (m_hoverBlock >= 0 && m_hoverBlock < m_blocks.size()) repaintBlock(m_hoverBlock);
+        m_hoverBlock = b;
+        if (b >= 0) repaintBlock(b);
+        emit hoveredBlockChanged();
+    }
+    updateHoverLink(m_hoverPos, e->modifiers());
+    QQuickItem::hoverMoveEvent(e);
+}
+
+void TerminalView::hoverLeaveEvent(QHoverEvent *e)
+{
+    m_hoverPos = QPointF(-1, -1);
+    if (m_hoverBlock >= 0) {
+        if (m_hoverBlock < m_blocks.size()) repaintBlock(m_hoverBlock);
+        m_hoverBlock = -1;
+        emit hoveredBlockChanged();
+    }
+    updateHoverLink(m_hoverPos, Qt::NoModifier);
+    QQuickItem::hoverLeaveEvent(e);
+}
+
 void TerminalView::focusInEvent(QFocusEvent *e)
 {
     QQuickItem::focusInEvent(e);
+    m_cursorDirty = true;
     vterm_state_focus_in(vterm_obtain_state(m_vt));
     resetBlink();
 }
@@ -1475,6 +1755,8 @@ void TerminalView::focusInEvent(QFocusEvent *e)
 void TerminalView::focusOutEvent(QFocusEvent *e)
 {
     QQuickItem::focusOutEvent(e);
+    m_cursorDirty = true;
+    m_blanks.clear();
     vterm_state_focus_out(vterm_obtain_state(m_vt));
     resetBlink();
 }
@@ -1488,7 +1770,22 @@ void TerminalView::copy()
 
 void TerminalView::paste()
 {
-    QString text = QGuiApplication::clipboard()->text();
+    const QString text = QGuiApplication::clipboard()->text();
+    if (!text.isEmpty()) deliverPaste(text);
+}
+
+// Settings › Behaviour › Ask before risky pastes: the window looks at the text
+// first (Paste.js) and pastes it with pasteText when it's fine or the person says so.
+// Full-screen programs (an editor) get it straight away.
+void TerminalView::deliverPaste(const QString &text)
+{
+    if (m_askPaste && !m_altScreen) emit pasteRequested(text);
+    else pasteText(text);
+}
+
+void TerminalView::pasteText(const QString &pasted)
+{
+    QString text = pasted;
     if (text.isEmpty()) return;
     // Escape characters could end the paste early and run what follows as
     // commands; a terminal never needs them from the clipboard.
@@ -1540,17 +1837,35 @@ void TerminalView::scrollToLine(qint64 line)
     setScrollOffset(int(qBound<qint64>(0, firstScreenLine() - wantTop, m_scrollback.size())));
 }
 
-void TerminalView::find(const QString &text, bool backward, bool matchCase)
+void TerminalView::find(const QString &text, bool backward, bool matchCase) { findIn(text, backward, matchCase, false, false, -1); }
+
+void TerminalView::findIn(const QString &text, bool backward, bool matchCase, bool regex, bool wholeWord, int block)
 {
     const Match previous = m_matchIndex >= 0 && m_matchIndex < m_matches.size() ? m_matches.at(m_matchIndex) : Match{-1, 0, 0};
-    const bool again = text == m_findText && previous.line >= 0;
+    const QString key = text + QChar(0) + QString::number(int(matchCase) | int(regex) << 1 | int(wholeWord) << 2) + QChar(0) + QString::number(block);
+    const bool again = key == m_findKey && previous.line >= 0;
+    m_findKey = key;
     m_findText = text;
     m_matches.clear();
     m_matchIndex = -1;
+    m_findError = false;
+    QRegularExpression re;
     if (!text.isEmpty()) {
-        const Qt::CaseSensitivity cs = matchCase ? Qt::CaseSensitive : Qt::CaseInsensitive;
-        const qint64 last = firstScreenLine() + m_rows;
-        for (qint64 line = m_dropped; line < last && m_matches.size() < 10000; ++line) {
+        QString pattern = regex ? text : QRegularExpression::escape(text);
+        if (wholeWord) pattern = QStringLiteral("\\b(?:%1)\\b").arg(pattern);
+        re = QRegularExpression(pattern, (matchCase ? QRegularExpression::NoPatternOption : QRegularExpression::CaseInsensitiveOption)
+                                             | QRegularExpression::UseUnicodePropertiesOption);
+        m_findError = !re.isValid();
+    }
+    if (!text.isEmpty() && !m_findError) {
+        // Everywhere, or in one command's output (Find in it)
+        qint64 first = m_dropped, last = firstScreenLine() + m_rows;
+        if (block >= 0 && block < m_blocks.size()) {
+            const Block &b = m_blocks.at(block);
+            first = qMax(first, b.output >= 0 ? b.output : b.prompt);
+            last = qMin(last, blockLastLine(block) + 1);
+        }
+        for (qint64 line = first; line < last && m_matches.size() < 10000; ++line) {
             // The line's text, and which column each character came from
             QString s;
             QList<int> colOf;
@@ -1562,9 +1877,11 @@ void TerminalView::find(const QString &text, bool backward, bool matchCase)
                 s += t;
             }
             colOf << m_cols;
-            for (int at = s.indexOf(text, 0, cs); at >= 0; at = s.indexOf(text, at + qMax<qsizetype>(1, text.size()), cs)) {
-                const int from = colOf.value(at, m_cols);
-                const int endChar = int(at + text.size());
+            for (auto it = re.globalMatch(s); it.hasNext() && m_matches.size() < 10000;) {
+                const QRegularExpressionMatch found = it.next();
+                if (found.capturedLength() == 0) continue;
+                const int from = colOf.value(found.capturedStart(), m_cols);
+                const int endChar = int(found.capturedEnd());
                 const int to = endChar < colOf.size() - 1 ? colOf.value(endChar) : m_cols;
                 m_matches << Match{line, from, qMax(from + 1, to)};
             }
@@ -1613,6 +1930,8 @@ QVariantList TerminalView::matchFractions() const
 void TerminalView::clearFind()
 {
     m_findText.clear();
+    m_findKey.clear();
+    if (m_findError) { m_findError = false; emit matchesChanged(); }
     if (m_matches.isEmpty() && m_matchIndex < 0) return;
     m_matches.clear();
     m_matchIndex = -1;
@@ -1628,6 +1947,651 @@ void TerminalView::setScrollOffset(int lines)
     lines = qBound(0, lines, int(m_scrollback.size()));
     if (lines == m_scrollOffset) return;
     m_scrollOffset = lines;
+    m_cursorDirty = true;
     emit scrollChanged();
     repaintAll();
+}
+
+// ---- 0.9.6: command blocks (F1) ------------------------------------------------------------
+//
+// zirah.zsh marks each prompt and command (OSC 133, as kitty, WezTerm and Ghostty
+// read them): A where the prompt starts, B where typing starts, C when Enter ran
+// the command (with the command itself, cmdline_url=), D;exit when it ended.
+// Each command is a block of buffer lines: its prompt, what it printed, how it
+// ended and how long it took. Lines count from the first one ever kept, so they
+// stay right while older lines drop off the top.
+
+void TerminalView::shellMark(const QByteArray &payload)
+{
+    if (m_altScreen || payload.isEmpty()) return;
+    VTermPos pos;
+    vterm_state_get_cursorpos(vterm_obtain_state(m_vt), &pos);
+    const qint64 line = firstScreenLine() + pos.row;
+    const char kind = payload.at(0);
+    if (kind == 'A') {
+        // A prompt where earlier ones were (the screen cleared, Ctrl+L): those are gone
+        while (!m_blocks.isEmpty() && m_blocks.last().prompt >= line) m_blocks.removeLast();
+        while (!m_links.isEmpty() && m_links.last().line >= line) m_links.removeLast();
+        if (!m_blocks.isEmpty() && !m_blocks.last().ran) m_blocks.removeLast();   // a prompt left without a command
+        if (!m_blocks.isEmpty() && m_blocks.last().ran && !m_blocks.last().done) {
+            // It ended without saying how (the shell was replaced, a crash)
+            Block &b = m_blocks.last();
+            b.done = true;
+            b.ms = m_clock.elapsed() - b.startMs;
+            b.end = qMax(b.output - 1, line - 1);
+        }
+        if (m_hoverBlock >= m_blocks.size()) { m_hoverBlock = -1; emit hoveredBlockChanged(); }
+        Block b;
+        b.prompt = line;
+        m_blocks.append(b);
+        dropOldBlocks();
+        m_blanks.clear();
+        emit blocksChanged();
+        return;
+    }
+    if (m_blocks.isEmpty()) return;
+    Block &b = m_blocks.last();
+    const int index = int(m_blocks.size()) - 1;
+    if (kind == 'B') {
+        if (b.ran) return;
+        b.input = line;
+        b.inputCol = pos.col;
+        emit blocksChanged();
+    } else if (kind == 'C') {
+        if (b.ran || b.input < 0) return;
+        b.ran = true;
+        b.output = line;
+        b.startMs = m_clock.elapsed();
+        // The command as the shell has it, else as it stands on the screen
+        QString command;
+        for (const QByteArray &part : payload.split(';'))
+            if (part.startsWith("cmdline_url=")) command = QUrl::fromPercentEncoding(part.mid(12));
+        if (command.isEmpty()) command = textBetween({b.input, b.inputCol}, {qMax(b.input, line - 1), m_cols});
+        command.removeIf([](QChar c) { return c.category() == QChar::Other_Control && c != QLatin1Char('\n'); });
+        b.command = command.trimmed().left(4000);
+        m_blanks.clear();
+        m_running.start();
+        repaintLines(b.prompt, b.input);
+        emit commandStarted(index);
+        emit blocksChanged();
+    } else if (kind == 'D') {
+        if (!b.ran || b.done) return;
+        bool ok = false;
+        const int code = payload.size() > 2 ? payload.mid(2).split(';').value(0).toInt(&ok) : -1;
+        b.done = true;
+        b.exit = ok ? code : -1;
+        b.ms = m_clock.elapsed() - b.startMs;
+        // The output ends on the line before the cursor, or on its line when that holds something
+        b.end = qMax(b.output - 1, pos.col == 0 ? line - 1 : line);
+        if (m_progress >= 0) { m_progress = -1; m_progressState.clear(); emit progressChanged(); }
+        repaintBlock(index);
+        emit commandFinished(index, b.exit, b.ms);
+        emit blocksChanged();
+    }
+}
+
+// The block holding a buffer line: the last one starting at or above it, if the line is still its
+int TerminalView::blockAtLine(qint64 line) const
+{
+    int lo = 0, hi = int(m_blocks.size()) - 1, found = -1;
+    while (lo <= hi) {
+        const int mid = (lo + hi) / 2;
+        if (m_blocks.at(mid).prompt <= line) { found = mid; lo = mid + 1; }
+        else hi = mid - 1;
+    }
+    if (found < 0 || line > blockLastLine(found)) return -1;
+    return found;
+}
+
+qint64 TerminalView::blockLastLine(int index) const
+{
+    const Block &b = m_blocks.at(index);
+    if (b.done) return qMax(b.end, qMax(b.input, b.prompt));
+    if (b.ran) return qMax(b.output, firstScreenLine() + m_cursor.row);
+    return qMax(b.input, b.prompt);
+}
+
+void TerminalView::repaintBlock(int index)
+{
+    if (index < 0 || index >= m_blocks.size()) return;
+    repaintLines(m_blocks.at(index).prompt, blockLastLine(index));
+}
+
+// Blocks and links whose lines have dropped off the top go with them
+void TerminalView::dropOldBlocks()
+{
+    int gone = 0;
+    while (!m_blocks.isEmpty() && (blockLastLine(0) < m_dropped || m_blocks.size() > 3000)) {
+        m_blocks.removeFirst();
+        ++gone;
+    }
+    while (!m_links.isEmpty() && m_links.first().line < m_dropped) m_links.removeFirst();
+    if (!gone) return;
+    if (m_hoverBlock >= 0) {
+        m_hoverBlock = m_hoverBlock - gone >= 0 ? m_hoverBlock - gone : -1;
+        emit hoveredBlockChanged();
+    }
+    emit blocksChanged();
+}
+
+bool TerminalView::atPrompt() const
+{
+    if (m_altScreen || m_blocks.isEmpty()) return false;
+    const Block &b = m_blocks.last();
+    return b.input >= 0 && !b.ran;
+}
+
+// "0.8 s", "1 min 4 s", "running · 12 s", "exit 2 · 12.4 s"
+QString TerminalView::blockLabel(const Block &b) const
+{
+    const qint64 ms = b.done ? b.ms : m_clock.elapsed() - b.startMs;
+    const QLocale l;
+    QString time;
+    if (ms < 60000) time = tr("%1 s").arg(l.toString(ms / 1000.0, 'f', 1));
+    else if (ms < 3600000) time = tr("%1 min %2 s").arg(l.toString(ms / 60000), l.toString((ms / 1000) % 60));
+    else time = tr("%1 h %2 min").arg(l.toString(ms / 3600000), l.toString((ms / 60000) % 60));
+    if (!b.done) return tr("running · %1").arg(time);
+    if (b.exit > 0) return tr("exit %1 · %2").arg(l.toString(b.exit), time);
+    return time;
+}
+
+// A round mark left of the prompt: ✓ it worked, ✗ it failed, ▶ it's running
+void TerminalView::paintMark(QPainter *p, const Block &b, qreal y, qreal band) const
+{
+    Q_UNUSED(band)
+    const qreal room = left();
+    const qreal d = std::min<qreal>({qreal(m_cellH) - 3, room - 6, 15.0});
+    if (d < 7) return;
+    const qreal cx = qMax(d / 2 + 2, room - d / 2 - 6);
+    const QRectF r(cx - d / 2, y + (m_cellH - d) / 2, d, d);
+    const bool running = !b.done, failed = b.done && b.exit > 0, unknown = b.done && b.exit < 0;
+    QColor fill = running ? QColor(0x25, 0x63, 0xEB) : failed ? QColor(0xDC, 0x26, 0x26) : unknown ? QColor(0x71, 0x71, 0x7A) : QColor(0x16, 0xA3, 0x4A);
+    QColor ink = Qt::white;
+    if (m_monochrome) { fill = m_fg; ink = m_bg.alpha() ? QColor(m_bg.red(), m_bg.green(), m_bg.blue()) : QColor(Qt::black); }
+    p->save();
+    p->setRenderHint(QPainter::Antialiasing, true);
+    p->setPen(Qt::NoPen);
+    p->setBrush(fill);
+    if (m_monochrome) p->drawRect(r);
+    else p->drawEllipse(r);
+    auto at = [&r, d](qreal fx, qreal fy) { return QPointF(r.x() + fx * d, r.y() + fy * d); };
+    if (running) {
+        QPainterPath tri;
+        tri.moveTo(at(0.38, 0.27));
+        tri.lineTo(at(0.74, 0.5));
+        tri.lineTo(at(0.38, 0.73));
+        tri.closeSubpath();
+        p->setBrush(ink);
+        p->drawPath(tri);
+    } else {
+        p->setPen(QPen(ink, qMax(1.4, d / 8.5), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p->setBrush(Qt::NoBrush);
+        if (failed) {
+            p->drawLine(at(0.34, 0.34), at(0.66, 0.66));
+            p->drawLine(at(0.66, 0.34), at(0.34, 0.66));
+        } else if (unknown) {
+            p->drawLine(at(0.32, 0.5), at(0.68, 0.5));
+        } else {
+            QPainterPath tick;
+            tick.moveTo(at(0.28, 0.52));
+            tick.lineTo(at(0.44, 0.67));
+            tick.lineTo(at(0.72, 0.36));
+            p->drawPath(tick);
+        }
+    }
+    p->restore();
+}
+
+// How long it took, at the right end of the command's line, where the line is empty
+void TerminalView::paintTime(QPainter *p, const Block &b, const QList<VTermScreenCell> &cells, qreal y) const
+{
+    const QString label = blockLabel(b);
+    QFont f = m_font;
+    f.setLetterSpacing(QFont::AbsoluteSpacing, 0);
+    f.setPixelSize(qMax(8, qRound(m_fontSize * 0.86)));
+    const QFontMetricsF fm(f);
+    const qreal w = fm.horizontalAdvance(label);
+    const int need = int(std::ceil(w / m_cellW)) + 2;
+    if (need >= m_cols / 2) return;
+    for (int c = m_cols - need; c < m_cols; ++c)
+        if (c >= 0 && c < cells.size() && cells.at(c).chars[0] && cells.at(c).chars[0] != ' ') return;
+    QColor ink = !b.done ? m_palette.value(4, m_fg) : b.exit > 0 ? m_palette.value(1, m_fg) : m_fg;
+    if (b.done && b.exit <= 0) ink.setAlphaF(0.55);
+    if (m_monochrome) ink = m_fg;
+    p->setFont(f);
+    p->setPen(ink);
+    p->drawText(QPointF(left() + m_cols * m_cellW - w, y + m_ascent), label);
+}
+
+QVariantMap TerminalView::blockInfo(int index) const
+{
+    if (index < 0 || index >= m_blocks.size()) return {};
+    const Block &b = m_blocks.at(index);
+    const qint64 top = topVisibleLine();
+    return {{QStringLiteral("index"), index},
+            {QStringLiteral("command"), b.command},
+            {QStringLiteral("exit"), b.exit},
+            {QStringLiteral("ms"), b.done ? b.ms : b.ran ? m_clock.elapsed() - b.startMs : 0},
+            {QStringLiteral("ran"), b.ran},
+            {QStringLiteral("running"), b.ran && !b.done},
+            {QStringLiteral("done"), b.done},
+            {QStringLiteral("label"), b.ran ? blockLabel(b) : QString()},
+            {QStringLiteral("top"), m_padding + (b.prompt - top) * m_cellH},
+            {QStringLiteral("bottom"), m_padding + (blockLastLine(index) - top + 1) * m_cellH}};
+}
+
+QString TerminalView::blockOutput(int index, int maxLines) const
+{
+    if (index < 0 || index >= m_blocks.size() || !m_blocks.at(index).ran) return {};
+    const Block &b = m_blocks.at(index);
+    qint64 from = qMax(b.output, m_dropped);
+    const qint64 to = blockLastLine(index);
+    if (to < from) return {};
+    if (to - from + 1 > maxLines) from = to - qMax(1, maxLines) + 1;   // its end says how it went
+    return textBetween({from, 0}, {to, m_cols});
+}
+
+int TerminalView::stickyBlock() const
+{
+    if (m_blocks.isEmpty() || (m_altScreen && m_scrollOffset == 0)) return -1;
+    const qint64 top = topVisibleLine();
+    const int i = blockAtLine(top);
+    if (i < 0) return -1;
+    const Block &b = m_blocks.at(i);
+    if (!b.ran || top <= b.input || blockLastLine(i) <= top + 1) return -1;   // its command still shows
+    return i;
+}
+
+int TerminalView::lastFinishedBlock() const
+{
+    for (int i = int(m_blocks.size()) - 1; i >= 0; --i)
+        if (m_blocks.at(i).ran && m_blocks.at(i).done) return i;
+    return -1;
+}
+
+void TerminalView::showBlock(int index)
+{
+    if (index < 0 || index >= m_blocks.size()) return;
+    setScrollOffset(int(qBound<qint64>(0, firstScreenLine() - m_blocks.at(index).prompt, m_scrollback.size())));
+}
+
+void TerminalView::goToCommand(int step)
+{
+    const qint64 top = topVisibleLine();
+    qint64 target = -1;
+    if (step < 0) {
+        for (int i = int(m_blocks.size()) - 1; i >= 0; --i)
+            if (m_blocks.at(i).ran && m_blocks.at(i).prompt < top) { target = m_blocks.at(i).prompt; break; }
+        if (target < 0) return;
+    } else {
+        for (const Block &b : std::as_const(m_blocks))
+            if (b.ran && b.prompt > top) { target = b.prompt; break; }
+        if (target < 0) { setScrollOffset(0); return; }
+    }
+    setScrollOffset(int(qBound<qint64>(0, firstScreenLine() - target, m_scrollback.size())));
+}
+
+QVariantList TerminalView::blockFractions() const
+{
+    QVariantList out;
+    const double total = double(m_scrollback.size() + m_rows);
+    if (total <= 0) return out;
+    for (int i = qMax(0, int(m_blocks.size()) - 400); i < m_blocks.size(); ++i) {
+        const Block &b = m_blocks.at(i);
+        if (!b.ran) continue;
+        const double f = qBound(0.0, double(b.prompt - m_dropped) / total, 1.0);
+        out << QVariantMap{{QStringLiteral("at"), f},
+                           {QStringLiteral("kind"), !b.done ? QStringLiteral("run") : b.exit > 0 ? QStringLiteral("bad") : QStringLiteral("ok")}};
+    }
+    return out;
+}
+
+// ---- 0.9.6: links (F7, F8), progress, root --------------------------------------------------
+
+// OSC 8: "params;address" starts a link at the cursor, "params;" ends it
+void TerminalView::programLink(const QByteArray &payload)
+{
+    VTermPos pos;
+    vterm_state_get_cursorpos(vterm_obtain_state(m_vt), &pos);
+    const qint64 line = firstScreenLine() + pos.row;
+    if (m_linkOpen) {
+        m_linkOpen = false;
+        const Link o = m_openLink;
+        if (line >= o.line && line - o.line < 50) {
+            for (qint64 l = o.line; l <= line; ++l) {
+                const int from = l == o.line ? o.from : 0, to = l == line ? pos.col : m_cols;
+                if (to > from) m_links.append({l, from, to, o.uri});
+            }
+            repaintLines(o.line, line);
+        }
+        while (m_links.size() > 5000) m_links.removeFirst();
+    }
+    const qsizetype semi = payload.indexOf(';');
+    const QString uri = semi >= 0 ? QString::fromUtf8(payload.mid(semi + 1)).trimmed() : QString();
+    if (uri.isEmpty() || uri.size() > 2048) return;
+    // Web, mail and file links only: a program's link can't start anything else
+    const QUrl url(uri, QUrl::StrictMode);
+    const QString scheme = url.scheme().toLower();
+    if (!url.isValid() || !(scheme == QLatin1String("http") || scheme == QLatin1String("https") || scheme == QLatin1String("mailto") || scheme == QLatin1String("file")))
+        return;
+    m_linkOpen = true;
+    m_openLink = {line, pos.col, pos.col, uri};
+}
+
+// OSC 9;4;state;percent: 0 none, 1 going, 2 failed, 3 busy (no percent), 4 paused
+void TerminalView::programProgress(const QByteArray &payload)
+{
+    const QList<QByteArray> parts = payload.split(';');
+    if (parts.value(0) != "4") return;
+    const int state = parts.value(1).toInt();
+    const int percent = qBound(0, parts.value(2).toInt(), 100);
+    int value = -1;
+    QString name;
+    switch (state) {
+    case 1: value = percent; name = QStringLiteral("normal"); break;
+    case 2: value = parts.size() > 2 ? percent : qMax(0, m_progress); name = QStringLiteral("error"); break;
+    case 3: value = 0; name = QStringLiteral("busy"); break;
+    case 4: value = parts.size() > 2 ? percent : qMax(0, m_progress); name = QStringLiteral("paused"); break;
+    default: break;
+    }
+    if (value == m_progress && name == m_progressState) return;
+    m_progress = value;
+    m_progressState = name;
+    emit progressChanged();
+}
+
+TerminalView::Pos TerminalView::cellUnder(const QPointF &p) const
+{
+    const int row = qBound(0, int(std::floor((p.y() - m_padding) / m_cellH)), m_rows - 1);
+    const qint64 line = topVisibleLine() + row;
+    const int v = qBound(0, int(std::floor((p.x() - left()) / m_cellW)), m_cols - 1);
+    QList<VTermScreenCell> cells(m_cols);
+    for (int c = 0; c < m_cols; ++c) cells[c] = cellAt(line, c);
+    const Order order = lineOrder(line, cells);
+    return {line, order.rtl ? order.logical.at(v) : v};
+}
+
+// What on a line can be opened: a program's own links, web addresses, files and
+// folders that are there (with a line and column after them, as compilers write
+// them), commits and IP addresses. Columns [from, to).
+QList<TerminalView::Found> TerminalView::linksOnLine(qint64 line) const
+{
+    QList<Found> out;
+    if (line < m_dropped || line >= firstScreenLine() + m_rows) return out;
+    QString s;
+    QList<int> colOf;
+    for (int col = 0; col < m_cols; ++col) {
+        const VTermScreenCell c = cellAt(line, col);
+        if (isContinuation(c)) continue;
+        const QString t = c.chars[0] ? cellText(c) : QStringLiteral(" ");
+        for (qsizetype k = 0; k < t.size(); ++k) colOf << col;
+        s += t;
+    }
+    colOf << m_cols;
+    if (s.trimmed().isEmpty()) return out;
+    auto colAt = [&colOf, this](qsizetype i) { return colOf.value(i, m_cols); };
+    auto overlaps = [&out](int from, int to) {
+        for (const Found &f : std::as_const(out))
+            if (from < f.to && to > f.from) return true;
+        return false;
+    };
+    const bool altLine = m_altScreen && line >= firstScreenLine();
+
+    if (!altLine) {
+        for (const Link &l : m_links) {
+            if (l.line != line || overlaps(l.from, l.to)) continue;
+            const QUrl u(l.uri);
+            if (u.scheme() == QLatin1String("file")) {
+                const QString host = u.host();
+                if (!(host.isEmpty() || host == QLatin1String("localhost") || host.compare(QSysInfo::machineHostName(), Qt::CaseInsensitive) == 0)) continue;
+                out << Found{l.from, l.to, textBetween({line, l.from}, {line, l.to}).trimmed(), QStringLiteral("file"), u.toLocalFile()};
+            } else {
+                out << Found{l.from, l.to, textBetween({line, l.from}, {line, l.to}).trimmed(), QStringLiteral("url"), l.uri};
+            }
+        }
+    }
+
+    static const QRegularExpression urlRe(QStringLiteral(R"((?:https?|ftp)://[^\s<>"'`]+)"));
+    for (auto it = urlRe.globalMatch(s); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        QString u = m.captured();
+        qsizetype end = m.capturedEnd();
+        // A full stop, comma or bracket after an address is the sentence's
+        while (!u.isEmpty()) {
+            const QChar c = u.back();
+            if (QStringLiteral(".,;:!?'\"").contains(c) || (c == QLatin1Char(')') && u.count(QLatin1Char('(')) < u.count(QLatin1Char(')')))
+                || (c == QLatin1Char(']') && u.count(QLatin1Char('[')) < u.count(QLatin1Char(']')))) {
+                u.chop(1);
+                --end;
+            } else {
+                break;
+            }
+        }
+        if (u.size() < 11) continue;
+        const int from = colAt(m.capturedStart()), to = colAt(end);
+        if (!overlaps(from, to)) out << Found{from, to, u, QStringLiteral("url"), u};
+    }
+
+    static const QRegularExpression tokenRe(QStringLiteral(R"([^\s'"`()<>\[\]{}|;,=]+)"));
+    static const QRegularExpression placeRe(QStringLiteral(R"(^(.+?)(?::(\d+))?(?::(\d+))?$)"));
+    const QDir here(m_cwd.isEmpty() ? QDir::homePath() : m_cwd);
+    int looked = 0;
+    for (auto it = tokenRe.globalMatch(s); it.hasNext() && looked < 40;) {
+        const QRegularExpressionMatch m = it.next();
+        QString token = m.captured();
+        qsizetype end = m.capturedEnd();
+        while (!token.isEmpty() && (token.back() == QLatin1Char('.') || token.back() == QLatin1Char(':'))) { token.chop(1); --end; }
+        if (token.size() < 2 || token.size() > 1024 || token.startsWith(QLatin1Char('-')) || token.contains(QLatin1String("://"))) continue;
+        const QRegularExpressionMatch place = placeRe.match(token);
+        QString path = place.captured(1);
+        if (!path.contains(QLatin1Char('/')) && !path.contains(QLatin1Char('.'))) continue;
+        if (path == QLatin1String("..")) continue;
+        const int from = colAt(m.capturedStart()), to = colAt(end);
+        if (overlaps(from, to)) continue;
+        ++looked;
+        if (path == QLatin1String("~") || path.startsWith(QLatin1String("~/"))) path = QDir::homePath() + path.mid(1);
+        const QFileInfo fi(QDir::isAbsolutePath(path) ? path : here.filePath(path));
+        if (!fi.exists()) continue;
+        out << Found{from, to, token, QStringLiteral("file"), fi.absoluteFilePath(), place.captured(2).toInt()};
+    }
+
+    static const QRegularExpression commitRe(QStringLiteral(R"((?<![\w./-])[0-9a-f]{7,40}(?![\w./-]))"));
+    for (auto it = commitRe.globalMatch(s); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        const QString hash = m.captured();
+        bool digit = false, letter = false;
+        for (QChar c : hash) (c.isDigit() ? digit : letter) = true;
+        const int from = colAt(m.capturedStart()), to = colAt(m.capturedEnd());
+        if (digit && letter && !overlaps(from, to)) out << Found{from, to, hash, QStringLiteral("commit"), hash};
+    }
+
+    static const QRegularExpression ipRe(QStringLiteral(
+        R"((?<![\w.:])((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?::(\d{1,5}))?(?![\w.]))"));
+    for (auto it = ipRe.globalMatch(s); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        const int from = colAt(m.capturedStart()), to = colAt(m.capturedEnd());
+        if (!overlaps(from, to)) out << Found{from, to, m.captured(), QStringLiteral("address"), QStringLiteral("http://") + m.captured()};
+    }
+    std::sort(out.begin(), out.end(), [](const Found &a, const Found &b) { return a.from < b.from; });
+    return out;
+}
+
+QVariantList TerminalView::linkTargets() const
+{
+    QVariantList out;
+    const qint64 top = topVisibleLine();
+    for (int r = 0; r < m_rows && out.size() < 200; ++r) {
+        const qint64 line = top + r;
+        const QList<Found> found = linksOnLine(line);
+        if (found.isEmpty()) continue;
+        QList<VTermScreenCell> cells(m_cols);
+        for (int c = 0; c < m_cols; ++c) cells[c] = cellAt(line, c);
+        const Order order = lineOrder(line, cells);
+        for (const Found &f : found) {
+            qreal x0 = columnX(order, cells, f.from), x1 = x0;
+            for (int c = f.from; c < f.to && c < m_cols; ++c) {
+                const qreal x = columnX(order, cells, c);
+                x0 = qMin(x0, x);
+                x1 = qMax(x1, x + m_cellW);
+            }
+            out << QVariantMap{{QStringLiteral("x"), x0}, {QStringLiteral("y"), m_padding + r * m_cellH}, {QStringLiteral("width"), x1 - x0},
+                               {QStringLiteral("height"), m_cellH}, {QStringLiteral("text"), f.text}, {QStringLiteral("kind"), f.kind},
+                               {QStringLiteral("uri"), f.uri}, {QStringLiteral("at"), f.at}};
+        }
+    }
+    return out;
+}
+
+void TerminalView::updateHoverLink(const QPointF &p, Qt::KeyboardModifiers mods)
+{
+    qint64 line = -1;
+    int from = 0, to = 0;
+    if (p.x() >= 0 && p.y() >= 0 && (mods & Qt::ControlModifier) && !(mods & Qt::ShiftModifier)) {
+        const Pos at = cellUnder(p);
+        for (const Found &f : linksOnLine(at.line))
+            if (at.col >= f.from && at.col < f.to) { line = at.line; from = f.from; to = f.to; break; }
+    }
+    if (line == m_hoverLinkLine && from == m_hoverLinkFrom && to == m_hoverLinkTo) return;
+    if (m_hoverLinkLine >= 0) repaintLine(m_hoverLinkLine);
+    m_hoverLinkLine = line;
+    m_hoverLinkFrom = from;
+    m_hoverLinkTo = to;
+    if (line >= 0) repaintLine(line);
+    setCursor(QCursor(line >= 0 ? Qt::PointingHandCursor : Qt::IBeamCursor));
+}
+
+// Root here: the program in front runs as root (sudo, su, run0, a root shell).
+// Root elsewhere: a shell's title says root@server (ssh, a box).
+void TerminalView::checkRoot()
+{
+    QString root;
+    if (m_master >= 0 && m_child > 0) {
+        const pid_t fg = tcgetpgrp(m_master);
+        QFile status(QStringLiteral("/proc/%1/status").arg(fg));
+        if (fg > 0 && status.open(QIODevice::ReadOnly)) {
+            const QList<QByteArray> lines = status.readAll().split('\n');
+            for (const QByteArray &l : lines) {
+                if (!l.startsWith("Uid:")) continue;
+                if (l.mid(4).simplified().split(' ').value(1) == "0") root = QStringLiteral("here");
+                break;
+            }
+        }
+    }
+    static const QRegularExpression titleRe(QStringLiteral(R"(^root@([A-Za-z0-9._-]+)(?:[:\s]|$))"));
+    const QRegularExpressionMatch m = titleRe.match(m_title);
+    if (root.isEmpty() && m.hasMatch()) {
+        const QString host = m.captured(1);
+        root = host == QLatin1String("localhost") || host.compare(QSysInfo::machineHostName(), Qt::CaseInsensitive) == 0
+                       || QSysInfo::machineHostName().startsWith(host + QLatin1Char('.'), Qt::CaseInsensitive)
+                   ? QStringLiteral("here")
+                   : host;
+    }
+    setRoot(root);
+}
+
+void TerminalView::setRoot(const QString &r)
+{
+    if (r == m_root) return;
+    m_root = r;
+    emit rootChanged();
+}
+
+// ---- 0.9.6: typing for the person (F4, F13) ----------------------------------------------
+
+void TerminalView::typeArrows(int count)
+{
+    count = qBound(-4000, count, 4000);
+    for (int i = 0; i < qAbs(count); ++i) vterm_keyboard_key(m_vt, count < 0 ? VTERM_KEY_LEFT : VTERM_KEY_RIGHT, VTERM_MOD_NONE);
+}
+
+// A click in the command being typed: the arrow keys that take the cursor
+// there, counted in characters as the shell counts them (a wide one is one)
+bool TerminalView::moveCursorTo(const Pos &target)
+{
+    if (!atPrompt() || m_mouseMode != VTERM_PROP_MOUSE_NONE) return false;
+    const Block &b = m_blocks.last();
+    if (b.input < firstScreenLine()) return false;
+    const qint64 cursorLine = firstScreenLine() + m_cursor.row;
+    // The command's lines: the line where typing starts and those that continue it
+    VTermState *state = vterm_obtain_state(m_vt);
+    qint64 last = b.input;
+    while (last + 1 < firstScreenLine() + m_rows) {
+        const VTermLineInfo *info = vterm_state_get_lineinfo(state, int(last + 1 - firstScreenLine()));
+        if (!info || !info->continuation) break;
+        ++last;
+    }
+    const Pos start{b.input, b.inputCol};
+    if (target < start || target.line > last || cursorLine < b.input || cursorLine > last) return false;
+    // Past the end of what's typed: to its end
+    int endCol = 0;
+    for (int c = m_cols - 1; c >= 0; --c) {
+        const VTermScreenCell cell = cellAt(last, c);
+        if (cell.chars[0] && cell.chars[0] != ' ') { endCol = c + qMax(1, int(cell.width)); break; }
+    }
+    Pos to = target;
+    Pos end{last, last == b.input ? qMax(endCol, b.inputCol) : endCol};
+    if (end < Pos{cursorLine, m_cursor.col}) end = {cursorLine, m_cursor.col};
+    if (end < to) to = end;
+    auto index = [&](const Pos &p) {
+        int n = 0;
+        for (qint64 l = b.input; l <= p.line; ++l)
+            for (int c = l == b.input ? b.inputCol : 0; c < (l == p.line ? p.col : m_cols); ++c)
+                if (!isContinuation(cellAt(l, c))) ++n;
+        return n;
+    };
+    const int delta = index(to) - index({cursorLine, m_cursor.col});
+    if (delta == 0) return false;
+    typeArrows(delta);
+    resetBlink();
+    return true;
+}
+
+// A saved command with blanks (▢): typed without them, the cursor at the first;
+// Tab then goes from blank to blank (keyPressEvent)
+void TerminalView::typeWithBlanks(const QString &command)
+{
+    QList<char32_t> plain;
+    QList<int> at;
+    for (char32_t ch : command.toUcs4()) {
+        if (ch == 0x25A2) at << int(plain.size());
+        else if (ch >= 0x20 && ch != 0x7f) plain << ch;
+    }
+    if (m_scrollOffset) setScrollOffset(0);
+    for (char32_t ch : std::as_const(plain)) vterm_keyboard_unichar(m_vt, uint32_t(ch), VTERM_MOD_NONE);
+    m_blanks.clear();
+    for (int a : std::as_const(at)) m_blanks << int(plain.size()) - a;   // characters after each blank
+    if (!m_blanks.isEmpty()) typeArrows(-m_blanks.first());
+    resetBlink();
+    scheduleUpdate();
+}
+
+void TerminalView::typeKey(int key, int modifiers, const QString &text)
+{
+    m_typing = true;
+    if (key == 0) {
+        sendText(text);
+        if (m_scrollOffset) setScrollOffset(0);
+    } else {
+        QKeyEvent e(QEvent::KeyPress, key, Qt::KeyboardModifiers(modifiers), text);
+        keyPressEvent(&e);
+    }
+    m_typing = false;
+    scheduleUpdate();
+}
+
+// ---- 0.9.6: the cursor's place, for its glide (L6) -------------------------------------------
+
+QRectF TerminalView::cursorRect() const
+{
+    const qint64 line = firstScreenLine() + m_cursor.row;
+    QList<VTermScreenCell> cells(m_cols);
+    for (int c = 0; c < m_cols; ++c) cells[c] = cellAt(line, c);
+    const qreal x = columnX(lineOrder(line, cells), cells, m_cursor.col);
+    const int w = qMax(1, int(cells.value(m_cursor.col, blankCell()).width));
+    return QRectF(x, m_padding + (line - topVisibleLine()) * m_cellH, m_cellW * w, m_cellH);
+}
+
+bool TerminalView::cursorShown() const
+{
+    return m_scrollOffset == 0 && m_cursorVisible && m_preedit.isEmpty() && hasActiveFocus();
 }

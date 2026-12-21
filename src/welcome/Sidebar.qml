@@ -42,9 +42,12 @@ Item {
               sub: done(7) ? h.browserName + (h.browser !== "firefox" ? qsTr(" · after setup") : "") : qsTr("Firefox, or another") },
             { n: 8, step: "privacy", label: qsTr("Privacy"),
               sub: done(8) ? (h.camera === false || h.mic === false ? qsTr("Nothing sent · camera or mic off") : qsTr("Nothing sent")) : qsTr("What leaves this computer") },
-            { n: 9, step: "ai", label: qsTr("Professor"), isNew: true,
-              sub: done(9) ? (h.aiOn && h.aiModelName ? qsTr("On · %1").arg(h.aiModelName) : qsTr("Off")) : qsTr("Off unless you turn it on") },
-            { n: 10, step: "done", label: qsTr("Done"), sub: qsTr("Start using Zirah") }
+            { n: 9, step: "updates", label: qsTr("Updates"), isNew: true,
+              sub: done(9) ? (h.updates === "ask" ? qsTr("Ask me first") : h.updates === "manual" ? qsTr("Only when I check") : qsTr("By themselves"))
+                           : qsTr("How new versions come") },
+            { n: 10, step: "ai", label: qsTr("Professor"), isNew: true,
+              sub: done(10) ? (h.aiOn && h.aiModelName ? qsTr("On · %1").arg(h.aiModelName) : qsTr("Off")) : qsTr("Off unless you turn it on") },
+            { n: 11, step: "done", label: qsTr("Done"), sub: qsTr("Start using Zirah") }
         ]
     }
 

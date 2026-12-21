@@ -38,6 +38,7 @@ qt_add_executable(zirah-shell
     ${CMAKE_SOURCE_DIR}/common/netcontrol.cpp ${CMAKE_SOURCE_DIR}/common/netcontrol.h
     ${CMAKE_SOURCE_DIR}/common/netextras.cpp ${CMAKE_SOURCE_DIR}/common/netextras.h
     ${CMAKE_SOURCE_DIR}/common/btcontrol.cpp ${CMAKE_SOURCE_DIR}/common/btcontrol.h
+    ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
     ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
     notifications.cpp notifications.h
     netnotes.cpp netnotes.h
@@ -90,6 +91,7 @@ qt_add_executable(zirah-shell
     agenda.cpp agenda.h
     ${CMAKE_SOURCE_DIR}/pim/client/pimclient.cpp ${CMAKE_SOURCE_DIR}/pim/client/pimclient.h
     # Zirah Phone (src/phone): the top bar's phone, its panel, the phone's cards, the shared clipboard
+    earbudcards.cpp earbudcards.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.cpp ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbudsbus.h
     phone.cpp phone.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
     # Zirah for Mac (src/mac): the clipboard, Finder drops and the window's sharpness, in Apple's virtual machines
     maclink.cpp maclink.h
@@ -109,6 +111,10 @@ include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT})
 target_include_directories(zirah-shell PRIVATE ${ZIRAH_REPORT_INCLUDES})
 qt_add_resources(zirah-shell "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
+# Problem reports (src/problems): the choice, Zirah's own programs and a crash to
+# report, for the stopped app's card (included by path: report/core has a store.h too)
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+target_sources(zirah-shell PRIVATE ${ZIRAH_PROBLEMS_STORE})
 # Travel mode (src/travel): the suitcase, its card, the locks the desktop holds
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_TRAVEL_CLIENT} ${ZIRAH_TRAVEL_SHELL})
@@ -121,6 +127,9 @@ target_link_libraries(zirah-shell PRIVATE zirahfriend)
 set_source_files_properties(AiLook.qml SecurityExplain.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # Search finds Control Panel's pages from Control Panel's own list (one list, two programs)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
+# The earbuds' cards stand on Control Panel's coloured card
+set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml PROPERTIES QT_RESOURCE_ALIAS PageHero.qml)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Paint.js PROPERTIES QT_RESOURCE_ALIAS Paint.js)
 # Zirah Help's pages, for his card and "Show me" (one list: src/help/pages)
 include(${CMAKE_SOURCE_DIR}/help/pages.cmake)
 # What the professor looks up before the model answers (src/common/professor)
@@ -241,9 +250,15 @@ qt_add_qml_module(zirah-shell
         TimerLight.qml
         TimersPanel.qml
         ClockPanelClocks.qml
+        # Earbuds (earbudcards.h): their cards, and their part of Quick settings' Bluetooth page
+        EarbudCard.qml
+        EarbudFace.qml
+        EarbudsFace.qml
+        ${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml
+        ${CMAKE_SOURCE_DIR}/controlpanel/Paint.js
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js
 )
-target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client
+target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/earbuds/client
                            ${CMAKE_SOURCE_DIR}/pim/client ${CMAKE_SOURCE_DIR}/pim/core
                            ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common ${CMAKE_SOURCE_DIR}/weather/core
                            ${CMAKE_SOURCE_DIR}/clocks/client ${CMAKE_SOURCE_DIR}/clocks/common)

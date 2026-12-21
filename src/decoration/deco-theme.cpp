@@ -206,7 +206,7 @@ static style_t light_style(const std::string& name)
         s.stripes   = true;
         s.stripe_bg = hex(0xFFFFFF);
         s.stripe_line = hex(0x000000);
-        s.font    = "Pixelify Sans";
+        s.font    = "Atkinson Hyperlegible";   // (0.9.6; Pixelify Sans before)
         s.font_px = 14;
         s.title   = hex(0x000000);
         s.title_inactive = hex(0x000000);

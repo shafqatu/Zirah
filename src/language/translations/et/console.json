@@ -66,6 +66,7 @@
  "Report kept until": "Aruannet hoitakse kuni",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Aruanded ja logid jäävad selles arvutis. Midagi ei saadeta kuhugi.",
  "Search the log": "Otsi logist",
+ "Send a report…": "Saada aruanne…",
  "Software was installed, updated or removed.": "Tarkvara installiti, uuendati või eemaldati.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Keegi lubas käsul sudoga (Zirahis run0) administraatorina käivituda, parooli või sõrmega. Käsk on sulgudes.",
  "Someone logged in or out.": "Keegi logis sisse või välja.",

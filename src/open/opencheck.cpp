@@ -24,6 +24,7 @@ namespace
 QString tr(const char *s) { return QCoreApplication::translate("zirah::Open", s); }
 
 constexpr qsizetype kMaxUrl = 32 * 1024;   // a long search or sign-in link fits; a document doesn't
+constexpr qint64 kMaxScan = qint64(2) << 30;   // a scan handed back: 2 GiB (hundreds of pages in colour)
 
 // A path as it really is (every link followed), or the path tidied when it isn't there
 QString realOr(const QString &path)
@@ -121,6 +122,8 @@ Places Places::forUser()
     p.home = p.home.startsWith(u'/') && p.home != QLatin1String("/") ? realOr(p.home) : QString();
     if (!user.isEmpty() && !user.contains(u'/') && !user.startsWith(u'.')) p.media = realOr("/media/" + user);
     p.mailRun = realOr(QStringLiteral("/run/user/%1/zirah-mail").arg(uid));
+    // As it's named, not followed: checkScanned wants it to be a real folder
+    p.scanOut = QStringLiteral("/run/user/%1/zirah-scan-out").arg(uid);
     return p;
 }
 
@@ -245,6 +248,63 @@ Verdict checkFolderItem(const QString &folderReal, const QString &item, const Pl
     // Directly in that folder, also once links are followed, and in an allowed place itself
     if (QFileInfo(real).absolutePath() != folderReal || placeOf(real, places) == Place::None)
         return {{}, outsideMessage(name)};
+    return {real, {}};
+}
+
+bool plausibleScanToken(const QString &token)
+{
+    if (token.size() < 16 || token.size() > 64) return false;
+    for (const QChar c : token) {
+        const char16_t u = c.unicode();
+        if (!((u >= u'0' && u <= u'9') || (u >= u'A' && u <= u'Z') || (u >= u'a' && u <= u'z'))) return false;
+    }
+    return true;
+}
+
+int plainNumber(const QString &text, int most)
+{
+    if (text.isEmpty() || text.size() > 9 || text.at(0) == u'0') return 0;
+    for (const QChar c : text)
+        if (c.unicode() < u'0' || c.unicode() > u'9') return 0;
+    const int n = text.toInt();
+    return n >= 1 && n <= most ? n : 0;
+}
+
+Verdict checkScanTitle(const QString &title)
+{
+    const QString wrong = tr("That isn't a document's title.");
+    // Looked at before trimming: a line break at the end is refused too, not
+    // quietly cut off. Counted in whole characters (an emoji is one).
+    for (const uint c : title.toUcs4()) {
+        const QChar::Category kind = QChar::category(char32_t(c));
+        if (kind == QChar::Other_Control || kind == QChar::Separator_Line || kind == QChar::Separator_Paragraph) return {{}, wrong};
+    }
+    const QString t = title.trimmed();
+    const qsizetype length = t.toUcs4().size();
+    if (length < 1 || length > 300) return {{}, wrong};
+    return {t, {}};
+}
+
+Verdict checkScanned(const QString &path, const Places &places)
+{
+    const QString name = QFileInfo(path).fileName();
+    const QString wrong = tr("“%1” isn't a scan from Zirah Scan, so it isn't handed on.").arg(name);
+    if (!path.startsWith(u'/')) return {{}, tr("Zirah's opener needs a file's full path.")};
+    const uid_t uid = ::getuid();
+    // The hand-off folder: a real folder of the person's, where it's named
+    // (no link anywhere on the way to it)
+    struct stat st;
+    if (places.scanOut.isEmpty() || ::lstat(QFile::encodeName(places.scanOut).constData(), &st) != 0 || !S_ISDIR(st.st_mode)
+        || st.st_uid != uid || QFileInfo(places.scanOut).canonicalFilePath() != places.scanOut)
+        return {{}, wrong};
+    // The file itself, not a link to one, the person's; directly in that
+    // folder once every link on the way is followed
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0) return {{}, tr("“%1” isn't there any more.").arg(name)};
+    if (!S_ISREG(st.st_mode) || st.st_uid != uid) return {{}, wrong};
+    const QString real = QFileInfo(path).canonicalFilePath();
+    if (real.isEmpty() || QFileInfo(real).absolutePath() != places.scanOut) return {{}, wrong};
+    if (!real.endsWith(QLatin1String(".pdf"), Qt::CaseInsensitive)) return {{}, wrong};
+    if (st.st_size > kMaxScan) return {{}, tr("“%1” is too big to hand on.").arg(name)};
     return {real, {}};
 }
 }

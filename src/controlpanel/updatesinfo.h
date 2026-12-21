@@ -75,6 +75,10 @@ public:
     /** stable | beta; asks for an administrator's password */
     Q_INVOKABLE void setChannel(const QString &channel);
     Q_INVOKABLE void setAutoDownload(bool on);
+    // How updates come: "auto" | "ask" | "manual" (0.9.6)
+    Q_INVOKABLE void setMode(const QString &how);
+    // A version the person skipped, taken after all
+    Q_INVOKABLE void unskip(const QString &version);
     Q_INVOKABLE void setWaitOnMetered(bool on);
     /** Put away the "went back by itself" card for that version (kept on this computer) */
     Q_INVOKABLE void dismissWentBack(const QString &version);

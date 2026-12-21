@@ -1,5 +1,9 @@
 #include "askapp.h"
+#include "filereader.h"
+#include "kinds.h"
+#include "fitting.h"
 #include "opener.h"
+#include "printservice.h"
 #include "professorchat.h"
 
 #include <QClipboard>
@@ -8,6 +12,11 @@
 #include <QDBusMessage>
 #include <QTimer>
 #include <QJsonObject>
+#include <QPdfWriter>
+#include <QSaveFile>
+#include <QTextDocument>
+#include <pwd.h>
+#include <unistd.h>
 #include <QJsonDocument>
 #include <QDBusPendingReply>
 #include <QDBusPendingCallWatcher>
@@ -88,7 +97,122 @@ QString shellCall(const QString &method, const QVariantList &args)
 }
 }   // namespace
 
-AskApp::AskApp(QObject *parent) : QObject(parent) {}
+AskApp::AskApp(QObject *parent) : QObject(parent)
+{
+    m_reader = new FileReader(this);
+    connect(m_reader, &FileReader::fileDone, this, &AskApp::fileRead);
+    connect(m_reader, &FileReader::finished, this, &AskApp::filesRead);
+}
+
+QString AskApp::firstName() const
+{
+    if (!m_demo.isEmpty()) return QStringLiteral("Sam");
+    // The account's full name (as the sign-in screen shows it), its first word
+    const struct passwd *pw = getpwuid(getuid());
+    if (!pw || !pw->pw_gecos) return {};
+    const QString full = QString::fromLocal8Bit(pw->pw_gecos).section(QLatin1Char(','), 0, 0).simplified();
+    return full.section(QLatin1Char(' '), 0, 0).left(40);
+}
+
+QVariantMap AskApp::lookFile(const QString &pathOrUrl) const
+{
+    QVariantMap out = FileReader::look(pathOrUrl);
+    out.insert(QStringLiteral("folderWords"), folderWords(QFileInfo(out.value(QStringLiteral("path")).toString())));
+    return out;
+}
+
+QString AskApp::readFiles(const QStringList &pathsOrUrls) { return m_reader->read(pathsOrUrls); }
+void AskApp::cancelFiles(const QString &job) { m_reader->cancel(job); }
+
+QVariantList AskApp::fitFiles(const QVariantList &files, const QString &question, int room) const
+{
+    QList<fitting::File> list;
+    for (const QVariant &v : files) {
+        const QVariantMap m = v.toMap();
+        list.append({m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("parts")).toStringList(), m.value(QStringLiteral("partWord")).toString()});
+    }
+    QVariantList out;
+    for (const fitting::Fit &f : fitting::fit(list, question, room))
+        out.append(QVariantMap{{"how", f.how}, {"text", f.text}, {"chars", f.chars}, {"total", f.total}});
+    return out;
+}
+
+QVariantList AskApp::saveFolders() const
+{
+    QVariantList out;
+    const auto add = [&out](const QString &id, const QString &label, QStandardPaths::StandardLocation where) {
+        const QString path = QStandardPaths::writableLocation(where);
+        if (!path.isEmpty() && path != QDir::homePath() && QFileInfo(path).isDir()) out.append(QVariantMap{{"id", id}, {"label", label}, {"path", path}});
+    };
+    add(QStringLiteral("documents"), tr("Documents"), QStandardPaths::DocumentsLocation);
+    add(QStringLiteral("desktop"), tr("Desktop"), QStandardPaths::DesktopLocation);
+    add(QStringLiteral("downloads"), tr("Downloads"), QStandardPaths::DownloadLocation);
+    if (out.isEmpty()) out.append(QVariantMap{{"id", QStringLiteral("home")}, {"label", tr("Home")}, {"path", QDir::homePath()}});
+    return out;
+}
+
+QString AskApp::fileName(const QString &title) const
+{
+    static const QRegularExpression bad(QStringLiteral("[/\\\\:*?\"<>|\\x00-\\x1f]+"));
+    QString name = title.simplified();
+    name.replace(bad, QStringLiteral(" "));
+    name = name.simplified().left(60).trimmed();
+    while (name.startsWith(u'.')) name.remove(0, 1);
+    return name.isEmpty() ? tr("Professor’s answer") : name;
+}
+
+QString AskApp::writeText(const QString &folder, const QString &name, const QString &text) const
+{
+    const QFileInfo dir(folder);
+    if (!dir.isDir() || !dir.isWritable()) return {};
+    // Only in the person's own folders
+    if (!dir.canonicalFilePath().startsWith(QFileInfo(QDir::homePath()).canonicalFilePath())) return {};
+    // An ending of its own only when it's one of these ("Mr. Smith" is a name, not ".Smith")
+    const QString whole = fileName(name);
+    const QString suffix = QFileInfo(whole).suffix().toLower();
+    const bool ended = QStringList{QStringLiteral("md"), QStringLiteral("txt"), QStringLiteral("markdown")}.contains(suffix);
+    const QString base = ended ? whole.left(whole.size() - suffix.size() - 1) : whole;
+    const QString ext = ended ? suffix : QStringLiteral("md");
+    QString to = dir.canonicalFilePath() + QLatin1Char('/') + base + QLatin1Char('.') + ext;
+    for (int i = 2; QFileInfo::exists(to); ++i) to = dir.canonicalFilePath() + QLatin1Char('/') + QStringLiteral("%1 %2.%3").arg(base).arg(i).arg(ext);
+    QSaveFile f(to);
+    if (!f.open(QIODevice::WriteOnly)) return {};
+    QByteArray bytes = text.toUtf8();
+    if (!bytes.endsWith('\n')) bytes += '\n';
+    f.write(bytes);
+    return f.commit() ? to : QString();
+}
+
+QString AskApp::openInNotes(const QString &name, const QString &text) const
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QLatin1Char('/') + tr("Professor");
+    if (!QDir().mkpath(dir)) return {};
+    QString n = fileName(name);
+    if (!n.endsWith(QLatin1String(".md"))) n += QStringLiteral(".md");
+    const QString path = writeText(dir, n, text);
+    if (path.isEmpty()) return {};
+    return zirah::launchApp(QStringLiteral("org.zirah.Notes"), {path}) ? path : QString();
+}
+
+QString AskApp::printPdf(const QString &markdown, const QString &title, const QVariantMap &options) const
+{
+    const QString path = PrintService::newWorkFile();
+    if (path.isEmpty()) return {};
+    QTextDocument doc;
+    QFont font = QGuiApplication::font();
+    font.setPointSizeF(11);
+    doc.setDefaultFont(font);
+    // Links and pictures in the answer never load anything: Markdown's words and tables only
+    doc.setMarkdown((title.isEmpty() ? QString() : QStringLiteral("# ") + title + QStringLiteral("\n\n")) + markdown,
+                    QTextDocument::MarkdownDialectGitHub);
+    QPdfWriter writer(path);
+    writer.setTitle(title);
+    writer.setCreator(QStringLiteral("Ask Professor"));
+    writer.setResolution(300);
+    writer.setPageLayout(PrintService::pageLayout(options, 18));
+    doc.print(&writer);
+    return QFileInfo(path).size() > 0 ? path : QString();
+}
 
 AskApp *AskApp::instance()
 {
@@ -197,12 +321,26 @@ QVariantMap AskApp::selection(int room) const
     return out;
 }
 
-QVariantList AskApp::findFiles() const
+QVariantList AskApp::findFiles(const QString &kind) const
 {
+    const bool models = kind == QLatin1String("model");
+    // What the professor can read, by its ending (quick: no file is opened)
+    auto wanted = [models](const QFileInfo &fi) {
+        if (models) return fi.suffix().compare(QLatin1String("gguf"), Qt::CaseInsensitive) == 0 && fi.size() > 1024 * 1024;
+        if (fi.size() <= 0 || fi.size() > kFileLimit) return false;
+        const kinds::Kind k = kinds::of(fi.fileName());
+        const QString reader = QString::fromLatin1(k.reader);
+        if (reader.isEmpty()) return looksLikeText(fi);
+        return reader != QLatin1String("music") && QString::fromLatin1(k.group) != QLatin1String("video");
+    };
     QList<QFileInfo> found;
-    const QStringList roots{QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
-                            QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
-                            QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)};
+    QStringList roots{QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
+                      QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)};
+    // Models are often kept in a folder of their own in the home folder (models, llm…)
+    if (models)
+        for (const QString &d : {QStringLiteral("models"), QStringLiteral("Models"), QStringLiteral("llm"), QStringLiteral("LLM"), QStringLiteral("gguf")})
+            roots << QDir::home().filePath(d);
     QSet<QString> seen;
     for (const QString &root : roots) {
         if (root.isEmpty() || root == QDir::homePath() || seen.contains(root)) continue;
@@ -211,7 +349,7 @@ QVariantList AskApp::findFiles() const
         for (const QFileInfo &d : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks)) dirs << d.filePath();
         for (const QString &dir : std::as_const(dirs))
             for (const QFileInfo &fi : QDir(dir).entryInfoList(QDir::Files | QDir::NoSymLinks))
-                if (fi.size() > 0 && fi.size() <= kFileLimit && looksLikeText(fi)) found << fi;
+                if (wanted(fi)) found << fi;
     }
     std::sort(found.begin(), found.end(), [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
     QVariantList out;
@@ -342,7 +480,7 @@ QString AskApp::bytes(double n) const
 
 void AskApp::handle(const QStringList &args)
 {
-    QVariantMap what{{"question", QString()}, {"selection", false}, {"history", false}, {"stop", false}, {"carryOn", false}};
+    QVariantMap what{{"question", QString()}, {"selection", false}, {"history", false}, {"stop", false}, {"carryOn", false}, {"addModel", false}};
     QStringList words;
     bool rest = false;
     for (int i = 0; i < args.size(); ++i) {
@@ -353,6 +491,7 @@ void AskApp::handle(const QStringList &args)
         else if (a == QLatin1String("--history")) what.insert("history", true);
         else if (a == QLatin1String("--stop")) what.insert("stop", true);
         else if (a == QLatin1String("--carry-on")) what.insert("carryOn", true);
+        else if (a == QLatin1String("--add-model")) what.insert("addModel", true);
         else if (a == QLatin1String("--from") && i + 1 < args.size()) setFromApp(args.at(++i));
         else words << a;
     }

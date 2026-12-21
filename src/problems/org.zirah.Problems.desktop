@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Report a problem
+GenericName=Problem reports
+Comment=Tell Zirah’s makers what went wrong. You see the whole report before it goes.
+Exec=zirah-problems
+Icon=org.zirah.Help
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+Categories=Utility;

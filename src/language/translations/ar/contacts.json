@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "الشهادة حتى %1 %2",
  "Choose a .vcf or .csv file": "اختر ملف vcf. أو csv.",
  "Choose a file": "اختيار ملف",
+ "Contacts’ notes": "ملاحظات جهات الاتصال",
  "Copied %1.": "تم نسخ %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "ينسخ كل شيء إلى %1 ويحذف بطاقة %2 هناك. لا يمكن التراجع عنه على الخادم.",
  "Delete %1?": "هل تريد حذف %1؟",

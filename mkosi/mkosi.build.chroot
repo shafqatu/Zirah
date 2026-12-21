@@ -49,8 +49,9 @@ python3 "$SRCDIR/zirah/firefox-signed/use_signed.py" "$DESTDIR/usr/share/zirah/f
 
 # Zirah's wallpapers (branding/wallpapers), kept as WebP at 3840×2400: the
 # 3D renders (renders/, made by render/), lossless where they are dithered
-# (the classic themes' PNGs, whose dots lossy compression would smear), and
-# the photographs. index.json says which belong to which theme.
+# (the classic themes' PNGs, whose dots lossy compression would smear), the
+# photographs, and the museum and NASA pictures. index.json says which belong
+# to which theme and to which group (Modern, Classic, Technology).
 WALLS="$DESTDIR/usr/share/zirah/wallpapers"
 mkdir -p "$WALLS"
 for pic in "$SRCDIR/branding/wallpapers/renders/"*.jpg; do
@@ -65,6 +66,14 @@ install -m 0644 "$SRCDIR/branding/wallpapers/index.json" "$WALLS/index.json"
 grep -v '^#' "$SRCDIR/branding/wallpapers/photos/photos.txt" | while read -r file id theme top rest; do
     [ -n "$file" ] || continue
     cwebp -quiet -q 88 -m 6 -crop 0 "$top" 3840 2400 "$SRCDIR/branding/wallpapers/photos/$file" -o "$WALLS/$id.webp"
+done
+# The museum and NASA pictures (branding/wallpapers/art/art.txt): the part
+# shown on the screen, scaled to 3840×2400, and the whole work, 1600 pixels
+# wide, for Control Panel's "About this picture"
+grep -v '^#' "$SRCDIR/branding/wallpapers/art/art.txt" | while read -r file id x y w h rest; do
+    [ -n "$file" ] || continue
+    cwebp -quiet -q 88 -m 6 -crop "$x" "$y" "$w" "$h" -resize 3840 2400 "$SRCDIR/branding/wallpapers/art/$file" -o "$WALLS/$id.webp"
+    cwebp -quiet -q 82 -m 6 -resize 1600 0 "$SRCDIR/branding/wallpapers/art/$file" -o "$WALLS/$id-whole.webp"
 done
 install -m 0644 "$SRCDIR/branding/wallpapers/CREDITS.md" "$WALLS/CREDITS.md"
 
@@ -112,3 +121,14 @@ for pos in noun verb adj adv; do
 done
 install -D -m 0644 /usr/share/dictd/gcide.index "$DICT/gcide.index"
 install -D -m 0644 /usr/share/dictd/gcide.dict.dz "$DICT/gcide.dict.dz"
+
+# Spell check everywhere (src/spell): English's word lists, American and
+# British, as Debian's hunspell-en-us and hunspell-en-gb keep them, with
+# their notices. The other languages' lists come with their packs.
+for list in en_US en_GB; do
+    install -D -m 0644 "/usr/share/hunspell/$list.aff" "$DESTDIR/usr/share/hunspell/$list.aff"
+    install -D -m 0644 "/usr/share/hunspell/$list.dic" "$DESTDIR/usr/share/hunspell/$list.dic"
+done
+for pkg in hunspell-en-us hunspell-en-gb; do
+    install -D -m 0644 "/usr/share/doc/$pkg/copyright" "$DESTDIR/usr/share/doc/$pkg/copyright"
+done

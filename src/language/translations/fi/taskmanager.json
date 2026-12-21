@@ -62,7 +62,7 @@
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Järjestelmäpalvelujen käynnistäminen ja pysäyttäminen vaatii ylläpitäjän ja tulee myöhemmin; siihen asti käytä Päätteessä komentoa ”systemctl”. Avaamasi sovellukset ovat Prosessit-välilehdellä.",
  "Starts": "Käynnistyy",
  "Swap used": "Swapia käytössä",
- "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Tämä on osa Zirahiä tai kuuluu järjestelmälle, joten sitä ei voi lopettaa täältä.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Tämä on osa Zirahia tai kuuluu järjestelmälle, joten sitä ei voi lopettaa täältä.",
  "Threads": "Säikeet",
  "Up for": "Käynnissä",
  "Used": "Käytössä",
@@ -74,5 +74,5 @@
  "When needed": "Tarvittaessa",
  "Window manager": "Ikkunointiohjelma",
  "Yours: started for your login": "Omasi: käynnistetty kirjautumistasi varten",
- "part of Zirah or the system": "osa Zirahiä tai järjestelmää"
+ "part of Zirah or the system": "osa Zirahia tai järjestelmää"
 }

@@ -2,6 +2,9 @@
  "%1 chapters changed since you opened them": "%1 chương đã thay đổi kể từ khi bạn mở",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 chương có thay đổi. Nếu không lưu, chúng sẽ mất.",
  "%1 — Notes": "%1 — Ghi chú",
+ "%n to look at · F7": [
+  "%n từ cần xem · F7"
+ ],
  "A chapter can't go inside itself.": "Một chương không thể nằm trong chính nó.",
  "A picture inside the note": "Một ảnh bên trong ghi chú",
  "Added to SUMMARY.md": "Đã thêm vào SUMMARY.md",
@@ -12,6 +15,7 @@
  "Another program saved newer versions. Save yours over them?": "Chương trình khác đã lưu phiên bản mới hơn. Lưu bản của bạn đè lên?",
  "Book: %1": "Sách: %1",
  "Bulleted List": "Danh sách dấu đầu dòng",
+ "Check Spelling": "Kiểm tra chính tả",
  "Checklist": "Danh sách kiểm",
  "Choose a Picture": "Chọn ảnh",
  "Choose where to save it first.": "Hãy chọn nơi lưu trước.",
@@ -47,6 +51,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Chưa có chương nào. Các tệp Markdown bạn đặt trong thư mục này sẽ hiện ở đây.",
  "Not in the contents": "Không có trong mục lục",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Ghi chú đã giữ các thay đổi chưa lưu của lần trước. Hãy lưu, hoặc đóng để bỏ.",
+ "Notes’ text": "Văn bản trong Ghi chú",
  "Numbered List": "Danh sách đánh số",
  "Open Folder as a Book…": "Mở thư mục như một cuốn sách…",
  "Open a Folder as a Book": "Mở thư mục như một cuốn sách",

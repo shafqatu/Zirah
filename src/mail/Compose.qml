@@ -455,6 +455,7 @@ Item {
                             Accessible.name: qsTr("Subject")
                             onTextEdited: compose.dirty = true
                             KeyNavigation.tab: bodyEdit
+                            SpellCheck { field: "mail/subject"; place: qsTr("Mail’s subject"); app: "Mail"; ignoreLabel: qsTr("Ignore it in this message") }
                         }
                         Text {
                             x: 14; anchors.verticalCenter: parent.verticalCenter
@@ -486,6 +487,8 @@ Item {
                             Accessible.role: Accessible.EditableText
                             Accessible.name: qsTr("Message")
                             onTextChanged: if (activeFocus) compose.dirty = true
+                            // (the lines quoted from the message answered aren't the writer's: not checked)
+                            SpellCheck { field: "mail/body"; place: qsTr("Mail’s message text"); app: "Mail"; ignoreLabel: qsTr("Ignore it in this message"); skipQuotes: true }
                         }
                         MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: bodyEdit.forceActiveFocus() }
                     }

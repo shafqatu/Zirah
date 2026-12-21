@@ -1,11 +1,12 @@
 # Zirah: Zirah Reader opens PDFs and Markdown from anyone, so a booby-trapped file
 # must not reach the rest of your account. It may read and write documents in
 # your home folder's own (visible) folders and on removable drives, keep its
-# own settings, signatures and scans, and read the desktop's look. It can't
-# use the network, can't write anything that runs later (hidden files,
-# version-control hooks, desktop entries, programs), can't read other apps'
-# data, and talks to other programs only where this file says. Other apps
-# (links, Files, Notes) start through zirah-open, which checks what's asked.
+# own settings, signatures and books' marks, read the pages Zirah Scan hands
+# it, and read the desktop's look. It can't use the network, can't write
+# anything that runs later (hidden files, version-control hooks, desktop
+# entries, programs), can't read other apps' data, and talks to other programs
+# only where this file says. Other apps (links, Files, Notes, Zirah Scan)
+# start through zirah-open, which checks what's asked.
 abi <abi/4.0>,
 include <tunables/global>
 
@@ -49,6 +50,10 @@ profile zirah-reader /usr/bin/zirah-reader {
   deny dbus,
   owner @{run}/user/@{uid}/zirah-reader.instance rw,
   owner @{run}/user/@{uid}/zirah-reader.instance.lock* rwk,
+  # Spell check everywhere: the spelling service's socket (src/spell), for
+  # notes and PDF forms
+  owner @{run}/user/@{uid}/zirah-spell/ r,
+  owner @{run}/user/@{uid}/zirah-spell/socket rw,
 
   # ---- The system --------------------------------------------------------
 
@@ -77,6 +82,10 @@ profile zirah-reader /usr/bin/zirah-reader {
   owner @{run}/user/@{uid}/zirah-mail/** r,
   # An older version of a document, opened from Files to look at
   owner @{HOME}/.cache/zirah/versions/look/{,**} r,
+  # Scanned pages Zirah Scan hands over (zirah-open scanned), to read and put
+  # into the PDF; only Zirah Scan writes there
+  owner @{run}/user/@{uid}/zirah-scan-out/ r,
+  owner @{run}/user/@{uid}/zirah-scan-out/* r,
 
   # ---- Zirah Reader's own files --------------------------------------------
 
@@ -91,21 +100,14 @@ profile zirah-reader /usr/bin/zirah-reader {
   # (reader/books/<id>.json), and the time read each day (reader/reading.json)
   owner @{HOME}/.local/share/zirah/ w,
   owner @{HOME}/.local/share/zirah/reader/{,**} rwkl,
-  # Scans waiting to be made into a document
-  owner @{HOME}/.cache/zirah/ w,
-  owner @{HOME}/.cache/zirah/pdf-*/{,**} rwkl,
   # The library's covers and what it read about each book
+  owner @{HOME}/.cache/zirah/ w,
   owner @{HOME}/.cache/zirah/reader/{,**} rwkl,
   # Remove from Library moves a book to the Trash (Files can put it back)
   owner @{HOME}/.local/share/Trash/ rw,
   owner @{HOME}/.local/share/Trash/{files,info}/ rw,
   owner @{HOME}/.local/share/Trash/files/** rwl,
   owner @{HOME}/.local/share/Trash/info/*.trashinfo rw,
-  # Its folder in /run/user/<uid>, shared with its scan helper (scans, the
-  # phone's locked pages, the list of USB scanners for SANE); sealed, the
-  # helper is a service of the session reached on its socket
-  owner @{run}/user/@{uid}/zirah-reader/{,**} rwkl,
-  owner @{run}/user/@{uid}/zirah-reader-scan/socket rw,
   # Printing (Zirah's one print sheet, src/common/print): the document as it
   # is now, handed to CUPS from its own folder; CUPS's socket
   owner @{run}/user/@{uid}/zirah-reader-print-*/{,**} rwk,
@@ -178,12 +180,10 @@ profile zirah-reader /usr/bin/zirah-reader {
   # programs' sockets aren't there at all (what the Unix-socket and D-Bus rules
   # here say, but 6.12 doesn't enforce)
   /usr/libexec/zirah-seal Px,
-  # Links, Files and Notes: through zirah-open, which checks the request
-  # and starts the app (in its own profile); sealed, it passes the request to
-  # its socket
+  # Links, Files, Notes and Zirah Scan: through zirah-open, which checks the
+  # request and starts the app (in its own profile); sealed, it passes the
+  # request to its socket
   /usr/libexec/zirah-open Px,
-  # Scanning's network part (scanners, phones) runs in its own profile
-  /usr/bin/zirah-reader-scanhelper Px,
   # Reading PDFs (the parsing itself) runs in its own sealed profile, and
   # reading books (MuPDF) in another
   /usr/libexec/zirah-pdf-render Px,

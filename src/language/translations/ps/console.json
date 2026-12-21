@@ -66,6 +66,7 @@
  "Report kept until": "رپورټ تر دې پورې ساتلے کېږي",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "رپورټونه او لاګونه په دې کمپيوټر کښې پاتې کېږي. هيڅ شے چرته نۀ لېږلے کېږي.",
  "Search the log": "په لاګ کښې ولټوئ",
+ "Send a report…": "رپورټ ولېږئ…",
  "Software was installed, updated or removed.": "سافټ وېر انسټال، اپ ډېټ يا لرې شو.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "چا د sudo (په زره کښې run0) سره يو کمانډ ته د اېډمن په توګه د چلېدو اجازت ورکړو، په پاس ورډ يا ګوته. کمانډ په بريکټونو کښې دے.",
  "Someone logged in or out.": "چا لاګ اِن يا لاګ آؤټ وکړو.",

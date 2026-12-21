@@ -3,7 +3,7 @@
 // code; the phone's camera opens a page in its browser that lists the files
 // and downloads them.
 //
-// Like Zirah Reader's phone scanning (src/reader/scanhelper/phonedoor.h), whose
+// Like Zirah Scan's phone scanning (src/scan/helper/phonedoor.h), whose
 // page and encryption this follows: plain HTTP (a phone's browser refuses a
 // self-signed certificate), but everything it carries is locked on this
 // computer with libsodium's secretbox under a key that only the code's "#"

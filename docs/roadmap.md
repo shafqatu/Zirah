@@ -145,7 +145,6 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
   at full speed, passkeys on real sites, phones, a TV for Cast, the AI on a real graphics card.
 - **Known bugs:**
   - a first start that once dropped to emergency mode;
-  - in Mono the font Pixelify Sans draws a 2 almost like an 8 (the clock, dates); the help code uses another font there;
   - blank app icons in Mono and Unix Classic without a graphics card;
   - Zirah Store's list cards show only the app's own size.
 - **Waiting on others:** passkeys from a phone (Firefox on Linux), LocalSend v3, kernel 7.x with AppArmor 5 (look again

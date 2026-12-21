@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Nie udało się uruchomić: %1: nie można połączyć się z menedżerem usług sesji.",
  "Only Zirah's sealed apps ask here.": "Pytają tu tylko zapieczętowane aplikacje Zirah.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Stąd otwierane są tylko linki internetowe (http i https) oraz linki e-mail (mailto).",
+ "That isn't a document's title.": "To nie jest tytuł dokumentu.",
  "That isn't a request Zirah's opener knows.": "To nie jest żądanie, które zna otwieracz Zirah.",
  "That link is too long to open.": "Ten link jest zbyt długi, by go otworzyć.",
  "That link isn't written correctly, so it isn't opened.": "Ten link jest niepoprawnie zapisany, więc nie zostanie otwarty.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "„%1” to program lub skrypt, więc nie jest stąd uruchamiany. Jeśli mu ufasz, zapisz go i uruchom z Terminala.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "„%1” to pakiet oprogramowania, więc nie jest stąd otwierany. Zapisz go, a potem otwórz z Plików, jeśli mu ufasz.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "„%1” jest oznaczony jako program (można go uruchomić), więc nie jest stąd otwierany.",
+ "“%1” is too big to hand on.": "Plik „%1” jest za duży, aby go przekazać.",
  "“%1” isn't a file.": "„%1” nie jest plikiem.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "Plik „%1” nie jest skanem z aplikacji Zirah Skaner, więc nie zostanie przekazany.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "„%1” nie jest w twoich folderach, na twoich dyskach ani wśród załączników Poczty, więc nie zostanie stąd otwarty.",
  "“%1” isn't text, so Notes can't open it.": "„%1” nie jest tekstem, więc Notatki nie mogą go otworzyć."
 }

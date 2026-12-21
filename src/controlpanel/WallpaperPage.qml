@@ -6,9 +6,10 @@ import "Paint.js" as Paint
 
 // Control Panel › Wallpaper: the picture behind your windows, large, on a
 // screen with the theme's top bar and dock; beside it every theme with the
-// picture it shows (each theme keeps its own). Then Zirah's pictures for the
-// theme, the theme's own pattern, your pictures (drop them here), and
-// changing the picture by itself.
+// picture it shows (each theme keeps its own). Then the pictures in groups:
+// the theme's own (and its pattern), Modern, Classic and Technology (for every
+// theme; the classic themes show them redrawn in their colours), and yours
+// (drop them here); and changing the picture by itself, through one group.
 Column {
     id: page
     property var host
@@ -34,8 +35,63 @@ Column {
         if (v === "pattern") return qsTr("%1’s own pattern").arg(th)
         if (v.startsWith("/")) { const own = page.own.find((o) => o.path === v); return own ? own.name : v.split("/").pop() }
         const p = (Theme.wallpapers[th] || []).find((x) => x.id === v)
-        return p ? p.name : v
+        if (p) return p.name
+        const g = pictureOf(v, styleOf(th))
+        return g ? say(g.name) : v
     }
+
+    // ---- The groups (index.json): Modern, Classic, Technology, for every theme
+    readonly property var groups: WallpaperIndex.groups || []
+    // A theme with a style of its own shows them redrawn in its colours: "<style>-<id>"
+    function styleOf(th) { return (WallpaperIndex.styles || {})[th] || "" }
+    readonly property string style: styleOf(theme)
+    function shown(id, st) { const s = st === undefined ? page.style : st; return s !== "" ? s + "-" + id : id }
+    function pictureOf(v, st) {
+        for (const g of groups) for (const p of g.pictures) if (shown(p.id, st) === v) return p
+        return null
+    }
+    function groupOf(v) {
+        if (v.startsWith("/")) return "mine"
+        for (const g of groups) if (g.pictures.some((p) => shown(p.id) === v)) return g.id
+        return "theme"
+    }
+    // The group on show: the one with the picture in use, until another is picked
+    property string group: ""
+    onThemeChanged: group = ""
+    readonly property string showing: group !== "" ? group : groupOf(chosen)
+    readonly property var showingGroup: groups.find((g) => g.id === showing) || null
+    readonly property var groupChoices: [{ label: qsTr("For %1").arg(theme), value: "theme" }]
+        .concat(groups.map((g) => ({ label: say(g.name), value: g.id })))
+        .concat([{ label: qsTr("Your pictures"), value: "mine" }])
+    // index.json's words, in the person's language
+    readonly property var words: ({
+        "Modern": qsTr("Modern"), "Classic": qsTr("Classic"), "Technology": qsTr("Technology"),
+        "Dusk": qsTr("Dusk"), "Aurora": qsTr("Aurora"), "Paper hills": qsTr("Paper hills"), "Bloom": qsTr("Bloom"), "Tide": qsTr("Tide"), "Prism": qsTr("Prism"),
+        "The Great Wave": qsTr("The Great Wave"), "Evening Snow at Kanbara": qsTr("Evening Snow at Kanbara"), "Wheat Field with Cypresses": qsTr("Wheat Field with Cypresses"),
+        "Water Lilies": qsTr("Water Lilies"), "The Oxbow": qsTr("The Oxbow"), "Carpet of vines and blossoms": qsTr("Carpet of vines and blossoms"),
+        "Circuit": qsTr("Circuit"), "Wafer": qsTr("Wafer"), "Contours": qsTr("Contours"), "Signal": qsTr("Signal"),
+        "Earthrise": qsTr("Earthrise"), "Earthset": qsTr("Earthset"), "Kashmir or Lahore": qsTr("Kashmir or Lahore")
+    })
+    function say(english) { return words[english] || english }
+    // Under a museum's or NASA's picture: who made it, or where
+    function byline(p) {
+        if (p.maker) return p.maker
+        if (p.place) return say(p.place)
+        if (p.mission) return qsTr("NASA, %1").arg(p.mission)
+        return ""
+    }
+    function about(p) { aboutSheet.show(p, shown(p.id)) }
+    WallpaperAbout { id: aboutSheet; host: page.host; page: page }
+    // From elsewhere: "wallpaper/modern" opens a group (theme, modern, classic,
+    // technology, mine), "wallpaper/great-wave" a picture's group and its About
+    function openSub(s) {
+        if (s === "theme" || s === "mine" || groups.some((g) => g.id === s)) { group = s; return }
+        for (const g of groups) {
+            const p = g.pictures.find((x) => x.id === s)
+            if (p) { group = g.id; if ((p.whole || "") !== "") about(p); return }
+        }
+    }
+    onHostChanged: if (host && host.subPage) Qt.callLater(() => page.openSub(host.subPage))
     function choose(v) { ControlPanel.setWallpaper(theme, v) }
     readonly property var themeTokens: Theme.build(theme, Theme.level, "", "", "", Appearance.dark)
     readonly property int columns: width > 620 ? 4 : 3
@@ -187,6 +243,23 @@ Column {
                                text: page.theme === Appearance.theme ? qsTr("On the desktop now") : qsTr("When you switch to %1").arg(page.theme)
                                color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
                     }
+                    // A museum's or NASA's picture: the whole work, who made it, whose it is
+                    Text {
+                        id: aboutLink
+                        readonly property var pic: page.pictureOf(page.chosen)
+                        visible: pic !== null && (pic.whole || "") !== ""
+                        topPadding: 5
+                        text: qsTr("About this picture")
+                        color: page.c.mono ? page.c.text : page.hue.ink
+                        font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                        font.underline: aboutMouse.containsMouse || activeFocus
+                        activeFocusOnTab: visible
+                        Keys.onReturnPressed: page.about(pic)
+                        Keys.onSpacePressed: page.about(pic)
+                        MouseArea { id: aboutMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.about(aboutLink.pic) }
+                        Accessible.role: Accessible.Button; Accessible.name: text
+                        Accessible.onPressAction: page.about(pic)
+                    }
                 }
                 Text { text: qsTr("Each theme keeps its own"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; topPadding: 2 }
                 Grid {
@@ -244,6 +317,7 @@ Column {
         property string sub: ""
         property bool removable: false
         property bool adder: false
+        property var info: null              // a museum's or NASA's picture: About this picture
         readonly property bool on: !adder && value === page.chosen
         width: (page.width - 32 - (page.columns - 1) * 10) / page.columns
         height: pic.height + (sub !== "" ? 46 : 34)
@@ -258,6 +332,7 @@ Column {
         activeFocusOnTab: true
         Keys.onReturnPressed: adder ? page.addFromPicker() : page.choose(value)
         Keys.onSpacePressed: adder ? page.addFromPicker() : page.choose(value)
+        Keys.onPressed: (e) => { if (e.key === Qt.Key_I && info !== null) { page.about(info); e.accepted = true } }
         Item {
             id: pic
             x: 6; y: 6; width: parent.width - 12; height: Math.round(width * 0.6)
@@ -306,6 +381,20 @@ Column {
             cursorShape: Qt.PointingHandCursor
             onClicked: option.adder ? page.addFromPicker() : page.choose(option.value)
         }
+        // About this picture
+        Rectangle {
+            visible: option.info !== null
+            x: parent.width - width - 12; y: 12
+            width: 24; height: 24; radius: page.c.square ? 0 : 12
+            color: page.c.mono ? page.c.bg : infoMouse.containsMouse ? (page.t.dark ? "#3A3A40" : "#FFFFFF") : Qt.rgba(0, 0, 0, 0.42)
+            border.width: page.c.mono || infoMouse.containsMouse ? 1 : 0; border.color: page.c.mono ? page.c.text : page.c.cardBorder
+            PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.2; path: "M12 10.5v7 M12 6.6v.1"
+                       color: page.c.mono || infoMouse.containsMouse ? page.c.text : "#FFFFFF" }
+            MouseArea { id: infoMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.about(option.info) }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("About %1").arg(option.name)
+            Accessible.onPressAction: page.about(option.info)
+        }
         // Remove one of yours (it goes to the Trash)
         Rectangle {
             visible: option.removable && (mouse.containsMouse || removeMouse.containsMouse)
@@ -344,65 +433,111 @@ Column {
     }
     readonly property var own: ControlPanel.wallpapersRevision >= 0 ? ControlPanel.ownWallpapers() : []
 
-    // ---- Zirah's pictures -----------------------------------------------------------
+    // ---- The pictures, in groups ------------------------------------------------------
     Card {
+        id: groupCard
         width: parent.width
         padding: 16
         spacing: 12
-        Column {
-            width: parent.width
-            spacing: 2
-            Text { text: qsTr("Zirah’s pictures for %1").arg(page.theme); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
-                   Accessible.role: Accessible.Heading; Accessible.name: text }
-            Small { width: parent.width; text: qsTr("3D renders made for it and photographs (in the classic themes, redrawn in that theme’s colours), and the theme’s own pattern.") }
+        // Pictures dropped on the card (from Files or the desktop) join yours
+        DropArea {
+            id: drop
+            parent: groupCard
+            anchors.fill: parent
+            onEntered: (drag) => drag.accept(Qt.CopyAction)
+            onDropped: (d) => { if (d.hasUrls) { page.group = "mine"; page.addPaths(d.urls.map(u => u.toString())); d.accept(Qt.CopyAction) } }
         }
+        Rectangle {
+            parent: groupCard
+            visible: drop.containsDrag
+            anchors.fill: parent
+            z: 5
+            radius: page.c.radius
+            color: page.c.mono ? "transparent" : Paint.alpha(page.c.accent, 0.06)
+            border.width: 2; border.color: page.c.mono ? page.c.text : page.c.accent
+        }
+        // Which group: a row of them, or a menu where the row doesn't fit
+        Item {
+            width: parent.width
+            height: groupSeg.visible ? groupSeg.height : groupMenu.height
+            Segmented {
+                id: groupSeg
+                visible: implicitWidth <= parent.width
+                fontSize: 12.5
+                itemHeight: 28
+                options: page.groupChoices
+                current: page.showing
+                onPicked: (v) => page.group = v
+                Accessible.name: qsTr("Pictures")
+            }
+            Dropdown {
+                id: groupMenu
+                visible: !groupSeg.visible
+                width: Math.min(parent.width, 280)
+                menu: page.host ? page.host.menu : null
+                options: page.groupChoices
+                current: page.showing
+                onPicked: (v) => page.group = v
+                Accessible.name: qsTr("Pictures")
+            }
+        }
+        Row {
+            width: parent.width
+            spacing: 10
+            Text { id: groupTitle; visible: page.showing === "mine" && page.own.length > 0
+                   text: page.own.length === 1 ? qsTr("1 picture") : qsTr("%1 pictures").arg(page.own.length)
+                   color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+            Text {
+                width: parent.width - (groupTitle.visible ? groupTitle.width + 10 : 0)
+                wrapMode: Text.Wrap
+                color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
+                text: {
+                    const redrawn = page.style !== ""
+                    switch (page.showing) {
+                    case "modern": return redrawn ? qsTr("Zirah’s own pictures of light and colour. They work in every theme; here, redrawn in %1’s colours.").arg(page.theme)
+                                                  : qsTr("Zirah’s own pictures of light and colour. They work in every theme.")
+                    case "classic": return qsTr("Paintings and a carpet that their museums give to everyone. Cropped to fit the screen: About this picture shows the whole work.")
+                                           + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
+                    case "technology": return qsTr("Circuits, a silicon wafer, maps and signals, made by Zirah; and the Earth seen from the Moon, by NASA.")
+                                              + (redrawn ? " " + qsTr("Here, redrawn in %1’s colours.").arg(page.theme) : "")
+                    case "mine": return qsTr("Add pictures, or drop them here. They’re copied into your wallpapers, so they keep working if you move the originals. In Files and on the desktop, right-click a picture › Set as Wallpaper.")
+                    default: return qsTr("3D renders made for %1 and photographs (in the classic themes, redrawn in that theme’s colours), and the theme’s own pattern.").arg(page.theme)
+                    }
+                }
+            }
+        }
+        // The theme's own, and its pattern
         Flow {
+            visible: page.showing === "theme"
             width: parent.width
             spacing: 10
             Repeater {
-                model: page.pictures.map(p => ({ value: p.id, name: p.name })).concat([{ value: "pattern", name: qsTr("The theme’s pattern") }])
+                model: page.showing === "theme" ? page.pictures.map(p => ({ value: p.id, name: p.name })).concat([{ value: "pattern", name: qsTr("The theme’s pattern") }]) : []
                 delegate: PictureTile { required property var modelData; value: modelData.value; name: modelData.name }
             }
         }
-    }
-
-    // ---- Yours -------------------------------------------------------------------------
-    Card {
-        width: parent.width
-        padding: 16
-        spacing: 12
-        Column {
+        // Modern, Classic, Technology
+        Flow {
+            visible: page.showingGroup !== null
             width: parent.width
-            spacing: 2
-            Row {
-                spacing: 10
-                Text { id: yoursTitle; text: qsTr("Your pictures"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
-                       Accessible.role: Accessible.Heading; Accessible.name: text }
-                Text { anchors.baseline: yoursTitle.baseline; visible: page.own.length > 0; text: page.own.length === 1 ? qsTr("1 picture") : qsTr("%1 pictures").arg(page.own.length)
-                       color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
-            }
-            Small {
-                width: parent.width
-                text: qsTr("Add pictures, or drop them here. They’re copied into your wallpapers, so they keep working if you move the originals. In Files and on the desktop, right-click a picture › Set as Wallpaper.")
+            spacing: 10
+            Repeater {
+                model: page.showingGroup ? page.showingGroup.pictures : []
+                delegate: PictureTile {
+                    required property var modelData
+                    value: page.shown(modelData.id)
+                    name: page.say(modelData.name)
+                    // (Zirah's own beside NASA's say so, and every tile in a row is as tall)
+                    sub: page.byline(modelData) || (page.showingGroup.pictures.some((x) => page.byline(x) !== "") ? qsTr("Made by Zirah") : "")
+                    info: (modelData.whole || "") !== "" ? modelData : null
+                }
             }
         }
+        // Yours
         Item {
+            visible: page.showing === "mine"
             width: parent.width
-            height: ownFlow.height
-            // Pictures dropped here (from Files or the desktop) join your wallpapers
-            DropArea {
-                id: drop
-                anchors.fill: parent; anchors.margins: -8
-                onEntered: (drag) => drag.accept(Qt.CopyAction)
-                onDropped: (d) => { if (d.hasUrls) { page.addPaths(d.urls.map(u => u.toString())); d.accept(Qt.CopyAction) } }
-            }
-            Rectangle {
-                visible: drop.containsDrag
-                anchors.fill: parent; anchors.margins: -8
-                radius: page.c.radius
-                color: page.c.mono ? "transparent" : Paint.alpha(page.c.accent, 0.06)
-                border.width: 2; border.color: page.c.mono ? page.c.text : page.c.accent
-            }
+            height: visible ? ownFlow.height : 0
             Flow {
                 id: ownFlow
                 width: parent.width
@@ -428,6 +563,13 @@ Column {
         width: parent.width
         readonly property string interval: (Appearance.slideshow || {}).interval || ""
         readonly property string slideSource: (Appearance.slideshow || {}).source || "mine"
+        // Through one group, yours, or Zirah's for the theme and yours
+        readonly property var sources: page.groupChoices.concat([{ label: qsTr("Zirah’s and yours"), value: "all" }])
+        // …as the sentence under the title says it: "Every day, from Modern"
+        readonly property string sourceName: slideSource === "theme" ? qsTr("%1’s own pictures").arg(page.theme)
+                                           : slideSource === "mine" ? qsTr("your pictures")
+                                           : slideSource === "all" ? qsTr("Zirah’s pictures and yours")
+                                           : (sources.find((o) => o.value === slideSource) || { label: "" }).label
         Item {
             width: parent.width; height: 64
             Rectangle {
@@ -442,7 +584,12 @@ Column {
                 width: parent.width - 64 - slideSeg.width - 32
                 spacing: 2
                 Text { text: qsTr("Change the picture by itself"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
-                Small { width: parent.width; text: qsTr("Goes through the pictures in order, on the theme you’re using.") }
+                Small {
+                    width: parent.width
+                    text: slideCard.interval === "hour" ? qsTr("Every hour, from %1").arg(slideCard.sourceName)
+                        : slideCard.interval === "day" ? qsTr("Every day, from %1").arg(slideCard.sourceName)
+                        : qsTr("Goes through the pictures in order, on the theme you’re using.")
+                }
             }
             Segmented {
                 id: slideSeg
@@ -457,17 +604,20 @@ Column {
             title: qsTr("Pictures to go through")
             dimmed: slideCard.interval === ""
             divider: false
-            Segmented {
+            Dropdown {
                 enabled: slideCard.interval !== ""
-                options: [{ label: qsTr("Your pictures"), value: "mine" }, { label: qsTr("Zirah’s and yours"), value: "all" }]
+                width: 220
+                menu: page.host ? page.host.menu : null
+                options: slideCard.sources
                 current: slideCard.slideSource
                 onPicked: (v) => ControlPanel.setSlideshow(slideCard.interval, v)
+                Accessible.name: qsTr("Pictures to go through")
             }
         }
     }
 
     Small {
         width: parent.width
-        text: qsTr("Every theme has its own pictures: 3D renders made for it and photographs (in the classic themes, redrawn in that theme’s colours). The theme’s pattern and your own pictures work in any theme.")
+        text: qsTr("Each theme keeps its own picture. Modern, Classic and Technology work in every theme (in the classic themes, redrawn in that theme’s colours), and so do your own pictures.")
     }
 }

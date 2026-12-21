@@ -1,7 +1,8 @@
 # Welcome: the first start. greetd runs it instead of the login screen while
 # nobody has an account on this computer yet (system/): Welcome, Language &
 # region, Your account, Security level, Recovery key, Look, Your web browser,
-# Privacy, AI assistant, Done. On the install stick it asks first: install
+# Privacy (with problem reports' choice when this Zirah has a report server),
+# AI assistant, Done. On the install stick it asks first: install
 # (Install Zirah runs inside it, --stick), try (a guest desktop) or keep
 # Zirah on the stick (the steps above).
 # Its root side is admin's zirah-welcome-helper (and zirah-disk-helper).
@@ -31,6 +32,9 @@ foreach(name WorldMapView.qml PickerPopup.qml WorldMap.js Paint.js
     set_source_files_properties(${WELCOME_CP}/${name} PROPERTIES QT_RESOURCE_ALIAS ${name})
     list(APPEND WELCOME_SHARED ${WELCOME_CP}/${name})
 endforeach()
+# Problem reports (src/problems): what's sent by itself, and what's kept and why
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+list(APPEND WELCOME_SHARED ${ZIRAH_PROBLEMS_SHARED_QML})
 set(WELCOME_MARK "${CMAKE_SOURCE_DIR}/../branding/zirah-mark-metal.svg")
 set_source_files_properties(${WELCOME_MARK} PROPERTIES QT_RESOURCE_ALIAS zirah-mark-metal.svg)
 
@@ -50,6 +54,7 @@ qt_add_qml_module(zirah-welcome
         KeyPage.qml
         LookPage.qml
         PrivacyPage.qml
+        UpdatesStep.qml
         BrowserPage.qml
         BrowserTile.qml
         ChoicePage.qml

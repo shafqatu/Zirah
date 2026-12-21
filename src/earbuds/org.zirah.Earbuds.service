@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.Earbuds
+Exec=/usr/libexec/zirah-earbuds
+SystemdService=zirah-earbuds.service

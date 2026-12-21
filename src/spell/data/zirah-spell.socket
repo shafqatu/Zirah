@@ -1,0 +1,17 @@
+# Zirah's spelling service (src/spell): every app with a writing field checks
+# its words here, so each word list is read into memory once. The first
+# connection starts zirah-spell.service; the sealed apps (src/seal: Mail,
+# Reader) are shown this socket's folder and nothing else of it.
+[Unit]
+Description=Zirah spell check (socket)
+Documentation=file:///usr/share/doc/zirah/design.md
+# People only: not the login screen's own account (greetd) or other system users
+ConditionUser=!@system
+
+[Socket]
+ListenStream=%t/zirah-spell/socket
+SocketMode=0600
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

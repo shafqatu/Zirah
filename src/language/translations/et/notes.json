@@ -2,6 +2,10 @@
  "%1 chapters changed since you opened them": "%1 peatükki muutus pärast nende avamist",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 peatükki on muudetud. Kui te ei salvesta, lähevad muudatused kaduma.",
  "%1 — Notes": "%1 — Märkmed",
+ "%n to look at · F7": [
+  "%n sõna üle vaadata · F7",
+  "%n sõna üle vaadata · F7"
+ ],
  "A chapter can't go inside itself.": "Peatükk ei saa minna iseenda sisse.",
  "A picture inside the note": "Pilt märkme sees",
  "Added to SUMMARY.md": "Lisatud faili SUMMARY.md",
@@ -12,6 +16,7 @@
  "Another program saved newer versions. Save yours over them?": "Teine programm salvestas uuemad versioonid. Kas salvestada teie omad nende peale?",
  "Book: %1": "Raamat: %1",
  "Bulleted List": "Täpploend",
+ "Check Spelling": "Kontrolli õigekirja",
  "Checklist": "Kontrollnimekiri",
  "Choose a Picture": "Vali pilt",
  "Choose where to save it first.": "Valige esmalt, kuhu salvestada.",
@@ -47,6 +52,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Peatükke veel pole. Sellesse kausta pandud Markdowni failid ilmuvad siia.",
  "Not in the contents": "Pole sisukorras",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Märkmed säilitasid teie salvestamata muudatused eelmisest korrast. Salvestage need või sulgege, et need lahti lasta.",
+ "Notes’ text": "Märkmete tekst",
  "Numbered List": "Nummerdatud loend",
  "Open Folder as a Book…": "Ava kaust raamatuna…",
  "Open a Folder as a Book": "Ava kaust raamatuna",

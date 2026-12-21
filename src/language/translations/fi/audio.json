@@ -184,7 +184,7 @@
  "smaller files": "pienemmät tiedostot",
  "song %1 dB": "kappale %1 dB",
  "songs %1 to %2 dB": "kappaleet %1–%2 dB",
- "through Debian 13's FFmpeg 7.1, already in Zirah": "Debian 13:n FFmpeg 7.1:n kautta, joka on jo Zirahissä",
+ "through Debian 13's FFmpeg 7.1, already in Zirah": "Debian 13:n FFmpeg 7.1:n kautta, joka on jo Zirahissa",
  "turned into high-resolution PCM on this computer (no direct DSD to a DAC)": "muunnetaan tässä tietokoneessa korkean erottelutarkkuuden PCM:ksi (ei suoraa DSD:tä DAC:lle)",
  "up to 32-bit and 384 kHz": "enintään 32-bittinen ja 384 kHz"
 }
