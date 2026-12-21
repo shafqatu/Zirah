@@ -126,7 +126,7 @@ class Setup : public QObject
     QVariantMap carried() const { return m_carried; }
 
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE void install(const QString &disk, const QString &mode, double bytesForZirah);
+    Q_INVOKABLE void install(const QString &disk, const QString &mode, double bytesForZirah, double swapBytes = -1);
     /** "Choose my own": LINES are remove=N, shrink=N BYTES, room=BYTES, format=…, files=BYTES and
         place=KIND BYTES NAME (the helper checks each again); what goes to the computer follows them */
     Q_INVOKABLE void installOwn(const QString &disk, const QStringList &lines);

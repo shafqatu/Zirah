@@ -22,6 +22,8 @@ disable ssh.socket
 enable zirah-power.service
 # Places for files made in Disks, opened and mounted at every start
 enable zirah-places.service
+# Zirah's own swap part (Install Zirah made it): a new key at every start, after zram
+enable zirah-swap.service
 # What the install stick carried to this computer (once, at its first start)
 enable zirah-carried.service
 # Wi-Fi and Bluetooth (Control Panel > Network, Bluetooth)

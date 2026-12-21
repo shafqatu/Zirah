@@ -9,7 +9,7 @@ import Zirah.Ui
 Item {
     id: bar
     // [{ f: share (0–1), color, label, hatch, pad (left padding),
-    //    pattern: stripes|lines|vlines|dots (color2 drawn on color; stripes: band, every),
+    //    pattern: stripes|lines|vlines|dots|grid (color2 drawn on color; stripes: band, every),
     //    ink (the label's colour), boxed (the label on paper), icon (a line icon before the label) }]
     property var parts: []
     property real radius: Look.dsk.r
@@ -75,6 +75,10 @@ Item {
                     } else if (p.pattern === "vlines") {
                         ctx.lineWidth = 1
                         for (let x = s.x + 1.5; x < s.x + s.w; x += 3) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke() }
+                    } else if (p.pattern === "grid") {
+                        ctx.lineWidth = 1
+                        for (let y = 2.5; y < height; y += 4) { ctx.beginPath(); ctx.moveTo(s.x, y); ctx.lineTo(s.x + s.w, y); ctx.stroke() }
+                        for (let x = s.x + 2.5; x < s.x + s.w; x += 4) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke() }
                     } else if (p.pattern === "dots") {
                         for (let y = 2.5; y < height; y += 5)
                             for (let x = s.x + 2.5; x < s.x + s.w; x += 5) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, 2 * Math.PI); ctx.fill() }

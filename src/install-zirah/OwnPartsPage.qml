@@ -444,11 +444,22 @@ Item {
                             }
                         }
                     }
+                    // The swap part (0.9.6): any size that leaves Your files its least, or none
+                    SwapSize {
+                        id: swapCard
+                        width: parent.width
+                        stacked: true
+                        value: page.plan ? page.plan.swap : 0
+                        most: page.plan ? page.plan.swapMax : 0
+                        choice: page.plan ? page.plan.swapAuto : 0
+                        onMoved: (bytes) => { page.plan.swapAsked = bytes; if (page.plan.ownSize) page.plan.filesBytes = Math.min(page.plan.filesBytes, page.plan.filesMax) }
+                        onReset: page.plan.swapAsked = -1
+                    }
                     // What's always the same
                     Tile {
                         big: true
                         width: parent.width
-                        height: Math.max(alwaysCol.implicitHeight + 26, cols.tall - placesCard.height - 12)
+                        height: Math.max(alwaysCol.implicitHeight + 26, cols.tall - placesCard.height - swapCard.height - 24)
                         Column {
                             id: alwaysCol
                             x: 15; y: 13
@@ -463,8 +474,7 @@ Item {
                                 model: page.plan ? [
                                     page.plan.needBoot ? [Look.piece("gold", 1), qsTr("Zirah’s start-up"), Setup.gb(page.plan.bootBytes)]
                                                        : [Look.piece("winBoot", 1), qsTr("Zirah’s start files, on the start-up part that’s there"), ""],
-                                    [Look.piece("sys", 1), qsTr("Two copies of Zirah, sealed"), Setup.gb(2 * page.plan.copyBytes)],
-                                    [null, qsTr("No swap part: Zirah doesn’t use one"), ""]] : []
+                                    [Look.piece("sys", 1), qsTr("Two copies of Zirah, sealed"), Setup.gb(2 * page.plan.copyBytes)]] : []
                                 delegate: Item {
                                     required property var modelData
                                     width: alwaysCol.width; height: Math.max(18, alwaysText.implicitHeight)

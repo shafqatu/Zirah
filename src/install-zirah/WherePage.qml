@@ -39,17 +39,24 @@ Item {
     }
     readonly property var nowBar: used <= 0 ? [seg(1, Look.dsk.winFree, qsTr("Empty"), { label: "" })]
         : [seg(used / size, Look.dsk.winUsed, wi.found ? (wi.version || qsTr("Windows")) : qsTr("In use")), seg(1 - used / size, Look.dsk.winFree)]
-    readonly property var eraseAfter: [seg(0.015, Look.dsk.gold), seg(0.985, Look.dsk.zirah, qsTr("Zirah · %1").arg(Setup.gb(size - 1e9)))]
+    // The swap part (0.9.6): its own piece at the end of Zirah's room, out of Zirah's number; it follows the slider
+    // (with Choose my own picked, the other cards still show Zirah's usual choice)
+    readonly property real swap: !host ? 0 : host.ownMode ? (Math.min(Setup.facts.memoryBytes || 0, Math.floor(size / 4)) >= 1e9 ? Math.min(Setup.facts.memoryBytes || 0, Math.floor(size / 4)) : 0)
+                                                          : host.swapBytes
+    readonly property real swapF: swap > 0 ? Math.max(0.025, swap / size) : 0
+    readonly property var eraseAfter: [seg(0.015, Look.dsk.gold), seg(0.985 - swapF, Look.dsk.zirah, qsTr("Zirah · %1").arg(Setup.gb(size - 1e9 - swap)))]
+                                      .concat(swap > 0 ? [Look.piece("swap", swapF, "")] : [])
     readonly property var besideAfter: [seg(used / size, Look.dsk.winUsed, qsTr("Windows")),
                                         seg(Math.max(0.03, (winKeeps - winUsed) / size), Look.dsk.winFree),
-                                        seg(0.015, Look.dsk.gold), seg(Math.max(0.05, zirah / size), Look.dsk.zirah, qsTr("Zirah"))]
+                                        seg(0.015, Look.dsk.gold), seg(Math.max(0.05, (zirah - swap) / size), Look.dsk.zirah, qsTr("Zirah"))]
+                                       .concat(swap > 0 ? [Look.piece("swap", swapF, "")] : [])
     // Choose my own, drawn: what stays, then Zirah's start-up, its two copies, Your files, empty space and a shared place
     readonly property var ownAfter: {
         const keep = wi.found ? Math.min(0.5, used / size + 0.02) : 0
         const out = keep > 0 ? [Look.piece("win", keep, "")] : []
         const rest = 1 - keep
         return out.concat([Look.piece("gold", 0.02, ""), Look.piece("sys", 0.03, ""), Look.piece("files", rest * 0.6, ""),
-                           Look.piece("free", rest * 0.12, ""), Look.piece("shared", rest * 0.2, "")])
+                           Look.piece("free", rest * 0.08, ""), Look.piece("swap", rest * 0.04, ""), Look.piece("shared", rest * 0.2, "")])
     }
 
     // ===== The whole disk =====
@@ -326,9 +333,9 @@ Item {
                 Repeater {
                     model: page.own ? [[qsTr("Windows"), Look.piece("win", 1)], [qsTr("Another Linux"), Look.piece("linux", 1)], [qsTr("Empty"), Look.piece("free", 1)],
                                        [qsTr("Zirah’s start-up"), Look.piece("gold", 1)], [qsTr("Zirah, two copies"), Look.piece("sys", 1)],
-                                       [qsTr("Your files"), Look.piece("files", 1)], [qsTr("A shared place"), Look.piece("shared", 1)]]
+                                       [qsTr("Your files"), Look.piece("files", 1)], [qsTr("Swap"), Look.piece("swap", 1)], [qsTr("A shared place"), Look.piece("shared", 1)]]
                            : [[qsTr("Windows"), { color: Look.dsk.winUsed }], [qsTr("Free"), { color: Look.dsk.winFree }], [qsTr("Zirah"), { color: Look.dsk.zirah }],
-                              [qsTr("Zirah’s start-up, 1 GB"), { color: Look.dsk.gold }]]
+                              [qsTr("Zirah’s start-up, 1 GB"), { color: Look.dsk.gold }]].concat(page.swap > 0 ? [[qsTr("Swap"), Look.piece("swap", 1)]] : [])
                     delegate: Row {
                         required property var modelData
                         spacing: 6
@@ -341,6 +348,17 @@ Item {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; color: page.k.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
                 }
+            }
+
+            // The swap part (0.9.6): Zirah's choice, or smaller, or none
+            SwapSize {
+                visible: !!page.disk && !page.own && page.disk.canInstall === true
+                width: parent.width
+                value: page.host ? page.host.swapBytes : 0
+                most: page.host ? page.host.swapAuto : 0
+                choice: most
+                onMoved: (bytes) => page.host.swapAsked = bytes
+                onReset: page.host.swapAsked = -1
             }
 
             // Plainly: what goes (Choose my own: what comes next)
@@ -443,6 +461,9 @@ Item {
                 readonly property real wf: Math.max(0, page.winKeeps - page.winUsed) / page.size
                 readonly property real gold: Math.max(0.012, page.bootPart / page.size)
                 readonly property real fx: page.zirah / page.size
+                // What comes after Zirah's room (Windows' Recovery): drawn apart only with a swap piece before it
+                readonly property real post: Math.max(0, 1 - pre - wu - wf - gold - fx)
+                readonly property real sw: page.swap > 0 ? Math.min(fx * 0.5, Math.max(0.012, page.swap / page.size)) : 0
                 readonly property real handleAt: pre + wu + wf
                 Row {
                     x: 18; y: 16
@@ -462,8 +483,9 @@ Item {
                             { f: share.wu, color: Look.dsk.winUsed, label: qsTr("%1 · %2 used").arg(page.wi.version || qsTr("Windows")).arg(Setup.gb(page.winUsed)), hatch: Look.dsk.winUsedHatch, pad: 14 },
                             { f: share.wf, color: Look.dsk.winFree, label: "" },
                             { f: share.gold, color: Look.dsk.gold, label: "" },
-                            { f: Math.max(0.01, 1 - share.pre - share.wu - share.wf - share.gold), color: Look.dsk.zirah, label: qsTr("Zirah"), pad: 22 }
-                        ]
+                            { f: Math.max(0.01, 1 - share.pre - share.wu - share.wf - share.gold - (share.sw > 0 ? share.sw + share.post : 0)), color: Look.dsk.zirah, label: qsTr("Zirah"), pad: 22 }
+                        ].concat(share.sw > 0 ? [Look.piece("swap", share.sw, "")] : [])
+                         .concat(share.sw > 0 && share.post > 0 ? [{ f: share.post, color: Look.mix(Look.dk ? "#71717A" : "#64748B", "#000000", 0.3), label: "" }] : [])
                     }
                     // The handle
                     Item {
@@ -532,7 +554,7 @@ Item {
                     Row {
                         anchors.right: parent.right
                         spacing: 7
-                        Text { text: qsTr("Zirah gets %1").arg(Setup.gb(page.zirah)); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                        Text { text: qsTr("Zirah gets %1").arg(Setup.gb(page.zirah - page.swap)); color: page.k.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: Look.square ? 0 : 2; color: Look.dsk.zirah; border.width: Look.mono ? 1 : 0; border.color: Look.ink }
                     }
                     Text {
@@ -542,6 +564,17 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }
+            }
+
+            // The swap part (0.9.6), out of Zirah's share
+            SwapSize {
+                visible: page.canBeside
+                width: parent.width
+                value: page.host ? page.host.swapBytes : 0
+                most: page.host ? page.host.swapAuto : 0
+                choice: most
+                onMoved: (bytes) => page.host.swapAsked = bytes
+                onReset: page.host.swapAsked = -1
             }
 
             // Windows' checks, as tall as the tallest

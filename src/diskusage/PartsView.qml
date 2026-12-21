@@ -10,7 +10,7 @@ Item {
     id: pv
     property var disk: ({})
     property string sel: ""
-    property string flow: ""                 // shrink | place | grow | smaller | setup
+    property string flow: ""                 // shrink | place | grow | smaller | setup | swap
     property var before: []                  // the disk as it was when a change started
     property var afterSegs: []
     property var changedKeys: []
@@ -46,6 +46,13 @@ Item {
     }
     readonly property var seg: segs.find(s => s.key === sel) || ({})
     readonly property var filesSeg: segs.find(s => s.role === "files" && s.running) || null
+    // Zirah's own swap part (0.9.6), the empty space right before it, and the most it may be (whole GB)
+    readonly property var swapSeg: segs.find(s => s.role === "zirah-swap") || null
+    readonly property var swapGap: {
+        const i = segs.findIndex(s => s.role === "zirah-swap")
+        return i > 0 && segs[i - 1].kind === "gap" ? segs[i - 1] : null
+    }
+    readonly property int swapMostGB: swapSeg ? Math.floor((swapSeg.size + (swapGap ? swapGap.size : 0)) / 1e9) : 0
     readonly property var winInfo: disk.windows || ({})
     readonly property var stickDisk: Parts.disks.find(d => d.stick) || null
     function size(b) { return Parts.size(b) }
@@ -73,12 +80,14 @@ Item {
     property string setupKind: "zirah"
     property string name1: qsTr("Archive")
     property string name2: qsTr("Media")
+    property int swapGB: 0
 
     function start(f) {
         flow = f
         if (f === "shrink") keepGB = Math.ceil(Math.max(winInfo.minKeep, winInfo.used + 10e9) / 1e9)
         if (f === "shrink") keepGB = Math.min(keepGB, Math.floor((winInfo.size - 1e9) / 1e9))
         if (f === "place") { placeName = qsTr("More space"); placeKind = "zirah" }
+        if (f === "swap") swapGB = Math.min(swapMostGB, Math.round(swapSeg.size / 1e9))
         if (f === "setup") { setupCount = 1; setupKind = "zirah"; name1 = disk.removable ? (disk.model || qsTr("USB drive")).slice(0, 15) : qsTr("Archive"); name2 = qsTr("Media"); splitGB = Math.round(disk.size / 2e9) }
     }
     readonly property var preview: {
@@ -107,6 +116,15 @@ Item {
             if (ex <= filesSeg.used) return null
             return { after: PJ.filesSmaller(segs, ex), chg: [filesSeg.key, "gap:freed"], nowS: qsTr("Your files %1").arg(size(filesSeg.size)),
                      aftS: qsTr("For example, %1").arg(size(ex)), rows: [[qsTr("Your files"), size(filesSeg.size) + " → " + size(ex)], [qsTr("Empty after it"), size(filesSeg.size - ex)]] }
+        }
+        if (flow === "swap" && swapSeg) {
+            const a = PJ.swapResized(segs, swapGB * 1e9, qsTr("Empty"))
+            const now = swapSeg.size, then = swapGB * 1e9
+            const rows = [[qsTr("Swap"), size(now) + " → " + (then > 0 ? size(then) : qsTr("None"))]]
+            if (then < now) rows.push([qsTr("Empty before it"), filesSeg && (!swapGap || swapGap.afterFiles) ? qsTr("%1, for Your files to grow into").arg(size(now - then + (swapGap ? swapGap.size : 0)))
+                                                                                                    : size(now - then + (swapGap ? swapGap.size : 0))])
+            return { after: a, chg: [swapSeg.key, swapGap ? swapGap.key : "gap:swap"], nowS: qsTr("Swap %1").arg(size(now)),
+                     aftS: then > 0 ? qsTr("Swap %1").arg(size(then)) : qsTr("No swap part"), rows: rows }
         }
         if (flow === "setup") {
             const T = total(segs), names = setupCount === 2 ? [name1.trim() || "…", name2.trim() || "…"] : [name1.trim() || "…"]
@@ -339,7 +357,8 @@ Item {
                             const mine = shown.some(s => s.role === "files" && s.running)
                             const words = { files: mine || !zirah ? qsTr("Your files") : pv.disk.stick ? qsTr("The stick’s files") : qsTr("Another Zirah’s files"), win: qsTr("Windows"),
                                             sys: zirah ? qsTr("Zirah, locked") : qsTr("Start-up, locked"), wsys: qsTr("Windows’ own, locked"),
-                                            new: qsTr("Place for files, encrypted"), plain: qsTr("Shared place (exFAT)"), other: qsTr("Other"), free: qsTr("Empty") }
+                                            new: qsTr("Place for files, encrypted"), plain: qsTr("Shared place (exFAT)"), swap: qsTr("Swap, encrypted"), other: qsTr("Other"),
+                                            free: qsTr("Empty") }
                             return Object.keys(words).filter(k => have.has(k)).map(k => ({ cls: k, text: words[k] }))
                         }
                         delegate: Row {
@@ -352,6 +371,7 @@ Item {
                                 color: modelData.cls === "free" ? "transparent" : parent.col.bg
                                 border.width: modelData.cls === "free" || pv.c.mono ? 1 : 0
                                 border.color: pv.c.mono ? pv.c.text : pv.c.muted
+                                Hatch { visible: modelData.cls === "swap"; anchors.fill: parent; dots: true; line: pv.c.mono ? pv.c.text : Qt.rgba(Qt.color(parent.parent.col.ink).r, Qt.color(parent.parent.col.ink).g, Qt.color(parent.parent.col.ink).b, 0.5) }
                             }
                             Text { text: modelData.text; color: pv.c.muted; font.family: pv.t.font; font.pixelSize: Theme.fs(12) }
                         }
@@ -410,6 +430,7 @@ Item {
                                         border.width: row.modelData.kind === "gap" || pv.c.mono ? 1 : 0
                                         border.color: pv.c.mono ? row.ink : pv.c.muted
                                         Hatch { visible: row.modelData.locked; anchors.fill: parent; line: Qt.rgba(1, 1, 1, 0.35) }
+                                        Hatch { visible: row.modelData.cls === "swap"; anchors.fill: parent; dots: true; line: pv.c.mono ? row.ink : Qt.rgba(Qt.color(row.col.ink).r, Qt.color(row.col.ink).g, Qt.color(row.col.ink).b, 0.5) }
                                     }
                                     Column {
                                         x: 36; anchors.verticalCenter: parent.verticalCenter
@@ -507,11 +528,13 @@ Item {
                                    : pv.flow === "grow" ? growCard
                                    : pv.flow === "smaller" ? smallerCard
                                    : pv.flow === "setup" ? setupCard
+                                   : pv.flow === "swap" ? swapFlowCard
                                    : pv.disk.empty ? emptyCard
                                    : pv.seg.locked ? lockedCard
                                    : pv.seg.kind === "gap" ? gapCard
                                    : pv.seg.role === "windows" ? windowsCard
                                    : pv.seg.role === "files" ? filesCard
+                                   : pv.seg.role === "zirah-swap" ? swapCard
                                    : partCard
                 }
             }
@@ -810,6 +833,79 @@ Item {
                 PushButton { text: qsTr("Cancel"); onClicked: pv.flow = "" }
             }
             Meta { width: parent.width; text: qsTr("Asks for your password. A few seconds.") }
+        }
+    }
+    // Zirah's own swap part (0.9.6): how full, what it is, change its size or remove it
+    Component {
+        id: swapCard
+        CardBox {
+            Column {
+                width: parent.width; spacing: 2
+                Heading { width: parent.width; text: qsTr("Swap") }
+                Meta { width: parent.width; text: Parts.size(pv.seg.size) + (pv.seg.fsText ? " · " + pv.seg.fsText : "") }
+            }
+            UsedBar { visible: pv.seg.running === true; frac: pv.seg.size > 0 ? Math.max(0, pv.seg.used) / pv.seg.size : 0; fill: PJ.colors("swap", pv.t, pv.c).bg }
+            Body {
+                width: parent.width
+                text: qsTr("Room for memory that overflows. Zirah uses compressed memory first, then this. It gets a new key at every start, so nothing in it lasts after a restart.")
+            }
+            Note {
+                visible: pv.seg.running !== true
+                text: pv.seg.why ? qsTr("It stayed off this time: %1").arg(pv.seg.why) : qsTr("It stayed off this time.")
+            }
+            Flow {
+                width: parent.width; spacing: 14
+                Act {
+                    text: qsTr("Change size…")
+                    enabled: !Parts.job.running
+                    hint: pv.swapGap ? qsTr("Up to %1, with the empty space before it").arg(Parts.size(pv.swapMostGB * 1e9)) : qsTr("Smaller gives Your files room to grow")
+                    onClicked: pv.start("swap")
+                }
+            }
+        }
+    }
+    Component {
+        id: swapFlowCard
+        CardBox {
+            Column {
+                width: parent.width; spacing: 2
+                Heading { width: parent.width; text: qsTr("Change the swap part") }
+                Meta { width: parent.width; text: qsTr("Now %1").arg(Parts.size(pv.swapSeg ? pv.swapSeg.size : 0)) }
+            }
+            Column {
+                width: parent.width; spacing: 4
+                Item {
+                    width: parent.width; height: 24
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Size"); color: pv.c.text; font.family: pv.t.font; font.pixelSize: Theme.fs(13) }
+                    Text {
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        text: pv.swapGB > 0 ? Parts.size(pv.swapGB * 1e9) : qsTr("None")
+                        color: pv.c.text; font.family: pv.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
+                    }
+                }
+                ValueSlider {
+                    width: parent.width
+                    from: 0; to: Math.max(1, pv.swapMostGB); step: 1
+                    value: pv.swapGB
+                    name: qsTr("Swap size")
+                    onMoved: (v) => pv.swapGB = Math.round(v)
+                }
+            }
+            Note {
+                text: pv.swapGB === 0 ? qsTr("None removes it. Zirah then uses only compressed memory, and Your files can grow into the space.")
+                                      : qsTr("Its end stays where it is. A smaller swap part leaves empty space before it, which Your files can grow into.")
+            }
+            Row {
+                spacing: 10
+                PushButton {
+                    primary: true
+                    text: pv.swapGB === 0 ? qsTr("Remove…") : qsTr("Change…")
+                    enabled: !Parts.job.running && !!pv.swapSeg && Math.abs(pv.swapGB * 1e9 - pv.swapSeg.size) >= 0.5e9
+                    onClicked: pv.run(() => Parts.swapSize(pv.swapGB * 1e9))
+                }
+                PushButton { text: qsTr("Cancel"); onClicked: pv.flow = "" }
+            }
+            Meta { width: parent.width; text: qsTr("Asks for your password. What’s in it goes back into memory first.") }
         }
     }
     Component {

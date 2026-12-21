@@ -79,9 +79,10 @@ install(FILES 50-zirah-welcome.rules DESTINATION share/polkit-1/rules.d)
 # Windows, new places for files, setting up and erasing a disk inside the
 # computer, growing Your files and "restart from the stick" need an
 # administrator's (org.zirah.disks.*). Its places open at every start
-# (zirah-places.service). libcryptsetup is loaded with dlopen, as above.
+# (zirah-places.service), and Zirah's own swap part gets a new key
+# (zirah-swap.service). libcryptsetup is loaded with dlopen, as above.
 add_executable(zirah-parts-helper parts-helper.cpp)
 target_link_libraries(zirah-parts-helper PRIVATE ${CMAKE_DL_LIBS})
 install(TARGETS zirah-parts-helper RUNTIME DESTINATION libexec/zirah)
 install(FILES org.zirah.disks.policy DESTINATION share/polkit-1/actions)
-install(FILES zirah-places.service DESTINATION lib/systemd/system)
+install(FILES zirah-places.service zirah-swap.service DESTINATION lib/systemd/system)

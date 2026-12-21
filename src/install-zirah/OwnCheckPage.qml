@@ -35,6 +35,9 @@ Item {
         if (pl.empty >= 1e9)
             out.push({ piece: "free", title: qsTr("Left empty"), size: Setup.gb(pl.empty),
                        detail: pl.format === "xfs" ? qsTr("XFS can grow into it later.") : qsTr("Disks can grow Your files into it later.") })
+        if (pl.swap > 0)
+            out.push({ piece: "swap", title: qsTr("Swap · encrypted"), size: Setup.gb(pl.swap),
+                       detail: qsTr("A new key at every start, so nothing in it lasts.") })
         for (const p of pl.places)
             out.push(p.kind === "shared"
                      ? { piece: "shared", title: qsTr("%1 · exFAT").arg(p.name), size: Setup.gb(p.bytes), detail: qsTr("Made now, so Windows can use it from today.") }

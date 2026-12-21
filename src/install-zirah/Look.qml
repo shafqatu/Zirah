@@ -150,8 +150,8 @@ QtObject {
         bracket: mono ? ink : dk ? "#93C5FD" : mix(mono ? ink : t.accent, "#0F172A", 0.15)
     })
     // One part of a disk bar (DiskBar) by its kind, as "Choose my own" draws them: winBoot, win,
-    // linux, free, gold (Zirah's start-up), sys (its two sealed copies), files, shared, gone
-    // (removed). Mono draws each in its own pattern, its label on paper.
+    // linux, free, gold (Zirah's start-up), sys (its two sealed copies), files, shared, swap,
+    // gone (removed). Mono draws each in its own pattern, its label on paper.
     function piece(kind, f, label, extra) {
         const z = dsk.zirah
         const red = dk ? "#F87171" : unix ? "#9B2335" : "#DC2626"
@@ -165,6 +165,10 @@ QtObject {
                       : { color: mix(z, "#0F172A", 0.25), pattern: "stripes", color2: mix(z, "#0F172A", 0.45), band: 4, every: 8 },
             files: { color: z },
             shared: mono ? { color: paper, pattern: "dots", color2: ink, boxed: true } : { color: dsk.shared },
+            // Zirah's swap part (0.9.6): Zirah's colour, lighter, in dots (Mono: a grid,
+            // as no other part has one)
+            swap: mono ? { color: paper, pattern: "grid", color2: ink, boxed: true }
+                       : { color: mix(z, dk ? "#0F172A" : "#FFFFFF", 0.55), pattern: "dots", color2: z, ink: c.text },
             gone: { color: mono ? paper : alpha(red, 0.1), pattern: "stripes", color2: mono ? ink : alpha(red, 0.5), band: mono ? 1 : 2,
                     every: 8, ink: c.text, boxed: mono }
         })[kind] || { color: dsk.winFree, ink: c.text }

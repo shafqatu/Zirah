@@ -52,6 +52,7 @@ qt_add_qml_module(zirah-install-system
         OwnRoomPage.qml
         OwnPartsPage.qml
         OwnCheckPage.qml
+        SwapSize.qml
         PageBody.qml
     RESOURCES
         ${INSTALL_ZIRAH_MARK}

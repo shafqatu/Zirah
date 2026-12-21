@@ -11,7 +11,10 @@
 //          canInstall, canInstallBeside, minBytes, … }]
 //   install DISK erase|beside BYTES_FOR_ZIRAH MOKCODE [carry]
 //       {"stage":"prepare|copy|check|bootsetup|done","pct":N,"stagePct":N,"message":"…"} lines,
-//       then {"ok":true} or {"error":"…"}
+//       then {"ok":true} or {"error":"…"}. Standard input (every install
+//       reads it, so give it one, even empty): "swap=BYTES", the swap part's
+//       size (0: none; at most Zirah's choice: see swapChoice), then the
+//       carry lines; without it, Zirah's choice.
 //   install DISK own 0 MOKCODE [carry]
 //       "Choose my own" (0.9.6): the same lines, with the parts as the
 //       person chose them, on standard input ("key=value" lines, before
@@ -24,6 +27,9 @@
 //                                above, that holds this byte of the disk
 //         format=ext4|btrfs|xfs  Your files' kind
 //         files=BYTES            its size (0, or none: all the room left)
+//         swap=BYTES             the swap part's size (0: none; any size
+//                                that leaves Your files its least; without
+//                                it, Zirah's choice), before the places
 //         place=zirah|shared BYTES NAME
 //                                an extra place at the room's end: shared
 //                                (exFAT, made now) or Zirah only (blank
@@ -184,6 +190,8 @@ constexpr u64 kFilesMinBytes = 30'000'000'000ull;
 constexpr u64 kFilesSlack = 16 * MiB;
 // At most this many extra places at install (each a line in the mark)
 constexpr size_t kMaxPlaces = 4;
+// Zirah's swap part (0.9.6) is at least this big (the app's 1 GB), or there's none
+constexpr u64 kSwapMinBytes = 1'000'000'000ull;
 struct ArchTypes { const char *usr, *verity, *sig, *root, *efi; };
 const ArchTypes kArm64{"b0e01050-ee5f-4390-949a-9101b17104e9", "6e11a4e7-fbca-4ded-b9e9-e1a512bb664e",
                        "c23ce4ff-44bd-4b00-b2d4-b41b3419e02a", "b921b045-1df0-41c3-af44-4c6f280d3fae", "aa64"};
@@ -1848,6 +1856,96 @@ void shrinkWindowsTo(Disk &d, const Windows &w, const Part &winRef, u64 newSize)
     for (Part &p : d.parts) probe(p);
 }
 
+// ---- Swap (0.9.6) ----
+// Zirah's swap part sits at the end of Zirah's room, right after the room
+// Your files gets at the first start (so Disks can give it to Your files,
+// or take it back), and before "Choose my own"'s places. It's made blank
+// here, with "no-auto" (GUID:63) so nothing would turn it on by its type;
+// every start encrypts it with a new random key and makes it swap
+// (zirah-parts-helper swap-start, zirah-swap.service), so nothing in it
+// survives a restart. The first start takes its PARTUUID from the mark's
+// "swap=" line, once, into the encrypted data partition; only that part is
+// ever used. zram (systemd-zram-generator) is used first, the swap part
+// takes what overflows.
+std::string newUuid();
+// The computer's memory as it was sold, in the app's GB: MemTotal (a little
+// less than what's fitted: 15.6 GiB on a 16 GB laptop) up to whole GiB, then
+// that many GB. So a 16 GB laptop's swap part is "16 GB", as the app says.
+u64 memoryBytes()
+{
+    const std::string m = readFile("/proc/meminfo", 8192);
+    const size_t at = m.find("MemTotal:");
+    if (at == std::string::npos) return 0;
+    return roundUp(std::strtoull(m.c_str() + at + 9, nullptr, 10) * 1024, GiB) / GiB * 1'000'000'000ull;
+}
+// Zirah's choice: as big as the memory, at most a quarter of the disk and
+// what leaves Your files its least (spare, whole MiB); none under 1 GB. The
+// part is this, up to whole MiB (which spare, in whole MiB, still holds).
+u64 swapChoice(u64 diskSize, u64 spare)
+{
+    const u64 s = std::min({memoryBytes(), diskSize / 4, spare / MiB * MiB});
+    return s < kSwapMinBytes ? 0 : s;
+}
+// The size the person chose (the "swap=" line: 0, or 1 GB up to Zirah's
+// choice), or Zirah's choice; then up to whole MiB, as the part will be
+u64 swapAsked(u64 choice)
+{
+    for (auto it = g_input.rbegin(); it != g_input.rend(); ++it) {
+        if (it->first != "swap") continue;
+        if (!std::regex_match(it->second, std::regex("^[0-9]{1,16}$"))) fail("The swap part’s size isn’t a number.");
+        const u64 v = std::strtoull(it->second.c_str(), nullptr, 10);
+        if (v != 0 && v < kSwapMinBytes) fail("A swap part needs at least 1 GB, or none.");
+        if (v > choice) fail("The swap part can be at most " + gb(choice) + " here. Nothing was changed.");
+        return roundUp(v, MiB);
+    }
+    return roundUp(choice, MiB);
+}
+// A new swap part made blank: no signature that anything would find
+// (swap-start refuses a part where something is found)
+void blankSwap(const std::string &path)
+{
+    run({need("wipefs", "util-linux"), "-a", "-q", path});
+    const int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        const std::vector<char> zero(MiB, 0);
+        bool ok = write(fd, zero.data(), zero.size()) == ssize_t(zero.size());
+        ok = fsync(fd) == 0 && ok;
+        close(fd);
+        if (!ok) fail("The new swap part " + path + " couldn’t be written.");
+    }
+    // -D: only what is in the part, not its entry in the partition table
+    const Result r = run({need("blkid", "util-linux"), "-p", "-D", path});
+    if (r.status != 2) fail("The new swap part " + path + " couldn’t be made blank (" + lastWords(r) + ").");
+}
+// Erase and beside Windows: the swap part at the end of the room after copy
+// B (systemd-repart has no way to put a part at an area's end). Its PARTUUID.
+std::string addSwapPart(Disk &d, const Part &sigB, u64 bytes)
+{
+    const u64 from = sigB.start + sigB.size;
+    Gap room{0, 0};
+    for (const Gap &g : gaps(d))
+        if (g.start >= from && g.start < from + 2 * MiB) room = g;
+    const u64 end = (room.start + room.size) / MiB * MiB;
+    if (room.size == 0 || end < roundUp(from, MiB) + kFilesMinBytes + bytes)
+        fail("There’s no room for the swap part after Zirah’s copies.");
+    const std::string uuid = newUuid(), sf = need("sfdisk", "fdisk"), px = need("partx", "util-linux");
+    const Result r = run({sf, "--no-reread", "--append", d.path},
+                         "start=" + num((end - bytes) / d.sector) + ", size=" + num(bytes / d.sector) + ", type=" + kSwap +
+                             ", uuid=" + uuid + ", name=\"zirah-swap\", attrs=\"GUID:63\"\n");
+    if (r.status != 0) fail("The swap part couldn’t be added to the partition table (" + lastWords(r) + ").");
+    run({px, "-a", d.path});
+    settle();
+    readTable(d);
+    const Part *made = nullptr;
+    for (const Part &p : d.parts) if (p.uuid == uuid) made = &p;
+    if (!made) fail("The swap part isn’t in the partition table as written.");
+    if (!exists("/sys/class/block/" + made->name)) run({px, "-a", "--nr", std::to_string(made->number), d.path});
+    for (int i = 0; i < 40 && !exists(made->path); ++i) usleep(250 * 1000);
+    if (!exists(made->path)) fail(made->path + " didn’t appear.");
+    blankSwap(made->path);
+    return uuid;
+}
+
 int install(const std::string &diskPath, const std::string &mode, const std::string &bytesArg, const std::string &code)
 {
     if (mode != "erase" && mode != "beside") fail("Choose erase or beside.");
@@ -1866,6 +1964,15 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
     const u64 usrBytes = std::max(kUsrBytes, roundUp(src.usr.size, MiB));
     const u64 verityBytes = std::max(kVerityBytes, roundUp(src.verity.size, MiB));
     const u64 sigBytes = std::max(kSigBytes, roundUp(src.sig.size, 4096));
+
+    // Swap: Zirah's choice for a room this big (with its start-up part or
+    // not), or less, or none (the "swap=" line); checked before any change
+    const u64 copiesBytes = 2 * (usrBytes + verityBytes + roundUp(sigBytes, MiB));
+    auto decideSwap = [&](u64 room, bool bootPart) {
+        const u64 need = (bootPart ? kBootBytes : 0) + copiesBytes + kFilesMinBytes + kFilesSlack + 8 * MiB;
+        return swapAsked(swapChoice(d.size, room > need ? room - need : 0));
+    };
+    u64 swapBytes = beside ? 0 : decideSwap(d.size, true);
 
     // Beside Windows: Windows' checks, then room for Zirah by shrinking it
     bool needXbootldr = false;
@@ -1888,6 +1995,7 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
             for (const Part &p : d.parts) if (p.type == kEsp) { windowsEsp = p.path; break; }
         // Zirah's start files go on Windows' ESP when it has room, else on their own XBOOTLDR
         needXbootldr = !windowsEsp.empty() && w.espFree < 2 * src.ukiBytes + 32 * MiB;
+        swapBytes = decideSwap(want, windowsEsp.empty() || needXbootldr);
         const u64 shrink = want > w.gap ? roundUp(want - w.gap, MiB) : 0;
         if (shrink > 0) {
             if (shrink >= win->size)
@@ -1948,7 +2056,21 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
     if (!esp)
         for (const Part &p : d.parts) if (p.type == kEsp) { esp = &p; break; }
     if (!esp) fail("There’s no start-up partition on the disk.");
-    setUpStart(d, src, *esp, xb, beside, code, 92, 99);
+    // The swap part, at the end of the room (its number comes after the others)
+    StartExtras extra;
+    if (swapBytes > 0) {
+        const std::string espPath = esp->path, xbPath = xb ? xb->path : "";
+        const Part *sigB = byLabel(d, a.sig, "_empty");
+        if (!sigB) fail("Zirah’s spare copy went missing.");
+        extra.mark = "swap=" + addSwapPart(d, *sigB, swapBytes) + "\n";
+        esp = xb = nullptr;   // the table was read again
+        for (const Part &p : d.parts) {
+            if (p.path == espPath) esp = &p;
+            if (!xbPath.empty() && p.path == xbPath) xb = &p;
+        }
+        if (!esp) fail("There’s no start-up partition on the disk.");
+    }
+    setUpStart(d, src, *esp, xb, beside, code, 92, 99, extra);
     progress("done", 100, 100, "Zirah " + src.version + " is on " + (d.model.empty() ? d.path : d.model));
     emit("{\"ok\":true,\"version\":" + q(src.version) + ",\"disk\":" + q(d.path) + ",\"mok\":" + q(g_mok) + carriedJson() + "}");
     return 0;
@@ -1962,7 +2084,8 @@ struct OwnLayout
     std::set<int> remove;
     int shrinkPart = 0;
     u64 shrinkTo = 0, room = 0, files = 0;   // files 0: all the room left
-    bool roomSet = false;
+    u64 swap = 0;                            // the swap part (0: none)
+    bool roomSet = false, swapSet = false;   // swap not set: Zirah's choice
     std::string format = "ext4";
     std::vector<OwnPlace> places;
 };
@@ -2009,6 +2132,11 @@ OwnLayout readLayout()
         } else if (key == "format") {
             if (value != "ext4" && value != "btrfs" && value != "xfs") fail("Your files is ext4, btrfs or XFS.");
             l.format = value;
+        } else if (key == "swap") {
+            // Any size (the app's GB, up to whole MiB), or 0 for none
+            l.swap = roundUp(bytesOf(value, "The swap part’s size"), MiB);
+            if (l.swap != 0 && l.swap < roundUp(kSwapMinBytes, MiB)) fail("A swap part needs at least 1 GB, or none.");
+            l.swapSet = true;
         } else if (key == "files") {
             // Up to whole MiB: the app counts in GB (30 GB is 30,000,000,000
             // bytes), and rounding down would take it under the least
@@ -2155,6 +2283,7 @@ int installOwn(const std::string &diskPath, const std::string &code)
     struct Planned { std::vector<NewPart> parts; std::string mark; };
     std::vector<std::string> placeUuids;
     for (size_t i = 0; i < l.places.size(); ++i) placeUuids.push_back(newUuid());
+    const std::string swapUuid = newUuid();
     const std::string ro = (src.usr.attrs.find("GUID:60") != std::string::npos) ? "GUID:60" : "";
     auto planOn = [&](const Disk &dd) -> Planned {
         Planned out;
@@ -2185,6 +2314,13 @@ int installOwn(const std::string &diskPath, const std::string &code)
         if (placesBytes > end || end - placesBytes < at + kFilesMinBytes)
             fail("The places leave Your files less than " + gb(kFilesMinBytes) + ". Make them smaller. Nothing was changed.");
         const u64 placesStart = end - placesBytes;
+        // The swap part: right before the places, after Your files' room
+        const u64 spare = placesStart > at + kFilesMinBytes + kFilesSlack ? placesStart - at - kFilesMinBytes - kFilesSlack : 0;
+        const u64 swapBytes = l.swapSet ? l.swap : roundUp(swapChoice(dd.size, spare), MiB);
+        if (swapBytes > spare)
+            fail("The swap part can be at most " + gb(spare) + " here, with Your files at its least. Nothing was changed.");
+        const u64 swapStart = placesStart - swapBytes;
+        if (swapBytes > 0) out.parts.push_back({swapStart, swapBytes, kSwap, "zirah-swap", swapUuid, "GUID:63", "swap"});
         out.mark = "format=" + l.format + "\n";
         std::string placeLines;
         u64 pat = placesStart;
@@ -2194,7 +2330,7 @@ int installOwn(const std::string &diskPath, const std::string &code)
             placeLines += "place=" + placeUuids[i] + " " + p.kind + " " + p.name + "\n";
             pat += p.bytes;
         }
-        const u64 area = placesStart - sigBEnd;   // the empty piece Your files gets at the first start
+        const u64 area = swapStart - sigBEnd;   // the empty piece Your files gets at the first start
         if (l.files && l.files < kFilesMinBytes) fail("Your files needs at least " + gb(kFilesMinBytes) + ". Nothing was changed.");
         if (l.files > area - kFilesSlack) fail("Your files can be at most " + gb(area - kFilesSlack) + " here. Nothing was changed.");
         const u64 wants = area - kFilesSlack;
@@ -2205,6 +2341,7 @@ int installOwn(const std::string &diskPath, const std::string &code)
             if (wants > l.files) out.mark += "files-pad=" + num(wants - l.files) + "\n";
         }
         out.mark += placeLines;
+        if (swapBytes > 0) out.mark += "swap=" + swapUuid + "\n";
         if (out.mark.size() > 1800) fail("The places’ names are too long to note down for the first start. Make them shorter. Nothing was changed.");
         for (const Gap &g : gaps(dd))
             if (g.start != room.start && g.size >= wants && g.size < area + MiB)
@@ -2273,6 +2410,7 @@ int installOwn(const std::string &diskPath, const std::string &code)
         // Nothing old is found in a new part (copy A is written over whole)
         if (np.role != "usr" && np.role != "verity" && np.role != "sig") run({wipefs, "-a", "-q", found->path});
     }
+    if (made.count("swap")) blankSwap(made["swap"].path);
     progress("prepare", 8, 100, "Zirah’s parts are made");
 
     // Copy A, block for block, then checked as Erase checks it
@@ -3129,7 +3267,7 @@ int main(int argc, char **argv)
         privateMounts();
         if (a.size() == 1 && a[0] == "list-disks") { emit(disksJson()); code = 0; }
         else if (!a.empty() && a[0] == "install" && (a.size() == 5 || (a.size() == 6 && a[5] == "carry"))) {
-            if (a[2] == "own" || a.size() == 6) readInput();
+            readInput();   // swap=, the parts ("own") and the carry lines
             if (a.size() == 6) readCarry();
             code = a[2] == "own" ? installOwn(a[1], a[4]) : install(a[1], a[2], a[3], a[4]);
         }

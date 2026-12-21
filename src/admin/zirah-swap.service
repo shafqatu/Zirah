@@ -1,0 +1,22 @@
+[Unit]
+Description=Zirah's swap part, with a new key
+# Install Zirah makes it (blank, its PARTUUID in the install mark); the first
+# start writes it down in /var/lib/zirah/disk/swap, once. Every start then
+# encrypts it with a new random key, makes it swap and turns it on below zram
+# (zirah-parts-helper swap-start), so nothing in it survives a restart. Only
+# that part, on the disk Zirah runs from, and only when nothing is found on it.
+ConditionPathExists=|/var/lib/zirah/disk/swap
+ConditionPathExists=|/run/zirah-start/installed
+After=local-fs.target systemd-udev-settle.service
+Wants=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/zirah/zirah-parts-helper swap-start
+ExecStop=/usr/libexec/zirah/zirah-parts-helper swap-stop
+# Turning it off moves what's in it back into memory
+TimeoutStopSec=3min
+
+[Install]
+WantedBy=multi-user.target
