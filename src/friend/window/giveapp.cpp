@@ -8,6 +8,7 @@
 #include "settings.h"
 
 #include <QCoreApplication>
+#include <QJSEngine>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
@@ -23,7 +24,8 @@ static QPointer<GiveApp> s_give;
 GiveApp *GiveApp::instance() { return s_give; }
 GiveApp *GiveApp::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_give) s_give = new GiveApp;
+    if (!s_give) s_give = new GiveApp(nullptr);
+    QJSEngine::setObjectOwnership(s_give, QJSEngine::CppOwnership);
     return s_give;
 }
 

@@ -61,7 +61,8 @@ class KeySheet : public QObject
     Q_PROPERTY(bool picture READ picture CONSTANT)
 
 public:
-    explicit KeySheet(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit KeySheet(QObject *parent);
     ~KeySheet() override;
     static KeySheet *instance();
     static KeySheet *create(QQmlEngine *, QJSEngine *);

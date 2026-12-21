@@ -49,6 +49,9 @@
 
 #include <functional>
 
+class QJSEngine;
+class QQmlEngine;
+
 class AiClient : public QObject
 {
     Q_OBJECT
@@ -71,7 +74,10 @@ class AiClient : public QObject
     Q_PROPERTY(QVariantMap picturesAddon READ picturesAddon NOTIFY picturesAddonChanged)
 
 public:
-    explicit AiClient(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit AiClient(QObject *parent);
+    // One for the whole program: QML's Ai is the one C++ gets from instance()
+    static AiClient *create(QQmlEngine *, QJSEngine *);
     static AiClient *instance();
 
     bool present() const { return m_status.value(QStringLiteral("present")).toBool(); }

@@ -37,7 +37,7 @@ BtAgent *BtAgent::instance() { return s_instance; }
 
 BtAgent *BtAgent::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new BtAgent;
+    if (!s_instance) new BtAgent(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

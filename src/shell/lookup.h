@@ -34,7 +34,8 @@ class LookUpCard : public QObject
     Q_PROPERTY(bool saying READ saying NOTIFY sayingChanged)
 
   public:
-    explicit LookUpCard(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit LookUpCard(QObject *parent);
     static LookUpCard *instance();
     /** The card if it has been made (Super+Shift+D), else null; never makes it */
     static LookUpCard *existing();

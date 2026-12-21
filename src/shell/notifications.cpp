@@ -95,7 +95,7 @@ NotificationServer *NotificationServer::instance() { return s_instance; }
 
 NotificationServer *NotificationServer::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new NotificationServer;
+    if (!s_instance) new NotificationServer(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }
