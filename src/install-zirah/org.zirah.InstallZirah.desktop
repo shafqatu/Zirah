@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Install Zirah
-Name[ur]=‏Zirah انسٹال کریں
-Name[ps]=‏Zirah انسټال کړئ
+Name[ur]=‏زرہ انسٹال کریں
+Name[ps]=‏زره انسټال کړئ
 Name[sv]=Installera Zirah
 Name[da]=Installer Zirah
 Name[nb]=Installer Zirah
@@ -34,7 +34,7 @@ Name[sw]=Sakinisha Zirah
 Name[af]=Installeer Zirah
 Name[zh_CN]=安装 Zirah
 Name[hi]=Zirah इंस्टॉल करें
-Name[ar]=تثبيت Zirah
+Name[ar]=تثبيت زره
 GenericName=System Installer
 Comment=Put Zirah from this stick onto the computer’s disk, or repair it
 Keywords=install;installer;disk;setup;repair;windows;

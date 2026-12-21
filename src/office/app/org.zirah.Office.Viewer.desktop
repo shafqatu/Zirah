@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Office, read-only
-Name[ur]=‏Zirah آفس، صرف پڑھنے کے لیے
-Name[ps]=‏Zirah آفس، يوازې د لوستلو دپاره
+Name[ur]=‏زرہ آفس، صرف پڑھنے کے لیے
+Name[ps]=‏زره آفس، يوازې د لوستلو دپاره
 Name[sv]=Zirah Office, skrivskyddat
 Name[da]=Zirah Office, skrivebeskyttet
 Name[nb]=Zirah Office, skrivebeskyttet
@@ -34,7 +34,7 @@ Name[sw]=Zirah Office, kusoma tu
 Name[af]=Zirah Office, leesalleen
 Name[zh_CN]=Zirah Office（只读）
 Name[hi]=Zirah ऑफ़िस, सिर्फ़ पढ़ने के लिए
-Name[ar]=Zirah Office، للقراءة فقط
+Name[ar]=زره Office، للقراءة فقط
 Comment=The safe viewer: pages drawn by Zirah's sealed reader, nothing in the file runs
 Exec=zirah-office --read-only %F
 Icon=org.zirah.Office

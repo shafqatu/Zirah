@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Camera
-Name[ur]=‏Zirah کیمرا
-Name[ps]=‏Zirah کېمره
+Name[ur]=‏زرہ کیمرا
+Name[ps]=‏زره کېمره
 Name[sv]=Zirah Kamera
 Name[da]=Zirah Kamera
 Name[nb]=Zirah Kamera
@@ -34,7 +34,7 @@ Name[sw]=Zirah Kamera
 Name[af]=Zirah Kamera
 Name[zh_CN]=Zirah 相机
 Name[hi]=Zirah कैमरा
-Name[ar]=Zirah الكاميرا
+Name[ar]=زره الكاميرا
 GenericName=Camera
 Comment=Take photos and films, read QR codes, check how you look before a call
 Exec=zirah-camera

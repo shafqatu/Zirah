@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Scan
-Name[ur]=‏Zirah اسکین
-Name[ps]=‏Zirah سکېن
+Name[ur]=‏زرہ اسکین
+Name[ps]=‏زره سکېن
 Name[sv]=Zirah Skanna
 Name[da]=Zirah Scan
 Name[nb]=Zirah Skann
@@ -34,7 +34,7 @@ Name[sw]=Zirah Kiskani
 Name[af]=Zirah Skandeer
 Name[zh_CN]=Zirah 扫描
 Name[hi]=Zirah स्कैन
-Name[ar]=Zirah الماسح
+Name[ar]=زره الماسح
 GenericName=Scanner
 Comment=Scan pages from a scanner's glass or feeder, or with your phone, into a searchable PDF or pictures
 Keywords=scan;scanner;sane;document;pdf;ocr;feeder;adf;phone;camera;photo;receipt;

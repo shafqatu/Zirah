@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Recorder
-Name[ur]=‏Zirah ریکارڈر
-Name[ps]=‏Zirah ريکارډر
+Name[ur]=‏زرہ ریکارڈر
+Name[ps]=‏زره ريکارډر
 Name[sv]=Zirah Inspelning
 Name[da]=Zirah Optager
 Name[nb]=Zirah Opptaker
@@ -34,7 +34,7 @@ Name[sw]=Zirah Kinasa Sauti
 Name[af]=Zirah Opnemer
 Name[zh_CN]=Zirah 录音机
 Name[hi]=Zirah रिकॉर्डर
-Name[ar]=Zirah مسجل الصوت
+Name[ar]=زره مسجل الصوت
 GenericName=Sound Recorder
 Comment=Record voice, calls and music in small files, with markers, trims and noise reduction
 Keywords=recorder;record;voice;memo;microphone;audio;sound;dictaphone;podcast;

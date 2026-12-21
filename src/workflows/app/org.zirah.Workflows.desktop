@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Workflows
-Name[ur]=‏Zirah ورک فلوز
-Name[ps]=‏Zirah ورک فلوز
+Name[ur]=‏زرہ ورک فلوز
+Name[ps]=‏زره ورک فلوز
 Name[sv]=Zirah Arbetsflöden
 Name[da]=Zirah Arbejdsgange
 Name[nb]=Zirah Arbeidsflyter
@@ -34,7 +34,7 @@ Name[sw]=Zirah Mitiririko
 Name[af]=Zirah Werkvloeie
 Name[zh_CN]=Zirah 工作流
 Name[hi]=Zirah वर्कफ़्लो
-Name[ar]=Zirah مسارات العمل
+Name[ar]=زره مسارات العمل
 GenericName=Workflows
 Comment=Chains of actions drawn as diagrams: drop files on them, right-click, or let a folder, a drive or a time start them
 Keywords=workflow;automate;automation;batch;actions;resize;convert;rename;folder;diagram;

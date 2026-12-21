@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Shell
-Name[ur]=‏Zirah شیل
-Name[ps]=‏Zirah شېل
+Name[ur]=‏زرہ شیل
+Name[ps]=‏زره شېل
 Name[sv]=Zirah Skal
 Name[da]=Zirah Shell
 Name[nb]=Zirah Shell
@@ -34,7 +34,7 @@ Name[sw]=Zirah Shell
 Name[af]=Zirah Shell
 Name[zh_CN]=Zirah Shell
 Name[hi]=Zirah शेल
-Name[ar]=Zirah Shell
+Name[ar]=زره Shell
 Comment=The Zirah desktop's top bar, dock and launcher
 Exec=zirah-shell
 Icon=zirah
