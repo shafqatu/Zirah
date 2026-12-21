@@ -173,6 +173,7 @@ Window {
         window: root
         appName: qsTr("Zirah Workflows")
         helpAbout: "app:org.zirah.Workflows"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"), commands.stdMenu("insert"),
                 { id: "workflow", title: qsTr("Workflow"), icon: Icons.flow }]
         entries: () => root.commandEntries()

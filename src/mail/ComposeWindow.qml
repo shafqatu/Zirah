@@ -47,6 +47,7 @@ Window {
         window: win
         appName: qsTr("Mail")
         helpAbout: "app:org.zirah.Mail"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), { id: "compose", title: qsTr("Compose"), icon: Icons.drafts }]
         entries: () => [

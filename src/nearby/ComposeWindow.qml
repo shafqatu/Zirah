@@ -59,6 +59,7 @@ Window {
         window: win
         appName: qsTr("Nearby Share")
         helpAbout: "app:org.zirah.Nearby"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file")]
         entries: () => [

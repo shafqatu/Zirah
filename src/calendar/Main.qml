@@ -298,6 +298,7 @@ Window {
         window: win
         appName: qsTr("Calendar")
         helpAbout: "app:org.zirah.Calendar"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
                 { id: "calendar", title: qsTr("Calendar"), icon: Look.icons.calendar }, { id: "event", title: qsTr("Event"), icon: Look.icons.clock },

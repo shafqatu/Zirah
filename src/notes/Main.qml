@@ -741,6 +741,7 @@ Window {
         window: win
         appName: qsTr("Notes")
         helpAbout: "app:org.zirah.Notes"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         menus: {
             const list = [commands.stdMenu("file"), commands.stdMenu("edit")]
             if (win.isMarkdown) list.push(commands.stdMenu("format"))
@@ -798,9 +799,8 @@ Window {
             { id: "goto", label: qsTr("Go to Line…"), shortcut: "Ctrl+G" },
             { separator: true })
         list.push({ id: "selectAll", label: qsTr("Select All"), shortcut: "Ctrl+A" })
-        if (full) list.push({ id: "timeDate", label: qsTr("Time and Date"), shortcut: "F5" },
-                            { separator: true },
-                            { id: "spell:next", label: qsTr("Check Spelling"), shortcut: "F7", enabled: notesSpell.checking })
+        // (Edit's spelling part, F7 among it, comes from the command list: spelling: true)
+        if (full) list.push({ id: "timeDate", label: qsTr("Time and Date"), shortcut: "F5" })
         // A selected word: Zirah Dictionary's card (right-click only)
         const word = !full && hasSel ? NotesApp.lookUpWord(editor.selectedText) : ""
         if (word !== "") list.push({ separator: true }, { id: "lookUp", label: qsTr("Look Up “%1”").arg(word) })
@@ -1664,7 +1664,7 @@ Window {
             id: menu
             passThrough: menuBar
             menuWidth: 250
-            onChosen: (id) => { if (!notesSpell.choose(id)) win.run(id) }
+            onChosen: (id) => { if (!notesSpell.choose(id) && !commands.runSpelling(id)) win.run(id) }
             onClosed: if (!findBar.visible && !fileDialog.visible) { if (preview.activeFocus || !win.showEditor) preview.forceActiveFocus(); else editor.forceActiveFocus() }
         }
         FileDialog { id: fileDialog; onClosed: if (win.showEditor) editor.forceActiveFocus(); else preview.forceActiveFocus() }

@@ -111,6 +111,7 @@ Window {
         window: win
         appName: qsTr("Phone")
         helpAbout: "app:org.zirah.Phone"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("go"),
                 { id: "phone", title: qsTr("Phone"), icon: G.phone }]

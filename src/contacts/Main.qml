@@ -158,6 +158,7 @@ Window {
         window: win
         appName: qsTr("Contacts")
         helpAbout: "app:org.zirah.Contacts"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("insert"), commands.stdMenu("go"),
                 { id: "contact", title: qsTr("Contact"), icon: Look.icons.person }, commands.stdMenu("tools")]

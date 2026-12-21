@@ -360,6 +360,7 @@ Window {
         window: win
         appName: qsTr("Whiteboard")
         helpAbout: "app:org.zirah.Whiteboard"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("insert"),
                 commands.stdMenu("tools"),

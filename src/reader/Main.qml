@@ -512,6 +512,7 @@ Window {
         window: root
         appName: qsTr("Zirah Reader")
         helpAbout: "app:org.zirah.Reader"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
                 { id: "page", title: qsTr("Page"), icon: Icons.pages }, commands.stdMenu("tools"),
                 { id: "book", title: qsTr("Book"), icon: Icons.book }]

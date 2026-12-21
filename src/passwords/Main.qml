@@ -134,6 +134,7 @@ Window {
         window: win
         appName: qsTr("Passwords")
         helpAbout: "app:org.zirah.Passwords"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
                 { id: "item", title: qsTr("Item"), icon: Icons.key }]

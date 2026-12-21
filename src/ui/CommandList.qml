@@ -29,7 +29,9 @@ import Zirah.Ui
 //   reason     under a greyed entry, and in search: why it can't be used now
 //   words      more words search finds it by, translated ("rotate turn")
 //   submenu    [entries] (one level)
-// The Window and Help menus come from here: apps don't list them.
+// The Window and Help menus come from here: apps don't list them. An app with
+// spell-checked fields (SpellCheck.qml) sets spelling: true, and Edit ends with
+// spell check's commands for the field being written in.
 Item {
     id: list
     visible: false
@@ -47,6 +49,8 @@ Item {
     property bool canNewWindow: false
     // Window › Close Window shows the app's own key for closing the whole window (Ctrl+W), else Super+Q
     property string closeKey: ""
+    // Edit ends with Next Misspelt Word (F7), Check Spelling Here and Spelling Settings…
+    property bool spelling: false
     signal triggered(string id)
     readonly property bool zirahCommands: true   // what the app base and the check look for
 
@@ -138,7 +142,52 @@ Item {
     function given() {
         let all = []
         try { all = (typeof entries === "function" ? entries() : entries) || [] } catch (err) { console.warn("CommandList:", err) }
-        return all.filter(e => !!e && e.menu !== "window")
+        all = all.filter(e => !!e && e.menu !== "window")
+        return spelling ? all.concat(spellEntries()) : all
+    }
+
+    // ---- spell check's commands (SpellCheck.qml) ----
+    // The field the keyboard is in, or the last one written in while it's still shown
+    // (the top bar's card takes the keyboard from the window)
+    property Item spellField: null
+    Connections {
+        target: list.spelling ? list.window : null
+        function onActiveFocusItemChanged() {
+            const s = list.spellOf(list.window.activeFocusItem)
+            if (s) list.spellField = s
+        }
+    }
+    function spellOf(item) {
+        if (!item) return null
+        for (const c of item.children)
+            if (c && typeof c.choose === "function" && typeof c.checkedIn === "function") return c
+        return null
+    }
+    function spellNow() {
+        const s = window ? spellOf(window.activeFocusItem) : null
+        if (s) return s
+        return spellField && spellField.visible && spellField.edit && spellField.edit.visible ? spellField : null
+    }
+    function spellEntries() {
+        const s = spellNow()
+        const none = qsTr("Click in a text first")
+        const off = qsTr("Spelling isn’t checked here")
+        return [{ separator: true, menu: "edit" },
+                { id: "spelling.next", menu: "edit", label: qsTr("Next Misspelt Word"), shortcut: "F7",
+                  enabled: !!s && s.checking, reason: s ? off : none },
+                { id: "spelling.toggle", menu: "edit", label: qsTr("Check Spelling Here"),
+                  checked: !!s && s.on && s.active && !s.switchedOff, enabled: !!s && s.on && s.active, reason: s ? off : none },
+                { id: "spelling.settings", menu: "edit", label: qsTr("Spelling Settings…"), enabled: !!s, reason: none }]
+    }
+    // Runs one of them (Notes' own menu bar calls this first); false for any other id
+    function runSpelling(id) {
+        if (!id.startsWith("spelling.")) return false
+        const s = spellNow()
+        if (!s) return true
+        if (id === "spelling.next") s.choose("spell:next")
+        else if (id === "spelling.toggle") { if (s.switchedOff) s.turnOn(); else s.turnOff() }
+        else if (id === "spelling.settings") s.openSettings()
+        return true
     }
     // One of the app's own menus, as it is now (for a classic menu bar in the window: Notes)
     function entriesOf(menuId) { return given().filter(e => e.menu === menuId) }
@@ -187,7 +236,7 @@ Item {
         case "help.app": CommandHub.openHelp(helpAbout); break
         case "help.find": CommandHub.openHelp(""); break
         case "help.report": CommandHub.reportProblem(); break
-        default: triggered(id)
+        default: if (!runSpelling(id)) triggered(id)
         }
         return true
     }
