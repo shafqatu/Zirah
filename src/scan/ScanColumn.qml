@@ -32,6 +32,8 @@ Item {
                 : col.win.readerMode ? (ScanSession.count === 1 ? qsTr("1 page to put in") : qsTr("%1 pages to put in").arg(ScanSession.count))
                 : Scanner.state === "scanning" ? (ScanSession.count === 1 ? qsTr("1 page so far") : qsTr("%1 pages so far").arg(ScanSession.count))
                 : col.win.pagesText(ScanSession.count)
+            width: parent.width
+            wrapMode: Text.Wrap      // (longer in most languages than in English)
             color: col.c.muted; font.family: col.t.font; font.pixelSize: Theme.fs(12)
         }
     }

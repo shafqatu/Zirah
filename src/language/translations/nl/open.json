@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Kon %1 niet starten: de servicemanager van de sessie is niet bereikbaar.",
  "Only Zirah's sealed apps ask here.": "Alleen de verzegelde apps van Zirah vragen het hier.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Vanaf hier worden alleen weblinks (http en https) en e-maillinks (mailto) geopend.",
+ "That isn't a document's title.": "Dat is geen documenttitel.",
  "That isn't a request Zirah's opener knows.": "Dat is geen verzoek dat de opener van Zirah kent.",
  "That link is too long to open.": "Die link is te lang om te openen.",
  "That link isn't written correctly, so it isn't opened.": "Die link is niet juist geschreven, dus hij wordt niet geopend.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” is een programma of een script, dus het wordt vanaf hier niet gestart. Als je het vertrouwt, sla het dan op en start het vanuit Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” is een softwarepakket, dus het wordt vanaf hier niet geopend. Sla het op en open het dan vanuit Bestanden als je het vertrouwt.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” is gemarkeerd als programma (het kan worden uitgevoerd), dus het wordt vanaf hier niet geopend.",
+ "“%1” is too big to hand on.": "“%1” is te groot om door te geven.",
  "“%1” isn't a file.": "“%1” is geen bestand.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” is geen scan uit Zirah Scannen, dus hij wordt niet doorgegeven.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” staat niet in je eigen mappen, op je schijven of onder de bijlagen van Mail, dus het wordt vanaf hier niet geopend.",
  "“%1” isn't text, so Notes can't open it.": "“%1” is geen tekst, dus Notities kan het niet openen."
 }

@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Kon nie %1 begin nie: die sessie se diensbestuurder kan nie bereik word nie.",
  "Only Zirah's sealed apps ask here.": "Net Zirah se verseëlde programme vra hier.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Net webskakels (http en https) en e-posskakels (mailto) word van hier af oopgemaak.",
+ "That isn't a document's title.": "Dit is nie ’n dokument se titel nie.",
  "That isn't a request Zirah's opener knows.": "Dit is nie ’n versoek wat Zirah se oopmaker ken nie.",
  "That link is too long to open.": "Daardie skakel is te lank om oop te maak.",
  "That link isn't written correctly, so it isn't opened.": "Daardie skakel is nie korrek geskryf nie, so dit word nie oopgemaak nie.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” is ’n program of ’n skrip, so dit word nie van hier af begin nie. As jy dit vertrou, stoor dit en begin dit vanuit Terminaal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” is ’n sagtewarepakket, so dit word nie van hier af oopgemaak nie. Stoor dit, en maak dit dan vanuit Lêers oop as jy dit vertrou.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” is as ’n program gemerk (dit kan loop), so dit word nie van hier af oopgemaak nie.",
+ "“%1” is too big to hand on.": "“%1” is te groot om aan te gee.",
  "“%1” isn't a file.": "“%1” is nie ’n lêer nie.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” is nie ’n skandering van Zirah Skandeer nie, so dit word nie aangegee nie.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” is nie in jou eie vouers, op jou skywe of onder Pos se aanhegsels nie, so dit word nie van hier af oopgemaak nie.",
  "“%1” isn't text, so Notes can't open it.": "“%1” is nie teks nie, so Notas kan dit nie oopmaak nie."
 }

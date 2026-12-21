@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Nepodařilo se spustit: %1 (správce služeb relace není dostupný).",
  "Only Zirah's sealed apps ask here.": "Zde se ptají jen zapečetěné aplikace Zirah.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Odsud se otevírají jen webové odkazy (http a https) a e-mailové odkazy (mailto).",
+ "That isn't a document's title.": "To není název dokumentu.",
  "That isn't a request Zirah's opener knows.": "Tento požadavek otvírač Zirah nezná.",
  "That link is too long to open.": "Tento odkaz je příliš dlouhý na otevření.",
  "That link isn't written correctly, so it isn't opened.": "Tento odkaz není správně zapsán, proto se neotevře.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "„%1“ je program nebo skript, takže se odsud nespustí. Pokud mu důvěřujete, uložte ho a spusťte z Terminálu.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "„%1“ je softwarový balíček, takže se odsud neotevře. Uložte ho a pokud mu důvěřujete, otevřete ho v Souborech.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "Soubor „%1“ je označen jako program (lze ho spustit), takže se odsud neotevře.",
+ "“%1” is too big to hand on.": "Soubor „%1“ je příliš velký na předání.",
  "“%1” isn't a file.": "„%1“ není soubor.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "Soubor „%1“ není sken z aplikace Zirah Skenování, a proto se nepředá.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "„%1“ není ve vašich složkách, na vašich jednotkách ani mezi přílohami Pošty, takže se odsud neotevře.",
  "“%1” isn't text, so Notes can't open it.": "„%1“ není text, takže ho Poznámky nemohou otevřít."
 }

@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Kunde inte starta %1: sessionens tjänsthanterare kan inte nås.",
  "Only Zirah's sealed apps ask here.": "Bara Zirah förseglade appar frågar här.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Bara webblänkar (http och https) och e-postlänkar (mailto) öppnas härifrån.",
+ "That isn't a document's title.": "Det där är ingen dokumenttitel.",
  "That isn't a request Zirah's opener knows.": "Det är inte en begäran som Zirah öppnare känner till.",
  "That link is too long to open.": "Den länken är för lång för att öppnas.",
  "That link isn't written correctly, so it isn't opened.": "Den länken är inte rätt skriven, så den öppnas inte.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "”%1” är ett program eller ett skript, så det startas inte härifrån. Om du litar på det, spara det och starta det från Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "”%1” är ett programpaket, så det öppnas inte härifrån. Spara det och öppna det sedan från Filer om du litar på det.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "”%1” är markerad som ett program (den kunde köras), så den öppnas inte härifrån.",
+ "“%1” is too big to hand on.": "”%1” är för stor för att lämnas vidare.",
  "“%1” isn't a file.": "”%1” är inte en fil.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "”%1” är ingen skanning från Zirah Skanna, så den lämnas inte vidare.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "”%1” finns inte i dina egna mappar, på dina enheter eller bland E-posts bilagor, så den öppnas inte härifrån.",
  "“%1” isn't text, so Notes can't open it.": "”%1” är inte text, så Anteckningar kan inte öppna den."
 }

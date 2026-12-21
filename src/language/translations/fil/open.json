@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Hindi masimulan ang %1: hindi maabot ang service manager ng session.",
  "Only Zirah's sealed apps ask here.": "Ang mga selyadong app lang ng Zirah ang nagtatanong dito.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Mga web link (http at https) at email link (mailto) lang ang binubuksan mula rito.",
+ "That isn't a document's title.": "Hindi iyan pamagat ng dokumento.",
  "That isn't a request Zirah's opener knows.": "Hindi iyon kahilingang kilala ng opener ng Zirah.",
  "That link is too long to open.": "Masyadong mahaba ang link na iyon para buksan.",
  "That link isn't written correctly, so it isn't opened.": "Mali ang pagkakasulat ng link na iyon, kaya hindi ito binubuksan.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "Program o script ang “%1”, kaya hindi ito sinisimulan mula rito. Kung pinagkakatiwalaan mo ito, i-save ito at simulan mula sa Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "Software package ang “%1”, kaya hindi ito binubuksan mula rito. I-save ito, tapos buksan mula sa Mga File kung pinagkakatiwalaan mo.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "Namarkahan ang “%1” bilang program (maaari itong patakbuhin), kaya hindi ito binubuksan mula rito.",
+ "“%1” is too big to hand on.": "Masyadong malaki ang “%1” para ipasa.",
  "“%1” isn't a file.": "Hindi file ang “%1”.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "Hindi scan mula sa Zirah Scan ang “%1”, kaya hindi ito ipinapasa.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "Wala ang “%1” sa sarili mong mga folder, sa mga drive mo o sa mga attachment ng Mail, kaya hindi ito binubuksan mula rito.",
  "“%1” isn't text, so Notes can't open it.": "Hindi text ang “%1”, kaya hindi ito mabubuksan ng Mga Tala."
 }

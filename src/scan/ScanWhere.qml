@@ -90,7 +90,7 @@ Column {
             return cut
         }
         Row {
-            LayoutMirroring.enabled: false        // (pages run left to right in the PDF itself)
+            property bool upright: true        // (pages run left to right in the PDF itself)
             anchors.horizontalCenter: parent.horizontalCenter
             y: 10
             spacing: 4

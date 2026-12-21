@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "No s’ha pogut iniciar %1: no es pot accedir al gestor de serveis de la sessió.",
  "Only Zirah's sealed apps ask here.": "Només les aplicacions segellades de Zirah pregunten aquí.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Des d’aquí només s’obren enllaços web (http i https) i enllaços de correu (mailto).",
+ "That isn't a document's title.": "Això no és el títol d’un document.",
  "That isn't a request Zirah's opener knows.": "Aquesta no és una sol·licitud que l’obridor de Zirah conegui.",
  "That link is too long to open.": "Aquest enllaç és massa llarg per obrir-lo.",
  "That link isn't written correctly, so it isn't opened.": "Aquest enllaç no està ben escrit, de manera que no s’obre.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "«%1» és un programa o un script, de manera que no s’inicia des d’aquí. Si hi confieu, deseu-lo i inicieu-lo des de Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "«%1» és un paquet de programari, de manera que no s’obre des d’aquí. Deseu-lo i obriu-lo des de Fitxers si hi confieu.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "«%1» està marcat com a programa (es podria executar), de manera que no s’obre des d’aquí.",
+ "“%1” is too big to hand on.": "«%1» és massa gran per lliurar-lo.",
  "“%1” isn't a file.": "«%1» no és un fitxer.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "«%1» no és un escaneig de Zirah Escàner, així que no es lliura.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "«%1» no és a les vostres carpetes, a les unitats ni entre els fitxers adjunts de Correu, de manera que no s’obre des d’aquí.",
  "“%1” isn't text, so Notes can't open it.": "«%1» no és text, de manera que Notes no el pot obrir."
 }

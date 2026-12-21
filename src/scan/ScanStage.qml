@@ -260,7 +260,7 @@ Item {
                         border.width: stage.c.mono ? 1 : 0
                         Row {
                             id: tools
-                            LayoutMirroring.enabled: false      // (left is left, in every language)
+                            property bool upright: true      // (left is left, in every language)
                             anchors.centerIn: parent
                             spacing: 4
                             Repeater {

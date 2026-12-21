@@ -46,11 +46,12 @@ Rectangle {
     Item {
         id: lying
         anchors.fill: parent
-        LayoutMirroring.enabled: false
-        LayoutMirroring.childrenInherit: true
 
         Rectangle {
             id: glass
+            // The glass as the scanner sees it, in every language: its picture, the
+            // outline and the corners aren't turned round (language/turner.h)
+            property bool upright: true
             readonly property real maxW: parent.width - side.width - 56
             readonly property real maxH: parent.height - 40
             width: Math.max(80, Math.min(maxW, maxH * view.ratio))
@@ -273,6 +274,7 @@ Rectangle {
             }
         }
         PushButton {
+            property bool upright: true      // (a quarter turn to the right, in every language)
             width: parent.width
             icon: Icons.rotate
             text: qsTr("Turn")
