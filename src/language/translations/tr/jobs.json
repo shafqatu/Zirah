@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Ağı iki dakika bekledi, sonra bu çalıştırmayı bıraktı. Bir sonraki zamanında yeniden çalışır.",
  "It was stopped after %1, by you or because the computer was shutting down.": "%1 sonra durduruldu; ya siz durdurdunuz ya da bilgisayar kapanıyordu.",
  "Job": "İş",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "İş",
  "Kept as you wrote it. Zirah checks it with systemd.": "Yazdığınız gibi tutuldu. Zirah bunu systemd ile denetler.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Cron gibi, gece yarısı yeniden başlar, bu yüzden günün son aralığı daha kısadır.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Cron gibi, her saat başında yeniden başlar, bu yüzden :00’dan önceki aralık daha kısadır.",

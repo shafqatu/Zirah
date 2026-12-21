@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Még fut: a rendszergazdai jelszó nem lett megadva.",
  "It’s your own job, so no password is needed.": "Ez az Ön saját feladata, ezért nem kell jelszó.",
  "Job": "Feladat",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Feladat",
  "Jobs": "Feladatok",
  "Jobs that run for the whole computer": "A teljes számítógépre futó feladatok",
  "Jobs whose last run didn’t finish": "Feladatok, amelyek utolsó futása nem fejeződött be",

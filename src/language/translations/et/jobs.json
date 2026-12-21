@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "See ootas võrku kaks minutit ja loobus siis sellest käivitusest. See käivitub uuesti järgmisel ajal.",
  "It was stopped after %1, by you or because the computer was shutting down.": "See peatati %1 pärast, teie poolt või sellepärast, et arvuti lülitati välja.",
  "Job": "Töö",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Töö",
  "Kept as you wrote it. Zirah checks it with systemd.": "Hoitud nii, nagu kirjutasite. Zirah kontrollib seda systemd-ga.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Nagu cron, algab see uuesti südaööl, seega päeva viimane vahe on lühem.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Nagu cron, algab see uuesti iga tunni alguses, seega vahe enne :00 on lühem.",

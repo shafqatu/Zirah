@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Se on vielä käynnissä: ylläpitäjän salasanaa ei annettu.",
  "It’s your own job, so no password is needed.": "Se on oma ajastuksesi, joten salasanaa ei tarvita.",
  "Job": "Ajastus",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Ajastus",
  "Jobs": "Ajastukset",
  "Jobs that run for the whole computer": "Koko tietokoneelle suoritettavat ajastukset",
  "Jobs whose last run didn’t finish": "Ajastukset, joiden viimeisin suoritus ei valmistunut",

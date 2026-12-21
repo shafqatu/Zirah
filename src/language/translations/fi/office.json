@@ -71,6 +71,8 @@
  "Getting the editor for Zirah Office": "Haetaan Zirah Officen muokkainta",
  "Getting the editor needs an administrator’s password.": "Muokkaimen hakeminen vaatii ylläpitäjän salasanan.",
  "Go Home first": "Siirry ensin Koti-näkymään",
+ "Go to Home first@@Zirah Office's start page": "Siirry ensin Aloitus-näkymään",
+ "Home@@Zirah Office's start page with all your documents (not the home folder)": "Aloitus",
  "Impress PowerPoint slides": "Impress PowerPoint diat",
  "In Downloads.": "Latauksissa.",
  "In any document, pick the sparkle in LibreOffice’s sidebar: write at the cursor, rewrite a selection, a formula in Calc, slides in Impress. It sees only what you hand it, and nothing leaves this computer.": "Valitse missä tahansa asiakirjassa kipinä LibreOfficen sivupalkista: kirjoita kohdistimen kohtaan, kirjoita valinta uudelleen, kaava Calcissa, diat Impressissä. Se näkee vain sen, minkä annat sille, eikä mikään poistu tältä tietokoneelta.",

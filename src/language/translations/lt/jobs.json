@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Jis dvi minutes laukė tinklo, tada paliko šį paleidimą. Vėl bus paleistas kitu laiku.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Jis sustabdytas po %1, jūsų arba todėl, kad kompiuteris buvo išjungiamas.",
  "Job": "Darbas",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Darbas",
  "Kept as you wrote it. Zirah checks it with systemd.": "Palikta taip, kaip parašėte. Zirah tikrina su systemd.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Kaip ir cron, vidurnaktį jis prasideda iš naujo, todėl paskutinis dienos tarpas trumpesnis.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Kaip ir cron, kiekvienos valandos pradžioje jis prasideda iš naujo, todėl tarpas prieš :00 trumpesnis.",
