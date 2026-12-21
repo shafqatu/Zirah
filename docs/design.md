@@ -181,6 +181,20 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   labels grow for tall letters (Urdu's Nastaliq), and a label that doesn't fit its piece of a bar isn't shown. In
   right-to-left languages the bars are mirrored with the window (they weren't in 0.9.5). Place names: 40 letters
   in the app, 36 in the partition table, 11 in an exFAT label.
+- **Sizes in GB, parts in MiB:** the app counts in GB (Your files' least is 30,000,000,000 bytes, a place's
+  1,000,000,000); the helper rounds each size *up* to whole MiB, so the least the app offers is never refused.
+- **Tested (22 December, arm64 QEMU, a clone of the development image with the new programs, an 80 GB test disk
+  and a stand-in stick):** a part marked like Zirah's own (root-arm64) kept → refused, nothing changed; removed →
+  installed, with a shared and a Zirah-only place at the end and `format=btrfs` in the mark. Through the app, a
+  Windows-like disk (100 MB ESP, reserved, Windows 30 GB with 2.2 GB of files, Recovery, Ubuntu 10 GB, 39 GB
+  empty): Ubuntu removed, Windows made 17 GB, XFS 30 GB with 640 MiB left after it, a 10 GB shared place and a
+  2 GB Zirah-only one → installed in 5 s; Windows' files unchanged (checksums), its start files and Recovery
+  untouched, Zirah's own start-up part (`zirah-boot`, 1 GB) made with the mark on it. Removing Windows with
+  Ubuntu kept → Windows' reserved part and Recovery went too, Windows' start files left the ESP, Zirah's shim
+  became its fallback, Ubuntu untouched; a room under 40 GB → refused. Found and fixed: Your files at its least
+  (30 GB) was refused (the helper rounded it down under 30 GB first), and the footer hid less than 1 GB left
+  empty. **Not tried yet:** the first start on a sealed image (Your files made as ext4/btrfs/XFS, mkfs.xfs in the
+  initrd, the places locked after Welcome), a real Secure Boot computer, x86-64.
 
 ### Firmware updates and disk health (designed and built 4 Dec 2026)
 

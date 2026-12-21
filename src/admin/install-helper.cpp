@@ -2010,13 +2010,15 @@ OwnLayout readLayout()
             if (value != "ext4" && value != "btrfs" && value != "xfs") fail("Your files is ext4, btrfs or XFS.");
             l.format = value;
         } else if (key == "files") {
-            l.files = bytesOf(value, "Your files’ size") / MiB * MiB;
+            // Up to whole MiB: the app counts in GB (30 GB is 30,000,000,000
+            // bytes), and rounding down would take it under the least
+            l.files = roundUp(bytesOf(value, "Your files’ size"), MiB);
         } else if (key == "place") {
             const size_t a = value.find(' '), b = a == std::string::npos ? a : value.find(' ', a + 1);
             if (b == std::string::npos) fail("A place needs a kind, a size and a name.");
-            OwnPlace p{value.substr(0, a), placeName(value.substr(b + 1)), bytesOf(value.substr(a + 1, b - a - 1), "A place’s size") / MiB * MiB};
+            OwnPlace p{value.substr(0, a), placeName(value.substr(b + 1)), roundUp(bytesOf(value.substr(a + 1, b - a - 1), "A place’s size"), MiB)};
             if (p.kind != "zirah" && p.kind != "shared") fail("A place is “zirah” (encrypted) or “shared” (exFAT).");
-            if (p.bytes < GiB) fail("A place needs at least 1 GB.");
+            if (p.bytes < 1'000'000'000ull) fail("A place needs at least 1 GB.");   // the app's GB, as Your files
             for (const OwnPlace &o : l.places)
                 if (lower(o.name) == lower(p.name)) fail("Two places can’t have the same name: “" + p.name + "”.");
             l.places.push_back(p);
