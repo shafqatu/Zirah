@@ -18,7 +18,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: libraryShown ? qsTr("Library — Zirah Reader") : pane ? qsTr("%1 — Zirah Reader").arg(pane.title) : "Zirah Reader"
+    title: libraryShown ? qsTr("Library — Zirah Reader") : pane ? qsTr("%1 — Zirah Reader").arg(pane.title) : qsTr("Zirah Reader")
 
     // The desktop's look, live
     Binding { target: Theme; property: "name"; value: Appearance.theme }
@@ -899,7 +899,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            title: root.libraryShown ? qsTr("Library — Zirah Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : "Zirah Reader"
+            title: root.libraryShown ? qsTr("Library — Zirah Reader") : root.pane ? (root.pane.modified ? qsTr("%1 — Edited").arg(root.pane.title) : root.pane.title) : qsTr("Zirah Reader")
             clear: true
             active: root.active
             maximized: root.maximized
