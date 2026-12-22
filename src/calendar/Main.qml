@@ -121,12 +121,11 @@ Window {
         let start
         if (anchor === todaySecs) { const d = new Date(now * 1000); start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime() / 1000 }
         else start = anchor + 10 * 3600
-        editor.calendars = calendars
         editor.openNew(start, "")
         // From Contacts' Invite: that person on the list already
         if (arg && String(arg).indexOf("@") > 0) editor.people = [{ email: String(arg), name: "" }]
     }
-    function newAt(start, allDay) { editor.calendars = calendars; editor.openNew(start, "", allDay) }
+    function newAt(start, allDay) { editor.openNew(start, "", allDay) }
     function showEvent(key) {
         const p = String(key).split("|")
         if (p.length < 2) return
@@ -141,7 +140,7 @@ Window {
             openCard(o, Qt.rect(contentPanel.x + contentPanel.width / 2 - 200, contentPanel.y + 120, 10, 10))
         })
     }
-    function importFile(path) { if (path) { importer.calendars = calendars; importer.openFile(path) } }
+    function importFile(path) { if (path) importer.openFile(path) }
     function bringForward() {
         if (!visible) visible = true
         if (visibility === Window.Minimized) showNormal()
@@ -373,7 +372,7 @@ Window {
         case "newEvent": newEvent(""); break
         case "newCalendar": calendarAct("newcal", null); break
         case "import": Cal.chooseFile("import", qsTr("Add events from a file")); break
-        case "editEvent": card.hide(); editor.calendars = calendars; editor.openEdit(o, d); break
+        case "editEvent": card.hide(); editor.openEdit(o, d); break
         case "deleteEvent": removeEvent(o, d); break
         case "find": toolbar.focusSearch(); break
         case "day": case "week": case "month": case "agenda": setView(id); break
@@ -667,7 +666,6 @@ Window {
                 if (o) win.openCard(o, Qt.rect(contentPanel.x + contentPanel.width * 0.62, contentPanel.y + 260, 120, 40))
             } else if (what === "editor") {
                 const fri = win.addDays(win.monday(win.todaySecs), 11)
-                editor.calendars = win.calendars
                 editor.openNew(fri + 10 * 3600, "m1alex:work")
                 editor.title = "Zirah review with Sam"
                 editor.location = "Room 2 · meet.example.com/fx-review"
@@ -679,7 +677,6 @@ Window {
                 const o = win.find("Standup")
                 if (!o) return
                 Pim.ask("event", { calendar: o.calendar, uid: o.uid, recurrenceId: o.recurrenceId }, function (r) {
-                    editor.calendars = win.calendars
                     editor.openEdit(o, r.event)
                     editor.from = "09:15"; editor.to = "09:30"
                     editor.trySave()
@@ -700,7 +697,6 @@ Window {
                     + ev("t8", "Half term", new Date(y, 4, 31).getTime() / 1000, 5)
                     + ev("t9", "Sports day", new Date(y, 5, 25).getTime() / 1000)
                     + "END:VCALENDAR\r\n"
-                importer.calendars = win.calendars
                 importer.target = "n1alex:family"
                 importer.path = "/home/alex/Downloads/oakfield-term-dates.ics"
                 importer.openText(text, "/home/alex/Downloads/oakfield-term-dates.ics")
