@@ -111,7 +111,7 @@ Window {
                 page("stopwatch", qsTr("Stopwatch"), "Ctrl+3", qsTr("laps")),
                 page("world", qsTr("World Clocks"), "Ctrl+4", qsTr("time zones cities")),
                 { separator: true, menu: "go" },
-                page("wake", qsTr("This Computer and Alarms"), "", qsTr("sleep wake lid shut down")),
+                page("wake", qsTr("This Computer and Alarms"), "Ctrl+5", qsTr("sleep wake lid shut down")),
 
                 { id: "editAlarm", menu: "alarm", label: qsTr("Change Alarm"), enabled: alarms.length > 0, reason: noAlarms, words: qsTr("edit"),
                   submenu: alarms.map((a, i) => ({ id: "editAlarm:" + i, label: alarmName(a) })) },
@@ -209,6 +209,7 @@ Window {
     Shortcut { sequence: "Ctrl+2"; onActivated: commands.run("timers") }
     Shortcut { sequence: "Ctrl+3"; onActivated: commands.run("stopwatch") }
     Shortcut { sequence: "Ctrl+4"; onActivated: commands.run("world") }
+    Shortcut { sequence: "Ctrl+5"; onActivated: commands.run("wake") }
 
     Item {
         id: frame
