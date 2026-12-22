@@ -182,8 +182,8 @@
     dl.innerHTML = `<div class="wait">
       <picture><source srcset="img/professor-wait-still.webp" media="(prefers-reduced-motion: reduce)"><img src="img/professor-wait.webp" width="360" height="360" alt="The professor, waiting"></picture>
       <div class="txt">
-        <h2>The first beta isn’t out yet</h2>
-        <p class="muted">Zirah and Zirah USB Maker will be here as soon as the first public release is. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
+        <h2>Zirah 0.9.6 is on its way</h2>
+        <p class="muted">It’s the first release under the name Zirah. Zirah and Zirah USB Maker will be here as soon as it’s out. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
         <p class="muted">Can’t wait? Build Zirah yourself on a Mac with Apple Silicon, from the guide in the repository.</p>
         <div class="btns"><a class="btn primary" href="${esc(repo)}">Watch on GitHub</a><a class="btn plain" href="${esc(repo)}/blob/main/docs/building.md">Build it yourself</a></div>
       </div></div>`;

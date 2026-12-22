@@ -350,7 +350,13 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .mock.upd2 .on { background: #e6eeff; font-weight: 600 }
 .mock.upd2 .on i { border: 5px solid #2563eb }
 .mock.upd2 em { justify-self: start; margin-left: 10px; color: #1d4ed8; font-weight: 600 }
-@media (max-width: 520px) { .mock.topbar .strip .opt { display: none } .mock.chat { grid-template-columns: minmax(0, 1fr) } .mock.chat .side { display: none } }
+@media (max-width: 420px) { .mock.spell .sugg { min-width: 0; margin-left: 14% } }
+/* The top bar drawing fits its own box: names, then the clock, then the badge and letters go */
+.mock.topbar { container-type: inline-size }
+@container (max-width: 450px) { .mock.topbar .strip .opt { display: none } }
+@container (max-width: 300px) { .mock.topbar .strip { gap: 6px; padding-inline: 8px } .mock.topbar .strip .bell, .mock.topbar .strip > b, .mock.topbar .strip .gap { display: none } }
+@container (max-width: 205px) { .mock.topbar .strip > img { display: none } .mock.topbar .strip .flag { font-size: 0 } }
+@media (max-width: 520px) { .mock.chat { grid-template-columns: minmax(0, 1fr) } .mock.chat .side { display: none } }
 @media (max-width: 980px) { .bento > .duo { grid-template-columns: 1fr } .named .lockup { justify-self: start; justify-items: start } }
 .rest { margin-top: 32px; font-weight: 600 }
 .next { padding: clamp(24px, 4.2vw, 60px); border-radius: 36px; background: radial-gradient(60% 50% at 100% 0%, #ffe3c9, transparent 70%), radial-gradient(60% 60% at 0% 100%, #d9ecff, transparent 70%), #fff7ea; display: grid; gap: 32px }
@@ -630,7 +636,7 @@ main .which > div { max-width: none; padding-bottom: 8px }
 @media (max-width: 480px) {
   .get { grid-template-columns: 1fr } .lap { display: none } .parthead { display: grid; gap: 12px }
   .bootkeys { gap: 8px } .bootkeys li { display: grid; align-content: center; padding: 12px 14px }
-  .get { padding: 20px } .get .btn, .tips .btn { width: 100%; padding-inline: 12px } .get > .btn.big { font-size: 17px }
+  .get { padding: 20px } .get .btn, .tips .btn { width: 100%; padding-inline: 12px } .tips .btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 8px } .get > .btn.big { font-size: 17px }
   .um li { padding: 14px } .um li div { width: 100%; justify-content: space-between; gap: 10px } .um .btn { padding-inline: 12px } .um .alt { min-width: 0 } .cmd .copy { position: static; margin-top: 8px } .cmd pre { padding-right: 18px }
 }
 main details { border-top: 1px solid var(--line) }
@@ -640,7 +646,8 @@ main details summary:hover { color: var(--accent) }
 main details > div { padding: 0 4px 22px; display: grid; gap: 12px; max-width: 74ch }
 .fpr { font: 14px/1.6 "JetBrains Mono", ui-monospace, monospace; color: var(--head); overflow-wrap: anywhere }
 
-@media (max-width: 350px) { .get .btn svg, .tips .btn svg, .um .btn svg { display: none } .get > .btn.big { font-size: 16px } .um li div { flex-wrap: wrap } }
+@media (max-width: 400px) { .um .btn svg { display: none } }
+@media (max-width: 350px) { .get .btn svg, .tips .btn svg { display: none } .get > .btn.big { font-size: 16px } .um li div { flex-wrap: wrap } }
 
 /* The footer */
 footer { background: linear-gradient(#f2f6ff, #e8effd); padding-block: clamp(44px, 5vw, 72px) 36px }
@@ -700,7 +707,7 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .rel .fixed li { position: relative; padding-left: 22px }
 .rel .fixed li::before { content: ""; position: absolute; left: 3px; top: 9px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #9aa8c4 }
 .rel .notes { font-weight: 600 }
-#v0-9-6 { margin-inline: calc(-1 * clamp(16px, 2.4vw, 32px)); padding: clamp(24px, 3vw, 40px) clamp(16px, 2.4vw, 32px); border-radius: 28px; background: radial-gradient(60% 80% at 100% 0%, #e3ecff, transparent 70%), #f7f9ff; border-top: 0 }
+#v0-9-6 { margin-inline: calc(-1 * clamp(16px, (100vw - 1232px) / 2, 32px)); padding: clamp(24px, 3vw, 40px) clamp(16px, 2.4vw, 32px); border-radius: 28px; background: radial-gradient(60% 80% at 100% 0%, #e3ecff, transparent 70%), #f7f9ff; border-top: 0 }
 @media (max-width: 760px) {
   .rel { grid-template-columns: minmax(0, 1fr); gap: 14px }
   .rel header { position: static; grid-template-columns: auto auto; justify-content: start; align-items: baseline; column-gap: 14px }
