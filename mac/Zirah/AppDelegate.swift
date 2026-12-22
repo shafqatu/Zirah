@@ -239,9 +239,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 a.addButton(withTitle: "OK")
                 a.runModal()
             }
-            // Straight out: a normal quit would write this app's window and
-            // settings files again
-            exit(0)
+            // Straight out: a normal quit, or even exit()'s own clean-up (which
+            // flushes preferences), would write this app's files again
+            _exit(0)
         }
         if machine.vm != nil {
             machine.onStopped = uninstall

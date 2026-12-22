@@ -61,10 +61,18 @@ enum Uninstall {
         } else {
             left.append(home.path)
         }
+        // Only the files: asking macOS to forget the preferences
+        // (removePersistentDomain) makes it write an empty file again
         let id = Bundle.main.bundleIdentifier ?? "org.zirah.mac"
-        UserDefaults.standard.removePersistentDomain(forName: id)
-        UserDefaults.standard.synchronize()
         traces(id).forEach(remove)
+        // Whatever macOS still writes as this app goes, goes too, 3 s after it
+        let sweep = Process()
+        sweep.executableURL = URL(fileURLWithPath: "/bin/sh")
+        sweep.arguments = ["-c", "sleep 3; rm -rf -- \"$@\"", "sh"] + traces(id).map(\.path)
+        sweep.standardInput = FileHandle.nullDevice
+        sweep.standardOutput = FileHandle.nullDevice
+        sweep.standardError = FileHandle.nullDevice
+        try? sweep.run()
         // The app itself (ZIRAH_MAC_KEEP_APP keeps a test build)
         let app = Bundle.main.bundleURL
         if app.pathExtension == "app", ProcessInfo.processInfo.environment["ZIRAH_MAC_KEEP_APP"] == nil {
