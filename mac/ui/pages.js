@@ -440,8 +440,8 @@ function setAbout(k) {
       + row(k, ICON.lock, 'FileVault', m.fileVault ? 'On: Zirah’s disk is locked with the Mac’s.' : 'Off: anyone with this Mac’s disk could read Zirah’s. Turn it on in Privacy & Security.',
         m.fileVault ? `<span style="color:${c.ok};font-weight:600;font-size:12px;">${svg(ICON.check, 14, c.ok, 2.8, 'style="vertical-align:-3px"')} On</span>` : button(k, 'Open Privacy & Security', 'fileVault', 'secondary', { small: true }), true), 'flex-shrink:0;')}
     <div style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:${c.cr}px;background:${c.dz.bg};border:${c.dz.border};color:${c.dz.text};flex-shrink:0;">
-      <span style="display:flex;align-items:center;gap:10px;">${svg(ICON.trash, 20, c.dz.icon, 2)}<span style="font-weight:600;flex:1;">Remove Zirah from this Mac</span>${button(k, 'Remove Zirah…', 'remove', 'danger', { small: true })}</span>
-      <span style="font-size:12.5px;line-height:1.5;">Zirah’s disk (${used}) and this app’s settings go to the Bin. Files in shared Mac folders stay. To keep files that are only in Zirah, copy them into a shared folder first.</span>
+      <span style="display:flex;align-items:center;gap:10px;">${svg(ICON.trash, 20, c.dz.icon, 2)}<span style="font-weight:600;flex:1;">Uninstall Zirah from this Mac</span>${button(k, 'Uninstall Zirah…', 'remove', 'danger', { small: true })}</span>
+      <span style="font-size:12.5px;line-height:1.5;">Zirah’s disk (${used}), this app’s settings and the app itself are deleted for good, not put in the Bin, so nothing of Zirah is left on this Mac. Files in shared Mac folders stay: to keep files that are only in Zirah, copy them into a shared folder first.</span>
     </div>`;
 }
 

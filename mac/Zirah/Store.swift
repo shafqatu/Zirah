@@ -34,6 +34,48 @@ enum Paths {
     }
 }
 
+/// Uninstall Zirah… (Settings › About): everything Zirah and this app keep on
+/// the Mac, deleted for good, the app itself last. A file the person set Zirah
+/// up from is theirs and stays, and so do the shared Mac folders.
+enum Uninstall {
+    /// What macOS keeps for an app under its bundle id
+    static func traces(_ id: String) -> [URL] {
+        let lib = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library", isDirectory: true)
+        return ["Preferences/\(id).plist", "Saved Application State/\(id).savedState", "Caches/\(id)",
+                "HTTPStorages/\(id)", "HTTPStorages/\(id).binarycookies", "WebKit/\(id)",
+                "Application Support/\(id)", "Logs/\(id)"].map { lib.appendingPathComponent($0) }
+    }
+
+    /// Deletes it all; returns the paths that couldn't be deleted
+    static func everything() -> [String] {
+        let fm = FileManager.default
+        var left: [String] = []
+        func remove(_ u: URL) {
+            do { try fm.removeItem(at: u) } catch CocoaError.fileNoSuchFile {} catch { left.append(u.path) }
+        }
+        // Zirah's folder, never one that holds the person's own home
+        let home = Paths.home.standardizedFileURL
+        let own = fm.homeDirectoryForCurrentUser.standardizedFileURL.path
+        if home.pathComponents.count > 3, home.path != own, !own.hasPrefix(home.path + "/") {
+            remove(home)
+        } else {
+            left.append(home.path)
+        }
+        let id = Bundle.main.bundleIdentifier ?? "org.zirah.mac"
+        UserDefaults.standard.removePersistentDomain(forName: id)
+        UserDefaults.standard.synchronize()
+        traces(id).forEach(remove)
+        // The app itself (ZIRAH_MAC_KEEP_APP keeps a test build)
+        let app = Bundle.main.bundleURL
+        if app.pathExtension == "app", ProcessInfo.processInfo.environment["ZIRAH_MAC_KEEP_APP"] == nil {
+            do { try fm.removeItem(at: app) } catch {
+                if (try? fm.trashItem(at: app, resultingItemURL: nil)) == nil { left.append(app.path) }
+            }
+        }
+        return left
+    }
+}
+
 /// A Mac folder Zirah may see (Settings › Shared folders)
 struct SharedFolder: Codable, Equatable {
     var path: String
