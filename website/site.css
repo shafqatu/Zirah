@@ -744,6 +744,12 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .pv-qa dt:first-of-type, .pv-qa dt:first-of-type + dd { border-top: 0; padding-top: 4px }
 .pv-qa dt { font-weight: 650; color: var(--head); padding-right: 20px }
 .pv-qa dd { color: var(--muted) }
+/* Terms (terms.html): the "Please don't" card, and plain lists with dots */
+.pv-card.dont { background: var(--t-peach) }
+.pv-card.dont .pv-tag { color: #9a3d0a }
+.pv-list { display: grid; gap: 12px }
+.pv-list li { position: relative; padding-left: 22px }
+.pv-list li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
 .blank { padding: 1px 7px; border-radius: 6px; background: #fff0c2; color: #7c4a02; font-weight: 600 }
 @media (max-width: 860px) { .pv-glance .wrap { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 900px) {
