@@ -449,7 +449,9 @@ Window {
     // ---- keys ----
     component Key: Shortcut { enabled: !root.modal && !root.slideshow && !root.editing && root.mode !== "found" }
     Key { sequences: [StandardKey.Find, "S"]; onActivated: root.run("find") }
-    Key { sequences: [root.keys.next, "Space"]; onActivated: root.run("next") }
+    Key { sequence: root.keys.next; onActivated: root.run("next") }
+    // (in the folder's grid Space picks the tile, FolderGrid's own key)
+    Key { sequence: "Space"; enabled: !root.modal && !root.slideshow && !root.editing && root.mode !== "found" && root.mode !== "folder"; onActivated: root.run("next") }
     Key { sequences: [root.keys.previous, "Backspace"]; onActivated: root.run("previous") }
     Key { sequence: root.keys.first; onActivated: root.run("first") }
     Key { sequence: root.keys.last; onActivated: root.run("last") }
