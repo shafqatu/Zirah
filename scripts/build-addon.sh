@@ -629,7 +629,11 @@ if [ -n "${ADDED_PACKAGES:-}" ]; then
           done | sort -u) \
         <(printf '%s\n' "$ALL_PACKAGES") <(printf '%s\n' "$ADDED_PACKAGES"))
 fi
-if [ -f "$ADD/build.sh" ] && ! find "$W/tree/usr/share/doc" "$W/tree/usr/share/licenses" -type f \( -iname 'copyright' -o -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname '*-licences.txt' \) 2>/dev/null | grep -q .; then
+# (Only the folders that are there: find fails on a missing one, and with
+# pipefail that read as "no licence" for every add-on with a build.sh)
+lic_dirs=()
+for d in "$W/tree/usr/share/doc" "$W/tree/usr/share/licenses"; do [ -d "$d" ] && lic_dirs+=("$d"); done
+if [ -f "$ADD/build.sh" ] && { [ ${#lic_dirs[@]} -eq 0 ] || [ -z "$(find "${lic_dirs[@]}" -type f \( -iname 'copyright' -o -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname '*-licences.txt' \) -print -quit)" ]; }; then
     missing="$missing (mkosi/addons/$NAME/build.sh: no licence under /usr/share/doc or /usr/share/licenses)"
 fi
 if [ -n "$missing" ]; then
