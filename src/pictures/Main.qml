@@ -476,11 +476,11 @@ Window {
     Key { sequence: root.keys.previousPage; onActivated: root.run("previousPage") }
     Key { sequence: "Escape"; onActivated: { if (root.mode !== "picture") root.run("back"); else if (root.visibility === Window.FullScreen) root.run("fullScreen") } }
     Key { sequences: [StandardKey.Undo]; onActivated: root.run("undo") }
-    // In the editor (Ctrl+Z steps the recipe back, Mark up's marks too; Esc leaves without
-    // asking: as they were, see the report)
+    // In the editor (Ctrl+Z steps the recipe back; in Mark up, the marks, as Edit › Undo does;
+    // Esc leaves without asking: as it was, see the report)
     component EditKey: Shortcut { enabled: root.editing && !root.modal }
-    EditKey { sequences: [StandardKey.Undo]; onActivated: root.ed.undo() }
-    EditKey { sequences: [root.keys.redo, "Ctrl+Y"]; onActivated: root.ed.redo() }
+    EditKey { sequences: [StandardKey.Undo]; onActivated: root.run("undo") }
+    EditKey { sequences: [root.keys.redo, "Ctrl+Y"]; onActivated: root.run("redo") }
     EditKey { sequence: "Escape"; onActivated: root.ed.cancel() }
     EditKey { sequences: [root.keys.doneEdit, "Enter"]; onActivated: root.run("doneEdit") }
 
