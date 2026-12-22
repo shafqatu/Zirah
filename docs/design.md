@@ -186,6 +186,11 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   - **zram:** `systemd-zram-generator` (Debian 1.2.1, 741 KB, OK'd) with `/usr/lib/systemd/zram-generator.conf.d/50-zirah.conf`:
     `zram0`, half the memory and at most 8 GB, zstd, priority 100. Compressed memory is used before anything on
     the disk.
+    The generator makes `/dev/zram0` before udev runs, so `zirah-zram-seen.service` replays the device's own event
+    as soon as udev runs (`udevadm trigger --action=add --settle /sys/block/zram0`). Without it, sealed Zirah
+    waited 90 s at every start (found in the signed 0.9.6 images, 23 December): coldplug waits for the add-ons'
+    merge, the merge for local-fs.target, /tmp (a tmpfs) for swap.target, and swap.target for zram0, which
+    systemd saw only at coldplug.
   - **The swap part's size:** as big as the memory (MemTotal up to whole GiB, then that many GB, so a 16 GB laptop
     gets "16 GB"), at most a quarter of the disk and what leaves Your files its 30 GB; under 1 GB, none. The
     automatic ways (the whole disk, beside Windows) show it as a row on Where's summary (`SwapSize.qml`) with a
