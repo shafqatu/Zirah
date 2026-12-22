@@ -35,9 +35,11 @@ Item {
     })
     readonly property string drawing: drawings[appId.replace(/\.desktop$/, "")] || drawings[icon] || ""
     // True when the illustrated drawing shows (a Zirah app, and the picture is installed)
-    readonly property bool illustrated: fx.available || professor
+    readonly property bool illustrated: fx.available || professor || doctor
     // Ask Professor: his own face (branding/professor), in pen and ink in Mono
     readonly property bool professor: appId.replace(/\.desktop$/, "") === "org.zirah.Ask" && face.status === Image.Ready
+    // Zirah Doctor: the professor as a doctor on a teal tile (DoctorIcon)
+    readonly property bool doctor: appId.replace(/\.desktop$/, "") === "org.zirah.Doctor" && doctorIcon.available
     readonly property bool site: appId.replace(/\.desktop$/, "").startsWith("org.zirah.Site.")
     readonly property bool siteLetter: site && icon.endsWith("/letter.svg")
 
@@ -48,9 +50,17 @@ Item {
         sourceSize: Qt.size(Math.max(tile.size, tile.maxSize) * Screen.devicePixelRatio, Math.max(tile.size, tile.maxSize) * Screen.devicePixelRatio)
         smooth: true; mipmap: true
     }
+    DoctorIcon {
+        id: doctorIcon
+        visible: tile.doctor
+        // (read only for Zirah Doctor: other apps don't even look for his picture)
+        wanted: tile.appId.startsWith("org.zirah.Doctor")
+        size: tile.size
+        maxSize: tile.maxSize
+    }
     FxIcon {
         id: fx
-        visible: !tile.professor && available
+        visible: !tile.professor && !tile.doctor && available
         anchors.fill: parent
         size: tile.size
         maxSize: tile.maxSize
@@ -66,7 +76,7 @@ Item {
     }
     Item {
         anchors.fill: parent
-        visible: !fx.available && !tile.professor
+        visible: !fx.available && !tile.professor && !tile.doctor
         Rectangle {
             visible: !tile.site
             anchors.fill: parent

@@ -96,6 +96,11 @@ done
 # (Professor.qml; about 15 MB)
 install -d -m 0755 "$DESTDIR/usr/share/zirah/professor"
 install -m 0644 "$SRCDIR/branding/professor/"*.webp "$DESTDIR/usr/share/zirah/professor/"
+# ...and as Zirah Doctor's doctor (white coat, stethoscope, head mirror; his own
+# model with DOCTOR=1, draw/make-doctor.sh): still poses for its pages and the
+# app's icon, his upper body from 64 pixels and his head below (about 1 MB)
+install -d -m 0755 "$DESTDIR/usr/share/zirah/professor/doctor"
+install -m 0644 "$SRCDIR/branding/professor/doctor/"*.webp "$DESTDIR/usr/share/zirah/professor/doctor/"
 
 # Zirah's illustrated icons, one set per theme (branding/icons, generated
 # from the design canvas's icon component), rendered here to PNG: Qt's SVG

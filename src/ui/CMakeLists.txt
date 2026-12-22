@@ -57,6 +57,8 @@ qt_add_qml_module(zirahui
         FingerZone.qml
         # Zirah's helper, the professor (branding/professor)
         Professor.qml
+        # ... as Zirah Doctor's doctor: its app icon on each theme's tile
+        DoctorIcon.qml
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
