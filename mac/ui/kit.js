@@ -323,11 +323,13 @@ function title(k, text, lead = '') {
 }
 const muted = (k, text, style = '') => `<span style="color:${k.c.muted};${style}">${esc(text)}</span>`;
 // ---------------------------------------------------------------- a look at Zirah
-// Real screenshots of Zirah, taken on the 14 Dec 2026 development image as
-// "Alex" (look/CREDITS.md), shown while the stick is written.
+// Real screenshots of Zirah, taken on the 0.9.6 development image as "Alex"
+// (look/CREDITS.md; mac/scripts/build.sh copies USB Maker's), shown while the
+// stick is written. A fourth item is where the picture is pinned when the box
+// cuts it (CSS object-position), for a slide whose words point at a corner.
 const SLIDES = [
   ['look/shot-hello.jpg', 'A desktop that says hello', 'The first time you sign in, the professor offers a one-minute tour. After that he waits in the top bar and in Help.'],
-  ['look/shot-apps.jpg', 'Every app, one click away', 'The shield in the corner opens every app, setting and file. Or just start typing.'],
+  ['look/shot-apps.jpg', 'Every app, one click away', 'The shield in the top-left corner opens every app, setting and file. Or just start typing.', '0% 0%'],
   ['look/shot-looks.jpg', 'Six looks', 'Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with your choice of colour and a dark version. Try them on the left.'],
   ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Zirah remembers it.'],
   ['look/shot-network.jpg', 'Sees every connection', 'Network Monitor shows which apps talk to which countries, now, today and this month.'],
