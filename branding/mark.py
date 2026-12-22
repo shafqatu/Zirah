@@ -1,158 +1,170 @@
 #!/usr/bin/env python3
-"""The door-shield logo (21 Dec 2026): today's vault door set in a riveted
-heater shield. Writes the SVG files the image, the apps and the website use,
-drawn only with what Qt's SVG renderer, rsvg-convert and browsers all draw
-alike (paths, circles, gradients and one mask; no filters or patterns), so
-the rusted look's texture is baked in as shapes.
+"""Zirah's logo (0.9.7, chosen 22 Dec 2026 as "E with F"): a zirah is mail
+armour, and the logo is its round steel shield, the helmet standing in front
+of it for the full crest. Writes the SVG files the image, the apps and the
+website use, drawn only with what Qt's SVG renderer, rsvg-convert and browsers
+all draw alike (paths, circles, gradients, one mask; no filters or patterns).
+Drawn from the general form of a round shield and a mail-curtained helmet; no
+photo traced. The face on the real shield's centre boss is left out on purpose.
 
     branding/mark.py [OUT_DIR]       (default: branding/)
 
-Writes:
-  zirah-mark-metal.svg       shiny steel: the logo everywhere by default
-  zirah-mark-rust.svg        rusted iron: the extra look people can choose
-  zirah-mark-mail.svg        shiny steel with mail rings in the field (a draft)
-  zirah-mark-flat.svg        one colour on the website (ink and accent)
-  zirah-mark-flat-small.svg  the favicon: the shield and the door only
-
-A thin light edge goes round the outside and a soft shadow under it, so the
-shield stands out on light backdrops (the shadow) and dark ones (the edge).
+Every mark is drawn in a 100-unit box. Writes:
+  zirah-mark-metal.svg   E, the round shield, as chosen: the everyday mark from
+                         40 px up (app icons, About, the installer)
+  zirah-mark-small.svg   E made for 16-39 px (the top bar draws the same in
+                         src/shell/LauncherMark.qml, the browser tab, small
+                         lists): no engraving and no bosses, a wider dark ring,
+                         8 wide rays, a plain steel centre boss
+  zirah-mark-flat.svg    E in two flat colours, ink and accent
+  zirah-crest.svg        F, the crest: E with the helmet in front (the sign-in,
+                         start-up, log-out, the website, USB Maker); 60 px and up
+  zirah-crest-under.svg  F's steel rim, dark ring and blue field only, and
+  zirah-crest-over.svg   all the rest (rays, bosses, helmet): the shine
+                         (labradorite: the blue flashes teal and green) is
+                         drawn between the two (src/ui/CrestMark.qml,
+                         branding/shine.py for the start-up screen)
 """
+import math
 import os
-import random
 import sys
 
-OUT = "M50 5 L87 15.5 V46 C87 70.5 70.5 86.5 50 96 C29.5 86.5 13 70.5 13 46 V15.5 Z"
-IN = "M50 12.5 L80 21 V46 C80 66 66.5 79.5 50 87.5 C33.5 79.5 20 66 20 46 V21 Z"
-HIL = "M17.5 44 V19 L50 9.5"
-CX, CY = 50, 48           # the door's centre
-RIVETS = [(50, 31), (64.7, 39.5), (64.7, 56.5), (50, 65), (35.3, 56.5), (35.3, 39.5)]
-
-FINISH = {
-    "steel": dict(
-        rim=[(0, "#E3E9F1"), (.22, "#8A96A7"), (.45, "#3A4352"), (.6, "#9AA6B6"), (.8, "#4A5361"), (1, "#1B2029")],
-        face=[(0, "#1E3A8A"), (.38, "#7DB4FF"), (.6, "#2F6FE8"), (1, "#172E6E")],
-        field=[(0, "#F1F5F9"), (.5, "#94A3B8"), (1, "#334155")],
-        boss=[(0, "#FFFFFF"), (.35, "#B8C3D1"), (1, "#2E3542")],
-        hi="#FFFFFF", hi_op=.85, shadow=.22),
-    "rust": dict(
-        rim=[(0, "#D68A4C"), (.25, "#8C3B17"), (.48, "#4A1D0B"), (.62, "#A9542A"), (.82, "#5B260F"), (1, "#2A1006")],
-        face=[(0, "#1F3A5C"), (.4, "#4C7499"), (.65, "#2E557D"), (1, "#16293F")],
-        field=[(0, "#E7A46A"), (.5, "#9A4A22"), (1, "#3B170A")],
-        boss=[(0, "#F4C08E"), (.35, "#B0602F"), (1, "#3A1608")],
-        hi="#FFD9B0", hi_op=.45, shadow=.28),
-}
+C = 50.0
+BOSSES = ((35.2, 35.2), (64.8, 35.2), (35.2, 64.8), (64.8, 64.8))
+FIELD_R = 33.5            # E's blue field (the shine fills this circle)
+# The small E's rings and rays (LauncherMark.qml draws the same numbers)
+S_FIELD, S_RING, S_TIP, S_HALF, S_BOSS = 35, 40.5, 32, 5.6, 9.5
 
 
-def stops(s):
-    return "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in s)
+def rot(pts, deg):
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    return [(C + (x - C) * ca - (y - C) * sa, C + (x - C) * sa + (y - C) * ca) for x, y in pts]
 
 
-def handle_mask():
-    # The vault handle cut out of the door's face: three spokes with knobs and a hub
-    t = "translate(50 48) scale(.62) translate(-50 -50)"
-    return (f'<mask id="handle" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
-            f'<rect width="100" height="100" fill="#fff"/><g transform="{t}">'
-            '<path d="M50 45 L50 35 M54.33 52.5 L62.99 57.5 M45.67 52.5 L37.01 57.5" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>'
-            '<circle cx="50" cy="33" r="4"/><circle cx="64.72" cy="58.5" r="4"/><circle cx="35.28" cy="58.5" r="4"/><circle cx="50" cy="50" r="4.5"/>'
-            '</g></mask>')
+def poly(pts):
+    return "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in pts) + " Z"
 
 
-def rust_texture(seed=7):
-    """Blotches, pits and grain over the metal, kept inside the shield."""
-    r = random.Random(seed)
-    s = []
-    for _ in range(46):                                   # orange blooms
-        x, y = r.uniform(13, 87), r.uniform(5, 96)
-        s.append(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r.uniform(1.5, 5.5):.1f}" ry="{r.uniform(1, 4):.1f}" '
-                 f'transform="rotate({r.randint(0, 179)} {x:.1f} {y:.1f})" fill="{r.choice(["#A8491A", "#C2652C", "#8E3A15"])}" fill-opacity="{r.uniform(.25, .55):.2f}"/>')
-    for _ in range(70):                                   # dark pits
-        s.append(f'<circle cx="{r.uniform(13, 87):.1f}" cy="{r.uniform(5, 96):.1f}" r="{r.uniform(.25, .8):.2f}" fill="#2A0F05" fill-opacity="{r.uniform(.4, .8):.2f}"/>')
-    for _ in range(160):                                  # grain
-        s.append(f'<circle cx="{r.uniform(13, 87):.1f}" cy="{r.uniform(5, 96):.1f}" r=".3" fill="{r.choice(["#5C220A", "#E09A5E"])}" fill-opacity=".5"/>')
-    return f'<g mask="url(#shield)">{"".join(s)}</g>'
+def ray(tip_r, base_r, half, deg):
+    """A ray pointing up from the middle (its tip tip_r from the centre), turned by deg."""
+    return poly(rot([(C, C - tip_r), (C + half, C - base_r), (C - half, C - base_r)], deg))
+
+
+def defs(p=""):
+    return (f'<linearGradient id="{p}st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEF2F6"/><stop offset=".45" stop-color="#A7B3C2"/><stop offset="1" stop-color="#5B6676"/></linearGradient>'
+            f'<linearGradient id="{p}gun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D2DE"/><stop offset=".35" stop-color="#7C8899"/><stop offset=".7" stop-color="#4A5361"/><stop offset="1" stop-color="#262C36"/></linearGradient>'
+            f'<radialGradient id="{p}blu" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#7DB4FF"/><stop offset=".55" stop-color="#2F6FE8"/><stop offset="1" stop-color="#173A9A"/></radialGradient>')
+
+
+# ---- E, as chosen ----
+def e_under(p=""):
+    """The steel rim (with its engraved ring of dots), the dark ring, the blue field."""
+    return (f'<circle cx="50" cy="50" r="48" fill="url(#{p}st)"/>'
+            f'<circle cx="50" cy="50" r="43" fill="none" stroke="#5B6676" stroke-width="1.1" stroke-dasharray="1.2 2.4"/>'
+            f'<circle cx="50" cy="50" r="36.5" fill="url(#{p}gun)"/>'
+            f'<circle cx="50" cy="50" r="{FIELD_R}" fill="url(#{p}blu)"/>')
+
+
+def e_over(p="", edge=("#1B2029", .6)):
+    """16 steel rays (8 long, 8 short), four bosses, the centre boss, the edge."""
+    rays = "".join(f'<path d="{ray(32.5, 10, 2.7, a)}"/>' for a in range(0, 360, 45))
+    rays += "".join(f'<path d="{ray(27, 10, 1.8, a + 22.5)}"/>' for a in range(0, 360, 45))
+    bosses = "".join(f'<circle cx="{x}" cy="{y}" r="5"/>' for x, y in BOSSES)
+    glints = "".join(f'<circle cx="{x - 1.4:.1f}" cy="{y - 1.4:.1f}" r="1.5"/>' for x, y in BOSSES)
+    return (f'<g fill="#E3E9F0">{rays}</g>'
+            f'<g fill="url(#{p}gun)" stroke="#1B2029" stroke-width=".8">{bosses}</g>'
+            f'<g fill="#FFFFFF" fill-opacity=".8">{glints}</g>'
+            f'<circle cx="50" cy="50" r="10" fill="url(#{p}gun)" stroke="#1B2029" stroke-width="1"/>'
+            f'<circle cx="50" cy="50" r="6.5" fill="url(#{p}st)"/>'
+            f'<circle cx="47.6" cy="47.6" r="2" fill="#FFFFFF" fill-opacity=".85"/>'
+            f'<circle cx="50" cy="50" r="48" fill="none" stroke="{edge[0]}" stroke-opacity="{edge[1]}" stroke-width="1.8"/>')
+
+
+# ---- E for small sizes ----
+def e_small(p=""):
+    g = "".join(f'<path d="{ray(S_TIP, 0, S_HALF, k * 45)}"/>' for k in range(8))
+    return (f'<circle cx="50" cy="50" r="48" fill="url(#{p}st)"/>'
+            f'<circle cx="50" cy="50" r="{S_RING}" fill="url(#{p}gun)"/>'
+            f'<circle cx="50" cy="50" r="{S_FIELD}" fill="url(#{p}blu)"/>'
+            f'<g fill="#F4F7FB">{g}</g>'
+            f'<circle cx="50" cy="50" r="{S_BOSS}" fill="url(#{p}st)" stroke="#1B2029" stroke-opacity=".55" stroke-width="1.6"/>'
+            f'<circle cx="50" cy="50" r="46.7" fill="none" stroke="#1B2029" stroke-opacity=".6" stroke-width="2.8"/>')
+
+
+# ---- E in two flat colours (src/ui/Mark.qml draws the same) ----
+def e_flat(ink="#0F172A", accent="#2563EB"):
+    rays = "".join(f'<path d="{ray(31, 0, 5.4, k * 45)}"/>' for k in range(8))
+    return ('<defs><mask id="rays" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+            f'<rect width="100" height="100" fill="#fff"/><g fill="#000">{rays}<circle cx="50" cy="50" r="10"/></g></mask></defs>'
+            f'<circle cx="50" cy="50" r="44" fill="none" stroke="{ink}" stroke-width="8"/>'
+            f'<circle cx="50" cy="50" r="34" fill="{accent}" mask="url(#rays)"/>'
+            f'<circle cx="50" cy="50" r="5.5" fill="{ink}"/>')
+
+
+# ---- the helmet: spike, dome, brow band, eye openings, nasal bar, mail curtain ----
+CURTAIN = "M25.5 55 H74.5 C76.5 67 77.5 77 80 88 C70 93.5 60 96 50 96 C40 96 30 93.5 20 88 C22.5 77 23.5 67 25.5 55 Z"
 
 
 def mail_rings():
-    """Butted mail in the field between the rim and the door (a zirah's rings)."""
-    s = []
-    row = 0
-    y = 12.0
-    while y < 90:
-        x = 18.0 + (2.0 if row % 2 else 0)
-        while x < 84:
-            if (x - CX) ** 2 + (y - CY) ** 2 > 21.5 ** 2:
-                light = "#E2E8F0" if row % 2 == 0 else "#AEB9C7"
-                s.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.75" fill="none" stroke="{light}" stroke-width=".55"/>')
-                s.append(f'<path d="M{x - 1.6:.1f} {y + .5:.1f} A1.75 1.75 0 0 0 {x + 1.6:.1f} {y + .5:.1f}" fill="none" stroke="#334155" stroke-opacity=".7" stroke-width=".45"/>')
-            x += 4.0
-        y += 2.6
-        row += 1
-    return f'<g mask="url(#fieldMask)">{"".join(s)}</g>'
+    """Butted mail: rings 7 apart in rows 3 apart, every other row half a ring over."""
+    out = []
+    for j in range(17, 34):
+        y = j * 3.0
+        for i in range(0, 13):
+            x = i * 7.0 + (3.5 if j % 2 else 0)
+            if 52 <= y <= 99 and 16 <= x <= 84:
+                out.append(f'<circle cx="{x:g}" cy="{y:g}" r="2.7"/>')
+    return "".join(out)
 
 
-def metal(finish, mail=False):
-    f = FINISH[finish]
-    defs = (f'<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">{stops(f["rim"])}</linearGradient>'
-            f'<linearGradient id="face" x1="1" y1="0" x2="0" y2="1">{stops(f["face"])}</linearGradient>'
-            f'<linearGradient id="field" x1="0" y1="0" x2="1" y2="1">{stops(f["field"])}</linearGradient>'
-            f'<radialGradient id="boss" cx=".35" cy=".3" r=".75">{stops(f["boss"])}</radialGradient>'
-            + handle_mask()
-            # rust on the iron, not on the door's blue face
-            + f'<mask id="shield" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path d="{OUT}" fill="#fff"/><circle cx="{CX}" cy="{CY}" r="14.5" fill="#000"/></mask>'
-            + f'<mask id="fieldMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path d="{IN}" fill="#fff"/><circle cx="{CX}" cy="{CY}" r="20.5" fill="#000"/></mask>')
-    rivets = "".join(f'<circle cx="{x}" cy="{y}" r="1.7" fill="url(#boss)" stroke="#000" stroke-opacity=".45" stroke-width=".35"/>' for x, y in RIVETS)
-    body = (f'<path d="{OUT}" transform="translate(0 1.6)" fill="#000" fill-opacity="{f["shadow"]}"/>'
-            f'<path d="{OUT}" fill="url(#rim)"/>'
-            f'<path d="{IN}" fill="url(#field)"/>'
-            + (mail_rings() if mail else "")
-            + f'<circle cx="{CX}" cy="{CY}" r="20" fill="url(#rim)"/>'
-            f'<circle cx="{CX}" cy="{CY}" r="14.5" fill="url(#face)" mask="url(#handle)"/>'
-            + (rust_texture() if finish == "rust" else "")
-            + f'<path d="{IN}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".8"/>'
-            f'<circle cx="{CX}" cy="{CY}" r="20" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".7"/>'
-            f'<circle cx="{CX}" cy="{CY}" r="14.5" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".6"/>'
-            f'<path d="{HIL}" fill="none" stroke="{f["hi"]}" stroke-opacity="{f["hi_op"]}" stroke-width=".9" stroke-linecap="round"/>'
-            + rivets
-            # The edge that keeps it apart from a dark backdrop
-            + f'<path d="{OUT}" fill="none" stroke="#FFFFFF" stroke-opacity=".38" stroke-width=".9"/>')
-    return svg(defs, body)
+def helmet(p=""):
+    return (f'<path d="M50 1 L52.6 15 H47.4 Z" fill="url(#{p}gun)"/>'
+            f'<circle cx="50" cy="15" r="2.8" fill="url(#{p}gun)"/>'
+            f'<path d="M50 15 C61 21 73 28 75 47 V52 H25 V47 C27 28 39 21 50 15 Z" fill="url(#{p}st)" stroke="#1B2029" stroke-width="1.6"/>'
+            f'<path d="M42 23 C35 29 31.5 37 30.5 46" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>'
+            f'<path d="{CURTAIN}" fill="#2B323E"/>'
+            f'<g fill="none" stroke="#B9C4D2" stroke-width="1.1" mask="url(#{p}curtain)">{mail_rings()}</g>'
+            f'<path d="{CURTAIN}" fill="none" stroke="#1B2029" stroke-width="1.6"/>'
+            f'<path d="M31 56 H46 V60 C46 64 43.5 66.5 38.5 66.5 C33.5 66.5 31 64 31 60 Z" fill="#0B0E13"/>'
+            f'<path d="M54 56 H69 V60 C69 64 66.5 66.5 61.5 66.5 C56.5 66.5 54 64 54 60 Z" fill="#0B0E13"/>'
+            f'<rect x="22.5" y="47.5" width="55" height="8.5" rx="2.5" fill="url(#{p}gun)" stroke="#1B2029" stroke-width="1.2"/>'
+            f'<path d="M50 22 C54 26 54.5 31 50 35 C45.5 31 46 26 50 22 Z" fill="url(#{p}gun)"/>'
+            f'<path d="M47.6 33 H52.4 V79 L50 88 L47.6 79 Z" fill="url(#{p}st)" stroke="#1B2029" stroke-width="1"/>')
 
 
-def flat(small=False, ink="#0F172A", accent="#2563EB"):
-    """Two flat colours: the shield's outline and bolts in ink, the door in accent."""
-    defs = handle_mask()
-    sw = 9 if small else 6.5
-    body = f'<path d="{OUT}" fill="none" stroke="{ink}" stroke-width="{sw}" stroke-linejoin="round"/>'
-    if not small:
-        body += "".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{ink}"/>' for x, y in RIVETS)
-    r = 22 if small else 13.5
-    body += f'<circle cx="{CX}" cy="{CY}" r="{r}" fill="{accent}" mask="url(#handle)"/>' if not small else \
-        f'<circle cx="{CX}" cy="{CY + 1}" r="{r}" fill="{accent}"/><circle cx="{CX}" cy="{CY + 1}" r="7" fill="#FFFFFF"/>'
-    return svg(defs, body)
+def helmet_defs(p=""):
+    return (f'<mask id="{p}curtain" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+            f'<path d="{CURTAIN}" fill="#fff"/></mask>')
 
 
-def svg(defs, body):
+HELMET_AT = "translate(19 7) scale(.62)"     # the helmet in front of the shield
+
+
+def crest_over(p=""):
+    return e_over(p) + f'<g transform="{HELMET_AT}">{helmet(p)}</g>'
+
+
+def svg(defs_, body):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
-            f'<defs>{defs}</defs>{body}</svg>\n')
+            f'<defs>{defs_}</defs>{body}</svg>\n')
 
 
-def prefixed(text, pre):
-    """The same SVG with every id prefixed, to sit inside another picture."""
-    import re as _re
-    text = _re.sub(r'id="([^"]+)"', lambda m: f'id="{pre}{m.group(1)}"', text)
-    return _re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{pre}{m.group(1)})', text)
+def files():
+    d = defs()
+    return {
+        "zirah-mark-metal.svg": svg(d, e_under() + e_over()),
+        "zirah-mark-small.svg": svg(d, e_small()),
+        "zirah-mark-flat.svg": svg("", e_flat()).replace("<defs></defs>", ""),
+        "zirah-crest.svg": svg(d + helmet_defs(), e_under() + crest_over()),
+        "zirah-crest-under.svg": svg(d, e_under()),
+        "zirah-crest-over.svg": svg(d + helmet_defs(), crest_over()),
+    }
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
-    files = {
-        "zirah-mark-metal.svg": metal("steel"),
-        "zirah-mark-rust.svg": metal("rust"),
-        "zirah-mark-mail.svg": metal("steel", mail=True),
-        "zirah-mark-flat.svg": flat(),
-        "zirah-mark-flat-small.svg": flat(small=True),
-    }
-    for name, text in files.items():
+    for name, text in files().items():
         with open(os.path.join(out, name), "w") as fh:
             fh.write(text)
         print(name, len(text), "bytes")

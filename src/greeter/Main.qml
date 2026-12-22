@@ -83,7 +83,8 @@ Window {
         spacing: Math.round(win.brandSize * 0.06)
         Accessible.role: Accessible.StaticText
         Accessible.name: "Zirah"
-        Mark { anchors.horizontalCenter: parent.horizontalCenter; size: win.brandSize; finish: "blueSteel" }
+        // F, the crest, its blue field shining now and then (CrestMark.qml)
+        CrestMark { anchors.horizontalCenter: parent.horizontalCenter; size: win.brandSize }
         // The wordmark: Latin in every language, as on the start-up screen
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

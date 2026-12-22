@@ -200,7 +200,12 @@ endforeach()
 
 # Branding shared by the shell and the greeter.
 set(ZIRAH_BRANDING_DIR "${CMAKE_SOURCE_DIR}/../branding" CACHE PATH "Folder with the logo SVGs")
+# (branding/mark.py makes them: E, the shield; E for 16-39 px; E flat; F, the
+# crest, and F in two layers for its shine)
 install(FILES ${ZIRAH_BRANDING_DIR}/zirah-mark-metal.svg
-              ${ZIRAH_BRANDING_DIR}/zirah-mark-rust.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-mark-small.svg
               ${ZIRAH_BRANDING_DIR}/zirah-mark-flat.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest-under.svg
+              ${ZIRAH_BRANDING_DIR}/zirah-crest-over.svg
         DESTINATION share/zirah)

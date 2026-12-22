@@ -19,6 +19,7 @@ qt_add_qml_module(zirahui
     QML_FILES
         Theme.qml
         Mark.qml
+        CrestMark.qml
         Wallpaper.qml
         Glass.qml
         FButton.qml
