@@ -113,12 +113,13 @@ void ReportApp::look(const QString &id)
     w->findWayBack(m_look.value(QStringLiteral("key")).toString(), m_look.value(QStringLiteral("since")).toString());
 }
 
+// Back goes to the page before; on the first page it does nothing (Esc used to close the window there).
 void ReportApp::back()
 {
-    if (m_page == QLatin1String("look") || (m_page == QLatin1String("report") && m_whole)) { m_whole = false; go(QStringLiteral("report")); }
+    if (!canGoBack()) return;
+    if (m_page == QLatin1String("look") || m_page == QLatin1String("report")) { m_whole = false; go(QStringLiteral("report")); }
     else if (m_page == QLatin1String("how")) go(QStringLiteral("weeks"));
-    else if (m_page == QLatin1String("weeks") && !m_report.isEmpty()) go(QStringLiteral("report"));
-    else close();
+    else go(QStringLiteral("report"));
 }
 void ReportApp::close() { QGuiApplication::quit(); }
 
