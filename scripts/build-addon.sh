@@ -601,7 +601,18 @@ if [ -f "$ADD/build.sh" ]; then
     [ -z "${BUILD_PACKAGES// /}" ] || install_pkgs "$R" $BUILD_PACKAGES
     mkdir -p "$R/src" "$R/out"
     domount -o bind,ro "$ROOT" "$R/src"
-    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 ZIRAH_ARCH="$ARCH" \
+    # How many compiles at once (ZIRAH_JOBS): every core, but an add-on for
+    # the other chip compiles under qemu-user, where one big C++ file takes
+    # a gigabyte or more; eight at once ran the 8 GB build VM out of memory
+    # (ai-pictures for x86-64, 23 Dec 2026). There: one job per 2 GiB.
+    JOBS=$(nproc)
+    case "$ARCH:$(uname -m)" in
+        arm64:aarch64|x86-64:x86_64) ;;
+        *)  MEMJ=$(awk '/^MemTotal:/ { print int($2 / 2097152) }' /proc/meminfo)
+            [ "${MEMJ:-0}" -ge 1 ] 2>/dev/null || MEMJ=1
+            [ "$MEMJ" -lt "$JOBS" ] && JOBS=$MEMJ ;;
+    esac
+    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 ZIRAH_ARCH="$ARCH" ZIRAH_JOBS="$JOBS" \
             bash "/src/mkosi/addons/$NAME/build.sh" > "$W/log/build.log" 2>&1; then
         tail -n 40 "$W/log/build.log" >&2
         echo "mkosi/addons/$NAME/build.sh failed (log: $W/log/build.log)" >&2
