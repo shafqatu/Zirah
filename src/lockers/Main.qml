@@ -495,7 +495,9 @@ Window {
         anchors.fill: parent
         focus: true
         readonly property real gap: win.t.panelGap
-        Keys.onEscapePressed: if (win.section !== win.page) win.run("back")
+        // (not on a New form: an Esc meant for a field or a list threw away what was filled in;
+        // its Cancel button and Back still leave it)
+        Keys.onEscapePressed: if (win.section !== win.page && !["newContainer", "newBox", "newVm"].includes(win.page)) win.run("back")
         // The mouse's back button, anywhere in the window
         TapHandler {
             acceptedButtons: Qt.BackButton
