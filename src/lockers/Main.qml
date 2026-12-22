@@ -242,7 +242,7 @@ Window {
         }
         // The ports a browser can open (as "Where it answers" shows the link)
         const ports = (isItem ? (row.ports || []) : []).map((pt, i) => ({ i: i, pt: pt })).filter(x => win.webPort(x.pt))
-        return [
+        const list = [
             { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok, reason: noPodman, words: qsTr("make add podman docker") },
             { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok, reason: noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
             { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), words: qsTr("make add vm qemu windows") },
@@ -368,6 +368,8 @@ Window {
             { separator: true, menu: "tools" },
             { id: "openTerminalApp", menu: "tools", label: qsTr("Open Terminal"), words: qsTr("shell console") }
         ]
+        // Under a sheet or a question the commands wait for it (Ctrl+N, Ctrl+F and F5 ran under them)
+        return asking ? list.map(e => e.separator ? e : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : list
     }
     function run(id) {
         const shown = pageLoader.item
@@ -482,9 +484,9 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newContainer") }
-    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: commands.run("refresh") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newContainer") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: commands.run("find") }
     readonly property bool asking: menu.visible || putBackSheet.visible || whoSheet.visible || confirmDialog.visible
     Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.canGoBack && !win.asking; onActivated: win.run("back") }
 
