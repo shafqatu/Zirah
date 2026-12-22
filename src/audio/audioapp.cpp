@@ -10,6 +10,8 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -389,6 +391,41 @@ void AudioApp::openFiles(const QStringList &paths)
     for (const QString &p : std::as_const(files))
         if (!m_library->contains(p)) outside << p;
     readOutside(outside);
+}
+
+// One question at a time; nothing happens when the chooser is cancelled
+void AudioApp::chooseFiles()
+{
+    if (m_choosing) return;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return;
+    const QString token = QStringLiteral("zirahaudio%1").arg(QRandomGenerator::global()->bounded(1000000));
+    // The request's path is known ahead (sender name and token): listen before asking
+    const QString sender = bus.baseService().mid(1).replace(QLatin1Char('.'), QLatin1Char('_'));
+    bus.connect(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token),
+                QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"), this, SLOT(onFilesChosen(uint, QVariantMap)));
+    m_choosing = true;
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop"),
+                                                    QStringLiteral("org.freedesktop.portal.FileChooser"), QStringLiteral("OpenFile"));
+    m << QString() << QString()   // (the chooser's own title: Open Files)
+      << QVariantMap{{QStringLiteral("handle_token"), token}, {QStringLiteral("modal"), true}, {QStringLiteral("multiple"), true}};
+    auto *watch = new QDBusPendingCallWatcher(bus.asyncCall(m), this);
+    connect(watch, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        if (w->isError()) {   // no portal: nothing will answer
+            m_choosing = false;
+            emit toast(tr("Files couldn’t open to choose: %1").arg(w->error().message()), QString());
+        }
+    });
+}
+
+void AudioApp::onFilesChosen(uint response, const QVariantMap &results)
+{
+    m_choosing = false;
+    if (response != 0) return;
+    QStringList paths;
+    for (const QString &uri : results.value(QStringLiteral("uris")).toStringList()) paths << QUrl(uri).toLocalFile();
+    openFiles(paths);
 }
 
 void AudioApp::readOutside(const QStringList &paths)
