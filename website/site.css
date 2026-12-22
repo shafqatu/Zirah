@@ -549,6 +549,51 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 @media (max-width: 1000px) { .catalogue { grid-template-columns: 1fr } .catalogue nav { display: none } }
 @media (max-width: 700px) { .catalogue section ul { grid-template-columns: 1fr } }
 
+/* Why the name (index.html #why): Zirah means armour, and the eight rings it links together */
+.why { background: radial-gradient(55% 60% at 90% 15%, #e3e8fb, transparent 72%), radial-gradient(45% 55% at 0% 100%, #edeaff, transparent 70%), linear-gradient(#f8fafd, #edf1f8) }
+.why-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(28px, 5vw, 80px); align-items: center; margin-bottom: clamp(36px, 5vw, 64px) }
+.why-txt { display: grid; gap: 18px; justify-items: start }
+.kicker { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; color: var(--steel) }
+.kicker::before { content: ""; width: 28px; height: 3px; border-radius: 2px; background: currentColor }
+.why h2 { font-size: clamp(36px, 4.8vw, 62px) }
+.word { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; padding: 6px 26px 6px 24px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 36px -24px var(--shadow) }
+.word b { font: 400 clamp(44px, 4.6vw, 60px)/1.65 "Noto Nastaliq Urdu", "Noto Nastaliq", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", "SF Arabic", serif; color: var(--head) }
+.word span { display: grid; gap: 2px; font-size: 15px; line-height: 1.45; color: var(--muted) }
+.word i { font: 600 21px/1.2 Sora, Inter, sans-serif; letter-spacing: -.01em; color: var(--head) }
+.crest { margin: 0; justify-self: center; width: min(100%, 440px); display: grid; justify-items: center; gap: 6px }
+.crest > div { width: 100%; filter: drop-shadow(0 26px 30px rgba(26, 44, 100, .28)) }
+.crest svg { display: block; width: 100%; height: auto; fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter }  /* drawn as the logo file is, not as the site's line icons */
+.crest figcaption { font-size: 14px; color: var(--muted) }
+.crest .zc-ray { fill: var(--c); stroke: #fff; stroke-width: .7; stroke-linejoin: round; opacity: 0 }
+.crest .zc-n circle { fill: color-mix(in srgb, var(--c), #0b1640 18%); stroke: #fff; stroke-width: 1.3 }
+.crest .zc-n text { fill: #fff; font: 700 7px Inter, system-ui, sans-serif; text-anchor: middle }
+.crest .zc-n { transform-box: fill-box; transform-origin: center }
+.crest .r1 { --c: var(--violet) } .crest .r2 { --c: var(--blue) } .crest .r3 { --c: var(--teal) } .crest .r4 { --c: var(--gold) }
+.crest .r5 { --c: var(--sky) } .crest .r6 { --c: var(--pink) } .crest .r7 { --c: var(--orange) } .crest .r8 { --c: var(--green) }
+.why:has(.rings li:is(:hover, :focus-within)) .crest .zc-n { opacity: .3 }
+.why:has(.rings li:nth-child(1):is(:hover, :focus-within)) .crest .r1 { opacity: 1 } .why:has(.rings li:nth-child(1):is(:hover, :focus-within)) .crest .zc-n.r1 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(2):is(:hover, :focus-within)) .crest .r2 { opacity: 1 } .why:has(.rings li:nth-child(2):is(:hover, :focus-within)) .crest .zc-n.r2 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(3):is(:hover, :focus-within)) .crest .r3 { opacity: 1 } .why:has(.rings li:nth-child(3):is(:hover, :focus-within)) .crest .zc-n.r3 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(4):is(:hover, :focus-within)) .crest .r4 { opacity: 1 } .why:has(.rings li:nth-child(4):is(:hover, :focus-within)) .crest .zc-n.r4 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(5):is(:hover, :focus-within)) .crest .r5 { opacity: 1 } .why:has(.rings li:nth-child(5):is(:hover, :focus-within)) .crest .zc-n.r5 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(6):is(:hover, :focus-within)) .crest .r6 { opacity: 1 } .why:has(.rings li:nth-child(6):is(:hover, :focus-within)) .crest .zc-n.r6 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(7):is(:hover, :focus-within)) .crest .r7 { opacity: 1 } .why:has(.rings li:nth-child(7):is(:hover, :focus-within)) .crest .zc-n.r7 { transform: scale(1.3) }
+.why:has(.rings li:nth-child(8):is(:hover, :focus-within)) .crest .r8 { opacity: 1 } .why:has(.rings li:nth-child(8):is(:hover, :focus-within)) .crest .zc-n.r8 { transform: scale(1.3) }
+.rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px }
+.rings li { display: grid; grid-template-rows: auto auto 1fr auto auto; align-content: start; gap: 10px; padding: 22px 22px 20px; border-radius: 22px; background: rgba(255, 255, 255, .9); border: 1px solid var(--line) }
+.rings li:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--c) 50%, transparent); box-shadow: 0 22px 40px -28px color-mix(in srgb, var(--c) 80%, transparent) }
+.rings .ring { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 6px solid var(--c); background: #fff; font: 700 15px/1 Inter, system-ui, sans-serif; color: color-mix(in srgb, var(--c), #0b1640 30%); box-shadow: 0 0 0 1px rgba(20, 30, 60, .12), inset 0 0 0 1px rgba(20, 30, 60, .12) }
+.rings h3 { font-size: 18px }
+.rings p { font-size: 15px; line-height: 1.5; color: var(--muted) }
+.rings .how { justify-self: start; padding: 5px 10px; border-radius: 9px; font: 500 12.5px/1.45 "JetBrains Mono", ui-monospace, monospace; color: color-mix(in srgb, var(--c), #0b1640 45%); background: color-mix(in srgb, var(--c) 9%, #fff) }
+.rings a { justify-self: start; font-size: 15px; font-weight: 600; color: color-mix(in srgb, var(--c), #0b1640 32%); text-decoration: none }
+.rings a::after { content: " ›" } .rings a:hover { text-decoration: underline }
+.why-end { margin-top: clamp(28px, 4vw, 44px); text-align: center; font: 600 clamp(20px, 2.1vw, 27px)/1.3 Sora, Inter, sans-serif; letter-spacing: -.02em; color: var(--head) }
+@media (prefers-reduced-motion: no-preference) { .crest .zc-ray, .crest .zc-n { transition: opacity .25s, transform .25s } .rings li { transition: border-color .2s, box-shadow .2s } }
+@media (max-width: 1100px) { .rings { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 900px) { .why-top { grid-template-columns: minmax(0, 1fr) } .crest { width: min(84%, 380px) } }
+@media (max-width: 560px) { .rings { grid-template-columns: minmax(0, 1fr) } .word { padding-inline: 18px } }
+
 /* The download page */
 .getit .lead { max-width: none }
 .gets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }

@@ -105,10 +105,19 @@ def pictures(out):
         if name.endswith(".webp") or name == "og.jpg":
             shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat.svg"), os.path.join(img, "mark.svg"))
+    # 0.9.6's own marks, for what shows 0.9.6 itself: the drawing of its top bar
+    # (the steel badge) and the card about the new name
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
-    # The steel badge, as on the top bar's start button: the site's top bar, footer and favicon
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-badge.svg"), os.path.join(img, "badge.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-badge.svg"), os.path.join(out, "favicon.svg"))
+    # Zirah's logo, the round shield of a zirah (website/logo/: written by branding/mark.py
+    # on logo-0.9.7, the same bytes; take them from branding/ once that branch is in main):
+    # the shield made for small sizes in the site's top bar, footer and tab, the shield as
+    # drawn from 40 px up, and the crest with the helmet in front from 60 px up
+    logo = os.path.join(HERE, "logo")
+    shutil.copyfile(os.path.join(logo, "zirah-mark-small.svg"), os.path.join(img, "shield.svg"))
+    shutil.copyfile(os.path.join(logo, "zirah-mark-small.svg"), os.path.join(out, "favicon.svg"))
+    shutil.copyfile(os.path.join(logo, "zirah-mark-metal.svg"), os.path.join(img, "shield-metal.svg"))
+    shutil.copyfile(os.path.join(logo, "zirah-crest.svg"), os.path.join(img, "crest.svg"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
     for look in LOOKS:
         os.makedirs(os.path.join(img, "six", look))
