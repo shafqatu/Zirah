@@ -6,7 +6,7 @@ What's there:
 
 | Part | What it is |
 |---|---|
-| Startup | The Plymouth splash in steel and gold: brushed dark steel, the steel-and-gold vault door, "ZIRAH" in silver and a gold spinner. On an encrypted disk it asks for the PIN on the same screen. |
+| Startup | The Plymouth splash in Morning steel: pale brushed steel, Zirah's crest with its blue field shining now and then, "ZIRAH" in dark steel and a progress bar of blocks. On an encrypted disk it asks for the PIN on the same screen. |
 | Login screen | `zirah-greeter`, run by greetd inside cage, in steel and gold whatever the theme: clock and date, the person's picture with a gold ring, the password field and Sign in, battery, network, keyboard layout, and accessibility and power menus. Picks the person, takes the password, starts the session. |
 | Compositor | Wayfire, configured in `/etc/zirah/wayfire.ini` (Wayland only, no X11). |
 | Shell | `zirah-shell`: wallpaper with the desktop icons (Home, Trash and the Desktop folder, down the right side), top bar (status in three styles or a custom mix, live activity meters, a camera and microphone indicator, fits itself to narrow screens), dock (bottom, left or right, from quick settings), launcher and the top bar's panels, as layer-shell windows. Every theme comes with six pictures: three photographs and three 3D renders from Zirah's own renderer, with dithered and posterised versions for the classic themes (`branding/wallpapers`, turned into WebP when the image is built). The classic themes start on their patterns. Should it stop by itself, `zirah-desktop-keeper` starts it again within seconds; the apps that are open stay open, and the professor says what happened. After the fourth time in a short while a strip offers Try again and Sign out. |
