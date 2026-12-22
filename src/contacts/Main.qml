@@ -94,6 +94,12 @@ Window {
             win.card = r.card
         })
     }
+    // Asked from outside (Calendar's Open in Contacts, zirah-contacts --card): one
+    // argument, as Qt calls it; a card being written stays
+    function showCard(uid) {
+        if (mode !== "view") { toast(qsTr("Finish or cancel the change first")); return }
+        openCard(uid, false)
+    }
     function openCard(uid, quiet) {
         if (!uid) return
         if (mode !== "view" && !quiet) mode = "view"
