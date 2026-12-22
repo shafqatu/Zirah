@@ -100,7 +100,7 @@ var pages = [
     { id: "about", q: "Find out which version of Zirah I have",
       words: "number about system information name of this computer debian linux what build licence", sure: "version",
       steps: [{ t: "Open Control Panel, then About.", at: { cp: "about" } },
-              { t: "Read the version at the top, beside the vault door.",
+              { t: "Read the version at the top, beside the shield.",
                 at: { page: "about", rows: [["Zirah", "Version, and the day it was built", ""], ["Computer name", "What others see on the network", ""], ["Every part, and its driver", "", "Hardware…"]], n: 0, find: ["Version"] } }],
       note: "The computer’s name and what’s inside it are on the same page.",
       say: "Open Control Panel, then About. The version is at the top.", label: "Open About", open: { page: "about" },

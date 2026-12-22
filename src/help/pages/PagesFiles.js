@@ -13,7 +13,7 @@ var pages = [
       steps: [{ t: "Open Control Panel, then Search.", at: { cp: "search" } },
               { t: "Press Look at it beside Find it in your own words, then turn it on.",
                 at: { page: "search", rows: [["Find it in your own words", "Off until you turn it on", "Look at it"]], n: 0, find: ["Find it in your own words"] } },
-              { t: "Later, click the vault door and type what the file is about: “the hotel booking from March”." }],
+              { t: "Later, click the shield and type what the file is about: “the hotel booking from March”." }],
       note: "It reads your files on this computer only, while it rests and charges. “Not” and “without” mean little to it.",
       say: "Turn on Find it in your own words in Control Panel, then Search. After that, type what the file is about.", label: "Open its page", open: { page: "search/meaning" },
       about: ["page:search"], also: ["lost", "photo-what"] },

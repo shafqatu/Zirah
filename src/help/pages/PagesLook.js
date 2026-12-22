@@ -164,7 +164,7 @@ var pages = [
 
     { id: "weather", q: "See the weather in the top bar",
       words: "forecast rain temperature sun sunny wind snow storm today tomorrow degrees town",
-      steps: [{ t: "Click the vault door, type weather and click Zirah Weather.", at: { start: "weather", hit: "Zirah Weather", icon: "org.zirah.Weather" } },
+      steps: [{ t: "Click the shield, type weather and click Zirah Weather.", at: { start: "weather", hit: "Zirah Weather", icon: "org.zirah.Weather" } },
               { t: "Click Add a place.",
                 at: { app: "org.zirah.Weather", tools: ["Add a place", "Today", "Week ahead", "Rain and wind"], n: 0, find: ["Add a place"], body: "grid" } },
               { t: "Type your town, pick it from the list and click Add." }],

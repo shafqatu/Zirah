@@ -3,19 +3,19 @@
 var pages = [
     { id: "open-app", q: "Open an app",
       words: "start run launch program programs menu application applications button",
-      steps: [{ t: "Click the vault door in the top left corner.", at: { bar: "start" } },
+      steps: [{ t: "Click the shield in the top left corner.", at: { bar: "start" } },
               { t: "Type a few letters of its name, then click it in the list.", at: { start: "note", hit: "Notes", icon: "org.zirah.Notes" } }],
       note: "The dock at the bottom holds your favourites.",
-      say: "Click the vault door in the top left corner, type a few letters of its name and click it.",
+      say: "Click the shield in the top left corner, type a few letters of its name and click it.",
       label: "Open the search box", open: { search: true },
       about: ["desktop"], also: ["keep-dock", "install"] },
 
     { id: "search", q: "Search for anything",
       words: "find look lookup file files document setting settings app spotlight everything where box super key",
-      steps: [{ t: "Click the vault door in the top left corner.", at: { bar: "start" } },
+      steps: [{ t: "Click the shield in the top left corner.", at: { bar: "start" } },
               { t: "Type what you’re after: an app, a setting, or a word from a file.", at: { start: "night", hit: "Night light", icon: "cp:displays" } }],
       note: "Super and Space opens it too. Super is the key with the Windows sign on most keyboards.",
-      say: "Click the vault door in the top left corner and type what you’re after.",
+      say: "Click the shield in the top left corner and type what you’re after.",
       label: "Open the search box", open: { search: true },
       about: ["page:search", "desktop"], also: ["lost", "sum"] },
 
@@ -39,10 +39,10 @@ var pages = [
 
     { id: "desktops", q: "Use more than one desktop",
       words: "virtual desktops workspace workspaces spaces several four second other another switch overview squares move window",
-      steps: [{ t: "Click the two squares beside the vault door. All four desktops show.", at: { bar: "over" } },
+      steps: [{ t: "Click the two squares beside the shield. All four desktops show.", at: { bar: "over" } },
               { t: "Click the desktop you want to go to." }],
       note: "Super, Ctrl and → goes to the next one. Hold Shift as well to take the window with you.",
-      say: "Click the two squares beside the vault door, then the desktop you want.",
+      say: "Click the two squares beside the shield, then the desktop you want.",
       label: "", open: null,
       about: ["desktop"], also: ["all-windows", "two-windows"] },
 
@@ -83,7 +83,7 @@ var pages = [
 
     { id: "word", q: "Look up a word",
       words: "dictionary meaning means mean definition define spell spelling synonym synonyms thesaurus",
-      steps: [{ t: "Click the vault door, type dictionary and click Zirah Dictionary.", at: { start: "dictionary", hit: "Zirah Dictionary", icon: "org.zirah.Dictionary" } },
+      steps: [{ t: "Click the shield, type dictionary and click Zirah Dictionary.", at: { start: "dictionary", hit: "Zirah Dictionary", icon: "org.zirah.Dictionary" } },
               { t: "Type the word in the box at the top left.",
                 at: { app: "org.zirah.Dictionary", tools: ["Look up a word", "Meanings", "Similar words", "Word family"], n: 0, find: ["Look up a word"], body: "text" } }],
       note: "In any text, select a word and press Super, Shift and D.",
@@ -93,11 +93,11 @@ var pages = [
 
     { id: "sum", q: "Do a sum in the search box",
       words: "quick percent percentage plus minus times number numbers convert converter units inches miles kilos how much many",
-      steps: [{ t: "Click the vault door in the top left corner.", at: { bar: "start" } },
+      steps: [{ t: "Click the shield in the top left corner.", at: { bar: "start" } },
               { t: "Type the sum, like 18% of 2450. The answer shows at once.", at: { start: "18% of 2450", hit: "441", icon: "org.zirah.Calculator" } },
               { t: "Press Enter to copy the answer." }],
       note: "It knows measures too: try 5 ft 11 in in cm. Calculator is there for longer sums.",
-      say: "Click the vault door in the top left corner and type the sum.",
+      say: "Click the shield in the top left corner and type the sum.",
       label: "Open the search box", open: { search: true },
       about: ["org.zirah.Calculator", "page:search"], also: ["search", "clipboard"] },
 
@@ -126,7 +126,7 @@ var pages = [
 
     { id: "alarm", q: "Set an alarm or a timer",
       words: "alarms timers clock clocks wake up ring remind reminder countdown minutes egg kitchen morning stopwatch", sure: "alarm alarms timer stopwatch",
-      steps: [{ t: "Click the vault door, type clocks and click Zirah Clocks.", at: { start: "clocks", hit: "Zirah Clocks", icon: "org.zirah.Clocks" } },
+      steps: [{ t: "Click the shield, type clocks and click Zirah Clocks.", at: { start: "clocks", hit: "Zirah Clocks", icon: "org.zirah.Clocks" } },
               { t: "Click New alarm. For a timer, click Timers, then New timer.",
                 at: { app: "org.zirah.Clocks", tools: ["Alarms", "Timers", "Stopwatch", "New alarm"], n: 3, find: ["New alarm", "Alarms"], body: "list" } },
               { t: "Set the time and click Save. A timer has Start now." }],

@@ -67,7 +67,7 @@ Item {
     readonly property var tourCard: {
         const n = Math.floor(step), praise = step !== n
         const words = [null,
-            [qsTr("Everything starts at the vault door"), qsTr("Click it, in the top left corner. The Super key does the same.")],
+            [qsTr("Everything starts at the shield"), qsTr("Click it, in the top left corner. The Super key does the same.")],
             [qsTr("Type a few letters"), qsTr("Try “notes” and press Enter. It finds apps, settings and your own files.")],
             [qsTr("Put windows side by side"), (otherName ? qsTr("I opened %1 as well.").arg(otherName) + " " : "")
                 + qsTr("Take %1 by its title and drag it to the left edge.").arg(theirName) + " " + qsTr("Super and the left arrow do the same.")],

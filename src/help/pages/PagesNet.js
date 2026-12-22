@@ -90,7 +90,7 @@ var pages = [
     { id: "scan", q: "Scan a page",
       words: "scanner scanning paper letter document photo receipt copy glass whole feeder stack both sides double-sided blank crop corners straighten pdf searchable text picture png jpeg digital phone printers",
       sure: "scan scanner scanning",
-      steps: [{ t: "Click the vault door, type scan and click Zirah Scan.", at: { start: "scan", hit: "Zirah Scan", icon: "org.zirah.Scan" } },
+      steps: [{ t: "Click the shield, type scan and click Zirah Scan.", at: { start: "scan", hit: "Zirah Scan", icon: "org.zirah.Scan" } },
               { t: "The page on the glass is found and straightened. Drag its corners, or press Whole glass.",
                 at: { app: "org.zirah.Scan", tools: ["Glass", "Feeder", "Both sides", "Phone"], n: 0, find: ["Glass", "Whole glass"], body: "page" } },
               { t: "Press Scan, then Save as a PDF with searchable text, or as pictures, one file a page." }],

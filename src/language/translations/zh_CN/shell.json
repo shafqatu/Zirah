@@ -391,7 +391,7 @@
  "Everything is up to date.": "一切都是最新的。",
  "Everything now goes through %1, your exit node. Only one of them can carry everything.": "现在所有流量都经由你的出口节点 %1。其中只有一个能承载所有流量。",
  "Everything now goes through %1. Only one of them can carry everything.": "现在所有流量都经由 %1。其中只有一个能承载所有流量。",
- "Everything starts at the vault door": "一切都从金库门开始",
+ "Everything starts at the shield": "一切都从盾牌开始",
  "Everything you saved is still there.": "你保存的所有内容都还在。",
  "Everywhere": "所有位置",
  "Exit node %1 turned off": "出口节点 %1 已关闭",
