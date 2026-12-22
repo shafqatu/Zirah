@@ -133,7 +133,7 @@ Window {
                 { id: "linkIphone", menu: "file", label: qsTr("Link an iPhone…"), words: qsTr("pair connect add bluetooth") },
                 { id: "unlink", menu: "file", label: win.linked ? qsTr("Unlink %1…").arg(win.ph.name || "") : qsTr("Unlink…"), enabled: win.linked,
                   reason: link, words: qsTr("forget remove disconnect") },
-                { id: "find", menu: "edit", label: qsTr("Search Messages"), enabled: win.linked, reason: link, words: qsTr("find look for") },
+                { id: "find", menu: "edit", label: qsTr("Search Messages"), shortcut: "Ctrl+F", enabled: win.linked, reason: link, words: qsTr("find look for") },
                 go("messages", qsTr("Messages"), qsTr("texts sms conversations")),
                 go("notifications", qsTr("Notifications"), qsTr("alerts")),
                 go("calls", qsTr("Calls"), qsTr("missed recent")),
@@ -193,7 +193,8 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; enabled: win.linked; onActivated: win.run("newMessage") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newMessage") }
+    Shortcut { sequence: StandardKey.Find; onActivated: commands.run("find") }
     Shortcut { sequence: "Escape"; enabled: Phone.sheet !== ""; onActivated: Phone.sheet = "" }
 
     component SideRow: Rectangle {
