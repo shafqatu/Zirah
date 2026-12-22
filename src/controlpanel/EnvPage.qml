@@ -34,6 +34,7 @@ Column {
     property bool varsChanged: false
     property bool aliasesChanged: false
     property bool pathChanged: false
+    readonly property bool unsaved: varsChanged || aliasesChanged || pathChanged   // the window asks before leaving
     property int pathRev: 0                      // bumped on every change, so the checks run again
     property string whichName: "python3"
     readonly property var systemFolders: Environment.systemFolders()
