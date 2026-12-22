@@ -5032,7 +5032,7 @@ dependencies = [
 
 [[package]]
 name = "zirah-usb-core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "dirs",
@@ -5053,7 +5053,7 @@ dependencies = [
 
 [[package]]
 name = "zirah-usb-maker"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
