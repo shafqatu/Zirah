@@ -225,7 +225,7 @@ Window {
         const openVm = qsTr("Open a virtual machine first")
         const startFirst = qsTr("Start it first")
         const p = isProject && shown && shown.project ? shown.project : null
-        const full = !!p && p.running > 0 && p.running === p.total
+        const up = !!p && p.running > 0       // (partly running too: it can be stopped)
         const logs = isItem && win.tab === "logs" && shown && shown.logStream ? shown.logStream : null
         const cmdsTab = page === "commands" && win.tab !== "folders"
         const snapPicked = isVm && !!shown && shown.picked !== undefined && shown.picked !== ""
@@ -303,7 +303,7 @@ Window {
             { id: "openBoxHome", menu: "locker", label: qsTr("Open Its Home in Files"), enabled: isBox, reason: qsTr("Open a Linux box first") },
             { id: "remove", menu: "locker", label: isBox ? qsTr("Remove Box…") : qsTr("Remove…"), enabled: isItem || isBox, reason: openOne, words: qsTr("delete") },
             { separator: true, menu: "locker" },
-            { id: "projectStartStop", menu: "locker", label: full ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
+            { id: "projectStartStop", menu: "locker", label: up ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
               words: qsTr("compose up down") },
             { id: "projectUpdate", menu: "locker", label: qsTr("Update Images"), enabled: !!p && p.file !== "",
               reason: p ? qsTr("This project has no compose file") : qsTr("Open a project first") },
@@ -405,7 +405,7 @@ Window {
         case "projectStartStop":
             if (!p) return
             // A project's first start downloads its images
-            if (p.running > 0 && p.running === p.total) Lockers.projectStop(name)
+            if (p.running > 0) Lockers.projectStop(name)
             else if (p.total > 0) Lockers.projectUp(name)
             else whenDownloading(qsTr("the images for %1").arg(name), "", () => Lockers.projectUp(name))
             return
