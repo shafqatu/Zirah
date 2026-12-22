@@ -6,7 +6,7 @@ and runs on PCs (x86-64) and ARM computers (arm64).
 
 **Status:** early development. Not ready for everyday use yet.
 
-Website: https://shafqatu.github.io/Zirah/
+Website: https://zirah.org
 
 ## Try it
 
