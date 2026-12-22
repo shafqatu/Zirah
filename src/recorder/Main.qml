@@ -297,7 +297,8 @@ Window {
     Key { sequence: "PgDown"; onActivated: root.run("nextMarker") }
     Key { sequence: "Delete"; onActivated: root.run("delete") }
     Key { sequence: "Ctrl+Z"; onActivated: root.run("undo") }
-    Shortcut { sequence: StandardKey.Find; onActivated: list.focusSearch() }
+    // (as Edit › Search Recordings: a side panel over the list closes first)
+    Shortcut { sequence: StandardKey.Find; onActivated: commands.run("find") }
     Shortcut { sequence: "Escape"; onActivated: root.goBack() }
 
     Item {
