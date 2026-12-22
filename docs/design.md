@@ -2411,7 +2411,7 @@ Someone you trust sees your screen and shows you how. You ask for help, read a n
 
 A person couldn't find Reader's commands: only Notes had menus. Now every Zirah app keeps **one list of its commands** (src/ui/CommandList.qml), and everything that shows commands reads it:
 - **the menu button** beside the window buttons (F10), which opens a card: the menus down the side, the chosen menu's commands beside them, and a search field over all of them;
-- **the app card on the top bar**, opened from the app's name;
+- **the app card on the top bar**, opened from the app's name. Its Window menu comes first and the card opens on it (New Window, Minimize, Maximize, Pin on Top, the snap layouts, Close Window), so arranging and pinning stay one click away as before 0.9.6 (the person's choice, 22 December); the app's menus follow;
 - **menus on the top bar**, off unless the person puts "The app’s menus" on the bar (arranging the top bar); a title opens its menu under it, and Left and Right move along;
 - an app's **More** button, when its toolbar is too narrow (src/ui/OverflowRow.qml);
 - its **tooltips**, which say "Name (Key)" (src/ui/HoverTip.qml);

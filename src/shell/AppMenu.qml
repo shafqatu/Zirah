@@ -3,8 +3,9 @@ import Zirah.Ui
 import Zirah.Shell
 
 // The card under the top bar's app name ("every command findable"): the
-// app's own menus, as its window has them (MenuCard.qml: search, the menus
-// down the side), with the shell's Window menu and the app's Help. The list
+// shell's Window menu first, and the card opens on it (Pin on Top and the snap
+// layouts, a click away as in 0.9.5), then the app's own menus as its window
+// has them (MenuCard.qml: search, the menus down the side) and its Help. The list
 // comes from the app (AppCommands, appcommands.h) and is shown as plain
 // text; a command chosen goes back to the app, which runs it. A menu title
 // of the top bar's row (AppMenuBar.qml) opens the same card as that menu's
@@ -93,19 +94,20 @@ Item {
     }
 
     // ---- what the card shows ----
-    // The whole card: the app's menus, the shell's Window, the app's Help
+    // The whole card: the shell's Window first (the card opens on it: MenuCard
+    // opens the first menu that has entries), the app's menus, the app's Help
     readonly property var allMenus: {
         if (!hasMenus) return []
-        const m = AppCommands.menus.filter(x => x.id !== "help")
-        m.push({ id: "window", title: qsTr("Window"), icon: icons.window })
+        const m = [{ id: "window", title: qsTr("Window"), icon: icons.window }]
+            .concat(AppCommands.menus.filter(x => x.id !== "help"))
         const help = AppCommands.menus.find(x => x.id === "help")
         if (help) m.push({ id: "help", title: help.title, icon: help.icon || icons.help })
         return m
     }
     readonly property var allEntries: {
         if (!hasMenus) return []
-        const e = AppCommands.entries.filter(x => x.menu !== "help")
-        return e.concat(windowPart("window"), AppCommands.entries.filter(x => x.menu === "help"))
+        return windowPart("window").concat(AppCommands.entries.filter(x => x.menu !== "help"),
+                                           AppCommands.entries.filter(x => x.menu === "help"))
     }
     function entriesOf(menuId) { return allEntries.filter(e => e.menu === menuId) }
     readonly property string mode: site ? "site" : drop ? "drop" : hasMenus ? "whole" : "plain"
