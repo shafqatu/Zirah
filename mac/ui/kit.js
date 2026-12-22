@@ -225,8 +225,8 @@ function mark(k, size) {
   const f = (n) => n.toFixed(2);
   let rays = '';
   for (let r = 0; r < 8; r++) {
-    const a = r * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
-    rays += `M${f(50 + tip * s)} ${f(50 - tip * c)} L${f(50 + half * c)} ${f(50 + half * s)} L${f(50 - half * c)} ${f(50 - half * s)} Z `;
+    const a = r * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), t = r % 2 ? tip * 0.855 : tip;  // the diagonals shorter
+    rays += `M${f(50 + t * s)} ${f(50 - t * c)} L${f(50 + half * c)} ${f(50 + half * s)} L${f(50 - half * c)} ${f(50 - half * s)} Z `;
   }
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect x="0" y="0" width="100" height="100" fill="#FFFFFF"/><path d="${rays}" fill="#000000"/><circle cx="50" cy="50" r="10" fill="#000000"/></mask></defs><circle cx="50" cy="50" r="${48 - ring / 2}" fill="none" stroke="${k.mark.ink}" stroke-width="${ring}"/><circle cx="50" cy="50" r="${field}" fill="${k.mark.accent}" mask="url(#${id})"/><circle cx="50" cy="50" r="${size < 26 ? 7 : 5.5}" fill="${k.mark.ink}"/></svg>`;
 }
