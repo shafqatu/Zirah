@@ -347,6 +347,7 @@ Window {
             if (panelOverride !== "") { panelOverride = ""; afterSave = null; break }
             if (canvas.transforming) { canvas.finishTransform(false); break }
             if (canvas.cropping) { canvas.cancelCrop(); break }
+            if (canvas.dropLasso()) break
             if (PaintApp.hasSelection) PaintApp.deselect()
             break
         case "biggerBrush": case "smallerBrush": {
