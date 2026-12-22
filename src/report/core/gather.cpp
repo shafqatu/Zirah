@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "gather.h"
 
+#include <QSet>
+
 #include <QDBusConnection>
 #include <QDBusError>
 #include <QDBusMessage>
@@ -111,6 +113,30 @@ int Gather::appsUpdated(const QDate &day) const
         for (const QString &id : QDir(dir).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
             if (changeOf(dir + u'/' + id + QStringLiteral("/current/active"), true) == day) ++n;
     return n;
+}
+
+QJsonObject Gather::doctor(const QDate &day) const
+{
+    const QString path = (m_folder.isEmpty() ? stateFolder() : m_folder) + QStringLiteral("/doctor/checkups.json");
+    for (const QJsonValue &v : readJson(path).object().value(QLatin1String("checkups")).toArray()) {
+        const QJsonObject c = v.toObject();
+        if (!c.value(QLatin1String("monthly")).toBool()) continue;
+        if (QDateTime::fromSecsSinceEpoch(qint64(c.value(QLatin1String("when")).toDouble())).date() != day) continue;
+        // What was put off or fixed since isn't worth a look any more
+        QSet<QString> gone;
+        for (const char *k : {"later", "fixed"})
+            for (const QJsonValue &id : c.value(QLatin1String(k)).toArray()) gone.insert(id.toString());
+        QJsonArray titles;
+        int n = 0;
+        for (const QJsonValue &f : c.value(QLatin1String("findings")).toArray()) {
+            const QJsonObject o = f.toObject();
+            if (gone.contains(o.value(QLatin1String("id")).toString())) continue;
+            ++n;
+            if (titles.size() < 3) titles.append(o.value(QLatin1String("title")).toString().left(120));
+        }
+        return QJsonObject{{"n", n}, {"titles", titles}};
+    }
+    return {};
 }
 
 QJsonObject Gather::backup() const

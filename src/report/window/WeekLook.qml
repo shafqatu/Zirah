@@ -92,6 +92,7 @@ QtObject {
         file: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6",
         disk: "M4 6h16v12H4z M8 14.5h.01 M12 14.5h5 M4 11h16",
         stopped: "M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z M12 8v5 M12 16h.01",
+        steth: "M6 3v5a4 4 0 0 0 8 0V3 M10 12v3a5 5 0 0 0 10 0v-2.5 M20 8.5a2 2 0 1 0 0.01 0",
         check: "M5 12l5 5l9-10",
         cross: "M6 6l12 12 M18 6L6 18",
         dash: "M7 12h10",
@@ -107,6 +108,6 @@ QtObject {
     })
     /** The hue an icon of the report comes in. */
     function hueFor(icon) {
-        return ({ globe: blue, shield: green, camera: pink, mic: pink, screen: blue, refresh: teal, drive: brown, file: brown, disk: slate, stopped: amber, check: green, question: amber })[icon] || coat
+        return ({ globe: blue, shield: green, camera: pink, mic: pink, screen: blue, refresh: teal, drive: brown, file: brown, disk: slate, stopped: amber, steth: teal, check: green, question: amber })[icon] || coat
     }
 }
