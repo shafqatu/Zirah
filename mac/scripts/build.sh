@@ -38,7 +38,8 @@ cp "$root/usb-maker/src-tauri/icons/icon.icns" "$app/Contents/Resources/Zirah.ic
 echo "· the pages"
 ui="$app/Contents/Resources/ui"
 cp -R "$root/usb-maker/ui/fonts" "$root/usb-maker/ui/look" "$ui/"
-cp "$root/usb-maker/ui/style.css" "$root/usb-maker/ui/themes.js" "$root/usb-maker/ui/mark-metal.svg" "$ui/"
+cp "$root/usb-maker/ui/style.css" "$root/usb-maker/ui/themes.js" "$root/usb-maker/ui/crest.svg" \
+   "$root/usb-maker/ui/mark-metal.svg" "$root/usb-maker/ui/mark-small.svg" "$ui/"
 cp "$here/ui/"*.html "$here/ui/"*.js "$ui/"
 
 # Signed ad hoc, the helper first, with the right to run virtual machines
