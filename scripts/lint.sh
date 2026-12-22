@@ -17,7 +17,7 @@ limactl shell "$VM" -- bash -euo pipefail -c "
   [ -d '$QML_DEV/Zirah' ] && qml='$QML_DEV'
   [ -d \"\$qml\" ] || { echo 'No build yet: run scripts/build.sh arm64 first.' >&2; exit 2; }
   dirs=''
-  for d in ui shell greeter files notes terminal controlpanel taskmanager console diskusage calculator reader scan mail keyring passwords installer once viruscheck report netmonitor travel friend; do
+  for d in ui shell greeter files notes terminal controlpanel taskmanager console diskusage calculator reader scan mail keyring passwords installer once viruscheck report netmonitor travel friend doctor; do
     [ -d \"\$d\" ] && dirs=\"\$dirs \$d\"
   done
   /usr/lib/qt6/bin/qmllint -I \"\$qml\" --compiler disable \

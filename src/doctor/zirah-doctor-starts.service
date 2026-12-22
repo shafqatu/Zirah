@@ -1,0 +1,30 @@
+# Zirah Doctor notes how long this start took (firmware, loader, the system,
+# the desktop), from systemd's own times, into
+# ~/.local/state/zirah/doctor/starts.json: once a boot, a moment's work.
+# Doctor's Start-up page shows the last 30.
+[Unit]
+Description=Zirah Doctor: note how long this start took
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zirah-doctor --record-start
+TimeoutStartSec=1min
+Slice=background.slice
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryMax=256M
+TasksMax=16
+UMask=0077

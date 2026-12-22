@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Doctor
+GenericName=Check-up and Repair
+Comment=See how this computer is doing, and fix what slows it, fills it or puts it at risk
+Keywords=doctor;check-up;checkup;repair;fix;slow;speed;space;clean;cleanup;junk;temporary;temp;duplicates;copies;disk;battery;startup;virus;health;
+Exec=zirah-doctor
+Icon=org.zirah.Doctor
+Terminal=false
+StartupNotify=true
+Categories=System;Utility;
+Actions=CheckUp;
+
+[Desktop Action CheckUp]
+Name=Start a Check-up
+Exec=zirah-doctor --check-up
