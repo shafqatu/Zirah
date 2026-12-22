@@ -707,3 +707,51 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
   .rel header .tags { grid-column: 1 / -1 }
   .rel .fixed { grid-template-columns: minmax(0, 1fr) }
 }
+
+/* Privacy (privacy.html): two cards at a glance, then the text beside sticky headings */
+.pv-facts { display: flex; flex-wrap: wrap; gap: 10px }
+.pv-glance { padding-top: clamp(28px, 4vw, 56px) }
+.pv-glance .wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
+.pv-card { display: grid; align-content: start; gap: 20px; padding: clamp(22px, 2.6vw, 34px); border-radius: var(--big) }
+.pv-card.stay { background: var(--t-mint) }
+.pv-card.go { background: var(--t-blue) }
+.pv-card .pv-tag { font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.025em }
+.pv-card.stay .pv-tag { color: #0b5e46 }
+.pv-card ul { display: grid; gap: 14px }
+.pv-card li { display: flex; align-items: center; gap: 14px; font-weight: 500; color: var(--head) }
+.pv-card li img { flex: none; width: 36px; height: 36px; filter: drop-shadow(0 6px 8px rgba(38, 66, 150, .16)) }
+.pv-doc { padding-block: clamp(36px, 5vw, 72px) clamp(64px, 8vw, 110px) }
+.pv-sec { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); padding-block: clamp(28px, 3.6vw, 48px); border-top: 1px solid var(--line); scroll-margin-top: 80px }
+.pv-sec:first-child { border-top: 0; padding-top: 0 }
+.pv-sec header { display: grid; justify-items: start; align-content: start; gap: 12px; position: sticky; top: 88px; align-self: start }
+.pv-sec h2 { font-size: clamp(26px, 2.6vw, 34px) }
+.pv-sec .body { display: grid; gap: 14px; max-width: 900px }
+.pv-sec .sum { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--head) }
+.pv-sec h3 { margin-top: 16px }
+.pv-table { font-size: 15.5px }
+.pv-table tbody th { width: 36% }
+.pv-table thead th { padding-left: 0 }
+.pv-table tbody td { color: var(--muted) }
+.pv-sec.wide { grid-template-columns: minmax(0, 1fr); gap: 18px }
+.pv-sec.wide header { position: static }
+.pv-sec.wide .body { max-width: none }
+.pv-sec.wide .body > p { max-width: 900px }
+.pv-conn tbody th { width: 23% }
+.pv-conn th img { display: inline-block; vertical-align: -8px; margin-right: 10px }
+.pv-promise { padding: 16px 20px; border-radius: 16px; background: var(--t-sun); color: var(--head); font-weight: 500 }
+.pv-qa { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); margin: 0 }
+.pv-qa dt, .pv-qa dd { margin: 0; padding-block: 14px; border-top: 1px solid var(--line) }
+.pv-qa dt:first-of-type, .pv-qa dt:first-of-type + dd { border-top: 0; padding-top: 4px }
+.pv-qa dt { font-weight: 650; color: var(--head); padding-right: 20px }
+.pv-qa dd { color: var(--muted) }
+.blank { padding: 1px 7px; border-radius: 6px; background: #fff0c2; color: #7c4a02; font-weight: 600 }
+@media (max-width: 860px) { .pv-glance .wrap { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 900px) {
+  .pv-sec { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .pv-sec header { position: static }
+}
+@media (max-width: 720px) {
+  .pv-table tbody th, .pv-conn tbody th { width: auto }
+  .pv-qa { grid-template-columns: minmax(0, 1fr) }
+  .pv-qa dd { border-top: 0; padding-top: 0 }
+}
