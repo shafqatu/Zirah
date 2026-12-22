@@ -105,8 +105,15 @@ Item {
         return (b >= 10 || i === 0 ? Math.round(b) : b.toFixed(1)) + " " + u[i]
     }
     // The boxes and containers it can run in, asked of podman as the editor opens
-    Component.onCompleted: { load(); Jobs.refreshBoxes() }
-    onKeyChanged: load()
+    Component.onCompleted: { load(); opened = state(); Jobs.refreshBoxes() }
+    onKeyChanged: { load(); opened = state() }
+    // The job as it opened, so that leaving asks only when something would be lost (Main's leaveEditor)
+    property string opened: ""
+    function state() {
+        return JSON.stringify([kind, name, command, where, target, mode, typed, catchUp, keepLoggedOut, limitMinutes, waitNetwork, needPower,
+                               avoidMetered, notify, wake, paused, script, scriptFrom, source, sourceDetail, what, lockerNames])
+    }
+    readonly property bool modified: opened !== "" && state() !== opened
 
     function setMode(m) {
         if (m === mode) return

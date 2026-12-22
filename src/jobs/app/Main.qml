@@ -80,8 +80,17 @@ Window {
         trail = t
         jobKey = last.jobKey; editKey = last.editKey; page = last.page
     }
+    // Leaving the editor (Esc, Alt+Left, Cancel Editing, another page, Ctrl+N) with changes asks first
+    function leaveEditor(then) {
+        const ed = page === "edit" ? pageLoader.item : null
+        if (ed && ed.modified === true)
+            confirm.ask(qsTr("Leave without saving?"), qsTr("Your changes to “%1” are lost.").arg(ed.name.trim() || qsTr("New job")), qsTr("Leave"), then,
+                        { danger: true, cancel: qsTr("Cancel") })
+        else then()
+    }
     function showPage(p) {
         if (!p) return
+        if (page === "edit") { leaveEditor(() => { page = "next"; showPage(p) }); return }
         if (p === "new") newJob("yours")
         else if (p === "new-system") newJob("system")
         else if (p === "import") { go("yours"); importSheet.open("") }
@@ -211,20 +220,20 @@ Window {
         const key = jobKey
         const shown = pageLoader.item
         switch (id) {
-        case "newJob": newJob("yours"); break
-        case "newSystemJob": newJob("system"); break
-        case "importCrontab": go("yours"); openImport(); break
+        case "newJob": leaveEditor(() => newJob("yours")); break
+        case "newSystemJob": leaveEditor(() => newJob("system")); break
+        case "importCrontab": leaveEditor(() => { go("yours"); openImport() }); break
         case "save": if (shown && typeof shown.save === "function") shown.save(); break
-        case "cancelEdit": case "back": back(); break
+        case "cancelEdit": case "back": leaveEditor(() => back()); break
         case "copyLog": if (shown && shown.lines) { Jobs.copy(shown.lines.map(l => l.t + "  " + l.text).join("\n")); toast(qsTr("Copied.")) } break
         case "showOwn": if (shown && shown.showOwn !== undefined) shown.showOwn = !shown.showOwn; break
         case "refresh": Jobs.refresh(); break
-        case "goNext": go("next"); break
-        case "goWeek": go("week"); break
-        case "goYours": go("yours"); break
-        case "goSystem": go("system"); break
-        case "goFailed": go("failed"); break
-        case "goPaused": go("paused"); break
+        case "goNext": leaveEditor(() => go("next")); break
+        case "goWeek": leaveEditor(() => go("week")); break
+        case "goYours": leaveEditor(() => go("yours")); break
+        case "goSystem": leaveEditor(() => go("system")); break
+        case "goFailed": leaveEditor(() => go("failed")); break
+        case "goPaused": leaveEditor(() => go("paused")); break
         case "runNow": Jobs.runNow(key); break
         case "stop": Jobs.stop(key); break
         case "pause": { const j = Jobs.job(key) || {}; Jobs.pause(key, !j.paused) } break
