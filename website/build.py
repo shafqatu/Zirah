@@ -107,9 +107,12 @@ def pictures(out):
     for name in sorted(os.listdir(os.path.join(HERE, "pictures"))):
         if name.endswith(".webp") or name == "og.jpg":
             shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat.svg"), os.path.join(img, "mark.svg"))
+    # Zirah's mark (branding/mark.py): the shield made for small sizes (the
+    # tab, the menu), the shield as drawn (40 px and up), the crest (60 and up)
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-small.svg"), os.path.join(img, "mark.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat-small.svg"), os.path.join(out, "favicon.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-crest.svg"), os.path.join(img, "crest.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-small.svg"), os.path.join(out, "favicon.svg"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
     for look in LOOKS:
         os.makedirs(os.path.join(img, "six", look))

@@ -12,6 +12,8 @@ SHARE="$ROOT/mkosi/mkosi.extra/usr/share/zirah"
 limactl shell "$VM" -- bash -euo pipefail -c "
   cd '$ROOT/branding'
   rsvg-convert -o '$THEME/splash.png' splash.svg
+  # The crest's field shining, in 14 steps (zirah.script fades between them)
+  python3 -I shine.py '$THEME'
   # The door in the dark: the boot file's picture (ukify Splash=, scripts/
   # build.sh) and the pieces the start-up screen starts from (boot-splash.py)
   mkdir -p '$ROOT/mkosi/mkosi.sandbox/etc/zirah'

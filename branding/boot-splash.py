@@ -6,7 +6,8 @@ pictures"). Run by scripts/branding.sh after splash.png is drawn.
 
     boot-splash.py THEME_DIR BMP
 
-Reads THEME_DIR/splash.png (the door and "ZIRAH", 300 x 300) and writes:
+Reads THEME_DIR/splash.png (the crest and "ZIRAH", 300 x 300; still called
+the door below, from the days of the vault door) and writes:
   BMP                       shield + steel-blue glow, 32-bit with alpha, for the UKI's
                             .splash section (ukify Splash=, scripts/build.sh)
   THEME_DIR/boot-glow.png   the glow alone, the same size as the BMP

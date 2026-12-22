@@ -1,13 +1,13 @@
 import QtQuick
 import Zirah.Ui
 
-// The Zirah mark as the board draws it: blue steel in the modern themes, a
-// flat gunmetal door in the classic ones, ink in Mono; white on a deep card
+// The Zirah mark, the round shield: blue steel in the modern themes, the
+// flat shield in the classic ones, ink in Mono; white on a deep card
 Item {
     id: m
     property int size: 40
     property bool light: false
-    // Blue steel where the picture loads (the SVG image plugin); the flat door otherwise
+    // Blue steel where the picture loads (the SVG image plugin); the flat shield otherwise
     readonly property bool metal: !Look.mono && !Look.classic && steel.status === Image.Ready
     width: size; height: size
     Image {

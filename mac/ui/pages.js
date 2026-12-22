@@ -125,7 +125,7 @@ function showcase(k) {
   const i = slide % SLIDES.length;
   const dots = SLIDES.map((s, n) => `<span style="width:${n === i ? 18 : 7}px;height:7px;border-radius:${c.square ? 0 : 4}px;background:${n === i ? '#FFFFFF' : 'rgba(255,255,255,0.5)'};"></span>`).join('');
   return `<figure style="position:relative;margin:0;flex:1 1 auto;min-height:150px;border-radius:${c.cr}px;overflow:hidden;background:#0B1220;border:${c.mono || c.classic ? '1px solid #000000' : 'none'};box-shadow:${c.mono || c.classic ? 'none' : c.dark ? '0 0 0 1px rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.4)' : '0 0 0 1px rgba(15,23,42,0.08), 0 12px 30px rgba(15,23,42,0.18)'};">
-    <img class="slide" src="${SLIDES[i][0]}" alt="${esc(SLIDES[i][1])}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">
+    <img class="slide" src="${SLIDES[i][0]}" alt="${esc(SLIDES[i][1])}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${SLIDES[i][3] || '50% 30%'};${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">
     <figcaption style="position:absolute;left:0;right:0;bottom:0;padding:46px 18px 14px;display:flex;align-items:flex-end;gap:16px;background:linear-gradient(180deg, rgba(2,6,23,0) 0%, rgba(2,6,23,0.55) 45%, rgba(2,6,23,0.82) 100%);color:#FFFFFF;">
       <span style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;">
         <span style="font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;opacity:0.75;">While you wait · Zirah</span>

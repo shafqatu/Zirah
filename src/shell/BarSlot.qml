@@ -117,7 +117,7 @@ Item {
                 quiet: true
                 width: 34
                 onClicked: Shell.toggleLauncher()
-                // Zirah's steel badge (LauncherMark.qml): 20 px, 24 on the Large bar
+                // Zirah's round shield (LauncherMark.qml): 20 px, 24 on the Large bar
                 LauncherMark {
                     size: slot.barH >= 40 ? 24 : 20
                     hovered: launcherButton.hovered
