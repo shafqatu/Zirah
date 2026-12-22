@@ -8,9 +8,9 @@ Run by scripts/branding.sh in the build VM (it needs rsvg-convert).
 
     shine.py THEME_DIR
 
-Writes THEME_DIR/shine-00.png ... shine-13.png: the crest's field, 124 x 124,
+Writes THEME_DIR/shine-00.png ... shine-13.png: the crest's field, 140 x 140,
 exactly as splash.png draws it (branding/splash.svg puts the crest at 58, 8,
-184 px; so the frames sit at splash.png's 88, 38) with the flash at phase
+184 px; so the frames sit at splash.png's 80, 30) with the flash at phase
 P0 + i * STEP, cut to the field's circle. Phase is where the flash is along
 the field's diagonal, bottom left (0) to top right (1); it's out of sight
 before P0 - STEP and after the last frame + STEP.
@@ -26,7 +26,7 @@ import mark  # noqa: E402  (branding/mark.py, beside this file)
 FRAMES, P0, P1 = 14, -0.13, 1.13    # (zirah.script's SHINE_N, SHINE_P0, SHINE_P1)
 STEP = (P1 - P0) / (FRAMES - 1)
 SCALE = 184 / 100                   # splash.svg draws the crest at 184 px
-BOX = 124                           # the field (r 33.5) and a pixel to spare
+BOX = 140                           # the field (r 37.5: 138 px) and a pixel to spare
 OFF = (184 - BOX) / 2               # where the box starts in the crest's 184 px
 
 
