@@ -82,13 +82,14 @@ install -m 0644 "$SRCDIR/branding/wallpapers/CREDITS.md" "$WALLS/CREDITS.md"
 # as WebP at 2560×1600. Looks.js hills() picks one by the page's colours.
 TPICS="$DESTDIR/usr/share/zirah/terminal/pictures"
 mkdir -p "$TPICS"
-for svg in "$SRCDIR/src/terminal/pictures/"*.svg; do
+for svg in "$SRCDIR/zirah/terminal/pictures/"*.svg; do
     [ -e "$svg" ] || continue
     name=$(basename "$svg" .svg)
     rsvg-convert -w 2560 -h 1600 "$svg" -o "/tmp/zirah-$name.png"
     cwebp -quiet -q 90 -m 6 "/tmp/zirah-$name.png" -o "$TPICS/$name.webp"
     rm -f "/tmp/zirah-$name.png"
 done
+[ -e "$TPICS/hills-dusk.webp" ] || { echo "Terminal's pictures are missing (src/terminal/pictures)" >&2; exit 1; }
 
 # The helper (branding/professor, drawn by its draw/): his moves as animated
 # WebP, in colour and in black and white for Mono, and his head for the top bar
