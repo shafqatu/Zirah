@@ -166,7 +166,7 @@ QtObject {
             bevel: true, bevelLight: "#FFFFFF", bevelDark: "#888888", hardShadow: true, winRadius: 0
         })
         const mono = Object.assign({}, frosted, {
-            style: "mono", font: "Pixelify Sans",
+            style: "mono", font: "Atkinson Hyperlegible",   // (0.9.6: made for easy reading; Pixelify Sans before)
             text: "#000000", muted: "#000000", accent: "#000000", onAccent: "#FFFFFF",
             wallKind: "checker", wall: "#000000", wall2: "#FFFFFF", blobs: [], blobOp: 0,
             barBg: "#FFFFFF", barSolid: "#FFFFFF", barBorder: "#000000", barText: "#000000",

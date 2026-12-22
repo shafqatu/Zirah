@@ -39,15 +39,31 @@
 //       Your files (the data partition) grows into the empty space right
 //       after it, while Zirah runs: the spare partition table goes to the
 //       disk's end, then the partition, its encryption (with the management
-//       key) and its ext4, in that order. Zirah's start-up would grow it
-//       too (systemd-repart); this does it now.
+//       key) and its file system (ext4 with resize2fs; btrfs and XFS, which
+//       Install Zirah's "Choose my own" can make, with systemd-growfs), in
+//       that order. Zirah's start-up would grow it too (systemd-repart),
+//       unless Install Zirah gave it a size of its own; this does it now.
 //   restart-to-stick DISK
 //       The next start (only the next) goes to the Zirah USB stick DISK:
 //       an entry in the firmware's start list and BootNext. Repair there
 //       makes Your files smaller (install-helper shrink-files).
+//   swap-start | swap-stop
+//       At start-up and shutdown (zirah-swap.service; polkit has no action
+//       for them): Zirah's own swap part (see "Swap" below) encrypted with a
+//       new random key and turned on, below zram; or off and closed.
+//   swap-size BYTES
+//       Zirah's own swap part made BYTES big (its end stays, its start moves:
+//       into empty space before it, or giving room to Your files, which can
+//       then Grow), or removed (0). Turned off first, then on again.
 //   open-places
-//       At start-up (zirah-places.service; polkit has no action for it):
-//       every place opened and mounted for its owner.
+//       At start-up (zirah-places.service; polkit has no action for it), and
+//       by Welcome once it has made the first account: every place opened
+//       and mounted for its owner. First the places Install Zirah's "Choose
+//       my own" made (the install mark's place= lines, which the initrd
+//       copied to /run/zirah-start/installed), once there's an account to
+//       own them: shared ones (exFAT already) written down, Zirah-only ones
+//       (a blank partition) encrypted and formatted; only partitions on the
+//       disk Zirah runs from, only once (installer-places-taken).
 //
 // Changes print {"stage":"…","pct":N,"message":"…"} lines as they go, then
 // {"ok":true,…} or {"error":"…"}. Tools it needs and can't find are named.
@@ -62,6 +78,8 @@
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/swap.h>
+#include <sys/vfs.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
@@ -118,6 +136,9 @@ constexpr const char *kPendingFile = "/var/lib/zirah/disk/pending.json";
 // The disk key's management slot (zirah-disk-helper): how the running system gets into LUKS
 constexpr const char *kManagementKey = "/var/lib/zirah/disk/management.key";
 constexpr const char *kStickEntry = "Zirah USB stick (Repair)";
+// Install Zirah's mark as the initrd copied it, and the note that its places were taken
+constexpr const char *kInstallMark = "/run/zirah-start/installed";
+constexpr const char *kInstallerPlacesTaken = "/var/lib/zirah/disk/installer-places-taken";
 
 struct Failure { std::string why; };
 [[noreturn]] void fail(const std::string &why) { throw Failure{why}; }
@@ -932,6 +953,7 @@ struct Crypt
     int (*load)(void *, const char *, void *) = nullptr;
     int (*addByVolumeKey)(void *, int, const char *, size_t, const char *, size_t) = nullptr;
     int (*activate)(void *, const char *, int, const char *, size_t, uint32_t) = nullptr;
+    int (*activateByKey)(void *, const char *, const char *, size_t, uint32_t) = nullptr;
     int (*deactivate)(void *, const char *) = nullptr;
     int (*resize)(void *, const char *, uint64_t) = nullptr;
     void (*release)(void *) = nullptr;
@@ -945,10 +967,11 @@ struct Crypt
         *(void **)&load = dlsym(lib, "crypt_load");
         *(void **)&addByVolumeKey = dlsym(lib, "crypt_keyslot_add_by_volume_key");
         *(void **)&activate = dlsym(lib, "crypt_activate_by_passphrase");
+        *(void **)&activateByKey = dlsym(lib, "crypt_activate_by_volume_key");
         *(void **)&deactivate = dlsym(lib, "crypt_deactivate");
         *(void **)&resize = dlsym(lib, "crypt_resize");
         *(void **)&release = dlsym(lib, "crypt_free");
-        if (!init || !initByName || !format || !load || !addByVolumeKey || !activate || !deactivate || !resize || !release)
+        if (!init || !initByName || !format || !load || !addByVolumeKey || !activate || !activateByKey || !deactivate || !resize || !release)
             fail("libcryptsetup on this system lacks what Disks needs.");
     }
     ~Crypt() { if (lib) dlclose(lib); }
@@ -1179,6 +1202,90 @@ u64 bytesArg(const std::string &s)
     return std::strtoull(s.c_str(), nullptr, 10);
 }
 
+// ---- Swap (0.9.6) ----
+// Zirah's own swap part: Install Zirah makes it blank, right after Your
+// files' room (install-helper.cpp), and notes its PARTUUID in the mark
+// ("swap="). The first start writes that down here, once; from then on only
+// this record counts. Every start encrypts the part with a new random key
+// (plain dm-crypt: no header, the key only in memory), makes it swap and
+// turns it on below zram's priority (100), so nothing in it survives a
+// restart. The sealed command line's systemd.swap=no keeps every other swap
+// off (fstab's, the GPT type's); this never looks beyond the disk Zirah runs
+// from, and refuses a part where anything is found.
+constexpr const char *kSwapFile = "/var/lib/zirah/disk/swap";
+constexpr const char *kSwapTaken = "/var/lib/zirah/disk/swap-taken";
+constexpr const char *kSwapOff = "/run/zirah-swap-off";   // why it stayed off this start (Disks shows it)
+constexpr const char *kSwapName = "zirah-swap";
+constexpr const char *kSwapDev = "/dev/mapper/zirah-swap";
+constexpr int kSwapPriority = 10;
+constexpr u64 kSwapLeast = 1'000'000'000ull;              // 1 GB, as Install Zirah and Disks count
+
+struct SwapRecord { std::string uuid; u64 bytes = 0; };
+SwapRecord loadSwap()
+{
+    SwapRecord r;
+    const std::string t = readFile(kSwapFile, 4096);
+    static const std::regex u("(^|\n)partuuid=([0-9a-f-]{36})(\n|$)"), b("(^|\n)bytes=([0-9]{1,20})(\n|$)");
+    std::smatch m;
+    if (std::regex_search(t, m, u)) r.uuid = m[2].str();
+    if (std::regex_search(t, m, b)) r.bytes = std::strtoull(m[2].str().c_str(), nullptr, 10);
+    if (r.uuid.empty() || r.bytes == 0) return {};
+    return r;
+}
+void saveSwap(const SwapRecord &r)
+{
+    makeDiskDir();
+    if (!writeFile(kSwapFile, "partuuid=" + r.uuid + "\nbytes=" + num(r.bytes) + "\n", 0600))
+        fail("The swap part couldn’t be written down (" + std::string(kSwapFile) + ").");
+}
+
+// The disk Zirah runs from (under /) and the part written down, if it's there
+struct SwapHere { Disk disk; Part part; bool found = false; };
+SwapHere swapHere(const SwapRecord &r)
+{
+    SwapHere h;
+    std::set<std::string> parts, disks;
+    under("/", parts, disks);
+    if (disks.size() != 1 || r.uuid.empty()) return h;
+    h.disk = diskAt(*disks.begin());
+    for (const Part &p : h.disk.parts)
+        if (p.uuid == r.uuid && !parts.count(p.path)) { h.part = p; h.found = true; }
+    return h;
+}
+
+// How much of Zirah's swap is in use (bytes), or -1 while it's off
+long long swapUsed()
+{
+    struct stat want{};
+    if (stat(kSwapDev, &want) != 0 || !S_ISBLK(want.st_mode)) return -1;
+    const std::string t = readFile("/proc/swaps", 1 << 16);
+    size_t pos = t.find('\n');
+    while (pos != std::string::npos && pos + 1 < t.size()) {
+        const size_t nl = t.find('\n', pos + 1);
+        const std::string line = t.substr(pos + 1, nl == std::string::npos ? std::string::npos : nl - pos - 1);
+        pos = nl;
+        std::vector<std::string> f;
+        size_t a = line.find_first_not_of(" \t");
+        while (a != std::string::npos) {
+            const size_t b = line.find_first_of(" \t", a);
+            f.push_back(line.substr(a, b == std::string::npos ? std::string::npos : b - a));
+            a = b == std::string::npos ? b : line.find_first_not_of(" \t", b);
+        }
+        struct stat st{};
+        if (f.size() >= 4 && stat(f[0].c_str(), &st) == 0 && S_ISBLK(st.st_mode) && st.st_rdev == want.st_rdev)
+            return std::strtoll(f[3].c_str(), nullptr, 10) * 1024;
+    }
+    return -1;
+}
+// A line of /proc/meminfo, in bytes
+u64 memInfo(const char *key)
+{
+    const std::string m = readFile("/proc/meminfo", 16384);
+    const size_t at = m.find(std::string("\n") + key + ":");
+    return at == std::string::npos ? 0 : std::strtoull(m.c_str() + at + std::strlen(key) + 2, nullptr, 10) * 1024;
+}
+
+
 // ---- look ----
 
 std::string partJson(const Part &p)
@@ -1213,6 +1320,19 @@ long long ext4Used(const std::string &dev)
     return count && size && freeB <= count ? (long long)((count - freeB) * size) : -1;
 }
 
+// Your files' kind, as it's open at /: ext4, btrfs or xfs
+std::string rootFs()
+{
+    struct statfs sf{};
+    if (statfs("/", &sf) != 0) return {};
+    switch (static_cast<unsigned long>(sf.f_type)) {
+    case 0xEF53: return "ext4";
+    case 0x9123683EUL: return "btrfs";
+    case 0x58465342UL: return "xfs";
+    default: return {};
+    }
+}
+
 int look()
 {
     privateMounts();
@@ -1222,6 +1342,8 @@ int look()
     under("/", rootParts, rootDisks);
     const auto table = mountTable();
     const std::vector<Place> places = loadPlaces();
+    const SwapRecord swapRec = loadSwap();
+    const long long swapInUse = swapUsed();
     std::string out = "{\"disks\":[";
     bool first = true;
     for (Disk &d : listDisks()) {
@@ -1254,7 +1376,7 @@ int look()
             else if (kUsrTypes.count(p.type)) {
                 p.role = "zirah";
                 p.slot = ++slots == 1 ? "a" : "b";
-                if (p.label.rfind("zirah_", 0) == 0) p.version = p.label.substr(7);
+                if (p.label.rfind("zirah_", 0) == 0) p.version = p.label.substr(sizeof("zirah_") - 1);
                 p.running = usrParts.count(p.path) > 0;
             } else if (kUsrExtraTypes.count(p.type)) {
                 p.role = "zirah";
@@ -1262,6 +1384,11 @@ int look()
             } else if (rootParts.count(p.path) || (kRootTypes.count(p.type) && p.label == "zirah-data")) {
                 p.role = "files";
                 p.running = rootParts.count(p.path) > 0;
+            } else if (system && !swapRec.uuid.empty() && p.uuid == swapRec.uuid) {
+                // Zirah's own swap part (see "Swap"): how full while it's on
+                p.role = "zirah-swap";
+                p.running = swapInUse >= 0;
+                p.used = swapInUse;
             } else if (p.type == kSwap || p.fs == "swap") p.role = "swap";
             else if (p.fs == "BitLocker") p.role = "bitlocker";
             else if (p.path == w.partition && w.found) p.role = "windows";
@@ -1275,7 +1402,7 @@ int look()
             p.locked = p.role == "esp" || p.role == "msr" || p.role == "winre" || p.role == "zirah-boot" || p.role == "zirah" ||
                        p.role == "bitlocker" || (p.role == "swap" && !p.mounts.empty()) || bootParts.count(p.path) > 0 ||
                        (p.role == "files" && !p.running);
-            if (p.role == "files" && p.running) p.locked = false;
+            if ((p.role == "files" && p.running) || p.role == "zirah-swap") p.locked = false;
             // Zirah's slot versions: the verity and signature parts share their usr's
             // How full
             if (p.used < 0) {
@@ -1334,7 +1461,8 @@ int look()
         probe(x);
         if (x.fs == "crypto_LUKS") rootEncrypted = true;
     }
-    out += "],\"rootEncrypted\":" + flag(rootEncrypted) + ",\"managed\":" + flag(exists(kManagementKey)) + "}";
+    out += "],\"rootEncrypted\":" + flag(rootEncrypted) + ",\"rootFs\":" + q(rootFs()) + ",\"managed\":" + flag(exists(kManagementKey)) +
+           ",\"swapOff\":" + q(trim(readFile(kSwapOff, 1024))) + "}";
     emit(out);
     return 0;
 }
@@ -1458,8 +1586,11 @@ void layOut(Disk &d, const std::string &kind, const std::string &name, u64 first
         makePlaceIn(d, p, kind, name, owner);
         return;
     }
-    const u64 one = roundDown(firstSize, MiB);
-    if (one < GiB || one + GiB > end - start) fail("Each place needs at least 1 GB.");
+    // Up to whole MiB: Disks' slider counts in GB (1 GB is 1,000,000,000
+    // bytes). The second gets what's left: a few MiB of it go to the disk's
+    // tables and alignment, so it may be that much under 1 GB.
+    const u64 one = roundUp(firstSize, MiB);
+    if (firstSize < 1'000'000'000ull || one + 1'000'000'000ull - 8 * MiB > end - start) fail("Each place needs at least 1 GB.");
     const Part a = newPartition(d, start, one, kind == "zirah" ? kLinux : kMsData, name);
     makePlaceIn(d, a, kind, name, owner);
     progress("table", 50, "Adding the second part");
@@ -1578,7 +1709,14 @@ int growFiles()
         if (!luksGrow(dev.substr(12), why)) fail("The part grew, but its encryption couldn’t follow (" + why + "). Restart: it grows the rest at start-up.");
     }
     progress("fs", 65, "Growing its file system");
-    r = run({need("resize2fs", "e2fsprogs"), dev});
+    const std::string kind = rootFs();
+    if (kind == "btrfs" || kind == "xfs") {
+        const char *growfs = "/usr/lib/systemd/systemd-growfs";
+        if (access(growfs, X_OK) != 0) fail("systemd-growfs isn’t on this system. Restart: it grows the rest at start-up.");
+        r = run({growfs, "/"});
+    } else {
+        r = run({need("resize2fs", "e2fsprogs"), dev});
+    }
     if (r.status != 0) fail("The part grew, but its file system couldn’t follow (" + lastWords(r) + "). Restart: it grows the rest at start-up.");
     progress("done", 100, "Your files is " + gb(files.size));
     emit("{\"ok\":true,\"size\":" + num(files.size) + "}");
@@ -1670,9 +1808,281 @@ void makePending()
     unlink(kPendingFile);
 }
 
+// The places Install Zirah's "Choose my own" made (see the top): once the
+// first account exists, which owns them
+void takeInstallerPlaces()
+{
+    if (exists(kInstallerPlacesTaken)) return;
+    const std::string mark = readFile(kInstallMark, 4096);
+    if (mark.find("\nplace=") == std::string::npos) return;
+    // The first account (Welcome's: an administrator), not the guest
+    uid_t owner = 0;
+    setpwent();
+    while (const passwd *pw = getpwent())
+        if (pw->pw_uid >= 1000 && pw->pw_uid < 60000 && std::string(pw->pw_name) != "zirah-guest" && (!owner || pw->pw_uid < owner))
+            owner = pw->pw_uid;
+    endpwent();
+    if (!owner) return;
+    std::set<std::string> ours, disks;
+    under("/", ours, disks);
+    if (disks.size() != 1) return;
+    const Disk d = diskAt(*disks.begin());
+    std::vector<Place> places = loadPlaces();
+    static const std::regex line("^place=([0-9a-f-]{36}) (zirah|shared) (.+)$");
+    size_t pos = 0;
+    while (pos < mark.size()) {
+        size_t nl = mark.find('\n', pos);
+        if (nl == std::string::npos) nl = mark.size();
+        const std::string text = mark.substr(pos, nl - pos);
+        pos = nl + 1;
+        std::smatch m;
+        if (!std::regex_match(text, m, line)) continue;
+        const std::string uuid = m[1].str(), kind = m[2].str();
+        std::string name;
+        try { name = checkName(m[3].str()); } catch (const Failure &) { continue; }
+        const Part *found = nullptr;
+        for (const Part &p : d.parts)
+            if (p.uuid == uuid) found = &p;
+        bool known = false;
+        for (const Place &pl : places) if (pl.uuid == uuid) known = true;
+        if (!found || known) continue;
+        Part part = *found;
+        probe(part);
+        try {
+            if (kind == "shared" && part.fs == "exfat") {
+                places.push_back({uuid, name, kind, owner});
+                savePlaces(places);
+            } else if (kind == "zirah" && part.fs.empty()) {
+                makePlaceInner(part, kind, name, owner);
+                places = loadPlaces();
+            } else {
+                std::fprintf(stderr, "Install Zirah’s place %s holds %s; left alone\n", name.c_str(), part.fs.empty() ? "nothing" : part.fs.c_str());
+            }
+        } catch (const Failure &f) {
+            std::fprintf(stderr, "Install Zirah’s place %s: %s\n", name.c_str(), f.why.c_str());
+        }
+    }
+    makeDiskDir();
+    writeFile(kInstallerPlacesTaken, "taken\n", 0600);
+}
+
+// Install Zirah's swap part, from the mark: once, at the first start
+void takeInstallerSwap()
+{
+    if (exists(kSwapTaken)) return;
+    const std::string mark = readFile(kInstallMark, 4096);
+    if (mark.empty()) return;   // not a start from a disk Install Zirah made
+    static const std::regex line("(^|\n)swap=([0-9a-f-]{36})(\n|$)");
+    std::smatch m;
+    if (std::regex_search(mark, m, line) && loadSwap().uuid.empty()) {
+        SwapRecord r{m[2].str(), 0};
+        const SwapHere h = swapHere(r);
+        if (h.found && h.part.type == kSwap) {
+            r.bytes = h.part.size;
+            saveSwap(r);
+        } else {
+            std::fprintf(stderr, "Install Zirah’s swap part %s isn’t a swap part on the disk Zirah runs from; left alone\n", r.uuid.c_str());
+        }
+    }
+    makeDiskDir();
+    writeFile(kSwapTaken, "taken\n", 0600);
+}
+
+// Why the part written down can't be used now ("" when it can)
+std::string swapUnusable(const SwapHere &h, const SwapRecord &r)
+{
+    if (!h.found) return "it isn’t on the disk Zirah runs from";
+    const Part &p = h.part;
+    if (p.type != kSwap) return "it isn’t a swap part any more";
+    if (p.size != r.bytes) return "its size isn’t the one written down";
+    std::vector<std::string> on;
+    holders(p.name, on);
+    if (!on.empty()) return "something else uses it";
+    if (!mountsOf(p.name, mountTable()).empty()) return "it’s open";
+    // Blank, or what an earlier start's key left: nothing anything would find
+    // -D: only what is in the part, not its entry in the partition table
+    const Result b = run({need("blkid", "util-linux"), "-p", "-D", "-o", "export", p.path});
+    if (b.status != 2) {
+        std::string what = lastWords(b);
+        const size_t t = b.out.find("TYPE=");
+        if (t != std::string::npos) what = b.out.substr(t + 5, b.out.find('\n', t) - t - 5);
+        return "something was found on it (" + what + ")";
+    }
+    return {};
+}
+// New swap's first MiB written blank, then checked: nothing anything would find
+void blankSwap(const std::string &path)
+{
+    run({need("wipefs", "util-linux"), "-a", "-q", path});
+    const int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    bool ok = fd >= 0;
+    if (ok) {
+        const std::vector<char> zero(MiB, 0);
+        ok = write(fd, zero.data(), zero.size()) == ssize_t(zero.size());
+        ok = fsync(fd) == 0 && ok;
+        close(fd);
+    }
+    if (!ok) fail("The swap part " + path + " couldn’t be written.");
+}
+
+// The part encrypted with a new key (64 random bytes: AES-256 in XTS), made swap, turned on
+struct PlainParams { const char *hash; uint64_t offset, skip, size; uint32_t sectorSize; };
+void swapOn(const SwapHere &h)
+{
+    {
+        Crypt c;
+        void *cd = nullptr;
+        if (c.init(&cd, h.part.path.c_str()) != 0) fail("The swap part couldn’t be prepared for encryption.");
+        PlainParams params{nullptr, 0, 0, 0, 4096};
+        unsigned char key[64];
+        int r = getrandom(key, sizeof key, 0) == ssize_t(sizeof key) ? 0 : -1;
+        if (r == 0) r = c.format(cd, "PLAIN", "aes", "xts-plain64", nullptr, nullptr, sizeof key, &params);
+        if (r == 0) r = c.activateByKey(cd, kSwapName, reinterpret_cast<const char *>(key), sizeof key, 0) >= 0 ? 0 : -1;
+        explicit_bzero(key, sizeof key);
+        c.release(cd);
+        if (r != 0) fail("The swap part couldn’t be encrypted (libcryptsetup said no).");
+    }
+    for (int i = 0; i < 50 && !exists(kSwapDev); ++i) usleep(100 * 1000);
+    const Result m = run({need("mkswap", "util-linux"), "-L", kSwapName, kSwapDev});
+    if (m.status != 0) {
+        luksClose(kSwapName);
+        fail("The swap part couldn’t be made swap (" + lastWords(m) + ").");
+    }
+    if (swapon(kSwapDev, SWAP_FLAG_PREFER | ((kSwapPriority << SWAP_FLAG_PRIO_SHIFT) & SWAP_FLAG_PRIO_MASK)) != 0) {
+        const int e = errno;
+        luksClose(kSwapName);
+        fail("The swap part couldn’t be turned on (" + std::string(std::strerror(e)) + ").");
+    }
+}
+void swapOff()
+{
+    if (exists(kSwapDev) && swapoff(kSwapDev) != 0 && errno != EINVAL) {
+        const int e = errno;
+        fail("The swap part couldn’t be turned off (" + std::string(std::strerror(e)) + ").");
+    }
+    settle();   // udev looks at it once more after swapoff
+    luksClose(kSwapName);
+}
+
+// The kernel's entry for a part taken off the table. Right after the swap is
+// closed, udev may still be looking at the part: partx is then refused, so try
+// again for a few seconds (QEMU, 22 Dec: once was not enough)
+void partOut(const std::string &px, const Disk &d, const Part &p)
+{
+    for (int i = 0; i < 20; ++i) {
+        settle();
+        run({px, "-d", "--nr", std::to_string(p.number), d.path});
+        if (!exists("/sys/class/block/" + p.name)) return;
+        usleep(250 * 1000);
+    }
+}
+
+int swapStart()
+{
+    unlink(kSwapOff);
+    takeInstallerSwap();
+    const SwapRecord r = loadSwap();
+    if (r.uuid.empty()) { emit("{\"ok\":true,\"swap\":false}"); return 0; }
+    if (swapUsed() >= 0) { emit("{\"ok\":true,\"swap\":true}"); return 0; }
+    if (exists(kSwapDev)) luksClose(kSwapName);   // left open by a start that stopped half-way
+    const SwapHere h = swapHere(r);
+    const std::string why = swapUnusable(h, r);
+    if (!why.empty()) {
+        writeFile(kSwapOff, why + "\n", 0644);
+        fail("Zirah’s swap part stays off: " + why + ".");
+    }
+    try {
+        swapOn(h);
+    } catch (const Failure &f) {
+        writeFile(kSwapOff, f.why + "\n", 0644);
+        throw;
+    }
+    emit("{\"ok\":true,\"swap\":true}");
+    return 0;
+}
+int swapStop()
+{
+    swapOff();
+    emit("{\"ok\":true}");
+    return 0;
+}
+
+int swapSize(const std::string &bytesText)
+{
+    const u64 want = bytesArg(bytesText);
+    if (want != 0 && want < kSwapLeast) fail("A swap part needs at least 1 GB, or none.");
+    progress("check", 5, "Looking at the swap part");
+    SwapRecord r = loadSwap();
+    if (r.uuid.empty()) fail("Zirah has no swap part of its own here.");
+    SwapHere h = swapHere(r);
+    if (!h.found || h.part.type != kSwap) fail("Zirah’s swap part isn’t on the disk Zirah runs from.");
+    Disk &d = h.disk;
+    const Part p = h.part;
+    // Its end stays: the start moves, into empty space before it or away from it
+    const u64 end = p.start + p.size;
+    u64 before = d.firstUsable;
+    for (const Part &o : d.parts)
+        if (o.start + o.size <= p.start) before = std::max(before, o.start + o.size);
+    before = roundUp(before, MiB);
+    const u64 bytes = roundUp(want, MiB);
+    if (want && (end < bytes || end - bytes < before)) fail("The swap part can be at most " + gb(end - before) + " here. Nothing was changed.");
+    const u64 start = want ? roundDown(end - bytes, MiB) : 0;
+    if (want && start == p.start) { emit("{\"ok\":true,\"size\":" + num(p.size) + "}"); return 0; }
+
+    // Off: what's in it goes back into memory, if it fits
+    const long long used = swapUsed();
+    if (used > 0 && u64(used) + 256 * MiB > memInfo("MemAvailable"))
+        fail("What’s in the swap part doesn’t fit in memory just now. Close a few apps, then try again. Nothing was changed.");
+    progress("off", 15, "Moving what’s in it back into memory");
+    swapOff();
+    if (exists(kSwapDev)) fail("The swap part couldn’t be closed. Restart, then try again.");
+
+    const std::string sf = need("sfdisk", "fdisk"), px = need("partx", "util-linux"), nr = std::to_string(p.number);
+    if (want == 0) {
+        progress("table", 60, "Removing the part");
+        const Result t = run({sf, "--no-reread", "--delete", d.path, nr});
+        readTable(d);
+        for (const Part &o : d.parts)
+            if (o.uuid == r.uuid) fail("The swap part couldn’t be removed (" + lastWords(t) + "). Restart to use it again.");
+        partOut(px, d, p);
+        unlink(kSwapFile);   // swap-taken stays: the mark's line is never read again
+        progress("done", 100, "The swap part is gone");
+        emit("{\"ok\":true,\"size\":0}");
+        return 0;
+    }
+    progress("table", 45, "Changing the part’s size");
+    const Result t = run({sf, "--no-reread", "-N", nr, d.path}, num(start / d.sector) + "," + num((end - start) / d.sector) + "\n");
+    readTable(d);
+    const Part *now = nullptr;
+    for (const Part &o : d.parts) if (o.uuid == r.uuid) now = &o;
+    if (!now || now->start != start || now->size != end - start || now->type != kSwap)
+        fail("The swap part’s size couldn’t be changed (" + lastWords(t) + "). Restart to use it again.");
+    // Linux's idea of it: a partition's start can't change in place, so out and in again
+    partOut(px, d, p);
+    run({px, "-a", "--nr", nr, d.path});
+    settle();
+    for (int i = 0; i < 40 && !exists(now->path); ++i) usleep(250 * 1000);
+    const u64 kStart = std::strtoull(trim(readFile("/sys/class/block/" + now->name + "/start", 64)).c_str(), nullptr, 10) * 512;
+    const u64 kSize = std::strtoull(trim(readFile("/sys/class/block/" + now->name + "/size", 64)).c_str(), nullptr, 10) * 512;
+    if (kStart != now->start || kSize != now->size) fail("The part changed on the disk, but Linux still sees it as it was. Restart to use it again.");
+    r.bytes = now->size;
+    saveSwap(r);
+    progress("blank", 70, "Making it blank");
+    blankSwap(now->path);
+    progress("on", 85, "Turning it on");
+    h = swapHere(r);
+    const std::string why = swapUnusable(h, r);
+    if (!why.empty()) fail("The swap part changed, but it stays off: " + why + ".");
+    swapOn(h);
+    progress("done", 100, "The swap part is " + gb(r.bytes));
+    emit("{\"ok\":true,\"size\":" + num(r.bytes) + "}");
+    return 0;
+}
+
 int openPlaces()
 {
     makePending();
+    takeInstallerPlaces();
     for (const Place &p : loadPlaces()) {
         const std::string why = openPlace(p);
         if (!why.empty()) std::fprintf(stderr, "%s: %s\n", p.name.c_str(), why.c_str());
@@ -1699,10 +2109,13 @@ int main(int argc, char **argv)
         else if (a.size() == 1 && a[0] == "grow-files") code = growFiles();
         else if (a.size() == 2 && a[0] == "restart-to-stick") code = restartToStick(a[1]);
         else if (a.size() == 1 && a[0] == "open-places") code = openPlaces();
+        else if (a.size() == 1 && a[0] == "swap-start") code = swapStart();
+        else if (a.size() == 1 && a[0] == "swap-stop") code = swapStop();
+        else if (a.size() == 2 && a[0] == "swap-size") code = swapSize(a[1]);
         else {
             std::fprintf(stderr, "zirah-parts-helper look | shrink-windows DISK PART BYTES | make-place DISK START BYTES zirah|shared NAME |\n"
                                  "  set-up DISK zirah|shared NAME [BYTES NAME2] | erase DISK zirah|shared NAME | grow-files |\n"
-                                 "  restart-to-stick DISK | open-places\n");
+                                 "  restart-to-stick DISK | open-places | swap-start | swap-stop | swap-size BYTES\n");
             code = 2;
         }
     } catch (const Failure &f) {

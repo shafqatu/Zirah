@@ -1,5 +1,7 @@
 #include "capture.h"
 #include "shell.h"
+#include "barlayout.h"
+#include "updates.h"
 #include "homefolders.h"
 #include "sessionsettings.h"
 #include "onbattery.h"
@@ -26,6 +28,7 @@
 #include "clipboard.h"
 #include "lookup.h"
 #include "keysheet.h"
+#include "plugins.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -422,18 +425,24 @@ void ShellController::loadSettings()
     m_nightTo = hhmm.match(night.value("to").toString()).hasMatch() ? night.value("to").toString() : QStringLiteral("07:00");
     m_nightTemp = qBound(3000, night.value("temperature").toInt(4000), 5500);
     m_wallpapers = o.value("wallpapers").toObject().toVariantMap();
-    m_topBar = o.value("topBar").toObject().toVariantMap();
-    normalizeTopBar();
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
     if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
     normalizePrefs();
+    // (after the prefs: the weather's place on the bar was one of them)
+    m_topBar = o.value("topBar").toObject().toVariantMap();
+    normalizeTopBar();
+    // The first order written down, so Control Panel draws the bar as it is
+    // (it reads shell.json; old settings had no order, or "hidden" items)
+    if (!o.value("topBar").toObject().contains("layout") && QFileInfo::exists(settingsPath())
+        && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"))
+        QTimer::singleShot(0, this, [this] { saveSettings(); });
     applyRegion();
     if (!m_prefs.value("privacy.mic").toBool()) QTimer::singleShot(3000, this, [this] { muteMicrophones(true, true); });
     const QJsonObject slide = o.value("slideshow").toObject();
     const QString interval = slide.value("interval").toString();
     m_slideInterval = QStringList{"hour", "day"}.contains(interval) ? interval : QString();
-    m_slideSource = slide.value("source").toString() == "all" ? QStringLiteral("all") : QStringLiteral("mine");
+    m_slideSource = slideSource(slide.value("source").toString());
     m_slideLast = qint64(slide.value("last").toDouble());
     if (o.contains("pinned")) {
         m_pinned.clear();
@@ -644,21 +653,40 @@ QString ShellController::setWallpaperFromFile(const QString &path)
     return {};
 }
 
-// Zirah's own pictures for a theme, in order (the slideshow's "all")
-static QStringList zirahPictures(const QString &theme)
+// Zirah's own pictures for a theme, in order: the theme's own ("theme"), one
+// group of index.json ("modern", "classic", "technology"; in a theme with a
+// style of its own, redrawn in its colours), or all of them ("all")
+static QStringList zirahPictures(const QString &theme, const QString &group)
 {
     QStringList out;
-    for (const QJsonValue &v : wallpaperIndex().value("themes").toObject().value(theme).toArray()) {
-        const QString id = v.toObject().value("id").toString();
-        if (wallpaperInstalled(id)) out << id;
+    if (group == "all" || group == "theme")
+        for (const QJsonValue &v : wallpaperIndex().value("themes").toObject().value(theme).toArray()) {
+            const QString id = v.toObject().value("id").toString();
+            if (wallpaperInstalled(id)) out << id;
+        }
+    const QString style = wallpaperIndex().value("styles").toObject().value(theme).toString();
+    for (const QJsonValue &g : wallpaperIndex().value("groups").toArray()) {
+        if (group != "all" && g.toObject().value("id").toString() != group) continue;
+        for (const QJsonValue &v : g.toObject().value("pictures").toArray()) {
+            const QString id = (style.isEmpty() ? QString() : style + '-') + v.toObject().value("id").toString();
+            if (wallpaperInstalled(id) && !out.contains(id)) out << id;
+        }
     }
     return out;
+}
+
+// What the slideshow goes through: your pictures ("mine"), Zirah's for the
+// theme and yours ("all"), or one group of Zirah's
+QString ShellController::slideSource(const QString &source)
+{
+    static const QStringList known{"mine", "all", "theme", "modern", "classic", "technology"};
+    return known.contains(source) ? source : QStringLiteral("mine");
 }
 
 void ShellController::setSlideshow(const QString &interval, const QString &source)
 {
     const QString i = QStringList{"hour", "day"}.contains(interval) ? interval : QString();
-    const QString s = source == "all" ? QStringLiteral("all") : QStringLiteral("mine");
+    const QString s = slideSource(source);
     if (i == m_slideInterval && s == m_slideSource) return;
     m_slideInterval = i;
     m_slideSource = s;
@@ -675,8 +703,8 @@ void ShellController::advanceSlideshow(bool force)
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     const qint64 every = m_slideInterval == "hour" ? 3600 : 86400;
     if (!force && now - m_slideLast < every) return;
-    QStringList list = zirah::wallpapers::collection();
-    if (m_slideSource == "all") list = zirahPictures(m_theme) + list;
+    QStringList list = m_slideSource == "mine" || m_slideSource == "all" ? zirah::wallpapers::collection() : QStringList();
+    if (m_slideSource != "mine") list = zirahPictures(m_theme, m_slideSource) + list;
     m_slideLast = now;
     if (list.size() < 2) { saveSettings(); return; }
     // Nothing chosen yet means the theme's default is showing: move on from it,
@@ -1009,7 +1037,12 @@ void ShellController::installPackage(const QString &path)
 
 // ---- the top bar's settings ------------------------------------------------------------
 static const QStringList kBarItems{"priv", "sec", "upd", "act", "net", "sound", "bt", "bat", "bell"};
-static const QStringList kAlwaysShown{"priv", "sec", "net", "bat"};
+
+// What can be on the top bar, the ready-made bars and the rules: barlayout.h
+namespace bl = zirah::barlayout;
+static const QStringList &kStaysOn = bl::staysOn();
+static const QStringList &kExtras = bl::extras();
+static const QStringList &kLightsOff = bl::lightsOff();
 
 // Fill in what's missing and drop what isn't known, so QML can trust every key.
 void ShellController::normalizeTopBar()
@@ -1021,20 +1054,36 @@ void ShellController::normalizeTopBar()
     pick("style", {"island", "symbols", "readings", "custom"});
     pick("activity", {"auto", "graphs", "off", "bars", "numbers"});
     pick("size", {"standard", "compact", "large"});
+    // The keyboard on the bar: its flag, or letters ("EN") as before 0.9.6
+    pick("keyboard", {"flag", "letters"});
     QVariantMap meters = b.value("meters").toMap(), m;
     for (const QString &k : {"cpu", "gpu", "mem", "swap", "net"}) m[k] = meters.contains(k) ? meters.value(k).toBool() : true;
     b["meters"] = m;
     static const QVariantMap customDefaults{{"priv", "reading"}, {"sec", "reading"}, {"upd", "symbol"}, {"act", "symbol"}, {"net", "reading"},
                                             {"sound", "symbol"}, {"bt", "symbol"}, {"bat", "reading"}, {"bell", "symbol"}};
     QVariantMap custom = b.value("custom").toMap(), c;
+    // Before 0.9.6 the Custom style could hide an item; that is now its place
+    // off the bar, which every style keeps
+    QStringList hiddenBefore;
     for (const QString &k : kBarItems) {
         QString v = custom.value(k).toString();
-        if (!QStringList{"symbol", "reading", "hidden"}.contains(v) || (v == "hidden" && kAlwaysShown.contains(k)))
-            v = customDefaults.value(k).toString();
+        if (v == "hidden" && b.value("style") == "custom" && !kStaysOn.contains(k)) hiddenBefore << k;
+        if (!QStringList{"symbol", "reading"}.contains(v)) v = customDefaults.value(k).toString();
         c[k] = v;
     }
     b["custom"] = c;
+    if (!b.value("layout").toMap().contains("end")) {
+        if (m_prefs.value("bar.weather").toBool() == false && m_prefs.contains("bar.weather")) hiddenBefore << "weather";
+        b["layout"] = bl::firstLayout(hiddenBefore);
+    }
+    b["layout"] = bl::clean(b.value("layout").toMap());
+    QStringList off;
+    for (const QVariant &v : b.value("lightsOff").toList())
+        if (kLightsOff.contains(v.toString()) && !off.contains(v.toString())) off << v.toString();
+    b["lightsOff"] = off;
     m_topBar = b;
+    // Desktop & Dock's "Show the weather in the top bar" says where the weather is
+    m_prefs.insert("bar.weather", bl::onBar(b.value("layout").toMap(), "weather"));
     // The meters are only sampled while the bar shows them
     if (m_activity) m_activity->setRunning(barActivity() != "off");
 }
@@ -1050,7 +1099,12 @@ QVariantMap ShellController::topBar() const
 {
     QVariantMap b = m_topBar;
     b["activityChoice"] = b.value("activity");
-    b["activity"] = barActivity();
+    // (the meters off the bar: nothing to sample or draw)
+    b["activity"] = bl::onBar(m_topBar.value("layout").toMap(), "act") ? barActivity() : QStringLiteral("off");
+    // What the bar can't do without, and the lights that can be switched off (ArrangeBar.qml, Control Panel)
+    b["staysOn"] = kStaysOn;
+    b["extras"] = kExtras;
+    b["lightsKnown"] = kLightsOff;
     return b;
 }
 
@@ -1065,8 +1119,21 @@ QVariantMap ShellController::activity() const { return m_activity ? m_activity->
 void ShellController::setTopBar(const QString &key, const QString &value)
 {
     QVariantMap b = m_topBar;
-    if (key == "style" || key == "activity" || key == "size") {
+    if (key == "style" || key == "activity" || key == "size" || key == "keyboard") {
         b[key] = value;
+    } else if (key == "layout") {
+        const QJsonDocument doc = QJsonDocument::fromJson(value.toUtf8());
+        if (!doc.isObject()) return;
+        b["layout"] = bl::clean(doc.object().toVariantMap());
+    } else if (key == "preset") {
+        b["layout"] = bl::preset(value);
+    } else if (key.startsWith("show.") && (bl::items().contains(key.mid(5)) || bl::isPlugin(key.mid(5)))) {
+        b["layout"] = bl::withItem(b.value("layout").toMap(), key.mid(5), value == "on" || value == "true");
+    } else if (key.startsWith("light.") && kLightsOff.contains(key.mid(6))) {
+        QStringList off = b.value("lightsOff").toStringList();
+        off.removeAll(key.mid(6));
+        if (value == "off" || value == "false") off << key.mid(6);
+        b["lightsOff"] = off;
     } else if (key.startsWith("meter.")) {
         QVariantMap m = b.value("meters").toMap();
         m[key.mid(6)] = (value == "on" || value == "true");
@@ -1084,6 +1151,14 @@ void ShellController::setTopBar(const QString &key, const QString &value)
     if (m_topBar == before) return;
     saveSettings();
     emit settingsChanged();
+}
+
+void ShellController::arrangeBar(bool on)
+{
+    if (on == m_arrangingBar) return;
+    if (on) closePanels();
+    m_arrangingBar = on;
+    emit arrangingBarChanged();
 }
 
 // Who uses the camera or microphone, by the names people know the apps by
@@ -1739,10 +1814,19 @@ void ShellController::logOut()
 {
     closePanels();
     const QString id = qEnvironmentVariable("XDG_SESSION_ID");
-    runDetached(id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id});
+    const QStringList argv = id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id};
+    if (m_leaving) return;
+    // Zirah's lit steel first (GoodbyeScreen.qml), as shutting down shows it,
+    // then the session ends: a moment for it to come up and be seen. Should
+    // the session still be here a while later (logind said no), the screen
+    // goes and the desktop is back.
+    m_leaving = true;
+    emit leavingChanged();
+    QTimer::singleShot(900, this, [this, argv] { runDetached(argv); });
+    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; emit leavingChanged(); } });
 }
-void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot"}); }
-void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff"}); }
+void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
+void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
 void ShellController::suspend() { closePanels(); runDetached({"systemctl", "suspend"}); }
 
 // The power menu: Log out, Restart and Shut down ask once, then happen by
@@ -1753,6 +1837,7 @@ void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
     if (m_powerStage == QLatin1String("closing") || m_powerStage == QLatin1String("waiting")) cancelPower();
+    m_powerKeep = false;
     closePanels();
     m_powerAsk = what;
     m_powerStage = QStringLiteral("asking");
@@ -1776,6 +1861,13 @@ void ShellController::askPower(const QString &what)
     }
     m_powerTimer.start();
     emit powerChanged();
+}
+
+void ShellController::askPowerKeeping(const QString &what)
+{
+    if (what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    askPower(what);
+    m_powerKeep = true;
 }
 
 void ShellController::confirmPower()
@@ -1863,10 +1955,17 @@ void ShellController::checkAppsClosed()
 void ShellController::powerNow(const QString &whatRef)
 {
     const QString what = whatRef;   // a copy: it is often m_powerAsk, which cancelPower() clears
+    const bool keep = m_powerKeep && what != QLatin1String("logout");
+    m_powerKeep = false;
     const uint note = m_powerNote;
     m_powerNote = 0;
     cancelPower();
     if (note) if (NotificationServer *notes = NotificationServer::instance()) notes->close(note, 3);
+    // Without the update that's ready: today's version starts next, then down
+    if (keep && UpdatesWatch::instance() && UpdatesWatch::instance()->ready()) {
+        UpdatesWatch::instance()->keepThen([this, what] { what == QLatin1String("restart") ? restart() : shutDown(); });
+        return;
+    }
     if (what == QLatin1String("logout")) logOut();
     else if (what == QLatin1String("restart")) restart();
     else if (what == QLatin1String("shutdown")) shutDown();
@@ -1874,6 +1973,7 @@ void ShellController::powerNow(const QString &whatRef)
 
 void ShellController::cancelPower()
 {
+    m_powerKeep = false;
     m_powerTimer.stop();
     m_closeTimer.stop();
     if (m_powerNote) {
@@ -2023,6 +2123,10 @@ QString ShellController::setPref(const QString &key, const QVariant &value)
     if (!p) return tr("That isn’t a setting.");
     const QVariant v = coercePref(*p, value);
     if (!v.isValid()) return tr("That isn’t a choice for this setting.");
+    if (key == "bar.weather") {
+        setTopBar("show.weather", v.toBool() ? QStringLiteral("on") : QStringLiteral("off"));
+        return {};
+    }
     if (m_prefs.value(key) == v) return {};
     if (key == "a11y.contrast") {
         // High contrast is the Mono look; off brings back the one before
@@ -2137,6 +2241,7 @@ void ShellController::inputAction(const QString &what)
     else if (act == "emoji") openEmoji();
     else if (act == "taskmanager") openTaskManager();
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
+    else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
     else if (act == "dnd") { if (NotificationServer *n = NotificationServer::instance()) n->setDoNotDisturb(!n->doNotDisturb()); }
     else if (act == "desktop-left") { if (m_workspace > 0) setWorkspace(m_workspace - 1); }
     else if (act == "desktop-right") { if (m_workspace + 1 < m_workspaceCount) setWorkspace(m_workspace + 1); }

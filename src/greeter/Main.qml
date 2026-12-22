@@ -34,6 +34,9 @@ Window {
     readonly property color accentInk: "#FFFFFF"
     readonly property color warn: "#B45309"
     readonly property string displayFont: "Sora"
+    // The logo over the clock: 120 px on a tall screen, smaller on a short one,
+    // so the clock and the sign-in card still fit under it
+    readonly property int brandSize: Math.round(Math.max(64, Math.min(120, height * 0.11)))
 
     // Fingerprint login (pam_zirah_finger and the finger broker): the ring,
     // the badge and the line under Sign in
@@ -72,17 +75,36 @@ Window {
     // Click anywhere else closes the menus.
     MouseArea { anchors.fill: parent; onClicked: win.menu = "" }
 
-    // ---- top left: the clock ----------------------------------------------------
+    // ---- top: Zirah's logo and name, as the start-up screen shows them (22 Dec
+    // 2026, the user: "L2 · Centred above clock"; until then 44 px in the corner)
+    Column {
+        id: brand
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: win.height < 820 ? 24 : 40 }
+        spacing: Math.round(win.brandSize * 0.06)
+        Accessible.role: Accessible.StaticText
+        Accessible.name: "Zirah"
+        Mark { anchors.horizontalCenter: parent.horizontalCenter; size: win.brandSize; finish: "blueSteel" }
+        // The wordmark: Latin in every language, as on the start-up screen
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "ZIRAH"
+            color: win.ink
+            font.family: win.displayFont; font.weight: Font.DemiBold
+            font.pixelSize: Math.round(win.brandSize * 0.2); font.letterSpacing: Math.round(win.brandSize * 0.035)
+        }
+    }
+
+    // ---- the clock, under the logo -----------------------------------------------
     Column {
         id: clockColumn
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 56 }
+        anchors { horizontalCenter: parent.horizontalCenter; top: brand.bottom; topMargin: Math.round(win.brandSize * 0.12) }
         spacing: 4
         scale: win.textScale; transformOrigin: Item.Top
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.timeText; color: win.ink; font.family: win.displayFont; font.pixelSize: Theme.fs(72); font.weight: Font.Medium; font.letterSpacing: -1 }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Greeter.dateText; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(18) }
     }
 
-    // ---- top right: the mark, network and battery --------------------------------
+    // ---- top right: network and battery -------------------------------------------
     Row {
         anchors { right: parent.right; rightMargin: 40; top: parent.top; topMargin: 40 }
         spacing: 16
@@ -106,7 +128,6 @@ Window {
                 color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
             }
         }
-        Mark { anchors.verticalCenter: parent.verticalCenter; size: 44; finish: "blueSteel" }
     }
 
     // ---- an alarm ringing for someone who isn't logged in: the time only (Zirah Clocks)
@@ -153,8 +174,10 @@ Window {
     Rectangle {
         id: card
         anchors.centerIn: parent
-        // Below a ringing alarm's card
-        anchors.verticalCenterOffset: 20 + (alarmCard.visible ? Math.max(0, alarmCard.y + alarmCard.height + 20 - (win.height - height) / 2 - 20) : 0)
+        // Below the clock, or a ringing alarm's card under it
+        readonly property real below: alarmCard.visible ? alarmCard.y + alarmCard.height + 20
+                                                        : clockColumn.y + clockColumn.height * clockColumn.scale + 28
+        anchors.verticalCenterOffset: Math.max(20, below - (win.height - height) / 2)
         width: 340 * win.textScale
         height: cardColumn.implicitHeight + 48
         radius: 16

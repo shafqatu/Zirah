@@ -12,6 +12,8 @@
 #include <QProcess>
 #include <QRandomGenerator>
 #include <QRegularExpression>
+#include <QSettings>
+#include <QUrl>
 #include <QStandardPaths>
 
 #include <archive.h>
@@ -22,6 +24,8 @@
 
 namespace {
 const QString kHelper = QStringLiteral("/usr/libexec/zirah/zirah-vpn-run");
+// The person's own addresses for providers' pages
+QString pagesFile() { return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/vpn-pages.conf"); }
 
 // The file inside a signed profile (an iPhone's or a Mac's): its signature
 // isn't what decides here, the person adding it is
@@ -46,6 +50,9 @@ bool isConfig(const QString &name) { return name.endsWith(QLatin1String(".ovpn")
 
 VpnFinder::VpnFinder(QObject *parent) : QObject(parent)
 {
+    QSettings own(pagesFile(), QSettings::IniFormat);
+    own.beginGroup(QStringLiteral("pages"));
+    for (const QString &id : own.childKeys()) m_pages.insert(id, own.value(id).toString());
     m_settle.setInterval(700);
     connect(&m_settle, &QTimer::timeout, this, &VpnFinder::lookAtDownloads);
 }
@@ -261,6 +268,54 @@ void VpnFinder::probe(const QString &address)
     connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) over(); });
     m_probing = true;
     emit probingChanged();
+    p->start();
+}
+
+// ---- A provider's page -------------------------------------------------------------------------
+
+QString VpnFinder::setPage(const QString &provider, const QString &url)
+{
+    static const QRegularExpression idOk(QStringLiteral("^[a-z0-9]{1,24}$"));
+    if (!idOk.match(provider).hasMatch()) return tr("That isn’t a provider Zirah knows.");
+    QString text = url.trimmed();
+    if (!text.isEmpty() && !text.contains(QLatin1String("://"))) text.prepend(QLatin1String("https://"));
+    const QUrl u(text, QUrl::StrictMode);
+    if (!text.isEmpty()) {
+        if (text.size() > 400 || !u.isValid() || u.host().isEmpty() || !u.host().contains(QLatin1Char('.')) || !u.userInfo().isEmpty())
+            return tr("That doesn’t look like a web address.");
+        if (u.scheme() != QLatin1String("https")) return tr("Only https:// addresses: an account page needs a safe connection.");
+        text = u.toString(QUrl::FullyEncoded);
+    }
+    QSettings own(pagesFile(), QSettings::IniFormat);
+    own.beginGroup(QStringLiteral("pages"));
+    if (text.isEmpty()) { own.remove(provider); m_pages.remove(provider); }
+    else { own.setValue(provider, text); m_pages.insert(provider, text); }
+    own.endGroup();
+    own.sync();
+    if (own.status() != QSettings::NoError) return tr("The address couldn’t be saved.");
+    emit pagesChanged();
+    return QString();
+}
+
+void VpnFinder::reach(const QString &url)
+{
+    if (m_reach) { m_reach->disconnect(this); m_reach->kill(); m_reach->deleteLater(); }
+    auto *p = m_reach = new QProcess(this);
+    p->setProgram(kHelper);
+    p->setArguments({QStringLiteral("--reach"), url});
+    p->setStandardErrorFile(QProcess::nullDevice());
+    const auto over = [this, p, url] {
+        if (m_reach != p) return;
+        QVariantMap r = QJsonDocument::fromJson(p->readAllStandardOutput()).object().toVariantMap();
+        m_reach = nullptr;
+        p->deleteLater();
+        // (no answer from the helper: nothing is said, as if it answered)
+        if (r.isEmpty()) r = {{"ok", true}, {"step", QString()}};
+        r.insert(QStringLiteral("url"), url);
+        emit reached(r);
+    };
+    connect(p, &QProcess::finished, this, over);
+    connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) over(); });
     p->start();
 }
 

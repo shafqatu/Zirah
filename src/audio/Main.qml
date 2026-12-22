@@ -166,24 +166,228 @@ Window {
         menu.openAt(Math.max(8, p.x - 200), p.y - 12 - list.length * 30, list)
     }
     function moreMenu(from) {
-        menuKind = "more"
-        const now = AudioApp.nowPlaying
-        menuPaths = now.path ? [now.path] : []; menuIndex = 0
+        const all = commands.collect(true).entries
+        const ids = ["song.love", "song.addto", "song.tags", "song.show", "song.addlib", "-", "about", "quit"]
+        const list = ids.map((id) => id === "-" ? { separator: true } : all.find((e) => e && e.id === id)).filter((e) => !!e)
         const p = from.mapToItem(frame, 0, 0)
-        menu.menuWidth = 240
-        const list = [
-            { id: "love", label: AudioApp.isLoved(now.path || "") ? qsTr("Don't love") : qsTr("Love"), enabled: now.inLibrary === true },
-            { id: "addto", label: qsTr("Add to playlist…"), enabled: !!now.path },
-            { id: "tags", label: qsTr("Edit tags…"), enabled: !!now.path },
-            { id: "show", label: qsTr("Show in Files"), enabled: !!now.path },
-            { id: "addlib", label: qsTr("Add to library"), enabled: now.canAddToLibrary === true },
-            { separator: true },
-            { id: "about", label: qsTr("What plays, and what doesn't") },
-            { id: "quit", label: qsTr("Quit Zirah Audio") }
-        ]
-        menu.openAt(Math.max(8, p.x - 200), p.y - 12 - list.length * 30, list)
+        menu.menuWidth = 260
+        menu.openAt(Math.max(8, p.x - 220), p.y - 12 - list.length * 30, list)
     }
+
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // "This Song" is the one playing; "This Album" the one open; "This Playlist" the one open.
+    // (The right-click menus act on the row clicked: their ids are the short ones below.)
+    readonly property var now: AudioApp.nowPlaying
+    readonly property bool songViews: ["songs", "recent", "loved", "recordings"].indexOf(view) >= 0
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Audio")
+        helpAbout: "app:org.zirah.Audio"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "song", title: qsTr("Song"), icon: Icons.note },
+                { id: "album", title: qsTr("Album"), icon: Icons.disc },
+                { id: "controls", title: qsTr("Controls"), icon: Icons.play, upright: true },
+                { id: "sound", title: qsTr("Sound"), icon: Icons.volume }]
+        entries: () => {
+            const q = AudioApp.queue
+            const pl = AudioApp.player
+            const now = root.now
+            const song = !!now.path
+            const nothing = qsTr("Nothing playing")
+            const album = root.view === "album" && root.albumId > 0
+            const noAlbum = qsTr("Open an album first")
+            const list = root.view === "playlist" && root.playlist !== ""
+            const noList = qsTr("Open a playlist first")
+            const queued = q.count > 0
+            const noQueue = qsTr("Nothing to play")
+            const rows = []
+            for (let i = 0; i < Math.min(q.count, 50); ++i) {
+                const r = q.get(i)
+                rows.push({ title: r.title || "", artist: r.artist || "", current: r.current === true })
+            }
+            const listPaths = list ? AudioApp.library.playlistPaths(root.playlist).slice(0, 50) : []
+            const sleep = AudioApp.sleep
+            const sleepOn = (id) => sleep.active && (sleep.mode === id || (sleep.mode === "minutes" && Math.round(sleep.minutes) === Number(id)))
+            const albumSort = AudioApp.settings.albumSort || "name"
+            const songSort = root.songViews ? (AudioApp.settings["sort_" + root.view] || "") : ""
+            const presets = pl.eqPresets || []
+            const goTo = (v, label, words) => ({ id: "go:" + v, menu: "view", label: label, checked: root.view === v, words: words })
+            return [
+                { id: "newPlaylist", menu: "file", label: qsTr("New Playlist…"), words: qsTr("make list") },
+                { separator: true, menu: "file" },
+                { id: "playlist.play", menu: "file", label: qsTr("Play This Playlist"), enabled: list, reason: noList },
+                { id: "playlist.rename", menu: "file", label: qsTr("Rename This Playlist…"), enabled: list, reason: noList, words: qsTr("name") },
+                { id: "playlist.delete", menu: "file", label: qsTr("Delete This Playlist…"), enabled: list, reason: noList, words: qsTr("remove bin trash") },
+                { separator: true, menu: "file" },
+                { id: "quit", menu: "file", label: qsTr("Quit Zirah Audio"), shortcut: "Ctrl+Q", words: qsTr("exit stop the music close") },
+
+                commands.std("find", { label: qsTr("Search Music"), words: qsTr("find song album artist") }),
+                { id: "removeFromPlaylist", menu: "edit", label: qsTr("Remove from This Playlist"), enabled: listPaths.length > 0,
+                  reason: list ? qsTr("This playlist is empty") : noList, words: qsTr("take out delete song"),
+                  submenu: listPaths.map((p, i) => ({ id: "plremove:" + i, label: AudioApp.songInfo(p).title || p.split("/").pop() })) },
+
+                goTo("albums", qsTr("Albums"), qsTr("library")),
+                goTo("songs", qsTr("Songs"), qsTr("library tracks")),
+                goTo("artists", qsTr("Artists"), qsTr("library bands singers")),
+                goTo("recent", qsTr("Recently Added"), qsTr("new library")),
+                goTo("loved", qsTr("Loved"), qsTr("favourites hearts")),
+                goTo("recordings", qsTr("Recordings"), qsTr("recorder voice")),
+                { separator: true, menu: "view" },
+                { id: "nowPlaying", menu: "view", label: qsTr("Now Playing"), shortcut: "L", checked: root.view === "now", words: qsTr("words lyrics cover stage") },
+                { id: "queuePane", menu: "view", label: qsTr("Up Next"), checked: root.pane === "queue", enabled: queued || root.pane === "queue",
+                  reason: qsTr("Nothing queued"), words: qsTr("queue") },
+                { id: "soundPane", menu: "view", label: qsTr("Sound Panel"), checked: root.pane === "sound", enabled: queued || root.pane === "sound",
+                  reason: qsTr("Nothing queued"), words: qsTr("equalizer sleep timer speed output") },
+                { id: "mini", menu: "view", label: qsTr("Mini Player"), checked: mini.visible, enabled: queued || mini.visible,
+                  reason: qsTr("Nothing queued"), words: qsTr("small window on top") },
+                { separator: true, menu: "view" },
+                { id: "albumSort", menu: "view", label: qsTr("Sort Albums"), enabled: root.view === "albums", reason: qsTr("Only in Albums"), words: qsTr("order"),
+                  submenu: [{ id: "name", label: qsTr("By Name") }, { id: "artist", label: qsTr("By Artist") }, { id: "year", label: qsTr("By Year") },
+                            { id: "added", label: qsTr("Recently Added") }, { id: "plays", label: qsTr("Most Played") }]
+                           .map((o) => ({ id: "albumSort:" + o.id, label: o.label, checked: albumSort === o.id })) },
+                { id: "songSort", menu: "view", label: qsTr("Sort Songs"), enabled: root.songViews, reason: qsTr("Only in a list of songs"), words: qsTr("order"),
+                  submenu: [{ id: "listed", s: "", label: qsTr("As Listed") }, { id: "name", s: "name", label: qsTr("By Name") },
+                            { id: "artist", s: "artist", label: qsTr("By Artist") }, { id: "album", s: "album", label: qsTr("By Album") },
+                            { id: "year", s: "year", label: qsTr("By Year") }, { id: "added", s: "added", label: qsTr("By Date Added") },
+                            { id: "plays", s: "plays", label: qsTr("By Plays") }, { id: "length", s: "length", label: qsTr("By Length") }]
+                           .map((o) => ({ id: "songSort:" + o.id, label: o.label, checked: songSort === o.s }))
+                           .concat([{ separator: true },
+                                    { id: "songSort:reverse", label: qsTr("Reverse Order"), checked: AudioApp.settings["desc_" + root.view] === true,
+                                      enabled: songSort !== "" }]) },
+                { separator: true, menu: "view" },
+                { id: "back", menu: "view", label: qsTr("Back"), shortcut: "Esc",
+                  enabled: root.pane !== "" || ["now", "about", "search", "album", "artist"].indexOf(root.view) >= 0,
+                  reason: qsTr("Nothing to go back from") },
+
+                { id: "song.love", menu: "song", label: song && AudioApp.isLoved(now.path) ? qsTr("Don’t Love") : qsTr("Love"),
+                  enabled: now.inLibrary === true, reason: song ? qsTr("Only for songs in the library") : nothing, words: qsTr("heart favourite") },
+                { id: "song.addto", menu: "song", label: qsTr("Add to a Playlist…"), enabled: song, reason: nothing },
+                { id: "song.tags", menu: "song", label: qsTr("Edit Tags…"), enabled: song, reason: nothing, words: qsTr("title artist cover") },
+                { id: "song.show", menu: "song", label: qsTr("Show in Files"), enabled: song, reason: nothing, words: qsTr("folder") },
+                { id: "song.addlib", menu: "song", label: qsTr("Add to Library"), enabled: now.canAddToLibrary === true,
+                  reason: song ? qsTr("Only for a song played from outside the library") : nothing },
+
+                { id: "album.play", menu: "album", label: qsTr("Play This Album"), enabled: album, reason: noAlbum },
+                { id: "album.shuffle", menu: "album", label: qsTr("Shuffle This Album"), enabled: album, reason: noAlbum },
+                { id: "album.nextAll", menu: "album", label: qsTr("Play This Album Next"), enabled: album, reason: noAlbum, words: qsTr("queue") },
+                { id: "album.queueAll", menu: "album", label: qsTr("Add This Album to the Queue"), enabled: album, reason: noAlbum },
+                { id: "album.addto", menu: "album", label: qsTr("Add This Album to a Playlist…"), enabled: album, reason: noAlbum },
+                { separator: true, menu: "album" },
+                { id: "album.tags", menu: "album", label: qsTr("Edit This Album’s Tags…"), enabled: album, reason: noAlbum, words: qsTr("title artist cover") },
+                { id: "album.loudness", menu: "album", label: qsTr("Even Out Loudness…"), enabled: album, reason: noAlbum, words: qsTr("replaygain volume measure") },
+                { id: "album.show", menu: "album", label: qsTr("Show This Album in Files"), enabled: album, reason: noAlbum, words: qsTr("folder") },
+
+                { id: "playPause", menu: "controls", label: AudioApp.playing ? qsTr("Pause") : qsTr("Play"), shortcut: "Space", enabled: queued, reason: noQueue,
+                  words: qsTr("start stop resume") },
+                { id: "previousTrack", menu: "controls", label: qsTr("Previous Song"), shortcut: "Ctrl+Left", enabled: queued, reason: noQueue, words: qsTr("back track") },
+                { id: "nextTrack", menu: "controls", label: qsTr("Next Song"), shortcut: "Ctrl+Right", enabled: q.canGoNext, reason: queued ? qsTr("Nothing comes next") : noQueue,
+                  words: qsTr("skip track") },
+                { id: "seekBack5", menu: "controls", label: qsTr("Back 5 Seconds"), shortcut: "Left", enabled: queued, reason: noQueue, words: qsTr("rewind") },
+                { id: "seekForward5", menu: "controls", label: qsTr("On 5 Seconds"), shortcut: "Right", enabled: queued, reason: noQueue, words: qsTr("forward skip") },
+                { separator: true, menu: "controls" },
+                { id: "shuffleQueue", menu: "controls", label: qsTr("Shuffle"), checked: q.shuffle, enabled: queued, reason: noQueue, words: qsTr("random order") },
+                { id: "repeat", menu: "controls", label: qsTr("Repeat"), enabled: queued, reason: noQueue, words: qsTr("loop again"),
+                  submenu: [{ id: "repeat:off", label: qsTr("Repeat Off"), checked: q.repeat === "off" },
+                            { id: "repeat:all", label: qsTr("Repeat All"), checked: q.repeat === "all" },
+                            { id: "repeat:one", label: qsTr("Repeat This Song"), checked: q.repeat === "one" }] },
+                { separator: true, menu: "controls" },
+                { id: "queuePlay", menu: "controls", label: qsTr("Play from the Queue"), enabled: queued, reason: qsTr("Nothing queued"), words: qsTr("up next play now"),
+                  submenu: rows.map((r, i) => ({ id: "qplay:" + i, label: r.artist ? qsTr("%1 — %2").arg(r.title).arg(r.artist) : r.title, checked: r.current })) },
+                { id: "queueRemove", menu: "controls", label: qsTr("Take Out of the Queue"), enabled: queued, reason: qsTr("Nothing queued"), words: qsTr("up next remove"),
+                  submenu: rows.map((r, i) => ({ id: "qremove:" + i, label: r.artist ? qsTr("%1 — %2").arg(r.title).arg(r.artist) : r.title })) },
+                { id: "qclear", menu: "controls", label: qsTr("Clear the Queue"), enabled: queued, reason: qsTr("Nothing queued"), words: qsTr("up next empty") },
+                { separator: true, menu: "controls" },
+                { id: "slower", menu: "controls", label: qsTr("Slower"), shortcut: "[", enabled: queued, reason: noQueue, words: qsTr("speed") },
+                { id: "faster", menu: "controls", label: qsTr("Faster"), shortcut: "]", enabled: queued, reason: noQueue, words: qsTr("speed") },
+                { id: "normalSpeed", menu: "controls", label: qsTr("Normal Speed"), shortcut: "Backspace", enabled: queued, reason: noQueue, words: qsTr("speed 1×") },
+                { id: "sleep", menu: "controls", label: qsTr("Sleep Timer"), checked: sleep.active, words: qsTr("stop fade out night"),
+                  submenu: [{ id: "15", label: qsTr("15 min") }, { id: "30", label: qsTr("30 min") }, { id: "60", label: qsTr("1 hour") },
+                            { id: "song", label: qsTr("End of Song") }, { id: "album", label: qsTr("End of Album") }]
+                           .map((o) => ({ id: "sleep:" + o.id, label: o.label, checked: sleepOn(o.id) }))
+                           .concat([{ id: "sleep:off", label: qsTr("Off"), checked: !sleep.active }]) },
+
+                { id: "mute", menu: "sound", label: qsTr("Mute"), shortcut: "M", checked: pl.muted === true, words: qsTr("sound off silence") },
+                { id: "volumeUp", menu: "sound", label: qsTr("Volume Up"), shortcut: "Up", words: qsTr("louder") },
+                { id: "volumeDown", menu: "sound", label: qsTr("Volume Down"), shortcut: "Down", words: qsTr("quieter softer") },
+                { separator: true, menu: "sound" },
+                { id: "output", menu: "sound", label: qsTr("Plays On"), words: qsTr("speakers headphones output cast tv bluetooth"),
+                  submenu: pl.devices.map((d, i) => ({ id: "out:" + i, label: d.name === "auto" ? qsTr("Same as the computer") : d.description,
+                                                       checked: !AudioApp.casting && pl.device === d.name }))
+                           .concat(AudioApp.cast.devices.length ? [{ separator: true }] : [],
+                                   AudioApp.cast.devices.map((d, i) => ({ id: "castTo:" + i, label: qsTr("%1 (Cast)").arg(d.name),
+                                                                          checked: AudioApp.cast.deviceId === d.id }))) },
+                { id: "equalizer", menu: "sound", label: qsTr("Equalizer"), checked: pl.eqEnabled === true, words: qsTr("bass treble eq") },
+                { id: "eqPreset", menu: "sound", label: qsTr("Equalizer Setting"), enabled: presets.length > 0, reason: qsTr("No equalizer settings"),
+                  words: qsTr("bass treble eq preset"),
+                  submenu: presets.map((n, i) => ({ id: "eq:" + i, label: n === "Custom" ? qsTr("Mine") : qsTranslate("Audio", n),
+                                                    checked: pl.eqEnabled && pl.eqPreset === n })) },
+
+                { id: "about", menu: "help", label: qsTr("What Plays, and What Doesn’t"), words: qsTr("formats codecs") }]
+        }
+        onTriggered: (id) => root.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }
     function run(id) {
+        // The list's commands: what they act on, then the same steps as the right-click menus
+        const dot = id.indexOf(".")
+        const what = dot > 0 ? id.slice(0, dot) : ""
+        if (what === "song") {
+            menuKind = "more"; menuPaths = now.path ? [now.path] : []; menuIndex = 0
+            if (menuPaths.length === 0) return
+            id = id.slice(5)
+        } else if (what === "album") {
+            menuKind = "album"; menuAlbum = albumId; menuPaths = AudioApp.library.albumPaths(albumId); menuIndex = 0
+            id = id.slice(6)
+        } else if (what === "playlist") {
+            menuKind = "playlist"; menuPlaylist = playlist; menuPlaylistName = playlistName
+            id = ({ play: "plplay", rename: "plrename", "delete": "pldelete" })[id.slice(9)] || ""
+        }
+        const colon = id.indexOf(":")
+        const head = colon > 0 ? id.slice(0, colon) : id
+        const arg = colon > 0 ? id.slice(colon + 1) : ""
+        const n = Number(arg)
+        switch (head) {
+        case "newPlaylist": addingPaths = []; run("newpl"); return
+        case "go": sidebar.searchText = ""; go(arg); return
+        case "nowPlaying": go(view === "now" ? lastLibraryView : "now"); return
+        case "queuePane": togglePane("queue"); return
+        case "soundPane": togglePane("sound"); return
+        case "mini": mini.toggle(); return
+        case "albumSort": AudioApp.set("albumSort", arg); return
+        case "songSort":
+            if (!songViews) return
+            if (arg === "reverse") AudioApp.set("desc_" + view, AudioApp.settings["desc_" + view] !== true)
+            else { AudioApp.set("sort_" + view, arg === "listed" ? "" : arg); AudioApp.set("desc_" + view, false) }
+            return
+        case "back": goBack(); return
+        case "find": if (!sidebarShown) go(lastLibraryView); sidebar.focusSearch(); return
+        case "plremove": case "qplay": case "qremove": if (arg !== "") menuIndex = n; break
+        case "playPause": AudioApp.togglePause(); return
+        case "previousTrack": AudioApp.previous(); return
+        case "nextTrack": AudioApp.next(); return
+        case "seekBack5": AudioApp.seekBy(-5); return
+        case "seekForward5": AudioApp.seekBy(5); return
+        case "shuffleQueue": AudioApp.queue.shuffle = !AudioApp.queue.shuffle; return
+        case "repeat": if (arg !== "") AudioApp.queue.repeat = arg; return
+        case "slower": AudioApp.player.setSpeed(AudioApp.player.speed - 0.25); return
+        case "faster": AudioApp.player.setSpeed(AudioApp.player.speed + 0.25); return
+        case "normalSpeed": AudioApp.player.setSpeed(1); return
+        case "sleep":
+            if (arg === "off") AudioApp.sleep.cancel()
+            else if (arg === "song") AudioApp.sleep.endOfSong()
+            else if (arg === "album") AudioApp.sleep.endOfAlbum()
+            else if (arg !== "") AudioApp.sleep.startMinutes(n)
+            return
+        case "mute": AudioApp.player.toggleMute(); return
+        case "volumeUp": AudioApp.player.setVolume(AudioApp.player.volume + 5); return
+        case "volumeDown": AudioApp.player.setVolume(AudioApp.player.volume - 5); return
+        case "out": { const d = AudioApp.player.devices[n]; if (d) run("dev:" + d.name); return }
+        case "castTo": { const d = AudioApp.cast.devices[n]; if (d) run("cast:" + d.id); return }
+        case "equalizer": AudioApp.player.setEqEnabled(!AudioApp.player.eqEnabled); return
+        case "eq": { const name = (AudioApp.player.eqPresets || [])[n]; if (name) { AudioApp.player.setEqEnabled(true); AudioApp.player.setEqPreset(name) } return }
+        }
+        if (head === "plremove" || head === "qplay" || head === "qremove") id = head
         const paths = menuPaths
         if (id.startsWith("pl:")) {
             const target = id.slice(3)
@@ -239,20 +443,20 @@ Window {
     // ---- keys -----------------------------------------------------------------------------------
     readonly property bool typing: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     component Key: Shortcut { enabled: !root.typing && !tags.visible && !ask.visible }
-    Key { sequence: "Space"; onActivated: AudioApp.togglePause() }
-    Key { sequence: "Left"; onActivated: AudioApp.seekBy(-5) }
-    Key { sequence: "Right"; onActivated: AudioApp.seekBy(5) }
-    Key { sequence: "Ctrl+Left"; onActivated: AudioApp.previous() }
-    Key { sequence: "Ctrl+Right"; onActivated: AudioApp.next() }
-    Key { sequence: "Up"; onActivated: AudioApp.player.setVolume(AudioApp.player.volume + 5) }
-    Key { sequence: "Down"; onActivated: AudioApp.player.setVolume(AudioApp.player.volume - 5) }
-    Key { sequence: "M"; onActivated: AudioApp.player.toggleMute() }
-    Key { sequence: "L"; onActivated: root.go(root.view === "now" ? root.lastLibraryView : "now") }
-    Key { sequence: "["; onActivated: AudioApp.player.setSpeed(AudioApp.player.speed - 0.25) }
-    Key { sequence: "]"; onActivated: AudioApp.player.setSpeed(AudioApp.player.speed + 0.25) }
-    Key { sequence: "Backspace"; onActivated: AudioApp.player.setSpeed(1) }
-    Shortcut { sequence: "Ctrl+F"; onActivated: { if (!root.sidebarShown) root.go(root.lastLibraryView); sidebar.focusSearch() } }
-    Shortcut { sequence: "Ctrl+Q"; onActivated: AudioApp.quit() }
+    Key { sequence: "Space"; onActivated: root.run("playPause") }
+    Key { sequence: "Left"; onActivated: root.run("seekBack5") }
+    Key { sequence: "Right"; onActivated: root.run("seekForward5") }
+    Key { sequence: "Ctrl+Left"; onActivated: root.run("previousTrack") }
+    Key { sequence: "Ctrl+Right"; onActivated: root.run("nextTrack") }
+    Key { sequence: "Up"; onActivated: root.run("volumeUp") }
+    Key { sequence: "Down"; onActivated: root.run("volumeDown") }
+    Key { sequence: "M"; onActivated: root.run("mute") }
+    Key { sequence: "L"; onActivated: root.run("nowPlaying") }
+    Key { sequence: "["; onActivated: root.run("slower") }
+    Key { sequence: "]"; onActivated: root.run("faster") }
+    Key { sequence: "Backspace"; onActivated: root.run("normalSpeed") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: root.run("find") }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: root.run("quit") }
     Shortcut { sequence: "Escape"; onActivated: root.goBack() }
 
     // ---- the window -----------------------------------------------------------------------------
@@ -266,6 +470,7 @@ Window {
             id: titleBar
             width: parent.width
             title: root.title
+            commands: commands
             clear: true
             active: root.active || root.demoMode
             maximized: root.maximized
@@ -299,7 +504,7 @@ Window {
                         root.openPlaylist(p, (AudioApp.library.playlists.find((x) => x.playlist === p) || {}).name || "")
                     }
                     onPlaylistMenu: (p, name, from) => root.playlistMenu(p, name, from)
-                    onNewPlaylist: { root.addingPaths = []; root.run("newpl") }
+                    onNewPlaylist: root.run("newPlaylist")
                     onSearched: (text) => {
                         root.search = text
                         if (text.trim() !== "") root.view = "search"
@@ -482,6 +687,7 @@ Window {
     MiniPlayer {
         id: mini
         demoMode: root.demoMode
+        commands: commands
         function toggle() { visible = !visible }
         onExpandClicked: { visible = false; root.show(); root.raise(); root.requestActivate() }
     }

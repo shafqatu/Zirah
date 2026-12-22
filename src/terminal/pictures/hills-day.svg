@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 1000 625">
+  <title>Hills by day</title>
+  <!-- Zirah Terminal's own picture behind the text (drawn for the 0.9.6 Terminal board):
+       a sky, the sun low over three hills. Rendered to WebP at build time (mkosi.build.chroot). -->
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93C5FD"/><stop offset="0.55" stop-color="#DBEAFE"/><stop offset="1" stop-color="#FEF3C7"/></linearGradient></defs>
+  <rect width="1000" height="625" fill="url(#sky)"/>
+  <circle cx="690" cy="330" r="62" fill="#FCD34D"/>
+  <path d="M0 400 C120 330 220 360 330 320 C450 275 560 360 680 330 C800 300 900 340 1000 310 V625 H0z" fill="#86C79A"/>
+  <path d="M0 470 C140 420 260 455 380 430 C520 400 620 470 760 445 C860 428 940 450 1000 440 V625 H0z" fill="#5FAE78"/>
+  <path d="M0 545 C160 505 300 540 440 520 C600 498 720 556 860 535 C920 526 970 532 1000 530 V625 H0z" fill="#3F8F5C"/>
+</svg>

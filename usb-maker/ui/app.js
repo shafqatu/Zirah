@@ -396,11 +396,13 @@ function assess(d) {
 const chosen = () => S.disks.find((d) => d.id === S.sel) || null;
 
 // ---------------------------------------------------------------- a look at Zirah
-// Real screenshots of Zirah, taken on the 14 Dec 2026 development image as
-// "Alex" (look/CREDITS.md), shown while the stick is written.
+// Real screenshots of Zirah, taken on the 0.9.6 development image as "Alex"
+// (look/CREDITS.md), shown while the stick is written. A fourth item is where
+// the picture is pinned when the box cuts it (CSS object-position), for a
+// slide whose words point at a corner.
 const SLIDES = [
   ['look/shot-hello.jpg', 'A desktop that says hello', 'The first time you sign in, the professor offers a one-minute tour. After that he waits in the top bar and in Help.'],
-  ['look/shot-apps.jpg', 'Every app, one click away', 'The vault door in the corner opens every app, setting and file. Or just start typing.'],
+  ['look/shot-apps.jpg', 'Every app, one click away', 'The shield in the top-left corner opens every app, setting and file. Or just start typing.', '0% 0%'],
   ['look/shot-looks.jpg', 'Six looks', 'Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with your choice of colour and a dark version. Try them on the left.'],
   ['look/shot-online.jpg', 'Asks before going online', 'A program that wants to reach the internet waits for your answer, and Zirah remembers it.'],
   ['look/shot-network.jpg', 'Sees every connection', 'Network Monitor shows which apps talk to which countries, now, today and this month.'],
@@ -419,8 +421,8 @@ const slideOf = (src) => SLIDES.find((s) => s[0] === src);
 function showcase(k) {
   const { c } = k;
   const i = S.slide % SLIDES.length;
-  const imgs = SLIDES.map(([src, alt], n) =>
-    `<img class="slide" data-n="${n}" src="${src}" alt="${n === i ? esc(alt) : ''}" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:${n === i ? 1 : 0};transition:opacity 0.9s ease;${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">`).join('');
+  const imgs = SLIDES.map(([src, alt, , pin], n) =>
+    `<img class="slide" data-n="${n}" src="${src}" alt="${n === i ? esc(alt) : ''}" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:${pin || '50% 30%'};opacity:${n === i ? 1 : 0};transition:opacity 0.9s ease;${c.mono ? 'filter:grayscale(1) contrast(1.15);' : ''}">`).join('');
   const dots = SLIDES.map((s, n) =>
     `<button type="button" data-act="slide" data-arg="${n}" aria-label="${esc(s[1])}" aria-current="${n === i}" class="dot" style="width:${n === i ? 18 : 7}px;height:7px;padding:0;border:none;border-radius:${c.square ? 0 : 4}px;background:${n === i ? '#FFFFFF' : 'rgba(255,255,255,0.5)'};transition:width 0.3s ease;"></button>`).join('');
   return `<figure id="show" aria-label="A look at Zirah" style="position:relative;margin:0;flex:1 1 auto;min-height:150px;border-radius:${c.cr}px;overflow:hidden;background:#0B1220;border:${c.mono || c.classic ? '1px solid #000000' : 'none'};box-shadow:${c.mono || c.classic ? 'none' : c.dark ? '0 0 0 1px rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.4)' : '0 0 0 1px rgba(15,23,42,0.08), 0 12px 30px rgba(15,23,42,0.18)'};">

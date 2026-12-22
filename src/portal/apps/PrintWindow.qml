@@ -41,6 +41,37 @@ Window {
     }
     onClosing: if (!answered) give({ cancelled: true })
 
+    // The window's commands (src/ui/CommandList.qml): the menu button's card (F10),
+    // the top bar's menus. The sheet's buttons are its own (PrintSheet.qml, which has
+    // no keys of its own): these are what can be done from here.
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Print")
+        helpAbout: "app:org.zirah.FilePicker"
+        menus: [commands.stdMenu("file")]
+        entries: () => {
+            const ready = !sheet.sending && !sheet.waitingFinal && sheet.printer !== ""
+                          && (sheet.mode === "settings" || (sheet.document !== "" && !sheet.making && sheet.chosen.length > 0))
+                          && !sheet.saving
+            return [
+                commands.std("print", { label: sheet.toPdf ? qsTr("Save as PDF…") : (sheet.acceptLabel !== "" ? sheet.acceptLabel.replace(/_(.)/g, "$1") : qsTr("Print")),
+                                        shortcut: "", enabled: ready,
+                                        reason: sheet.saving ? qsTr("Type a name and choose Save") : sheet.printer === "" ? qsTr("Choose a printer") : sheet.sending ? qsTr("Sending…") : qsTr("Making the pages…") }),
+                { id: "cancel", menu: "file", label: sheet.saving ? qsTr("Back") : qsTr("Cancel"), words: qsTr("close no") },
+                { separator: true, menu: "file" },
+                { id: "addPrinter", menu: "file", label: qsTr("Add a Printer…"), words: qsTr("printer settings new") } ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        switch (id) {
+        case "print": sheet.go(); break
+        case "cancel": if (sheet.saving) sheet.saving = false; else sheet.cancel(); break
+        case "addPrinter": sheet.addPrinter(); break
+        }
+    }
+
     Component.onCompleted: {
         sheet.mode = mode
         sheet.title = documentTitle
@@ -78,6 +109,7 @@ Window {
             clear: true
             active: win.active
             maximized: win.maximized
+            commands: commands
             radius: win.radius
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)

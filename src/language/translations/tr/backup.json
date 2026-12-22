@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 sunucusu Zirah’in oturum açmasına izin vermedi. Yedekleme için parola yazmadan çalışan bir SSH anahtarı gerekir.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "%1 sunucusu Zirah’ın oturum açmasına izin vermedi. Yedekleme için parola yazmadan çalışan bir SSH anahtarı gerekir.",
  "A backup is running already.": "Bir yedekleme zaten çalışıyor.",
  "Backups aren’t set up yet.": "Yedekleme henüz kurulmadı.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Yedekleme kurulmadı: Denetim Masası › Yedekleme sayfasından nereye yedekleneceğini seçin.",

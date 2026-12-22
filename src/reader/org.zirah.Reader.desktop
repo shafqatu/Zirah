@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Reader
-Name[ur]=‏Zirah ریڈر
-Name[ps]=‏Zirah ريډر
+Name[ur]=‏زرہ ریڈر
+Name[ps]=‏زره ريډر
 Name[sv]=Zirah Läsare
 Name[da]=Zirah Læser
 Name[nb]=Zirah Leser
@@ -34,7 +34,7 @@ Name[sw]=Zirah Kisomaji
 Name[af]=Zirah Leser
 Name[zh_CN]=Zirah 阅读器
 Name[hi]=Zirah रीडर
-Name[ar]=Zirah القارئ
+Name[ar]=زره القارئ
 GenericName=Document Reader
 Comment=Read books, PDFs and Markdown; mark up, sign, scan and reshape PDFs
 Keywords=pdf;markdown;epub;book;ebook;library;annotate;highlight;sign;form;redact;merge;combine;pages;reader;

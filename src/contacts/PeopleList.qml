@@ -16,6 +16,7 @@ Item {
     signal chosen(string uid)
     signal importAsked()
     signal exportAsked()
+    property var commands: null        // the window's CommandList (the icons' tips)
     readonly property var t: Theme.t
 
     // Letters as rows of their own (the birthdays list goes by date instead)
@@ -75,12 +76,15 @@ Item {
             Repeater {
                 model: [{ icon: "imp", tip: qsTr("Import people from a file…"), act: "import" }, { icon: "exp", tip: qsTr("Export…"), act: "export" }]
                 delegate: Rectangle {
+                    id: actButton
                     required property var modelData
+                    readonly property string command: modelData.act
                     width: 26; height: 26
                     radius: Look.rowR
                     color: hm.containsMouse ? Theme.c.hover : "transparent"
                     PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2; path: Look.icons[modelData.icon]; color: Theme.c.muted }
                     MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.act === "import" ? list.importAsked() : list.exportAsked() }
+                    HoverTip { target: actButton; hovered: hm.containsMouse; commands: list.commands; command: actButton.command; text: actButton.modelData.tip }
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.tip
                 }

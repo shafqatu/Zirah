@@ -53,7 +53,8 @@ Item {
             primary: true
             text: qsTr("New message")
             enabled: Mail.accounts.length > 0
-            onClicked: side.host.compose(Mail.draftFor("new", ""))
+            readonly property string command: "newMessage"
+            onClicked: side.host.run(command)
         }
     }
 
@@ -74,6 +75,7 @@ Item {
                 delegate: Item {
                     id: item
                     required property var modelData
+                    required property int index
                     readonly property bool head: modelData.kind === "head"
                     readonly property bool on: !head && modelData.key === Mail.box
                     width: col.width
@@ -108,7 +110,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Settings for %1").arg(item.modelData.label || "")
-                        onClicked: side.host.settings.openFor(item.modelData.account)
+                        onClicked: side.host.run("settings:" + Mail.accounts.findIndex(a => a.id === item.modelData.account))
                     }
 
                     // A mailbox
@@ -149,7 +151,7 @@ Item {
                             id: mouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: Mail.box = item.modelData.key
+                            onClicked: side.host.run("box:" + item.index)
                         }
                     }
                 }
@@ -174,7 +176,8 @@ Item {
                 color: side.t.sideMuted
                 font.family: side.t.font; font.pixelSize: Theme.fs(12)
             }
-            MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; onClicked: side.host.addAccount("") }
+            readonly property string command: "addAccount"
+            MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; onClicked: side.host.run(parent.command) }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Add account")
         }

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Store
-Name[ur]=‏Zirah اسٹور
-Name[ps]=‏Zirah سټور
+Name[ur]=‏زرہ اسٹور
+Name[ps]=‏زره سټور
 Name[sv]=Zirah Butik
 Name[da]=Zirah Butik
 Name[nb]=Zirah Butikk
@@ -34,7 +34,7 @@ Name[sw]=Zirah Duka
 Name[af]=Zirah Winkel
 Name[zh_CN]=Zirah 商店
 Name[hi]=Zirah स्टोर
-Name[ar]=Zirah المتجر
+Name[ar]=زره المتجر
 GenericName=App Store
 Comment=Apps from Flathub, each in its own walls
 Keywords=store;apps;install;flatpak;flathub;software;programs;update;

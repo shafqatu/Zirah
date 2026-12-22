@@ -51,8 +51,25 @@ Window {
     }
     onClosing: if (!answered) give("")
 
-    Shortcut { sequence: "Escape"; onActivated: win.give("") }
-    Shortcut { sequences: ["Return", "Enter"]; enabled: win.chosen !== ""; onActivated: win.give(win.chosen) }
+    // The window's commands (src/ui/CommandList.qml): the menu button's card (F10), the top bar's menus
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Open With")
+        helpAbout: "app:org.zirah.FilePicker"
+        menus: [commands.stdMenu("file")]
+        entries: () => [
+            { id: "open", menu: "file", label: qsTr("Open"), shortcut: "Enter", enabled: win.chosen !== "", reason: qsTr("Choose an app first"), words: qsTr("start launch") },
+            { id: "cancel", menu: "file", label: qsTr("Cancel"), shortcut: "Esc", words: qsTr("close no") } ]
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        if (id === "open" && chosen !== "") give(chosen)
+        else if (id === "cancel") give("")
+    }
+    // (not while the menu card is open: its keys are its own)
+    Shortcut { sequence: "Escape"; enabled: !commands.shown; onActivated: win.run("cancel") }
+    Shortcut { sequences: ["Return", "Enter"]; enabled: win.chosen !== "" && !commands.shown; onActivated: win.run("open") }
 
     Item {
         id: frame
@@ -68,6 +85,7 @@ Window {
             clear: true
             active: win.active
             maximized: win.maximized
+            commands: commands
             radius: win.radius
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
@@ -196,8 +214,8 @@ Window {
                 anchors.right: parent.right; anchors.rightMargin: 16
                 y: parent.height - height - 16
                 spacing: 8
-                PushButton { text: qsTr("Cancel"); onClicked: win.give("") }
-                PushButton { primary: true; padding: 20; text: qsTr("Open"); enabled: win.chosen !== ""; onClicked: win.give(win.chosen) }
+                PushButton { text: qsTr("Cancel"); onClicked: win.run("cancel") }
+                PushButton { primary: true; padding: 20; text: qsTr("Open"); enabled: win.chosen !== ""; onClicked: win.run("open") }
             }
         }
 

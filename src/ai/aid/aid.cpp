@@ -3,7 +3,9 @@
 #include "aid.h"
 #include "aimark.h"
 #include "engine.h"
+#include "gguf.h"
 #include "painter.h"
+#include "wishes.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -15,6 +17,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusServiceWatcher>
+#include <QDBusUnixFileDescriptor>
 #include <QDBusVariant>
 #include <QDateTime>
 #include <QDir>
@@ -28,9 +31,13 @@
 #include <QSaveFile>
 #include <QStorageInfo>
 #include <QThread>
+#include <QUrlQuery>
 
 #include <cmath>
+#include <memory>
+#include <utility>
 
+#include <fcntl.h>
 #include <pwd.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -233,6 +240,7 @@ AiService::AiService(QObject *parent)
     m_changedSoon.setSingleShot(true);
     m_changedSoon.setInterval(500);
     connect(&m_changedSoon, &QTimer::timeout, this, &AiService::Changed);
+    connect(&m_copyTimer, &QTimer::timeout, this, &AiService::copySome);
     m_meteredTimer.setInterval(30 * 1000);
     connect(&m_meteredTimer, &QTimer::timeout, this, &AiService::checkMetered);
     m_startPoll.setInterval(400);
@@ -292,7 +300,11 @@ void AiService::stop()
 QJsonArray AiService::catalog() const
 {
     static const QJsonArray list = readJson(kList).value(QLatin1String("models")).toArray();
-    return list;
+    if (m_own.isEmpty()) return list;
+    // Zirah's list, then the person's own models
+    QJsonArray all = list;
+    for (const QJsonValue &v : m_own) all.append(v);
+    return all;
 }
 
 QJsonObject AiService::model(const QString &id) const
@@ -321,6 +333,15 @@ void AiService::scanInstalled()
         else if (!inst.contains(id)) inst.insert(id, QJsonObject{{"since", fi.lastModified().date().toString(Qt::ISODate)}});
     }
     m_state.insert(QStringLiteral("installed"), inst);
+    // An own model whose file was being copied in when the service stopped: gone (the person adds it again)
+    for (const QJsonValue &v : QJsonArray(m_own)) {
+        const QJsonObject o = v.toObject();
+        const QString id = o.value(QLatin1String("id")).toString();
+        if (!inst.contains(id) && o.value(QLatin1String("repo")).toString().isEmpty() && id != m_dlId) {
+            QFile::remove(kModels + QStringLiteral("/.") + o.value(QLatin1String("file")).toString() + QStringLiteral(".part"));
+            dropOwn(id);
+        }
+    }
     QJsonObject pics = m_state.value(QLatin1String("picturesInstalled")).toObject();
     for (const QJsonValue &v : pictureList().value(QLatin1String("files")).toArray()) {
         const QJsonObject f = v.toObject();
@@ -404,7 +425,7 @@ QString AiService::recommended(const QJsonObject &hw) const
     int smart = -1;
     for (const QJsonValue &v : catalog()) {
         const QJsonObject m = v.toObject();
-        if (!fits(m, hw)) continue;
+        if (!fits(m, hw) || m.value(QLatin1String("own")).toBool()) continue;
         if (m.value(QLatin1String("smart")).toInt() > smart) {
             smart = m.value(QLatin1String("smart")).toInt();
             best = m.value(QLatin1String("id")).toString();
@@ -425,6 +446,7 @@ bool AiService::metered() const
 
 void AiService::load()
 {
+    loadOwn();
     m_state = readJson(kState + QStringLiteral("/state.json"));
     if (!m_state.contains(QLatin1String("idleMinutes"))) m_state.insert(QStringLiteral("idleMinutes"), 5);
     if (!m_state.contains(QLatin1String("sees")))
@@ -575,6 +597,13 @@ void AiService::Remove(const QString &id)
 {
     authorize(QStringLiteral("org.zirah.ai.admin"), [this, id] {
         const QJsonObject m = model(id);
+        // An own model that never arrived (a download that failed): only its entry goes
+        if (!m.isEmpty() && !installed(id) && isOwn(id) && m_dlId != id) {
+            QFile::remove(kModels + QStringLiteral("/.") + m.value(QLatin1String("file")).toString() + QStringLiteral(".part"));
+            dropOwn(id);
+            emit Changed();
+            return QString();
+        }
         if (m.isEmpty() || !installed(id)) return QStringLiteral("That model isn't on this computer.");
         if (m_state.value(QLatin1String("model")).toString() == id && m_state.value(QLatin1String("installed")).toObject().size() > 1)
             return QStringLiteral("It’s the one in use. Switch to another model first.");
@@ -586,6 +615,7 @@ void AiService::Remove(const QString &id)
         QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
         inst.remove(id);
         m_state.insert(QStringLiteral("installed"), inst);
+        if (isOwn(id)) dropOwn(id);
         logEntry({{"event", QStringLiteral("remove")}, {"model", id}});
         save();
         emit Changed();
@@ -692,6 +722,13 @@ void AiService::Download(const QString &id)
         const QJsonObject m = anyFile(id);
         if (m.isEmpty()) return QStringLiteral("Zirah doesn’t list that model.");
         if (have(id)) return QString();
+        if (m_copyTimer.isActive()) return QStringLiteral("A model is being copied in. One at a time.");
+        // An own model from a file can't be fetched: copying it in stopped
+        if (isOwn(id) && m.value(QLatin1String("repo")).toString().isEmpty()) {
+            dropOwn(id);
+            emit Changed();
+            return QStringLiteral("Copying that model in stopped. Add its file again.");
+        }
         if (!m_dlId.isEmpty() && m_dlId != id && (m_dlState == QLatin1String("downloading") || m_dlState == QLatin1String("checking")))
             return QStringLiteral("Another model is downloading. One at a time.");
         startDownload(id);
@@ -709,9 +746,13 @@ void AiService::CancelDownload()
             r->abort();
             r->deleteLater();
         }
+        m_copyTimer.stop();
+        m_copyFrom.close();
         m_dlFile.close();
         const QJsonObject m = anyFile(m_dlId);
         if (!m.isEmpty()) QFile::remove(kModels + QStringLiteral("/.") + m.value(QLatin1String("file")).toString() + QStringLiteral(".part"));
+        // An own model stopped on its way isn't kept in the list
+        if (isOwn(m_dlId) && !installed(m_dlId)) dropOwn(m_dlId);
         // Stopping a picture file stops the files after it too
         m_pictureQueue.clear();
         m_state.remove(QStringLiteral("pictureQueue"));
@@ -861,6 +902,17 @@ void AiService::finishDownload()
         return;
     }
     ::chmod(QFile::encodeName(dest).constData(), 0644);
+    // An own model: what its header says, or refused (and deleted) if it can't hold a conversation
+    if (isOwn(m_dlId)) {
+        const QString why = ownChecked(m_dlId, dest);
+        if (!why.isEmpty()) {
+            QFile::remove(dest);
+            const QString id = m_dlId;
+            failDownload(why);
+            dropOwn(id);
+            return;
+        }
+    }
     if (!pictureFile(m_dlId).isEmpty()) {
         QJsonObject pics = m_state.value(QLatin1String("picturesInstalled")).toObject();
         pics.insert(m_dlId, QJsonObject{{"since", ::today()}, {"sha256", sha}});
@@ -1002,8 +1054,13 @@ void AiService::pollStart()
     const QString st = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Unit"), QStringLiteral("ActiveState")).toString();
     if (st == QLatin1String("failed") || (st == QLatin1String("inactive") && m_startClock.elapsed() > 3000)) {
         const QString result = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
+        // One the person added: most likely its file, or a kind of model this engine doesn't know yet
+        const QString inUse = m_state.value(QLatin1String("model")).toString();
         startEnded(false, result == QLatin1String("oom-kill")
                               ? kOutOfMemory
+                          : isOwn(inUse)
+                              ? QStringLiteral("%1 didn’t load: its file may be damaged, or be a kind of model Zirah’s engine doesn’t know yet. Choose another in the Models menu.")
+                                    .arg(model(inUse).value(QLatin1String("name")).toString())
                               : QStringLiteral("The professor’s AI didn’t start. Zirah checks its walls at every start; the system log says more."));
         return;
     }
@@ -1172,7 +1229,7 @@ QString AiService::Ask(const QString &request)
         if (!purpose.startsWith(QLatin1String("office-"))) {
             const QJsonArray all = req.value(QLatin1String("messages")).toArray();
             const QString newest = all.isEmpty() ? QString() : all.last().toObject().value(QLatin1String("content")).toString();
-            if (pieces(newest) > questionRoom(model(m_state.value(QLatin1String("model")).toString()))) { reply(kTooLong, {}); return; }
+            if (pieces(newest) > roomFor(req)) { reply(kTooLong, {}); return; }
         }
         Request rq;
         rq.id = id;
@@ -1290,10 +1347,9 @@ QString AiService::officePrompt(const QString &purpose)
 // The language the person reads Zirah in, by its English name for the model
 // ("Swedish", "Brazilian Portuguese", "Urdu"): the caller's "language" (a code
 // like "sv" or "pt_BR", src/common/aiclient.cpp); English when there's none.
-static QString answerLanguage(const QJsonObject &req)
+static QString languageNamed(const QString &c)
 {
     static const QRegularExpression code(QStringLiteral("^[a-z]{2,3}(_[A-Z]{2})?$"));
-    const QString c = req.value(QLatin1String("language")).toString();
     if (!code.match(c).hasMatch()) return QStringLiteral("English");
     if (c == u"pt_BR") return QStringLiteral("Brazilian Portuguese");
     if (c == u"pt" || c == u"pt_PT") return QStringLiteral("European Portuguese");
@@ -1303,23 +1359,47 @@ static QString answerLanguage(const QJsonObject &req)
     if (l == QLocale::C || l == QLocale::AnyLanguage) return QStringLiteral("English");
     return QLocale::languageToString(l);
 }
+static QString answerLanguage(const QJsonObject &req) { return languageNamed(req.value(QLatin1String("language")).toString()); }
+// The chat window's Answers in (0.9.6): a language the person chose for this
+// chat, which holds whatever language they write in ("" when they didn't)
+static QString chosenLanguage(const QJsonObject &req)
+{
+    static const QRegularExpression code(QStringLiteral("^[a-z]{2,3}(_[A-Z]{2})?$"));
+    const QString c = req.value(QLatin1String("answerIn")).toString();
+    return code.match(c).hasMatch() ? languageNamed(c) : QString();
+}
+
+// Can the model in use think first when asked (Think it through)? Qwen3 can
+// (its thinking is otherwise switched off), and gpt-oss always reasons
+static bool canThink(const QJsonObject &m) { return m.value(QLatin1String("noThink")).toBool() || m.contains(QLatin1String("reasoning")); }
+
+// How many pieces the conversation may take: the model's room, less what the
+// person's wishes take and the thinking they asked for
+int AiService::roomFor(const QJsonObject &req) const
+{
+    const QJsonObject m = model(m_state.value(QLatin1String("model")).toString());
+    const QString purpose = req.value(QLatin1String("purpose")).toString(QStringLiteral("chat"));
+    if (purpose != QLatin1String("chat")) return questionRoom(m);
+    return questionRoom(m) - (aiwishes::think(req) && canThink(m) ? aiwishes::kThinkPieces : 0) - pieces(aiwishes::text(req));
+}
 
 QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpose) const
 {
     // In the person's language (14 Dec 2026: "Ask Professor shall show its
     // messages in the native languages"), or in another one they write in
-    const QString lang = answerLanguage(req);
+    const QString chosen = chosenLanguage(req);
+    const QString lang = chosen.isEmpty() ? answerLanguage(req) : chosen;
     // The professor (16 Dec 2026: one helper, who knows Zirah and does what's
     // asked): Zirah looks things up and does them; the model only words it
     const QString chat = QStringLiteral(
         "You are the professor, the helper built into Zirah, a Linux desktop. You run only on this computer, with no "
         "internet, so you can't look anything up. You only see what the person typed or handed you, and what Zirah tells "
-        "you below. Answer in plain, short %1; if they write to you in another language, answer in theirs. Use numbered "
+        "you below. %1 Use numbered "
         "steps when there are steps. You do things on the computer only through Zirah: what it lists below as done was "
         "done, and nothing else, so never say anything else was done. You never type or ask for passwords, never use "
         "administrator rights, never turn a protection off (the firewall, USB devices, app walls) and never run commands: "
         "if asked, say you won't, and where the person can do it themselves. If you don't know, say so. You have no tools "
-        "to call. %2").arg(lang, picturesCantWhy().isEmpty()
+        "to call. %2").arg(aiwishes::answerSentence(req, lang, !chosen.isEmpty()), picturesCantWhy().isEmpty()
         // Zirah puts a Paint it button under the answer (the professor's pictures)
         ? QStringLiteral("When asked for a picture, describe in two or three plain sentences what it would show, the way you'd "
                          "describe a painting (\"A red fox sits in deep snow between birch trees, its fur bright against the white.\"). "
@@ -1341,8 +1421,22 @@ QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpo
     // The plain-words lines under a formula, and an explanation, are for the person; a document's text keeps its own language
     if ((purpose.startsWith(QLatin1String("office-formula")) || purpose == QLatin1String("office-explain")) && !office.isEmpty() && lang != u"English")
         office += QStringLiteral(" Write the plain-words lines in %1 (formulas and function names stay as they are).").arg(lang);
+    // A conversation's name (the chat window's sidebar): the model reads its start
+    if (purpose == QLatin1String("title")) {
+        QString start;
+        for (const QJsonValue &v : req.value(QLatin1String("messages")).toArray()) {
+            const QJsonObject m = v.toObject();
+            const QString role = m.value(QLatin1String("role")).toString();
+            if (role != QLatin1String("user") && role != QLatin1String("assistant")) continue;
+            start += (role == QLatin1String("user") ? QStringLiteral("Person: ") : QStringLiteral("Professor: ")) + m.value(QLatin1String("content")).toString().left(1200) + QLatin1Char('\n');
+            if (start.size() > 2400) break;
+        }
+        return QJsonArray{QJsonObject{{"role", "system"}, {"content", aiwishes::titlePrompt()}},
+                          QJsonObject{{"role", "user"}, {"content", QStringLiteral("The conversation:\n") + start.left(2400)}}};
+    }
     QJsonArray out{QJsonObject{{"role", "system"}, {"content", !office.isEmpty() ? office : purpose == QLatin1String("explain") ? explain
-                                                                       : purpose == QLatin1String("picture") ? picture : chat}}};
+                                                                       : purpose == QLatin1String("picture") ? picture
+                                                                       : chat + aiwishes::text(req)}}};
     QList<QJsonObject> turns;
     for (const QJsonValue &v : req.value(QLatin1String("messages")).toArray()) {
         const QJsonObject m = v.toObject();
@@ -1353,7 +1447,7 @@ QJsonArray AiService::buildMessages(const QJsonObject &req, const QString &purpo
     // A long conversation: its oldest turns give way, so the newest always fits
     // the model's context (Zirah Office sizes its own parts)
     if (office.isEmpty()) {
-        const int room = questionRoom(model(m_state.value(QLatin1String("model")).toString()));
+        const int room = roomFor(req);
         int used = 0;
         for (const QJsonObject &t : std::as_const(turns)) used += pieces(t.value(QLatin1String("content")).toString());
         while (turns.size() > 1 && used > room) {
@@ -1452,8 +1546,15 @@ void AiService::answer(Request &r)
     else if (purpose == QLatin1String("office-formula") || purpose == QLatin1String("office-explain")) { temperature = 0.1; maxTokens = 400; }
     else if (purpose == QLatin1String("office-slides")) { temperature = 0.5; maxTokens = 1500; }
     else if (purpose == QLatin1String("picture")) { temperature = 0.5; maxTokens = 200; }
+    else if (purpose == QLatin1String("title")) { temperature = 0.2; maxTokens = 24; }
+    // The chat window's choices (0.9.6): how inventive, and thinking first
+    const bool chat = purpose == QLatin1String("chat");
+    if (chat) temperature = aiwishes::temperature(r.req, temperature);
+    const bool think = chat && aiwishes::think(r.req) && canThink(m);
     // A model that reasons first (gpt-oss) spends pieces on that before the answer
-    if (m.contains(QLatin1String("reasoning"))) maxTokens += 768;
+    // (a title gets a little: "low" reasoning still writes a few lines first)
+    if (m.contains(QLatin1String("reasoning"))) maxTokens += purpose == QLatin1String("title") ? 256 : 768;
+    if (think) maxTokens += aiwishes::kThinkPieces;
     QJsonArray messages = buildMessages(r.req, purpose);
     // What Zirah looked up and did, after the professor's own rules
     if (chatLike(r.req)) {
@@ -1476,8 +1577,9 @@ void AiService::answer(Request &r)
     // so a slow processor never looks stuck and a stuck engine is seen in minutes
     QJsonObject body{{"messages", messages}, {"temperature", temperature}, {"max_tokens", maxTokens}, {"cache_prompt", true}, {"return_progress", true}};
     QJsonObject kwargs;
-    if (m.value(QLatin1String("noThink")).toBool()) kwargs.insert(QStringLiteral("enable_thinking"), false);
-    if (m.contains(QLatin1String("reasoning"))) kwargs.insert(QStringLiteral("reasoning_effort"), m.value(QLatin1String("reasoning")).toString());
+    if (m.value(QLatin1String("noThink")).toBool()) kwargs.insert(QStringLiteral("enable_thinking"), think);
+    if (m.contains(QLatin1String("reasoning")))
+        kwargs.insert(QStringLiteral("reasoning_effort"), think ? QStringLiteral("medium") : m.value(QLatin1String("reasoning")).toString());
     if (!kwargs.isEmpty()) body.insert(QStringLiteral("chat_template_kwargs"), kwargs);
     disconnect(m_engine, nullptr, this, nullptr);
     const QString rid = r.id, caller = r.caller;
@@ -1486,8 +1588,11 @@ void AiService::answer(Request &r)
         m_queue.first().text += t;
         signalTo(caller, QStringLiteral("Token"), {rid, t});
     });
-    connect(m_engine, &Engine::thinking, this, [this, rid] {
-        if (!m_queue.isEmpty() && m_queue.first().id == rid) ++m_queue.first().thought;
+    connect(m_engine, &Engine::thinking, this, [this, rid, caller, think](const QString &piece) {
+        if (m_queue.isEmpty() || m_queue.first().id != rid) return;
+        ++m_queue.first().thought;
+        // Think it through: the asker shows the thinking as it comes, folded away once the answer starts
+        if (think) signalTo(caller, QStringLiteral("Thinking"), {rid, piece});
     });
     connect(m_engine, &Engine::failed, this, [this, rid](const QString &why) {
         if (m_queue.isEmpty() || m_queue.first().id != rid) return;
@@ -1627,6 +1732,11 @@ void AiService::choose(Request &r)
         const QString key = o.value(QLatin1String("key")).toString(), label = o.value(QLatin1String("label")).toString(), now = o.value(QLatin1String("now")).toString();
         const QJsonArray values = o.value(QLatin1String("values")).toArray();
         const bool onOff = values.size() == 2 && values.contains(QStringLiteral("on")) && values.contains(QStringLiteral("off"));
+        // A setting offered without its value named (the text size) needs two of its
+        // words: "write a cover letter" once made the text Larger
+        if (o.value(QLatin1String("free")).toBool()
+            && QSet<QString>(topicWords(label + QLatin1Char(' ') + o.value(QLatin1String("words")).toString())).intersect(asked).size() < 2)
+            continue;
         for (const QJsonValue &x : values) {
             const QString value = x.toString();
             if (key.isEmpty() || value.isEmpty() || value.compare(now, Qt::CaseInsensitive) == 0) continue;   // already so
@@ -1665,6 +1775,16 @@ void AiService::choose(Request &r)
     // something: "open Paint so I can draw a cat"
     static const QRegularExpression openFirst(QStringLiteral("\\b(open|launch|start|run|go to|bring up|take me)\\b"), QRegularExpression::CaseInsensitiveOption);
     if (!handed && picturesCantWhy().isEmpty() && asksForPicture(r.req) && !openFirst.match(lastWords(r.req, false)).hasMatch())
+        choices.clear();
+    // Asked to write something, the writing is the answer too: its words are the
+    // letter's, not orders ("Write a cover letter for a library job" once opened
+    // Zirah Reader and Zirah Jobs, and made the text Larger)
+    static const QRegularExpression writes(QStringLiteral(
+        "^\\W*(?:(?:please|pls|can you|could you|would you|will you|kindly|help me)[ ,]+)*"
+        "(write|draft|compose|rewrite|reword|translate|summari[sz]e|proofread|polish|shorten|outline|brainstorm)\\b"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression opensToo(QStringLiteral("\\b(open|launch|bring up|take me to)\\b"), QRegularExpression::CaseInsensitiveOption);
+    if (writes.match(lastWords(r.req, false)).hasMatch() && !opensToo.match(lastWords(r.req, false)).hasMatch())
         choices.clear();
     if (choices.isEmpty()) { answer(r); return; }
 
@@ -1995,9 +2115,13 @@ void AiService::finish(const QString &idRef, const QJsonObject &extra)
         const QString modelId = m_state.value(QLatin1String("model")).toString();
         QJsonObject result{{"text", r.text}, {"ms", ms}, {"model", modelId}, {"modelName", model(modelId).value(QLatin1String("name")).toString()}};
         for (auto it = extra.begin(); it != extra.end(); ++it) result.insert(it.key(), it.value());
+        // A conversation's name: one tidy line (and it isn't one of today's answers)
+        const bool title = r.req.value(QLatin1String("purpose")).toString() == QLatin1String("title");
+        if (title) result.insert(QStringLiteral("text"), aiwishes::tidyTitle(r.text));
         signalTo(r.caller, QStringLiteral("Done"), {id, QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact))});
         // Today's counts
         if (m_today.value(QLatin1String("date")).toString() != ::today()) m_today = {{"date", ::today()}, {"answers", 0}, {"ms", 0}};
+        if (!title) {
         QJsonArray hours = m_today.value(QLatin1String("hours")).toArray();
         while (hours.size() < 24) hours.append(0);
         const int h = QTime::currentTime().hour();
@@ -2005,6 +2129,7 @@ void AiService::finish(const QString &idRef, const QJsonObject &extra)
         m_today.insert(QStringLiteral("hours"), hours);
         m_today.insert(QStringLiteral("answers"), m_today.value(QLatin1String("answers")).toInt() + 1);
         m_today.insert(QStringLiteral("ms"), m_today.value(QLatin1String("ms")).toDouble() + double(ms));
+        }
         // The log: kinds and sizes, never the words
         qint64 size = 0;
         for (const QJsonValue &v : r.req.value(QLatin1String("messages")).toArray())
@@ -3015,4 +3140,388 @@ void AiService::authorize(const QString &action, const std::function<QString()> 
         const QString why = then();
         conn.send(why.isEmpty() ? msg.createReply() : msg.createErrorReply(QDBusError::Failed, why));
     });
+}
+
+// ---- the person's own models (0.9.6) ----------------------------------------------------------
+// "i should be able to include any model my choice, not just limited list"
+// (the user, 21 Dec 2026), from a .gguf file on the computer or a Hugging Face
+// link. They're kept in own.json beside Zirah's list, each as a list entry
+// with own: true, from (the file's name, or its page) and what its header said.
+
+namespace {
+const QString kOwn = QStringLiteral("/var/lib/zirah-ai/own.json");
+// Some 16 GB of a file read in a go would hold the service up: it's read in pieces
+constexpr qint64 kCopyPiece = 16 << 20;
+
+// A held-open file that closes when nobody took it (a refused password)
+struct HeldFd {
+    int fd = -1;
+    explicit HeldFd(int f) : fd(f) {}
+    ~HeldFd() { if (fd >= 0) ::close(fd); }
+    int take() { return std::exchange(fd, -1); }
+};
+
+// A name for the list from a file name: "Qwen3-14B-Q4_K_M.gguf" → "Qwen3 14B"
+QString nameFromFile(QString f)
+{
+    f = f.section(QLatin1Char('/'), -1);
+    f.remove(QRegularExpression(QStringLiteral("\\.gguf$"), QRegularExpression::CaseInsensitiveOption));
+    f.remove(QRegularExpression(QStringLiteral("[-_.](i?q\\d[\\w]*|f16|bf16|f32|ud[-_].*)$"), QRegularExpression::CaseInsensitiveOption));
+    f.replace(QRegularExpression(QStringLiteral("[-_]+")), QStringLiteral(" "));
+    return f.simplified().left(60);
+}
+// How a file is packed ("Q4_K_M"), for telling a page's files apart
+QString quantOf(const QString &f)
+{
+    const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("[-_.]((?:i?q\\d[\\w]*)|f16|bf16|f32)\\.gguf$"), QRegularExpression::CaseInsensitiveOption).match(f);
+    return m.hasMatch() ? m.captured(1).toUpper() : QString();
+}
+// A Hugging Face link or "owner/name" → {repo, revision, file}; repo "" when it isn't one
+struct Link { QString repo, revision, file; };
+Link parseLink(QString s)
+{
+    s = s.trimmed();
+    static const QRegularExpression part(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"));
+    static const QRegularExpression page(QStringLiteral("^(?:https?://)?(?:www\\.)?(?:huggingface\\.co|hf\\.co)/(?:models/)?([^/?#]+)/([^/?#]+)(?:/(?:resolve|blob|tree)/([^/?#]+)(?:/([^?#]+))?)?/?(?:[?#].*)?$"));
+    Link l;
+    QString owner, name, rev, file;
+    if (const QRegularExpressionMatch m = page.match(s); m.hasMatch()) {
+        owner = m.captured(1); name = m.captured(2); rev = m.captured(3); file = QUrl::fromPercentEncoding(m.captured(4).toUtf8());
+    } else if (const QStringList two = s.split(QLatin1Char('/')); two.size() == 2) {
+        owner = two[0]; name = two[1];
+    }
+    if (!part.match(owner).hasMatch() || !part.match(name).hasMatch()) return l;
+    if (!rev.isEmpty() && !QRegularExpression(QStringLiteral("^[A-Za-z0-9._-]{1,64}$")).match(rev).hasMatch()) return l;
+    if (file.contains(QLatin1String("..")) || file.size() > 300) file.clear();
+    l.repo = owner + QLatin1Char('/') + name;
+    l.revision = rev.isEmpty() ? QStringLiteral("main") : rev;
+    l.file = file;
+    return l;
+}
+} // namespace
+
+void AiService::loadOwn()
+{
+    m_own = readJson(kOwn).value(QLatin1String("models")).toArray();
+}
+
+bool AiService::saveOwn()
+{
+    return writeFile(kOwn, QJsonDocument(QJsonObject{{"models", m_own}}).toJson(QJsonDocument::Indented), 0644);
+}
+
+bool AiService::isOwn(const QString &id) const
+{
+    if (!id.startsWith(QLatin1String("own-"))) return false;
+    for (const QJsonValue &v : m_own)
+        if (v.toObject().value(QLatin1String("id")).toString() == id) return true;
+    return false;
+}
+
+void AiService::dropOwn(const QString &id)
+{
+    QJsonArray kept;
+    for (const QJsonValue &v : std::as_const(m_own))
+        if (v.toObject().value(QLatin1String("id")).toString() != id) kept.append(v);
+    m_own = kept;
+    saveOwn();
+}
+
+// The file is here (root's now): what its header says, put in its entry, or
+// why it can't be used
+QString AiService::ownChecked(const QString &id, const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return QStringLiteral("The model’s file couldn’t be read.");
+    const gguf::Info info = gguf::read(f, f.size());
+    const QString why = gguf::refusal(info);
+    if (!why.isEmpty()) return why;
+    for (qsizetype i = 0; i < m_own.size(); ++i) {
+        QJsonObject m = m_own.at(i).toObject();
+        if (m.value(QLatin1String("id")).toString() != id) continue;
+        // Its own name, when the file has a fitting one
+        const QString named = info.name.simplified();
+        if (!named.isEmpty() && named.size() <= 60 && !named.contains(QLatin1Char('/'))) m.insert(QStringLiteral("name"), named);
+        if (!info.sizeLabel.isEmpty()) m.insert(QStringLiteral("tier"), info.sizeLabel.left(16));
+        if (!info.license.isEmpty()) m.insert(QStringLiteral("license"), info.license.left(60));
+        if (m.value(QLatin1String("by")).toString().isEmpty() && !info.author.isEmpty()) m.insert(QStringLiteral("by"), info.author.simplified().left(40));
+        m.insert(QStringLiteral("arch"), info.arch.left(40));
+        // How much it reads at once: what it was made for, at most the 8,192 Zirah gives each model
+        m.insert(QStringLiteral("ctx"), int(qBound(qint64(2048), info.ctx > 0 ? qint64(info.ctx) : qint64(4096), qint64(8192))));
+        m.remove(QStringLiteral("noThink"));
+        m.remove(QStringLiteral("reasoning"));
+        if (gguf::switchableThinking(info)) m.insert(QStringLiteral("noThink"), true);
+        else if (gguf::alwaysReasons(info)) m.insert(QStringLiteral("reasoning"), QStringLiteral("low"));
+        m_own.replace(i, m);
+        saveOwn();
+        return {};
+    }
+    return QStringLiteral("That model was taken off the list meanwhile.");
+}
+
+// ---- from Hugging Face
+
+QString AiService::LookUp(const QString &link)
+{
+    const QString token = QString::number(QRandomGenerator::global()->generate64() & 0xFFFFFFFFFFFFull, 36);
+    const QString caller = calledFromDBus() ? message().service() : QString();
+    if (caller.isEmpty()) return token;
+    authorizeValue(QStringLiteral("org.zirah.ai.use"), [this, caller, token, link] {
+        QTimer::singleShot(0, this, [this, caller, token, link] { lookUp(caller, token, link); });
+        return token;
+    });
+    return token;
+}
+
+void AiService::lookUp(const QString &caller, const QString &token, const QString &link)
+{
+    auto answer = [this, caller, token](QJsonObject o) {
+        signalTo(caller, QStringLiteral("LookedUp"), {token, QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact))});
+    };
+    const Link l = parseLink(link);
+    if (l.repo.isEmpty()) {
+        answer({{"ok", false}, {"why", QStringLiteral("That isn’t a Hugging Face link. It looks like huggingface.co/Qwen/Qwen3-14B-GGUF, or just Qwen/Qwen3-14B-GGUF.")}});
+        return;
+    }
+    if (metered()) {
+        answer({{"ok", false}, {"why", QStringLiteral("This computer is on a metered connection, so models aren’t downloaded now.")}});
+        return;
+    }
+    // The page's files with their sizes and fingerprints, at the revision asked for
+    QUrl url(QStringLiteral("https://huggingface.co/api/models/%1/revision/%2").arg(l.repo, l.revision));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("blobs"), QStringLiteral("true"));
+    url.setQuery(q);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah"));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+    req.setTransferTimeout(30 * 1000);
+    QNetworkReply *r = m_net.get(req);
+    connect(r, &QNetworkReply::finished, this, [this, r, l, answer] {
+        r->deleteLater();
+        const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray body = r->read(32 << 20);
+        if (status == 401 || status == 403 || status == 404) {
+            answer({{"ok", false}, {"why", QStringLiteral("Hugging Face doesn’t show that model. Check the link. A private model, or one that asks you to sign in or agree to terms first, can’t be fetched by Zirah: download it in your browser and add the file.")}});
+            return;
+        }
+        if (r->error() != QNetworkReply::NoError) {
+            answer({{"ok", false}, {"why", QStringLiteral("Hugging Face couldn’t be reached: %1").arg(r->errorString())}});
+            return;
+        }
+        const QJsonObject info = QJsonDocument::fromJson(body).object();
+        const QJsonValue gated = info.value(QLatin1String("gated"));
+        if ((gated.isBool() && gated.toBool()) || gated.isString() || info.value(QLatin1String("private")).toBool()) {
+            answer({{"ok", false}, {"why", QStringLiteral("This model asks you to sign in on Hugging Face or agree to its terms first, which Zirah can’t do. Download it in your browser and add the file.")}});
+            return;
+        }
+        const QString revision = info.value(QLatin1String("sha")).toString();
+        if (!QRegularExpression(QStringLiteral("^[0-9a-f]{40}$")).match(revision).hasMatch()) {
+            answer({{"ok", false}, {"why", QStringLiteral("Hugging Face’s answer wasn’t what Zirah expected. Try again later.")}});
+            return;
+        }
+        const QJsonObject hw = hardware();
+        QJsonArray files, kept;
+        static const QRegularExpression splitPart(QStringLiteral("-(\\d{5})-of-(\\d{5})\\.gguf$"), QRegularExpression::CaseInsensitiveOption);
+        for (const QJsonValue &v : info.value(QLatin1String("siblings")).toArray()) {
+            const QJsonObject s = v.toObject();
+            const QString path = s.value(QLatin1String("rfilename")).toString();
+            if (!path.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive) || path.contains(QLatin1String("..")) || path.size() > 300) continue;
+            const QJsonObject lfs = s.value(QLatin1String("lfs")).toObject();
+            const QString sha = lfs.value(QLatin1String("sha256")).toString(lfs.value(QLatin1String("oid")).toString());
+            const qint64 bytes = qint64(lfs.value(QLatin1String("size")).toDouble(s.value(QLatin1String("size")).toDouble()));
+            if (bytes <= 0) continue;
+            const QString base = path.section(QLatin1Char('/'), -1);
+            QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
+            const QRegularExpressionMatch split = splitPart.match(base);
+            if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
+            else if (split.hasMatch()) {
+                if (split.captured(1).toInt() != 1) continue;   // one line for a model in parts
+                f.insert(QStringLiteral("parts"), split.captured(2).toInt());
+                f.insert(QStringLiteral("why"), QStringLiteral("Comes in %1 files: Zirah takes models in one file").arg(split.captured(2).toInt()));
+            } else if (!QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(sha).hasMatch())
+                f.insert(QStringLiteral("why"), QStringLiteral("Hugging Face gives no fingerprint to check it by"));
+            const double need = gguf::needGB(bytes);
+            f.insert(QStringLiteral("needGB"), need);
+            f.insert(QStringLiteral("memText"), QStringLiteral("%1 GB").arg(gguf::memoryFor(need)));
+            f.insert(QStringLiteral("fits"), fits(QJsonObject{{"needGB", need}}, hw));
+            files.append(f);
+            if (!f.contains(QLatin1String("why"))) kept.append(QJsonObject{{"path", path}, {"bytes", bytes}, {"sha256", sha}});
+            if (files.size() >= 200) break;
+        }
+        m_looked.insert(l.repo + QLatin1Char('@') + revision, QJsonObject{{"files", kept}, {"by", l.repo.section(QLatin1Char('/'), 0, 0)}});
+        if (files.isEmpty()) {
+            answer({{"ok", false}, {"why", QStringLiteral("That page has no .gguf files. Zirah runs models in the .gguf form: look for a page whose name ends in “GGUF”.")}});
+            return;
+        }
+        answer({{"ok", true}, {"repo", l.repo}, {"revision", revision}, {"page", QStringLiteral("https://huggingface.co/") + l.repo},
+                {"pick", l.file}, {"files", files}});
+    });
+}
+
+void AiService::AddLink(const QString &repo, const QString &revision, const QString &path)
+{
+    authorize(QStringLiteral("org.zirah.ai.add"), [this, repo, revision, path] {
+        const QJsonObject page = m_looked.value(repo + QLatin1Char('@') + revision);
+        QJsonObject file;
+        for (const QJsonValue &v : page.value(QLatin1String("files")).toArray())
+            if (v.toObject().value(QLatin1String("path")).toString() == path) file = v.toObject();
+        if (file.isEmpty()) return QStringLiteral("Look the page up again first.");
+        if (m_copyTimer.isActive() || (!m_dlId.isEmpty() && (m_dlState == QLatin1String("downloading") || m_dlState == QLatin1String("checking") || m_dlState == QLatin1String("waiting"))))
+            return QStringLiteral("Another model is on its way. One at a time.");
+        // Once only
+        for (const QJsonValue &v : std::as_const(m_own)) {
+            const QJsonObject o = v.toObject();
+            if (o.value(QLatin1String("sha256")).toString() == file.value(QLatin1String("sha256")).toString()) {
+                if (installed(o.value(QLatin1String("id")).toString())) return QStringLiteral("That model is on this computer already.");
+                startDownload(o.value(QLatin1String("id")).toString());
+                return QString();
+            }
+        }
+        const qint64 bytes = qint64(file.value(QLatin1String("bytes")).toDouble());
+        const double need = gguf::needGB(bytes);
+        if (!fits(QJsonObject{{"needGB", need}}, hardware()))
+            return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);
+        const QString id = QStringLiteral("own-") + file.value(QLatin1String("sha256")).toString().left(10);
+        const QJsonObject m{
+            {"id", id}, {"own", true}, {"name", nameFromFile(path)}, {"by", page.value(QLatin1String("by")).toString()},
+            {"tier", quantOf(path)}, {"what", QStringLiteral("Added by you from %1").arg(repo)}, {"from", QStringLiteral("https://huggingface.co/") + repo},
+            {"repo", repo}, {"revision", revision}, {"path", path}, {"file", id + QStringLiteral(".gguf")},
+            {"bytes", bytes}, {"sha256", file.value(QLatin1String("sha256")).toString()}, {"needGB", need},
+            {"memText", QStringLiteral("%1 GB").arg(gguf::memoryFor(need))}, {"speed", 0}, {"smart", 0}, {"ctx", 4096}, {"added", ::today()}};
+        m_own.append(m);
+        if (!saveOwn()) { m_own.removeLast(); return QStringLiteral("Couldn’t write Zirah’s list of models."); }
+        logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", repo + QLatin1Char('/') + path}});
+        startDownload(id);
+        return QString();
+    });
+}
+
+// ---- from the computer
+
+void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name)
+{
+    // Kept open past the password question; closed if nobody takes it
+    auto held = std::make_shared<HeldFd>(file.isValid() ? ::fcntl(file.fileDescriptor(), F_DUPFD_CLOEXEC, 3) : -1);
+    authorize(QStringLiteral("org.zirah.ai.add"), [this, held, name] {
+        if (held->fd < 0) return QStringLiteral("That file couldn’t be opened.");
+        struct stat st {};
+        if (::fstat(held->fd, &st) != 0 || !S_ISREG(st.st_mode)) return QStringLiteral("Only a file can be added.");
+        if (m_copyTimer.isActive() || (!m_dlId.isEmpty() && (m_dlState == QLatin1String("downloading") || m_dlState == QLatin1String("checking") || m_dlState == QLatin1String("waiting"))))
+            return QStringLiteral("Another model is on its way. One at a time.");
+        const qint64 bytes = st.st_size;
+        QFile probe;
+        if (!probe.open(::dup(held->fd), QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) return QStringLiteral("That file couldn’t be read.");
+        probe.seek(0);
+        const gguf::Info info = gguf::read(probe, bytes);
+        probe.close();
+        if (const QString why = gguf::refusal(info); !why.isEmpty()) return why;
+        const double need = gguf::needGB(bytes);
+        if (!fits(QJsonObject{{"needGB", need}}, hardware()))
+            return QStringLiteral("It needs about %1 GB of memory, more than this computer can give a model.").arg(need);
+        if (QStorageInfo(kModels).bytesAvailable() < bytes + (qint64(1) << 30))
+            return QStringLiteral("Not enough free space: it needs %1 GB.").arg(qRound(double(bytes) / 1e8) / 10.0);
+        const QString shown = QFileInfo(name).fileName().left(200);
+        const QString id = QStringLiteral("own-") + QString::number(QRandomGenerator::system()->generate64() & 0xFFFFFFFFFFull, 16);
+        const QJsonObject m{
+            {"id", id}, {"own", true}, {"name", nameFromFile(shown.isEmpty() ? QStringLiteral("Model") : shown)}, {"by", QString()},
+            {"tier", quantOf(shown)}, {"what", QStringLiteral("Added by you from %1").arg(shown)}, {"from", shown},
+            {"file", id + QStringLiteral(".gguf")}, {"bytes", bytes}, {"needGB", need},
+            {"memText", QStringLiteral("%1 GB").arg(gguf::memoryFor(need))}, {"speed", 0}, {"smart", 0}, {"ctx", 4096}, {"added", ::today()}};
+        // Copied in a piece at a time, fingerprinted on the way; the download's fields say how far
+        if (!m_copyFrom.open(held->take(), QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) return QStringLiteral("That file couldn’t be read.");
+        m_copyFrom.seek(0);
+        if (m_dlFile.isOpen()) m_dlFile.close();
+        m_dlFile.setFileName(kModels + QStringLiteral("/.") + id + QStringLiteral(".gguf.part"));
+        if (!m_dlFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            m_copyFrom.close();
+            return QStringLiteral("Couldn’t write the model’s file.");
+        }
+        ::fchmod(m_dlFile.handle(), 0600);
+        m_own.append(m);
+        if (!saveOwn()) {
+            m_own.removeLast();
+            m_copyFrom.close();
+            m_dlFile.remove();
+            return QStringLiteral("Couldn’t write Zirah’s list of models.");
+        }
+        delete m_dlHash;
+        m_dlHash = new QCryptographicHash(QCryptographicHash::Sha256);
+        m_dlId = id;
+        m_dlTotal = bytes;
+        m_dlDone = 0;
+        m_dlRate = 0;
+        m_dlLastBytes = 0;
+        m_dlError.clear();
+        m_dlState = QStringLiteral("copying");
+        m_dlClock.start();
+        logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", shown}});
+        m_copyTimer.start(0);
+        emit Changed();
+        return QString();
+    });
+}
+
+void AiService::copySome()
+{
+    if (!m_copyFrom.isOpen() || !m_dlFile.isOpen()) { m_copyTimer.stop(); return; }
+    const QByteArray data = m_copyFrom.read(qMin(kCopyPiece, m_dlTotal - m_dlDone));
+    if (data.isEmpty() && m_dlDone < m_dlTotal) { copyFailed(QStringLiteral("The file ended early: was it moved or changed?")); return; }
+    if (m_dlFile.write(data) != data.size()) { copyFailed(QStringLiteral("Couldn’t write the model’s file: is the disk full?")); return; }
+    m_dlHash->addData(data);
+    m_dlDone += data.size();
+    if (m_dlClock.elapsed() >= 1000) {
+        m_dlRate = (m_dlDone - m_dlLastBytes) * 1000 / m_dlClock.elapsed();
+        m_dlLastBytes = m_dlDone;
+        m_dlClock.restart();
+        if (!m_changedSoon.isActive()) m_changedSoon.start();
+    }
+    if (m_dlDone < m_dlTotal) return;
+    // All here: checked again from the copy (the person's file could have changed meanwhile)
+    m_copyTimer.stop();
+    m_copyFrom.close();
+    if (!m_dlFile.flush()) { copyFailed(QStringLiteral("Couldn’t write the model’s file: is the disk full?")); return; }
+    m_dlFile.close();
+    const QString id = m_dlId;
+    const QString dest = kModels + QLatin1Char('/') + id + QStringLiteral(".gguf");
+    QFile::remove(dest);
+    if (!QFile::rename(m_dlFile.fileName(), dest)) { copyFailed(QStringLiteral("Couldn’t put the file in place.")); return; }
+    ::chmod(QFile::encodeName(dest).constData(), 0644);
+    if (const QString why = ownChecked(id, dest); !why.isEmpty()) {
+        QFile::remove(dest);
+        copyFailed(why);
+        return;
+    }
+    const QString sha = QString::fromLatin1(m_dlHash->result().toHex());
+    for (qsizetype i = 0; i < m_own.size(); ++i) {
+        QJsonObject m = m_own.at(i).toObject();
+        if (m.value(QLatin1String("id")).toString() == id) { m.insert(QStringLiteral("sha256"), sha); m_own.replace(i, m); }
+    }
+    saveOwn();
+    QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
+    inst.insert(id, QJsonObject{{"since", ::today()}, {"sha256", sha}});
+    m_state.insert(QStringLiteral("installed"), inst);
+    if (m_state.value(QLatin1String("model")).toString().isEmpty()) m_state.insert(QStringLiteral("model"), id);
+    logEntry({{"event", QStringLiteral("installed")}, {"model", id}});
+    delete m_dlHash;
+    m_dlHash = nullptr;
+    m_dlState.clear();
+    m_dlId.clear();
+    save();
+    emit Changed();
+}
+
+void AiService::copyFailed(const QString &why)
+{
+    m_copyTimer.stop();
+    m_copyFrom.close();
+    if (m_dlFile.isOpen()) m_dlFile.close();
+    QFile::remove(m_dlFile.fileName());
+    const QString id = m_dlId;
+    delete m_dlHash;
+    m_dlHash = nullptr;
+    m_dlState = QStringLiteral("failed");
+    m_dlError = why;
+    dropOwn(id);
+    emit Changed();
 }

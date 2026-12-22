@@ -10,6 +10,7 @@ Item {
     property bool recording: false      // shows pause
     property bool enabled: true
     property string tip: ""
+    property string command: ""          // its command in the window's list: the tip shows its name and keys
     signal clicked()
     width: 52; height: 52
     opacity: enabled ? 1 : 0.45
@@ -48,4 +49,5 @@ Item {
         cursorShape: b.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: if (b.enabled) b.clicked()
     }
+    HoverTip { target: b; hovered: mouse.containsMouse; command: b.command; text: b.tip }
 }

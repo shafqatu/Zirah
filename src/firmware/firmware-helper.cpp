@@ -291,7 +291,7 @@ int installCommand(const QString &id, bool atRestart)
     }
     say({{QStringLiteral("restarting"), true}});
     QProcess reboot;
-    reboot.start(QStringLiteral("/usr/bin/systemctl"), {QStringLiteral("reboot")});
+    reboot.start(QStringLiteral("/usr/bin/systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
     reboot.waitForFinished(60000);
     if (reboot.exitStatus() != QProcess::NormalExit || reboot.exitCode() != 0) {
         // No restart: the pass goes at once, not at some later start

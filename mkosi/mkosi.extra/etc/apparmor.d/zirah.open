@@ -2,10 +2,11 @@
 # other apps, so whatever a taken-over app asks of it is checked before
 # anything starts: only web and email links; only documents and folders in
 # your home folder's own (visible) folders, on your drives or among Mail's
-# opened attachments; never programs, scripts or desktop entries. It may read
-# the app list, which app opens what, and enough of a file to tell what it
-# is, and ask the session's service manager to start one app. Nothing else:
-# no network, no writes, no programs of its own.
+# opened attachments, and Zirah Scan's finished pages for Zirah Reader; never
+# programs, scripts or desktop entries. It may read the app list, which app
+# opens what, and enough of a file to tell what it is, and ask the session's
+# service manager to start one app. Nothing else: no network, no writes, no
+# programs of its own.
 #
 # The sealed apps (src/seal) have no session bus inside their walls: there
 # it only passes the request to its socket ($XDG_RUNTIME_DIR/zirah-open/
@@ -66,7 +67,7 @@ profile zirah-open /usr/libexec/zirah-open {
   owner @{run}/user/@{uid}/zirah-open-handoff/ rw,
   owner @{run}/user/@{uid}/zirah-open-handoff/code-* rw,
   owner @{PROC}/@{pid}/{exe,attr/current} r,
-  ptrace (read) peer={zirah-open,zirah-reader,zirah-mail,zirah-pictures,zirah-video,zirah-office,zirah-camera},
+  ptrace (read) peer={zirah-open,zirah-reader,zirah-scan,zirah-mail,zirah-pictures,zirah-video,zirah-office,zirah-camera},
   # The sealed apps live in user namespaces of the person's own (src/seal);
   # reading their /proc entries from outside counts as CAP_SYS_PTRACE in that
   # namespace, which the kernel gives the namespace's owner. zirah-open has
@@ -97,7 +98,7 @@ profile zirah-open /usr/libexec/zirah-open {
   owner @{HOME}/.local/share/zirah/ways/flatpak_*/doing.json r,
 
   # The apps that ask may stop it if it doesn't answer
-  signal (receive) set=(term, kill) peer={zirah-reader,zirah-mail,zirah-pictures,zirah-video,zirah-audio,zirah-recorder},
+  signal (receive) set=(term, kill) peer={zirah-reader,zirah-scan,zirah-mail,zirah-pictures,zirah-video,zirah-audio,zirah-recorder},
 
   # No programs of its own, and nothing written: the only writable paths are
   # the abstractions' /dev/null, the journal and the session bus's socket

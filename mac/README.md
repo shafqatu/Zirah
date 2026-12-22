@@ -39,6 +39,11 @@ machine's identity and what it was saved with), `saved.vzvmsave` (the state
 Quit saves; the next open carries on from it), `settings.json`, `drops/` and
 `console.log`.
 
+Settings › About › Uninstall Zirah… deletes that folder, what macOS keeps
+for `org.zirah.mac` under `~/Library` (preferences, saved window state,
+caches, HTTP storage, WebKit data, logs) and the app itself, for good (not to
+the Bin), then leaves without a normal quit (`Uninstall` in `Store.swift`).
+
 ## The link
 
 The app and `zirah-mac` speak JSON lines over vsock port 700.
@@ -102,5 +107,6 @@ For testing only; none of these change what the app does without them.
 | `ZIRAH_MAC_CONSOLE` | A FIFO whose lines go to Zirah's console (a dev image logs root in there). |
 | `ZIRAH_MAC_PASTEBOARD` | A named pasteboard instead of the Mac's clipboard. |
 | `ZIRAH_MAC_LEAVE_OUT` | Devices left out, comma-separated: `balloon`, `vsock`, `sound`, `fs`, `link`. |
+| `ZIRAH_MAC_KEEP_APP` | Uninstall Zirah… deletes everything but the app (a test build stays). |
 | `SIGUSR1` | Quit, as from the menu. |
 | `SIGUSR2` | Runs `test-action.json` in the home folder: `{"clip": true}` sends the clipboard, `{"drop": [paths]}` drops files. |

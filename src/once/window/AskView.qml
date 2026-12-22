@@ -158,7 +158,7 @@ FocusScope {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 8
                 PushButton { height: 32; padding: 16; text: qsTr("Cancel"); onClicked: view.closeRequested() }
-                PushButton { height: 32; padding: 16; primary: true; text: view.once ? qsTr("Open just this once") : qsTr("Open normally"); onClicked: view.go() }
+                PushButton { height: 32; padding: 16; primary: true; text: view.once ? qsTr("Open just this once") : qsTr("Open normally"); property string command: !visible ? "" : view.once ? "openOnce" : "openNormally"; onClicked: view.go() }
             }
         }
     }

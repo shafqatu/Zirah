@@ -58,27 +58,30 @@ Rectangle {
             onPicked: (value) => { bar.canvas.style = value; bar.canvas.forceActiveFocus() }
         }
         IconButton {
+            command: "recogniseShapes"
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.marking && bar.kind === "pen"
             icon: DrawIcons.icons.shapes
             tip: bar.canvas.shapeDetection ? qsTr("Recognise shapes: on") : qsTr("Recognise shapes: off")
             checked: bar.canvas.shapeDetection
-            onClicked: { bar.canvas.shapeDetection = !bar.canvas.shapeDetection; bar.canvas.forceActiveFocus() }
+            onClicked: bar.editor.run(command)
         }
         Sep {}
         IconButton {
+            command: "undo"
             anchors.verticalCenter: parent.verticalCenter
             icon: DrawIcons.icons.undo
-            tip: qsTr("Undo")
+            tip: bar.editor.tip(command)
             enabled: bar.marking && bar.editor.document.canUndo
-            onClicked: { bar.canvas.undo(); bar.canvas.forceActiveFocus() }
+            onClicked: bar.editor.run(command)
         }
         IconButton {
+            command: "redo"
             anchors.verticalCenter: parent.verticalCenter
             icon: DrawIcons.icons.redo
-            tip: qsTr("Redo")
+            tip: bar.editor.tip(command)
             enabled: bar.marking && bar.editor.document.canRedo
-            onClicked: { bar.canvas.redo(); bar.canvas.forceActiveFocus() }
+            onClicked: bar.editor.run(command)
         }
     }
 
@@ -88,15 +91,17 @@ Rectangle {
         height: parent.height - 1
         spacing: 10
         IconButton {
+            command: "ocr"
             anchors.verticalCenter: parent.verticalCenter
             icon: EIcons.copyText
             text: bar.compact ? "" : qsTr("Copy text")
             tip: qsTr("Copy text")
             checked: bar.editor.ocrOn
             enabled: bar.editor.loaded
-            onClicked: bar.editor.run("ocr")
+            onClicked: bar.editor.run(command)
         }
         IconButton {
+            command: bar.editor.hasApp ? "pin" : ""
             anchors.verticalCenter: parent.verticalCenter
             visible: bar.editor.hasApp
             icon: EIcons.pin
@@ -106,12 +111,13 @@ Rectangle {
             onClicked: bar.editor.run("pin")
         }
         IconButton {
+            command: "copy"
             anchors.verticalCenter: parent.verticalCenter
             icon: EIcons.copy
             text: bar.compact ? "" : qsTr("Copy")
             tip: bar.editor.ocrOn ? qsTr("Copy the text") : qsTr("Copy the picture")
             enabled: bar.editor.loaded
-            onClicked: bar.editor.run("copy")
+            onClicked: bar.editor.run(command)
         }
         IconButton {
             id: send
@@ -122,6 +128,7 @@ Rectangle {
             onClicked: bar.editor.openSendMenu(send)
         }
         PushButton {
+            property string command: "save"
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Save")
             primary: true

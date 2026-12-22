@@ -148,12 +148,12 @@ void LockScreen::readHelper()
         if (nl < 0) return;
         const QString line = QString::fromUtf8(m_buffer.left(nl));
         m_buffer.remove(0, nl + 1);
-        if (line.startsWith(QLatin1String("INFO zirah-finger:"))) {
-            m_fingerToken = line.mid(19).trimmed();
+        if (const QLatin1String pre("INFO zirah-finger:"); line.startsWith(pre)) {
+            m_fingerToken = line.mid(pre.size()).trimmed();
             setFinger(QStringLiteral("waiting"));
-        } else if (line.startsWith(QLatin1String("INFO zirah-finger-off:"))) {
+        } else if (const QLatin1String off("INFO zirah-finger-off:"); line.startsWith(off)) {
             m_fingerToken.clear();
-            setFinger({}, 0, line.mid(23).trimmed());
+            setFinger({}, 0, line.mid(off.size()).trimmed());
         } else if (line.startsWith(QLatin1String("PROMPT "))) {
             if (!m_typed.isEmpty()) {
                 QByteArray t = m_typed;
@@ -226,8 +226,8 @@ void LockScreen::submit(const QString &password)
     if (!m_helper || m_helper->state() == QProcess::NotRunning) startHelper();
 }
 
-void LockScreen::restart() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")}); }
-void LockScreen::shutDown() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff")}); }
+void LockScreen::restart() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")}); }
+void LockScreen::shutDown() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff"), QStringLiteral("--no-wall")}); }
 
 void LockScreen::tick()
 {
@@ -345,17 +345,40 @@ void LockScreen::demo(const QString &kind)
 // The lock screen's own on-screen keyboard is a later piece (the shell's is
 // a layer-shell surface, which never shows above a session lock): the button
 // appears when the person turned the keyboard on and that program exists
-static const QString kLockKeyboard = QStringLiteral("/usr/libexec/zirah/zirah-lock-keyboard");
 
 bool LockScreen::keyboardButton() const
 {
-    if (!QFileInfo::exists(kLockKeyboard)) return false;
     QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json"));
     if (!f.open(QIODevice::ReadOnly)) return false;
     return QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("prefs")).toObject().value(QLatin1String("a11y.osk")).toBool();
 }
 
-void LockScreen::showKeyboard()
+// (the keyboard is the lock screen's own, in Main.qml)
+void LockScreen::showKeyboard() {}
+
+// Fcitx's profile: the ways in their order, and the one new windows start with
+// (Language & Region › Typing writes both); only keyboard layouts, since the
+// lock screen types without Fcitx
+QStringList LockScreen::keyboardWays() const
 {
-    if (keyboardButton()) QProcess::startDetached(kLockKeyboard, {});
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/fcitx5/profile"));
+    QStringList ways;
+    QString first;
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        bool inItem = false, inGroup = false;
+        for (const QString &raw : QString::fromUtf8(f.readAll()).split(u'\n')) {
+            const QString line = raw.trimmed();
+            if (line.startsWith(u'[')) {
+                inItem = line.startsWith(QLatin1String("[Groups/0/Items/"));
+                inGroup = line == QLatin1String("[Groups/0]");
+                continue;
+            }
+            const QString key = line.section(u'=', 0, 0).trimmed(), value = line.section(u'=', 1).trimmed();
+            if (inItem && key == QLatin1String("Name") && value.startsWith(QLatin1String("keyboard-")) && !ways.contains(value)) ways << value;
+            if (inGroup && key == QLatin1String("DefaultIM")) first = value;
+        }
+    }
+    if (ways.contains(first)) ways.move(ways.indexOf(first), 0);
+    if (ways.isEmpty()) ways << QStringLiteral("keyboard-us");
+    return ways;
 }

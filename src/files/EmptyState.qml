@@ -165,7 +165,7 @@ Item {
                 visible: empty.mode === "folder"
                 primary: true
                 text: qsTr("New Folder")
-                onClicked: empty.host.newFolder()
+                onClicked: empty.host.run("newFolder")
             }
             PushButton {
                 visible: empty.mode === "folder" && FileOps.canPaste

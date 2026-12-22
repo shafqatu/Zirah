@@ -109,10 +109,104 @@ Window {
                     qsTr("Remove"), () => Store.remove(app.id))
     }
 
+    // Going back to an older version of an app, after a question
+    function askGoBack(a) {
+        ask(qsTr("Go back to %1 %2?").arg(a.name).arg(a.backVersion),
+            qsTr("Zirah gets %1 again from Flathub and keeps %2 at it until you let it update. Its data stays where it is; if the newer version saved it in a new way, the older one may not open the newest.").arg(a.backVersion).arg(a.name),
+            qsTr("Go back"), () => Store.goBack(a.id), { danger: false })
+    }
+    // Every update that waits; on a metered network after a question
+    function updateAll() {
+        const w = Store.updatesPage().waiting || {}
+        if (w.metered) ask(qsTr("%1 is metered").arg(w.network || qsTr("This network")), qsTr("Download %1 of updates anyway?").arg(w.bytesText),
+                           qsTr("Download"), () => Store.updateApps([]), { danger: false, cancel: qsTr("Not now") })
+        else Store.updateApps([])
+    }
+    function explainWebsites() {
+        ask(qsTr("Apps from websites"),
+            qsTr("Open a .deb, .rpm or AppImage file and the Installer looks it up here first. If the store has the same app, it offers this walled copy. If not, the app goes into your Debian apps box (an .rpm into a Fedora box): a Linux box from Lockers that sees only your visible folders. Packages that need the system itself, such as drivers, are refused, with the other way."),
+            qsTr("Got it"), () => {}, { danger: false, cancel: qsTr("Close") })
+    }
+
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
+    // the top bar's menus, search and the check ----
+    function run(id) {
+        const a = page === "app" ? Store.app(appId) || ({}) : ({})
+        if (id.startsWith("section.")) { go("section", id.slice(8)); return }
+        switch (id) {
+        case "find": sidebar.focusSearch(); break
+        case "refresh": Store.refresh(); break
+        case "back": back(); break
+        case "discover": case "installed": case "updates": case "settings": go(id); break
+        case "install": if (a.id) whenDownloading(a.name, a.size, () => win.install(a)); break
+        case "open": if (a.id) Store.launch(a.id); break
+        case "update": if (a.id) { if (a.held) Store.release(a.id); else Store.updateApps([a.id]) } break
+        case "goBack": if (a.id) askGoBack(a); break
+        case "remove": if (a.id) askRemove(a); break
+        case "website": if (a.homepage) Qt.openUrlExternally(a.homepage); break
+        case "updateAll": updateAll(); break
+        case "openLockers": Store.startProgram("zirah-lockers"); break
+        case "websiteApps": explainWebsites(); break
+        case "openSoftware": Store.startProgram("zirah-control-panel", ["--page", "software"]); break
+        case "openOffice": Store.startProgram("zirah-office"); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Zirah Store")
+        helpAbout: "app:org.zirah.Store"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "app", title: qsTr("App"), icon: "M5 8h14l-1 12H6z M9 8V6a3 3 0 0 1 6 0v2" }, commands.stdMenu("tools")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const a = page === "app" && Store.revision >= 0 ? Store.app(appId) || ({}) : ({})
+        const busy = !!Store.jobs[appId]
+        // Why an app's command can't be used now: no app, a job, or `why`
+        const reason = (why) => !a.id ? qsTr("Open an app first") : busy ? qsTr("Wait for it to finish") : why
+        const back = a.backVersion || ""
+        const updating = Store.jobs["*updates"] !== undefined
+        return [
+            commands.std("find", { label: qsTr("Search Apps") }),
+            { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", enabled: Store.jobs["*refresh"] === undefined,
+              reason: qsTr("Refreshing now"), words: qsTr("reload list flathub") },
+            { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: page === "app", reason: qsTr("Open an app first") },
+            { separator: true, menu: "go" },
+            { id: "discover", menu: "go", label: qsTr("Discover"), checked: sideCurrent === "discover", words: qsTr("home start") },
+            { id: "sections", menu: "go", label: qsTr("Categories"),
+              submenu: Store.sections.map(x => ({ id: "section." + x.key, label: x.label, checked: sideCurrent === x.key })) },
+            { id: "installed", menu: "go", label: qsTr("Installed"), checked: sideCurrent === "installed", words: qsTr("my apps") },
+            { id: "updates", menu: "go", label: qsTr("Updates"), checked: sideCurrent === "updates" },
+            { id: "settings", menu: "go", label: qsTr("Settings"), checked: sideCurrent === "settings", words: qsTr("preferences options community") },
+            { id: "install", menu: "app", label: qsTr("Install"), enabled: !!a.id && !a.installed && !busy,
+              reason: reason(qsTr("It’s installed already")), words: qsTr("get download add") },
+            { id: "open", menu: "app", label: qsTr("Open"), enabled: !!a.installed, reason: reason(qsTr("Not installed")), words: qsTr("launch start run") },
+            { id: "update", menu: "app", label: a.held ? qsTr("Update from %1").arg(a.heldVersion) : qsTr("Update"),
+              enabled: !!a.installed && !!a.updateAvailable && !busy, reason: reason(qsTr("No update for this app")), words: qsTr("upgrade newer") },
+            { id: "goBack", menu: "app", label: back !== "" ? qsTr("Go Back to %1…").arg(back) : qsTr("Go Back to the Version Before…"),
+              enabled: !!a.installed && back !== "" && !busy, reason: reason(qsTr("No older version to go back to")), words: qsTr("older version undo downgrade") },
+            { id: "remove", menu: "app", label: qsTr("Remove…"), enabled: !!a.installed && !busy, reason: reason(qsTr("Not installed")),
+              words: qsTr("uninstall delete everyone") },
+            { separator: true, menu: "app" },
+            { id: "website", menu: "app", label: qsTr("Open the Website"), enabled: (a.homepage || "") !== "",
+              reason: !a.id ? qsTr("Open an app first") : qsTr("No website listed"), words: qsTr("homepage web") },
+            { separator: true, menu: "app" },
+            { id: "updateAll", menu: "app", label: qsTr("Update All Apps"), enabled: (Store.counts.updates || 0) > 0 && !updating,
+              reason: updating ? qsTr("Updating now") : qsTr("No updates are waiting"), words: qsTr("upgrade everything") },
+            { id: "openLockers", menu: "tools", label: qsTr("Open Lockers"), words: qsTr("compilers pip npm terminal tools box") },
+            { id: "websiteApps", menu: "tools", label: qsTr("Apps from Websites…"), words: qsTr("deb rpm appimage how it works") },
+            { id: "openSoftware", menu: "tools", label: qsTr("Open Software"), words: qsTr("control panel drivers installed") },
+            { id: "openOffice", menu: "tools", label: qsTr("Open Zirah Office"), words: qsTr("word excel documents") }
+        ]
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: Store.refresh() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: sidebar.focusSearch() }
-    Shortcut { sequences: ["Alt+Left", "Backspace"]; enabled: win.page === "app"; onActivated: win.back() }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequences: ["Alt+Left", "Backspace"]; enabled: win.page === "app"; onActivated: win.run("back") }
 
     Item {
         id: frame
@@ -135,6 +229,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {

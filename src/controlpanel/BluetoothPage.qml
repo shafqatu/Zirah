@@ -35,7 +35,11 @@ Column {
         else { Bluetooth.setDiscoverable(false); Bluetooth.stopDiscovery() }
     }
     onOnChanged: if (on) look(true)
-    Component.onCompleted: if (on) look(true)
+    Component.onCompleted: { if (on) look(true); askEarbuds() }
+    // Earbuds say more than Bluetooth does (each one's battery, the case's): their service
+    // knows (src/earbuds), started only if there are any
+    function askEarbuds() { if (devices.some((d) => d.earbuds)) Earbuds.look() }
+    onDevicesChanged: askEarbuds()
     Component.onDestruction: if (Bluetooth.present) look(false)
 
     readonly property var icons: ({
@@ -186,21 +190,43 @@ Column {
                     id: dev
                     required property var modelData
                     readonly property var d: modelData
-                    readonly property bool busy: Bluetooth.busy === d.path
-                    readonly property bool low: d.battery >= 0 && d.battery <= 15
+                    readonly property var buds: d.earbuds && Earbuds.known ? Earbuds.pair(d.address) : ({})
+                    readonly property bool busy: Bluetooth.busy === d.path || (buds.busy || "") !== ""
+                    readonly property bool drawn: d.earbuds === "apple" || d.earbuds === "samsung" || (d.earbuds === "other" && d.shape !== "")
+                    readonly property int battery: buds.connected && buds.lowest >= 0 ? buds.lowest : d.battery
+                    readonly property bool low: battery >= 0 && battery <= 15
                     width: (mine.width - (mine.columns - 1) * mine.spacing) / mine.columns; height: 138
                     radius: page.c.itemRadius
                     color: page.c.mono ? page.c.bg : dev.d.connected ? Paint.alpha(page.hue.mid, page.t.dark ? 0.12 : 0.05) : page.c.card
                     border.width: 1; border.color: dev.d.connected && !page.c.mono ? page.hue.line : page.c.cardBorder
+                    // Earbuds have a page of their own
+                    Rectangle {
+                        visible: opener.enabled
+                        anchors.fill: parent; radius: parent.radius
+                        color: opener.pressed ? Qt.rgba(0, 0, 0, 0.1) : opener.containsMouse ? page.c.hover : "transparent"
+                    }
+                    MouseArea {
+                        id: opener
+                        anchors.fill: parent
+                        enabled: dev.d.earbuds !== undefined && dev.d.earbuds !== ""
+                        hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: page.host.open("bluetooth/" + dev.d.address)
+                        activeFocusOnTab: enabled
+                        Keys.onReturnPressed: clicked(null)
+                        Keys.onSpacePressed: clicked(null)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: enabled ? qsTr("Settings of %1").arg(dev.d.name) : ""
+                    }
+                    PathIcon { visible: opener.enabled; anchors.right: parent.right; anchors.rightMargin: 10; y: parent.height - 28; size: 15; lineWidth: 2.2; color: page.c.muted; path: "M9 6l6 6-6 6" }
                     // The device, with its battery as a ring
                     Item {
                         id: art
                         x: 14; y: 14
                         width: 56; height: 56
                         Accessible.role: Accessible.Indicator
-                        Accessible.name: dev.d.battery >= 0 ? qsTr("Battery %1%").arg(dev.d.battery) : ""
+                        Accessible.name: dev.battery >= 0 ? qsTr("Battery %1%").arg(dev.battery) : ""
                         Shape {
-                            visible: dev.d.battery >= 0
+                            visible: dev.battery >= 0
                             anchors.fill: parent
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
@@ -209,7 +235,7 @@ Column {
                             }
                             ShapePath {
                                 strokeColor: page.c.mono ? page.c.text : dev.low ? page.c.bad : page.c.ok; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                                PathAngleArc { centerX: 28; centerY: 28; radiusX: 26; radiusY: 26; startAngle: -90; sweepAngle: 3.6 * Math.max(1, dev.d.battery) }
+                                PathAngleArc { centerX: 28; centerY: 28; radiusX: 26; radiusY: 26; startAngle: -90; sweepAngle: 3.6 * Math.max(1, dev.battery) }
                             }
                         }
                         Rectangle {
@@ -217,7 +243,8 @@ Column {
                             width: 42; height: 42; radius: page.c.square ? 0 : 21
                             color: page.c.mono ? page.c.bg : dev.d.connected ? page.hue.soft : Paint.alpha(page.c.text, 0.06)
                             border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-                            PathIcon { anchors.centerIn: parent; size: 22; lineWidth: 1.9; color: dev.d.connected ? page.hue.ink : page.c.text; path: page.icons[dev.d.kind] || page.icons.device }
+                            PathIcon { visible: !dev.drawn; anchors.centerIn: parent; size: 22; lineWidth: 1.9; color: dev.d.connected ? page.hue.ink : page.c.text; path: page.icons[dev.d.kind] || page.icons.device }
+                            Earbud { visible: dev.drawn; anchors.centerIn: parent; tall: 32; shape: dev.d.shape || "headset"; night: Paint.isDark(page.c) }
                         }
                     }
                     Column {
@@ -225,14 +252,14 @@ Column {
                         anchors.verticalCenter: art.verticalCenter
                         spacing: 3
                         Text { width: parent.width; elide: Text.ElideRight; text: dev.d.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: page.kindWords[dev.d.kind] || qsTr("Device"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                        Text { width: parent.width; elide: Text.ElideRight; text: dev.d.earbuds && dev.d.shape !== "headset" ? qsTr("Earbuds") : page.kindWords[dev.d.kind] || qsTr("Device"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                         Row {
                             spacing: 6
                             Pill {
                                 text: dev.busy ? (dev.d.connected ? qsTr("Disconnecting…") : qsTr("Connecting…")) : dev.d.connected ? qsTr("Connected") : qsTr("Not connected")
                                 tone: dev.d.connected && !dev.busy ? "ok" : ""
                             }
-                            Text { visible: dev.d.battery >= 0; anchors.verticalCenter: parent.verticalCenter; text: dev.d.battery + "%"
+                            Text { visible: dev.battery >= 0; anchors.verticalCenter: parent.verticalCenter; text: dev.battery + "%"
                                    color: dev.low ? page.c.bad : page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
                         }
                     }
@@ -263,6 +290,12 @@ Column {
                        Accessible.role: Accessible.Heading; Accessible.name: text }
                 Text { anchors.baseline: nearTitle.baseline; text: Bluetooth.discovering ? qsTr("Looking…") : qsTr("Put a device in pairing mode to see it")
                        color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            }
+            PushButton {
+                anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+                height: 28; fontSize: 12; padding: 12; icon: EarbudArt.icons.buds
+                text: qsTr("Connect AirPods or headphones…")
+                onClicked: page.host.connectEarbuds(page.devices.some((d) => d.earbuds === "samsung") && !page.devices.some((d) => d.earbuds === "apple") ? "samsung" : "")
             }
         }
         Item {

@@ -298,9 +298,9 @@ void SearchCenter::readBoxes()
         if (!f.open(QIODevice::ReadOnly) || f.size() > 64 * 1024) continue;
         QString box, letter, hue;
         for (const QByteArray &line : f.readAll().split('\n')) {
-            if (line.startsWith("X-Zirah-Box=")) box = QString::fromUtf8(line.mid(13)).trimmed();
-            else if (line.startsWith("X-Zirah-Box-Letter=")) letter = QString::fromUtf8(line.mid(20)).trimmed().left(1);
-            else if (line.startsWith("X-Zirah-Box-Hue=")) hue = QString::fromUtf8(line.mid(17)).trimmed();
+            if (const QByteArrayView pre("X-Zirah-Box="); line.startsWith(pre)) box = QString::fromUtf8(line.mid(pre.size())).trimmed();
+            else if (const QByteArrayView pre("X-Zirah-Box-Letter="); line.startsWith(pre)) letter = QString::fromUtf8(line.mid(pre.size())).trimmed().left(1);
+            else if (const QByteArrayView pre("X-Zirah-Box-Hue="); line.startsWith(pre)) hue = QString::fromUtf8(line.mid(pre.size())).trimmed();
         }
         if (box.isEmpty()) continue;
         QVariantMap b = byBox.value(box, QVariantMap{{"name", box}, {"letter", letter}, {"hue", hue.isEmpty() ? QStringLiteral("#64748B") : hue}, {"apps", 0}});

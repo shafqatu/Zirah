@@ -256,4 +256,6 @@ Sheet {
         }
     }
     function focusLinks() { links.forceActiveFocus() }
+    // Edit › Paste Links (Ctrl+V outside a field): what's copied goes in as the links
+    function pasteLinks() { focusLinks(); links.paste() }
 }

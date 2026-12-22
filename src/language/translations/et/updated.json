@@ -2,13 +2,6 @@
  "Added %1.": "%1 lisatud.",
  "Added %1; it comes in at the next restart.": "%1 lisatud; see jõustub järgmisel taaskäivitusel.",
  "Downloading it stopped: %1": "Selle allalaadimine peatus: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 ei saanud valmis seada.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 ei oota lisandmooduleid.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 ootab oma lisandmooduleid; ilma nendeta läheb sisse ainult turvaparandus.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah ei ulatunud oma uuendusserverini. See proovib hiljem uuesti.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah ei saanud oma värskendusserveriga ühendust. Proovige uuesti, kui arvuti on võrgus.",
- "Zirah has no add-on called “%1” for this computer.": "Zirahil pole sellele arvutile lisandmoodulit nimega „%1”.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah käivitati turvalise graafikaga, seega lisandmoodul jäeti seekord välja.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Seda ei pakuta enam Zirahile %1. Uuendage Zirahile %2 ja hankige see siis.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Zirah pole seda allkirjastanud, seega seda ei kasutatud.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "See jäeti välja pärast %1 järjestikust käivitust, mis ei jõudnud töölauani.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Süsteem ei võtnud seda käivitusel vastu.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Zirahi versioonile %1 pole veel lisandmoodulit. Zirah kontrollib iga päev.",
  "This driver doesn’t support this card.": "See draiver ei toeta seda kaarti.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Läks sisse ilma lisandmoodulitega, lihtsa graafikaga, kuni need on valmis."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Läks sisse ilma lisandmoodulitega, lihtsa graafikaga, kuni need on valmis.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 ei saanud valmis seada.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 ei oota lisandmooduleid.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 ootab oma lisandmooduleid; ilma nendeta läheb sisse ainult turvaparandus.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah ei ulatunud oma uuendusserverini. See proovib hiljem uuesti.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah ei saanud oma värskendusserveriga ühendust. Proovige uuesti, kui arvuti on võrgus.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirahil pole sellele arvutile lisandmoodulit nimega „%1”.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah käivitati turvalise graafikaga, seega lisandmoodul jäeti seekord välja."
 }

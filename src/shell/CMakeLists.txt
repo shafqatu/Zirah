@@ -1,6 +1,10 @@
 qt_add_executable(zirah-shell
     main.cpp
     shell.cpp shell.h
+    barlayout.cpp barlayout.h
+    # Plugins' items and tiles, drawn from the widget host's data (src/widgets/CONTRACT.md)
+    plugins.cpp plugins.h
+    pluginitems.cpp pluginitems.h
     wayfire.cpp wayfire.h
     apps.cpp apps.h
     layer.cpp layer.h
@@ -38,6 +42,7 @@ qt_add_executable(zirah-shell
     ${CMAKE_SOURCE_DIR}/common/netcontrol.cpp ${CMAKE_SOURCE_DIR}/common/netcontrol.h
     ${CMAKE_SOURCE_DIR}/common/netextras.cpp ${CMAKE_SOURCE_DIR}/common/netextras.h
     ${CMAKE_SOURCE_DIR}/common/btcontrol.cpp ${CMAKE_SOURCE_DIR}/common/btcontrol.h
+    ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
     ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
     notifications.cpp notifications.h
     netnotes.cpp netnotes.h
@@ -67,8 +72,11 @@ qt_add_executable(zirah-shell
     captions.cpp captions.h
     # Typing: Fcitx 5 started and linked here, the virtual keyboard, the on-screen keyboard
     typing.cpp typing.h
+    typingflags.cpp typingflags.h
     # Wayland and typing switches for Chromium-based and Electron apps, at login
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
+    # The app in front's menus, from its own list (AppMenu.qml, AppMenuBar.qml; src/common/commandbridge.h)
+    appcommands.cpp appcommands.h ${CMAKE_SOURCE_DIR}/common/commandsanitize.h
     # Your browser: a web app's menu opens it in another one (AppMenu.qml; Browsers)
     ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h
     ${CMAKE_SOURCE_DIR}/common/browserlist.cpp ${CMAKE_SOURCE_DIR}/common/browserlist.h
@@ -90,6 +98,7 @@ qt_add_executable(zirah-shell
     agenda.cpp agenda.h
     ${CMAKE_SOURCE_DIR}/pim/client/pimclient.cpp ${CMAKE_SOURCE_DIR}/pim/client/pimclient.h
     # Zirah Phone (src/phone): the top bar's phone, its panel, the phone's cards, the shared clipboard
+    earbudcards.cpp earbudcards.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.cpp ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbudsbus.h
     phone.cpp phone.h ${CMAKE_SOURCE_DIR}/phone/client/phonebus.h
     # Zirah for Mac (src/mac): the clipboard, Finder drops and the window's sharpness, in Apple's virtual machines
     maclink.cpp maclink.h
@@ -109,6 +118,10 @@ include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT})
 target_include_directories(zirah-shell PRIVATE ${ZIRAH_REPORT_INCLUDES})
 qt_add_resources(zirah-shell "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
+# Problem reports (src/problems): the choice, Zirah's own programs and a crash to
+# report, for the stopped app's card (included by path: report/core has a store.h too)
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+target_sources(zirah-shell PRIVATE ${ZIRAH_PROBLEMS_STORE})
 # Travel mode (src/travel): the suitcase, its card, the locks the desktop holds
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_TRAVEL_CLIENT} ${ZIRAH_TRAVEL_SHELL})
@@ -121,6 +134,9 @@ target_link_libraries(zirah-shell PRIVATE zirahfriend)
 set_source_files_properties(AiLook.qml SecurityExplain.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # Search finds Control Panel's pages from Control Panel's own list (one list, two programs)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
+# The earbuds' cards stand on Control Panel's coloured card
+set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml PROPERTIES QT_RESOURCE_ALIAS PageHero.qml)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Paint.js PROPERTIES QT_RESOURCE_ALIAS Paint.js)
 # Zirah Help's pages, for his card and "Show me" (one list: src/help/pages)
 include(${CMAKE_SOURCE_DIR}/help/pages.cmake)
 # What the professor looks up before the model answers (src/common/professor)
@@ -133,6 +149,18 @@ qt_add_qml_module(zirah-shell
         ScreenDesktop.qml
         MainParts.qml
         TopBar.qml
+        BarZones.qml
+        BarSlot.qml
+        BarLights.qml
+        BarMenu.qml
+        ArrangeBar.qml
+        ShellMenu.qml
+        BellMenu.qml
+        PluginMenu.qml
+        NotifyMenu.qml
+        NotifyUndoCard.qml
+        ClockApps.qml
+        ProfessorButton.qml
         BarButton.qml
         LauncherMark.qml
         Dock.qml
@@ -147,9 +175,11 @@ qt_add_qml_module(zirah-shell
         ClockPanel.qml
         SecurityPanel.qml
         AppMenu.qml
+        AppMenuBar.qml
         SnapPicker.qml
         DesktopIcons.qml
         Overlay.qml
+        GoodbyeScreen.qml
         AppDrag.qml
         StatusArea.qml
         MorePanel.qml
@@ -241,9 +271,15 @@ qt_add_qml_module(zirah-shell
         TimerLight.qml
         TimersPanel.qml
         ClockPanelClocks.qml
+        # Earbuds (earbudcards.h): their cards, and their part of Quick settings' Bluetooth page
+        EarbudCard.qml
+        EarbudFace.qml
+        EarbudsFace.qml
+        ${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml
+        ${CMAKE_SOURCE_DIR}/controlpanel/Paint.js
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js
 )
-target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client
+target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/capture ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/earbuds/client
                            ${CMAKE_SOURCE_DIR}/pim/client ${CMAKE_SOURCE_DIR}/pim/core
                            ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common ${CMAKE_SOURCE_DIR}/weather/core
                            ${CMAKE_SOURCE_DIR}/clocks/client ${CMAKE_SOURCE_DIR}/clocks/common)
@@ -313,6 +349,14 @@ add_executable(zirah-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cp
 target_include_directories(zirah-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
 
+# The top bar's order and its rules, the same in C++ and in QML, and the
+# keyboard's flags (barlayout.h, ../ui/BarItems.qml, typingflags.h; make tests APP=barlayout)
+add_executable(zirah-barlayout-tests EXCLUDE_FROM_ALL tests/tst_barlayout.cpp barlayout.cpp barlayout.h typingflags.cpp typingflags.h
+               pluginitems.cpp pluginitems.h)
+target_include_directories(zirah-barlayout-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(zirah-barlayout-tests PRIVATE BARITEMS_QML="${CMAKE_SOURCE_DIR}/ui/BarItems.qml")
+target_link_libraries(zirah-barlayout-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
+
 # Where a dragged app goes in the dock (make tests APP=dockorder)
 add_executable(zirah-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
 target_compile_definitions(zirah-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
@@ -322,6 +366,14 @@ target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
+
+# The top bar's menus from apps' sockets: who may give them, what's kept (make tests APP=appcommands),
+# and a fake app that tries to put its menus on another window (tests/fakecommands.cpp)
+add_executable(zirah-appcommands-tests EXCLUDE_FROM_ALL tests/tst_appcommands.cpp appcommands.cpp appcommands.h)
+target_include_directories(zirah-appcommands-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-appcommands-tests PRIVATE Qt6::Core Qt6::Network Qt6::Qml Qt6::Test)
+add_executable(zirah-fake-commands EXCLUDE_FROM_ALL tests/fakecommands.cpp)
+target_link_libraries(zirah-fake-commands PRIVATE Qt6::Core Qt6::Network)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

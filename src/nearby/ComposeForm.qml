@@ -18,6 +18,13 @@ Column {
     property string linkTitle: ""
     property string titledLink: ""
     readonly property bool titled: linkTitle !== "" && link === titledLink
+    // Send: a device chosen and something typed (the small window's File › Send asks this too)
+    readonly property bool canSend: chosen.length > 0 && area.text.trim() !== ""
+    function send() {
+        if (!canSend) return
+        for (const id of chosen) Nearby.send(id, area.text)
+        dismissed()
+    }
     function reset(text, title) {
         area.text = text || ""
         linkTitle = title || ""
@@ -91,6 +98,7 @@ Column {
                 color: Theme.c.fieldText; selectionColor: win.fill("accent"); selectedTextColor: "#FFFFFF"
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5)
                 Text { visible: area.text === ""; text: qsTr("Type or paste a message or a link"); color: Theme.c.muted; font: area.font }
+                SpellCheck { field: "nearby/message"; place: qsTr("Nearby Share’s messages"); app: "Nearby Share" }
             }
         }
     }
@@ -124,11 +132,8 @@ Column {
             FButton {
                 text: sheet.chosen.length > 1 ? win.plural(sheet.chosen.length, qsTr("Send to %1 device"), qsTr("Send to %1 devices")) : qsTr("Send")
                 primary: true
-                enabled: sheet.chosen.length > 0 && area.text.trim() !== ""
-                onClicked: {
-                    for (const id of sheet.chosen) Nearby.send(id, area.text)
-                    sheet.dismissed()
-                }
+                enabled: sheet.canSend
+                onClicked: sheet.send()
             }
         }
     }

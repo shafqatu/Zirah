@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 1000 625">
+  <title>Hills at dusk</title>
+  <!-- Zirah Terminal's own picture behind the text (drawn for the 0.9.6 Terminal board):
+       a sky, the sun low over three hills. Rendered to WebP at build time (mkosi.build.chroot). -->
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141E3C"/><stop offset="0.55" stop-color="#5B3474"/><stop offset="1" stop-color="#D9826A"/></linearGradient></defs>
+  <rect width="1000" height="625" fill="url(#sky)"/>
+  <circle cx="90" cy="60" r="1.6" fill="#FFFFFF"/>
+  <circle cx="180" cy="120" r="1.2" fill="#FFFFFF"/>
+  <circle cx="260" cy="40" r="1.4" fill="#FFFFFF"/>
+  <circle cx="400" cy="90" r="1" fill="#FFFFFF"/>
+  <circle cx="520" cy="50" r="1.8" fill="#FFFFFF"/>
+  <circle cx="610" cy="140" r="1.1" fill="#FFFFFF"/>
+  <circle cx="760" cy="70" r="1.5" fill="#FFFFFF"/>
+  <circle cx="880" cy="110" r="1.2" fill="#FFFFFF"/>
+  <circle cx="950" cy="40" r="1" fill="#FFFFFF"/>
+  <circle cx="330" cy="170" r="1" fill="#FFFFFF"/>
+  <circle cx="820" cy="190" r="1.3" fill="#FFFFFF"/>
+  <circle cx="60" cy="200" r="1.1" fill="#FFFFFF"/>
+  <circle cx="690" cy="330" r="62" fill="#F7B267"/>
+  <path d="M0 400 C120 330 220 360 330 320 C450 275 560 360 680 330 C800 300 900 340 1000 310 V625 H0z" fill="#3B2F5C"/>
+  <path d="M0 470 C140 420 260 455 380 430 C520 400 620 470 760 445 C860 428 940 450 1000 440 V625 H0z" fill="#2A2347"/>
+  <path d="M0 545 C160 505 300 540 440 520 C600 498 720 556 860 535 C920 526 970 532 1000 530 V625 H0z" fill="#181530"/>
+</svg>

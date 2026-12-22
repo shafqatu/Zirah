@@ -161,6 +161,10 @@ systemctl --global enable podman.socket
 # The apps boxes (Debian apps box, Fedora box) update themselves every day
 # (src/lockers/appsbox.cpp); the service does nothing until a box exists
 systemctl --global enable zirah-apps-box-update.timer
+# Problem reports: what waits goes once the computer is online again, and once
+# a day the report server is asked what became of them (src/problems); the
+# timer does nothing while /usr/share/zirah/problems/receiver is empty
+systemctl --global enable zirah-problems.timer
 # Downloads lists other apps' big downloads (apps in Linux boxes, store apps):
 # the security service leaves a note, and this starts Downloads to check it
 systemctl --global enable zirah-downloads-others.path
@@ -172,13 +176,16 @@ systemctl --global enable zirah-box-devices.path
 # while a box has it on)
 systemctl --global enable zirah-box-idle.path
 systemctl enable zirah-devboards.path
-# The sealed apps (src/seal) reach zirah-open and Zirah Reader's scan helper
+# The sealed apps (src/seal) reach zirah-open and Zirah Scan's helper
 # through these sockets (the only ones of the session their walls show): one
 # zirah-open, or one scan helper, per connection
-systemctl --global enable zirah-open.socket zirah-reader-scan.socket
+systemctl --global enable zirah-open.socket zirah-scan-helper.socket
 # Zirah AI inside Zirah Office: LibreOffice's one door to the AI service
 # (src/office/ai/helper), shown inside its walls; one helper per connection
 systemctl --global enable zirah-office-ai.socket
+# Spell check everywhere (src/spell): every app's words go to one spelling
+# service, started by its socket; the sealed apps are shown its folder
+systemctl --global enable zirah-spell.socket
 # Zirah Passwords and Downloads in Chrome-type browsers from the Zirah Store
 # (src/browser-helpers): their extensions' one door out of the browser's
 # sandbox, opened to those browsers only; one check, then a bridge, per connection

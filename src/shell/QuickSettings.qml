@@ -25,7 +25,11 @@ Item {
     // No taller than the screen below the bar: with everything showing (VPN,
     // hotspot, sound, brightness) it can be; then the inside scrolls
     readonly property int roomH: Math.max(420, (Screen.height > 0 ? Screen.height : 1080) - Shell.barHeight - 16)
-    height: Math.min(tilesH + 28, roomH)
+    // The Bluetooth page with earbuds on it needs more than the tiles do. The window can't
+    // grow while it's open (Popup.qml), so room for it is kept; if they connect just then, it scrolls
+    height: Math.min(Math.max(tilesH, face === "bt" && buds.name ? budsFace.implicitHeight + btPage.frameH : 0) + 28, roomH,
+                     shown && Window.window ? Math.max(tilesH + 28, Window.window.height - 2) : roomH)
+    readonly property real mostH: !buds.name ? 0 : Math.min(roomH, Math.round(436 * Math.max(1, Theme.textScale)) + btPage.others.length * 36)
     focus: true
 
     // What shows: "" the tiles, or the page a tile's name opened ("net",
@@ -69,6 +73,9 @@ Item {
         return null
     }
 
+    // The earbuds that are connected, with all their service knows (src/earbuds), or {}
+    readonly property var buds: Earbuds.now
+
     // ---- the VPN and the hotspot (NetExtras) ----
     readonly property string vpnIcon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M10 11.5V10a2 2 0 0 1 4 0v1.5 M9 11.5h6v4H9z"
     readonly property string hotspotIcon: "M12 12h.01 M8.5 15.5a5 5 0 0 1 0-7 M15.5 8.5a5 5 0 0 1 0 7 M5.6 18.4a9 9 0 0 1 0-12.8 M18.4 5.6a9 9 0 0 1 0 12.8"
@@ -96,15 +103,19 @@ Item {
     property bool btTile: false
     property bool hotspotTile: false
     property bool laidOut: false // (the panel is made when it's first opened, so that time it's asked for already)
+    // Plugins' tiles (src/widgets: a widget's QuickTile), by id; drawn here from their data
+    property var pluginTileIds: []
     function relayout() {
         if (shown && laidOut) return
         laidOut = true
         btTile = Bluetooth.present
+        pluginTileIds = Plugins.tiles.map(t => t.id)
         // (a card that can't be a hotspot, or none: Control Panel says so)
         hotspotTile = NetExtras.present && (NetExtras.hotspot.on === true || (Network.wifiPresent && NetExtras.hotspot.why !== "no-ap"))
     }
     Component.onCompleted: relayout()
     Connections { target: Bluetooth; function onChanged() { panel.relayout() } }
+    Connections { target: Plugins; function onTilesChanged() { panel.relayout() } }
     Connections { target: Network; function onChanged() { panel.relayout() } }
     Connections {
         target: NetExtras
@@ -115,7 +126,7 @@ Item {
     }
     // An odd number of tiles leaves a place beside the last: Block all network
     // takes it. With an even number it has a row of its own, with more words
-    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0)
+    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0) + pluginTileIds.length
     readonly property bool canBlock: Security.status.level !== undefined
     readonly property bool hotspotFace: NetExtras.present && NetExtras.hotspot.on === true
     function toggleHotspot() {
@@ -435,7 +446,10 @@ Item {
                 visible: panel.btTile
                 available: Bluetooth.present
                 on: Bluetooth.present && Bluetooth.powered
-                sub: !Bluetooth.present || !Bluetooth.powered ? qsTr("Off") : panel.connectedBt ? panel.connectedBt.name : qsTr("On")
+                sub: !Bluetooth.present || !Bluetooth.powered ? qsTr("Off") : panel.buds.name ? budsText(panel.buds.family || panel.buds.name, panel.buds.lowest)
+                     : panel.connectedBt ? panel.connectedBt.name : qsTr("On")
+                // (a long name is cut at its end: the battery goes first then, so it's always there)
+                function budsText(whole, level) { const name = whole.replace("Galaxy ", ""); return !(level >= 0) ? name : name.length > 8 ? Say.digits(level + "%") + " · " + name : name + " · " + Say.digits(level + "%") }
                 split: true
                 onClicked: if (Bluetooth.present) Bluetooth.setPowered(!Bluetooth.powered)
                 onOpened: panel.face = "bt"
@@ -502,6 +516,22 @@ Item {
                 sub: live.length > 1 ? qsTr("%n screens", "", live.length) : live.length === 1 ? live[0].screenName : qsTr("Show on a TV")
                 onClicked: Shell.togglePanel("cast")
             }
+            // A plugin's tile: its symbol and words, and which plugin it is; a click
+            // goes to the plugin as just that (plugins.h)
+            Repeater {
+                model: panel.pluginTileIds
+                delegate: Tile {
+                    required property string modelData
+                    readonly property var p: Plugins.tiles.find(t => t.id === modelData) || null
+                    label: p ? "\u2068" + p.text + "\u2069" : qsTr("A plugin")
+                    icon: BarItems.symbolPath(p ? p.symbol : "puzzle")
+                    on: p !== null && p.on
+                    available: p !== null
+                    sub: p ? "\u2068" + (p.sub !== "" ? p.sub : p.from) + "\u2069" : qsTr("Not running")
+                    Accessible.description: p ? qsTr("From %1, a plugin").arg(p.from) : ""
+                    onClicked: if (p) Plugins.clickTile(p.id)
+                }
+            }
             BlockTile {
                 visible: panel.canBlock && panel.tileCount % 2 === 1
                 sub: on ? qsTr("Internet blocked") : qsTr("Off")
@@ -548,6 +578,14 @@ Item {
                    text: parent.muted ? qsTr("Off") : Say.digits((parent.out.volume || 0) + "%")
                    color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12) }
         }
+        // On the earbuds: said by name, as they're what you hear
+        Row {
+            visible: Audio.present && Audio.outputs.length < 2 && Audio.output.kind === "bluetooth"
+            spacing: 8; leftPadding: 1
+            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; color: panel.t.muted; path: panel.buds.shape === "headset" ? EarbudArt.icons.headphones : EarbudArt.icons.buds }
+            Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, col.width - 30); elide: Text.ElideRight; textFormat: Text.PlainText
+                   text: qsTr("Plays on %1").arg(Audio.output.desc || ""); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5) }
+        }
         // (only when there's a choice)
         Column {
             visible: Audio.present && Audio.outputs.length > 1
@@ -565,7 +603,8 @@ Item {
                     PathIcon {
                         x: 8; anchors.verticalCenter: parent.verticalCenter
                         size: 15; color: panel.t.text
-                        path: modelData.kind === "headphones" || modelData.kind === "bluetooth" ? "M4 15v-3a8 8 0 0 1 16 0v3 M4 15h3v5H4z M17 15h3v5h-3z"
+                        path: modelData.kind === "bluetooth" && modelData.address && modelData.address === panel.buds.address && panel.buds.shape !== "headset" ? EarbudArt.icons.buds
+                            : modelData.kind === "headphones" || modelData.kind === "bluetooth" ? "M4 15v-3a8 8 0 0 1 16 0v3 M4 15h3v5H4z M17 15h3v5h-3z"
                             : modelData.kind === "hdmi" ? "M3 4h18v12H3z M8 20h8 M12 16v4"
                             : modelData.kind === "usb" ? "M12 3v14 M9 6l3-3 3 3 M7 11v2l5 3 M17 9v3l-5 3 M10 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0"
                             : "M4 9.5h3.5L12 5.6v12.8L7.5 14.5H4z M16 9a4 4 0 0 1 0 6"
@@ -703,20 +742,30 @@ Item {
 
     // The Bluetooth devices paired: a click connects one, or lets it go
     Page {
+        id: btPage
         name: "bt"
         title: qsTr("Bluetooth")
         on: Bluetooth.present && Bluetooth.powered
         onSwitched: if (Bluetooth.present) Bluetooth.setPowered(!Bluetooth.powered)
         note: !on ? qsTr("Bluetooth is off") : Bluetooth.devices.length === 0 ? qsTr("No devices yet") : ""
         problem: Bluetooth.powered ? Bluetooth.error : ""
-        link: qsTr("Bluetooth settings…")
-        onLinked: { Bluetooth.clearError(); Shell.openSettingsPage("bluetooth") }
-        rows: Repeater {
-            model: Bluetooth.present && Bluetooth.powered ? Bluetooth.devices.length : 0
+        link: !panel.buds.name ? qsTr("Bluetooth settings…") : panel.buds.brand === "apple" ? qsTr("AirPods settings…") : panel.buds.brand === "samsung" ? qsTr("Galaxy Buds settings…") : qsTr("Headphone settings…")
+        onLinked: { Bluetooth.clearError(); Shell.openSettingsPage(panel.buds.name ? "bluetooth/" + panel.buds.address : "bluetooth") }
+        // The earbuds on top: batteries, noise control (EarbudsFace.qml); the other devices under them
+        readonly property var others: Bluetooth.devices.filter((d) => !panel.buds.name || d.address !== panel.buds.address)
+        readonly property real frameH: 47 + 6 + Math.round(34 * Math.max(1, Theme.textScale)) + others.length * 36
+        rows: [EarbudsFace {
+            id: budsFace
+            visible: btPage.on && !!panel.buds.name
+            width: btPage.width
+            buds: panel.buds
+            lined: btPage.others.length > 0
+        }, Repeater {
+            model: Bluetooth.present && Bluetooth.powered ? btPage.others.length : 0
             delegate: Row30 {
                 required property int index
                 height: 34
-                readonly property var dev: index < Bluetooth.devices.length ? Bluetooth.devices[index] : null
+                readonly property var dev: index < btPage.others.length ? btPage.others[index] : null
                 readonly property bool busy: dev !== null && Bluetooth.busy === dev.path
                 here: dev !== null && dev.connected === true
                 Accessible.role: Accessible.Button
@@ -745,7 +794,7 @@ Item {
                     color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
                 }
             }
-        }
+        }]
     }
 
     // The VPNs: a click connects one, or disconnects the one in use

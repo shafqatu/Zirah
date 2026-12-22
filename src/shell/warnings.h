@@ -48,7 +48,8 @@ class Warnings : public QObject
     Q_PROPERTY(int unseen READ unseen NOTIFY changed)
 
 public:
-    explicit Warnings(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit Warnings(QObject *parent);
     static Warnings *instance();
     static Warnings *create(QQmlEngine *, QJSEngine *);
 
@@ -110,6 +111,12 @@ private:
     void remember();
     void appStopped(qint64 pid, const Window &w, int signal, bool memory);
     void whyStopped(Card &c);
+    // Problem reports (src/problems): the card's report part. ask: a strip that
+    // asks (and offers "by themselves" for Zirah's own programs); itself: one
+    // quiet line, the report already handed to zirah-problems-agent
+    void offerReport(Card &c, qint64 pid, const QString &appId, const QString &name, bool desktop);
+    void reportPressed(Card &c, const QString &key);
+    static void startReportAgent();
     void openAgain(Card &c);
     void showFrozen(int view, const QJsonObject &data);
     QString frozenBody(const Card &c) const;

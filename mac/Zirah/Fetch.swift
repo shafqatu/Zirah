@@ -53,6 +53,14 @@ final class Fetch {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if p.isRunning { p.terminate() } }
     }
 
+    /// Ends the helper now and waits until it's gone (Uninstall: nothing may
+    /// write into Zirah's folder after it's deleted)
+    func end() {
+        finished = true
+        try? input.fileHandleForWriting.close()
+        if process.isRunning { process.terminate(); process.waitUntilExit() }
+    }
+
     private func take(_ chunk: Data) {
         guard !chunk.isEmpty else { return }
         buffer.append(chunk)

@@ -184,4 +184,12 @@ QtObject {
         return (h > 0 ? h + ":" + two(m) : String(m)) + ":" + two(s) + "." + tenth
     }
     function plural(n, one, many) { return n === 1 ? one : many.arg(n) }
+    // The stopwatch's laps as text (its page's link, and Stopwatch › Copy the Laps as Text)
+    function lapsText(sw) {
+        const totals = (sw && sw.laps) || []
+        let s = qsTr("Lap\tTime\tTotal") + "\n"
+        for (let i = 0; i < totals.length; i++)
+            s += (i + 1) + "\t" + watchOf(totals[i] - (i > 0 ? totals[i - 1] : 0)) + "\t" + watchOf(totals[i]) + "\n"
+        return s
+    }
 }

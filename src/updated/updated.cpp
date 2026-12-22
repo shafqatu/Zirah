@@ -35,6 +35,8 @@ const QString kSysupdate = QStringLiteral("/usr/lib/systemd/systemd-sysupdate");
 const QString kEtcConf = QStringLiteral("/etc/zirah/updates.conf");
 const QString kUsrConf = QStringLiteral("/usr/lib/zirah/updates.conf");
 const QString kCountVar = QStringLiteral("/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f");
+// The entry systemd-boot started (for "Restart without the update, this once")
+const QString kSelectedVar = QStringLiteral("/sys/firmware/efi/efivars/LoaderEntrySelected-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f");
 const QString kOverrideMark = QStringLiteral("# Written by zirah-updated for the update channel you chose");
 // GPT types of /usr partitions (Discoverable Partitions Specification)
 const QStringList kUsrTypes{QStringLiteral("b0e01050-ee5f-4390-949a-9101b17104e9"),   // arm64
@@ -93,6 +95,17 @@ QString lastLine(const QString &text)
 {
     const QStringList lines = text.trimmed().split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     return lines.isEmpty() ? QString() : lines.last().trimmed();
+}
+
+// A boot loader variable's text (4 bytes of attributes, then UTF-16LE)
+QString readLoaderVar(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    QByteArray raw = f.readAll().mid(4);
+    QString s = QString::fromUtf16(reinterpret_cast<const char16_t *>(raw.constData()), raw.size() / 2);
+    s.remove(QChar(0));
+    return s;
 }
 
 QString readCountVar()
@@ -186,11 +199,12 @@ bool Updates::start()
     }
 
     // Checks: two minutes after start, then once a day (looked at hourly, so a
-    // computer that sleeps through the night still checks when it wakes)
-    QTimer::singleShot(120 * 1000, this, [this] { if (now() - lastCheck() > 3600) runCheck(false); });
+    // computer that sleeps through the night still checks when it wakes).
+    // "Only when I check" (Mode manual): never by itself.
+    QTimer::singleShot(120 * 1000, this, [this] { if (mode() != QLatin1String("manual") && now() - lastCheck() > 3600) runCheck(false); });
     m_daily.setInterval(3600 * 1000);
     connect(&m_daily, &QTimer::timeout, this, [this] {
-        if (now() - lastCheck() >= 24 * 3600) runCheck(false);
+        if (mode() != QLatin1String("manual") && now() - lastCheck() >= 24 * 3600) runCheck(false);
     });
     m_daily.start();
     m_retry.setSingleShot(true);
@@ -292,7 +306,7 @@ void Updates::rescan()
                 Slot s;
                 s.path = d.value(QLatin1String("path")).toString();
                 s.label = d.value(QLatin1String("partlabel")).toString();
-                if (s.label.startsWith(QLatin1String("zirah_"))) s.version = s.label.mid(7);
+                if (const QLatin1String pre("zirah_"); s.label.startsWith(pre)) s.version = s.label.mid(pre.size());
                 m_slots << s;
             }
             walk(d.value(QLatin1String("children")).toArray());
@@ -415,7 +429,25 @@ QString Updates::defaultUrl() const
 
 QString Updates::sourceUrl() const { return channelUrl(baseUrl(), channel()); }
 
-bool Updates::autoDownload() const { return m_state.value(QLatin1String("autoDownload")).toBool(true); }
+// How updates come (Control Panel › Updates, Welcome; docs/design.md "Update
+// choices"): auto (by themselves, the default), ask (Zirah looks once a day
+// and says so; nothing downloads until Download) or manual (only when the
+// person checks). Before 0.9.6 there was only the switch autoDownload.
+QString Updates::mode() const
+{
+    const QString m = m_state.value(QLatin1String("mode")).toString();
+    if (m == QLatin1String("auto") || m == QLatin1String("ask") || m == QLatin1String("manual")) return m;
+    return m_state.value(QLatin1String("autoDownload")).toBool(true) ? QStringLiteral("auto") : QStringLiteral("ask");
+}
+
+bool Updates::autoDownload() const { return mode() == QLatin1String("auto"); }
+
+QStringList Updates::userSkipped() const
+{
+    QStringList out;
+    for (const QJsonValue &v : m_state.value(QLatin1String("userSkipped")).toArray()) out << v.toString();
+    return out;
+}
 QString Updates::metered() const
 {
     QFile f(QStringLiteral("/run/zirah-net/network.json"));
@@ -432,8 +464,9 @@ QString Updates::wentBack() const
 {
     const QString user = m_state.value(QLatin1String("userWentBack")).toString();
     const QStringList held = heldVersions();
+    const QStringList chose = userSkipped();
     for (const Entry &e : m_entries)
-        if (vcmp(e.version, m_current) > 0 && e.left == 0 && e.version != user && !held.contains(e.version)) return e.version;
+        if (vcmp(e.version, m_current) > 0 && e.left == 0 && e.version != user && !held.contains(e.version) && !chose.contains(e.version)) return e.version;
     return {};
 }
 
@@ -517,6 +550,10 @@ QString Updates::Status()
         {"Notes", info.value(QLatin1String("notes")).toArray()},
         {"Channel", channel()},
         {"AutoDownload", autoDownload()},
+        {"Mode", mode()},
+        // (since when: "Only when I check" says so once after 30 days without a check)
+        {"ModeSince", m_state.value(QLatin1String("modeSince")).toDouble()},
+        {"UserSkipped", QJsonArray::fromStringList(userSkipped())},
         {"WaitOnMetered", waitOnMetered()},
         {"Metered", metered()},
         // (the network's name, for "You're on …, which counts data")
@@ -1181,6 +1218,10 @@ void Updates::Skip(const QString &version)
         QJsonArray sk = m_state.value(QLatin1String("skipped")).toArray();
         if (!sk.contains(version)) sk.append(version);
         m_state[QStringLiteral("skipped")] = sk;
+        // (chosen, not a version that didn't start: "Take it after all" brings it back)
+        QJsonArray chose = m_state.value(QLatin1String("userSkipped")).toArray();
+        if (!chose.contains(version)) chose.append(version);
+        m_state[QStringLiteral("userSkipped")] = chose;
         // Downloaded already: it mustn't take over at the next restart
         rescan();
         if (const Entry *e = entryFor(version); e && e->left != 0 && vcmp(version, m_current) > 0) renameEntry(*e, 0, e->done);
@@ -1191,6 +1232,52 @@ void Updates::Skip(const QString &version)
         save();
         rescan();
         emit Changed();
+        return QString();
+    });
+}
+
+// "Take it after all": a version the person skipped is offered again; one
+// already downloaded gets its tries back and goes in at the next restart
+void Updates::Unskip(const QString &version)
+{
+    authorize(QStringLiteral("org.zirah.updates.download"), [this, version] {
+        if (!userSkipped().contains(version)) return QStringLiteral("Zirah %1 wasn't skipped.").arg(version);
+        const auto without = [this](const QString &key, const QString &v) {
+            QJsonArray out;
+            for (const QJsonValue &x : m_state.value(key).toArray())
+                if (x.toString() != v) out.append(x);
+            m_state[key] = out;
+        };
+        without(QStringLiteral("skipped"), version);
+        without(QStringLiteral("userSkipped"), version);
+        rescan();
+        if (const Entry *e = entryFor(version); e && e->left == 0 && e->done == 0 && vcmp(version, m_current) > 0) {
+            renameEntry(*e, 3, 0);   // (as systemd-sysupdate writes it: 20-uki.transfer's TriesLeft)
+            QJsonObject since = m_state.value(QLatin1String("readySince")).toObject();
+            since[version] = now();
+            m_state[QStringLiteral("readySince")] = since;
+        }
+        addHistory(version, QStringLiteral("unskipped"), QStringLiteral("Taken after all."));
+        save();
+        rescan();
+        emit Changed();
+        QTimer::singleShot(0, this, [this] { maybeAutoDownload(); });
+        return QString();
+    });
+}
+
+// The power menu's plain Restart or Shut down while an update is ready: the
+// next start is the running version's, this once (systemd-boot's one-shot
+// entry; the ready version keeps its tries and goes in at the start after)
+void Updates::KeepForNextStart()
+{
+    authorize(QStringLiteral("org.zirah.updates.restart"), [this] {
+        const QString entry = readLoaderVar(kSelectedVar);
+        if (entry.isEmpty()) return QStringLiteral("This computer's start-up doesn't say which version it started.");
+        int code = -1;
+        run(QStringLiteral("bootctl"), {QStringLiteral("set-oneshot"), entry}, &code);
+        if (code != 0) return QStringLiteral("The start-up choice couldn't be set.");
+        qInfo("zirah-updated: the next start is %s, this once", qPrintable(entry));
         return QString();
     });
 }
@@ -1225,16 +1312,23 @@ void Updates::SetChannel(const QString &channel)
     });
 }
 
-void Updates::SetAutoDownload(bool on)
+void Updates::SetMode(const QString &how)
 {
-    authorize(QStringLiteral("org.zirah.updates.download"), [this, on] {
-        m_state[QStringLiteral("autoDownload")] = on;
+    authorize(QStringLiteral("org.zirah.updates.download"), [this, how] {
+        if (how != QLatin1String("auto") && how != QLatin1String("ask") && how != QLatin1String("manual"))
+            return QStringLiteral("Updates come by themselves (auto), after asking (ask) or when checked (manual).");
+        if (how != mode() || !m_state.contains(QLatin1String("mode"))) m_state[QStringLiteral("modeSince")] = double(now());
+        m_state[QStringLiteral("mode")] = how;
+        m_state.remove(QStringLiteral("autoDownload"));
         save();
         emit Changed();
-        if (on) QTimer::singleShot(0, this, [this] { maybeAutoDownload(); });
+        if (how == QLatin1String("auto")) QTimer::singleShot(0, this, [this] { maybeAutoDownload(); });
         return QString();
     });
 }
+
+// (before 0.9.6: on is "auto", off "ask")
+void Updates::SetAutoDownload(bool on) { SetMode(on ? QStringLiteral("auto") : QStringLiteral("ask")); }
 
 void Updates::SetWaitOnMetered(bool on)
 {

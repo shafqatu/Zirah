@@ -23,6 +23,12 @@ Item {
         nameField.input.forceActiveFocus()
     }
     function close() { visible = false }
+    // Delete (the sheet's button, and Timer › Delete Timer)
+    function remove() {
+        if (!editing) return
+        Clocks.send("timer", { timerId: editing.id, action: "delete" })
+        close()
+    }
     function save(start) {
         if (total <= 0) return
         const tm = { name: name.trim() || qsTr("Timer"), seconds: total }
@@ -132,7 +138,7 @@ Item {
                 IconBtn {
                     visible: !!sheet.editing
                     danger: true; icon: "trash"; text: qsTr("Delete")
-                    onClicked: { Clocks.send("timer", { timerId: sheet.editing.id, action: "delete" }); sheet.close() }
+                    onClicked: sheet.remove()
                 }
                 Row {
                     anchors.right: parent.right

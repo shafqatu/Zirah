@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Office
-Name[ur]=‏Zirah آفس
-Name[ps]=‏Zirah آفس
+Name[ur]=‏زرہ آفس
+Name[ps]=‏زره آفس
 Name[sv]=Zirah Office
 Name[da]=Zirah Office
 Name[nb]=Zirah Office
@@ -34,7 +34,7 @@ Name[sw]=Zirah Office
 Name[af]=Zirah Office
 Name[zh_CN]=Zirah Office
 Name[hi]=Zirah ऑफ़िस
-Name[ar]=Zirah Office
+Name[ar]=زره Office
 GenericName=Documents, spreadsheets and presentations
 Comment=Word, Excel, PowerPoint and OpenDocument files: look safely, edit in LibreOffice walled by Zirah
 Exec=zirah-office %F

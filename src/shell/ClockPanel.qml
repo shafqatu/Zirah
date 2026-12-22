@@ -5,7 +5,10 @@ import Zirah.Shell
 // Calendar and notifications (the desktop mockup's clock panel): the month
 // (with dots on days that have events), today's events from Calendar, then
 // what apps have told you, newest first, each with its buttons. Opening
-// the panel counts as having seen them (the bell's number goes).
+// the panel counts as having seen them (the bell's number goes). "Apps"
+// shows every app that notified you, how often in the last 7 days, and
+// Banners, List or Off for each (ClockApps.qml); "⋯" on a card is the same
+// for one app (NotifyMenu.qml). The canvas board "NotifyAccess", 21 Dec 2026.
 Item {
     id: panel
     readonly property var t: Theme.t
@@ -14,7 +17,16 @@ Item {
     property date shown: new Date()
     // Seen once the panel is open (Popup shows it while Shell.openPanel is "clock")
     readonly property bool open: Shell.openPanel === "clock"
-    onOpenChanged: if (open) { Notifications.markRead(); Warnings.markSeen() }
+    onOpenChanged: {
+        if (open) { Notifications.markRead(); Warnings.markSeen() }
+        else { Notifications.showApps = false; menuNote = null }
+    }
+    // The card whose "⋯" menu is open, and where to hang it
+    property var menuNote: null
+    property real menuY: 0
+    objectName: "clockPanel"
+    // (pictures of the shell: the first card's menu open; main.cpp)
+    function pictureMenu() { if (Notifications.items.length > 0) { menuY = 290; menuNote = Notifications.items[0] } }
 
     Column {
         id: col
@@ -200,7 +212,15 @@ Item {
         Rectangle { width: parent.width; height: 1; color: panel.t.divider }
         Row {
             width: parent.width
-            Text { width: parent.width - clearAll.width; text: qsTr("Notifications"); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
+            spacing: 14
+            Text { width: parent.width - (appsLink.visible ? appsLink.implicitWidth + 14 : 0) - (clearAll.visible ? clearAll.implicitWidth + 14 : 0); text: qsTr("Notifications"); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
+            // Every app that notified you, and how each may (ClockApps.qml)
+            Text {
+                id: appsLink
+                visible: Notifications.apps.length > 0
+                text: qsTr("Apps"); color: panel.t.accent; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Apps that may notify you"); onClicked: Notifications.showApps = true }
+            }
             Text {
                 id: clearAll
                 visible: Notifications.items.length > 0
@@ -208,6 +228,8 @@ Item {
                 MouseArea { anchors.fill: parent; anchors.margins: -4; Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear all notifications"); onClicked: Notifications.clearAll() }
             }
         }
+        // A choice just made on a card, with Undo
+        NotifyUndoCard { width: parent.width; visible: shown && panel.open }
         Text {
             visible: Notifications.quiet
             width: parent.width; wrapMode: Text.Wrap
@@ -240,12 +262,41 @@ Item {
         }
         Repeater {
             model: Notifications.items.slice(0, 6)
-            delegate: NotificationCard { width: col.width; note: modelData; required property var modelData }
+            delegate: NotificationCard {
+                required property var modelData
+                width: col.width
+                note: modelData
+                onMenu: (from) => {
+                    if (panel.menuNote && panel.menuNote.id === modelData.id) { panel.menuNote = null; return }
+                    panel.menuY = from.mapToItem(panel, 0, from.height).y + 4
+                    panel.menuNote = modelData
+                }
+            }
         }
         Text {
             visible: Notifications.items.length > 6
             text: qsTr("%n more", "", Notifications.items.length - 6)
             color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
         }
+    }
+
+    // "⋯" on a card: its menu over the list, under the "⋯" (above it near the panel's foot).
+    // (The panel can't grow while it's open, so the menu lies over it.)
+    MouseArea {
+        anchors.fill: parent
+        visible: panel.menuNote !== null
+        onClicked: panel.menuNote = null
+    }
+    Loader {
+        active: panel.menuNote !== null
+        x: panel.width - 14 - width
+        y: item ? (panel.menuY + item.height <= panel.height - 8 ? panel.menuY : Math.max(8, panel.menuY - item.height - 32)) : 0
+        sourceComponent: NotifyMenu { note: panel.menuNote; onDone: panel.menuNote = null }
+    }
+    // Every app that notified you (ClockApps.qml): over the whole panel
+    Loader {
+        anchors.fill: parent
+        active: Notifications.showApps
+        sourceComponent: ClockApps { onBack: Notifications.showApps = false }
     }
 }

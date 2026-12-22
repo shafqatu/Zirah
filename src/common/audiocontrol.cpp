@@ -295,7 +295,9 @@ void AudioControl::read(const QJsonArray &all)
         const QString desc = props.value(QLatin1String("node.description")).toString(props.value(QLatin1String("node.nick")).toString(name));
         if (cls == QLatin1String("Audio/Sink")) {
             outs << QVariantMap{{"id", id}, {"name", name}, {"desc", desc}, {"kind", kindOf(name, props, false)}, {"current", name == m_defaultSink},
-                                {"volume", percentOf(channels)}, {"muted", muted}, {"balance", balanceOf(channels)}, {"route", route}};
+                                {"volume", percentOf(channels)}, {"muted", muted}, {"balance", balanceOf(channels)}, {"route", route},
+                                // Bluetooth: how the sound goes out (aac, ldac, sbc…) and to which address
+                                {"codec", props.value(QLatin1String("api.bluez5.codec")).toString()}, {"address", props.value(QLatin1String("api.bluez5.address")).toString()}};
         } else if (cls == QLatin1String("Audio/Source") && !name.endsWith(QLatin1String(".monitor"))) {
             ins << QVariantMap{{"id", id}, {"name", name}, {"desc", desc}, {"kind", kindOf(name, props, true)}, {"current", name == m_defaultSource},
                                {"volume", percentOf(channels)}, {"muted", muted}};

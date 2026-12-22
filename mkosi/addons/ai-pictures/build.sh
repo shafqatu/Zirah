@@ -49,7 +49,7 @@ cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DSDCPP_BUILD_VERSION="zirah-${SD_COMMIT:0:7}" -DSDCPP_BUILD_COMMIT="${SD_COMMIT:0:7}" \
     -DSD_BUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_CCACHE=OFF "${CPU[@]}" > "$W/cmake.log" 2>&1 \
     || { tail -n 40 "$W/cmake.log" >&2; exit 1; }
-cmake --build "$W/b" --target sd-server -j "$(nproc)" > "$W/build.log" 2>&1 \
+cmake --build "$W/b" --target sd-server -j "${ZIRAH_JOBS:-$(nproc)}" > "$W/build.log" 2>&1 \
     || { tail -n 40 "$W/build.log" >&2; exit 1; }
 install -D -m 0755 "$W/b/bin/sd-server" /out/usr/libexec/zirah/zirah-ai-paint
 strip --strip-unneeded /out/usr/libexec/zirah/zirah-ai-paint

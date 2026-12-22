@@ -114,6 +114,8 @@ Rectangle {
     property var pick: null          // {from, out, kind, x, y}: the list of what fits
     property var hint: null          // {x, y, why, suggest, suggestTitle, from, out, to}
     readonly property bool picking: pick !== null
+    // A note where the board is scrolled to (the Note button, Insert › Note)
+    function addNoteHere() { editor.addNote(40 + flick.contentX / zoom, 20 + flick.contentY / zoom) }
     function cancelPick() { pick = null; hint = null; wire = null }
 
     function nodeAt(p) {
@@ -390,20 +392,26 @@ Rectangle {
                 x: 4; anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Item {
+                    id: zoomOutButton
+                    property string command: "zoomOut"
                     width: 22; height: 22
                     PathIcon { anchors.centerIn: parent; path: Icons.minus; size: 14; color: Theme.c.sText }
-                    MouseArea { anchors.fill: parent; onClicked: board.zoom = Math.max(0.5, Math.round((board.zoom - 0.1) * 10) / 10); Accessible.name: qsTr("Zoom out"); Accessible.role: Accessible.Button }
+                    MouseArea { id: zoomOutMouse; anchors.fill: parent; hoverEnabled: true; onClicked: board.app.run("zoomOut"); Accessible.name: qsTr("Zoom out"); Accessible.role: Accessible.Button }
+                    HoverTip { target: zoomOutButton; hovered: zoomOutMouse.containsMouse; commands: board.app.commandList; command: zoomOutButton.command; text: qsTr("Zoom out") }
                 }
                 Text { anchors.verticalCenter: parent.verticalCenter; width: 38; horizontalAlignment: Text.AlignHCenter; text: Math.round(board.zoom * 100) + "%"; color: Theme.c.sText; font.pixelSize: Theme.fs(11.5); font.family: board.t.font }
                 Item {
+                    id: zoomInButton
+                    property string command: "zoomIn"
                     width: 22; height: 22
                     PathIcon { anchors.centerIn: parent; path: Icons.plus; size: 14; color: Theme.c.sText }
-                    MouseArea { anchors.fill: parent; onClicked: board.zoom = Math.min(1.5, Math.round((board.zoom + 0.1) * 10) / 10); Accessible.name: qsTr("Zoom in"); Accessible.role: Accessible.Button }
+                    MouseArea { id: zoomInMouse; anchors.fill: parent; hoverEnabled: true; onClicked: board.app.run("zoomIn"); Accessible.name: qsTr("Zoom in"); Accessible.role: Accessible.Button }
+                    HoverTip { target: zoomInButton; hovered: zoomInMouse.containsMouse; commands: board.app.commandList; command: zoomInButton.command; text: qsTr("Zoom in") }
                 }
             }
         }
-        PushButton { text: qsTr("Tidy up"); fontSize: 12; enabled: !board.editor.viewOnly; onClicked: { board.editor.tidy(); Qt.callLater(board.fit) } }
-        PushButton { text: qsTr("Note"); fontSize: 12; enabled: !board.editor.viewOnly; onClicked: board.editor.addNote(40 + flick.contentX / board.zoom, 20 + flick.contentY / board.zoom) }
+        PushButton { text: qsTr("Tidy up"); fontSize: 12; enabled: !board.editor.viewOnly; property string command: "tidy"; onClicked: board.app.run(command) }
+        PushButton { text: qsTr("Note"); fontSize: 12; enabled: !board.editor.viewOnly; property string command: "note"; onClicked: board.addNoteHere() }
     }
     Rectangle {
         anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 12

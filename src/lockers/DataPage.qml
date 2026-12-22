@@ -33,6 +33,7 @@ Item {
             clip: true
             delegate: Item {
                 id: v
+                required property int index
                 required property string key
                 required property string name
                 required property string sizeText
@@ -61,8 +62,7 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                     icon: "trash"; label: qsTr("Remove %1").arg(v.name)
                     enabled: v.usedBy === 0
-                    onClicked: win.ask(qsTr("Remove the saved data %1?").arg(v.name), qsTr("What a container kept here is deleted for good (%1). This can’t be undone.").arg(v.sizeText),
-                                       qsTr("Remove for good"), () => Lockers.removeVolume(v.key))
+                    onClicked: win.run("removeVolume:" + v.index)
                 }
             }
         }

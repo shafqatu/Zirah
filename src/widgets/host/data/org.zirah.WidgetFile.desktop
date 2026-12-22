@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zirah Widgets
+Comment=Asks before a widget file is added to the desktop
+Exec=/usr/libexec/zirah/zirah-widgets --add %f
+Icon=zirah
+MimeType=application/x-zirah-widget;
+NoDisplay=true
+X-Zirah-Internal=true

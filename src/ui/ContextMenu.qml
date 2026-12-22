@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 
 // A pop-up menu in the theme's style, for right clicks and menu bars.
-// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, submenu? },
+// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu?, bold? },
 // or a row of colour dots: { id, swatches: [{ key, color, label, on }] } (a
 // click chooses "id:key").
 // icon: a line icon before the label (an SVG path in a 24-unit box); when an
@@ -26,6 +26,23 @@ Item {
     property var entries: []
     property int current: -1
     property real menuWidth: 230
+    // As wide as its longest row needs (a long label and its keys, as in Urdu),
+    // never narrower than menuWidth nor wider than the window
+    property real fitWidth: menuWidth
+    TextMetrics { id: labelMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(13) }
+    TextMetrics { id: keyMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(11) }
+    function fit(list) {
+        const room = icons ? 24 : 0
+        let w = menuWidth
+        for (const e of list) {
+            if (!e || e.separator) continue
+            labelMetrics.text = (e.checked !== undefined ? "✓  " : "") + (e.label || "")
+            keyMetrics.text = e.shortcut || ""
+            const card = (room ? 34 : 10) + labelMetrics.advanceWidth + (e.shortcut ? 24 + keyMetrics.advanceWidth : 0) + (e.submenu ? 28 : 0) + 12
+            w = Math.max(w, Math.ceil(card) - room)
+        }
+        return width > 0 ? Math.min(w, Math.max(menuWidth, width - 8 - room)) : w
+    }
     property real submenuWidth: 270
     // Areas that keep the menu open when pressed (a menu bar handles them)
     property Item passThrough: null
@@ -66,6 +83,7 @@ Item {
         subTimer.stop()
         subOf = -1; subEntries = []; subCurrent = -1; subLists = ({})
         entries = list
+        fitWidth = fit(list)
         current = fromKeyboard ? step(-1, 1) : -1
         visible = true
         col.forceLayout()   // the real height, before placing the card
@@ -192,7 +210,7 @@ Item {
     Glass {
         id: card
         kind: "menu"
-        width: menu.menuWidth + (menu.icons ? 24 : 0)   // icons bring their own room
+        width: menu.fitWidth + (menu.icons ? 24 : 0)   // icons bring their own room
         height: col.implicitHeight + 12
         focus: true
         Accessible.role: Accessible.PopupMenu
@@ -273,6 +291,8 @@ Item {
                         readonly property color ink: entry.lit && strong ? menu.t.cSelText
                                                    : (entry.modelData.danger ? menu.t.danger : menu.t.text)
                         PathIcon {
+                            // (an icon that keeps its way in right-to-left, e.g. a play triangle: src/language/turner.h)
+                            property bool upright: entry.modelData.upright === true
                             visible: !!entry.modelData.icon
                             x: 10; anchors.verticalCenter: parent.verticalCenter
                             size: 15; lineWidth: 2
@@ -283,12 +303,15 @@ Item {
                         Text {
                             id: labelText
                             x: menu.icons ? 34 : 10
+                            width: Math.min(implicitWidth, parent.width - x - (keysText.text ? keysText.implicitWidth + 24 : 10) - (entry.modelData.submenu ? 28 : 0))
+                            elide: Text.ElideRight
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: entry.modelData.detail ? -Math.round(detailText.implicitHeight / 2) : 0
                             text: (entry.modelData.checked ? "✓  " : (entry.modelData.checked === false ? "     " : "")) + (entry.modelData.label || "")
                             color: parent.ink
                             opacity: entry.usable ? 1 : 0.45
                             font.family: menu.t.font; font.pixelSize: Theme.fs(13)
+                            font.weight: entry.modelData.bold ? Font.Bold : Font.Normal   // (spelling: the likeliest word)
                         }
                         Text {
                             id: detailText
@@ -303,6 +326,7 @@ Item {
                             font.family: menu.t.font; font.pixelSize: Theme.fs(11)
                         }
                         Text {
+                            id: keysText
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.shortcut || ""
                             color: entry.lit && parent.strong ? menu.t.cSelText : menu.t.muted
@@ -431,6 +455,7 @@ Item {
                                 }
                             }
                             PathIcon {
+                                property bool upright: sub.modelData.upright === true
                                 visible: !subRow.hasTile && !!sub.modelData.icon
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 size: 15; lineWidth: 2.2

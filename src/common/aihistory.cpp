@@ -1,4 +1,5 @@
 #include "aihistory.h"
+#include "aichats.h"
 
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -17,6 +18,7 @@
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUuid>
 
 #include <openssl/evp.h>
 #include <openssl/rand.h>
@@ -95,6 +97,28 @@ AiHistory::AiHistory(QObject *parent)
                 m_index.append(QVariantMap{{"id", id}, {"t", t}, {"source", e.value(QStringLiteral("source"))}, {"kind", e.value(QStringLiteral("kind"))},
                                            {"chars", e.value(QStringLiteral("question")).toString().size()}, {"deletesAt", t + qint64(m_keepDays) * 86400}});
             }
+            // The chat window's: whole chats ("ago" for created and t), projects, About you
+            for (const QJsonValue &v : o.value(QLatin1String("sampleChats")).toArray()) {
+                QVariantMap c = v.toObject().toVariantMap();
+                const QString id = c.value(QStringLiteral("id")).toString().isEmpty() ? QString::number(QRandomGenerator::global()->generate64(), 36)
+                                                                                     : c.value(QStringLiteral("id")).toString();
+                const qint64 t = t0 - c.take(QStringLiteral("ago")).toLongLong();
+                c.insert(QStringLiteral("id"), id);
+                c.insert(QStringLiteral("t"), t);
+                if (!c.contains(QStringLiteral("created"))) c.insert(QStringLiteral("created"), t);
+                m_chatCache.insert(id, c);
+                const bool keep = c.value(QStringLiteral("starred")).toBool() || !c.value(QStringLiteral("project")).toString().isEmpty();
+                m_index.append(QVariantMap{{"id", id}, {"t", t}, {"created", c.value(QStringLiteral("created"))}, {"source", QStringLiteral("Ask Professor")},
+                                           {"kind", QStringLiteral("chat")}, {"chars", 0}, {"turns", c.value(QStringLiteral("turns")).toList().size()},
+                                           {"keep", keep}, {"deletesAt", aichats::deletesAt(t, m_keepDays, keep)}});
+            }
+            std::sort(m_index.begin(), m_index.end(), [](const QVariant &a, const QVariant &b) {
+                return a.toMap().value(QStringLiteral("t")).toLongLong() > b.toMap().value(QStringLiteral("t")).toLongLong();
+            });
+            m_projects = o.value(QLatin1String("sampleProjects")).toArray().toVariantList();
+            m_profile = o.value(QLatin1String("sampleProfile")).toObject().toVariantMap();
+            m_profileLoaded = true;
+            m_defaults = o.value(QLatin1String("sampleDefaults")).toObject().toVariantMap();
             return;
         }
     }
@@ -105,7 +129,15 @@ void AiHistory::reload()
 {
     if (m_sample) return;
     QFile c(configPath());
-    if (c.open(QIODevice::ReadOnly)) m_keepDays = QJsonDocument::fromJson(c.readAll()).object().value(QLatin1String("keepDays")).toInt(30);
+    if (c.open(QIODevice::ReadOnly)) {
+        const QJsonObject o = QJsonDocument::fromJson(c.readAll()).object();
+        m_keepDays = o.value(QLatin1String("keepDays")).toInt(30);
+        m_defaults = o.value(QLatin1String("chatDefaults")).toObject().toVariantMap();
+        m_enterSends = o.value(QLatin1String("enterSends")).toBool(true);
+    }
+    m_chatsLoaded = false;
+    m_profileLoaded = false;
+    m_chatCache.clear();
     QFile i(dir() + QStringLiteral("/index.json"));
     m_index.clear();
     if (i.open(QIODevice::ReadOnly)) m_index = QJsonDocument::fromJson(i.readAll()).array().toVariantList();
@@ -116,6 +148,8 @@ void AiHistory::reload()
     }
     prune();
     emit changed();
+    emit chatsChanged();
+    emit profileChanged();
 }
 
 QString AiHistory::dir() const
@@ -125,27 +159,21 @@ QString AiHistory::dir() const
 
 void AiHistory::setKeepDays(int days)
 {
-    if (days != 0 && days != 1 && days != 7 && days != 30) return;
+    if (days != 0 && days != 1 && days != 7 && days != 30 && days != aichats::kUntilDeleted) return;
     m_keepDays = days;
-    if (!m_sample) {
-        QFile c(configPath());
-        QJsonObject o;
-        if (c.open(QIODevice::ReadOnly)) o = QJsonDocument::fromJson(c.readAll()).object();
-        c.close();
-        o.insert(QStringLiteral("keepDays"), days);
-        writePrivate(configPath(), QJsonDocument(o).toJson(QJsonDocument::Indented));
-    }
-    // Kept for less now: what's older goes at once
+    saveConfig();
+    // Kept for less now: what's older goes at once (starred chats and chats in a project stay)
     QVariantList kept;
     for (const QVariant &v : std::as_const(m_index)) {
         QVariantMap e = v.toMap();
-        e.insert(QStringLiteral("deletesAt"), e.value(QStringLiteral("t")).toLongLong() + qint64(qMax(days, 0)) * 86400);
+        e.insert(QStringLiteral("deletesAt"), aichats::deletesAt(e.value(QStringLiteral("t")).toLongLong(), days, e.value(QStringLiteral("keep")).toBool()));
         kept.append(e);
     }
     m_index = kept;
     prune();
     saveIndex();
     emit changed();
+    emit chatsChanged();
 }
 
 double AiHistory::bytes() const
@@ -172,9 +200,11 @@ void AiHistory::prune()
     bool gone = false;
     for (const QVariant &v : std::as_const(m_index)) {
         const QVariantMap e = v.toMap();
-        if (m_keepDays == 0 || e.value(QStringLiteral("deletesAt")).toLongLong() <= t) {
-            if (m_sample) m_sampleEntries.remove(e.value(QStringLiteral("id")).toString());
-            else QFile::remove(dir() + QLatin1Char('/') + e.value(QStringLiteral("id")).toString() + QStringLiteral(".bin"));
+        if (aichats::goesNow(e, m_keepDays, t)) {
+            const QString id = e.value(QStringLiteral("id")).toString();
+            if (m_sample) m_sampleEntries.remove(id);
+            else QFile::remove(dir() + QLatin1Char('/') + id + QStringLiteral(".bin"));
+            m_chatCache.remove(id);
             gone = true;
         } else {
             kept.append(e);
@@ -183,6 +213,7 @@ void AiHistory::prune()
     if (gone) {
         m_index = kept;
         saveIndex();
+        m_chatsLoaded = false;
     }
 }
 
@@ -362,9 +393,11 @@ QString AiHistory::add(const QVariantMap &entry)
     }
     qint64 chars = e.value(QStringLiteral("question")).toString().size();
     m_index.prepend(QVariantMap{{"id", id}, {"t", t}, {"source", e.value(QStringLiteral("source"))}, {"kind", e.value(QStringLiteral("kind"))},
-                                {"chars", chars}, {"deletesAt", t + qint64(m_keepDays) * 86400}});
+                                {"chars", chars}, {"deletesAt", aichats::deletesAt(t, m_keepDays, false)}});
     saveIndex();
+    m_chatsLoaded = false;
     emit changed();
+    emit chatsChanged();
     return id;
 }
 
@@ -420,8 +453,11 @@ void AiHistory::remove(const QString &id)
     for (const QVariant &v : std::as_const(m_index))
         if (v.toMap().value(QStringLiteral("id")).toString() != id) kept.append(v);
     m_index = kept;
+    m_chatCache.remove(id);
+    m_chatsLoaded = false;
     saveIndex();
     emit changed();
+    emit chatsChanged();
 }
 
 void AiHistory::clear()
@@ -429,9 +465,12 @@ void AiHistory::clear()
     if (!m_sample)
         for (const QVariant &v : std::as_const(m_index)) QFile::remove(dir() + QLatin1Char('/') + v.toMap().value(QStringLiteral("id")).toString() + QStringLiteral(".bin"));
     m_sampleEntries.clear();
+    m_chatCache.clear();
     m_index.clear();
+    m_chatsLoaded = false;
     saveIndex();
     emit changed();
+    emit chatsChanged();
 }
 
 QVariantList AiHistory::perDay(int days) const
@@ -443,7 +482,381 @@ QVariantList AiHistory::perDay(int days) const
         int n = 0;
         for (const QVariant &v : m_index)
             if (QDateTime::fromSecsSinceEpoch(v.toMap().value(QStringLiteral("t")).toLongLong()).date() == d) ++n;
-        out.append(QVariantMap{{"date", d.toString(Qt::ISODate)}, {"count", n}, {"kept", m_keepDays > 0 && i < m_keepDays}});
+        out.append(QVariantMap{{"date", d.toString(Qt::ISODate)}, {"count", n}, {"kept", m_keepDays < 0 || (m_keepDays > 0 && i < m_keepDays)}});
     }
     return out;
+}
+
+// ---- the chat window's whole chats, projects and profile (0.9.6) ----------------------------
+
+void AiHistory::saveConfig()
+{
+    if (m_sample) return;
+    QFile c(configPath());
+    QJsonObject o;
+    if (c.open(QIODevice::ReadOnly)) o = QJsonDocument::fromJson(c.readAll()).object();
+    c.close();
+    o.insert(QStringLiteral("keepDays"), m_keepDays);
+    o.insert(QStringLiteral("chatDefaults"), QJsonObject::fromVariantMap(m_defaults));
+    o.insert(QStringLiteral("enterSends"), m_enterSends);
+    writePrivate(configPath(), QJsonDocument(o).toJson(QJsonDocument::Indented));
+}
+
+void AiHistory::setChatDefaults(const QVariantMap &d)
+{
+    // Only the choices themselves: never words
+    QVariantMap clean;
+    for (const char *k : {"style", "creativity", "answerIn"})
+        if (d.contains(QLatin1String(k))) clean.insert(QLatin1String(k), d.value(QLatin1String(k)).toString().left(16));
+    if (d.contains(QStringLiteral("think"))) clean.insert(QStringLiteral("think"), d.value(QStringLiteral("think")).toBool());
+    if (clean == m_defaults) return;
+    m_defaults = clean;
+    saveConfig();
+    emit profileChanged();
+}
+
+void AiHistory::setEnterSends(bool on)
+{
+    if (on == m_enterSends) return;
+    m_enterSends = on;
+    saveConfig();
+    emit profileChanged();
+}
+
+bool AiHistory::writeSealed(const QString &name, const QVariant &value, const QByteArray &aad)
+{
+    if (m_sample) return true;
+    const QByteArray sealed = seal(QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact), aad);
+    if (sealed.isEmpty()) return false;
+    writePrivate(dir() + QLatin1Char('/') + name, sealed);
+    return true;
+}
+
+QVariant AiHistory::readSealed(const QString &name, const QByteArray &aad)
+{
+    QFile f(dir() + QLatin1Char('/') + name);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    return QJsonDocument::fromJson(unseal(f.readAll(), aad)).toVariant();
+}
+
+int AiHistory::indexOf(const QString &id) const
+{
+    for (int i = 0; i < m_index.size(); ++i)
+        if (m_index.at(i).toMap().value(QStringLiteral("id")).toString() == id) return i;
+    return -1;
+}
+
+void AiHistory::loadProfile()
+{
+    if (m_profileLoaded || m_sample) return;
+    if (key().isEmpty()) return;
+    m_profileLoaded = true;
+    m_profile = readSealed(QStringLiteral("profile.bin"), "profile").toMap();
+    m_projects = readSealed(QStringLiteral("projects.bin"), "projects").toList();
+}
+
+QString AiHistory::about()
+{
+    loadProfile();
+    return m_profile.value(QStringLiteral("about")).toString();
+}
+
+QString AiHistory::ownStyle()
+{
+    loadProfile();
+    return m_profile.value(QStringLiteral("ownStyle")).toString();
+}
+
+void AiHistory::setProfile(const QString &about, const QString &ownStyle)
+{
+    loadProfile();
+    const QVariantMap p{{"about", about.left(1000)}, {"ownStyle", ownStyle.left(500)}};
+    if (p == m_profile) return;
+    if (!writeSealed(QStringLiteral("profile.bin"), p, "profile")) return;
+    m_profile = p;
+    emit profileChanged();
+}
+
+void AiHistory::loadChats()
+{
+    if (m_chatsLoaded) return;
+    if (!m_sample && key().isEmpty()) return;
+    m_chatsLoaded = true;
+    m_chats.clear();
+    for (const QVariant &v : std::as_const(m_index)) {
+        const QString id = v.toMap().value(QStringLiteral("id")).toString();
+        const QVariantMap c = openChat(id);
+        if (!c.isEmpty()) m_chats.append(aichats::summary(c));
+    }
+}
+
+QVariantList AiHistory::chats()
+{
+    loadChats();
+    return m_chats;
+}
+
+QVariantMap AiHistory::openChat(const QString &id)
+{
+    if (id.isEmpty()) return {};
+    if (m_chatCache.contains(id)) return m_chatCache.value(id);
+    const int at = indexOf(id);
+    if (at < 0) return {};
+    const QVariantMap entry = m_index.at(at).toMap();
+    QVariantMap c;
+    if (entry.value(QStringLiteral("kind")).toString() == QLatin1String("chat")) {
+        if (m_sample) return {};
+        c = readSealed(id + QStringLiteral(".bin"), id.toUtf8()).toMap();
+        if (c.isEmpty()) return {};
+    } else {
+        // An answer kept on its own: a chat of one turn
+        const QVariantMap e = open(id);
+        if (e.isEmpty()) return {};
+        c = aichats::chatFromAnswer(e);
+    }
+    c.insert(QStringLiteral("id"), id);
+    c.insert(QStringLiteral("deletesAt"), entry.value(QStringLiteral("deletesAt")));
+    m_chatCache.insert(id, c);
+    return c;
+}
+
+QString AiHistory::saveChat(const QVariantMap &chat)
+{
+    const bool keep = chat.value(QStringLiteral("starred")).toBool() || !chat.value(QStringLiteral("project")).toString().isEmpty();
+    if (m_keepDays == 0 && !keep) return {};
+    if (!m_sample && key().isEmpty()) return {};
+    loadChats();
+    QString id = chat.value(QStringLiteral("id")).toString();
+    const int at = id.isEmpty() ? -1 : indexOf(id);
+    const QVariantMap was = at < 0 ? QVariantMap() : m_index.at(at).toMap();
+    // An answer kept on its own that carries on as a chat: it becomes one, under its id
+    if (id.isEmpty() || was.isEmpty()) id = QString::number(QRandomGenerator::system()->generate64(), 36);
+    const qint64 t = now();
+    QVariantMap c = chat;
+    c.remove(QStringLiteral("deletesAt"));
+    c.remove(QStringLiteral("single"));
+    c.insert(QStringLiteral("id"), id);
+    c.insert(QStringLiteral("t"), t);
+    if (c.value(QStringLiteral("created")).toLongLong() <= 0) c.insert(QStringLiteral("created"), was.value(QStringLiteral("created"), t));
+    if (!m_sample && !writeSealed(id + QStringLiteral(".bin"), c, id.toUtf8())) return {};
+    qint64 chars = 0;
+    const QVariantList turns = c.value(QStringLiteral("turns")).toList();
+    for (const QVariant &v : turns) chars += v.toMap().value(QStringLiteral("q")).toString().size();
+    const QVariantMap e{{"id", id}, {"t", t}, {"created", c.value(QStringLiteral("created"))}, {"source", QStringLiteral("Ask Professor")},
+                        {"kind", QStringLiteral("chat")}, {"chars", chars}, {"turns", int(turns.size())}, {"keep", keep},
+                        {"deletesAt", aichats::deletesAt(t, m_keepDays, keep)}};
+    // Newest first
+    QVariantList list{e};
+    for (const QVariant &v : std::as_const(m_index))
+        if (v.toMap().value(QStringLiteral("id")).toString() != id) list.append(v);
+    m_index = list;
+    saveIndex();
+    c.insert(QStringLiteral("deletesAt"), e.value(QStringLiteral("deletesAt")));
+    m_chatCache.insert(id, c);
+    QVariantList summaries{aichats::summary(c)};
+    for (const QVariant &v : std::as_const(m_chats))
+        if (v.toMap().value(QStringLiteral("id")).toString() != id) summaries.append(v);
+    m_chats = summaries;
+    emit changed();
+    emit chatsChanged();
+    return id;
+}
+
+bool AiHistory::setChat(const QString &id, const QString &key, const QVariant &value)
+{
+    if (key != QLatin1String("title") && key != QLatin1String("starred") && key != QLatin1String("project")) return false;
+    QVariantMap c = openChat(id);
+    if (c.isEmpty()) return false;
+    c.insert(key, key == QLatin1String("title") ? QVariant(value.toString().simplified().left(80)) : value);
+    // Keeps its place: a new name or a star isn't a new message
+    const qint64 t = c.value(QStringLiteral("t")).toLongLong();
+    const bool keep = c.value(QStringLiteral("starred")).toBool() || !c.value(QStringLiteral("project")).toString().isEmpty();
+    c.remove(QStringLiteral("deletesAt"));
+    c.remove(QStringLiteral("single"));
+    if (!m_sample && !writeSealed(id + QStringLiteral(".bin"), c, id.toUtf8())) return false;
+    const int at = indexOf(id);
+    if (at < 0) return false;
+    QVariantMap e = m_index.at(at).toMap();
+    e.insert(QStringLiteral("kind"), QStringLiteral("chat"));
+    e.insert(QStringLiteral("keep"), keep);
+    e.insert(QStringLiteral("deletesAt"), aichats::deletesAt(t, m_keepDays, keep));
+    m_index[at] = e;
+    saveIndex();
+    c.insert(QStringLiteral("deletesAt"), e.value(QStringLiteral("deletesAt")));
+    m_chatCache.insert(id, c);
+    for (QVariant &v : m_chats)
+        if (v.toMap().value(QStringLiteral("id")).toString() == id) v = aichats::summary(c);
+    emit changed();
+    emit chatsChanged();
+    return true;
+}
+
+void AiHistory::removeChats(const QStringList &ids)
+{
+    if (ids.isEmpty()) return;
+    QVariantList kept;
+    for (const QVariant &v : std::as_const(m_index)) {
+        const QString id = v.toMap().value(QStringLiteral("id")).toString();
+        if (!ids.contains(id)) { kept.append(v); continue; }
+        if (m_sample) m_sampleEntries.remove(id);
+        else QFile::remove(dir() + QLatin1Char('/') + id + QStringLiteral(".bin"));
+        m_chatCache.remove(id);
+    }
+    m_index = kept;
+    QVariantList summaries;
+    for (const QVariant &v : std::as_const(m_chats))
+        if (!ids.contains(v.toMap().value(QStringLiteral("id")).toString())) summaries.append(v);
+    m_chats = summaries;
+    saveIndex();
+    emit changed();
+    emit chatsChanged();
+}
+
+QVariantList AiHistory::searchChats(const QString &text)
+{
+    QVariantList out;
+    if (text.trimmed().isEmpty()) return out;
+    loadChats();
+    for (const QVariant &v : std::as_const(m_chats)) {
+        const QVariantMap c = openChat(v.toMap().value(QStringLiteral("id")).toString());
+        // Words around the match in the questions and answers (the name is shown
+        // above it anyway); a match only in the name shows how the chat starts
+        const QString all = aichats::wordsOf(c);
+        const QString body = all.section(QLatin1Char('\n'), 1);
+        QString snippet = aichats::snippetAround(body, text);
+        if (snippet.isEmpty()) {
+            if (aichats::snippetAround(all, text).isEmpty()) continue;
+            const QString start = body.simplified();
+            snippet = start.size() > 90 ? start.left(90).trimmed() + QStringLiteral("…") : start;
+        }
+        QVariantMap s = v.toMap();
+        s.insert(QStringLiteral("snippet"), snippet);
+        out.append(s);
+    }
+    return out;
+}
+
+QVariantList AiHistory::projects()
+{
+    loadProfile();
+    loadChats();
+    QVariantList out;
+    for (const QVariant &v : std::as_const(m_projects)) {
+        QVariantMap p = v.toMap();
+        QVariantList files;
+        for (const QVariant &f : p.value(QStringLiteral("files")).toList()) {
+            QVariantMap x = f.toMap();
+            int chars = 0;
+            for (const QVariant &part : x.value(QStringLiteral("parts")).toList()) chars += int(part.toString().size());
+            x.insert(QStringLiteral("chars"), chars);
+            x.remove(QStringLiteral("parts"));
+            files.append(x);
+        }
+        p.insert(QStringLiteral("files"), files);
+        int n = 0;
+        for (const QVariant &c : std::as_const(m_chats)) n += c.toMap().value(QStringLiteral("project")).toString() == p.value(QStringLiteral("id")).toString();
+        p.insert(QStringLiteral("chats"), n);
+        out.append(p);
+    }
+    return out;
+}
+
+QVariantMap AiHistory::project(const QString &id)
+{
+    for (const QVariant &v : projects())
+        if (v.toMap().value(QStringLiteral("id")).toString() == id) return v.toMap();
+    return {};
+}
+
+QVariantList AiHistory::projectFiles(const QString &id)
+{
+    loadProfile();
+    for (const QVariant &v : std::as_const(m_projects))
+        if (v.toMap().value(QStringLiteral("id")).toString() == id) return v.toMap().value(QStringLiteral("files")).toList();
+    return {};
+}
+
+void AiHistory::saveProjects()
+{
+    writeSealed(QStringLiteral("projects.bin"), m_projects, "projects");
+}
+
+QString AiHistory::saveProject(const QVariantMap &project)
+{
+    loadProfile();
+    if (!m_sample && key().isEmpty()) return {};
+    QString id = project.value(QStringLiteral("id")).toString();
+    if (id.isEmpty()) id = QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+    QVariantMap p;
+    p.insert(QStringLiteral("id"), id);
+    p.insert(QStringLiteral("name"), project.value(QStringLiteral("name")).toString().simplified().left(60));
+    p.insert(QStringLiteral("about"), project.value(QStringLiteral("about")).toString().simplified().left(160));
+    p.insert(QStringLiteral("hue"), project.value(QStringLiteral("hue")).toString().left(16));
+    p.insert(QStringLiteral("instructions"), project.value(QStringLiteral("instructions")).toString().left(2000));
+    QVariantList files = project.value(QStringLiteral("files")).toList();
+    // Files given without their words keep the words they had; each keeps at
+    // most 400,000 letters (a long book's first few hundred pages)
+    QVariantList had = projectFiles(id);
+    for (QVariant &f : files) {
+        QVariantMap x = f.toMap();
+        if (!x.contains(QStringLiteral("parts")))
+            for (const QVariant &h : std::as_const(had))
+                if (h.toMap().value(QStringLiteral("name")) == x.value(QStringLiteral("name"))) x.insert(QStringLiteral("parts"), h.toMap().value(QStringLiteral("parts")));
+        QStringList parts;
+        qsizetype total = 0;
+        for (const QVariant &part : x.value(QStringLiteral("parts")).toList()) {
+            if (total >= 400000) break;
+            const QString t = part.toString().left(400000 - total);
+            total += t.size();
+            parts << t;
+        }
+        x.insert(QStringLiteral("parts"), parts);
+        x.remove(QStringLiteral("chars"));
+        x.remove(QStringLiteral("state"));
+        f = x;
+    }
+    p.insert(QStringLiteral("files"), files);
+    qint64 created = QDateTime::currentSecsSinceEpoch();
+    QVariantList list;
+    bool found = false;
+    for (const QVariant &v : std::as_const(m_projects)) {
+        if (v.toMap().value(QStringLiteral("id")).toString() == id) {
+            created = v.toMap().value(QStringLiteral("created")).toLongLong();
+            p.insert(QStringLiteral("created"), created);
+            list.append(p);
+            found = true;
+        } else {
+            list.append(v);
+        }
+    }
+    if (!found) {
+        p.insert(QStringLiteral("created"), created);
+        list.append(p);
+    }
+    const QVariantList before = m_projects;
+    m_projects = list;
+    if (!m_sample && !writeSealed(QStringLiteral("projects.bin"), m_projects, "projects")) {
+        m_projects = before;
+        return {};
+    }
+    emit chatsChanged();
+    return id;
+}
+
+void AiHistory::removeProject(const QString &id)
+{
+    loadProfile();
+    QVariantList list;
+    for (const QVariant &v : std::as_const(m_projects))
+        if (v.toMap().value(QStringLiteral("id")).toString() != id) list.append(v);
+    if (list.size() == m_projects.size()) return;
+    m_projects = list;
+    saveProjects();
+    // Its chats stay, outside any project
+    loadChats();
+    QStringList inIt;
+    for (const QVariant &v : std::as_const(m_chats))
+        if (v.toMap().value(QStringLiteral("project")).toString() == id) inIt << v.toMap().value(QStringLiteral("id")).toString();
+    for (const QString &c : std::as_const(inIt)) setChat(c, QStringLiteral("project"), QString());
+    emit chatsChanged();
 }

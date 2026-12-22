@@ -31,6 +31,11 @@ void WebPFree(void *ptr);
 
 namespace {
 
+// Unix and Mono: the share of the picture darker than white (0.99: the brightest
+// 1% is white). Higher for a picture whose light is a glow around a small bright
+// spot, as Dusk's sun, so the glow doesn't turn white with it.
+float gWhite = 0.99f;
+
 const int WW = 1920, WH = 1200;
 
 struct Img {
@@ -153,8 +158,9 @@ std::vector<uint8_t> styleUnix(Img im) {
     std::vector<float> sorted = Ls;
     std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 100, sorted.end());
     float lo = sorted[sorted.size() / 100];
-    std::nth_element(sorted.begin(), sorted.begin() + sorted.size() * 99 / 100, sorted.end());
-    float hi = sorted[sorted.size() * 99 / 100];
+    const size_t top = std::min(sorted.size() - 1, (size_t)(sorted.size() * gWhite));
+    std::nth_element(sorted.begin(), sorted.begin() + top, sorted.end());
+    float hi = sorted[top];
     std::vector<uint8_t> out((size_t)im.w * im.h * 3);
     for (int y = 0; y < im.h; ++y)
         for (int x = 0; x < im.w; ++x) {
@@ -227,12 +233,13 @@ std::vector<uint8_t> styleMono(Img im) {
             }
     }
     for (int i = 0; i < n; ++i) g[i] = g[i] + 0.8f * (g[i] - bl[i]);
-    // levels: 1% / 99% to black / white, then an S-curve
+    // levels: 1% / 99% (--white) to black / white, then an S-curve
     std::vector<float> s = g;
     std::nth_element(s.begin(), s.begin() + n / 100, s.end());
     float lo = s[n / 100];
-    std::nth_element(s.begin(), s.begin() + n * 99 / 100, s.end());
-    float hi = s[n * 99 / 100];
+    const int top = std::min(n - 1, (int)(n * gWhite));
+    std::nth_element(s.begin(), s.begin() + top, s.end());
+    float hi = s[top];
     for (int i = 0; i < n; ++i) {
         float v = std::clamp((g[i] - lo) / std::max(hi - lo, 1e-3f), 0.f, 1.f);
         float a = std::pow(v, 1.35f), b = std::pow(1 - v, 1.35f);
@@ -257,7 +264,7 @@ std::vector<uint8_t> styleMono(Img im) {
 
 int main(int argc, char **argv) {
     if (argc < 4) {
-        std::fprintf(stderr, "usage: styler INPUT OUTDIR NAME [--preview DIR] [--only unix|gray|mono]\n");
+        std::fprintf(stderr, "usage: styler INPUT OUTDIR NAME [--preview DIR] [--only unix|gray|mono] [--white FRACTION]\n");
         return 1;
     }
     std::string in = argv[1], dir = argv[2], name = argv[3], preview, only;
@@ -265,6 +272,7 @@ int main(int argc, char **argv) {
         std::string a = argv[i];
         if (a == "--preview" && i + 1 < argc) preview = argv[++i];
         else if (a == "--only" && i + 1 < argc) only = argv[++i];
+        else if (a == "--white" && i + 1 < argc) gWhite = std::clamp(std::strtof(argv[++i], nullptr), 0.5f, 1.f);
     }
     QImage src = load(in);
     if (src.isNull()) { std::fprintf(stderr, "cannot read %s\n", in.c_str()); return 1; }

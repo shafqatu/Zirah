@@ -60,7 +60,7 @@ Sheet {
                 spacing: 8
                 FButton { visible: !sheet.open; text: qsTr("Share these"); primary: true; onClicked: sheet.start() }
                 FButton { visible: sheet.open; text: qsTr("New code"); onClicked: sheet.start() }
-                FButton { visible: sheet.open; text: qsTr("Stop"); danger: true; onClicked: Nearby.stopLink() }
+                FButton { property string command: "stopLink"; visible: sheet.open; text: qsTr("Stop"); danger: true; onClicked: win.run(command) }
             }
         }
         Column {
@@ -72,7 +72,7 @@ Sheet {
             Repeater {
                 model: [
                     { d: G.lock, k: "ok", t: qsTr("Encrypted here, opened on the phone"), s: qsTr("The key is inside the code the camera reads. It never goes over the network.") },
-                    { d: G.wifi, k: "ok", t: qsTr("Only on a network you trust"), s: qsTr("Like Zirah Reader’s phone scanning: never on public Wi-Fi.") },
+                    { d: G.wifi, k: "ok", t: qsTr("Only on a network you trust"), s: qsTr("Like Zirah Scan’s phone scanning: never on public Wi-Fi.") },
                     { d: G.clock, k: "accent", t: qsTr("Gone after 10 minutes"), s: qsTr("Or when you press Stop. New code makes the old one useless.") }
                 ]
                 delegate: Row {

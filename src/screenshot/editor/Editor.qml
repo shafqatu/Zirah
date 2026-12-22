@@ -252,6 +252,91 @@ Window {
     function copyAllText() { if (ocrLines.length > 0) copyLines(0, ocrLines.length - 1, true) }
     function copySelectedText() { if (selFrom >= 0) copyLines(selFrom, selTo, false) }
 
+    // ---- the commands: one list for the menu card (F10), the top bar and search ----------------------
+    CommandList {
+        id: commands
+        window: editor
+        appName: qsTr("Screenshot")
+        helpAbout: "app:org.zirah.Screenshot"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("tools")]
+        entries: () => editor.commandEntries()
+        onTriggered: (id) => editor.run(id)
+    }
+    // The keys, once: the list, the shortcuts below and the tool bar's tips read them
+    readonly property var keys: ({ save: "Ctrl+S", saveAs: "Ctrl+Shift+S", pin: "Ctrl+Shift+P", copy: "Ctrl+C", ocr: "Ctrl+T",
+                                   selectAll: "Ctrl+A", undo: "Ctrl+Z", redo: "Ctrl+Shift+Z", duplicate: "Ctrl+D", zoomOut: "Ctrl+-" })
+    function tip(id) { return commands.std(id).label }      // (undo, redo: the standard words)
+    function tipOf(id) { return commands.tipOf(id) }        // the tool bar's tips (HoverTip)
+    function commandEntries() {
+        const noPicture = qsTr("The picture couldn't be opened")
+        const marking = !ocrOn
+        const selected = canvas.selectedId >= 0
+        const kind = canvas.selectedKind
+        const offText = qsTr("Turn off Copy Text first")
+        const pickMark = qsTr("Select a mark first")
+        const list = [
+            commands.std("save", { shortcut: keys.save, enabled: loaded, reason: noPicture }),
+            { id: "saveAs", menu: "file", label: qsTr("Save a Copy As…"), shortcut: keys.saveAs, enabled: loaded, reason: noPicture,
+              words: qsTr("copy rename export") },
+            { separator: true, menu: "file" }]
+        if (hasApp) {
+            list.push({ id: "pin", menu: "file", label: qsTr("Pin on Top"), shortcut: keys.pin, enabled: loaded, reason: noPicture,
+                        words: qsTr("float keep above every window") },
+                      { id: "mail", menu: "file", label: qsTr("Send by Mail…"), enabled: loaded, reason: noPicture, words: qsTr("email attach share") })
+            if (ScreenshotApp.whiteboardAvailable)
+                list.push({ id: "whiteboard", menu: "file", label: qsTr("Send to Whiteboard"), enabled: loaded, reason: noPicture, words: qsTr("board share") })
+            list.push({ id: "files", menu: "file", label: qsTr("Show in Files"), words: qsTr("folder reveal") })
+        }
+        list.push(
+            commands.std("undo", { shortcut: keys.undo, enabled: marking && document.canUndo, reason: marking ? qsTr("Nothing to undo") : offText }),
+            commands.std("redo", { shortcut: keys.redo, enabled: marking && document.canRedo, reason: marking ? qsTr("Nothing to redo") : offText }),
+            { separator: true, menu: "edit" },
+            { id: "copy", menu: "edit", label: ocrOn ? qsTr("Copy Text") : qsTr("Copy Picture"), shortcut: keys.copy, enabled: loaded,
+              reason: noPicture, words: qsTr("clipboard") },
+            { id: "duplicate", menu: "edit", label: qsTr("Duplicate"), shortcut: keys.duplicate, enabled: marking && selected && kind !== "crop",
+              reason: marking ? pickMark : offText, words: qsTr("copy again") },
+            commands.std("delete", { enabled: marking && selected && kind !== "crop", reason: marking ? pickMark : offText }),
+            { separator: true, menu: "edit" },
+            { id: "edit", menu: "edit", label: qsTr("Edit Text"), shortcut: "Return", enabled: marking && selected && kind === "text",
+              reason: qsTr("Select a text mark first"), words: qsTr("change words") },
+            { id: "front", menu: "edit", label: qsTr("Bring to Front"), enabled: marking && selected && kind !== "crop",
+              reason: marking ? pickMark : offText, words: qsTr("above order") },
+            { id: "back", menu: "edit", label: qsTr("Send to Back"), enabled: marking && selected && kind !== "crop",
+              reason: marking ? pickMark : offText, words: qsTr("below order") },
+            { id: "removeCrop", menu: "edit", label: qsTr("Remove the Crop"), enabled: marking && document.hasCrop,
+              reason: marking ? qsTr("Nothing is cropped") : offText, words: qsTr("uncrop whole picture") },
+            { id: "deselect", menu: "edit", label: qsTr("Deselect"), shortcut: "Esc", enabled: marking && selected, reason: qsTr("Nothing is selected"),
+              words: qsTr("select none") },
+            { separator: true, menu: "edit" },
+            { id: "selectAll", menu: "edit", label: qsTr("Select All Lines"), shortcut: keys.selectAll, enabled: ocrOn && ocrLines.length > 0,
+              reason: ocrOn ? qsTr("No text found") : qsTr("Turn on Copy Text first"), words: qsTr("text everything") },
+            { id: "copyAll", menu: "edit", label: qsTr("Copy All Lines"), enabled: ocrOn && ocrLines.length > 0,
+              reason: ocrOn ? qsTr("No text found") : qsTr("Turn on Copy Text first"), words: qsTr("text clipboard") },
+            { id: "copySelected", menu: "edit", label: qsTr("Copy Selected Lines"), enabled: ocrOn && selFrom >= 0,
+              reason: ocrOn ? qsTr("Pick lines first") : qsTr("Turn on Copy Text first"), words: qsTr("text clipboard") },
+            commands.std("zoomIn"),
+            commands.std("zoomOut", { shortcut: keys.zoomOut }),
+            { separator: true, menu: "view" },
+            { id: "fit", menu: "view", label: qsTr("Fit to Window"), shortcut: "Ctrl+0", checked: canvas.fit, words: qsTr("zoom whole") },
+            { id: "actual", menu: "view", label: qsTr("Actual Size"), shortcut: "Ctrl+1", words: qsTr("zoom reset 100%") },
+            { id: "ocr", menu: "tools", label: qsTr("Copy Text"), shortcut: keys.ocr, checked: ocrOn, enabled: loaded, reason: noPicture,
+              words: qsTr("read recognise words OCR") })
+        const codes = ocr.languages()
+        list.push({ id: "ocrLanguage", menu: "tools", label: qsTr("Text Language"), enabled: ocrOn, reason: qsTr("Turn on Copy Text first"),
+                    words: qsTr("read recognise"),
+                    submenu: (codes.length > 0 ? codes : ["eng"]).map(code => ({ id: "lang:" + code, label: ocr.languageName(code), checked: ocrLang === code })) },
+                  { separator: true, menu: "tools" })
+        for (const t of rail.tools) {
+            if (t.sep) list.push({ separator: true, menu: "tools" })
+            list.push({ id: "tool:" + t.id, menu: "tools", label: rail.nameOf(t.id), shortcut: t.key || "", checked: marking && canvas.tool === t.id })
+        }
+        list.push({ separator: true, menu: "tools" },
+                  { id: "recogniseShapes", menu: "tools", label: qsTr("Recognise Shapes"), checked: canvas.shapeDetection,
+                    enabled: marking && canvas.tool === "pen", reason: qsTr("Pick the Pen first"), words: qsTr("tidy pen rough") })
+        return list
+    }
+
     // ---- actions -----------------------------------------------------------------------------------
     function run(id) {
         switch (id) {
@@ -274,6 +359,18 @@ Window {
             for (const m of document.markList()) if (m.kind === "crop") document.removeMark(m.id)
             break
         case "close": editor.close(); break
+        case "undo": canvas.undo(); break
+        case "redo": canvas.redo(); break
+        case "deselect": canvas.clearSelection(); break
+        case "selectAll": pickLines(0, ocrLines.length - 1, false); break
+        case "copyAll": copyAllText(); break
+        case "copySelected": copySelectedText(); break
+        case "zoomIn": canvas.zoomIn(); break
+        case "zoomOut": canvas.zoomOut(); break
+        case "recogniseShapes": canvas.shapeDetection = !canvas.shapeDetection; break
+        default:
+            if (id.startsWith("tool:")) chooseTool(id.slice(5))
+            else if (id.startsWith("lang:")) { ocrLang = id.slice(5); runOcr() }
         }
         if (!modal) canvas.forceActiveFocus()
     }
@@ -334,12 +431,12 @@ Window {
     // ---- keys ----------------------------------------------------------------------------------------
     component Key: Shortcut { enabled: !editor.modal }
     Key { sequence: StandardKey.Save; onActivated: editor.run("save") }
-    Key { sequence: "Ctrl+Shift+S"; onActivated: editor.run("saveAs") }
+    Key { sequence: editor.keys.saveAs; onActivated: editor.run("saveAs") }
     Key { sequences: [StandardKey.Copy]; enabled: !editor.modal && !canvas.editingText; onActivated: editor.run("copy") }
-    Key { sequence: "Ctrl+T"; onActivated: editor.run("ocr") }
-    Key { sequence: "Ctrl+Shift+P"; onActivated: editor.run("pin") }
+    Key { sequence: editor.keys.ocr; onActivated: editor.run("ocr") }
+    Key { sequence: editor.keys.pin; onActivated: editor.run("pin") }
     Key { sequence: "Ctrl+W"; onActivated: editor.run("close") }
-    Key { sequence: StandardKey.SelectAll; enabled: editor.ocrOn && !editor.modal; onActivated: editor.pickLines(0, editor.ocrLines.length - 1, false) }
+    Key { sequence: StandardKey.SelectAll; enabled: editor.ocrOn && !editor.modal; onActivated: editor.run("selectAll") }
 
     // ---- window --------------------------------------------------------------------------------------
     Item {
@@ -364,6 +461,7 @@ Window {
             active: editor.active
             maximized: editor.maximized
             radius: editor.radius
+            commands: commands
             onCloseClicked: editor.close()
             onMinimizeClicked: WindowControl.minimize(editor)
             onMaximizeClicked: WindowControl.toggleMaximize(editor)

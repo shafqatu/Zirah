@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Jobs
-Name[ur]=‏Zirah جابز
-Name[ps]=‏Zirah جابز
+Name[ur]=‏زرہ جابز
+Name[ps]=‏زره جابز
 Name[sv]=Zirah Jobb
 Name[da]=Zirah Jobs
 Name[nb]=Zirah Jobber
@@ -34,7 +34,7 @@ Name[sw]=Zirah Kazi
 Name[af]=Zirah Take
 Name[zh_CN]=Zirah 计划任务
 Name[hi]=Zirah कार्य
-Name[ar]=Zirah المهام المجدولة
+Name[ar]=زره المهام المجدولة
 GenericName=Scheduled Jobs
 Comment=What runs when, how it went, and its log: your cron jobs and timers in plain words
 Keywords=cron;crontab;jobs;schedule;scheduler;timer;timers;systemd;task;tasks;automation;

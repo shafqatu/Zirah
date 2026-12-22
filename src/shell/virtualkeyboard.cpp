@@ -171,10 +171,22 @@ bool VirtualKeyboard::press(const QString &combo)
         return false;
     }
     if (shift) mods |= m_shift;
-    const uint32_t t = nowMs();
+    // The modifier keys are pressed too, as on a real keyboard: when Fcitx
+    // holds the keyboard (typing Urdu, Arabic…), it follows Ctrl only from its
+    // key, and the modifiers alone left Ctrl+A to type ا (QEMU, 21 Dec 2026)
+    QList<uint32_t> held;
+    for (const auto &[bit, sym] : {std::pair{m_ctrl, XKB_KEY_Control_L}, std::pair{m_shift, XKB_KEY_Shift_L},
+                                   std::pair{m_alt, XKB_KEY_Alt_L}, std::pair{m_super, XKB_KEY_Super_L}}) {
+        uint32_t c = 0;
+        bool s = false;
+        if ((mods & bit) && findKey(sym, &c, &s)) held << c;
+    }
+    uint32_t t = nowMs();
+    for (uint32_t c : std::as_const(held)) zwp_virtual_keyboard_v1_key(m_keyboard, t++, c, WL_KEYBOARD_KEY_STATE_PRESSED);
     if (mods) zwp_virtual_keyboard_v1_modifiers(m_keyboard, mods, 0, 0, 0);
-    zwp_virtual_keyboard_v1_key(m_keyboard, t, code, WL_KEYBOARD_KEY_STATE_PRESSED);
-    zwp_virtual_keyboard_v1_key(m_keyboard, t + 1, code, WL_KEYBOARD_KEY_STATE_RELEASED);
+    zwp_virtual_keyboard_v1_key(m_keyboard, t++, code, WL_KEYBOARD_KEY_STATE_PRESSED);
+    zwp_virtual_keyboard_v1_key(m_keyboard, t++, code, WL_KEYBOARD_KEY_STATE_RELEASED);
+    for (auto c = held.crbegin(); c != held.crend(); ++c) zwp_virtual_keyboard_v1_key(m_keyboard, t++, *c, WL_KEYBOARD_KEY_STATE_RELEASED);
     if (mods) zwp_virtual_keyboard_v1_modifiers(m_keyboard, 0, 0, 0, 0);
     wl_display_flush(m_display);
     return true;

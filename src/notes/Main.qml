@@ -57,6 +57,11 @@ Window {
 
     // ---- Markdown ------------------------------------------------------------
     readonly property bool isMarkdown: bookMode || NotesApp.isMarkdown(doc.path)
+    // Spell check: written words (a note, Markdown, plain text), not a program's code
+    readonly property bool prose: {
+        const name = (doc.path || "").split("/").pop().toLowerCase()
+        return isMarkdown || name === "" || name.indexOf(".") < 0 || /\.(txt|text|me|org|rst|tex|eml|log)$/.test(name)
+    }
     readonly property string mode: isMarkdown ? NotesApp.mdMode : "edit"
     readonly property bool showEditor: mode !== "view"
     readonly property bool showPage: isMarkdown && mode !== "edit"
@@ -729,14 +734,29 @@ Window {
     function closeFind() { findBar.mode = ""; preview.clearFind(); if (showEditor) editor.forceActiveFocus(); else preview.forceActiveFocus() }
 
     // ---- menus -----------------------------------------------------------------
-    readonly property var menus: {
-        const list = [
-            { title: qsTr("File"), entries: () => fileEntries() },
-            { title: qsTr("Edit"), entries: () => editEntries(true) } ]
-        if (isMarkdown) list.push({ title: qsTr("Format"), entries: () => formatEntries() })
-        list.push({ title: qsTr("View"), entries: () => viewEntries() })
-        return list
+    // One list (CommandList.qml): the menu bar here, search, the top bar's menus and
+    // the check (make check-commands) all read it. No menu button: the bar is the menus.
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Notes")
+        helpAbout: "app:org.zirah.Notes"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        menus: {
+            const list = [commands.stdMenu("file"), commands.stdMenu("edit")]
+            if (win.isMarkdown) list.push(commands.stdMenu("format"))
+            list.push(commands.stdMenu("view"))
+            return list
+        }
+        entries: () => {
+            const inMenu = (menu, list) => list.map(e => Object.assign({ menu: menu }, e))
+            return inMenu("file", win.fileEntries()).concat(inMenu("edit", win.editEntries(true)),
+                                                            win.isMarkdown ? inMenu("format", win.formatEntries()) : [],
+                                                            inMenu("view", win.viewEntries()))
+        }
+        onTriggered: (id) => win.run(id)
     }
+    readonly property var menus: commands.menus.map(m => ({ title: m.title, entries: () => commands.entriesOf(m.id) }))
     function fileEntries() {
         const list = [
             { id: "new", label: qsTr("New"), shortcut: "Ctrl+N" },
@@ -759,9 +779,10 @@ Window {
             { id: "close", label: qsTr("Close"), shortcut: "Ctrl+W" })
         return list
     }
-    function editEntries(full) {
+    // spelling: the spelling entries for a right-click on a marked word (SpellCheck.entriesAt)
+    function editEntries(full, spelling) {
         const hasSel = editor.selectedText !== ""
-        const list = [
+        const list = (spelling && spelling.length > 0 ? spelling.concat([{ separator: true }]) : []).concat([
             { id: "undo", label: qsTr("Undo"), shortcut: "Ctrl+Z", enabled: editor.canUndo },
             { id: "redo", label: qsTr("Redo"), shortcut: "Ctrl+Shift+Z", enabled: editor.canRedo },
             { separator: true },
@@ -769,7 +790,7 @@ Window {
             { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+C", enabled: hasSel || preview.hasSelection },
             { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V", enabled: editor.canPaste },
             { id: "delete", label: qsTr("Delete"), shortcut: "Del", enabled: hasSel },
-            { separator: true } ]
+            { separator: true } ])
         if (full) list.push(
             { id: "find", label: bookMode && showPage ? qsTr("Find in the Book…") : qsTr("Find…"), shortcut: "Ctrl+F" },
             { id: "findNext", label: qsTr("Find Next"), shortcut: "F3", enabled: (findBar.needle || lastNeedle) !== "" },
@@ -778,10 +799,12 @@ Window {
             { id: "goto", label: qsTr("Go to Line…"), shortcut: "Ctrl+G" },
             { separator: true })
         list.push({ id: "selectAll", label: qsTr("Select All"), shortcut: "Ctrl+A" })
+        // (Edit's spelling part, F7 among it, comes from the command list: spelling: true)
         if (full) list.push({ id: "timeDate", label: qsTr("Time and Date"), shortcut: "F5" })
         // A selected word: Zirah Dictionary's card (right-click only)
         const word = !full && hasSel ? NotesApp.lookUpWord(editor.selectedText) : ""
         if (word !== "") list.push({ separator: true }, { id: "lookUp", label: qsTr("Look Up “%1”").arg(word) })
+        if (!full) list.push({ separator: true }, notesSpell.languagesEntry())
         return list
     }
     function pageEntries() {
@@ -1342,6 +1365,21 @@ Window {
                             Keys.onTabPressed: (e) => { e.accepted = win.indentListItem(false) }
                             Keys.onBacktabPressed: (e) => { e.accepted = win.indentListItem(true) }
                             FontMetrics { id: metrics; font: editor.font }
+                            // Spell check everywhere: the wavy lines and F7; the menu is Notes' own
+                            SpellCheck {
+                                id: notesSpell
+                                ownMenu: false
+                                active: win.prose
+                                field: "notes/text"
+                                place: qsTr("Notes’ text")
+                                app: "Notes"
+                                // Shift+F10 and the Menu key: Notes' menu, at the cursor
+                                menuKeys: true
+                                onMenuWanted: (x, y) => {
+                                    const p = notesSpell.mapToItem(frame, x, y)
+                                    menu.openAt(p.x, p.y + 4, win.editEntries(false, notesSpell.entriesAt(editor.cursorPosition)), true)
+                                }
+                            }
                         }
                     }
                     // Markdown's marks in their colours
@@ -1382,8 +1420,13 @@ Window {
                         cursorShape: Qt.IBeamCursor
                         onPressed: (e) => {
                             editor.forceActiveFocus()
+                            // On a marked word: its suggestions first, and the cursor there
+                            const at = mapToItem(editor, e.x, e.y)
+                            const pos = editor.positionAt(at.x, at.y)
+                            const spelling = notesSpell.entriesAt(pos)
+                            if (spelling.length > 0 && !(editor.selectedText !== "" && pos >= editor.selectionStart && pos <= editor.selectionEnd)) editor.cursorPosition = pos
                             const p = mapToItem(frame, e.x, e.y)
-                            menu.openAt(p.x, p.y, win.editEntries(false))
+                            menu.openAt(p.x, p.y, win.editEntries(false, spelling))
                         }
                     }
 
@@ -1543,6 +1586,29 @@ Window {
                         visible: win.isMarkdown
                         text: win.bookMode ? qsTr("Book: %1").arg(NotesApp.displayPath(win.book.folder || "")) : qsTr("Markdown")
                     }
+                    // Spell check: how many words to look at (a click is F7)
+                    Item {
+                        visible: win.showEditor && notesSpell.checking && notesSpell.count > 0
+                        width: visible ? spellChip.width + 16 : 0; height: parent.height
+                        Rectangle {
+                            id: spellChip
+                            anchors.centerIn: parent
+                            width: spellText.implicitWidth + 16; height: 20
+                            radius: Theme.c.square ? 0 : 10
+                            color: Theme.c.mono ? "#FFFFFF" : Qt.rgba(Qt.color(Theme.c.bad).r, Qt.color(Theme.c.bad).g, Qt.color(Theme.c.bad).b, win.t.dark ? 0.14 : 0.08)
+                            border.width: Theme.c.mono ? 1 : 0
+                            border.color: Theme.c.text
+                            Text {
+                                id: spellText
+                                anchors.centerIn: parent
+                                text: qsTr("%n to look at · F7", "", notesSpell.count)
+                                color: Theme.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(11.5)
+                            }
+                            MouseArea { anchors.fill: parent; onClicked: { editor.forceActiveFocus(); notesSpell.choose("spell:next") } }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: spellText.text
+                        }
+                    }
                     Cell { visible: win.showEditor; text: qsTr("Ln %1, Col %2").arg(statusBar.lc.y).arg(statusBar.lc.x) }
                     Cell { text: NotesApp.zoom + "%" }
                     Cell { visible: win.showEditor; text: doc.crlf ? qsTr("Windows (CRLF)") : qsTr("Unix (LF)") }
@@ -1598,7 +1664,7 @@ Window {
             id: menu
             passThrough: menuBar
             menuWidth: 250
-            onChosen: (id) => win.run(id)
+            onChosen: (id) => { if (!notesSpell.choose(id) && !commands.runSpelling(id)) win.run(id) }
             onClosed: if (!findBar.visible && !fileDialog.visible) { if (preview.activeFocus || !win.showEditor) preview.forceActiveFocus(); else editor.forceActiveFocus() }
         }
         FileDialog { id: fileDialog; onClosed: if (win.showEditor) editor.forceActiveFocus(); else preview.forceActiveFocus() }

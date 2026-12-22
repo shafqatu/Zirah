@@ -211,13 +211,23 @@ Window {
         if (c.source === "dav" || c.source === "graph" || c.source === "webcal") list.push({ separator: true }, { id: "accounts", label: qsTr("Accounts…") })
         menu.openAt(x, y, list, false)
     }
-    function zoneMenu() {
-        menuKind = "zone"
+    // The second time zones on offer: the zone menu's and View › Time Zones' ("" = only this one)
+    function zoneChoices() {
         const favs = ["America/New_York", "America/Los_Angeles", "Europe/Berlin", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney", "UTC"]
         const cur = Cal.settings.secondZone || ""
         if (cur && favs.indexOf(cur) < 0) favs.unshift(cur)
-        const list = [{ id: "zone:", label: qsTr("Only %1").arg(Cal.localZoneName), checked: !cur }, { separator: true }]
-        for (const z of favs) if (z !== Cal.localZone) list.push({ id: "zone:" + z, label: qsTr("Also %1").arg(Cal.cityOf(z)), checked: cur === z })
+        const list = [{ zone: "", label: qsTr("Only %1").arg(Cal.localZoneName), checked: !cur }]
+        for (const z of favs) if (z !== Cal.localZone) list.push({ zone: z, label: qsTr("Also %1").arg(Cal.cityOf(z)), checked: cur === z })
+        return list
+    }
+    function zoneMenu() {
+        menuKind = "zone"
+        const choices = zoneChoices()
+        const list = []
+        choices.forEach((z, i) => {
+            list.push({ id: "zone:" + z.zone, label: z.label, checked: z.checked })
+            if (i === 0) list.push({ separator: true })
+        })
         const p = toolbar.mapToItem(null, toolbar.width - 420, toolbar.height)
         menu.openAt(p.x, p.y, list, false)
     }
@@ -228,23 +238,27 @@ Window {
             const c = win.menuCal
             if (win.menuKind === "zone" && id.startsWith("zone:")) { Cal.setSetting("secondZone", id.slice(5)); return }
             if (win.menuKind === "country" && id.startsWith("cc:")) { Pim.ask("setHolidays", { country: id.slice(3) }); return }
-            if (!c) return
-            if (id === "only") for (const x of win.calendars) Pim.ask("setCalendar", { calendar: x.id, enabled: x.id === c.id })
-            else if (id === "all") for (const x of win.calendars) if (!x.enabled) Pim.ask("setCalendar", { calendar: x.id, enabled: true })
-            else if (id.startsWith("colours:")) Pim.ask("setCalendar", { calendar: c.id, color: id.slice(8) })
-            else if (id === "export") Cal.chooseFile("export:" + c.id, qsTr("Export %1").arg(c.name), true, c.name + ".ics")
-            else if (id === "newcal") nameSheet.ask(qsTr("New calendar on this computer"), "", (name) => Pim.ask("newCalendar", { name: name }, (r) => win.toast(r.error || qsTr("“%1” is ready.").arg(name))))
-            else if (id === "rename") nameSheet.ask(qsTr("Rename “%1”").arg(c.name), c.name, (name) => Pim.ask("setCalendar", { calendar: c.id, name: name }))
-            else if (id === "delete") confirm.ask(qsTr("Delete “%1”?").arg(c.name), qsTr("Its %1 go with it. It’s only on this computer, so nothing else changes.").arg(Look.plural(c.count, qsTr("1 event"), qsTr("%1 events"))),
-                                                  qsTr("Delete"), () => Pim.ask("deleteCalendar", { calendar: c.id }, (r) => { if (r.error) win.toast(r.error) }), { cancel: qsTr("Cancel") })
-            else if (id === "accounts") Cal.openAccounts()
-            else if (id === "country") {
-                Pim.ask("countries", {}, function (r) {
-                    win.menuKind = "country"
-                    const p = sidePanel.mapToItem(null, 40, sidePanel.height - 340)
-                    menu.openAt(p.x, p.y, (r.countries || []).map(x => ({ id: "cc:" + x.code, label: x.name, checked: c.url === x.code || c.description === x.name })), false)
-                })
-            }
+            win.calendarAct(id, c)
+        }
+    }
+    // A calendar's command (its right-click menu, or the Calendar menu with the calendar picked there)
+    function calendarAct(id, c) {
+        if (id === "newcal") { nameSheet.ask(qsTr("New calendar on this computer"), "", (name) => Pim.ask("newCalendar", { name: name }, (r) => win.toast(r.error || qsTr("“%1” is ready.").arg(name)))); return }
+        if (id === "all") { for (const x of win.calendars) if (!x.enabled) Pim.ask("setCalendar", { calendar: x.id, enabled: true }); return }
+        if (!c) return
+        if (id === "only") for (const x of win.calendars) Pim.ask("setCalendar", { calendar: x.id, enabled: x.id === c.id })
+        else if (id.startsWith("colours:")) Pim.ask("setCalendar", { calendar: c.id, color: id.slice(8) })
+        else if (id === "export") Cal.chooseFile("export:" + c.id, qsTr("Export %1").arg(c.name), true, c.name + ".ics")
+        else if (id === "rename") nameSheet.ask(qsTr("Rename “%1”").arg(c.name), c.name, (name) => Pim.ask("setCalendar", { calendar: c.id, name: name }))
+        else if (id === "delete") confirm.ask(qsTr("Delete “%1”?").arg(c.name), qsTr("Its %1 go with it. It’s only on this computer, so nothing else changes.").arg(Look.plural(c.count, qsTr("1 event"), qsTr("%1 events"))),
+                                              qsTr("Delete"), () => Pim.ask("deleteCalendar", { calendar: c.id }, (r) => { if (r.error) win.toast(r.error) }), { cancel: qsTr("Cancel") })
+        else if (id === "accounts") Cal.openAccounts()
+        else if (id === "country") {
+            Pim.ask("countries", {}, function (r) {
+                win.menuKind = "country"
+                const p = sidePanel.mapToItem(null, 40, sidePanel.height - 340)
+                menu.openAt(p.x, p.y, (r.countries || []).map(x => ({ id: "cc:" + x.code, label: x.name, checked: c.url === x.code || c.description === x.name })), false)
+            })
         }
     }
     Connections {
@@ -277,17 +291,130 @@ Window {
     function toast(text) { if (!text) return; message = text; toastTimer.restart() }
     Timer { id: toastTimer; interval: 6000; onTriggered: win.message = "" }
 
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check; every key and button runs run(id) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Calendar")
+        helpAbout: "app:org.zirah.Calendar"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "calendar", title: qsTr("Calendar"), icon: Look.icons.calendar }, { id: "event", title: qsTr("Event"), icon: Look.icons.clock },
+                commands.stdMenu("tools")]
+        entries: () => {
+            const cals = win.calendars
+            const open = card.visible && !!card.o
+            const changeable = open && card.isEvent && !card.o.readOnly && !card.loading && !card.d.error
+            const noEvent = qsTr("Open an event first")
+            const fixed = qsTr("This event can’t be changed here")
+            // one entry per calendar, in a submenu ("…": it asks something first)
+            const each = (prefix, list, ask) => list.map(x => ({ id: prefix + cals.indexOf(x), label: ask ? qsTr("%1…").arg(x.name) : x.name }))
+            const exportable = cals.filter(c => c.source !== "holidays" && c.source !== "birthdays")
+            const colourable = cals.filter(c => !c.readOnly || c.source === "local")
+            const local = cals.filter(c => c.source === "local")
+            const holidays = cals.find(c => c.source === "holidays")
+            const dayOrWeek = win.view === "day" || win.view === "week"
+            const earlier = { day: qsTr("Previous Day"), month: qsTr("Previous Month") }[win.view] || qsTr("Previous Week")
+            const later = { day: qsTr("Next Day"), month: qsTr("Next Month") }[win.view] || qsTr("Next Week")
+            const zones = win.zoneChoices().map((z, i) => ({ id: "zone:" + i, label: z.label, checked: z.checked }))
+            return [
+                { id: "newEvent", menu: "file", label: qsTr("New Event…"), shortcut: "Ctrl+N", words: qsTr("add meeting appointment") },
+                { id: "newCalendar", menu: "file", label: qsTr("New Calendar on This Computer…"), words: qsTr("add") },
+                { separator: true, menu: "file" },
+                { id: "import", menu: "file", label: qsTr("Import…"), shortcut: "Ctrl+I", words: qsTr("ics add events from a file") },
+                { id: "export", menu: "file", label: qsTr("Export Calendar"), submenu: each("export:", exportable, true),
+                  enabled: exportable.length > 0, reason: qsTr("Make or sync a calendar first"), words: qsTr("ics save") },
+
+                { id: "editEvent", menu: "edit", label: qsTr("Edit Event…"), enabled: changeable, reason: open ? fixed : noEvent, words: qsTr("change") },
+                { id: "deleteEvent", menu: "edit", label: qsTr("Delete Event…"), enabled: changeable, reason: open ? fixed : noEvent, words: qsTr("remove") },
+                { separator: true, menu: "edit" },
+                commands.std("find", { label: qsTr("Search Events") }),
+
+                { id: "day", menu: "view", label: qsTr("Day"), shortcut: "Ctrl+1", checked: win.view === "day" },
+                { id: "week", menu: "view", label: qsTr("Week"), shortcut: "Ctrl+2", checked: win.view === "week" },
+                { id: "month", menu: "view", label: qsTr("Month"), shortcut: "Ctrl+3", checked: win.view === "month" },
+                { id: "agenda", menu: "view", label: qsTr("Agenda"), shortcut: "Ctrl+4", checked: win.view === "agenda", words: qsTr("list") },
+                { separator: true, menu: "view" },
+                { id: "zones", menu: "view", label: qsTr("Time Zones"), submenu: zones, enabled: dayOrWeek, reason: qsTr("Switch to Day or Week"),
+                  words: qsTr("second zone another time zone") },
+                { separator: true, menu: "view" },
+                { id: "showAll", menu: "view", label: qsTr("Show All Calendars"), enabled: cals.some(c => !c.enabled), reason: qsTr("All calendars are shown") },
+                { id: "showOnly", menu: "view", label: qsTr("Show Only"), submenu: each("only:", cals, false), enabled: cals.length > 0,
+                  reason: qsTr("No calendars yet"), words: qsTr("hide others") },
+
+                { id: "today", menu: "go", label: qsTr("Today"), shortcut: "Ctrl+T", words: qsTr("now") },
+                { id: "back", menu: "go", label: earlier, shortcut: "Ctrl+Left", words: qsTr("back earlier") },
+                { id: "forward", menu: "go", label: later, shortcut: "Ctrl+Right", words: qsTr("forward later") },
+
+                { id: "colour", menu: "calendar", label: qsTr("Colour"), submenu: each("colour:", colourable, true), enabled: colourable.length > 0,
+                  reason: qsTr("These calendars’ colours come from their accounts"), words: qsTr("color") },
+                { id: "country", menu: "calendar", label: qsTr("Holidays Country…"), enabled: !!holidays, reason: qsTr("No holidays calendar") },
+                { separator: true, menu: "calendar" },
+                { id: "rename", menu: "calendar", label: qsTr("Rename"), submenu: each("rename:", local, true), enabled: local.length > 0,
+                  reason: qsTr("Only calendars on this computer") },
+                { id: "deleteCalendar", menu: "calendar", label: qsTr("Delete Calendar"), submenu: each("deleteCal:", local, true), enabled: local.length > 0,
+                  reason: qsTr("Only calendars on this computer"), words: qsTr("remove") },
+
+                { id: "joinCall", menu: "event", label: qsTr("Join Call"), enabled: open && !!card.o.link,
+                  reason: open ? qsTr("This event has no call link") : noEvent, words: qsTr("video meeting teams zoom") },
+                { id: "openInContacts", menu: "event", label: qsTr("Open in Contacts"), enabled: open && card.o.kind === "birthday",
+                  reason: open ? qsTr("Only for birthdays") : noEvent },
+
+                { id: "accounts", menu: "tools", label: qsTr("Accounts…"), words: qsTr("google microsoft sync caldav") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        const o = card.o, d = card.d
+        switch (id) {
+        case "newEvent": newEvent(""); break
+        case "newCalendar": calendarAct("newcal", null); break
+        case "import": Cal.chooseFile("import", qsTr("Add events from a file")); break
+        case "editEvent": card.hide(); editor.calendars = calendars; editor.openEdit(o, d); break
+        case "deleteEvent": removeEvent(o, d); break
+        case "find": toolbar.focusSearch(); break
+        case "day": case "week": case "month": case "agenda": setView(id); break
+        case "zones": zoneMenu(); break
+        case "showAll": calendarAct("all", null); break
+        case "today": goToday(); break
+        case "back": step(-1); break
+        case "forward": step(1); break
+        case "country": { const c = calendars.find(x => x.source === "holidays"); if (c) { menuCal = c; menuKind = "cal"; calendarAct("country", c) } } break
+        case "joinCall": join(o.link); card.hide(); break
+        case "openInContacts": Cal.openContact(o.person); card.hide(); break
+        case "accounts": Cal.openAccounts(); break
+        default: {
+            const [kind, n] = id.split(":")
+            const c = calendars[Number(n)]
+            if (kind === "zone") { const z = zoneChoices()[Number(n)]; if (z) Cal.setSetting("secondZone", z.zone); break }
+            if (!c) break
+            if (kind === "export") calendarAct("export", c)
+            else if (kind === "only") calendarAct("only", c)
+            else if (kind === "rename") calendarAct("rename", c)
+            else if (kind === "deleteCal") calendarAct("delete", c)
+            else if (kind === "colour") {
+                // its own menu, where the swatches are, beside the calendars
+                const p = sidePanel.mapToItem(null, 60, sidePanel.height / 2)
+                calendarMenu(c, p.x, p.y)
+            }
+        }
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.newEvent("") }
-    Shortcut { sequence: "Ctrl+I"; onActivated: Cal.chooseFile("import", qsTr("Add events from a file")) }
-    Shortcut { sequence: "Ctrl+F"; onActivated: toolbar.focusSearch() }
-    Shortcut { sequence: "Ctrl+T"; onActivated: win.goToday() }
-    Shortcut { sequences: ["Ctrl+Left", "PgUp"]; onActivated: win.step(-1) }
-    Shortcut { sequences: ["Ctrl+Right", "PgDown"]; onActivated: win.step(1) }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.setView("day") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.setView("week") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.setView("month") }
-    Shortcut { sequence: "Ctrl+4"; onActivated: win.setView("agenda") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newEvent") }
+    Shortcut { sequence: "Ctrl+I"; onActivated: win.run("import") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequence: "Ctrl+T"; onActivated: win.run("today") }
+    Shortcut { sequences: ["Ctrl+Left", "PgUp"]; onActivated: win.run("back") }
+    Shortcut { sequences: ["Ctrl+Right", "PgDown"]; onActivated: win.run("forward") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("day") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("week") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("month") }
+    Shortcut { sequence: "Ctrl+4"; onActivated: win.run("agenda") }
 
     Item {
         id: frame
@@ -309,6 +436,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -326,7 +454,7 @@ Window {
                 bandFrom: win.view === "month" || win.view === "agenda" ? 0 : win.range[0]
                 bandTo: win.view === "month" || win.view === "agenda" ? 0 : win.range[1]
                 stamp: win.stamp
-                onNewEvent: win.newEvent("")
+                onNewEvent: win.run("newEvent")
                 onPickedDay: (s) => { win.anchor = s; if (win.view === "month" || win.view === "agenda") win.setView("day") }
                 onPickedWeek: (s) => { win.anchor = s; win.setView("week") }
                 onCalendarMenu: (c, x, y) => win.calendarMenu(c, x, y)
@@ -346,10 +474,11 @@ Window {
                 sub: win.sub
                 view: win.view
                 zone: Cal.settings.secondZone || ""
-                onStep: (n) => win.step(n)
-                onToday: win.goToday()
-                onPickView: (v) => win.setView(v)
-                onZoneClicked: win.zoneMenu()
+                commands: commands
+                onStep: (n) => win.run(n < 0 ? "back" : "forward")
+                onToday: win.run("today")
+                onPickView: (v) => win.run(v)
+                onZoneClicked: win.run("zones")
                 onSearched: (t) => win.search(t)
             }
             Item {
@@ -452,9 +581,8 @@ Window {
             id: card
             z: 40
             onClosed: win.selectedKey = ""
-            onEdit: (o, d) => { card.hide(); editor.calendars = win.calendars; editor.openEdit(o, d) }
-            onRemove: (o, d) => win.removeEvent(o, d)
-            onJoin: (l) => win.join(l)
+            commands: commands
+            onCommand: (id) => win.run(id)
         }
 
         Glass {

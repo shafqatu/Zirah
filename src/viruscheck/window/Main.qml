@@ -47,6 +47,73 @@ Window {
     readonly property real radius: full ? 0 : t.appRadius
     onClosing: (e) => { e.accepted = false; Check.close() }
 
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
+    // the top bar's menus, search and the check ----
+    function run(id) {
+        if (id.startsWith("pick")) { const p = Check.places[Number(id.slice(4))]; if (p) Check.pick(p.key); return }
+        switch (id) {
+        case "get": Check.get(); break
+        case "stopGetting": Check.stopGetting(); break
+        case "stop": Check.stop(); break
+        case "hide": Check.hide(); break
+        case "lockAway": Check.decide("lock"); break
+        case "deleteFound": Check.decide("delete"); break
+        case "leaveThere": Check.decide("leave"); break
+        case "showInFiles": Check.showInFiles(); break
+        case "again": Check.again(); break
+        case "eject": Check.eject(); break
+        case "openOnce": Check.openOnce(); break
+        case "securityCenter": Check.openSettings(); break
+        case "how": if (page === "how") Check.closeHow(); else Check.showHow(); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Check for viruses")
+        helpAbout: "app:org.zirah.VirusCheck"
+        menus: [commands.stdMenu("file"), { id: "check", title: qsTr("Check"), icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M9 12l2 2 4-4" },
+                commands.stdMenu("tools")]
+        entries: () => {
+            const p = win.page, f = Check.first, r = Check.result
+            const files = Check.found.files || []
+            const one = files.length === 1
+            const getting = f.getting === true
+            const noVirus = qsTr("No known virus was found")
+            const decided = (id, label) => ({ id: id, menu: "check", label: label, enabled: p === "found" && !Check.busy,
+                                              reason: p === "found" ? qsTr("Wait for it to finish") : noVirus })
+            return [
+                ...Check.places.map((x, i) => ({ id: "pick" + i, menu: "file",
+                    label: x.key === "file" ? qsTr("Check a File…") : x.key === "folder" ? qsTr("Check a Folder…") : qsTr("Check “%1”").arg(x.name),
+                    enabled: p === "pick", reason: qsTr("Finish this check first"), words: x.text || "" })),
+                { id: "get", menu: "check", label: Check.what.name ? qsTr("Get It and Check") : qsTr("Get It"),
+                  enabled: p === "first" && !getting && f.can !== false, words: qsTr("download list clamav try again"),
+                  reason: p !== "first" ? qsTr("The list of known viruses is here") : getting ? qsTr("Fetching it now") : qsTr("It can’t be fetched now") },
+                { id: "stopGetting", menu: "check", label: qsTr("Stop Fetching"), enabled: p === "first" && getting, reason: qsTr("Nothing is being fetched") },
+                { id: "stop", menu: "check", label: qsTr("Stop Checking"), enabled: p === "checking", reason: qsTr("Nothing is being checked") },
+                { id: "hide", menu: "check", label: qsTr("Hide"), enabled: p === "checking", reason: qsTr("Nothing is being checked"),
+                  words: qsTr("background away go on working") },
+                { separator: true, menu: "check" },
+                decided("lockAway", one ? qsTr("Lock It Away") : qsTr("Lock Them Away")),
+                decided("deleteFound", one ? qsTr("Delete It") : qsTr("Delete Them")),
+                decided("leaveThere", one ? qsTr("Leave It There") : qsTr("Leave Them There")),
+                { id: "showInFiles", menu: "check", label: qsTr("Show in Files"), enabled: p === "found" && one,
+                  reason: p === "found" ? qsTr("Only for a single file") : noVirus },
+                { separator: true, menu: "check" },
+                { id: "again", menu: "check", label: p === "trouble" ? qsTr("Try Again") : qsTr("Check Again"),
+                  enabled: p === "trouble" || (p === "none" && !!r.again), reason: qsTr("Nothing to check again") },
+                { id: "eject", menu: "check", label: qsTr("Eject the Stick"), enabled: p === "none" && !!r.eject && !Check.busy,
+                  reason: qsTr("No stick to eject"), words: qsTr("usb unplug") },
+                { id: "openOnce", menu: "check", label: qsTr("Open Just This Once…"), enabled: p === "none" && !!r.onceTitle,
+                  reason: qsTr("Not offered for this check"), words: qsTr("throwaway locker sandbox not sure") },
+                { id: "securityCenter", menu: "tools", label: qsTr("Security Center"), enabled: p === "none" && !!r.away,
+                  reason: qsTr("Only after locking a file away"), words: qsTr("locked away quarantine") },
+                { id: "how", menu: "help", label: qsTr("How the Virus Check Works"), checked: p === "how" }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+
     Item {
         anchors.fill: parent
         focus: true
@@ -64,6 +131,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
         Panel {
             id: panel

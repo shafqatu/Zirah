@@ -25,6 +25,8 @@ Item {
         const day = z.dayDiff === 0 ? qsTr("Today") : z.dayDiff === 1 ? qsTr("Tomorrow") : qsTr("Yesterday")
         return hs ? day + ", " + hs : day
     }
+    // (World › Make an Event in Calendar too)
+    function makeEvent() { ClocksApp.openCalendar(finder.dayMs + pickHour * 3600000) }
     function setWorld(list) { Clocks.send("setWorld", { places: list }) }
     function remove(i) { const l = world.slice(); l.splice(i, 1); setWorld(l) }
     function togglePanel(i) {
@@ -181,7 +183,7 @@ Item {
                     Text {
                         text: qsTr("Make an event in Calendar")
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
-                        MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: ClocksApp.openCalendar(finder.dayMs + page.pickHour * 3600000) }
+                        MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: page.makeEvent() }
                     }
                 }
                 Item {

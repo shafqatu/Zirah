@@ -5,9 +5,10 @@ import Zirah.Shell
 // The power button's menu, the last thing on the top bar (the canvas board
 // "Power menu"): who is signed in, then Lock and Sleep, which happen at once,
 // and Log out, Restart and Shut down, which ask once (Overlay.qml) and then
-// happen by themselves after a minute. While an update waits for a restart,
-// "Restart to update" (with the power button's dot) comes before Restart: the
-// update service restarts the computer into it (updates.cpp). In Zirah for
+// happen by themselves after a minute. While an update waits for a restart:
+// "Update and restart" (with the power button's dot; the update service
+// restarts the computer into it, updates.cpp), Restart (without the update,
+// this once), "Update and shut down" and Shut down (without it). In Zirah for
 // Mac, "Leave full screen" and "Pause Zirah" come after Log out. Arrow keys
 // move, Enter picks. Trying Zirah from the install stick (the guest, no
 // password): no Lock, and a reminder that nothing is kept.
@@ -15,7 +16,9 @@ Item {
     id: menu
     readonly property var t: Theme.t
     readonly property bool square: t.popRadius === 0
-    width: 300
+    // A little wider while an update waits: "Without the update, this once" is
+    // long in some languages
+    width: SystemUpdates.ready ? 330 : 300
     height: col.implicitHeight + 16
     focus: true
     property int current: -1
@@ -34,10 +37,19 @@ Item {
         MacLink.onMac && MacLink.connected
             ? [{ label: qsTr("Pause Zirah"), hint: "", d: "M8 5v14 M16 5v14", gap: !MacLink.fullScreen,
                  act: () => { Shell.closePanels(); MacLink.request("pause") } }] : [],
-        // An update waits for a restart (updates.cpp): with the top bar's dot
-        SystemUpdates.ready ? [{ label: qsTr("Restart to update"), hint: "", d: "M12 3v10 M8 9l4 4 4-4 M4 15v4h16v-4", act: () => SystemUpdates.restartToUpdate(), dot: true }] : [],
-        [{ label: qsTr("Restart…"), hint: "", d: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6", act: () => Shell.askPower("restart") },
-         { label: qsTr("Shut down…"), hint: "", d: "M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0", act: () => Shell.askPower("shutdown") }])
+        // An update waits for a restart (updates.cpp; the board "UpdatesChoice"):
+        // with the top bar's dot. Plain Restart and Shut down keep today's
+        // version for the next start, this once; "Update and…" put it in.
+        SystemUpdates.ready
+            ? [{ label: qsTr("Update and restart"), sub: qsTr("Puts in Zirah %1").arg(SystemUpdates.readyVersion), hint: "",
+                 d: "M12 3v10 M8 9l4 4 4-4 M4 15v4h16v-4", act: () => SystemUpdates.restartToUpdate(), dot: true },
+               { label: qsTr("Restart…"), sub: qsTr("Without the update, this once"), hint: "", d: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6",
+                 act: () => SystemUpdates.powerWithout("restart") },
+               { label: qsTr("Update and shut down…"), hint: "", d: "M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0", act: () => Shell.askPower("shutdown") },
+               { label: qsTr("Shut down…"), sub: qsTr("Without the update, this once"), hint: "", d: "M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0",
+                 act: () => SystemUpdates.powerWithout("shutdown") }]
+            : [{ label: qsTr("Restart…"), hint: "", d: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6", act: () => Shell.askPower("restart") },
+               { label: qsTr("Shut down…"), hint: "", d: "M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0", act: () => Shell.askPower("shutdown") }])
     Keys.onDownPressed: current = (current + 1) % rows.length
     Keys.onUpPressed: current = (current + rows.length - 1) % rows.length
     Keys.onReturnPressed: if (current >= 0) rows[current].act()
@@ -81,7 +93,7 @@ Item {
                 Item { visible: row.modelData.gap === true; width: 1; height: 4 }
                 Rectangle {
                     id: rowBg
-                    width: parent.width; height: 34
+                    width: parent.width; height: row.modelData.sub ? 46 : 34
                     radius: menu.square ? 0 : 6
                     readonly property bool lit: mouse.containsMouse || menu.current === row.index
                     color: lit ? (menu.t.style === "mono" ? menu.t.text : menu.t.hover) : "transparent"
@@ -96,10 +108,14 @@ Item {
                             color: rowBg.lit && menu.t.style === "mono" ? menu.t.popSolid : menu.t.text
                             path: row.modelData.d
                         }
+                        Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        // Room for the shortcut only where a row has one
+                        readonly property real room: col.width - (row.modelData.hint ? 120 : 52)
+                        width: room
                         Text {
                             id: rowLabel
-                            width: col.width - 120
-                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.room
                             text: row.modelData.label
                             color: rowBg.lit && menu.t.style === "mono" ? menu.t.popSolid : menu.t.text
                             font.family: menu.t.font; font.pixelSize: Theme.fs(13); font.weight: row.modelData.dot === true ? Font.DemiBold : Font.Medium
@@ -112,6 +128,16 @@ Item {
                                 radius: menu.square || menu.t.style === "mono" ? 1 : 3.5
                                 color: menu.t.style === "mono" ? (rowBg.lit ? menu.t.popSolid : menu.t.text) : "#F59E0B"
                             }
+                        }
+                        // "Puts in Zirah 0.9.7", "Without the update, this once"
+                        Text {
+                            visible: !!row.modelData.sub
+                            width: parent.room
+                            elide: Text.ElideRight
+                            text: row.modelData.sub || ""
+                            color: rowBg.lit && menu.t.style === "mono" ? menu.t.popSolid : menu.t.muted
+                            font.family: menu.t.font; font.pixelSize: Theme.fs(11.5)
+                        }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter

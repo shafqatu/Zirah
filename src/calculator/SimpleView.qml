@@ -209,8 +209,8 @@ Item {
     focus: true
     Keys.onPressed: (e) => {
         if (e.modifiers & Qt.ControlModifier) {
-            if (e.key === Qt.Key_C) { Clipboard.copy(view.error ? "" : view.answer.replace(/,/g, "")); view.toast(qsTr("Copied %1").arg(view.answer)); e.accepted = true }
-            else if (e.key === Qt.Key_V) { pasteSink.text = ""; pasteSink.paste(); view.paste(pasteSink.text); e.accepted = true }
+            if (e.key === Qt.Key_C) { view.copyAnswer(); e.accepted = true }
+            else if (e.key === Qt.Key_V) { view.pasteClipboard(); e.accepted = true }
             return
         }
         const ch = e.text
@@ -229,6 +229,9 @@ Item {
         e.accepted = true
     }
     TextInput { id: pasteSink; visible: false }
+    // Ctrl+C and Ctrl+V (and Edit › Copy the Answer, Paste in the window's list)
+    function copyAnswer() { Clipboard.copy(view.error ? "" : view.answer.replace(/,/g, "")); view.toast(qsTr("Copied %1").arg(view.answer)) }
+    function pasteClipboard() { pasteSink.text = ""; pasteSink.paste(); view.paste(pasteSink.text) }
 
     // ---- the display: a panel of its own, over the keypad's ---------------------------
     Panel {
@@ -249,6 +252,7 @@ Item {
                 color: view.c.muted
                 font.family: view.t.font; font.pixelSize: Theme.fs(12)
                 MouseArea {
+                    property string command: "history"
                     anchors.fill: parent
                     enabled: Calc.history.length > 0
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -326,6 +330,7 @@ Item {
         }
         PushButton {
             id: more
+            property string command: "advanced"
             x: 11
             anchors.bottom: parent.bottom; anchors.bottomMargin: 11
             width: parent.width - 22

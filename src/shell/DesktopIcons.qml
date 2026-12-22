@@ -174,6 +174,8 @@ Item {
         menu.openAt(x, y, [
             { id: "newfolder", label: qsTr("New Folder") },
             { separator: true },
+            // Widgets on the desktop (src/widgets: the widget host's sheet; Super+Shift+W)
+            { id: "widgets", label: qsTr("Add widgets…") },
             { id: "appearance", label: qsTr("Appearance…") },
             { id: "overview", label: qsTr("Show Overview") } ])
     }
@@ -196,6 +198,7 @@ Item {
         }
         case "newfolder": newFolder(); break
         case "appearance": Shell.togglePanel("look"); break
+        case "widgets": Plugins.showSheet(); break
         case "overview": Shell.toggleOverview(); break
         }
     }

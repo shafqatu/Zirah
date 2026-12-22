@@ -1,0 +1,113 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "HttpsOnlyMode": "enabled",
+    "EnableTrackingProtection": {
+      "Value": true,
+      "Cryptomining": true,
+      "Fingerprinting": true,
+      "EmailTracking": true,
+      "Locked": false
+    },
+    "FirefoxHome": {
+      "SponsoredTopSites": false,
+      "SponsoredPocket": false,
+      "Pocket": false,
+      "Snippets": false,
+      "Locked": false
+    },
+    "FirefoxSuggest": {
+      "SponsoredSuggestions": false,
+      "ImproveSuggest": false,
+      "Locked": false
+    },
+    "UserMessaging": {
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "Locked": false
+    },
+    "PasswordManagerEnabled": false,
+    "OfferToSaveLogins": false,
+    "ExtensionSettings": {
+      "*": {
+        "installation_mode": "allowed",
+        "install_sources": [
+          "https://addons.mozilla.org/*"
+        ]
+      },
+      "passwords@zirah": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-passwords.xpi",
+        "updates_disabled": true,
+        "default_area": "navbar",
+        "private_browsing": true
+      },
+      "downloads@zirah": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-downloads.xpi",
+        "updates_disabled": true,
+        "default_area": "navbar",
+        "private_browsing": false
+      },
+      "webapps@zirah": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-webapps.xpi",
+        "updates_disabled": true,
+        "private_browsing": false
+      },
+      "nearby@zirah": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///usr/share/zirah/firefox/zirah-nearby.xpi",
+        "updates_disabled": true,
+        "default_area": "navbar",
+        "private_browsing": false
+      }
+    },
+    "Preferences": {
+      "signon.autofillForms": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "signon.generation.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "signon.formlessCapture.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "signon.privateBrowsingCapture.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "signon.management.page.breach-alerts.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "signon.firefoxRelay.feature": {
+        "Value": "disabled",
+        "Status": "locked"
+      },
+      "media.webrtc.camera.allow-pipewire": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.tabs.inTitlebar": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "xpinstall.signatures.required": {
+        "Value": true,
+        "Status": "locked"
+      }
+    }
+  }
+}

@@ -55,6 +55,18 @@ Item {
     // one door to Zirah Help and the AI on this computer
     Popup { id: p50; name: "professor"; edge: "right"; margin: 14; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p50); ProfessorPanel {} }
     Popup { id: p9; name: "appmenu";  edge: "left";  margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); AppMenu {} }
+    // A right click on the top bar (BarMenu.qml), under the pointer; and arranging the bar on
+    // the bar itself, with its shelf, then "Your top bar is saved" with Undo (ArrangeBar.qml)
+    Popup { id: p13; name: "barmenu"; edge: "right"; margin: 6;   screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p13); BarMenu {} }
+    // A right click on the bell: Do Not Disturb for a while, which apps may notify (BellMenu.qml)
+    Popup { id: p14; name: "bellmenu"; edge: "right"; margin: 6;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p14); BellMenu {} }
+    // A plugin's item on the bar: its menu, drawn here from its data (PluginMenu.qml, plugins.h)
+    Popup { id: p15; name: "pluginmenu"; edge: "right"; margin: 6; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p15); PluginMenu {} }
+    // The plugins' names and symbols, for the arranging and wherever the bar is drawn
+    Binding { target: BarItems; property: "pluginNames"; value: Plugins.names }
+    Binding { target: BarItems; property: "pluginSymbols"; value: Plugins.symbols }
+    property bool arrangeSaved: false
+    Lazy { when: Shell.arrangingBar || parts.arrangeSaved; sourceComponent: Component { ArrangeBar { id: arrangeBar; onSavedChanged: parts.arrangeSaved = saved; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(arrangeBar) } } }
     // Security questions (apps going online, USB devices), top right; they never take the keyboard
     SecurityPrompts { id: prompts; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(prompts) }
     // Live captions' bar, while they are on (CaptionsBar.qml, captions.h); it never takes the keyboard
@@ -87,6 +99,8 @@ Item {
     Lazy { when: guide.aim !== null; sourceComponent: Component { GuideMark { id: guideMark; target: guide.aim ? guide.aim.rect : Qt.rect(0, 0, 0, 0); kind: guide.aim ? guide.aim.kind : "ring"; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(guideMark) } } }
     // A friend who helps: the frame, the bar with Stop, what they point at and ask (src/friend)
     Lazy { when: FriendHelp.live; sourceComponent: Component { FriendHost { host: parts.host } } }
+    // Logging out: Zirah's lit steel over everything until the session ends
+    Lazy { when: Shell.leaving; sourceComponent: Component { GoodbyeScreen { id: goodbye; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(goodbye) } } }
     // Dialogs (uninstall, administrator's password) and the app menus, above everything
     Overlay { id: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(overlay) }
 }

@@ -36,7 +36,7 @@ SidePanel {
     Item {
         width: parent.width; height: 30
         visible: panel.player.audioDevices.length > 2
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Plays on"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Plays on", "over the speakers and headphones the sound can come out of"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
         Rectangle {
             id: deviceBox
             x: 70; width: parent.width - 70; height: 30

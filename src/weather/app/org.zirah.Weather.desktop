@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Zirah Weather
-Name[ur]=‏Zirah موسم
-Name[ps]=‏Zirah موسم
+Name[ur]=‏زرہ موسم
+Name[ps]=‏زره موسم
 Name[sv]=Zirah Väder
 Name[da]=Zirah Vejr
 Name[nb]=Zirah Vær
@@ -34,7 +34,7 @@ Name[sw]=Zirah Hali ya Hewa
 Name[af]=Zirah Weer
 Name[zh_CN]=Zirah 天气
 Name[hi]=Zirah मौसम
-Name[ar]=Zirah الطقس
+Name[ar]=زره الطقس
 GenericName=Weather
 Comment=Today, the next hours, nine days, rain, wind and official warnings for your places, from MET Norway
 Keywords=weather;forecast;rain;wind;temperature;warnings;sun;sunrise;sunset;radar;

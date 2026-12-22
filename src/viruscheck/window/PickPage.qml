@@ -39,7 +39,7 @@ PageBody {
     }
     Item { Layout.fillHeight: true; Layout.fillWidth: true }
     buttons: [
-        PushButton { height: 32; text: qsTr("How it works"); onClicked: Check.showHow() },
+        PushButton { height: 32; text: qsTr("How it works"); property string command: "how"; onClicked: Check.showHow() },
         PushButton { height: 32; text: qsTr("Close"); onClicked: Check.close() }
     ]
 }

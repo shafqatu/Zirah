@@ -425,7 +425,23 @@ QByteArray preview(const QString &path, QImage *full = nullptr)
     return bytes;
 }
 
-QString ocr(const QString &path)
+// Tesseract's languages for a request's flags: English, and Urdu (U) and
+// Pashto (P) where their data is installed (Ask Professor asks for the
+// person's own; the search service asks for English only)
+QByteArray ocrLanguages(const QString &flags)
+{
+    QByteArray langs("eng");
+    const auto has = [](const char *code) {
+        for (const char *dir : {"/usr/share/tesseract-ocr/5/tessdata/", "/usr/share/tesseract-ocr/4.00/tessdata/"})
+            if (QFileInfo::exists(QString::fromLatin1(dir) + QLatin1String(code) + QStringLiteral(".traineddata"))) return true;
+        return false;
+    };
+    if (flags.contains(QLatin1Char('U')) && has("urd")) langs += "+urd";
+    if (flags.contains(QLatin1Char('P')) && has("pus")) langs += "+pus";
+    return langs;
+}
+
+QString ocr(const QString &path, const QString &flags)
 {
     QImageReader r(path);
     r.setAutoTransform(true);
@@ -435,7 +451,7 @@ QString ocr(const QString &path)
     if (img.isNull()) return {};
     img = img.convertToFormat(QImage::Format_Grayscale8);
     tesseract::TessBaseAPI api;
-    if (api.Init(nullptr, "eng") != 0) return {};
+    if (api.Init(nullptr, ocrLanguages(flags).constData()) != 0) return {};
     api.SetImage(img.constBits(), img.width(), img.height(), 1, int(img.bytesPerLine()));
     std::unique_ptr<char[]> text(api.GetUTF8Text());
     api.End();
@@ -475,7 +491,7 @@ QJsonObject readPhoto(const QString &path, const QString &flags)
     }
     if (flags.contains(QLatin1Char('o'))) {
         Parts p;
-        p.add(ocr(path));
+        p.add(ocr(path, flags));
         out["parts"] = p.list;
     }
     out["meta"] = meta;

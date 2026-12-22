@@ -210,6 +210,9 @@ final class SetupController: NSWindowController, NSWindowDelegate {
         unpack.run()
     }
 
+    /// Uninstall: a download or an unpacking ends at once
+    func end() { job?.end() }
+
     func windowWillClose(_ n: Notification) {
         job?.stop()
         if !FileManager.default.fileExists(atPath: Paths.disk.path) { quitApp() }

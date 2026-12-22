@@ -41,10 +41,11 @@ const QString kResolved = QStringLiteral("/etc/systemd/resolved.conf.d/60-zirah-
 const QString kBlocklists = QStringLiteral("/usr/share/zirah/blocklists");
 const QString kIdle = QStringLiteral("/etc/xdg/swayidle/config");
 constexpr int kAskSeconds = 24;
-// Zirah Reader's helper for scanners and phone scanning (src/reader/scanhelper),
-// and its name while the app was Zirah Reader (answers given then are moved at start)
-const QString kPhoneHelper = QStringLiteral("/usr/bin/zirah-reader-scanhelper");
-const QString kOldPhoneHelper = QStringLiteral("/usr/bin/zirah-pdf-scanhelper");
+// Zirah Scan's helper for scanners and phone scanning (src/scan/helper), and
+// its names while scanning was part of Zirah PDF, then of Zirah Reader (answers
+// given then are moved at start)
+const QString kPhoneHelper = QStringLiteral("/usr/bin/zirah-scan-helper");
+const QStringList kOldPhoneHelpers{QStringLiteral("/usr/bin/zirah-pdf-scanhelper"), QStringLiteral("/usr/bin/zirah-reader-scanhelper")};
 const QString kPhoneKey = QStringLiteral("phone-scanning:");   // + uid, its row in Security Center
 // Nearby Share (src/nearby): its background service's door, LocalSend's port
 const QString kNearbyProgram = QStringLiteral("/usr/bin/zirah-nearby");
@@ -152,7 +153,7 @@ QString whyOf(const QString &rule, const QString &action)
         return QStringLiteral("you");
     if (rule.startsWith(QLatin1String("100-zirah-builtin"))) return QStringLiteral("builtin");
     if (rule.startsWith(QLatin1String("010-zirah-system"))) return QStringLiteral("system");
-    if (rule.startsWith(QLatin1String("000-zirah-list-"))) return QStringLiteral("list:") + rule.mid(16);
+    if (const QLatin1String pre("000-zirah-list-"); rule.startsWith(pre)) return QStringLiteral("list:") + rule.mid(pre.size());
     // The cloud engine's walls (CloudHosts): its drives' servers, nothing else
     if (rule.contains(QLatin1String("-fxclouds-"))) return QStringLiteral("clouds");
     if (rule.isEmpty()) return action == QLatin1String("allow") ? QStringLiteral("you") : QStringLiteral("noanswer");
@@ -237,17 +238,20 @@ bool Service::start()
     applyBlocklists();
     applyLevel();
     dropEndedRules();
-    // Zirah PDF became Zirah Reader (0.21): answers given to its scan helper
-    // (a network scanner, say) follow the helper to its new name
+    // Scanning moved from Zirah PDF to Zirah Reader (0.21), then to Zirah Scan
+    // (0.9.6): answers given to its helper (a network scanner, say) follow
+    // the helper to its new name
     for (const QString &file : QDir(kRules).entryList({QStringLiteral("*-zirah-*.json")}, QDir::Files)) {
         QFile f(kRules + u'/' + file);
         if (!f.open(QIODevice::ReadOnly) || f.size() > (1 << 20)) continue;
         QByteArray text = f.readAll();
         f.close();
-        if (!text.contains(kOldPhoneHelper.toUtf8())) continue;
-        text.replace(kOldPhoneHelper.toUtf8(), kPhoneHelper.toUtf8());
-        text.replace("Zirah PDF", "Zirah Reader");
-        text.replace("org.zirah.PDF", "org.zirah.Reader");
+        bool old = false;
+        for (const QString &helper : kOldPhoneHelpers) old = old || text.contains(helper.toUtf8());
+        if (!old) continue;
+        for (const QString &helper : kOldPhoneHelpers) text.replace(helper.toUtf8(), kPhoneHelper.toUtf8());
+        for (const char *app : {"Zirah PDF", "Zirah Reader"}) text.replace(app, "Zirah Scan");
+        for (const char *id : {"org.zirah.PDF", "org.zirah.Reader"}) text.replace(id, "org.zirah.Scan");
         const QJsonDocument moved = QJsonDocument::fromJson(text);
         if (moved.isObject()) writeRuleFile(kRules + u'/' + file, moved);
     }
@@ -1029,7 +1033,7 @@ void Service::scanListeners()
     bool friendHere = false;       // a friend may come in (src/friend)
     for (const Listener &l : std::as_const(m_listeners)) {
         if (m_remote.ownsListener(l.proto, l.port, l.who.uid)) continue;   // remote desktop's door: its own rules below
-        // Phone scanning: the person started it on purpose in Zirah Reader, and
+        // Phone scanning: the person started it on purpose in Zirah Scan, and
         // its helper listens only while the one-time code shows, so it isn't
         // asked about. Its port opens on a network they trust, and nowhere
         // else; elsewhere it stays shut (the helper doesn't listen there).
@@ -1514,7 +1518,7 @@ void Service::NearbyHere(int seconds)
     scanListeners();
 }
 
-// The helper Zirah Reader starts for phone scanning, as installed, run by a
+// The helper Zirah Scan starts for phone scanning, as installed, run by a
 // person, and not steered by something else (being traced, or with libraries
 // slipped in): a copy elsewhere, or a steered one, is asked about like any
 // other program.
@@ -1862,7 +1866,7 @@ QString Service::Apps()
     for (const PhoneDoor &d : std::as_const(m_phoneDoors)) {
         if (caller != 0 && d.uid != caller) continue;
         const QString key = kPhoneKey + QString::number(d.uid);
-        QJsonObject a = apps.value(key, QJsonObject{{"key", key}, {"name", "Phone scanning (Zirah Reader)"}, {"icon", "org.zirah.Reader"}, {"kind", "app"},
+        QJsonObject a = apps.value(key, QJsonObject{{"key", key}, {"name", "Phone scanning (Zirah Scan)"}, {"icon", "org.zirah.Scan"}, {"kind", "app"},
                                                     {"why", "you"}, {"since", d.since}, {"answer", ""}, {"sites", QJsonArray{}}});
         QJsonArray accepts = a.value(QLatin1String("accepts")).toArray();
         accepts.append(QJsonObject{{"proto", "tcp"}, {"port", d.port}, {"answer", "allow"}, {"networks", QJsonArray{d.network}}, {"anywhere", false}});

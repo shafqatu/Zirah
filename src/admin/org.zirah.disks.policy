@@ -5,8 +5,8 @@
 <!-- Disks (src/diskusage) and its helper, zirah-parts-helper (src/admin/parts-helper.cpp). Looking at
      the disks' parts needs no password for the person at the computer (sizes and names, nothing
      inside); every change asks for an administrator's, each time. One action per command, each with
-     its argv1 (pkexec takes the first action whose program matches). open-places, which runs at
-     start-up, has none: pkexec refuses it. -->
+     its argv1 (pkexec takes the first action whose program matches). open-places, swap-start and
+     swap-stop, which run at start-up, have none: pkexec refuses them. -->
 <policyconfig>
   <vendor>Zirah</vendor>
   <action id="org.zirah.disks.look">
@@ -85,5 +85,16 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">restart-to-stick</annotate>
+  </action>
+  <action id="org.zirah.disks.swap-size">
+    <description>Change the swap part</description>
+    <message>Changing the swap part’s size needs an administrator’s password.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-parts-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">swap-size</annotate>
   </action>
 </policyconfig>

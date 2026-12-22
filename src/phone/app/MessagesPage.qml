@@ -16,6 +16,10 @@ Item {
     readonly property bool textsOn: !ph.shares || ph.shares.texts !== false
     readonly property bool gone: iphone && !(ph.iphone && ph.iphone.map)
     property string query: ""
+    // (Edit › Search Messages and Phone › Send, from the window's list)
+    function focusSearch() { searchInput.forceActiveFocus() }
+    readonly property bool canSend: convo.visible && composer.can && edit.text.trim() !== ""
+    function sendNow() { composer.go() }
     readonly property var shown: Phone.threads.filter(th => {
         if (query === "") return true
         const q = query.toLowerCase()
@@ -51,9 +55,11 @@ Item {
             width: 32; height: 32; radius: page.c.fieldRadius
             color: newMouse.containsMouse ? page.c.hover : "transparent"; border.width: 1; border.color: page.c.fieldBorder
             PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2.2; path: G.plus; color: page.c.text }
+            readonly property string command: "newMessage"
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("New message")
             MouseArea { id: newMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Phone.sheet = "new" }
+            HoverTip { target: newButton; hovered: newMouse.containsMouse; command: newButton.command; text: newButton.Accessible.name }
         }
 
         // An iPhone: only from now on
@@ -390,6 +396,7 @@ Item {
                                 : !page.iphone && !page.ph.here ? qsTr("The phone isn’t here") : convo.th.group ? qsTr("Text the group (MMS)") : qsTr("Text message")
                             color: page.c.muted; font: edit.font
                         }
+                        SpellCheck { field: "phone/message"; place: qsTr("Phone’s messages"); app: "Phone" }
                     }
                 }
             }
@@ -405,9 +412,11 @@ Item {
                 width: 34; height: 34; radius: page.c.square ? 0 : 17
                 color: composer.can && edit.text.trim() ? page.c.accent : Qt.alpha(page.c.accent, 0.4)
                 PathIcon { anchors.centerIn: parent; size: 15; lineWidth: 2.2; path: G.send; color: page.win.mono ? "#FFFFFF" : (page.c.onAccent || "#FFFFFF") }
+                readonly property string command: "send"
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Send")
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: composer.go() }
+                MouseArea { id: sendMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: composer.go() }
+                HoverTip { target: sendButton; hovered: sendMouse.containsMouse; command: sendButton.command; text: sendButton.Accessible.name }
             }
             Text {
                 x: 18; y: box.y + box.height + 6; width: parent.width - 100; elide: Text.ElideRight

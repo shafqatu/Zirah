@@ -16,7 +16,7 @@ Rectangle {
     Accessible.role: Accessible.PageTabList
 
     readonly property string status: {
-        const p = pane
+        const p = win.libraryShown ? null : pane     // (the library over the documents: no page to tell of)
         if (!p || !p.ready) return ""
         if (p.isBook) {
             const v = p.bookView
@@ -75,7 +75,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                        onClicked: (e) => { if (e.button === Qt.MiddleButton) bar.win.closeTab(tab.index); else bar.win.current = tab.index }
+                        onClicked: (e) => { if (e.button === Qt.MiddleButton) bar.win.closeTab(tab.index); else { bar.win.current = tab.index; bar.win.showLibrary = false } }
                     }
                     // Close, or a dot for unsaved changes
                     Item {
@@ -108,13 +108,16 @@ Rectangle {
                 }
             }
             Item {
+                id: plus
+                property string command: "open"
                 width: 28; height: 26
                 anchors.verticalCenter: parent.verticalCenter
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Open")
                 Rectangle { anchors.fill: parent; radius: bar.c.itemRadius; color: pm.containsMouse ? bar.c.hover : "transparent" }
                 PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: Icons.plus; color: bar.c.text }
-                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.run("open") }
+                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.run(plus.command) }
+                HoverTip { target: plus; hovered: pm.containsMouse; command: plus.command; text: qsTr("Open") }
             }
         }
     }

@@ -16,7 +16,7 @@ StepPage {
     leastHeight: 420
     note: Travel.problem || (error ? error.words : made ? qsTr("“%1” is in your Downloads. It’s on this computer now: delete it when you’ve used it.").arg(made.split("/").pop()) : qsTr("The trip password is used once and isn’t kept."))
     noteBad: Travel.problem !== "" || error !== null
-    buttons: PushButton { height: 32; text: qsTr("Back"); onClicked: page.win.go("ready") }
+    buttons: PushButton { height: 32; text: qsTr("Back"); property string command: "back"; onClicked: page.win.run(command) }
     Connections {
         target: Travel
         function onInside(files) { page.files = files }

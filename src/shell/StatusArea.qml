@@ -2,8 +2,12 @@ import QtQuick
 import Zirah.Ui
 import Zirah.Shell
 
-// The top bar's status items with this computer's live facts.
+// The top bar's status items with this computer's live facts: those of one
+// part of the bar (order; TopBar.qml), or all of them on the bar in order.
 StatusRow {
+    readonly property var barLayout: Shell.topBar.layout || ({ start: [], middle: [], end: [] })
+    property var order: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || [])
+                        .filter(k => BarItems.statusIds.indexOf(k) >= 0)
     // Zirah's VPN, hotspot and metered networks, from the security service
     // (NetExtras), beside the network item (barmodel.js: net.vpnState…)
     readonly property var netSigns: {
@@ -27,10 +31,23 @@ StatusRow {
             metered: n.metered === true, meteredName: n.name || ""
         }
     }
+    // Earbuds here: their sign, with the lower bud's battery, in Bluetooth's place (src/earbuds)
+    readonly property var buds: {
+        const p = Earbuds.now
+        if (p.name) return { name: p.name, level: p.lowest === undefined ? -1 : p.lowest, headset: p.shape === "headset" }
+        // (their service hasn't said anything yet: what Bluetooth knows)
+        const d = Bluetooth.devices.find(x => x.connected && x.earbuds)
+        return d ? { name: d.name, level: d.battery, headset: d.shape === "headset" } : null
+    }
+    // A pair of earbuds is paired with this computer: their service runs from now on
+    readonly property bool budsHere: Bluetooth.devices.some(d => d.earbuds)
+    onBudsHereChanged: if (budsHere) Earbuds.look()
+    Component.onCompleted: if (budsHere) Earbuds.look()
     input: ({
         style: Shell.topBar.style, size: Shell.topBar.size, activity: Shell.topBar.activity,
         meters: Shell.topBar.meters || {}, custom: Shell.topBar.custom || {},
-        net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Shell.bluetooth || {}, sec: Shell.security,
+        order: order, onBar: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || []),
+        net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Object.assign({}, Shell.bluetooth, buds ? { buds: buds, present: true, connected: Math.max(1, (Shell.bluetooth || {}).connected || 0) } : {}), sec: Shell.security,
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({
             on: !!(Security.status.remote && (Security.status.remote.login.on || Security.status.remote.desktop.on)),
@@ -47,7 +64,7 @@ StatusRow {
                                        tip: Clocks.nextAlarm.snoozed ? qsTr("Alarm snoozed until %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"))
                                                                    : qsTr("Alarm at %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "ddd HH:mm"))
                                                                      + (Clocks.nextAlarm.name ? " · " + Clocks.nextAlarm.name : "") }) : ({ on: false }),
-        // Zirah Weather beside the clock (weather.h; Desktop & Dock › bar.weather)
-        weather: Object.assign({ on: Shell.prefs["bar.weather"] !== false, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)
+        // Zirah Weather, where the person put it (weather.h; on the bar or not: the layout)
+        weather: Object.assign({ on: true, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)
     })
 }

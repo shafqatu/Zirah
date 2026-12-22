@@ -174,7 +174,7 @@ Item {
                 spacing: 1
                 Text {
                     text: "‹ " + (page.system ? qsTr("System jobs") : qsTr("Your jobs")); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.back() }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("cancelEdit") }
                 }
                 Text {
                     text: page.key ? page.name : (page.system ? qsTr("New system job") : qsTr("New job"))
@@ -184,8 +184,8 @@ Item {
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                IconBtn { text: qsTr("Cancel"); onClicked: win.back() }
-                IconBtn { primary: true; icon: page.system ? "key" : "check"; text: page.system ? qsTr("Save…") : (page.key ? qsTr("Save") : qsTr("Save job")); enabled: !(Jobs.busy || []).length; onClicked: page.save() }
+                IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; onClicked: win.run(command) }
+                IconBtn { primary: true; icon: page.system ? "key" : "check"; text: page.system ? qsTr("Save…") : (page.key ? qsTr("Save") : qsTr("Save job")); enabled: !(Jobs.busy || []).length; command: "save"; onClicked: win.run(command) }
             }
         }
         // Tabs

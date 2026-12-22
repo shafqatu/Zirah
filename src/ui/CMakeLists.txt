@@ -4,10 +4,15 @@ qt_add_library(zirahui STATIC)
 # QR codes (QrCode): the hotspot's join code, a VPN key. Not in the Mac
 # Whiteboard (src/whiteboard/files.cmake), which has no use for them.
 set(UI_QRCODE qrcode.cpp qrcode.h)
+# The screen keyboards' faces, read from xkb layouts (KeyFaces, ScreenKeys)
+set(UI_KEYFACES keyfaces.cpp keyfaces.h)
 if(APPLE)
     set(UI_QRCODE "")
+    set(UI_KEYFACES "")
 endif()
-set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Theme.qml CommandHub.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# What can be on the top bar, for the shell and Control Panel (0.9.6)
+set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
@@ -45,6 +50,8 @@ qt_add_qml_module(zirahui
         AppIcon.qml
         BarIcon.qml
         StatusRow.qml
+        BarItems.qml
+        BarPicture.qml
         # "Touch the reader": fingerprint login's ring, for every screen that offers a finger
         FingerZone.qml
         # Zirah's helper, the professor (branding/professor)
@@ -52,20 +59,53 @@ qt_add_qml_module(zirahui
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
+        # Every command findable: one list per window, its menu card and button,
+        # More for toolbars (CommandList.qml; the app base: src/common/commandbridge.h)
+        CommandHub.qml
+        CommandList.qml
+        MenuCard.qml
+        MenuButton.qml
+        OverflowRow.qml
+        HoverTip.qml
+        # The screen keyboards' keys in any layout (the shell's and the lock screen's)
+        ScreenKeys.qml
+        # Spell check everywhere: the wavy lines, the menu and the F7 card of any writing field
+        SpellCheck.qml
+        SpellCard.qml
         inkmark.js
+        # Earbuds, drawn for Zirah: a bud, the case, a battery round them, a listening mode (src/earbuds)
+        Earbud.qml
+        EarbudCase.qml
+        EarbudBattery.qml
+        EarbudNoise.qml
+        EarbudArt.qml
+        earbud.js
         barmodel.js
     SOURCES
         wallpaperindex.cpp wallpaperindex.h
         say.h
         numbervalidator.h                   # whole numbers from any keyboard (Urdu's ۲۱ is 21)
         roundpicture.cpp roundpicture.h     # small pictures with round corners (search, albums)
+        # Spell check everywhere: the apps' side of the spelling service (src/spell)
+        spellclient.cpp spellclient.h
+        spellwatcher.cpp spellwatcher.h
+        spelling.h
+        flagpicture.cpp flagpicture.h       # a keyboard's flag, from Noto Color Emoji (the top bar, typing)
         ${UI_QRCODE}
+        ${UI_KEYFACES}
 )
-target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick)
+# (Network: the spelling service's socket)
+find_package(Qt6 REQUIRED COMPONENTS Network)
+target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick Qt6::Network)
 # (Say's language part is in every program through zirahuiplugin: src/language)
 target_include_directories(zirahui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../language)
 if(UI_QRCODE)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(QRENCODE REQUIRED IMPORTED_TARGET libqrencode)
     target_link_libraries(zirahui PRIVATE PkgConfig::QRENCODE)
+endif()
+if(UI_KEYFACES)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(UI_XKB REQUIRED IMPORTED_TARGET xkbcommon)
+    target_link_libraries(zirahui PRIVATE PkgConfig::UI_XKB)
 endif()

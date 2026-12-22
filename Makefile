@@ -12,7 +12,7 @@ VMSH = limactl shell --workdir $(CURDIR) $(VM) --
 # Settings, after the command: make image ARCH=x86-64. Only the command line
 # sets them, never the shell's environment (a shell often has ARCH or VERSION
 # set for something else).
-SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL
+SETTINGS := ARCH PROFILE VERSION TARGET APP NAME DISK CHANNEL PORT JOBS BY FORCE ADDONS TEST COPY HOW UPDATE_URL PROJECT_URL ALL
 D_ARCH := arm64
 D_TARGET = $(ARCH)$(if $(PROFILE),-$(subst $(comma),-,$(PROFILE)))
 D_CHANNEL := stable
@@ -68,6 +68,11 @@ tests: ## Build and run the test programs, offscreen (APP=clocks: one)
 ##| Passwords' tests build apart, in /var/tmp/ferrix-dev-hooks: their test keyring never goes in an image
 	@ZIRAH_JOBS=$(JOBS) scripts/dev.sh tests $(APP)
 
+check-commands: ## Every app's commands have a visible place (APP=notes: one; ALL=1: apps without a list fail too)
+##| Opens the compiled apps off screen in the build VM (make compile first): every key and
+##| button is a command of the app's list, every command is in one of its menus
+	@scripts/check-commands.py $(if $(ALL),--all) $(APP)
+
 tests-intel: ## The test programs again as Intel programs, before a release (APP="keyring windows": some)
 ##| Under emulation in the build VM, after make image-pc. The first time about an hour, then about 8 minutes
 	@scripts/intel-tests.sh $(APP)
@@ -122,6 +127,9 @@ pkg-mupdf: ## Lean MuPDF for Zirah Reader's books (again before each release)
 
 pkg-obexd: ## obexd for Zirah Phone, without Evolution's libraries (again before each release)
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-obexd.sh $(ARCH)
+
+pkg-aac: ## AAC music for AirPods and other earbuds (again when Debian's PipeWire moves on)
+	ZIRAH_BUILD_BY='$(BY)' scripts/build-aac.sh $(ARCH)
 
 pkg-places: ## The offline places list for Weather and Clocks, from GeoNames
 	ZIRAH_BUILD_BY='$(BY)' scripts/build-places.sh
@@ -278,9 +286,9 @@ site-offline: ## The same without asking GitHub: the page then says no release i
 ##- BY=name               who builds, shown to anyone waiting (your login name)
 ##- CHANNEL=beta (stable)  NAME=  DISK=  PORT=  TEST=1  COPY=  HOW=github  UPDATE_URL=  PROJECT_URL=
 
-.PHONY: help doctor status apps compile tests tests-intel lint check clean-dev image image-pc image-sealed \
+.PHONY: help doctor status apps compile tests check-commands tests-intel lint check clean-dev image image-pc image-sealed \
 	image-stick image-release image-release-test addon branding dictionary-addons code-signing-roots pkg-mupdf \
-	pkg-obexd pkg-places pkg-rclone pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
+	pkg-obexd pkg-aac pkg-places pkg-rclone pkg-rosenpass pkg-xwayland pkg-windows check-pipewire run run-console \
 	run-usb push usb-list usb vm-create vm-start vm-stop vm-shell vm-status space vm-trim vm-delete \
 	updates-publish updates-withdraw keys-create keys-mount keys-unmount keys-status keys-export \
 	keys-backup publish-add publish-withdraw publish-check publish-serve publish-how debian-check \

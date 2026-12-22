@@ -19,11 +19,17 @@ class PdfApp : public QObject
     Q_PROPERTY(QVariantMap testOptions READ testOptions CONSTANT)
     Q_PROPERTY(QVariantList signatures READ signatures NOTIFY signaturesChanged)
     Q_PROPERTY(QString scriptFont READ scriptFont CONSTANT)
+    // Pages Zirah Scan handed back before this window was there: {file, token, where, at} or {}
+    Q_PROPERTY(QVariantMap startScan READ startScan CONSTANT)
 
   public:
     static PdfApp *instance();
     static PdfApp *create(QQmlEngine *, QJSEngine *);
     static void setStart(const QStringList &files, const QVariantMap &testOptions);
+    /** Zirah Scan's pages as zirah-open passes them on (--insert-scan=… --into=… --where=… --at=…):
+     *  {file, token, where, at}, or {} when they aren't that or the file isn't in the hand-off folder. */
+    static QVariantMap scanFrom(const QStringList &args);
+    static void setStartScan(const QVariantMap &scan);
 
     QString lastFolder() const;
     void setLastFolder(const QString &folder);
@@ -36,6 +42,7 @@ class PdfApp : public QObject
     QVariantMap testOptions() const;
     QVariantList signatures() const;
     QString scriptFont() const;
+    QVariantMap startScan() const;
 
     /** "pdf", "markdown", "book" (EPUB), "image", "folder" (a folder of Markdown and PDF files) or "" (not something Zirah Reader opens). */
     Q_INVOKABLE QString kindOf(const QString &path) const;
@@ -64,13 +71,24 @@ class PdfApp : public QObject
     Q_INVOKABLE QString saveTypedSignature(const QString &text, const QString &color);
     Q_INVOKABLE void removeSignature(const QString &path);
 
-    /** Called from D-Bus: open files in the running window. */
+    // ---- Scanning is Zirah Scan's (src/scan): Scan opens it; with a PDF open,
+    // the pages come back into that PDF (scanArrived)
+    /** Zirah Scan, with nothing for it (nothing open). "" or why not. */
+    Q_INVOKABLE QString openScan() const;
+    /** Zirah Scan, told a PDF waits for pages: its title, page count, the page shown and
+     *  whether it's signed, nothing more. The number the pages come back with, or "". */
+    Q_INVOKABLE QString scanInto(const QString &title, int pages, int page, bool isSigned) const;
+
+    /** Called from the instance socket: open files in the running window. */
     void requestOpen(const QStringList &files);
+    /** Called from the instance socket: Zirah Scan's pages (scanFrom). */
+    void requestScan(const QVariantMap &scan);
 
   signals:
     void settingsChanged();
     void signaturesChanged();
     void openRequested(const QStringList &files);
+    void scanArrived(const QVariantMap &scan);
 
   private:
     explicit PdfApp(QObject *parent = nullptr);

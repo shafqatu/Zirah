@@ -34,9 +34,20 @@ Column {
     Connections { target: Appearance; function onChanged() { Region.refresh() } }
     // "language/fonts" (zirah-open language: Zirah Reader's book needs the
     // CJK fonts): the Typing card, where "Get the fonts" is
-    onHostChanged: if (host && host.subPage === "fonts") fontsLater.start()
-    Connections { target: ControlPanel; function onPageRequested(p) { if (p === "language/fonts") fontsLater.start() } }
+    onHostChanged: {
+        if (host && host.subPage === "fonts") fontsLater.start()
+        if (host && host.subPage === "spelling") spellingLater.start()
+    }
+    Connections {
+        target: ControlPanel
+        function onPageRequested(p) {
+            if (p === "language/fonts") fontsLater.start()
+            if (p === "language/spelling") spellingLater.start()
+        }
+    }
     Timer { id: fontsLater; interval: 150; onTriggered: if (page.host) page.host.scrollToItem(typingCard) }   // once laid out
+    // "language/spelling" (zirah-open spelling: an app's "Language & Region…" in its spelling menu)
+    Timer { id: spellingLater; interval: 150; onTriggered: if (page.host) page.host.scrollToItem(spellingCard) }
     // The samples' time and the map's night move on
     Timer { interval: 30000; repeat: true; running: true; onTriggered: Region.refresh() }
     Component.onCompleted: Region.refresh()
@@ -130,17 +141,8 @@ Column {
                     enabled: !Region.busy
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Add a language")
-                    onClicked: if (page.host) page.host.picker.open(qsTr("Add a language"), Region.languageChoices().filter((l) => page.codes().indexOf(l.value) < 0), "",
-                                                                    (v) => {
-                                                                        Region.setLanguages(page.codes().concat([v]))
-                                                                        // Urdu, Pashto, Arabic, Hindi: their keyboard beside the others (Ctrl+Space)
-                                                                        const kb = { ur: "keyboard-pk-urd-crulp", ps: "m17n_ps_phonetic-pk", ar: "keyboard-ara", hi: "m17n_hi_itrans" }[String(v).split("_")[0]]
-                                                                        if (kb && TypingSettings.ready) TypingSettings.add(kb)
-                                                                        // Its fonts (Chinese, Japanese, Korean: the Typing card shows how) and
-                                                                        // its pack for Firefox and Office come in the background, after the
-                                                                        // language's own password if it asks one
-                                                                        if (Region.busy) page.afterLanguage = v; else page.languageAdded(v)
-                                                                    })
+                    // What each language's pack brings, and its size (spell check: AddLanguageSheet)
+                    onClicked: addLanguage.openWith(Region.languageChoices().filter((l) => page.codes().indexOf(l.value) < 0))
                 }
             }
         }
@@ -151,6 +153,23 @@ Column {
                     : qsTr("An app that isn’t translated yet stays whole in English, never half in one language and half in another.") }
         PushButton { visible: page.newFirst && !Region.busy; text: qsTr("Sign out now"); onClicked: Region.signOut() }
     }
+    AddLanguageSheet {
+        id: addLanguage
+        host: page.host
+        onPicked: (v) => {
+            Region.setLanguages(page.codes().concat([v]))
+            // Urdu, Pashto, Arabic, Hindi: their keyboard beside the others (Ctrl+Space)
+            const kb = { ur: "keyboard-pk-urd-crulp", ps: "m17n_ps_phonetic-pk", ar: "keyboard-ara", hi: "m17n_hi_itrans" }[String(v).split("_")[0]]
+            if (kb && TypingSettings.ready) TypingSettings.add(kb)
+            // Its fonts (Chinese, Japanese, Korean: the Typing card shows how) and
+            // its pack for Firefox, Office and spelling come in the background,
+            // after the language's own password if it asks one
+            if (Region.busy) page.afterLanguage = v; else page.languageAdded(v)
+        }
+    }
+
+    // ---- Spelling (spell check everywhere): SpellingCard.qml -----------------
+    SpellingCard { id: spellingCard; width: parent.width; host: page.host }
     // The first language isn't the one this session started with
     readonly property bool newFirst: page.langs.length > 0 && Region.sessionLanguage !== "" && page.langs[0].code !== Region.sessionLanguage
 

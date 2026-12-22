@@ -11,6 +11,9 @@
 //    spot on the map from the time zones' own list
 //  - which is quickest from here (zirah-vpn-run --ping), and a file that
 //    just arrived in Downloads
+//  - a provider's page: the person's own address for it (when the provider
+//    moved it), and whether its site answers from this network at all
+//    (zirah-vpn-run --reach), since some networks block VPN sites by name
 #pragma once
 #include <QElapsedTimer>
 #include <QFileSystemWatcher>
@@ -28,6 +31,8 @@ class VpnFinder : public QObject
     QML_SINGLETON
     Q_PROPERTY(bool probing READ probing NOTIFY probingChanged)
     Q_PROPERTY(bool measuring READ measuring NOTIFY measuringChanged)
+    // {provider id: the person's own address for its page}
+    Q_PROPERTY(QVariantMap pages READ pages NOTIFY pagesChanged)
 
   public:
     explicit VpnFinder(QObject *parent = nullptr);
@@ -51,6 +56,13 @@ class VpnFinder : public QObject
     // Tells of VPN files that arrive in Downloads from now on
     Q_INVOKABLE void watchDownloads(bool on);
 
+    QVariantMap pages() const { return m_pages; }
+    // The person's own address for a provider's page ("" = Zirah's again):
+    // "" when kept, else why not
+    Q_INVOKABLE QString setPage(const QString &provider, const QString &url);
+    // Whether a page's site answers from here → reached({url, host, ok, step})
+    Q_INVOKABLE void reach(const QString &url);
+
 
   signals:
     void probingChanged();
@@ -58,11 +70,15 @@ class VpnFinder : public QObject
     void probed(const QVariantMap &result);
     void measured(const QVariantMap &ms);   // {host: milliseconds}
     void arrived(const QString &path);
+    void pagesChanged();
+    void reached(const QVariantMap &result);
 
   private:
     QVariantMap readZip(const QString &path);
     void lookAtDownloads();
     class QProcess *m_probe = nullptr;
+    class QProcess *m_reach = nullptr;
+    QVariantMap m_pages;
     bool m_probing = false;
     int m_measuring = 0;
     QJsonArray m_templates, m_files;   // the .zip read last

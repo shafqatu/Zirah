@@ -1,0 +1,31 @@
+# Zirah's spelling service (src/spell/service/server.h): the person's word
+# lists (hunspell; Voikko for Finnish), "Words I added", kept in step with
+# Zirah Office's and Firefox's own lists. Started by its socket; it ends by
+# itself after two minutes with no app connected, and gives its memory back.
+# It reads and writes only ~/.config/zirah/spelling, Office's standard.dic and
+# Firefox's persdict.dat, and reads shell.json; it never goes online.
+[Unit]
+Description=Zirah spell check
+Documentation=file:///usr/share/doc/zirah/design.md
+Requires=zirah-spell.socket
+ConditionUser=!@system
+
+[Service]
+ExecStart=/usr/libexec/zirah-spelld
+Restart=on-failure
+RestartSec=2
+Slice=app.slice
+Nice=5
+UMask=0077
+# No network and no new powers. (No mount namespace: in a person's own service
+# manager it would need a user namespace, and the service tells Control Panel
+# from other apps by the program at the other end of the socket.)
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+MemoryMax=512M
+# What people write never goes into a core dump
+LimitCORE=0

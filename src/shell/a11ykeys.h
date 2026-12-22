@@ -37,7 +37,8 @@ class A11yKeys : public QObject
     Q_PROPERTY(bool holdFlash READ holdFlash CONSTANT)
 
 public:
-    explicit A11yKeys(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit A11yKeys(QObject *parent);
     static A11yKeys *instance();
     static A11yKeys *create(QQmlEngine *, QJSEngine *);
 

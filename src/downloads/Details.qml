@@ -14,6 +14,12 @@ Rectangle {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property bool has: d && d.id !== undefined
+    // A button here runs its command through the window's list (Main.qml's run)
+    signal chosen(string id)
+    // Keep it anyway…: the question under the checksum's warning
+    function askKeep() { keepConfirm.visible = true }
+    // Check with a Checksum…: the field for one
+    function focusChecksum() { sumField.input.forceActiveFocus() }
     // On its own floating panel, which paints it
     color: "transparent"
 
@@ -173,8 +179,8 @@ Rectangle {
             Row {
                 visible: panel.has && panel.d.mismatch
                 spacing: 8
-                PushButton { visible: panel.has && panel.d.canRetry; text: qsTr("Download again"); primary: true; onClicked: Downloads.retry(panel.d.id) }
-                PushButton { text: qsTr("Delete"); primary: panel.has && !panel.d.canRetry; onClicked: Downloads.remove(panel.d.id, true) }
+                PushButton { property string command: "retry"; visible: panel.has && panel.d.canRetry; text: qsTr("Download again"); primary: true; onClicked: panel.chosen(command) }
+                PushButton { property string command: "deleteFile"; text: qsTr("Delete"); primary: panel.has && !panel.d.canRetry; onClicked: panel.chosen(command) }
             }
             Text {
                 visible: panel.has && panel.d.mismatch
@@ -187,13 +193,14 @@ Rectangle {
                 font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
             }
             Text {
+                property string command: "keepAnyway"
                 visible: panel.has && panel.d.mismatch
                 text: qsTr("Keep it anyway…")
                 color: panel.c.mono ? panel.c.text : panel.c.accent
                 font.family: panel.t.font; font.pixelSize: Theme.fs(12.5); font.underline: true
                 Accessible.role: Accessible.Button
                 Accessible.name: text
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: keepConfirm.visible = true }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: panel.chosen(parent.command) }
             }
             Rectangle {
                 id: keepConfirm
@@ -222,8 +229,8 @@ Rectangle {
             Row {
                 visible: panel.has && panel.d.failed
                 spacing: 8
-                PushButton { visible: panel.has && panel.d.canRetry; text: qsTr("Try again"); primary: true; onClicked: Downloads.retry(panel.d.id) }
-                PushButton { text: qsTr("Remove"); onClicked: Downloads.remove(panel.d.id, false) }
+                PushButton { property string command: "retry"; visible: panel.has && panel.d.canRetry; text: qsTr("Try again"); primary: true; onClicked: panel.chosen(command) }
+                PushButton { property string command: "remove"; text: qsTr("Remove"); onClicked: panel.chosen(command) }
             }
 
             // ---- Pieces ----
@@ -330,13 +337,13 @@ Rectangle {
             Flow {
                 width: parent.width
                 spacing: 8
-                PushButton { visible: panel.has && panel.d.canPause; text: qsTr("Pause"); onClicked: Downloads.pause(panel.d.id) }
-                PushButton { visible: panel.has && panel.d.canResume; text: qsTr("Resume"); primary: true; onClicked: Downloads.resume(panel.d.id) }
-                PushButton { visible: panel.has && panel.d.done; text: qsTr("Open"); primary: true; onClicked: Downloads.openFile(panel.d.id) }
-                PushButton { visible: panel.has && (panel.d.done || panel.d.watchingNow); text: qsTr("Show in Files"); onClicked: Downloads.showInFiles(panel.d.id) }
-                PushButton { visible: panel.has && (panel.d.canPause || panel.d.canResume); text: qsTr("Cancel"); onClicked: Downloads.remove(panel.d.id, false) }
-                PushButton { visible: panel.has && panel.d.done; text: qsTr("Remove from list"); onClicked: Downloads.remove(panel.d.id, false) }
-                PushButton { visible: panel.has && panel.d.hasLink; text: qsTr("Copy link"); onClicked: Downloads.copyLink(panel.d.id) }
+                PushButton { property string command: "pause"; visible: panel.has && panel.d.canPause; text: qsTr("Pause"); onClicked: panel.chosen(command) }
+                PushButton { property string command: "resume"; visible: panel.has && panel.d.canResume; text: qsTr("Resume"); primary: true; onClicked: panel.chosen(command) }
+                PushButton { property string command: "openFile"; visible: panel.has && panel.d.done; text: qsTr("Open"); primary: true; onClicked: panel.chosen(command) }
+                PushButton { property string command: "showInFiles"; visible: panel.has && (panel.d.done || panel.d.watchingNow); text: qsTr("Show in Files"); onClicked: panel.chosen(command) }
+                PushButton { property string command: "cancel"; visible: panel.has && (panel.d.canPause || panel.d.canResume); text: qsTr("Cancel"); onClicked: panel.chosen(command) }
+                PushButton { property string command: "remove"; visible: panel.has && panel.d.done; text: qsTr("Remove from list"); onClicked: panel.chosen(command) }
+                PushButton { property string command: "copyLink"; visible: panel.has && panel.d.hasLink; text: qsTr("Copy link"); onClicked: panel.chosen(command) }
             }
         }
     }

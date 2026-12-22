@@ -43,11 +43,7 @@ Item {
         Accessible.name: db.text
     }
     function lapText(ms) { return Look.watchOf(ms) }
-    function copyText() {
-        let s = qsTr("Lap\tTime\tTotal") + "\n"
-        for (let i = 0; i < laps.length; i++) s += (i + 1) + "\t" + lapText(laps[i]) + "\t" + lapText(totals[i]) + "\n"
-        return s
-    }
+    function copyText() { return Look.lapsText(sw) }
 
     Flickable {
         id: flick

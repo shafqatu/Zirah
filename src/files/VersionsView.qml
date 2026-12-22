@@ -32,6 +32,45 @@ FocusScope {
     readonly property bool wide: content.width > 600
     readonly property bool marks: (kind === "text" || kind === "sheet") && !isNow && !seen.same
 
+    // Its commands in the window's list ("versions:" ids, Main.qml's run); the keys are Keys.onPressed's
+    readonly property bool canAct: !isNow && !working && kind !== "" && !done && old.count > 0
+    readonly property bool canForget: isNow && !done && old.count > 0 && !entries.every(e => e.backup || e.now)
+    function commandEntries() {
+        const pick = qsTr("Choose an older version on the shelf")
+        const e = (menu, list) => list.map(x => Object.assign({ menu: menu }, x))
+        return e("file", [
+            { id: "versions:put", label: qsTr("Put This One Back"), enabled: canAct, reason: pick, words: qsTr("restore revert") },
+            { id: "versions:copy", label: qsTr("Save a Copy Beside It"), enabled: canAct, reason: pick, words: qsTr("duplicate keep both") },
+            { id: "versions:open", label: qsTr("Open It to Look"), enabled: canAct, reason: pick, words: qsTr("view read") },
+            { separator: true },
+            { id: "versions:forget", label: qsTr("Clear Its Older Versions…"), enabled: canForget, reason: qsTr("Go to “Now” first"), words: qsTr("delete forget") } ]).concat(e("edit", [
+            { id: "versions:undo", label: qsTr("Undo"), shortcut: "Ctrl+Z", enabled: done && old.canUndo, reason: qsTr("Nothing to undo"), words: qsTr("back revert") } ]), e("go", [
+            { id: "versions:back", label: qsTr("Back to the Folder"), shortcut: "Alt+Left", words: qsTr("close leave") },
+            { separator: true },
+            { id: "versions:earlier", label: qsTr("Earlier Version"), shortcut: "Left", enabled: old.index > 0, reason: qsTr("This is the oldest one"), words: qsTr("older previous") },
+            { id: "versions:later", label: qsTr("Later Version"), shortcut: "Right", enabled: old.index < entries.length - 1, reason: qsTr("This is the file now"), words: qsTr("newer next") },
+            { id: "versions:first", label: qsTr("Oldest Version"), shortcut: "Home", enabled: old.index > 0, reason: qsTr("This is the oldest one") },
+            { id: "versions:now", label: qsTr("The File Now"), shortcut: "End", enabled: !isNow, reason: qsTr("This is the file now") } ]))
+    }
+    function forget() {
+        confirm.ask(qsTr("Clear the older versions of “%1”?").arg(view.name),
+                    qsTr("The file itself stays as it is. Its older versions can’t be brought back."), qsTr("Clear them"), () => old.forgetAll())
+    }
+    function run(id) {
+        switch (id) {
+        case "put": old.putBack(); break
+        case "copy": old.saveCopy(); break
+        case "open": old.openCopy(); break
+        case "forget": forget(); break
+        case "undo": if (done) old.undo(); break
+        case "back": view.closed(); break
+        case "earlier": old.index = old.index - 1; break
+        case "later": old.index = old.index + 1; break
+        case "first": old.index = 0; break
+        case "now": old.index = entries.length - 1; break
+        }
+    }
+
     focus: true
     Component.onCompleted: forceActiveFocus()
     Keys.onPressed: (e) => {
@@ -343,8 +382,7 @@ FocusScope {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: confirm.ask(qsTr("Clear the older versions of “%1”?").arg(view.name),
-                                           qsTr("The file itself stays as it is. Its older versions can’t be brought back."), qsTr("Clear them"), () => old.forgetAll())
+                    onClicked: view.forget()
                 }
             }
         }

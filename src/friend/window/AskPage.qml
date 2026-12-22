@@ -82,7 +82,7 @@ PageBody {
         }
     }
     buttons: [
-        PushButton { text: qsTr("Back"); onClicked: Asked.show("start") },
-        PushButton { primary: true; enabled: page.pick !== ""; text: qsTr("Make a code"); onClicked: page.go() }
+        PushButton { text: qsTr("Back"); property string command: "back"; onClicked: Asked.show("start") },
+        PushButton { primary: true; enabled: page.pick !== ""; text: qsTr("Make a code"); property string command: "makeCode"; onClicked: page.go() }
     ]
 }

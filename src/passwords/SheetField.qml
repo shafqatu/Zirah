@@ -15,6 +15,8 @@ Column {
     property string chipKind: "ok"       // ok, warn
     property string problem: ""
     property int minLines: 1
+    // Spell check (the notes; never a password)
+    property bool spellcheck: false
     readonly property string value: multiline ? area.text : field.text
     property alias field: field
     property alias area: area
@@ -89,6 +91,7 @@ Column {
                     Accessible.name: sf.label
                     Keys.onTabPressed: (e) => { nextItemInFocusChain(true).forceActiveFocus(); e.accepted = true }
                     onTextChanged: sf.edited()
+                    SpellCheck { active: sf.spellcheck && !sf.secret; field: "passwords/notes"; place: qsTr("Passwords’ notes"); app: "Passwords" }
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < areaFlick.contentY) areaFlick.contentY = cursorRectangle.y
                         else if (cursorRectangle.y + cursorRectangle.height > areaFlick.contentY + areaFlick.height)

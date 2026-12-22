@@ -1,5 +1,5 @@
-# zirah-seal: starts Zirah's walled apps (Zirah Reader, Mail, Pictures, and
-# Files' previews by Pictures and Video) in namespaces of their own, so the
+# zirah-seal: starts Zirah's walled apps (Zirah Reader, Scan, Mail, Pictures,
+# and Files' previews by Pictures and Video) in namespaces of their own, so the
 # sockets AppArmor can't guard on Debian's 6.12 kernel (the session bus,
 # systemd's) aren't there at all. main.cpp says what each app sees. Plain
 # C++, no Qt: it runs before the app does.

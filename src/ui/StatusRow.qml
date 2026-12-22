@@ -74,6 +74,19 @@ Row {
         return r > 0 ? Qt.rect(l, top, r - l, high) : null
     }
 
+    // The item a point along the row belongs to ("bell", "net"…; barmodel.js tags each cell), or ""
+    function itemAt(x) {
+        for (let i = 0; i < groups.count; ++i) {
+            const g = groups.itemAt(i)
+            if (!g) continue
+            for (const c of g.cells()) {
+                const p = c.item.mapToItem(area, 0, 0)
+                if (x >= p.x - 2 && x < p.x + c.item.width + 2) return c.item.modelData.item || ""
+            }
+        }
+        return ""
+    }
+
     Repeater {
         id: groups
         model: area.built.groups

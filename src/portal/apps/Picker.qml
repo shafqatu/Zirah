@@ -213,23 +213,24 @@ Window {
             e.accepted = true
             return
         }
+        // (the keys of the window's commands, commandEntries(): while the files have the keyboard)
         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
             // A folder chosen opens, unless a folder is what's wanted
             if (selection.length === 1 && folder.isDirPath(selection[0]) && !(pickFolder && e.modifiers & Qt.ControlModifier)) openRow(folder.indexOfPath(selection[0]))
-            else accept()
+            else run("accept")
         }
-        else if (e.key === Qt.Key_Backspace || (alt && e.key === Qt.Key_Up)) folder.up()
-        else if (alt && e.key === Qt.Key_Left) folder.back()
-        else if (alt && e.key === Qt.Key_Right) folder.forward()
-        else if (ctrl && e.key === Qt.Key_A) selectAll()
-        else if (ctrl && e.key === Qt.Key_H) folder.showHidden = !folder.showHidden
-        else if (ctrl && e.key === Qt.Key_L) bar.startPathEdit("")
-        else if (ctrl && e.key === Qt.Key_F) bar.focusSearch()
-        else if (ctrl && e.key === Qt.Key_1) setMode("grid")
-        else if (ctrl && e.key === Qt.Key_2) setMode("list")
-        else if (e.key === Qt.Key_Escape) { if (folder.filter) bar.clearSearch(); else cancel() }
+        else if (e.key === Qt.Key_Backspace || (alt && e.key === Qt.Key_Up)) run("up")
+        else if (alt && e.key === Qt.Key_Left) run("back")
+        else if (alt && e.key === Qt.Key_Right) run("forward")
+        else if (ctrl && e.key === Qt.Key_A) run("selectAll")
+        else if (ctrl && e.key === Qt.Key_H) run("hidden")
+        else if (ctrl && e.key === Qt.Key_L) run("goToPath")
+        else if (ctrl && e.key === Qt.Key_F) run("find")
+        else if (ctrl && e.key === Qt.Key_1) run("grid")
+        else if (ctrl && e.key === Qt.Key_2) run("list")
+        else if (e.key === Qt.Key_Escape) { if (folder.filter) bar.clearSearch(); else run("cancel") }
         else if ((e.text === "/" || e.text === "~") && !ctrl && !alt) bar.startPathEdit(e.text)
-        else if (ctrl && shift && e.key === Qt.Key_N) newFolder()
+        else if (ctrl && shift && e.key === Qt.Key_N) run("newFolder")
         else if (typeToSelect(e)) return
         else return
         e.accepted = true
@@ -345,17 +346,13 @@ Window {
     function itemMenu(x, y) {}
     function backgroundMenu(x, y) {
         menu.openAt(x, y, [
-            { id: "newfolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N", enabled: folder.path.startsWith("/") },
+            { id: "newFolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N", enabled: folder.path.startsWith("/") },
             { separator: true },
             { id: "grid", label: qsTr("As Icons"), shortcut: "Ctrl+1", checked: !win.listMode },
             { id: "list", label: qsTr("As List"), shortcut: "Ctrl+2", checked: win.listMode },
             { separator: true },
             { id: "hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: folder.showHidden } ])
-        menuAction = (id) => {
-            if (id === "newfolder") newFolder()
-            else if (id === "grid" || id === "list") setMode(id)
-            else if (id === "hidden") folder.showHidden = !folder.showHidden
-        }
+        menuAction = run
     }
     property var menuAction: null
     function dropInto(urls, dir) { return false }
@@ -367,22 +364,105 @@ Window {
         if (prefs.sortKey === key) prefs.sortDescending = !prefs.sortDescending
         else { prefs.sortKey = key; prefs.sortDescending = key === "modified" || key === "size" }
     }
+    // ---- the window's commands (src/ui/CommandList.qml): the menu button's card
+    // (F10), the top bar's menus, the bar's More. Each of the portal's windows
+    // has its own list (Open With and Print theirs).
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Files")
+        helpAbout: "app:org.zirah.FilePicker"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    // An icon button's tip (HoverTip, ToolButton.qml): its command's name and keys
+    function tipOf(id) { return commands.tipOf(id) }
+    // The sidebar's places, in its order (PickerSidebar.qml)
+    function goPlaces() {
+        return FileOps.places.filter(p => p.section === "places" && p.path !== "applications:" && (mode === "open" || p.path !== "recent:"))
+                     .concat(FileOps.pins, FileOps.places.filter(p => p.path === "/"))
+    }
+    function commandEntries() {
+        const real = folder.path.startsWith("/")
+        const many = multiple && mode === "open"
+        const e = (menu, list) => list.map(x => Object.assign({ menu: menu }, x))
+        const go = [
+            { id: "back", label: qsTr("Back"), shortcut: "Alt+Left", enabled: folder.canGoBack, reason: qsTr("Nothing to go back to"), words: qsTr("previous") },
+            { id: "forward", label: qsTr("Forward"), shortcut: "Alt+Right", enabled: folder.canGoForward, reason: qsTr("Nothing to go forward to"), words: qsTr("next") },
+            { id: "up", label: qsTr("Enclosing Folder"), shortcut: "Alt+Up", enabled: folder.canGoUp, reason: qsTr("Already at the top"), words: qsTr("up parent") },
+            { id: "goToPath", label: qsTr("Go to Path…"), shortcut: "Ctrl+L", enabled: bar.canEditPath, reason: qsTr("Not in Recent"), words: qsTr("location address type") },
+            { separator: true } ]
+        goPlaces().forEach((p, i) => go.push({ id: "place:" + i, label: p.label, checked: folder.path === p.path }))
+        if (FileOps.drives.length)
+            go.push({ id: "drives", label: qsTr("Drives"), words: qsTr("usb stick disk"),
+                      submenu: FileOps.drives.map((d, i) => ({ id: "openDrive:" + i, label: d.name, enabled: !d.busy && d.state !== "blank" && d.state !== "locked",
+                                                              reason: d.state === "locked" ? qsTr("Unlock it in Files first") : d.state === "blank" ? qsTr("It needs formatting first") : qsTr("The drive is busy"),
+                                                              checked: !!d.path && folder.path === d.path })) })
+        return e("file", [
+            { id: "accept", label: acceptText, shortcut: pickFolder ? "Ctrl+Enter" : "Enter", enabled: canAccept,
+              reason: mode === "save" ? qsTr("Type a name first") : mode === "open" ? (many ? qsTr("Choose one or more files") : qsTr("Choose a file")) : qsTr("Choose a folder") },
+            { id: "cancel", label: qsTr("Cancel"), shortcut: "Esc", words: qsTr("close no") },
+            { separator: true },
+            { id: "newFolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N", enabled: real, reason: qsTr("Folders can’t be made here"), words: qsTr("make create directory") } ]).concat(e("edit", [
+            commands.std("paste", { shortcut: "", enabled: real && FileOps.canPaste, reason: real ? qsTr("Copy something in Files first") : qsTr("Nothing can be pasted here") }),
+            { separator: true },
+            commands.std("selectAll", { enabled: many && folder.count > 0, reason: many ? qsTr("Nothing to choose here") : qsTr("Only one can be chosen here") }),
+            { separator: true },
+            commands.std("find", { words: qsTr("search look for") }) ]), e("view", [
+            { id: "grid", label: qsTr("As Icons"), shortcut: "Ctrl+1", checked: !listMode, words: qsTr("grid thumbnails") },
+            { id: "list", label: qsTr("As List"), shortcut: "Ctrl+2", checked: listMode, words: qsTr("rows columns") },
+            { separator: true },
+            { id: "sort", label: qsTr("Sort By"), words: qsTr("order arrange"), submenu: sortEntries() },
+            { id: "hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: folder.showHidden, words: qsTr("dot files") } ]), e("go", go))
+    }
     function run(id) {
+        if (id === "newfolder") id = "newFolder"     // (its name before)
         if (id.startsWith("sort:")) { prefs.sortKey = id.slice(5); return }
         if (id === "order:asc" || id === "order:desc") { prefs.sortDescending = id === "order:desc"; return }
         if (id.startsWith("crumb:")) { bar.clearSearch(); folder.path = id.slice(6); return }
-        if (id === "paste" && folder.path.startsWith("/")) FileOps.paste(folder.path)
+        if (id.startsWith("place:")) {
+            const p = goPlaces()[Number(id.slice(6))]
+            if (p) { bar.clearSearch(); folder.path = p.path; focusView() }
+            return
+        }
+        if (id.startsWith("openDrive:")) {
+            const d = FileOps.drives[Number(id.slice(10))]
+            if (!d || d.busy) return
+            if (d.path) { bar.clearSearch(); folder.path = d.path; focusView() }
+            else if (d.state !== "blank" && d.state !== "locked") { const why = FileOps.openDrive(d.key); if (why) toast(why) }
+            return
+        }
+        switch (id) {
+        case "accept": accept(); break
+        case "cancel": cancel(); break
+        case "newFolder": newFolder(); break
+        case "paste": if (folder.path.startsWith("/")) FileOps.paste(folder.path); break
+        case "selectAll": selectAll(); break
+        case "find": bar.focusSearch(); break
+        case "grid": setMode("grid"); break
+        case "list": setMode("list"); break
+        case "hidden": folder.showHidden = !folder.showHidden; break
+        case "back": folder.back(); break
+        case "forward": folder.forward(); break
+        case "up": folder.up(); break
+        case "goToPath": bar.startPathEdit(""); break
+        }
+    }
+    function sortEntries() {
+        const key = prefs.sortKey
+        const words = qsTr("sort by order")
+        return [
+            { id: "sort:name", label: qsTr("Name"), checked: key === "name", words: words },
+            { id: "sort:kind", label: qsTr("Kind"), checked: key === "kind", words: words },
+            { id: "sort:size", label: qsTr("Size"), checked: key === "size", words: words },
+            { id: "sort:modified", label: qsTr("Date Modified"), checked: key === "modified", words: words },
+            { separator: true },
+            { id: "order:asc", label: key === "modified" ? qsTr("Oldest First") : key === "size" ? qsTr("Smallest First") : qsTr("A to Z"), checked: !prefs.sortDescending, words: words },
+            { id: "order:desc", label: key === "modified" ? qsTr("Newest First") : key === "size" ? qsTr("Largest First") : qsTr("Z to A"), checked: prefs.sortDescending, words: words } ]
     }
     function sortMenu(x, y) {
-        const key = prefs.sortKey
-        menu.openAt(x, y, [
-            { id: "sort:name", label: qsTr("Name"), checked: key === "name" },
-            { id: "sort:kind", label: qsTr("Kind"), checked: key === "kind" },
-            { id: "sort:size", label: qsTr("Size"), checked: key === "size" },
-            { id: "sort:modified", label: qsTr("Date Modified"), checked: key === "modified" },
-            { separator: true },
-            { id: "order:asc", label: key === "modified" ? qsTr("Oldest First") : key === "size" ? qsTr("Smallest First") : qsTr("A to Z"), checked: !prefs.sortDescending },
-            { id: "order:desc", label: key === "modified" ? qsTr("Newest First") : key === "size" ? qsTr("Largest First") : qsTr("Z to A"), checked: prefs.sortDescending } ])
+        menu.openAt(x, y, sortEntries())
         menuAction = run
     }
     // A file's path typed in the bar: its folder, with it chosen (Enter then takes it)
@@ -423,7 +503,8 @@ Window {
         function onDriveOpened(key, path, message) { if (path) { bar.clearSearch(); folder.path = path; win.focusView() } else if (message) win.toast(message) }
     }
 
-    Shortcut { sequence: "Escape"; enabled: !bar.editing && !confirm.visible && !menu.visible; onActivated: folder.filter ? bar.clearSearch() : win.cancel() }
+    // (not while the menu card is open: Esc closes it)
+    Shortcut { sequence: "Escape"; enabled: !bar.editing && !confirm.visible && !menu.visible && !commands.shown; onActivated: folder.filter ? bar.clearSearch() : win.run("cancel") }
 
     // ---- window ----
     Item {
@@ -441,6 +522,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -477,6 +559,7 @@ Window {
                 picker: true
                 host: win
                 folder: folder
+                commands: commands
                 onEscapePressed: win.focusView()
             }
 
@@ -548,7 +631,7 @@ Window {
                             placeholder: qsTr("Name of the file")
                             warn: win.problem !== ""
                             name: qsTr("File name")
-                            onAccepted: win.accept()
+                            onAccepted: win.run("accept")
                             onEdited: win.problem = ""
                         }
                         Text {
@@ -673,13 +756,13 @@ Window {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
-                            PushButton { text: qsTr("Cancel"); onClicked: win.cancel() }
+                            PushButton { text: qsTr("Cancel"); onClicked: win.run("cancel") }
                             PushButton {
                                 primary: true
                                 text: win.acceptText
                                 enabled: win.canAccept
                                 padding: 18
-                                onClicked: win.accept()
+                                onClicked: win.run("accept")
                             }
                         }
                     }
@@ -726,7 +809,7 @@ Window {
             border.color: win.t.winOutline
         }
 
-        ContextMenu { id: menu; z: 70; onChosen: (id) => { const f = win.menuAction; win.menuAction = null; if (f) f(id) }; onClosed: if (!confirm.visible) win.focusView() }
+        ContextMenu { id: menu; z: 70; onChosen: (id) => { const f = win.menuAction || win.run; win.menuAction = null; f(id) }; onClosed: if (!confirm.visible) win.focusView() }
         ConfirmDialog { id: confirm; z: 80; onClosed: win.focusView() }
     }
 }

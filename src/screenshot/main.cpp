@@ -171,7 +171,7 @@ int main(int argc, char *argv[])
         && bus.interface()->isServiceRegistered(name))
         return forward(request);
 
-    ShotSettings settings;
+    ShotSettings settings{QString()};
     ScreenshotApp shots(&settings);
     Service service(&shots);
     if (!service.registerOnBus()) {
@@ -197,6 +197,8 @@ int main(int argc, char *argv[])
     qml.loadFromModule("Zirah.Screenshot", "Main");
     if (qml.rootObjects().isEmpty()) return 1;
     zirah::paintWholeFramesForAllWindows();
+    // Tests only (ZIRAH_SNAPSHOT, with --edit): a picture of the editor (zirahapp.h picks the window with a command list)
+    zirah::snapshotIfAsked();
 
     // The overlays were only just mapped: give them a moment to get their size
     if (!request.method.isEmpty())

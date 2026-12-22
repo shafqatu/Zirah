@@ -31,7 +31,7 @@ WifiAgent *WifiAgent::instance() { return s_instance; }
 
 WifiAgent *WifiAgent::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new WifiAgent;
+    if (!s_instance) new WifiAgent(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

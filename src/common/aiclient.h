@@ -25,6 +25,13 @@
 // modelName, suggestions: [{do: page|app|copy|set, id, key, value}], stopped})
 // or failed(id, why). Only this program hears its answers.
 //
+// The chat window (0.9.6) adds its wishes to a request (src/ai/aid/wishes.h):
+// style (plain|short|teacher|formal|own), ownStyle, about, project {name,
+// instructions}, think, creativity (steady|balanced|inventive) and answerIn (a
+// language code); with think, thinking(id, text) streams the model's thinking
+// before the answer's tokens. purpose "title" answers with a conversation's
+// name (done's text: one short line).
+//
 // Painting (the professor's pictures): paint({source, subject, answer})
 // returns an id at once; paintProgress(id, stage: words|waiting|painting|
 // finishing, done, total) as it goes, then painted(id, url, {ms, width,
@@ -41,6 +48,9 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <functional>
+
+class QJSEngine;
+class QQmlEngine;
 
 class AiClient : public QObject
 {
@@ -64,7 +74,10 @@ class AiClient : public QObject
     Q_PROPERTY(QVariantMap picturesAddon READ picturesAddon NOTIFY picturesAddonChanged)
 
 public:
-    explicit AiClient(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit AiClient(QObject *parent);
+    // One for the whole program: QML's Ai is the one C++ gets from instance()
+    static AiClient *create(QQmlEngine *, QJSEngine *);
     static AiClient *instance();
 
     bool present() const { return m_status.value(QStringLiteral("present")).toBool(); }
@@ -122,12 +135,22 @@ public:
     // Sizes and times in words
     Q_INVOKABLE QString bytes(double n) const;
 
+    // The person's own models (0.9.6): a Hugging Face page's .gguf files
+    // (lookedUp brings them: {ok, why, repo, revision, page, pick, files}),
+    // one of them added and downloaded, or a .gguf file on this computer
+    // handed to the service open (it reads only what the person may read).
+    // Adding asks an administrator's password.
+    Q_INVOKABLE void lookUp(const QString &link);
+    Q_INVOKABLE void addLink(const QString &repo, const QString &revision, const QString &path);
+    Q_INVOKABLE void addFile(const QString &pathOrUrl);
+
 signals:
     void changed();
     void busyChanged();
     void errorChanged();
     void picturesAddonChanged();
     void token(const QString &id, const QString &text);
+    void thinking(const QString &id, const QString &text);
     void done(const QString &id, const QVariantMap &result);
     void failed(const QString &id, const QString &why);
     // Before the answer: what the person asked to have done ({do: [actions]}),
@@ -137,15 +160,18 @@ signals:
     void paintProgress(const QString &id, const QString &stage, int done, int total);
     void painted(const QString &id, const QString &url, const QVariantMap &info);
     void paintFailed(const QString &id, const QString &why);
+    void lookedUp(const QVariantMap &result);
 
 private slots:
     void onToken(const QString &id, const QString &text);
+    void onThinking(const QString &id, const QString &text);
     void onDone(const QString &id, const QString &result);
     void onFailed(const QString &id, const QString &why);
     void onChose(const QString &id, const QString &json);
     void onPaintProgress(const QString &id, const QString &stage, int done, int total);
     void onPainted(const QString &id, const QByteArray &png, const QString &info);
     void onPaintFailed(const QString &id, const QString &why);
+    void onLookedUp(const QString &token, const QString &json);
     void serviceRestarted();
 
 private:
@@ -159,6 +185,7 @@ private:
     QString m_busy, m_error;
     QString m_sample;
     QTimer m_refreshSoon;
+    QString m_lookToken;                  // the latest LookUp's: an older one's answer is dropped
     QHash<QString, QString> m_ids;        // service id → local id
     QHash<QString, QStringList> m_early;  // signals for ids not yet mapped
     QSet<QString> m_asking;               // local ids asked, the service's id not back yet

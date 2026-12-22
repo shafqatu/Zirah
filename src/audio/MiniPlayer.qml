@@ -11,6 +11,8 @@ Window {
     id: mini
     objectName: "mini"
     property bool demoMode: false
+    property var commands: null        // the main window's list: the buttons' tips name their commands
+    function tipOf(id) { return commands ? commands.tipOf(id) : "" }
     readonly property int pad: 14
     readonly property real cardW: 300
     readonly property real cardH: 84
@@ -83,17 +85,20 @@ Window {
             anchors.right: parent.right; anchors.rightMargin: 8
             y: 22
             spacing: 2
-            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.prev; size: 28; iconSize: 15; onClicked: AudioApp.previous() }
+            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.prev; command: "previousTrack"; size: 28; iconSize: 15; onClicked: AudioApp.previous() }
             Rectangle {
+                id: miniPlay
+                readonly property string command: "playPause"
                 anchors.verticalCenter: parent.verticalCenter
                 width: 32; height: 32; radius: Tokens.square ? 0 : 16
                 color: Tokens.playBg
                 border.width: Tokens.mono ? 2 : 0; border.color: "#000000"
                 PathIcon { anchors.centerIn: parent; size: 15; lineWidth: AudioApp.playing ? 2.6 : 2.2; path: AudioApp.playing ? Icons.pause : Icons.play; color: Tokens.playInk }
                 Accessible.role: Accessible.Button; Accessible.name: AudioApp.playing ? qsTr("Pause") : qsTr("Play")
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AudioApp.togglePause() }
+                MouseArea { id: miniPlayMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: AudioApp.togglePause() }
+                HoverTip { target: miniPlay; hovered: miniPlayMouse.containsMouse; command: miniPlay.command; text: miniPlay.Accessible.name }
             }
-            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.next; size: 28; iconSize: 15; onClicked: AudioApp.next() }
+            IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.next; command: "nextTrack"; size: 28; iconSize: 15; onClicked: AudioApp.next() }
             IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.expand; size: 28; iconSize: 14; tip: qsTr("Back to the window"); onClicked: mini.expandClicked() }
         }
         Rectangle {

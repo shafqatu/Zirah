@@ -77,6 +77,8 @@ class ShellController : public QObject
     // "activity" is what the bar shows; what was chosen (auto by default) is in shell.json
     // and in "activityChoice": auto is graphs with a GPU and off without one (barActivity())
     Q_PROPERTY(QVariantMap topBar READ topBar NOTIFY settingsChanged)
+    // The top bar is being arranged on the bar itself (ArrangeBar.qml): right-click › Arrange the top bar…
+    Q_PROPERTY(bool arrangingBar READ arrangingBar NOTIFY arrangingBarChanged)
     // Control Panel › Desktop & Dock, Accessibility, Language & Region: flat keys
     // ("dock.size", "corner.tl", "a11y.invert"…), see prefSpecs() in shell.cpp
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY settingsChanged)
@@ -93,6 +95,9 @@ class ShellController : public QObject
     // "asking" (the question), "closing" (apps were asked to close) or
     // "waiting" (an app is still open, maybe asking about unsaved work)
     Q_PROPERTY(QString powerStage READ powerStage NOTIFY powerChanged)
+    // Logging out now: every app has closed, and Zirah's lit steel covers the
+    // screen until the session ends (GoodbyeScreen.qml)
+    Q_PROPERTY(bool leaving READ leaving NOTIFY leavingChanged)
     Q_PROPERTY(QString hostName READ hostName CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString keyboardLayout READ keyboardLayout CONSTANT)
@@ -195,8 +200,16 @@ public:
     int barHeight() const;
     QVariantMap activity() const;
     QVariantMap privacy() const { return m_privacyView; }
-    /** Change one top-bar setting: style, activity, size, meter.NAME (on/off) or item.NAME (symbol/reading/hidden). */
+    /** Change one top-bar setting: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading),
+        layout (JSON: {start, middle, end}), preset (own, clock, basics), show.ITEM (on/off), light.NAME (on/off)
+        or keyboard (flag, letters). */
     Q_INVOKABLE void setTopBar(const QString &key, const QString &value);
+    bool arrangingBar() const { return m_arrangingBar; }
+    Q_INVOKABLE void arrangeBar(bool on);
+    // Where a top-bar item that opens a panel is, so the panel opens under it
+    // (Popup.qml): {x, w, zone} in the bar's own terms; set before the panel opens
+    Q_INVOKABLE void setBarPlace(const QString &panel, const QVariantMap &place) { m_barPlaces.insert(panel, place); }
+    Q_INVOKABLE QVariantMap barPlace(const QString &panel) const { return m_barPlaces.value(panel).toMap(); }
     QString userName() const;
     QString fullName() const;
     QString hostName() const;
@@ -255,6 +268,8 @@ public:
     Q_INVOKABLE void suspend();
     // Log out, restart or shut down after one question (with a minute's countdown)
     Q_INVOKABLE void askPower(const QString &what);
+    // The same, for Restart or Shut down without the update that's ready, this once (updates.cpp)
+    Q_INVOKABLE void askPowerKeeping(const QString &what);
     Q_INVOKABLE void confirmPower();
     Q_INVOKABLE void cancelPower();
     // Off without the question; apps get limitSeconds to close (0: as long as they need)
@@ -263,6 +278,8 @@ public:
     QString powerAsk() const { return m_powerAsk; }
     int powerSeconds() const { return m_powerSeconds; }
     QString powerStage() const { return m_powerStage; }
+    bool leaving() const { return m_leaving; }
+    void sampleLeaving() { m_leaving = true; emit leavingChanged(); }   // (pictures of the shell only)
     Q_INVOKABLE QString initials(const QString &name) const;
     Q_INVOKABLE QVariantList calendarDays(int year, int month) const;
     void dump() const;
@@ -283,7 +300,9 @@ public slots:
 
 signals:
     void settingsChanged();
+    void arrangingBarChanged();
     void powerChanged();
+    void leavingChanged();
     void appsChanged();
     void windowsChanged();
     void launchingChanged();
@@ -354,6 +373,7 @@ private:
     QString m_slideInterval, m_slideSource = QStringLiteral("mine");
     qint64 m_slideLast = 0;   // when the slideshow last changed the picture (seconds since 1970)
     void advanceSlideshow(bool force = false);
+    static QString slideSource(const QString &source);
     QFileSystemWatcher *m_appDirs = nullptr;
 
     QString m_theme = "Frosted", m_accent = "#2563EB", m_effects = "Auto";
@@ -392,6 +412,8 @@ private:
     QTimer m_powerTimer;               // the power question's countdown
     QTimer m_trimTimer;                // freed memory goes back to the system (trimSoon)
     QString m_powerAsk, m_powerStage;
+    bool m_leaving = false;     // (logOut: the goodbye screen is up)
+    bool m_powerKeep = false;   // (askPowerKeeping: today's version starts next)
     int m_powerSeconds = 0;
     QTimer m_closeTimer;               // waiting for apps to close first
     int m_closeTicks = 0, m_closeLimit = 0;
@@ -409,6 +431,8 @@ private:
     QString m_wifiIface;
     qint64 m_wifiAt = 0, m_btAt = 0;
     QVariantMap m_topBar;
+    bool m_arrangingBar = false;
+    QVariantMap m_barPlaces;
     QVariantMap m_prefs;
     ActivityMonitor *m_activity = nullptr;
     PrivacyMonitor *m_privacy = nullptr;

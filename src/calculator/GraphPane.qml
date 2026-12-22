@@ -56,6 +56,7 @@ Item {
         }
         PushButton {
             id: reset
+            property string command: "resetGraph"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             implicitHeight: 26; fontSize: 12

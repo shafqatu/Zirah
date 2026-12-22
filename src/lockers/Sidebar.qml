@@ -25,7 +25,7 @@ Item {
         { page: "images", label: qsTr("Images"), icon: "layers", count: Lockers.images.count },
         { page: "discs", label: qsTr("Disc images"), icon: "disc", count: Machines.discs.length || "" },
         { page: "data", label: qsTr("Saved data"), icon: "can", count: Lockers.volumes.count },
-        { page: "copies", label: qsTr("Copies"), icon: "copies", count: "", isNew: !Copies.lockers.some(l => l.count > 0) }
+        { page: "copies", label: qsTr("Copies", "Lockers: the saved copies (backups) of a locker"), icon: "copies", count: "", isNew: !Copies.lockers.some(l => l.count > 0) }
     ]
     Component.onCompleted: Machines.refreshDiscs()
     // The space each kind uses: Podman's parts, then the virtual machines

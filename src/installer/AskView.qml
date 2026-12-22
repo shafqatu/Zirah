@@ -11,6 +11,7 @@ FocusScope {
     required property var info
     property var box: ({})
     signal cancelRequested()
+    signal installRequested()
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property string name: info.name || ""
@@ -210,7 +211,7 @@ FocusScope {
                     text: view.newFedora ? qsTr("Make the box and install") : qsTr("Install")
                     primary: true
                     enabled: view.can && !view.busy
-                    onClicked: if (enabled) Installer.install()
+                    onClicked: if (enabled) view.installRequested()
                 }
             }
         }

@@ -8,11 +8,14 @@ import Zirah.Files
 // click (and drop files on) and a button that copies it, then a new folder,
 // icons or list, the order, the details pane and search. Typing in a folder
 // (or Ctrl+L, or a click beside the pills) turns the pills into the path as
-// text, with the folders and files it could go on to.
+// text, with the folders and files it could go on to. The buttons are the
+// window's commands (its CommandList, `commands`): what doesn't fit goes into
+// More (OverflowRow), Copy Path and Side by Side first, the guide last.
 Item {
     id: bar
     required property var host
     required property FolderModel folder
+    property var commands: null          // the window's CommandList
     property alias searchText: input.text
     // The file picker other apps get (src/portal/apps/Picker.qml) uses this bar
     // too: there, no Copy Path, Side by Side or Details
@@ -103,8 +106,8 @@ Item {
         Row {
             id: navRow
             x: 2; anchors.verticalCenter: parent.verticalCenter
-            ToolButton { width: 30; height: 28; icon: "M15 6l-6 6l6 6"; lineWidth: 2.2; label: qsTr("Back"); enabled: bar.folder.canGoBack; onClicked: bar.folder.back() }
-            ToolButton { width: 30; height: 28; icon: "M9 6l6 6l-6 6"; lineWidth: 2.2; label: qsTr("Forward"); enabled: bar.folder.canGoForward; onClicked: bar.folder.forward() }
+            ToolButton { width: 30; height: 28; icon: "M15 6l-6 6l6 6"; lineWidth: 2.2; label: qsTr("Back"); command: "back"; enabled: bar.folder.canGoBack; onClicked: bar.host.run("back") }
+            ToolButton { width: 30; height: 28; icon: "M9 6l6 6l-6 6"; lineWidth: 2.2; label: qsTr("Forward"); command: "forward"; enabled: bar.folder.canGoForward; onClicked: bar.host.run("forward") }
         }
     }
 
@@ -140,7 +143,7 @@ Item {
     Item {
         id: crumbArea
         anchors.left: nav.right; anchors.leftMargin: 10
-        anchors.right: copyPath.visible ? copyPath.left : tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
+        anchors.right: tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: 32
         clip: true
@@ -279,24 +282,12 @@ Item {
         }
     }
 
-    // Copy Path: this folder's path, as text
-    ToolButton {
-        id: copyPath
-        visible: bar.canEditPath && bar.width >= 560 && !bar.picker
-        anchors.right: tools.left; anchors.rightMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        iconSize: 16
-        icon: "M9 9h10v11H9z M15 9V5H5v11h4"
-        label: qsTr("Copy Path")
-        onClicked: bar.host.copyPaths([bar.folder.path])
-    }
-
     // ---- the path as text ----
     Rectangle {
         id: pathField
         visible: bar.editing
         anchors.left: nav.right; anchors.leftMargin: 10
-        anchors.right: copyPath.visible ? copyPath.left : tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
+        anchors.right: tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: 32
         radius: bar.square ? 0 : 9
@@ -410,27 +401,149 @@ Item {
     }
 
     // ---- tools ----
-    Row {
-        id: tools
+    // The row is as wide as its buttons, or as there's room for beside the
+    // path (at least this much of it); what doesn't fit goes into More
+    readonly property real minCrumbs: 140
+    readonly property var toolItems: [copyPath, newFolderTool, viewSeg, sortButton, sideButton, detailsButton, guide]
+    readonly property real moreWidth: { for (const k of tools.children) if (k.radius !== undefined) return k.width; return 44 }
+    readonly property real toolsNeeded: {
+        let w = 0, n = 0
+        for (const k of toolItems) if (k.shownHere) { w += k.width; ++n }
+        return w + Math.max(0, n - 1) * tools.spacing
+    }
+    // What's shown now: the rest of the row is empty, and the path has it
+    readonly property real toolsUsed: {
+        const out = tools.folded
+        let w = 0, n = 0
+        for (const k of toolItems) if (k.shownHere && out.indexOf(k) < 0) { w += k.width; ++n }
+        if (out.length) { w += moreWidth; ++n }
+        return w + Math.max(0, n - 1) * tools.spacing
+    }
+    // Search: this folder at once, then the folders inside it
+    Rectangle {
+        id: search
+        objectName: "guideSearch"      // (GuidePane.qml rings it)
         anchors.right: parent.right; anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
-
-        ToolButton {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !bar.folder.isTrash && !bar.folder.isApps && !bar.folder.isRecent && !bar.folder.isNetwork && bar.width >= 720
-            icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10.5v5 M9.5 13h5"
-            label: qsTr("New Folder")
-            onClicked: bar.host.newFolder()
+        readonly property bool open: input.activeFocus || input.text !== ""
+        width: open ? (bar.narrow ? 190 : 240) : (bar.width >= 760 ? 190 : (bar.width >= 560 ? 130 : 112))
+        Behavior on width { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
+        height: 32
+        radius: bar.square ? 0 : 9
+        color: input.activeFocus && !bar.mono ? bar.c.fieldBg : (bar.mono ? bar.t.cBg : (bar.t.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.05)))
+        border.width: input.activeFocus ? 2 : (bar.mono || bar.t.bevel || bar.t.style === "gel" ? 1 : 0)
+        border.color: input.activeFocus ? (bar.mono ? bar.t.cText : bar.t.accent) : (bar.mono ? bar.t.cText : bar.c.fieldBorder)
+        // Unix Classic: a sunken field
+        Item {
+            visible: bar.t.toolInputInset && !input.activeFocus
+            anchors.fill: parent
+            Rectangle { width: parent.width; height: 2; color: "#5E6373" }
+            Rectangle { width: 2; height: parent.height; color: "#5E6373" }
+            Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: "#E6E8EE" }
+            Rectangle { x: parent.width - 2; width: 2; height: parent.height; color: "#E6E8EE" }
         }
-        Rectangle {   // a hairline between making and viewing
-            visible: !bar.folder.isTrash && !bar.folder.isApps && !bar.folder.isRecent && !bar.folder.isNetwork && bar.width >= 720
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1; height: 18; color: bar.c.divider
+        PathIcon {
+            id: glass
+            x: 10; anchors.verticalCenter: parent.verticalCenter
+            size: 15; lineWidth: 2.1
+            path: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4"
+            color: bar.c.text; opacity: 0.6
+        }
+        TextInput {
+            id: input
+            anchors.left: glass.right; anchors.leftMargin: 7
+            anchors.right: clearButton.visible ? clearButton.left : parent.right; anchors.rightMargin: 6
+            height: parent.height
+            verticalAlignment: TextInput.AlignVCenter
+            clip: true
+            color: bar.c.fieldText
+            selectionColor: bar.t.accent
+            selectedTextColor: bar.t.onAccent
+            font.family: bar.t.font; font.pixelSize: Theme.fs(13)
+            onTextChanged: searchDelay.restart()
+            Keys.onEscapePressed: { text = ""; bar.escapePressed() }
+            Keys.onDownPressed: bar.escapePressed()
+            Keys.onReturnPressed: bar.escapePressed()
+            Accessible.role: Accessible.EditableText
+            Accessible.name: qsTr("Search %1").arg(bar.folder.title)
+            Text {
+                visible: !input.text
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                elide: Text.ElideRight
+                text: search.open ? qsTr("Search %1").arg(bar.folder.title) : qsTr("Search")
+                color: bar.c.muted; opacity: 0.85
+                font: input.font
+            }
+        }
+        // Typing pauses a moment before the folders inside are searched
+        Timer { id: searchDelay; interval: input.text === "" ? 0 : 180; onTriggered: bar.folder.filter = input.text }
+        Rectangle {
+            id: clearButton
+            visible: input.text !== ""
+            anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
+            width: 18; height: 18; radius: bar.square ? 0 : 9
+            color: bar.mono ? bar.t.cText : (clearMouse.containsMouse ? bar.c.muted : Qt.rgba(Qt.color(bar.c.muted).r, Qt.color(bar.c.muted).g, Qt.color(bar.c.muted).b, 0.55))
+            PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 3.2; path: "M6 6l12 12 M18 6L6 18"; color: bar.mono ? bar.t.cBg : bar.t.cBg }
+            MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: { input.text = ""; bar.escapePressed() } }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Clear search")
+        }
+    }
+
+    OverflowRow {
+        id: tools
+        commands: bar.commands
+        spacing: 6
+        height: 32
+        anchors.verticalCenter: parent.verticalCenter
+        x: search.x - 6 - bar.toolsUsed
+        // (never narrower than what always stays and More)
+        width: Math.max(viewSeg.width + spacing + bar.moreWidth,
+                        Math.min(bar.toolsNeeded, search.x - 6 - (nav.x + nav.width + 10 + bar.minCrumbs)))
+
+        // Copy Path: this folder's path, as text
+        ToolButton {
+            id: copyPath
+            property int keep: 0
+            readonly property bool shownHere: bar.canEditPath && !bar.picker
+            visible: shownHere
+            command: bar.picker ? "" : "copyFolderPath"
+            iconSize: 16
+            icon: "M9 9h10v11H9z M15 9V5H5v11h4"
+            label: qsTr("Copy Path")
+            onClicked: bar.host.run("copyFolderPath")
+        }
+        Item {
+            id: newFolderTool
+            property string command: "newFolder"
+            property int keep: 2
+            readonly property string icon: newFolderButton.icon
+            readonly property bool shownHere: !bar.folder.isTrash && !bar.folder.isApps && !bar.folder.isRecent && !bar.folder.isNetwork
+            visible: shownHere
+            width: newFolderRow.width; height: 30
+            Row {
+                id: newFolderRow
+                height: parent.height
+                spacing: 6
+                ToolButton {
+                    id: newFolderButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    command: "newFolder"
+                    icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10.5v5 M9.5 13h5"
+                    label: qsTr("New Folder")
+                    onClicked: bar.host.run("newFolder")
+                }
+                Rectangle {   // a hairline between making and viewing
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1; height: 18; color: bar.c.divider
+                }
+            }
         }
         // Icons or a list
         Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
+            id: viewSeg
+            readonly property bool shownHere: true
             width: viewRow.width + 4; height: 32
             radius: bar.square ? 0 : 9
             color: bar.mono ? "transparent" : (bar.t.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.045))
@@ -444,48 +557,60 @@ Item {
                 ToolButton {
                     width: 30; height: 28; iconSize: 16
                     icon: "M4.5 4.5h6v6h-6z M13.5 4.5h6v6h-6z M4.5 13.5h6v6h-6z M13.5 13.5h6v6h-6z"
-                    label: qsTr("Icons"); checkable: true; checked: !bar.host.listMode
-                    onClicked: bar.host.setMode("grid")
+                    label: qsTr("Icons"); command: "grid"; checkable: true; checked: !bar.host.listMode
+                    onClicked: bar.host.run("grid")
                 }
                 ToolButton {
                     width: 30; height: 28; iconSize: 16
                     icon: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01"
                     lineWidth: 2.1
-                    label: qsTr("List"); checkable: true; checked: bar.host.listMode
-                    onClicked: bar.host.setMode("list")
+                    label: qsTr("List"); command: "list"; checkable: true; checked: bar.host.listMode
+                    onClicked: bar.host.run("list")
                 }
             }
         }
         ToolButton {
             id: sortButton
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !bar.folder.isApps && bar.width >= 500
+            property int keep: 3
+            readonly property bool shownHere: !bar.folder.isApps
+            visible: shownHere
+            command: "sort"
             icon: "M7 5v14 M3.5 15.5L7 19l3.5-3.5 M17 19V5 M13.5 8.5L17 5l3.5 3.5"
             label: qsTr("Sort")
             onClicked: { const p = mapToItem(bar.host.popupMenu, 0, height + 4); bar.host.sortMenu(p.x - bar.host.popupMenu.menuWidth + width, p.y) }
         }
         ToolButton {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: bar.width >= 640 && !bar.picker
+            id: sideButton
+            property int keep: 1
+            readonly property bool shownHere: !bar.picker
+            visible: shownHere
+            command: bar.picker ? "" : "sideBySide"
             icon: "M4 5h7v14H4z M13 5h7v14h-7z"
-            label: qsTr("Side by Side (F3)")
-            checkable: true; checked: bar.host.sideBySide
-            onClicked: bar.host.toggleSideBySide()
+            label: qsTr("Side by Side")
+            checkable: true; checked: !bar.picker && bar.host.sideBySide
+            onClicked: bar.host.run("sideBySide")
         }
         ToolButton {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !bar.host.sideBySide && !bar.picker && (!bar.host.guideOn || bar.width >= 700)   // (the guide has its place)
+            id: detailsButton
+            property int keep: 4
+            readonly property bool shownHere: !bar.picker && !bar.host.sideBySide
+            visible: shownHere
+            command: bar.picker ? "" : "details"
+            // (the pane needs a wider window: greyed, its tip says why)
+            enabled: bar.picker || bar.host.detailsRoom
             icon: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M14.5 5v14"
             label: qsTr("Details")
-            checkable: true; checked: bar.host.detailsOn && !bar.host.guideOn
-            onClicked: { if (bar.host.guideOn) { bar.host.guideOn = false; bar.host.detailsOn = true } else bar.host.detailsOn = !bar.host.detailsOn }
+            checkable: true; checked: !bar.picker && bar.host.detailsOn && !bar.host.guideOn
+            onClicked: bar.host.run("details")
         }
         // What you can do with what's chosen, beside the files (GuidePane.qml)
         Rectangle {
             id: guide
-            visible: !bar.host.sideBySide && !bar.picker && bar.width >= 390
-            anchors.verticalCenter: parent.verticalCenter
-            readonly property bool on: bar.host.guideOn
+            property string command: bar.picker ? "" : "guide"
+            property int keep: 5
+            readonly property bool shownHere: !bar.picker && !bar.host.sideBySide
+            visible: shownHere
+            readonly property bool on: !bar.picker && bar.host.guideOn
             readonly property bool him: Appearance.prefs["professor.show"] !== false
             width: guideRow.width + 14; height: 32
             radius: bar.square ? 0 : 9
@@ -494,7 +619,7 @@ Item {
             border.width: activeFocus ? 2 : bar.mono || bar.t.bevel ? 1 : 0
             border.color: activeFocus ? (bar.mono ? bar.t.cText : bar.t.accent) : bar.mono ? bar.t.cText : bar.c.divider
             activeFocusOnTab: true
-            function toggle() { bar.host.guideOn = !bar.host.guideOn }
+            function toggle() { bar.host.run("guide") }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Guide")
             Accessible.checkable: true
@@ -522,77 +647,7 @@ Item {
                 }
             }
             MouseArea { id: guideMouse; anchors.fill: parent; hoverEnabled: true; onClicked: guide.toggle() }
-        }
-
-        // Search: this folder at once, then the folders inside it
-        Rectangle {
-            id: search
-            objectName: "guideSearch"      // (GuidePane.qml rings it)
-            anchors.verticalCenter: parent.verticalCenter
-            readonly property bool open: input.activeFocus || input.text !== ""
-            width: open ? (bar.narrow ? 190 : 240) : (bar.width >= 760 ? 190 : (bar.width >= 560 ? 130 : 112))
-            Behavior on width { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
-            height: 32
-            radius: bar.square ? 0 : 9
-            color: input.activeFocus && !bar.mono ? bar.c.fieldBg : (bar.mono ? bar.t.cBg : (bar.t.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.05)))
-            border.width: input.activeFocus ? 2 : (bar.mono || bar.t.bevel || bar.t.style === "gel" ? 1 : 0)
-            border.color: input.activeFocus ? (bar.mono ? bar.t.cText : bar.t.accent) : (bar.mono ? bar.t.cText : bar.c.fieldBorder)
-            // Unix Classic: a sunken field
-            Item {
-                visible: bar.t.toolInputInset && !input.activeFocus
-                anchors.fill: parent
-                Rectangle { width: parent.width; height: 2; color: "#5E6373" }
-                Rectangle { width: 2; height: parent.height; color: "#5E6373" }
-                Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: "#E6E8EE" }
-                Rectangle { x: parent.width - 2; width: 2; height: parent.height; color: "#E6E8EE" }
-            }
-            PathIcon {
-                id: glass
-                x: 10; anchors.verticalCenter: parent.verticalCenter
-                size: 15; lineWidth: 2.1
-                path: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4"
-                color: bar.c.text; opacity: 0.6
-            }
-            TextInput {
-                id: input
-                anchors.left: glass.right; anchors.leftMargin: 7
-                anchors.right: clearButton.visible ? clearButton.left : parent.right; anchors.rightMargin: 6
-                height: parent.height
-                verticalAlignment: TextInput.AlignVCenter
-                clip: true
-                color: bar.c.fieldText
-                selectionColor: bar.t.accent
-                selectedTextColor: bar.t.onAccent
-                font.family: bar.t.font; font.pixelSize: Theme.fs(13)
-                onTextChanged: searchDelay.restart()
-                Keys.onEscapePressed: { text = ""; bar.escapePressed() }
-                Keys.onDownPressed: bar.escapePressed()
-                Keys.onReturnPressed: bar.escapePressed()
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Search %1").arg(bar.folder.title)
-                Text {
-                    visible: !input.text
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    elide: Text.ElideRight
-                    text: search.open ? qsTr("Search %1").arg(bar.folder.title) : qsTr("Search")
-                    color: bar.c.muted; opacity: 0.85
-                    font: input.font
-                }
-            }
-            // Typing pauses a moment before the folders inside are searched
-            Timer { id: searchDelay; interval: input.text === "" ? 0 : 180; onTriggered: bar.folder.filter = input.text }
-            Rectangle {
-                id: clearButton
-                visible: input.text !== ""
-                anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18; radius: bar.square ? 0 : 9
-                color: bar.mono ? bar.t.cText : (clearMouse.containsMouse ? bar.c.muted : Qt.rgba(Qt.color(bar.c.muted).r, Qt.color(bar.c.muted).g, Qt.color(bar.c.muted).b, 0.55))
-                PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 3.2; path: "M6 6l12 12 M18 6L6 18"; color: bar.mono ? bar.t.cBg : bar.t.cBg }
-                MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: { input.text = ""; bar.escapePressed() } }
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Clear search")
-            }
+            HoverTip { target: guide; hovered: guideMouse.containsMouse; command: guide.command; text: qsTr("Guide") }
         }
     }
 

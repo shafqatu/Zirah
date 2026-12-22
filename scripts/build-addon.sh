@@ -601,7 +601,18 @@ if [ -f "$ADD/build.sh" ]; then
     [ -z "${BUILD_PACKAGES// /}" ] || install_pkgs "$R" $BUILD_PACKAGES
     mkdir -p "$R/src" "$R/out"
     domount -o bind,ro "$ROOT" "$R/src"
-    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 ZIRAH_ARCH="$ARCH" \
+    # How many compiles at once (ZIRAH_JOBS): every core, but an add-on for
+    # the other chip compiles under qemu-user, where one big C++ file takes
+    # a gigabyte or more; eight at once ran the 8 GB build VM out of memory
+    # (ai-pictures for x86-64, 23 Dec 2026). There: one job per 2 GiB.
+    JOBS=$(nproc)
+    case "$ARCH:$(uname -m)" in
+        arm64:aarch64|x86-64:x86_64) ;;
+        *)  MEMJ=$(awk '/^MemTotal:/ { print int($2 / 2097152) }' /proc/meminfo)
+            [ "${MEMJ:-0}" -ge 1 ] 2>/dev/null || MEMJ=1
+            [ "$MEMJ" -lt "$JOBS" ] && JOBS=$MEMJ ;;
+    esac
+    if ! chroot "$R" /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C.UTF-8 ZIRAH_ARCH="$ARCH" ZIRAH_JOBS="$JOBS" \
             bash "/src/mkosi/addons/$NAME/build.sh" > "$W/log/build.log" 2>&1; then
         tail -n 40 "$W/log/build.log" >&2
         echo "mkosi/addons/$NAME/build.sh failed (log: $W/log/build.log)" >&2
@@ -629,7 +640,11 @@ if [ -n "${ADDED_PACKAGES:-}" ]; then
           done | sort -u) \
         <(printf '%s\n' "$ALL_PACKAGES") <(printf '%s\n' "$ADDED_PACKAGES"))
 fi
-if [ -f "$ADD/build.sh" ] && ! find "$W/tree/usr/share/doc" "$W/tree/usr/share/licenses" -type f \( -iname 'copyright' -o -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname '*-licences.txt' \) 2>/dev/null | grep -q .; then
+# (Only the folders that are there: find fails on a missing one, and with
+# pipefail that read as "no licence" for every add-on with a build.sh)
+lic_dirs=()
+for d in "$W/tree/usr/share/doc" "$W/tree/usr/share/licenses"; do [ -d "$d" ] && lic_dirs+=("$d"); done
+if [ -f "$ADD/build.sh" ] && { [ ${#lic_dirs[@]} -eq 0 ] || [ -z "$(find "${lic_dirs[@]}" -type f \( -iname 'copyright' -o -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname '*-licences.txt' \) -print -quit)" ]; }; then
     missing="$missing (mkosi/addons/$NAME/build.sh: no licence under /usr/share/doc or /usr/share/licenses)"
 fi
 if [ -n "$missing" ]; then

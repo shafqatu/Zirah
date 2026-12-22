@@ -16,8 +16,8 @@ StepPage {
     note: Travel.problem || qsTr("Forget it, and nobody can open what’s at home. That includes Zirah.")
     noteBad: Travel.problem !== ""
     buttons: [
-        PushButton { height: 32; text: qsTr("Back"); onClicked: { Travel.clearProblem(); page.win.go(page.plan.keysStay ? "keys" : "pack") } },
-        PushButton { height: 32; primary: true; icon: VirusLook.icons.lock; enabled: page.plan.placed && page.strength >= 2; text: qsTr("Seal and take it off"); onClicked: page.win.askPaper() }
+        PushButton { height: 32; text: qsTr("Back"); property string command: "back"; onClicked: page.win.run(command) },
+        PushButton { height: 32; primary: true; icon: VirusLook.icons.lock; enabled: page.plan.placed && page.strength >= 2; text: qsTr("Seal and take it off"); property string command: "seal"; onClicked: page.win.run(command) }
     ]
     Component.onCompleted: {
         if (!plan.password) plan.password = Travel.newPassword()

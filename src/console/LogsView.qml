@@ -8,13 +8,15 @@ import Zirah.Console
 Item {
     id: view
     property var host
+    property var commandList: null          // the window's CommandList (the toolbar's More)
     property string title: ""
     property string openKey: ""
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     function focusSearch() { search.input.forceActiveFocus(); search.input.selectAll() }
 
-    // The topic's name, then the level, search, Live and Export (inside the content panel)
+    // The topic's name, then the level, search, Live and Export (inside the content panel).
+    // Narrow, Export, Live and the level go into More, in that order
     Item {
         id: toolbar
         width: parent.width; height: 56
@@ -28,22 +30,39 @@ Item {
             font.family: view.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold
             Accessible.role: Accessible.Heading
         }
-        Row {
+        OverflowRow {
             id: tools
+            commands: view.commandList
+            spacing: 8
+            // As wide as what stays (and More), leaving the topic's name some room: More
+            // takes Export, then Live, then the level, and sits at the row's end
+            readonly property real room: Math.max(0, toolbar.width - 20 - 14 - 34 - 110)
+            readonly property real moreWidth: 46        // (More's three dots and arrow, and a little)
+            width: {
+                const stays = [[levels.implicitWidth, search.width, liveButton.implicitWidth, exportButton.implicitWidth],
+                               [levels.implicitWidth, search.width, liveButton.implicitWidth],
+                               [levels.implicitWidth, search.width], [search.width]]
+                for (let i = 0; i < stays.length; ++i) {
+                    const w = stays[i].reduce((a, b) => a + b, 0) + (stays[i].length - 1) * spacing + (i > 0 ? spacing + moreWidth : 0)
+                    if (w <= room || i === stays.length - 1) return w
+                }
+                return 0
+            }
+            height: 32
             anchors.right: parent.right; anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
             Segmented {
-                anchors.verticalCenter: parent.verticalCenter
+                id: levels
+                property string command: "level"
+                property int keep: 2
                 options: Logs.topic === "problems"
                          ? [{ label: qsTr("Errors only"), value: "errors" }, { label: qsTr("Errors and warnings"), value: "warnings" }]
                          : [{ label: qsTr("Errors only"), value: "errors" }, { label: qsTr("Errors and warnings"), value: "warnings" }, { label: qsTr("All"), value: "all" }]
                 current: Logs.level
-                onPicked: (v) => Logs.level = v
+                onPicked: (v) => view.host.run("level:" + v)
             }
             Field {
                 id: search
-                anchors.verticalCenter: parent.verticalCenter
                 width: 170
                 placeholder: qsTr("Search")
                 name: qsTr("Search the log")
@@ -57,19 +76,19 @@ Item {
                 }
             }
             PushButton {
-                anchors.verticalCenter: parent.verticalCenter
+                id: liveButton
+                property string command: "live"
+                property int keep: 1
                 text: Logs.live ? qsTr("Live") : qsTr("Paused")
                 primary: Logs.live
-                onClicked: Logs.live = !Logs.live
+                onClicked: view.host.run(command)
                 Accessible.name: Logs.live ? qsTr("Live: new messages appear as they come. Click to pause.") : qsTr("Paused. Click to follow new messages.")
             }
             PushButton {
-                anchors.verticalCenter: parent.verticalCenter
+                id: exportButton
+                property string command: "export"
                 text: qsTr("Export")
-                onClicked: {
-                    const where = Logs.exportShown()
-                    view.host.toast(where ? qsTr("Saved to %1.").arg(where.replace(/^\/home\/[^/]+/, "~")) : qsTr("Couldn't save the log."))
-                }
+                onClicked: view.host.run(command)
             }
         }
     }

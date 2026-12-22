@@ -67,6 +67,10 @@ Item {
     property var turns: []
     property string convId: ""
     property double savedAt: 0
+    // When the conversation came from a chat of the Ask Professor window: that chat,
+    // and how many of the turns were its, for "Open in a window" to carry on there
+    property string windowChat: ""
+    property int windowTurns: 0
     property string aiId: ""
     property int asking: -1          // the turn being answered
     property double started: 0
@@ -81,7 +85,7 @@ Item {
     function aboutWeek(key) {
         if (week === key) return
         stopAi()
-        if (week === "") waiting = { turns: turns, convId: convId, savedAt: savedAt }
+        if (week === "") waiting = { turns: turns, convId: convId, savedAt: savedAt, windowChat: windowChat, windowTurns: windowTurns }
         turns = []
         week = key
         field.text = ""
@@ -90,7 +94,7 @@ Item {
         if (week === "") return
         stopAi()
         week = ""
-        turns = waiting.turns; convId = waiting.convId; savedAt = waiting.savedAt
+        turns = waiting.turns; convId = waiting.convId; savedAt = waiting.savedAt; windowChat = waiting.windowChat; windowTurns = waiting.windowTurns
         waiting = null
         load()
         bottomSoon.restart()
@@ -129,7 +133,7 @@ Item {
         if (week !== "") return
         if (convId === "") convId = newId()
         savedAt = Date.now()
-        Acts.saveConversation({ id: convId, at: savedAt, from: "card",
+        Acts.saveConversation({ id: convId, at: savedAt, from: "card", chat: windowChat, windowTurns: windowTurns,
                                 turns: turns.filter(x => x.state !== "think" && !x.failedAi).map(x => ({ q: x.q, a: x.a || (x.found ? qsTr("I asked search, and showed you what it found.") : ""), help: x.help || "", src: x.src || "",
                                                                                           model: x.model || "", at: x.at, fromAi: !!x.fromAi,
                                                                                           did: (x.did || []).filter(d => d.state === "done" || d.state === "undone"),
@@ -143,6 +147,8 @@ Item {
         if (!c.at || c.at <= savedAt) return
         convId = c.id || ""
         savedAt = c.at
+        windowChat = c.chat || ""
+        windowTurns = c.windowTurns || 0
         turns = (c.turns || []).map(x => Object.assign({ state: "answer" }, x))
     }
     function fresh() {
@@ -150,6 +156,7 @@ Item {
         turns = []
         if (week !== "") { menuOpen = false; focusSoon.restart(); return }
         convId = newId()
+        windowChat = ""; windowTurns = 0
         save()
         menuOpen = false
         focusSoon.restart()
@@ -406,7 +413,7 @@ Item {
                 if (d && d.label) buttons.push({ s: sg, d: d })
             }
             panel.setTurn(i, { a: words, state: "answer", buttons: buttons, paint: !r.stopped && r.paint === true })
-            if (!r.stopped && AiHistory.keepDays > 0)
+            if (!r.stopped && AiHistory.keepDays !== 0)
                 AiHistory.add({ source: "Professor", kind: "typed", question: panel.turns[i].q, handed: read && read.readName ? [{ kind: "file", label: read.readName, size: 0 }] : [], answer: words, model: r.model || Ai.status.model || "",
                                 modelName: r.modelName || "", ms: r.ms !== undefined ? r.ms : Date.now() - panel.started, suggestions: r.suggestions || [] })
             panel.save()

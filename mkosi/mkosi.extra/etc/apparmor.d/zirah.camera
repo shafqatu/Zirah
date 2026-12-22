@@ -71,6 +71,10 @@ profile zirah-camera /usr/bin/zirah-camera {
   # Its own runtime folder (the seal's): one window's socket, Contacts' picture
   owner @{run}/user/@{uid}/ r,
   owner @{run}/user/@{uid}/wayland-shm-* rw,
+  # The top bar's menus (src/common/commandbridge.h): this app's one socket, named for
+  # its process, in a folder of its own (the shell knows the app by the socket's peer)
+  owner @{run}/user/@{uid}/zirah-commands/ w,
+  owner @{run}/user/@{uid}/zirah-commands/@{pid}.sock rw,
   owner @{run}/user/@{uid}/zirah-camera.instance rw,
   owner @{run}/user/@{uid}/zirah-camera.instance.lock* rwk,
   owner @{run}/user/@{uid}/take-*.jpg rw,

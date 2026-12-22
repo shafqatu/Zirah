@@ -81,6 +81,8 @@ Item {
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: bar.host.closeTab(tab.index) }
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close tab %1").arg(tab.title)
+                    // (the open tab's: File › Close Tab, with its keys)
+                    HoverTip { target: close; hovered: closeMouse.containsMouse; command: tab.on ? "close" : ""; text: qsTr("Close Tab") }
                 }
                 DropArea {
                     id: tabDrop
@@ -101,6 +103,7 @@ Item {
         width: 28; height: 28; iconSize: 14
         icon: "M12 5v14 M5 12h14"
         label: qsTr("New Tab")
-        onClicked: bar.host.newTab("")
+        command: "newTab"
+        onClicked: bar.host.run("newTab")
     }
 }

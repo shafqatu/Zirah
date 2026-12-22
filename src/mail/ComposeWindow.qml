@@ -3,6 +3,7 @@ import QtQuick.Window
 import Zirah.Ui
 import Zirah.App
 import Zirah.Mail
+import "Icons.js" as Icons
 
 // A New message another app started ("Send by email" through the Email
 // portal, canvas board PrintEmail), in a window of its own over that app:
@@ -39,8 +40,31 @@ Window {
     onClosing: destroyTimer.start()
     Timer { id: destroyTimer; interval: 1; onTriggered: win.destroy() }
 
+    // ---- commands: the message's own list (src/ui/CommandList.qml); its
+    // buttons and keys run run(id) as in the main window ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Mail")
+        helpAbout: "app:org.zirah.Mail"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), { id: "compose", title: qsTr("Compose"), icon: Icons.drafts }]
+        entries: () => [
+            { id: "addAccount", menu: "file", label: qsTr("Add Account…"), words: qsTr("gmail outlook imap sign in") },
+            { id: "closeMessage", menu: "file", label: qsTr("Close"), shortcut: "Esc", words: qsTr("cancel") }
+        ].concat(composer.commandEntries(true))
+        onTriggered: (id) => win.run(id)
+    }
+    property alias commandList: commands
+    function run(id) {
+        if (id === "addAccount") addAccount("")
+        else if (id === "closeMessage") close()
+        else composer.act(id)
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Escape"; enabled: !accountSheet.visible && !attachPicker.visible; onActivated: win.close() }
+    Shortcut { sequence: "Escape"; enabled: !accountSheet.visible && !attachPicker.visible; onActivated: win.run("closeMessage") }
 
     Component.onCompleted: Qt.callLater(composer.focusFirst)
 
@@ -63,6 +87,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {

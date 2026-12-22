@@ -18,6 +18,26 @@ Item {
     property bool why: false
     onCurChanged: if (!prot) why = false
 
+    // What the window's commands need from the open message's invitation (Message › Accept Invitation …)
+    readonly property var invite: has && !!cur.invitation
+        ? ({ canAnswer: inviteCard.answerOpen && (inviteCard.stranger || !inviteCard.inv.answering), stranger: inviteCard.stranger,
+             myStatus: inviteCard.myStatus, canKeep: inviteCard.canKeep })
+        : null
+    // The commands of the open message that live here (Main.qml's run(id) sends them)
+    function act(id) {
+        switch (id) {
+        case "tryAgain": Mail.open(reader.cur.key); return true
+        case "openProtected": Mail.openProtected(); return true
+        case "certificateDetails": reader.host.info.show(qsTr("Certificate"), reader.sec.details); return true
+        case "saveCertificate": Mail.saveSignerCertificate(); reader.host.certRevision++; return true
+        case "loadImages": Mail.loadImages(); return true
+        case "plainText": Mail.showPlain(!reader.cur.plain); return true
+        }
+        if (id.startsWith("openAttachment:")) { Mail.openAttachment(Number(id.slice(15))); return true }
+        if (id.startsWith("saveAttachment:")) { Mail.saveAttachment(Number(id.slice(15))); return true }
+        return inviteCard.act(id)
+    }
+
     // Links in the theme's accent
     // An invitation from someone you don't know: its links are only words (the stranger card says so)
     readonly property bool linksOff: !!cur.invitation && cur.invitation.known === false && !cur.invitation.loading
@@ -93,7 +113,7 @@ Item {
                 icon: Icons.alert
                 title: qsTr("Mail couldn't get this message")
                 body: reader.cur.error || ""
-                PushButton { text: qsTr("Try again"); implicitHeight: 26; fontSize: 12; padding: 10; onClicked: Mail.open(reader.cur.key) }
+                PushButton { text: qsTr("Try again"); implicitHeight: 26; fontSize: 12; padding: 10; readonly property string command: "tryAgain"; onClicked: reader.host.run(command) }
             }
 
             // Microsoft Purview message encryption
@@ -109,7 +129,8 @@ Item {
                     primary: true
                     text: reader.prot ? reader.prot.button : ""
                     implicitHeight: 28; fontSize: 12; padding: 12
-                    onClicked: Mail.openProtected()
+                    readonly property string command: "openProtected"
+                    onClicked: reader.host.run(command)
                 }
                 PushButton {
                     text: qsTr("Why can’t Mail open it?")
@@ -148,7 +169,8 @@ Item {
                     visible: !!reader.sec.details
                     text: qsTr("Certificate details")
                     implicitHeight: 26; fontSize: 12; padding: 10
-                    onClicked: reader.host.info.show(qsTr("Certificate"), reader.sec.details)
+                    readonly property string command: "certificateDetails"
+                    onClicked: reader.host.run(command)
                 }
                 PushButton {
                     visible: !!reader.sec.canSave || !!reader.sec.saved
@@ -156,13 +178,16 @@ Item {
                     text: reader.sec.saved ? qsTr("%1’s certificate is kept").arg(reader.sec.signerFirst)
                                            : qsTr("Save %1’s certificate").arg(reader.sec.signerFirst || "")
                     implicitHeight: 26; fontSize: 12; padding: 10
-                    onClicked: { Mail.saveSignerCertificate(); reader.host.certRevision++ }
+                    readonly property string command: "saveCertificate"
+                    onClicked: reader.host.run(command)
                 }
             }
 
             // An invitation, update, cancellation or answer (read by Calendar and Contacts' service)
             InviteCard {
+                id: inviteCard
                 width: Math.min(parent.width, 760)
+                onCommand: (id) => reader.host.run(id)
                 visible: !!reader.cur.invitation
                 inv: reader.cur.invitation || ({})
             }
@@ -195,7 +220,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Load images")
                         implicitHeight: 26; fontSize: 12; padding: 10
-                        onClicked: Mail.loadImages()
+                        readonly property string command: "loadImages"
+                        onClicked: reader.host.run(command)
                     }
                 }
             }
@@ -205,7 +231,7 @@ Item {
                 options: [{ label: qsTr("Plain text"), value: true }, { label: qsTr("Formatted"), value: false }]
                 current: !!reader.cur.plain
                 itemHeight: 24; fontSize: 12
-                onPicked: (v) => Mail.showPlain(v)
+                onPicked: (v) => { if (v !== !!reader.cur.plain) reader.host.run("plainText") }
             }
 
             TextEdit {
@@ -284,7 +310,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     z: 2
-                                    onClicked: Mail.saveAttachment(att.modelData.index)
+                                    onClicked: reader.host.run("saveAttachment:" + att.modelData.index)
                                     Accessible.role: Accessible.Button
                                     Accessible.name: qsTr("Save %1 in Downloads").arg(att.modelData.name)
                                 }
@@ -295,7 +321,7 @@ Item {
                             anchors.fill: parent
                             anchors.rightMargin: 40
                             hoverEnabled: true
-                            onClicked: Mail.openAttachment(att.modelData.index)
+                            onClicked: reader.host.run("openAttachment:" + att.modelData.index)
                         }
                     }
                 }
@@ -341,14 +367,16 @@ Item {
             PushButton {
                 primary: true
                 text: reader.cur.replySecure ? qsTr("Reply, signed and encrypted") : qsTr("Reply")
-                onClicked: reader.host.compose(Mail.draftFor("reply", reader.cur.key))
+                readonly property string command: "reply"
+                onClicked: reader.host.run(command)
             }
             PushButton {
                 visible: !!reader.cur.canReplyAll
                 text: qsTr("Reply all")
-                onClicked: reader.host.compose(Mail.draftFor("replyAll", reader.cur.key))
+                readonly property string command: "replyAll"
+                onClicked: reader.host.run(command)
             }
-            PushButton { text: qsTr("Forward"); onClicked: reader.host.compose(Mail.draftFor("forward", reader.cur.key)) }
+            PushButton { text: qsTr("Forward", "send this mail on to someone else"); readonly property string command: "forward"; onClicked: reader.host.run(command) }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
@@ -356,18 +384,21 @@ Item {
             IconButton {
                 icon: Icons.printer
                 name: qsTr("Print…")
-                onClicked: reader.host.printMessage()
+                command: "print"; commands: reader.host.commandList
+                onClicked: reader.host.run(command)
             }
             IconButton {
                 icon: Icons.unread
                 name: qsTr("Mark as unread")
-                onClicked: { Mail.setRead(reader.cur.key, false); Mail.closeMessage() }
+                command: "markRead"; commands: reader.host.commandList
+                onClicked: reader.host.run(command)
             }
             IconButton {
                 icon: Icons.trash
                 danger: true
                 name: Mail.inTrash(reader.cur.key || "") ? qsTr("Delete for good") : qsTr("Move to Trash")
-                onClicked: reader.host.deleteMessage(reader.cur.key)
+                command: "delete"; commands: reader.host.commandList
+                onClicked: reader.host.run(command)
             }
         }
     }
@@ -389,7 +420,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             primary: true
             text: qsTr("Add an account")
-            onClicked: reader.host.addAccount("")
+            readonly property string command: "addAccount"
+            onClicked: reader.host.run(command)
         }
     }
 }

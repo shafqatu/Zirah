@@ -29,15 +29,18 @@ Window {
     readonly property Item page: body.children.length > 0 ? body.children[0] : null
     readonly property int contentW: (page ? Math.ceil(page.width) : 0) + 2
     readonly property int contentH: (page ? Math.ceil(page.height) : 0) + 2
+    // A panel with pages behind it says how tall it can get (`mostH`): room for that is kept from the start
+    readonly property int roomForH: Math.max(contentH, page && page.mostH !== undefined ? Math.ceil(page.mostH) + 2 : 0)
     // Growth waits until the panel is off the screen: a resize while it is
     // shown leaves stale pixels. Panels keep a constant layout while open anyway.
     function grow() {
         if (open && visible) return
         if (contentW > width) width = contentW
-        if (contentH > height) height = contentH
+        if (roomForH > height) height = roomForH
     }
     onContentWChanged: { grow(); updateInput() }
     onContentHChanged: { grow(); updateInput() }
+    onRoomForHChanged: grow()
     visible: false
     readonly property var t: Theme.t
     readonly property bool open: Shell.openPanel === name
@@ -45,7 +48,7 @@ Window {
     property double shownAt: 0
 
     Component.onCompleted: {
-        width = contentW; height = contentH
+        width = contentW; height = roomForH
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | (edge === "right" ? Layer.AnchorRight : Layer.AnchorLeft),
                     0, Layer.KeyboardNone, "zirah-panel", 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
         updateInput()
@@ -53,7 +56,28 @@ Window {
     }
     Presence { id: presence; window: win; shown: win.open
         // (while the professor shows someone around, his card stays in front of what opens: GuideCard.qml)
-        onBeforeShow: { Layer.setLayer(win, Guide.busy ? Layer.Top : Layer.Overlay); win.grow() } }
+        onBeforeShow: { Layer.setLayer(win, Guide.busy ? Layer.Top : Layer.Overlay); win.grow(); win.placeUnder() } }
+    // Under the item it was opened from, when the person put that item at the
+    // start or in the middle of the top bar (TopBar.qml, Shell.barPlace); at
+    // its own edge otherwise, as always
+    property bool placed: false
+    function placeUnder() {
+        // (a panel hung under something it knows better says so: the app's menus under a title, AppMenu.qml)
+        if (page && page.placesItself === true) return
+        const p = Shell.barPlace(name)
+        const fresh = p.at !== undefined && Date.now() - p.at < 2000
+        if (fresh && (p.zone === "start" || p.zone === "middle")) {
+            const sw = win.screen ? win.screen.width : 1280
+            let left = p.zone === "middle" ? p.x + p.w / 2 - contentW / 2 : p.x
+            left = Math.round(Math.max(6, Math.min(sw - contentW - 6, left)))
+            if (edge === "right") Layer.setMargins(win, 4, sw - left - contentW, 0, 0)
+            else Layer.setMargins(win, 4, 0, 0, left)
+            placed = true
+        } else if (placed) {
+            Layer.setMargins(win, 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
+            placed = false
+        }
+    }
     function updateInput() {
         // Right-hung panels keep their card at the right edge of the surface.
         const x0 = edge === "right" ? width - contentW : 0

@@ -86,11 +86,122 @@ Window {
         }
     }
 
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // The site the Site menu works on: the one open in "What is this?", else the
+    // one chosen in the list (the first when none is)
+    function siteTarget() {
+        if (openSite) return openSite
+        if (below !== "sites" || Network.sites.count === 0) return null
+        const i = sites.list.currentIndex
+        return Network.sites.get(i >= 0 && i < Network.sites.count ? i : 0)
+    }
+    // The row of Decide later the Site menu answers: the first one waiting
+    function laterTarget() { return below === "later" && Network.later.count > 0 ? Network.later.get(0) : null }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Network Monitor")
+        helpAbout: "app:org.zirah.NetworkMonitor"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "site", title: qsTr("Site"), icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9 M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9" },
+                commands.stdMenu("tools")]
+        entries: () => {
+            const off = qsTr("The network service isn’t answering")
+            const app = Network.selectedApp.name || ""
+            const s = win.siteTarget()
+            const pickSite = Network.selected === "" ? qsTr("Choose an app first, then one of its sites")
+                                                     : qsTr("%1 didn’t talk to any site in this time").arg(app)
+            const later = win.laterTarget()
+            const list = [
+                { id: "rangeNow", menu: "view", label: qsTr("Now"), shortcut: "Ctrl+1", checked: Network.range === "now",
+                  enabled: win.ready, reason: off, words: qsTr("time live") },
+                { id: "rangeToday", menu: "view", label: qsTr("Today"), shortcut: "Ctrl+2", checked: Network.range === "today",
+                  enabled: win.ready, reason: off, words: qsTr("time day") },
+                { id: "rangeMonth", menu: "view", label: qsTr("This Month"), shortcut: "Ctrl+3", checked: Network.range === "month",
+                  enabled: win.ready, reason: off, words: qsTr("time month") },
+                { separator: true, menu: "view" },
+                { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload update again") },
+                { separator: true, menu: "view" },
+                { id: "quiet", menu: "view", label: qsTr("Quiet Mode"), checked: Network.quiet, enabled: win.ready, reason: off,
+                  words: qsTr("silent questions ask block later"),
+                  submenu: [{ id: "quiet:30", label: qsTr("For 30 Minutes") },
+                            { id: "quiet:60", label: qsTr("For 1 Hour") },
+                            { id: "quiet:on", label: qsTr("Until I Turn It Off") },
+                            { separator: true },
+                            { id: "quiet:off", label: qsTr("Turn Off"), enabled: Network.quiet, reason: qsTr("Quiet mode is off") }] },
+                { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Esc", enabled: !!win.openSite || Network.selected !== "",
+                  reason: qsTr("Nothing to go back from"), words: qsTr("close overview") },
+                { id: "whatIsThis", menu: "site", label: s ? qsTr("What Is %1?").arg(s.label) : qsTr("What Is This Site?"),
+                  shortcut: "Return", enabled: !!s, reason: pickSite, words: qsTr("service company explain") },
+                { separator: true, menu: "site" },
+                { id: "blockForApp", menu: "site", label: app !== "" ? qsTr("Block for %1").arg(app) : qsTr("Block for This App"),
+                  enabled: !!s && whatIsThis.canBlockSite(s), reason: s ? qsTr("Already blocked") : pickSite, words: qsTr("deny stop") },
+                { id: "blockEveryApp", menu: "site", label: qsTr("Block for Every App"),
+                  enabled: !!s && whatIsThis.canBlockSite(s), reason: s ? qsTr("Already blocked") : pickSite, words: qsTr("deny stop all") },
+                { id: "allowSite", menu: "site",
+                  label: s && s.everyApp ? qsTr("Allow Again for Every App") : (app !== "" ? qsTr("Allow for %1").arg(app) : qsTr("Allow for This App")),
+                  enabled: !!s && whatIsThis.canAllowSite(s),
+                  reason: s ? (s.action === "deny" ? qsTr("A blocklist blocks it") : qsTr("Already allowed")) : pickSite, words: qsTr("permit unblock") },
+                { separator: true, menu: "site" },
+                { id: "laterBlock", menu: "site", label: later ? qsTr("Block %2 for %1").arg(later.name).arg(later.label) : qsTr("Block What Waits"),
+                  enabled: !!later, reason: qsTr("Nothing waits in Decide later"), words: qsTr("decide later quiet deny") },
+                { id: "laterAllow", menu: "site", label: later ? qsTr("Allow %2 for %1").arg(later.name).arg(later.label) : qsTr("Allow What Waits"),
+                  enabled: !!later, reason: qsTr("Nothing waits in Decide later"), words: qsTr("decide later quiet permit") },
+                { id: "blocklists", menu: "tools", label: qsTr("Blocklists"), enabled: Network.blocklists.length > 0,
+                  reason: qsTr("The security service didn’t say which blocklists it has"), words: qsTr("ads trackers malware"),
+                  submenu: Network.blocklists.map((b, i) => ({ id: "blocklist:" + i, label: b.name, checked: b.on && b.installed,
+                                                               enabled: b.installed, reason: qsTr("Not installed yet") })) },
+                { separator: true, menu: "tools" },
+                { id: "clearHistory", menu: "tools", label: qsTr("Clear History…"), enabled: win.ready, reason: off,
+                  words: qsTr("forget delete erase") }]
+            return list
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        if (id.startsWith("quiet:")) {
+            const v = id.slice(6)
+            Network.setQuiet(v === "off" ? 0 : v === "on" ? 4294967295 : Number(v))
+            return
+        }
+        if (id.startsWith("blocklist:")) {
+            const b = Network.blocklists[Number(id.slice(10))]
+            if (b) Network.setBlocklist(b.id, !(b.on && b.installed))
+            return
+        }
+        const s = siteTarget()
+        const later = laterTarget()
+        switch (id) {
+        case "rangeNow": Network.range = "now"; break
+        case "rangeToday": Network.range = "today"; break
+        case "rangeMonth": Network.range = "month"; break
+        case "refresh": Network.refresh(); break
+        case "back": back(); break
+        case "whatIsThis":
+            if (s) { openSite = s; Qt.callLater(whatIsThis.focusFirst) }
+            break
+        case "blockForApp": if (s) { whatIsThis.ruleFor(s, Network.selectedApp.key, Network.selectedApp.name || "", "deny"); closeSite() } break
+        case "blockEveryApp": if (s) { whatIsThis.ruleFor(s, "*", "", "deny"); closeSite() } break
+        case "allowSite":
+            if (s) { whatIsThis.ruleFor(s, s.everyApp ? "*" : Network.selectedApp.key, Network.selectedApp.name || "", "allow"); closeSite() }
+            break
+        case "laterBlock": if (later) Network.decideLater(later.id, "deny"); break
+        case "laterAllow": if (later) Network.decideLater(later.id, "allow"); break
+        case "clearHistory": askClear(); break
+        }
+    }
+    function askClear() {
+        confirmDialog.ask(qsTr("Clear the history?"),
+                          qsTr("Network Monitor forgets which apps went where and how much they used. Your answers and the blocklists stay."),
+                          qsTr("Clear"), () => Network.clearHistory())
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: Network.range = "now" }
-    Shortcut { sequence: "Ctrl+2"; onActivated: Network.range = "today" }
-    Shortcut { sequence: "Ctrl+3"; onActivated: Network.range = "month" }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: Network.refresh() }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("rangeNow") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("rangeToday") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("rangeMonth") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
 
     Item {
         id: frame
@@ -107,6 +218,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             maximized: win.maximized
@@ -233,9 +345,7 @@ Window {
                         visible: win.below === "overview"
                         width: parent.width
                         height: Math.min(implicitHeight, parent.height)
-                        onClearAsked: confirmDialog.ask(qsTr("Clear the history?"),
-                                                        qsTr("Network Monitor forgets which apps went where and how much they used. Your answers and the blocklists stay."),
-                                                        qsTr("Clear"), () => Network.clearHistory())
+                        onClearAsked: win.askClear()
                     }
                     SitesCard {
                         id: sites

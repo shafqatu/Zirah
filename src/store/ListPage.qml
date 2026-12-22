@@ -72,7 +72,8 @@ Item {
             id: officeOpen
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Open Zirah Office")
-            onClicked: Store.startProgram("zirah-office")
+            property string command: "openOffice"
+            onClicked: win.run("openOffice")
         }
     }
 

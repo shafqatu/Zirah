@@ -26,9 +26,9 @@ Item {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            FButton { text: qsTr("No LocalSend on the phone?"); onClicked: win.sheet = "link" }
-            FButton { text: qsTr("Text or link…"); onClicked: { win.sheet = "text"; composeSheet.reset() } }
-            FButton { text: qsTr("Add files…"); primary: true; onClicked: { win.pickFor = ""; win.sheet = "pick" } }
+            FButton { property string command: "shareLink"; text: qsTr("No LocalSend on the phone?"); onClicked: win.run(command) }
+            FButton { property string command: "sendText"; text: qsTr("Text or link…"); onClicked: win.run(command) }
+            FButton { property string command: "addFiles"; text: qsTr("Add files…"); primary: true; onClicked: win.run(command) }
         }
     }
 
@@ -92,8 +92,8 @@ Item {
             Row {
                 id: lookRow
                 spacing: 6
-                FButton { text: qsTr("Look harder"); padding: 10; onClicked: Nearby.lookHarder() }
-                FButton { text: qsTr("By address…"); padding: 10; onClicked: { win.sheet = "address"; addressSheet.reset() } }
+                FButton { property string command: "lookHarder"; text: qsTr("Look harder"); padding: 10; onClicked: win.run(command) }
+                FButton { property string command: "byAddress"; text: qsTr("By address…"); padding: 10; onClicked: win.run(command) }
             }
         }
 
@@ -259,8 +259,8 @@ Item {
             id: trayButtons
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            FButton { visible: Nearby.pending.length > 0; text: qsTr("Clear"); onClicked: Nearby.clearPending() }
-            FButton { text: qsTr("Add…"); onClicked: { win.pickFor = ""; win.sheet = "pick" } }
+            FButton { property string command: "clearPending"; visible: Nearby.pending.length > 0; text: qsTr("Clear"); onClicked: win.run(command) }
+            FButton { property string command: "addFiles"; text: qsTr("Add…"); onClicked: win.run(command) }
         }
     }
 

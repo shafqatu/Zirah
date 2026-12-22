@@ -1,0 +1,30 @@
+{
+  "comment": "Zirah's own widgets (src/widgets/CONTRACT.md): id, title and readsWords in English (translated with qsTranslate(\"Widgets\", …) / QCoreApplication::translate; feeds.cpp lists them for lupdate), file in the QML module Zirah.WidgetHost, size in pixels, the gallery's 24-unit line icon, the reads Feeds.want() takes, and extra rows for the widget's right-click menu",
+  "widgets": [
+    { "id": "zirah/clock", "title": "Clock", "file": "ClockWidget.qml", "w": 300, "h": 150,
+      "icon": "M12 7v5.5l3.5 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z",
+      "reads": ["clocks"], "readsWords": "The time, and Zirah Clocks’ cities" },
+    { "id": "zirah/weather", "title": "Weather", "file": "WeatherWidget.qml", "w": 270, "h": 150,
+      "icon": "M12 1.8v2.4 M12 19.8v2.4 M1.8 12h2.4 M19.8 12h2.4 M4.8 4.8l1.7 1.7 M17.5 17.5l1.7 1.7 M4.8 19.2l1.7-1.7 M17.5 6.5l1.7-1.7 M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z",
+      "reads": ["weather"], "readsWords": "Zirah’s weather" },
+    { "id": "zirah/events", "title": "Next events", "file": "EventsWidget.qml", "w": 300, "h": 206,
+      "icon": "M4 6h16v14H4z M4 10h16 M8 3.5v4 M16 3.5v4",
+      "reads": ["calendar"], "readsWords": "Reads your calendar" },
+    { "id": "zirah/computer", "title": "This computer", "file": "ComputerWidget.qml", "w": 270, "h": 206,
+      "icon": "M5 19v-6 M10 19V7 M15 19v-4 M20 19V9",
+      "reads": ["computer"], "readsWords": "The processor and memory" },
+    { "id": "zirah/battery", "title": "Battery", "file": "BatteryWidget.qml", "w": 200, "h": 176,
+      "icon": "M5 7.5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z M21 10.6v2.8",
+      "reads": ["battery"], "readsWords": "The battery" },
+    { "id": "zirah/notes", "title": "Notes", "file": "NotesWidget.qml", "w": 300, "h": 206,
+      "icon": "M6 3h9l3 3v15H6z M9 10h6 M9 14h6 M9 18h4",
+      "reads": ["notes"], "readsWords": "Reads the note you wrote last" },
+    { "id": "zirah/worldclocks", "title": "World clocks", "file": "WorldClocksWidget.qml", "w": 200, "h": 176,
+      "icon": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3.5 12h17 M12 3c2.5 2.6 3.6 5.7 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.7-3.6-9s1.1-6.4 3.6-9z",
+      "reads": ["clocks"], "readsWords": "Zirah Clocks’ cities" },
+    { "id": "zirah/photo", "title": "Photo frame", "file": "PhotoWidget.qml", "w": 300, "h": 200,
+      "icon": "M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 9.5h.01",
+      "reads": ["photos"], "readsWords": "Reads your Pictures folder",
+      "menu": [ { "name": "next", "label": "Next picture" } ] }
+  ]
+}

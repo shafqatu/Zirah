@@ -2,13 +2,6 @@
  "Added %1.": "Idinagdag ang %1.",
  "Added %1; it comes in at the next restart.": "Idinagdag ang %1; papasok ito sa susunod na restart.",
  "Downloading it stopped: %1": "Huminto ang pag-download nito: %1",
- "Zirah %1 couldn’t be made ready.": "Hindi mapaghanda ang Zirah %1.",
- "Zirah %1 isn’t waiting for add-ons.": "Hindi naghihintay ng mga add-on ang Zirah %1.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Naghihintay ang Zirah %1 sa mga add-on nito; security fix lang ang papasok nang wala ang mga ito.",
- "Zirah couldn’t reach its update server. It tries again later.": "Hindi maabot ng Zirah ang update server nito. Susubukan itong muli mamaya.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Hindi maabot ng Zirah ang update server nito. Subukan ulit kapag online na ang computer na ito.",
- "Zirah has no add-on called “%1” for this computer.": "Walang add-on ang Zirah na tinatawag na “%1” para sa computer na ito.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Sinimulan ang Zirah na may safe graphics, kaya inalis ang add-on sa pagkakataong ito.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Hindi na ito iniaalok para sa Zirah %1. Mag-update sa Zirah %2, saka ito kunin.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Hindi ito pinirmahan ng Zirah, kaya hindi ito ginamit.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Inalis ito pagkatapos ng %1 magkakasunod na pag-start na hindi umabot sa desktop.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Hindi ito tinanggap ng system sa pag-start.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Wala pang add-on para sa Zirah %1. Sumusuri ang Zirah araw-araw.",
  "This driver doesn’t support this card.": "Hindi sinusuportahan ng driver na ito ang card na ito.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Pumasok nang walang mga add-on nito, na may simpleng graphics hanggang handa na ang mga ito."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Pumasok nang walang mga add-on nito, na may simpleng graphics hanggang handa na ang mga ito.",
+ "Zirah %1 couldn’t be made ready.": "Hindi mapaghanda ang Zirah %1.",
+ "Zirah %1 isn’t waiting for add-ons.": "Hindi naghihintay ng mga add-on ang Zirah %1.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Naghihintay ang Zirah %1 sa mga add-on nito; security fix lang ang papasok nang wala ang mga ito.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Hindi maabot ng Zirah ang update server nito. Susubukan itong muli mamaya.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Hindi maabot ng Zirah ang update server nito. Subukan ulit kapag online na ang computer na ito.",
+ "Zirah has no add-on called “%1” for this computer.": "Walang add-on ang Zirah na tinatawag na “%1” para sa computer na ito.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Sinimulan ang Zirah na may safe graphics, kaya inalis ang add-on sa pagkakataong ito."
 }

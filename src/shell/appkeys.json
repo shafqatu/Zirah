@@ -9,7 +9,9 @@
       ["Ctrl+S", "Save"],
       ["Ctrl+P", "Print"],
       ["Ctrl+X", "Cut"],
-      ["Ctrl+A", "Select all"]
+      ["Ctrl+A", "Select all"],
+      ["F7", "Next misspelt word", "Spelling", "spell check spellcheck typo"],
+      ["Shift+F10", "Suggestions for a word, as a right-click", "Spelling", "spell check context menu"]
     ]
   },
   "org.zirah.Files": {
@@ -227,6 +229,15 @@
       ["Ctrl+Shift+Z", "Redo"],
       ["Ctrl+C", "Copy"],
       ["Ctrl+A", "Select all"]
+    ]
+  },
+  "org.zirah.Scan": {
+    "in": "In Zirah Scan",
+    "keys": [
+      ["Ctrl+Enter", "Scan a page", "Scan", "scanner paper"],
+      ["Ctrl+S", "Save, or put the pages into the PDF open in Reader", "Save", "put in"],
+      ["Delete", "Delete the chosen page", "Delete", "remove"],
+      ["Ctrl+W", "Close the window", "Close"]
     ]
   },
   "org.zirah.Paint": {

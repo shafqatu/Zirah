@@ -3,11 +3,14 @@ import Zirah.Ui
 
 // A button on the floating tool bar (PillBar): an icon, a word, or the
 // primary Edit button. `on` marks a mode that is switched on (Info, Compare).
+// `command`: the id it runs in the window's list; its tip then names the
+// command and its keys (the window's tipOf, asked only while it shows).
 Item {
     id: b
     property string path: ""
     property string text: ""
     property string label: text
+    property string command: ""
     property bool on: false
     property bool primary: false
     property bool enabled: true
@@ -57,7 +60,16 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: b.enabled; onClicked: b.clicked() }
-    ToolTipText { visible: mouse.containsMouse && b.label !== "" && b.text === "" ; text: b.label }
+    ToolTipText {
+        readonly property string words: {
+            if (!mouse.containsMouse) return ""
+            const w = b.Window.window
+            const own = b.command !== "" && w && typeof w.tipOf === "function" ? w.tipOf(b.command) : ""
+            return own !== "" ? own : (b.text === "" ? b.label : "")
+        }
+        visible: words !== ""
+        text: words
+    }
 
     component ToolTipText: Rectangle {
         property alias text: tipLabel.text

@@ -1,0 +1,18 @@
+# Zirah Scan's helper as a service of the session: Zirah Scan runs sealed
+# (src/seal), without the network or the system bus, so it can't start the
+# helper as its child any more; it connects here (its walls show this socket)
+# and systemd --user starts one helper per connection, the connection as its
+# stdin and stdout (src/scan/helperlink.h).
+[Unit]
+Description=Zirah Scan's helper
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=%t/zirah-scan-helper/socket
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

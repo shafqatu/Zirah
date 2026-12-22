@@ -87,19 +87,69 @@ Window {
         if (entries.length === 0) entries.push({ id: "none", label: qsTr("Nothing here yet"), enabled: false })
         entries.push({ separator: true })
         entries.push({ id: "h:clear", label: qsTr("Clear history"), enabled: Calc.history.length > 0, danger: true })
-        const p = from.mapToItem(menu, 0, from.height + 4)
+        // (from the menu card or the top bar: at the top of the window)
+        const p = from ? from.mapToItem(menu, 0, from.height + 4) : Qt.point(frame.width - 330, titleBar.height + 4)
         menu.menuWidth = 320
         menu.openAt(Math.min(p.x, frame.width - 330), p.y, entries, false)
     }
-    Connections {
-        target: menu
-        function onChosen(id) {
-            if (!id.startsWith("h:")) return
-            if (id === "h:clear") {
-                confirmDialog.ask(qsTr("Clear the history?"), qsTr("The last %1 sums are forgotten.").arg(Calc.history.length),
-                                  qsTr("Clear History"), () => Calc.clearHistory())
-                return
-            }
+    // ---- every command, in one list (src/ui/CommandList.qml): the menu button (F10), the top bar ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Calculator")
+        helpAbout: "app:org.zirah.Calculator"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("tools"),
+                { id: "worksheet", title: qsTr("Worksheet"), icon: "M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" }]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const sheet = advancedView.worksheet
+        const lastLine = sheet.lines.length - 1
+        const lastResult = lastLine >= 0 && Calc.sheetRevision >= 0 ? sheet.resultAt(lastLine) : null
+        const keypad = qsTr("Only on the keypad")
+        const noLines = qsTr("The worksheet is empty")
+        const tab = (id, label) => ({ id: "tab:" + id, menu: "view", label: label, checked: !simple && advancedView.tab === id })
+        return [
+            commands.std("copy", { id: "copyAnswer", label: qsTr("Copy Answer"), shortcut: simple ? "Ctrl+C" : "",
+                                   enabled: simple ? simpleView.error === "" : !!(lastResult && lastResult.result),
+                                   reason: simple ? "" : noLines }),
+            commands.std("paste"),
+            { separator: true, menu: "edit" },
+            { id: "clear", menu: "edit", label: qsTr("Clear"), shortcut: "Esc", enabled: simple, reason: keypad, words: qsTr("reset C") },
+            { id: "negate", menu: "edit", label: qsTr("Change Sign"), shortcut: "F9", enabled: simple, reason: keypad, words: qsTr("minus negative ±") },
+            { id: "simple", menu: "view", label: qsTr("Simple"), checked: simple, words: qsTr("keypad") },
+            { id: "advanced", menu: "view", label: qsTr("Science, Graphs and Units"), checked: !simple, words: qsTr("worksheet advanced") },
+            { separator: true, menu: "view" },
+            tab("graph", qsTr("Graph")), tab("solve", qsTr("Solve")), tab("units", qsTr("Units")), tab("programmer", qsTr("Programmer")),
+            { separator: true, menu: "view" },
+            { id: "degrees", menu: "view", label: qsTr("Degrees"), checked: Calc.degrees, words: qsTr("Radians angles") },
+            { id: "resetGraph", menu: "view", label: qsTr("Reset View"), enabled: !simple && advancedView.tab === "graph",
+              reason: qsTr("Show the graph first"), words: qsTr("Graph zoom") },
+            { id: "stop", menu: "tools", label: qsTr("Stop"), enabled: Calc.busy, reason: qsTr("Nothing is being worked out") },
+            { id: "updateRates", menu: "tools", label: qsTr("Update Currency Rates"),
+              enabled: !Calc.updatingRates && Calc.rates.canFetch !== false, reason: Calc.updatingRates ? qsTr("Updating…") : "",
+              words: qsTr("money exchange") },
+            { id: "history", menu: "worksheet", label: qsTr("History…"), words: qsTr("Earlier sums") },
+            { id: "h:clear", menu: "worksheet", label: qsTr("Clear History…"), enabled: Calc.history.length > 0, reason: qsTr("No history yet") },
+            { separator: true, menu: "worksheet" },
+            { id: "previousSum", menu: "worksheet", label: qsTr("Previous Sum"), shortcut: "Up", enabled: !simple, reason: qsTr("Open the worksheet first") },
+            { id: "nextSum", menu: "worksheet", label: qsTr("Next Sum"), shortcut: "Down", enabled: !simple && sheet.recalled >= 0,
+              reason: simple ? qsTr("Open the worksheet first") : "" },
+            { separator: true, menu: "worksheet" },
+            { id: "lineChange", menu: "worksheet", label: qsTr("Change the Last Line"), enabled: lastLine >= 0, reason: noLines },
+            { id: "lineCopy", menu: "worksheet", label: qsTr("Copy the Last Line"), enabled: lastLine >= 0, reason: noLines },
+            { id: "lineDelete", menu: "worksheet", label: qsTr("Delete the Last Line"), enabled: lastLine >= 0, reason: noLines },
+            { id: "clearWorksheet", menu: "worksheet", label: qsTr("Clear the Worksheet…"), enabled: lastLine >= 0, reason: noLines }
+        ]
+    }
+    // Every command goes through here: the list, the history and line menus, the keys
+    function run(id) {
+        const sheet = advancedView.worksheet
+        if (id.startsWith("tab:")) { setMode("advanced"); advancedView.tab = id.slice(4); return }
+        if (id.startsWith("ws:")) { sheet.lineAction(id, sheet.menuLine); return }
+        if (id.startsWith("h:") && id !== "h:clear") {
             const h = Calc.history[parseInt(id.slice(2))]
             if (!h) return
             if (win.simple) {
@@ -108,6 +158,33 @@ Window {
             } else {
                 advancedView.worksheet.insert(h.expr)
             }
+            return
+        }
+        switch (id) {
+        case "copyAnswer": if (simple) simpleView.copyAnswer(); else sheet.lineAction("ws:copy", sheet.lines.length - 1); break
+        case "paste": if (simple) simpleView.pasteClipboard(); else sheet.pasteIn(); break
+        case "clear": simpleView.press("C"); break
+        case "negate": simpleView.press("±"); break
+        case "simple": setMode("simple"); break
+        case "advanced": setMode("advanced"); break
+        case "degrees": Calc.degrees = !Calc.degrees; break
+        case "resetGraph": advancedView.graph.plot.resetView(); break
+        case "stop": Calc.stop(); break
+        case "updateRates": Calc.updateRates(); break
+        case "history": openHistory(null); break
+        case "h:clear":
+            confirmDialog.ask(qsTr("Clear the history?"), qsTr("The last %1 sums are forgotten.").arg(Calc.history.length),
+                              qsTr("Clear History"), () => Calc.clearHistory())
+            break
+        case "previousSum": sheet.focusInput(); sheet.recall(1); break
+        case "nextSum": sheet.focusInput(); sheet.recall(-1); break
+        case "lineChange": sheet.lineAction("ws:edit", sheet.lines.length - 1); break
+        case "lineCopy": sheet.lineAction("ws:copyLine", sheet.lines.length - 1); break
+        case "lineDelete": sheet.lineAction("ws:delete", sheet.lines.length - 1); break
+        case "clearWorksheet":
+            confirmDialog.ask(qsTr("Clear the worksheet?"), qsTr("All %1 lines are removed.").arg(sheet.lines.length),
+                              qsTr("Clear"), () => advancedView.worksheet.clearAll())
+            break
         }
     }
 
@@ -131,6 +208,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -156,8 +234,7 @@ Window {
             onHistoryClicked: (from) => win.openHistory(from)
             onToast: (text) => win.toast(text)
             onTabChanged: Calc.setSetting("tab", tab)
-            onClearAsked: confirmDialog.ask(qsTr("Clear the worksheet?"), qsTr("All %1 lines are removed.").arg(worksheet.lines.length),
-                                            qsTr("Clear"), () => advancedView.worksheet.clearAll())
+            onClearAsked: win.run("clearWorksheet")
         }
 
         Text {
@@ -201,6 +278,7 @@ Window {
         }
         ContextMenu {
             id: menu
+            onChosen: (id) => win.run(id)
             onClosed: if (win.simple) simpleView.forceActiveFocus(); else advancedView.worksheet.focusInput()
         }
         ConfirmDialog { id: confirmDialog }

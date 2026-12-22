@@ -107,15 +107,21 @@ var SCHEMES = [
       palette: ["#000000", "#C00000", "#006B00", "#7A5200", "#0033CC", "#8B008B", "#006670", "#4D4D4D", "#595959", "#E00000", "#008A00", "#946300", "#0047FF", "#A800A8", "#007F8C", "#000000"] }
 ]
 
-function scheme(name) {
+// A scheme by name: Zirah's own, or one of yours (TerminalApp.ownSchemes:
+// made, from the wallpaper, or from a file; theirs never shadow Zirah's)
+function scheme(name, own) {
+    // A whole scheme (the one being made in the editor)
+    if (name && typeof name === "object") return name.palette && name.palette.length >= 16 ? name : null
     for (let i = 0; i < SCHEMES.length; ++i) if (SCHEMES[i].name === name) return SCHEMES[i]
+    const list = own || []
+    for (let i = 0; i < list.length; ++i) if (list[i].name === name && list[i].palette && list[i].palette.length >= 16) return list[i]
     return null
 }
 
 // The look with a scheme's colours over the theme's (its type, cursor and
 // see-through page stay the theme's)
-function withScheme(look, name) {
-    const s = scheme(name)
+function withScheme(look, name, own) {
+    const s = scheme(name, own)
     if (!s) return look
     return Object.assign({}, look, {
         bg: s.bg, fg: s.fg, cursor: s.cursor, cursorText: s.bg,
@@ -123,4 +129,25 @@ function withScheme(look, name) {
         // A light page stays nearly solid over a dark backdrop (Glass is charcoal)
         alpha: s.kind === "light" ? Math.max(look.alpha, 0.95) : look.alpha
     })
+}
+
+// Terminal's own pictures (src/terminal/pictures, made into WebP when the image
+// is built): the hills at dusk behind a dark page, by day behind a light one,
+// and in outline in Mono. "Picture" with none of the person's own uses these.
+var PICTURES = "/usr/share/zirah/terminal/pictures/"
+function isLight(colour) {
+    const s = String(colour).replace("#", "")
+    const h = s.length === 8 ? s.slice(2) : s          // #AARRGGBB, as QML writes it
+    if (h.length !== 6) return false
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 128
+}
+function hills(pageColour, mono) {
+    return PICTURES + (mono ? "hills-outline" : isLight(pageColour) ? "hills-day" : "hills-dusk") + ".webp"
+}
+function hillsName(path) {
+    const n = String(path).split("/").pop()
+    return n === "hills-outline.webp" ? qsTr("Hills in outline")
+         : n === "hills-day.webp" ? qsTr("Hills by day")
+         : n === "hills-dusk.webp" ? qsTr("Hills at dusk") : ""
 }

@@ -220,22 +220,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return a.runModal() == .alertFirstButtonReturn
     }
 
-    /// Remove Zirah…: its disk and settings go to the Bin (the person can still take them back)
+    /// Uninstall Zirah…: Zirah's disk, everything this app keeps on the Mac and
+    /// the app itself are deleted for good, not put in the Bin, so nothing of
+    /// Zirah is left behind (Uninstall in Store.swift)
     private func removeZirah() {
         let size = ByteCountFormatter.string(fromByteCount: HostInfo.allocatedBytes(Paths.disk), countStyle: .file)
-        guard ask("Remove Zirah from this Mac?",
-                  "Zirah’s disk (\(size)) and this app’s settings go to the Bin. Files only in Zirah go with them; files in shared Mac folders stay. Then drag Zirah from Applications to the Bin.",
-                  "Remove Zirah", danger: true) else { return }
-        let remove = {
-            try? FileManager.default.trashItem(at: Paths.home, resultingItemURL: nil)
+        guard ask("Uninstall Zirah from this Mac?",
+                  "Zirah’s disk (\(size)) with everything that’s only in Zirah, this app’s settings and the app itself are deleted for good. They don’t go to the Bin and can’t be brought back. Files in shared Mac folders stay.",
+                  "Uninstall", danger: true) else { return }
+        let uninstall = {
             self.quitting = true
-            quitApp()
+            self.setup?.end()
+            let left = Uninstall.everything()
+            if !left.isEmpty {
+                let a = NSAlert()
+                a.messageText = "Zirah is uninstalled, but these couldn’t be deleted"
+                a.informativeText = left.map { $0.hasSuffix(".app") ? "Zirah itself: drag it to the Bin" : $0 }.joined(separator: "\n")
+                a.addButton(withTitle: "OK")
+                a.runModal()
+            }
+            // Straight out: a normal quit, or even exit()'s own clean-up (which
+            // flushes preferences), would write this app's files again
+            _exit(0)
         }
         if machine.vm != nil {
-            machine.onStopped = remove
+            machine.onStopped = uninstall
             machine.turnOff()
         } else {
-            remove()
+            uninstall()
         }
     }
 

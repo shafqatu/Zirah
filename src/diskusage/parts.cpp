@@ -100,6 +100,12 @@ QVariantList stepsFor(const QString &kind)
         return {s("table", PartsModel::tr("Growing the part")), s("lock", PartsModel::tr("Growing its encryption")), s("fs", PartsModel::tr("Growing its file system"))};
     if (kind == QLatin1String("restart-to-stick"))
         return {s("entry", PartsModel::tr("Telling the computer to start from the stick next"))};
+    // Zirah's own swap part (zirah-parts-helper swap-size): made another size, or removed
+    if (kind == QLatin1String("swap-size"))
+        return {s("off", PartsModel::tr("Moving what’s in it back into memory")), s("table", PartsModel::tr("Changing the part’s size")),
+                s("blank", PartsModel::tr("Making it blank")), s("on", PartsModel::tr("Turning it on with a new key"))};
+    if (kind == QLatin1String("swap-remove"))
+        return {s("off", PartsModel::tr("Moving what’s in it back into memory")), s("table", PartsModel::tr("Removing the part"))};
     return {};
 }
 QString titleFor(const QString &kind)
@@ -110,6 +116,8 @@ QString titleFor(const QString &kind)
     if (kind == QLatin1String("erase") || kind == QLatin1String("erase-drive")) return PartsModel::tr("Erasing the drive");
     if (kind == QLatin1String("grow-files")) return PartsModel::tr("Growing Your files");
     if (kind == QLatin1String("restart-to-stick")) return PartsModel::tr("Getting ready to start from the stick");
+    if (kind == QLatin1String("swap-size")) return PartsModel::tr("Changing the swap part");
+    if (kind == QLatin1String("swap-remove")) return PartsModel::tr("Removing the swap part");
     return {};
 }
 }   // namespace
@@ -215,6 +223,11 @@ void PartsModel::build(const QByteArray &json)
 {
     const QJsonObject all = QJsonDocument::fromJson(json).object();
     const bool rootEncrypted = all.value(QLatin1String("rootEncrypted")).toBool();
+    // Your files' kind: ext4, or btrfs or XFS (Install Zirah's "Choose my own")
+    const QString rootFs = all.value(QLatin1String("rootFs")).toString();
+    const QString rootFsName = rootFs == QLatin1String("xfs") ? QStringLiteral("XFS") : rootFs.isEmpty() ? QStringLiteral("ext4") : rootFs;
+    // Why Zirah's own swap part stayed off this start (the helper's words), if it did
+    const QString swapOff = all.value(QLatin1String("swapOff")).toString();
     QHash<QString, QVariantMap> health;
     for (const QVariant &v : diskhealth::drives()) {
         const QVariantMap h = v.toMap();
@@ -341,7 +354,7 @@ void PartsModel::build(const QByteArray &json)
                 if (running) {
                     name = tr("Your files");
                     detail = tr("Home, apps and settings");
-                    fsText = rootEncrypted ? tr("Encrypted · ext4") : QStringLiteral("ext4");
+                    fsText = rootEncrypted ? tr("Encrypted · %1").arg(rootFsName) : rootFsName;
                     filesFree = used >= 0 ? partSize - used : -1;
                     filesEnd = start + partSize;
                 } else {
@@ -371,6 +384,13 @@ void PartsModel::build(const QByteArray &json)
                 name = p.value(QLatin1String("placeName")).toString();
                 detail = mine ? tr("Encrypted · opens with Your files") : tr("Shared with Windows and Macs");
                 fsText = mine ? tr("Encrypted · ext4") : QStringLiteral("exFAT");
+            } else if (role == QLatin1String("zirah-swap")) {
+                // Zirah's own (Install Zirah made it): Disks can change its size or remove it
+                cls = QStringLiteral("swap");
+                name = tr("Swap");
+                detail = running ? tr("Encrypted with a new key at every start") : tr("Off this time");
+                fsText = running ? tr("%1 in use").arg(size(std::max(0.0, used))) : QString();
+                why = running ? QString() : swapOff;
             } else if (role == QLatin1String("swap")) {
                 cls = QStringLiteral("other");
                 name = tr("Swap");
@@ -477,7 +497,7 @@ void PartsModel::build(const QByteArray &json)
                            {"segments", segments}, {"freeBytes", freeAll}, {"roomAfterFiles", roomAfterFiles}, {"windows", windows},
                            {"sub", sub}, {"tagKind", tagKind}, {"tagText", tagText}, {"openAt", openAt},
                            {"health", h.value(QStringLiteral("pill")).toString()}, {"healthTone", h.value(QStringLiteral("tone")).toString()},
-                           {"rootEncrypted", rootEncrypted},
+                           {"rootEncrypted", rootEncrypted}, {"rootFs", rootFs},
                            {"canErase", !system}};
     }
     m_disks = out;
@@ -574,7 +594,7 @@ void PartsModel::finishJob(const QString &error, const QVariantMap &result)
     if (m_done) m_pct = 100;
     emit jobChanged();
     if (m_done && m_kind == QLatin1String("restart-to-stick")) {
-        QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+        QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
         return;
     }
     look();
@@ -606,7 +626,8 @@ void PartsModel::setUp(const QString &disk, const QString &kind, const QString &
 {
     m_disk = disk;
     QStringList args{QStringLiteral("set-up"), disk, kind, name.simplified()};
-    if (!name2.trimmed().isEmpty()) args << QString::number(qint64(firstBytes) / kMiB * kMiB) << name2.simplified();
+    // In bytes as the slider has them (whole GB): the helper rounds up to whole MiB
+    if (!name2.trimmed().isEmpty()) args << QString::number(qint64(firstBytes)) << name2.simplified();
     startJob(QStringLiteral("set-up"), args);
 }
 
@@ -625,6 +646,15 @@ void PartsModel::growFiles()
     for (const QVariant &v : std::as_const(m_disks))
         if (v.toMap().value("system").toBool()) m_disk = v.toMap().value("path").toString();
     startJob(QStringLiteral("grow-files"), {QStringLiteral("grow-files")});
+}
+
+// Zirah's own swap part made `bytes` big (whole GB), or removed (0)
+void PartsModel::swapSize(double bytes)
+{
+    for (const QVariant &v : std::as_const(m_disks))
+        if (v.toMap().value("system").toBool()) m_disk = v.toMap().value("path").toString();
+    startJob(bytes > 0 ? QStringLiteral("swap-size") : QStringLiteral("swap-remove"),
+             {QStringLiteral("swap-size"), QString::number(qint64(std::max(0.0, bytes)))});
 }
 
 void PartsModel::restartToStick(const QString &disk)

@@ -84,7 +84,8 @@ Item {
                 e.accepted = true
             }
         }
-        onActiveFocusChanged: if (!activeFocus && editor.active) editor.finish()
+        onActiveFocusChanged: if (!activeFocus && editor.active && !boardSpell.menuOpen) editor.finish()
+        SpellCheck { id: boardSpell; field: "whiteboard/text"; place: qsTr("Whiteboard’s text"); app: "Whiteboard" }
         Rectangle {
             visible: editor.info.type === "text"
             anchors.fill: parent

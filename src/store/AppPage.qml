@@ -97,21 +97,20 @@ Item {
                         PushButton {
                             visible: !!page.app.installed
                             text: qsTr("Remove…")
-                            onClicked: win.askRemove(page.app)
+                            property string command: "remove"
+                            onClicked: win.run(command)
                         }
                         PushButton {
                             visible: !!page.app.installed && !!page.app.updateAvailable
                             text: page.app.held ? qsTr("Update from %1").arg(page.app.heldVersion) : qsTr("Update")
-                            onClicked: page.app.held ? Store.release(page.appId) : Store.updateApps([page.appId])
+                            property string command: "update"
+                            onClicked: win.run(command)
                         }
                         PushButton {
                             primary: true
                             text: page.app.installed ? qsTr("Open") : qsTr("Install")
-                            onClicked: {
-                                if (page.app.installed) { Store.launch(page.appId); return }
-                                const a = page.app
-                                win.whenDownloading(a.name, a.size, () => win.install(a))
-                            }
+                            property string command: page.app.installed ? "open" : "install"
+                            onClicked: win.run(command)
                         }
                     }
                     Column {
@@ -308,7 +307,8 @@ Item {
                         text: qsTr("Website: %1").arg(page.app.homepage || "")
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Open the website")
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally(page.app.homepage) }
+                        property string command: "website"
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("website") }
                     }
                 }
             }

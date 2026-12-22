@@ -172,7 +172,7 @@
   window.ZirahMock = {
     invoke: async (cmd, args) => {
       switch (cmd) {
-        case 'app_info': return { version: '0.1.1', computer, theme: q.get('theme') || 'Frosted', releases: !!(dlArg || dlgo), arch: q.get('arch') || 'x86-64', downloads: DOWNLOADS, autotest: null };
+        case 'app_info': return { version: '0.2.0', computer, theme: q.get('theme') || 'Frosted', releases: !!(dlArg || dlgo), arch: q.get('arch') || 'x86-64', downloads: DOWNLOADS, autotest: null };
         case 'inspect_image': if (dvd) throw dvd; if (missing) throw missing; return JSON.parse(JSON.stringify(image));
         case 'start_precheck': precheck(args.path); return null;
         case 'release_info':

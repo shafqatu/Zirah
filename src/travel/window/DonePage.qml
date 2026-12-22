@@ -25,7 +25,7 @@ StepPage {
                                                                       : qsTr("“%1” keeps its sealed copy until %2. Then Zirah asks if it may empty it.").arg(trip.place || "").arg(trip.keepText)) : qsTr("The sealed copy stays on “%1”.").arg(trip.place || "")) : "")
     noteBad: Travel.problem !== ""
     buttons: [
-        PushButton { height: 32; visible: page.trip.phase === "home"; text: page.drive ? (page.second ? qsTr("Empty the drives’ copies…") : qsTr("Empty the drive’s copy…")) : qsTr("Forget the copy…"); onClicked: page.win.askEmpty() },
+        PushButton { height: 32; visible: page.trip.phase === "home"; text: page.drive ? (page.second ? qsTr("Empty the drives’ copies…") : qsTr("Empty the drive’s copy…")) : qsTr("Forget the copy…"); property string command: "emptyCopy"; onClicked: page.win.run(command) },
         PushButton { height: 32; primary: true; text: qsTr("Done"); onClicked: page.win.close() }
     ]
     HeroCard {

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Sealed Zirah's initrd, the first start of a disk set up with "Choose my
+# own" and a btrfs Your files (zirah-data-partition leaves
+# /run/zirah-start/compress when it made one): btrfs packs what it saves
+# (zstd) in every folder there is so far, and every file and folder made in
+# them later takes that from its folder. Once: the note is removed after.
+set -u
+NOTE=/run/zirah-start/compress
+[ -e "$NOTE" ] || exit 0
+rm -f "$NOTE"
+[ "$(stat -f -c %T /sysroot 2>/dev/null)" = btrfs ] || exit 0
+find /sysroot -xdev -type d -print0 2>/dev/null | while IFS= read -r -d '' dir; do
+    btrfs property set -t inode "$dir" compression zstd 2>/dev/null || echo "zirah-files-compress: $dir keeps no compression" >&2
+done
+echo "zirah-files-compress: Your files packs what it saves (zstd)"

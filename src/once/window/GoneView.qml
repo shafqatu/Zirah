@@ -172,6 +172,7 @@ FocusScope {
                 anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 height: 28; padding: 12; fontSize: 12.5
                 text: qsTr("Install…")
+                property string command: visible ? "install" : ""     // (only while it's showing: the list is the window's step's)
                 onClicked: Once.install()
             }
         }

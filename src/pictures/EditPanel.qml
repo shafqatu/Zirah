@@ -27,6 +27,22 @@ Item {
     signal doneClicked()
     signal cancelClicked()
     signal revertClicked()
+    signal action(string id)             // a command of the window's list
+    // The tabs and Mark up's tools (the window's Image menu lists them too)
+    readonly property var toolList: [{ id: "Adjust", d: Icons.ic.sliders, t: qsTr("Adjust") }, { id: "Crop", d: Icons.ic.crop, t: qsTr("Crop") },
+                                     { id: "Looks", d: Icons.ic.image, t: qsTr("Looks") }, { id: "Retouch", d: Icons.ic.bandage, t: qsTr("Retouch") },
+                                     { id: "Mark up", d: Icons.ic.pen, t: qsTr("Mark up") }, { id: "Resize", d: Icons.ic.resize, t: qsTr("Resize") },
+                                     { id: "Export", d: Icons.ic.export, t: qsTr("Export") }]
+    readonly property var markToolList: [{ id: "select", d: "M5 3l14 9-6 1.5L10 20z", t: qsTr("Select") }, { id: "arrow", d: Icons.ic.arrow, t: qsTr("Arrow") },
+                                         { id: "line", d: Icons.line, t: qsTr("Line") }, { id: "rect", d: Icons.ic.box, t: qsTr("Box") },
+                                         { id: "ellipse", d: Icons.ellipse, t: qsTr("Ellipse") }, { id: "pen", d: Icons.ic.pen, t: qsTr("Pen") },
+                                         { id: "highlighter", d: Icons.highlighter, t: qsTr("Highlighter") }, { id: "text", d: Icons.ic.text, t: qsTr("Text") },
+                                         { id: "step", d: Icons.steps, t: qsTr("Numbered steps") }, { id: "magnify", d: Icons.ic.zoomIn, t: qsTr("Magnifier") },
+                                         { id: "blur", d: Icons.ic.blur, t: qsTr("Blur") }, { id: "pixelate", d: Icons.ic.grid, t: qsTr("Pixelate") }]
+    // Export's two ways out, for the window's File menu too
+    function saveCopy() { const o = Object.assign({ name: copyName.text }, exportOptions); ed.saveCopy(o) }
+    function replaceOriginal() { ed.replaceOriginal(exportOptions) }
+    function undoCrop() { crop.aspect = "free"; ed.reset("crop") }
 
     function exportSet(key, value) {
         const o = Object.assign({}, exportOptions)
@@ -46,10 +62,7 @@ Item {
         id: tabs
         x: 8; y: 10; width: parent.width - 16; height: 48
         Repeater {
-            model: [{ id: "Adjust", d: Icons.ic.sliders, t: qsTr("Adjust") }, { id: "Crop", d: Icons.ic.crop, t: qsTr("Crop") },
-                    { id: "Looks", d: Icons.ic.image, t: qsTr("Looks") }, { id: "Retouch", d: Icons.ic.bandage, t: qsTr("Retouch") },
-                    { id: "Mark up", d: Icons.ic.pen, t: qsTr("Mark up") }, { id: "Resize", d: Icons.ic.resize, t: qsTr("Resize") },
-                    { id: "Export", d: Icons.ic.export, t: qsTr("Export") }]
+            model: panel.toolList
             delegate: Item {
                 required property var modelData
                 readonly property bool on: panel.ed.tool === modelData.id
@@ -107,9 +120,9 @@ Item {
                             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: Icons.ic.wand; color: Tokens.acc }
                             Text { text: qsTr("Auto-enhance"); font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.acc }
                         }
-                        MouseArea { id: autoMouse; anchors.fill: parent; onClicked: panel.ed.autoEnhance(100) }
+                        MouseArea { id: autoMouse; anchors.fill: parent; onClicked: panel.action("autoEnhance") }
                     }
-                    PillButton { id: pickGrey; text: qsTr("Pick grey"); on: panel.pickingGrey; onClicked: panel.pickingGrey = !panel.pickingGrey }
+                    PillButton { id: pickGrey; text: qsTr("Pick grey"); command: "pickGrey"; on: panel.pickingGrey; onClicked: panel.action(command) }
                 }
                 Text {
                     visible: panel.pickingGrey
@@ -178,7 +191,7 @@ Item {
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: Icons.ic.wand; color: Tokens.acc }
                         Text { text: qsTr("Level the horizon"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.acc }
                     }
-                    MouseArea { anchors.fill: parent; onClicked: panel.ed.levelHorizon() }
+                    MouseArea { anchors.fill: parent; onClicked: panel.action("levelHorizon") }
                 }
                 Text { text: qsTr("Turn and flip"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
                 Row {
@@ -211,7 +224,7 @@ Item {
                         font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideText
                     }
                 }
-                PillButton { text: qsTr("Undo the crop"); visible: panel.r.crop !== undefined; onClicked: { crop.aspect = "free"; panel.ed.reset("crop") } }
+                PillButton { text: qsTr("Undo the crop"); command: "undoCrop"; visible: panel.r.crop !== undefined; onClicked: panel.action(command) }
             }
 
             // ======== Looks ========
@@ -312,10 +325,7 @@ Item {
                     id: markGrid
                     columns: 6; spacing: 5
                     Repeater {
-                        model: [{ id: "select", d: "M5 3l14 9-6 1.5L10 20z", t: qsTr("Select") }, { id: "arrow", d: Icons.ic.arrow, t: qsTr("Arrow") }, { id: "line", d: Icons.line, t: qsTr("Line") },
-                                { id: "rect", d: Icons.ic.box, t: qsTr("Box") }, { id: "ellipse", d: Icons.ellipse, t: qsTr("Ellipse") }, { id: "pen", d: Icons.ic.pen, t: qsTr("Pen") },
-                                { id: "highlighter", d: Icons.highlighter, t: qsTr("Highlighter") }, { id: "text", d: Icons.ic.text, t: qsTr("Text") }, { id: "step", d: Icons.steps, t: qsTr("Numbered steps") },
-                                { id: "magnify", d: Icons.ic.zoomIn, t: qsTr("Magnifier") }, { id: "blur", d: Icons.ic.blur, t: qsTr("Blur") }, { id: "pixelate", d: Icons.ic.grid, t: qsTr("Pixelate") }]
+                        model: panel.markToolList
                         delegate: EditChip {
                             required property var modelData
                             width: (pane.width - 25) / 6; height: 34
@@ -509,14 +519,16 @@ Item {
                     }
                 }
                 PushButton {
+                    property string command: "saveCopy"
                     width: parent.width; primary: true; text: panel.ed.busy ? qsTr("Saving…") : qsTr("Save a copy")
                     enabled: !panel.ed.busy
-                    onClicked: { const o = Object.assign({ name: copyName.text }, panel.exportOptions); panel.ed.saveCopy(o) }
+                    onClicked: panel.action(command)
                 }
                 PushButton {
+                    property string command: "replaceOriginal"
                     width: parent.width; enabled: panel.ed.canReplace && !panel.ed.busy
                     text: panel.ed.canReplace ? qsTr("Replace the original (it's kept for Revert)") : qsTr("This kind can't be replaced: save a copy")
-                    onClicked: panel.ed.replaceOriginal(panel.exportOptions)
+                    onClicked: panel.action(command)
                 }
             }
         }
@@ -540,8 +552,8 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            PushButton { text: qsTr("Cancel"); fontSize: 12; onClicked: panel.cancelClicked() }
-            PushButton { text: panel.ed.busy ? qsTr("Saving…") : qsTr("Done"); primary: true; fontSize: 12; enabled: !panel.ed.busy; onClicked: panel.doneClicked() }
+            PushButton { property string command: "cancelEdit"; text: qsTr("Cancel"); fontSize: 12; onClicked: panel.cancelClicked() }
+            PushButton { property string command: "doneEdit"; text: panel.ed.busy ? qsTr("Saving…") : qsTr("Done"); primary: true; fontSize: 12; enabled: !panel.ed.busy; onClicked: panel.doneClicked() }
         }
     }
 

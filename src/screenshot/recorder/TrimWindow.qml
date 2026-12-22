@@ -79,13 +79,60 @@ Window {
     }
     function seek(time) { player.setPosition(Math.round(Math.max(0, Math.min(session.duration, time)) * 1000)) }
 
-    Shortcut { sequence: "Space"; enabled: !session.busy; onActivated: win.togglePlay() }
-    Shortcut { sequence: "Left"; onActivated: win.seek(player.position / 1000 - 1) }
-    Shortcut { sequence: "Right"; onActivated: win.seek(player.position / 1000 + 1) }
-    Shortcut { sequence: "I"; onActivated: win.start = Math.min(player.position / 1000, win.end - 0.5) }
-    Shortcut { sequence: "O"; onActivated: win.end = Math.max(player.position / 1000, win.start + 0.5) }
-    Shortcut { sequence: "Escape"; onActivated: if (session.busy) session.cancel(); else win.close() }
-    Shortcut { sequences: [StandardKey.Save]; onActivated: session.save(win.options) }
+    // ---- the commands: one list for the menu card (F10), the top bar and search ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Screenshot")
+        helpAbout: "app:org.zirah.Screenshot"
+        closeKey: "Esc"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), { id: "playback", title: qsTr("Playback"), icon: "M7 5l12 7-12 7z" }]
+        entries: () => {
+            const busy = session.busy
+            const busyText = session.busyWhat === "copy" ? qsTr("Copying…") : qsTr("Saving…")
+            const notReady = qsTr("The recording couldn't be read")
+            return [
+                commands.std("save", { enabled: !busy && session.ready, reason: busy ? busyText : notReady, words: qsTr("keep export video gif") }),
+                { id: "stopSaving", menu: "file", label: qsTr("Stop Saving"), shortcut: "Esc", enabled: busy, reason: qsTr("Nothing is being saved"),
+                  words: qsTr("cancel") },
+                { separator: true, menu: "file" },
+                { id: "delete", menu: "file", label: qsTr("Move the Recording to Trash"), enabled: !busy, reason: busyText, words: qsTr("delete remove") },
+                { id: "copy", menu: "edit", label: qsTr("Copy the Recording"), enabled: !busy && session.ready, reason: busy ? busyText : notReady,
+                  words: qsTr("clipboard paste") },
+                { id: "playPause", menu: "playback", label: win.playing ? qsTr("Pause") : qsTr("Play"), shortcut: "Space",
+                  enabled: !busy && session.ready, reason: busy ? busyText : notReady, words: qsTr("play pause watch") },
+                { id: "back1", menu: "playback", label: qsTr("Back 1 Second"), shortcut: "Left", enabled: session.ready, reason: notReady, words: qsTr("rewind") },
+                { id: "forward1", menu: "playback", label: qsTr("On 1 Second"), shortcut: "Right", enabled: session.ready, reason: notReady, words: qsTr("forward skip") },
+                { separator: true, menu: "playback" },
+                { id: "setStart", menu: "playback", label: qsTr("Start Here"), shortcut: "I", enabled: session.ready, reason: notReady,
+                  words: qsTr("trim cut beginning in") },
+                { id: "setEnd", menu: "playback", label: qsTr("End Here"), shortcut: "O", enabled: session.ready, reason: notReady,
+                  words: qsTr("trim cut finish out") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        switch (id) {
+        case "save": session.save(win.options); break
+        case "stopSaving": session.cancel(); break
+        case "delete": session.remove(); break
+        case "copy": session.copy(win.options); break
+        case "playPause": win.togglePlay(); break
+        case "back1": win.seek(player.position / 1000 - 1); break
+        case "forward1": win.seek(player.position / 1000 + 1); break
+        case "setStart": win.start = Math.min(player.position / 1000, win.end - 0.5); break
+        case "setEnd": win.end = Math.max(player.position / 1000, win.start + 0.5); break
+        }
+    }
+
+    Shortcut { sequence: "Space"; enabled: !session.busy; onActivated: win.run("playPause") }
+    Shortcut { sequence: "Left"; onActivated: win.run("back1") }
+    Shortcut { sequence: "Right"; onActivated: win.run("forward1") }
+    Shortcut { sequence: "I"; onActivated: win.run("setStart") }
+    Shortcut { sequence: "O"; onActivated: win.run("setEnd") }
+    Shortcut { sequence: "Escape"; onActivated: if (session.busy) win.run("stopSaving"); else win.close() }
+    Shortcut { sequences: [StandardKey.Save]; onActivated: win.run("save") }
 
     // ---- window ---------------------------------------------------------------------
     Item {
@@ -104,6 +151,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -138,7 +186,7 @@ Window {
                         fillMode: Image.PreserveAspectFit
                     }
                     VideoSinkView { id: view; anchors.fill: parent }
-                    MouseArea { anchors.fill: parent; onClicked: win.togglePlay() }
+                    MouseArea { anchors.fill: parent; onClicked: win.run("playPause") }
 
                     Rectangle {   // the big play button
                         anchors.centerIn: parent
@@ -148,7 +196,7 @@ Window {
                         border.width: win.mono ? 1 : 0
                         border.color: "#FFFFFF"
                         PlayGlyph { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; size: 24; color: "#FFFFFF" }
-                        MouseArea { anchors.fill: parent; onClicked: win.togglePlay() }
+                        MouseArea { anchors.fill: parent; onClicked: win.run("playPause") }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Play")
                     }
@@ -178,7 +226,7 @@ Window {
                             path: "M8 5v14 M16 5v14"
                         }
                         PlayGlyph { anchors.centerIn: parent; visible: !win.playing; size: 14; color: win.c.sText }
-                        MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.togglePlay() }
+                        MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("playPause") }
                         Accessible.role: Accessible.Button
                         Accessible.name: win.playing ? qsTr("Pause") : qsTr("Play")
                     }
@@ -320,24 +368,26 @@ Window {
                             color: win.dangerInk
                             font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
                         }
-                        MouseArea { id: deleteMouse; anchors.fill: parent; hoverEnabled: true; onClicked: session.remove() }
+                        MouseArea { id: deleteMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("delete") }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Delete the recording (it goes to the Trash)")
                     }
                     Item { Layout.fillWidth: true }
                     PushButton {
+                        property string command: "copy"
                         Layout.preferredHeight: 32
                         text: session.busy && session.busyWhat === "copy" ? qsTr("Copying… %1%").arg(Math.round(session.progress * 100)) : qsTr("Copy")
                         fontSize: 13
-                        onClicked: session.copy(win.options)
+                        onClicked: win.run(command)
                     }
                     PushButton {
+                        property string command: "save"
                         Layout.preferredHeight: 32
                         primary: true
                         padding: 18
                         text: session.busy && session.busyWhat === "save" ? qsTr("Saving… %1%").arg(Math.round(session.progress * 100)) : qsTr("Save")
                         fontSize: 13
-                        onClicked: session.save(win.options)
+                        onClicked: win.run(command)
                     }
                 }
                 Text {

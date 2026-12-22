@@ -157,7 +157,11 @@ same "$T/esp/EFI/Linux/zirah_$V.efi" "$UKI" "the ESP's start file is this UKI"
 : > "$T/pat"
 for k in secureboot.key pcr-initrd.key mldsa.key updates-signing.asc; do
     [ -f "$KEYS/$k" ] || { bad "no $k in $KEYS to look for"; continue; }
-    sed -n '3p' "$KEYS/$k" >> "$T/pat"
+    # The middle one of its full lines. Not an early line: an RSA key's first
+    # lines are its modulus, which is public and which every signature that
+    # carries the certificate has too (line 3 of the Secure Boot key showed up
+    # in the /usr signature's base64 in 0.9.6, where it lined up by chance)
+    awk 'length($0) == 64 && !/^-/ { l[++n] = $0 } END { if (n) print l[int((n + 1) / 2)] }' "$KEYS/$k" >> "$T/pat"
 done
 sed -i '/^$/d' "$T/pat"
 [ "$(wc -l < "$T/pat")" -ge 4 ] || bad "couldn't take lines from the private keys"

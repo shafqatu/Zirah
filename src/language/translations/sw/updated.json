@@ -2,13 +2,6 @@
  "Added %1.": "%1 imeongezwa.",
  "Added %1; it comes in at the next restart.": "%1 imeongezwa; itaingia wakati wa kuanzisha upya unaofuata.",
  "Downloading it stopped: %1": "Kukipakua kulisimama: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 haikuweza kutayarishwa.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 haisubiri programu jalizi.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 inasubiri programu jalizi zake; marekebisho ya usalama tu ndiyo huingia bila hizo.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah haikuweza kufikia seva yake ya masasisho. Itajaribu tena baadaye.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah haikuweza kufikia seva yake ya masasisho. Jaribu tena kompyuta hii ikiwa mtandaoni.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah haina programu jalizi iitwayo “%1” kwa kompyuta hii.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah ilianzishwa kwa michoro salama, kwa hivyo programu jalizi iliachwa nje mara hii.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Haitolewi tena kwa Zirah %1. Sasisha hadi Zirah %2, kisha uipate.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Haijatiwa sahihi na Zirah, kwa hivyo haikutumika.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Iliachwa nje baada ya kuanza mara %1 mfululizo ambazo hazikufika kwenye eneo-kazi.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Mfumo haukuipokea wakati wa kuanza.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Bado hakuna programu jalizi ya Zirah %1. Zirah hukagua kila siku.",
  "This driver doesn’t support this card.": "Kiendeshi hiki hakitumii kadi hii.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Iliingia bila programu jalizi zake, ikiwa na michoro rahisi hadi zitakapokuwa tayari."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Iliingia bila programu jalizi zake, ikiwa na michoro rahisi hadi zitakapokuwa tayari.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 haikuweza kutayarishwa.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 haisubiri programu jalizi.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 inasubiri programu jalizi zake; marekebisho ya usalama tu ndiyo huingia bila hizo.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah haikuweza kufikia seva yake ya masasisho. Itajaribu tena baadaye.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah haikuweza kufikia seva yake ya masasisho. Jaribu tena kompyuta hii ikiwa mtandaoni.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah haina programu jalizi iitwayo “%1” kwa kompyuta hii.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah ilianzishwa kwa michoro salama, kwa hivyo programu jalizi iliachwa nje mara hii."
 }

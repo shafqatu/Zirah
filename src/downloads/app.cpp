@@ -359,6 +359,8 @@ void App::refreshSelected()
     m["error"] = d->error;
     m["canPause"] = d->hasWork() && !d->watched;
     m["canResume"] = d->state == Download::Paused;
+    // Waiting for its turn or the set hours: Start Now (as the row's own button)
+    m["canStart"] = d->hasWork() && (why == QLatin1String("slot") || why == QLatin1String("schedule"));
     m["done"] = d->state == Download::Done;
     m_selected = m;
     emit selectedChanged();

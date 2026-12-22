@@ -2,13 +2,6 @@
  "Added %1.": "Pridėta %1.",
  "Added %1; it comes in at the next restart.": "Pridėta %1; įsigalios per kitą paleidimą iš naujo.",
  "Downloading it stopped: %1": "Atsisiuntimas sustojo: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 nepavyko paruošti.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 nelaukia priedų.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 laukia savo priedų; be jų įdiegiamas tik saugos pataisymas.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah nepavyko pasiekti naujinimų serverio. Bandys vėliau.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah negalėjo pasiekti savo naujinimų serverio. Bandykite dar kartą, kai kompiuteris bus prisijungęs prie interneto.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah neturi priedo „%1“ šiam kompiuteriui.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah paleista saugiuoju grafikos režimu, todėl šįkart priedas praleistas.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Zirah %1 jis nebeteikiamas. Atnaujinkite į Zirah %2 ir tada gaukite jį.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Jo nepasirašė Zirah, todėl jis nebuvo naudojamas.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Jis buvo praleistas po %1 paleidimų iš eilės, kurie nepasiekė darbalaukio.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sistema jo nepriėmė paleidimo metu.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Zirah %1 dar nėra priedo. Zirah tikrina kasdien.",
  "This driver doesn’t support this card.": "Ši tvarkyklė nepalaiko šios plokštės.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Paleista be priedų, su paprasta grafika, kol jie bus paruošti."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Paleista be priedų, su paprasta grafika, kol jie bus paruošti.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 nepavyko paruošti.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 nelaukia priedų.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 laukia savo priedų; be jų įdiegiamas tik saugos pataisymas.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah nepavyko pasiekti naujinimų serverio. Bandys vėliau.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah negalėjo pasiekti savo naujinimų serverio. Bandykite dar kartą, kai kompiuteris bus prisijungęs prie interneto.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah neturi priedo „%1“ šiam kompiuteriui.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah paleista saugiuoju grafikos režimu, todėl šįkart priedas praleistas."
 }

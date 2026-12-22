@@ -146,22 +146,13 @@ Item {
         list.push(trashIt)
         return list
     }
+    // The window's commands (Main.qml's run); a drive's are this drive's
     function act(id) {
         switch (id) {
-        case "open": host.openRow(host.selectedRow); break
-        case "reveal": host.showInFolder(sel[0]); break
-        case "origin": host.run("origin"); break
-        case "rename": host.startRename(); break
-        case "trash": host.trashSelection(); break
-        case "restore": host.restoreSelection(); break
-        case "delete": host.deleteSelection(); break
-        case "uninstall": host.uninstallSelection(); break
-        case "copy": host.run("copy"); break
-        case "empty": host.emptyTrash(); break
-        case "newfolder": host.newFolder(); break
-        case "paste": host.run("paste"); break
         case "eject": host.ejectDrive(driveHere); break
         case "format": host.formatDrive(driveHere); break
+        case "newfolder": host.run("newFolder"); break
+        default: host.run(id)
         }
     }
 

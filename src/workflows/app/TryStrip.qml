@@ -55,8 +55,8 @@ Item {
     Row {
         anchors.right: parent.right; anchors.rightMargin: 14; y: 8
         spacing: 6
-        PushButton { text: qsTr("Choose another file"); fontSize: 12; onClicked: strip.another() }
-        PushButton { text: qsTr("Close"); fontSize: 12; onClicked: { strip.editor.clearTry(); strip.app.under = "runs" } }
+        PushButton { text: qsTr("Choose another file"); fontSize: 12; property string command: "tryFile"; onClicked: strip.another() }
+        PushButton { text: qsTr("Close"); fontSize: 12; property string command: "closeTry"; onClicked: { strip.editor.clearTry(); strip.app.under = "runs" } }
     }
 
     Flickable {

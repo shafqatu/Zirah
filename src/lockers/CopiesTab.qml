@@ -21,7 +21,8 @@ Column {
     readonly property var settings: Copies.lockers ? Copies.settingsFor(name) : ({})
     spacing: 12
 
-    onPickedChanged: if (picked && manifest.copy !== picked.id) Copies.lookInside(name, picked.id)
+    onPickedChanged: { win.pickedCopy = picked; if (picked && manifest.copy !== picked.id) Copies.lookInside(name, picked.id) }
+    Component.onDestruction: if (win.pickedCopy === picked) win.pickedCopy = null
     Component.onCompleted: { Copies.refresh(); if (picked) Copies.lookInside(name, picked.id) }
     Connections {
         target: Copies
@@ -84,7 +85,7 @@ Column {
                 color: goCard.deep.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
         }
-        PushButton { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Stop"); onClicked: Copies.stop() }
+        PushButton { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Stop"); readonly property string command: "stopBackup"; onClicked: win.run(command) }
     }
 
     // ---- The copies through time
@@ -248,7 +249,8 @@ Column {
                     PushButton {
                         text: tab.info.here === false ? qsTr("Bring back…") : qsTr("Put back…"); primary: true
                         enabled: !Copies.busy && Copies.problem === ""
-                        onClicked: win.askPutBack(tab.name, tab.picked)
+                        readonly property string command: "putBack"
+                        onClicked: win.run(command)
                     }
                 }
             }
@@ -387,8 +389,8 @@ Column {
             id: jobButtons
             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            PushButton { text: tab.info.inJob ? qsTr("Open in Jobs") : qsTr("Add to the job"); onClicked: tab.info.inJob ? Copies.openJob() : Copies.addToJob(tab.name) }
-            PushButton { text: qsTr("Back up now"); enabled: !Copies.busy && Copies.problem === ""; onClicked: Copies.backUpNow([tab.name]) }
+            PushButton { text: tab.info.inJob ? qsTr("Open in Jobs") : qsTr("Add to the job"); readonly property string command: tab.info.inJob ? "scheduleBackup" : "addToJob"; onClicked: win.run(command) }
+            PushButton { text: qsTr("Back up now"); enabled: !Copies.busy && Copies.problem === ""; readonly property string command: "backUpNow"; onClicked: win.run(command) }
         }
     }
 }

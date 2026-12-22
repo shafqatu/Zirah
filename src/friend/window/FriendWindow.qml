@@ -13,6 +13,8 @@ Window {
     property bool shown: true
     property bool escapes: true             // Esc is ours (not on the friend's screen)
     property string name: ""                // the title; `title` is made of it
+    property CommandList commands: null     // each of the two windows has its own (AskedMain, GiveMain)
+    readonly property Item pageItem: pages.item
     signal closeWanted()
     signal escaped()
     function say(words) { toast.say(words) }
@@ -73,6 +75,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: win.commands
         }
         Panel {
             id: panel

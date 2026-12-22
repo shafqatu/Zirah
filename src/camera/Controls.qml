@@ -29,10 +29,14 @@ Item {
                 anchors.centerIn: parent
                 spacing: 3
                 Repeater {
-                    model: [{ id: "photo", label: qsTr("Photo"), icon: Icons.photo }, { id: "video", label: qsTr("Video"), icon: Icons.video },
-                            { id: "qr", label: qsTr("QR code"), icon: Icons.qr }, { id: "mirror", label: qsTr("Mirror"), icon: Icons.mirror }]
+                    model: [{ id: "photo", label: qsTr("Photo"), icon: Icons.photo, command: "modePhoto" },
+                            { id: "video", label: qsTr("Video"), icon: Icons.video, command: "modeVideo" },
+                            { id: "qr", label: qsTr("QR code"), icon: Icons.qr, command: "modeQr" },
+                            { id: "mirror", label: qsTr("Mirror"), icon: Icons.mirror, command: "modeMirror" }]
                     delegate: Rectangle {
+                        id: seg
                         required property var modelData
+                        readonly property string command: modelData.command
                         readonly property bool on: CameraApp.mode === modelData.id
                         width: segLabel.implicitWidth + 40; height: 28
                         radius: Tokens.segR - 3
@@ -46,6 +50,7 @@ Item {
                             Text { id: segLabel; text: modelData.label; color: parent.parent.on ? Tokens.segOnInk : Tokens.segInk; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: parent.parent.on ? Font.Bold : Font.Medium }
                         }
                         MouseArea { id: segMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: CameraApp.mode = modelData.id }
+                        HoverTip { target: seg; hovered: segMouse.containsMouse; command: seg.command; text: seg.modelData.label }
                     }
                 }
             }
@@ -144,17 +149,20 @@ Item {
             RoundButton {
                 visible: ctl.mode === "video" && CameraApp.recording && !ctl.taking
                 icon: CameraApp.paused ? Icons.video : Icons.pause
+                command: "pauseFilming"
                 tip: CameraApp.paused ? qsTr("Go on filming") : qsTr("Pause")
                 onClicked: CameraApp.togglePause()
             }
             Shutter {
                 anchors.verticalCenter: parent.verticalCenter
+                command: "shutter"
                 mode: ctl.taking ? "photo" : ctl.mode
                 ready: CameraApp.state === "live"
             }
             RoundButton {
                 visible: ctl.mode === "video" && CameraApp.recording && !ctl.taking
                 icon: Icons.photo
+                command: "takePhoto"
                 tip: qsTr("Take a photo while filming")
                 onClicked: CameraApp.takePhoto()
             }
@@ -208,6 +216,7 @@ Item {
             ToolButton {
                 visible: ctl.mode === "photo"
                 icon: Icons.timer
+                command: "timer"
                 label: CameraApp.timer === 0 ? qsTr("Off") : qsTr("%1 s").arg(CameraApp.timer)
                 on: CameraApp.timer > 0
                 tip: qsTr("Timer: off, 3 or 10 seconds")
@@ -216,6 +225,7 @@ Item {
             ToolButton {
                 visible: ctl.mode === "qr"
                 icon: Icons.picture
+                command: "readPicture"
                 label: qsTr("From a picture")
                 tip: qsTr("Drop a picture on the window to read its code")
                 onClicked: CameraApp.message(qsTr("Drop a picture with a code on the window."))
@@ -223,6 +233,7 @@ Item {
             ToolButton {
                 visible: ctl.mode === "qr" || ctl.mode === "mirror"
                 icon: Icons.light
+                command: "light"
                 label: qsTr("Light")
                 on: ctl.mode === "mirror"
                 tip: qsTr("Light your face with the screen")
@@ -231,6 +242,7 @@ Item {
             ToolButton {
                 visible: ctl.mode === "photo" || ctl.mode === "video"
                 icon: Icons.flip
+                command: "flip"
                 label: qsTr("Flip")
                 on: CameraApp.flip
                 tip: qsTr("Show the picture as in a mirror (photos are always saved the right way round)")
@@ -239,12 +251,14 @@ Item {
             ToolButton {
                 visible: ctl.mode !== "qr"
                 icon: Icons.grid
+                command: "grid"
                 label: qsTr("Grid")
                 on: CameraApp.grid
                 onClicked: CameraApp.grid = !CameraApp.grid
             }
             ToolButton {
                 icon: Icons.camera
+                command: "cameras"
                 label: ({ front: qsTr("Built-in"), back: qsTr("Back", "the camera on the back"), usb: qsTr("USB") })[CameraApp.current.place] || qsTr("Camera")
                 tip: qsTr("Cameras")
                 onClicked: ctl.camerasClicked()
@@ -266,6 +280,7 @@ Item {
         id: rb
         property string icon: ""
         property string tip: ""
+        property string command: ""
         signal clicked()
         anchors.verticalCenter: parent.verticalCenter
         width: 44; height: 44; radius: 22
@@ -275,5 +290,6 @@ Item {
         Accessible.name: tip
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2.1; path: rb.icon; color: Tokens.ink }
         MouseArea { id: rbMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
+        HoverTip { target: rb; hovered: rbMouse.containsMouse; command: rb.command; text: rb.tip }
     }
 }

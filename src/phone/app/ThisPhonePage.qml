@@ -96,15 +96,22 @@ Flickable {
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; spacing: 6
                     visible: !!page.media.player
+                    // (Phone › Previous Track, Play the Music, Next Track: their names in the tip)
                     Repeater {
-                        model: [["Previous", G.prev], ["PlayPause", page.media.isPlaying ? G.pause : G.play], ["Next", G.next]]
+                        model: [["Previous", G.prev, "mediaPrevious", qsTr("Previous Track")],
+                                ["PlayPause", page.media.isPlaying ? G.pause : G.play, "mediaPlayPause",
+                                 page.media.isPlaying ? qsTr("Pause the Music") : qsTr("Play the Music")],
+                                ["Next", G.next, "mediaNext", qsTr("Next Track")]]
                         Rectangle {
+                            id: mediaButton
                             required property var modelData
+                            readonly property string command: modelData[2]
                             width: 30; height: 30; radius: page.c.square ? 0 : 15; color: mm.containsMouse ? page.c.hover : Qt.alpha(page.c.text, 0.06)
                             PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.4; path: modelData[1]; color: page.c.text }
                             Accessible.role: Accessible.Button
-                            Accessible.name: modelData[0]
+                            Accessible.name: modelData[3]
                             MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Phone.media(modelData[0]) }
+                            HoverTip { target: mediaButton; hovered: mm.containsMouse; command: mediaButton.command; text: mediaButton.modelData[3] }
                         }
                     }
                 }

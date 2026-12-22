@@ -3,6 +3,7 @@ import QtQuick.Window
 import Zirah.Ui
 import Zirah.App
 import Zirah.Passwords
+import "Icons.js" as Icons
 
 // Zirah Passwords: the groups on the left, the list, and the selected item.
 // Until the login password is typed in the keyring's prompt, only the
@@ -126,26 +127,130 @@ Window {
     }
     onClosing: Passwords.saveWindowState(win.width, win.height, win.maximized)
 
-    Shortcut { sequence: "Ctrl+F"; enabled: win.open && !win.anySheet; onActivated: sidebar.searchField.forceActiveFocus() }
-    Shortcut { sequence: "Ctrl+N"; enabled: !win.anySheet; onActivated: win.newItem() }
-    Shortcut { sequence: "Ctrl+L"; enabled: win.open && !win.anySheet; onActivated: Passwords.lock() }
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check; every key and button runs run(id) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Passwords")
+        helpAbout: "app:org.zirah.Passwords"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "item", title: qsTr("Item"), icon: Icons.key }]
+        entries: () => {
+            const d = Passwords.detail
+            const has = win.open && !!d.id
+            const live = has && !d.deleted
+            const passkey = d.kind === "passkey"
+            const free = !win.anySheet
+            const locked = qsTr("Unlock Passwords first")
+            const pick = qsTr("Select an item first")
+            const busy = qsTr("Close the open sheet first")
+            // why an item's command can't be used: locked, nothing picked, deleted, or what's given
+            const why = (own) => !win.open ? locked : !d.id ? pick : d.deleted ? qsTr("Recover it first") : own
+            const sites = d.sites || []
+            const fixes = ((d.note || {}).actions || []).map(a => a.id)
+            const out = [
+                { id: "newItem", menu: "file", label: Passwords.group === "notes" ? qsTr("New Note…") : qsTr("New Password…"), shortcut: "Ctrl+N",
+                  enabled: win.open && free, reason: win.open ? busy : locked, words: qsTr("add login secure note") },
+                { separator: true, menu: "file" },
+                { id: "import", menu: "file", label: qsTr("Import…"), words: qsTr("csv firefox chrome bitwarden 1password") },
+                { id: "export", menu: "file", label: qsTr("Export…"), words: qsTr("backup new install") },
+                { separator: true, menu: "file" },
+                { id: "lock", menu: "file", label: qsTr("Lock"), shortcut: "Ctrl+L", enabled: win.open && free,
+                  reason: win.open ? busy : qsTr("Passwords is locked already") },
+                { id: "unlock", menu: "file", label: qsTr("Unlock…"), enabled: !win.open && Passwords.ready && Passwords.available && !Passwords.asking,
+                  reason: win.open ? qsTr("Passwords is open already") : Passwords.asking ? qsTr("Waiting for your password")
+                                   : qsTr("The keyring isn’t answering"), words: qsTr("open login password") },
+
+                { id: "copyUsername", menu: "edit", label: qsTr("Copy User Name"),
+                  enabled: live && d.kind !== "note" && (d.username || "") !== "", reason: why(qsTr("This item has no user name")) },
+                { id: "copyPassword", menu: "edit", label: qsTr("Copy Password"), shortcut: "Ctrl+Shift+C",
+                  enabled: live && !!d.hasPassword && free, reason: !free ? busy : why(qsTr("This item has no password")) },
+                { id: "copyCode", menu: "edit", label: qsTr("Copy Verification Code"),
+                  enabled: live && !!d.hasCode && !!Passwords.codes[d.id], reason: why(qsTr("This item has no code")), words: qsTr("two-step totp") },
+                { separator: true, menu: "edit" },
+                { id: "edit", menu: "edit", label: qsTr("Edit…"), shortcut: "Ctrl+E", enabled: live && !passkey && free,
+                  reason: !free ? busy : why(qsTr("Passkeys can’t be changed here")), words: qsTr("change") },
+                { id: "delete", menu: "edit", label: d.deleted ? qsTr("Delete Now…") : passkey ? qsTr("Delete Passkey…") : qsTr("Delete"),
+                  shortcut: "Del", enabled: has && free, reason: !win.open ? locked : !free ? busy : pick, words: qsTr("remove trash") },
+                { separator: true, menu: "edit" },
+                commands.std("find", { label: qsTr("Search…"), enabled: win.open && free, reason: win.open ? busy : locked }),
+
+                { id: "reveal", menu: "view", label: qsTr("Show Password"), checked: Passwords.revealed !== "",
+                  enabled: live && !!d.hasPassword, reason: why(qsTr("This item has no password")), words: qsTr("reveal hide see") }
+            ]
+            for (const g of Icons.groups)
+                out.push({ id: g.id, menu: "go", label: qsTranslate("Groups", g.label), checked: win.open && Passwords.group === g.id,
+                            enabled: win.open, reason: locked })
+            out.push({ separator: true, menu: "go" },
+                { id: "previousItem", menu: "go", label: qsTr("Previous Item"), shortcut: "Up",
+                  enabled: win.open && Passwords.rows.length > 0, reason: win.open ? qsTr("Nothing in this list") : locked },
+                { id: "nextItem", menu: "go", label: qsTr("Next Item"), shortcut: "Down",
+                  enabled: win.open && Passwords.rows.length > 0, reason: win.open ? qsTr("Nothing in this list") : locked },
+
+                { id: "fill", menu: "item", label: qsTr("Fill in Firefox…"),
+                  enabled: live && d.kind === "login" && !!d.hasPassword && sites.length > 0,
+                  reason: why(qsTr("Only for passwords with a website")), words: qsTr("autofill browser sign in") },
+                { id: "site", menu: "item", label: qsTr("Go to the Site"), enabled: has && sites.length > 0 && sites[0] !== "",
+                  reason: !win.open ? locked : !d.id ? pick : qsTr("This item has no website"), words: qsTr("website open browser change") },
+                { id: "strong", menu: "item", label: qsTr("Make a Strong Password…"), enabled: live && fixes.indexOf("strong") >= 0,
+                  reason: why(qsTr("Only for weak or reused passwords")), words: qsTr("generate new better") },
+                { separator: true, menu: "item" },
+                { id: "recover", menu: "item", label: qsTr("Recover"), enabled: has && !!d.deleted,
+                  reason: !win.open ? locked : qsTr("Only for deleted items"), words: qsTr("restore undelete put back") })
+            return out
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        const d = Passwords.detail
+        switch (id) {
+        case "newItem": newItem(); break
+        case "import": importSheet.open(); break
+        case "export": exportSheet.open(); break
+        case "lock": Passwords.lock(); break
+        case "unlock": Passwords.unlock(); break
+        case "copyUsername": Passwords.copyText(d.username, qsTr("User name")); break
+        case "copyPassword": Passwords.copyPassword(d.id); break
+        case "copyCode": Passwords.copyCode(d.id); break
+        case "edit": detailAction("edit"); break
+        case "delete":
+            if (d.deleted) detailAction("purge")
+            else if (d.kind === "passkey") detailAction("deletePasskey")
+            else Passwords.remove(d.id)
+            break
+        case "find": sidebar.searchField.forceActiveFocus(); break
+        case "reveal": Passwords.reveal(Passwords.revealed === ""); break
+        case "previousItem": list.move(-1); list.view.forceActiveFocus(); break
+        case "nextItem": list.move(1); list.view.forceActiveFocus(); break
+        case "fill": case "site": case "strong": case "recover": detailAction(id); break
+        default:
+            if (Icons.groups.some(g => g.id === id)) Passwords.group = id
+        }
+    }
+
+    Shortcut { sequence: "Ctrl+F"; enabled: win.open && !win.anySheet; onActivated: win.run("find") }
+    // (locked, it asks to unlock first)
+    Shortcut { sequence: "Ctrl+N"; enabled: !win.anySheet; onActivated: win.run("newItem") }
+    Shortcut { sequence: "Ctrl+L"; enabled: win.open && !win.anySheet; onActivated: win.run("lock") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut {
         sequence: "Ctrl+E"
         enabled: win.open && !win.anySheet && !!Passwords.detail.id && !Passwords.detail.deleted && Passwords.detail.kind !== "passkey"
-        onActivated: itemSheet.openEdit(Passwords.detail, false)
+        onActivated: win.run("edit")
     }
     Shortcut {
         sequence: "Ctrl+Shift+C"
         enabled: win.open && !win.anySheet && !!Passwords.detail.hasPassword && !Passwords.detail.deleted
-        onActivated: Passwords.copyPassword(Passwords.detail.id)
+        onActivated: win.run("copyPassword")
     }
     Shortcut {
         sequence: StandardKey.Delete
         enabled: win.open && !win.anySheet && !!Passwords.detail.id && list.view.activeFocus
-        onActivated: Passwords.detail.deleted ? win.detailAction("purge")
-                     : Passwords.detail.kind === "passkey" ? win.detailAction("deletePasskey") : Passwords.remove(Passwords.detail.id)
+        onActivated: win.run("delete")
     }
 
     // ---- window ----------------------------------------------------------------------------------
@@ -170,6 +275,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Item {
@@ -185,8 +291,7 @@ Window {
                     id: sidebar
                     anchors.fill: parent
                     anchors.bottomMargin: awayNote.visible ? awayNote.height + 4 : 0
-                    onImportClicked: importSheet.open()
-                    onExportClicked: exportSheet.open()
+                    onCommand: (id) => win.run(id)
                     onDownFromSearch: { list.view.forceActiveFocus(); if (!Passwords.selectedId && Passwords.rows.length) Passwords.selectedId = Passwords.rows[0].id }
                 }
                 // Travelling: how many aren't here (src/travel)
@@ -201,6 +306,7 @@ Window {
                 LockedView {
                     visible: Passwords.ready
                     anchors.fill: parent
+                    onCommand: (id) => win.run(id)
                 }
             }
 
@@ -213,7 +319,8 @@ Window {
                 ItemList {
                     id: list
                     anchors.fill: parent
-                    onNewClicked: win.newItem()
+                    commands: commands
+                    onNewClicked: win.run("newItem")
                 }
             }
             Panel {
@@ -222,7 +329,8 @@ Window {
                 height: parent.height
                 Detail {
                     anchors.fill: parent
-                    onAction: (id) => win.detailAction(id)
+                    // (the item's own buttons: Delete now and a passkey's Delete… are Delete's)
+                    onAction: (id) => win.run(id === "purge" || id === "deletePasskey" ? "delete" : id)
                 }
             }
         }

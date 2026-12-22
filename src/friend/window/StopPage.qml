@@ -61,7 +61,7 @@ PageBody {
                { d: FriendLook.icons.key, hue: FriendLook.blue, title: qsTr("Change your passwords"), text: qsTr("From another computer or phone, mail first.") }]
     }
     buttons: [
-        PushButton { text: qsTr("I rang them myself"); onClicked: Asked.makeCode() },
+        PushButton { text: qsTr("I rang them myself"); property string command: "rangMyself"; onClicked: Asked.makeCode() },
         PushButton { primary: true; text: qsTr("Close, and no code"); onClicked: Asked.close() }
     ]
 }

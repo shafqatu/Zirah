@@ -521,7 +521,9 @@ Item {
                             Keys.onEnterPressed: field.commit()
                             Keys.onEscapePressed: field.editing = false
                             Keys.onTabPressed: field.commit()
-                            onActiveFocusChanged: if (!activeFocus && field.editing) field.commit()
+                            onActiveFocusChanged: if (!activeFocus && field.editing && !formSpell.menuOpen) field.commit()
+                            // (a form's fields: names, words; dates and numbers are never marked)
+                            SpellCheck { id: formSpell; field: "reader/forms"; place: qsTr("Reader’s PDF forms"); app: "Reader" }
                         }
                     }
                     function commit() {

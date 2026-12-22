@@ -26,12 +26,13 @@ int main(int argc, char *argv[])
 
     QString directory;
     QStringList command;
+    bool directoryGiven = false;
     const QStringList args = app.arguments();
     for (int i = 1; i < args.size(); ++i) {
         const QString &a = args.at(i);
         if (a == "-e" || a == "-x" || a == "--") { command = args.mid(i + 1); break; }
-        if ((a == "--working-directory" || a == "-w") && i + 1 < args.size()) directory = args.at(++i);
-        else if (a.startsWith("--working-directory=")) directory = a.section('=', 1);
+        if ((a == "--working-directory" || a == "-w") && i + 1 < args.size()) { directory = args.at(++i); directoryGiven = true; }
+        else if (a.startsWith("--working-directory=")) { directory = a.section('=', 1); directoryGiven = true; }
     }
     // "-e 'ls -l'" (one string) as some launchers pass it
     if (command.size() == 1 && command.first().contains(' ')) command = QProcess::splitCommand(command.first());
@@ -40,7 +41,16 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     zirah::registerAppTypes(engine);
     TerminalApp::setEngine(&engine);
-    TerminalApp::instance()->newWindow(directory, command);
+    // Started plainly (not for a folder or a command): the tabs from last time
+    // come back, when Settings › Behaviour keeps them
+    int restored = 0;
+    if (command.isEmpty() && !directoryGiven) {
+        for (const QVariant &w : TerminalApp::instance()->takeSession()) {
+            TerminalApp::instance()->newWindow(QString(), {}, w.toMap());
+            ++restored;
+        }
+    }
+    if (restored == 0) TerminalApp::instance()->newWindow(directory, command);
     if (engine.rootObjects().isEmpty()) return 1;
     zirah::snapshotIfAsked();
     return app.exec();

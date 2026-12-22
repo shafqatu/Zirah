@@ -26,6 +26,9 @@ Item {
     // Beside the window buttons: an app's back button (Control Panel). A Row,
     // so a hidden one takes no room.
     property alias leading: leadingSlot.data
+    // The window's commands (CommandList.qml): the menu button comes first
+    // beside the window buttons, and F10 opens its card
+    property CommandList commands: null
     signal closeClicked()
     signal minimizeClicked()
     signal maximizeClicked()
@@ -86,15 +89,30 @@ Item {
         onMaximizeClicked: bar.maximizeClicked()
     }
 
+    MenuButton {
+        id: menuButton
+        visible: bar.commands !== null
+        commands: bar.commands
+        x: bar.buttonsRight ? bar.width - 24 - buttons.width - width : 24 + buttons.width
+        anchors.verticalCenter: parent.verticalCenter
+    }
+    readonly property real menuRoom: menuButton.visible ? menuButton.width + 6 : 0
+    Shortcut {
+        sequence: "F10"
+        enabled: bar.commands !== null && bar.commands.menuKey
+        onActivated: bar.commands.toggle(menuButton, true)
+    }
+
     Row {
         id: leadingSlot
-        x: bar.buttonsRight ? bar.width - 24 - buttons.width - width : 24 + buttons.width
+        x: bar.buttonsRight ? bar.width - 24 - buttons.width - bar.menuRoom - width : 24 + buttons.width + bar.menuRoom
         anchors.verticalCenter: parent.verticalCenter
         layoutDirection: bar.buttonsRight ? Qt.RightToLeft : Qt.LeftToRight
         spacing: 6
     }
 
-    readonly property real buttonsSide: buttons.width + (leadingSlot.width > 0 ? leadingSlot.width + 12 : 0)
+    readonly property real buttonsSide: buttons.width + (menuButton.visible ? menuButton.width + 12 : 0)
+                                        + (leadingSlot.width > 0 ? leadingSlot.width + (menuButton.visible ? 6 : 12) : 0)
     readonly property real trailingSide: trailingSlot.childrenRect.width + chipRoom
     readonly property real sideWidth: Math.max(buttonsSide, trailingSide)
 
@@ -104,7 +122,7 @@ Item {
         id: chipWords
         text: Theme.once ? qsTr("Just this once") : ""
         // The theme's own font: the compositor doesn't know the person's
-        font.family: ({ "unix": "IBM Plex Sans", "gray": "Chivo", "mono": "Pixelify Sans" })[bar.t.style] || "Inter"
+        font.family: ({ "unix": "IBM Plex Sans", "gray": "Chivo", "mono": "Atkinson Hyperlegible" })[bar.t.style] || "Inter"
         font.pixelSize: 12; font.weight: Font.DemiBold
     }
     readonly property real chipRoom: {

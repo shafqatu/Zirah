@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QHostInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -218,6 +219,51 @@ int runProbe(const QString &address)
     out.insert(QStringLiteral("certWhy"), p.certWhy);
     std::printf("%s\n", QJsonDocument(out).toJson(QJsonDocument::Compact).constData());
     return 0;
+}
+
+// ---- Whether a page's site answers --------------------------------------------------------
+
+int runReach(const QString &url)
+{
+    const QUrl u(url.trimmed(), QUrl::StrictMode);
+    QJsonObject out;
+    const auto done = [&out](const QString &step, qint64 ms) {
+        out.insert(QStringLiteral("ok"), step.isEmpty());
+        out.insert(QStringLiteral("step"), step);
+        if (ms >= 0) out.insert(QStringLiteral("ms"), ms);
+        std::printf("%s\n", QJsonDocument(out).toJson(QJsonDocument::Compact).constData());
+        return 0;
+    };
+    if (!u.isValid() || u.scheme() != QLatin1String("https") || u.host().isEmpty()) return done(QStringLiteral("address"), -1);
+    out.insert(QStringLiteral("host"), u.host());
+    QElapsedTimer clock;
+    clock.start();
+    QSslSocket s;
+    QString step = QStringLiteral("connect");
+    bool over = false;
+    QTimer limit;
+    limit.setSingleShot(true);
+    const auto finish = [&](const QString &why) {
+        if (over) return;
+        over = true;
+        step = why;
+        QCoreApplication::quit();
+    };
+    // (connected, then nothing: cut or held after the name was seen)
+    QObject::connect(&s, &QAbstractSocket::connected, &s, [&step] { step = QStringLiteral("secure"); });
+    QObject::connect(&s, &QSslSocket::encrypted, &s, [&] { finish(QString()); });
+    QObject::connect(&s, &QSslSocket::sslErrors, &s, [&](const QList<QSslError> &) { finish(QStringLiteral("cert")); });
+    QObject::connect(&s, &QAbstractSocket::errorOccurred, &s, [&](QAbstractSocket::SocketError e) {
+        // (a certificate that isn't the site's can end the handshake without sslErrors first)
+        finish(e == QAbstractSocket::HostNotFoundError ? QStringLiteral("name")
+               : !s.sslHandshakeErrors().isEmpty() ? QStringLiteral("cert") : step);
+    });
+    QObject::connect(&limit, &QTimer::timeout, &s, [&] { finish(step); });
+    limit.start(8000);
+    s.connectToHostEncrypted(u.host(), quint16(u.port(443)), u.host());
+    if (!over) QCoreApplication::exec();
+    s.abort();
+    return done(step, step.isEmpty() ? clock.elapsed() : -1);
 }
 
 // ---- How far away -------------------------------------------------------------------------

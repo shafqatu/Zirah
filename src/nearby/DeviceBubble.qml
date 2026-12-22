@@ -100,17 +100,23 @@ Item {
         color: c.muted; font.family: t.font; font.pixelSize: Theme.fs(10.5)
     }
 
+    // A click: stops what's going to it, else sends what's picked (or picks files for it)
+    readonly property bool going: !!job && (job.state === "asking" || job.state === "sending")
+    readonly property string command: going ? "stop:" + job.id : "sendTo:" + (peer.id || "")
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (bubble.job && (bubble.job.state === "asking" || bubble.job.state === "sending")) { Nearby.cancel(bubble.job.id); return }
-            if (Nearby.pending.length > 0) { Nearby.send(bubble.peer.id); Nearby.clearPending(); return }
-            win.pickFor = bubble.peer.id
-            win.sheet = "pick"
-        }
+        onClicked: win.run(bubble.command)
+    }
+    // What a click does, after a short hover (stopping a send has no button of its own)
+    HoverTip {
+        target: bubble
+        hovered: mouse.containsMouse
+        text: bubble.going ? qsTr("Stop Sending to %1").arg(win.deviceName(bubble.peer))
+            : Nearby.pending.length > 0 ? qsTr("Send to %1").arg(win.deviceName(bubble.peer))
+            : qsTr("Pick Files for %1").arg(win.deviceName(bubble.peer))
     }
     DropArea {
         id: dropArea

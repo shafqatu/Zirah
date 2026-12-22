@@ -38,7 +38,7 @@ class Appearance : public QObject
     Q_PROPERTY(QString textSize READ textSize NOTIFY changed)        // Small, Default, Large, Larger
     Q_PROPERTY(bool nightLight READ nightLight NOTIFY changed)
     Q_PROPERTY(QVariantMap wallpapers READ wallpapers NOTIFY changed)   // theme → chosen wallpaper (see the shell)
-    Q_PROPERTY(QVariantMap slideshow READ slideshow NOTIFY changed)     // {interval: "", "hour" or "day"; source: "mine" or "all"}
+    Q_PROPERTY(QVariantMap slideshow READ slideshow NOTIFY changed)     // {interval: "", "hour" or "day"; source: "mine", "all", "theme", "modern", "classic" or "technology"}
     Q_PROPERTY(QVariantMap topBar READ topBar NOTIFY changed)          // the top bar's settings as the shell keeps them (see the shell)
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY changed)            // Desktop & Dock, Accessibility, Language & Region (see the shell)
 
@@ -66,6 +66,8 @@ class Appearance : public QObject
     Q_INVOKABLE void point(const QStringList &words) { emit pointAsked(words); }
     /** Zirah Help: "app:org.zirah.Files", "page:displays", "find:rename", or "". */
     Q_INVOKABLE void openHelp(const QString &about);
+    /** Help › Report a Problem… (CommandList.qml): the problem report about this app. */
+    Q_INVOKABLE void reportProblem();
 
   signals:
     void changed();
@@ -121,6 +123,7 @@ class Clipboard : public QObject
 void snapshotIfAsked();
 
 /** Make Appearance, WindowControl and Clipboard available to QML as module Zirah.App;
- *  F1 and the rings of "Show me on my screen" come with it (helpmark.h). */
+ *  F1 and the rings of "Show me on my screen" come with it (helpmark.h), and
+ *  the top bar's way to the windows' command lists (commandbridge.h). */
 void registerAppTypes(QQmlApplicationEngine &engine);
 }

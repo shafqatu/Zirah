@@ -12,6 +12,16 @@ Item {
     property var ed: PicturesApp.editor
     required property Item panel
     property bool showBefore: false
+    readonly property bool markUp: ed.tool === "Mark up"
+    readonly property bool fitted: markUp ? canvas.fit : pv.fitted
+    signal action(string id)             // a command of the window's list
+    // What the window's commands do here (Mark up's marks have their own undo and view)
+    function undo() { if (markUp) canvas.undo(); else ed.undo() }
+    function redo() { if (markUp) canvas.redo(); else ed.redo() }
+    function zoomIn() { if (markUp) canvas.zoomIn(); else pv.zoomIn() }
+    function zoomOut() { if (markUp) canvas.zoomOut(); else pv.zoomOut() }
+    function fit() { if (markUp) canvas.fitToView(); else pv.fit() }
+    function realSize() { if (markUp) canvas.zoomTo(100); else pv.realSize(Qt.point(-1, -1)) }
 
     PictureView {
         id: pv
@@ -69,19 +79,19 @@ Item {
     // ---- the tool bar ----
     PillBar {
         anchors.horizontalCenter: parent.horizontalCenter; y: 12
-        PillButton { path: Icons.ic.undo; label: qsTr("Undo (Ctrl+Z)"); enabled: es.ed.tool === "Mark up" ? true : es.ed.canUndo; onClicked: es.ed.tool === "Mark up" ? canvas.undo() : es.ed.undo() }
-        PillButton { path: Icons.ic.redo; label: qsTr("Redo (Ctrl+Shift+Z)"); enabled: es.ed.tool === "Mark up" ? true : es.ed.canRedo; onClicked: es.ed.tool === "Mark up" ? canvas.redo() : es.ed.redo() }
+        PillButton { path: Icons.ic.undo; label: qsTr("Undo (Ctrl+Z)"); command: "undo"; enabled: es.markUp ? true : es.ed.canUndo; onClicked: es.action(command) }
+        PillButton { path: Icons.ic.redo; label: qsTr("Redo (Ctrl+Shift+Z)"); command: "redo"; enabled: es.markUp ? true : es.ed.canRedo; onClicked: es.action(command) }
         PillSep {}
         PillButton {
-            path: Icons.ic.compare; label: qsTr("Before and after (hold %1)").arg("\\"); on: es.showBefore
-            onClicked: es.showBefore = !es.showBefore
+            path: Icons.ic.compare; label: qsTr("Before and after (hold %1)").arg("\\"); command: "beforeAfter"; on: es.showBefore
+            onClicked: es.action(command)
         }
         PillSep {}
-        PillButton { path: Icons.ic.zoomOut; label: qsTr("Zoom out"); onClicked: es.ed.tool === "Mark up" ? canvas.zoomOut() : pv.zoomOut() }
-        PillButton { text: qsTr("Fit"); on: es.ed.tool === "Mark up" ? canvas.fit : pv.fitted; onClicked: es.ed.tool === "Mark up" ? canvas.fitToView() : pv.fit() }
-        PillButton { path: Icons.ic.zoomIn; label: qsTr("Zoom in"); onClicked: es.ed.tool === "Mark up" ? canvas.zoomIn() : pv.zoomIn() }
+        PillButton { path: Icons.ic.zoomOut; label: qsTr("Zoom out"); command: "zoomOut"; onClicked: es.action(command) }
+        PillButton { text: qsTr("Fit"); command: "fit"; on: es.fitted; onClicked: es.action(command) }
+        PillButton { path: Icons.ic.zoomIn; label: qsTr("Zoom in"); command: "zoomIn"; onClicked: es.action(command) }
         PillSep {}
-        PillButton { text: qsTr("Open in Paint"); label: qsTr("Layers and painting: open the picture in Paint"); onClicked: PicturesApp.openInPaint() }
+        PillButton { text: qsTr("Open in Paint"); label: qsTr("Layers and painting: open the picture in Paint"); command: "openInPaint"; onClicked: es.action(command) }
     }
     // Saving, or the full-size picture being read
     Rectangle {

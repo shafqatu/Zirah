@@ -194,6 +194,7 @@ Item {
                     subtitle: (Calc.rates.days > 1 ? qsTr("%1 days old. ").arg(Calc.rates.days) : (Calc.rates.days === 1 ? qsTr("A day old. ") : qsTr("Up to date. ")))
                               + qsTr("New rates are only downloaded when you press Update, from the European Central Bank and three other public rate sites.")
                     PushButton {
+                        property string command: "updateRates"
                         primary: true
                         enabled: !Calc.updatingRates && Calc.rates.canFetch !== false
                         text: Calc.updatingRates ? qsTr("Updating…") : qsTr("Update currency rates")

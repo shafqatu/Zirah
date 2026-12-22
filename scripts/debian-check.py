@@ -89,7 +89,7 @@ URGENT = {src: why for why, names in URGENT.items() for src in names.split()}
 
 # Zirah's own rebuilds of a Debian package: Debian's newer one wins in the next
 # image by itself, but it's the fat or Evolution-linked original until rebuilt
-REBUILT = {"mupdf": "pkg-mupdf", "bluez": "pkg-obexd"}
+REBUILT = {"mupdf": "pkg-mupdf", "bluez": "pkg-obexd", "pipewire": "pkg-aac"}
 
 # Holes somebody looked at and that can wait, with the reason. (Those our own
 # patches close needn't be here: their numbers are read from src/*/fixes.)

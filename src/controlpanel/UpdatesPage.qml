@@ -99,7 +99,7 @@ Column {
     // The running version as os-release names it ("0.9 Beta" for 0.9.0 in a
     // beta, scripts/release.conf); other versions by their number
     readonly property string currentShown: page.about.os && page.about.os.startsWith("Zirah ") && current === page.about.version
-                                           ? page.about.os.slice(7) : current
+                                           ? page.about.os.slice("Zirah ".length) : current
     readonly property string previous: s.Previous || ""
     readonly property string available: s.Available || ""
     readonly property string ready: s.Ready || ""
@@ -158,7 +158,11 @@ Column {
                                  : !dl && typeof est.download === "number" ? est.download : -1
     readonly property bool saving: toGet >= 0 && wholeSize > 0 && toGet < wholeSize * 0.9
     // Waiting for a connection that doesn't count data
-    readonly property bool meteredWait: available !== "" && uState !== "downloading" && s.AutoDownload === true && s.WaitOnMetered === true && s.Metered === "yes"
+    readonly property bool meteredWait: available !== "" && uState !== "downloading" && how === "auto" && s.WaitOnMetered === true && s.Metered === "yes"
+    // How updates come (0.9.6): auto | ask | manual (older services: their switch)
+    readonly property string how: s.Mode || (s.AutoDownload === false ? "ask" : "auto")
+    // Versions the person skipped (not ones that didn't start): "Take it after all"
+    readonly property var userSkipped: (s.UserSkipped || []).filter((v) => v !== current)
     readonly property string netName: s.NetworkName || ""
     readonly property var lastDownloads: (s.Downloads || []).slice(0, 4)
     readonly property var addonSizes: (est.addons || []).filter((a) => typeof a.whole === "number")
@@ -173,6 +177,23 @@ Column {
         if (host && host.subPage === "history") showHistory = true
         // updates/firmware: the firmware card at the top (a notification's "Show history", pictures)
         if (host && host.subPage === "firmware") firmwareScroll.start()
+        // updates/skip: a card's "Skip this version" for a security fix asks here, once more
+        if (host && host.subPage === "skip") skipAsk.start()
+    }
+    Connections {
+        target: page.host
+        ignoreUnknownSignals: true
+        function onSubPageChanged() { if (page.host.subPage === "skip") skipAsk.start() }
+    }
+    // (once the update service has answered, and only for the version it offers)
+    Timer {
+        id: skipAsk
+        property int tries: 0
+        interval: 300; repeat: true
+        onTriggered: {
+            if (UpdatesInfo.loaded && (page.available !== "" || page.ready !== "")) { stop(); tries = 0; page.askSkip(page.ready || page.available); return }
+            if (++tries > 40) { stop(); tries = 0 }
+        }
     }
     // (tried for a while: the card shows once the update service has answered)
     Timer {
@@ -274,7 +295,7 @@ Column {
                          button: qsTr("Download now"), act: "download", tick: false, metered: true }
             let sub
             if (failed) sub = s.Error
-            else if (s.AutoDownload === true) sub = qsTr("It downloads by itself, quietly, while you work.")
+            else if (page.how === "auto") sub = qsTr("It downloads by itself, quietly, while you work.")
             else sub = qsTr("It goes into the second copy of Zirah, so nothing changes until you restart.")
             return { kicker: s.Security === true ? qsTr("UPDATE AVAILABLE · SECURITY FIX") : qsTr("UPDATE AVAILABLE"),
                      title: qsTr("Zirah %1 is available").arg(available), sub: sub, size: sizeLine, whole: wholeLine,
@@ -284,6 +305,8 @@ Column {
             return { kicker: qsTr("COULDN’T CHECK"), title: qsTr("Zirah %1 is running").arg(currentShown), sub: s.Error,
                      button: qsTr("Try again"), act: "check", tick: false }
         const looked = checking ? qsTr("Looking for updates…")
+                     : page.how === "manual" ? ((s.LastCheck || 0) > 0 ? qsTr("Checked %1. Zirah doesn’t look by itself: you check when you want.").arg(ago(s.LastCheck))
+                                                                       : qsTr("Not checked yet. Zirah doesn’t look by itself: you check when you want."))
                      : (s.LastCheck || 0) > 0 ? qsTr("Checked %1. Zirah looks again tonight; updates come about once a week.").arg(ago(s.LastCheck))
                      : qsTr("Not checked yet. Zirah looks by itself tonight; updates come about once a week.")
         if (userWentBack !== "")
@@ -464,6 +487,7 @@ Column {
         if (e === "gone-back") return qsTr("You went back to the version before.")
         if (e === "skipped") return qsTr("Skipped.")
         if (e === "tried-again") return qsTr("Tried again.")
+        if (e === "unskipped") return qsTr("Taken after all.")
         return ""
     }
     function eventShort(e) {
@@ -473,6 +497,7 @@ Column {
         if (e === "gone-back") return qsTr("You went back")
         if (e === "skipped") return qsTr("Skipped")
         if (e === "tried-again") return qsTr("Tried again")
+        if (e === "unskipped") return qsTr("Taken after all")
         return ""
     }
 
@@ -508,6 +533,21 @@ Column {
     function heroAct(what) {
         if (what === "download") UpdatesInfo.download()
         else UpdatesInfo.check()
+    }
+    // Skip this version: once more only when it closes security holes (its
+    // notes of kind "security" say which), otherwise straight away; "Take it
+    // after all" undoes it
+    function askSkip(v) {
+        if (!v) return
+        const info = v === page.available || v === page.ready ? page.notes : []
+        const holes = info.filter((n) => n.kind === "security")
+        const security = s.Security === true && (v === page.available || v === page.ready)
+        if (!security || !host) { UpdatesInfo.skip(v); return }
+        const lines = holes.map((n) => ({ bold: n.title || "", text: n.text || "" }))
+        host.confirm.ask(holes.length > 0 ? (holes.length === 1 ? qsTr("Zirah %1 closes a security hole").arg(v) : qsTr("Zirah %1 closes %2 security holes").arg(v).arg(holes.length))
+                                          : qsTr("Zirah %1 is a security fix").arg(v),
+                         qsTr("If you skip it, they stay open on this computer until the next version."),
+                         qsTr("Skip anyway"), () => UpdatesInfo.skip(v), { danger: true, cancel: qsTr("Keep %1").arg(v), lines: lines, warn: true })
     }
     function askRestart() {
         if (!host) { UpdatesInfo.restartToUpdate(); return }
@@ -1168,6 +1208,160 @@ Column {
             onToggled: (on) => sr.toggled(on)
         }
     }
+    // How updates come (0.9.6, the board "UpdatesChoice"): by themselves, ask
+    // me first, only when I check; each with its small picture
+    component HowCard: Rectangle {
+        id: hc
+        property string how
+        property string name
+        property string sub
+        property bool recommended: false
+        readonly property bool on: page.how === how
+        readonly property bool busy: UpdatesInfo.pending === "mode:" + how
+        readonly property real need: hcText.implicitHeight + 24
+        radius: page.c.square ? 0 : 10
+        color: on ? page.toneSoft("info") : page.tileColor
+        border.width: on ? (page.mono ? 3 : 2) : 1
+        border.color: on ? page.acc : page.ringOff
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: name
+        Accessible.description: sub
+        Accessible.checked: on
+        Accessible.onPressAction: if (!hc.on) UpdatesInfo.setMode(hc.how)
+        Column {
+            id: hcText
+            x: 13; y: 12
+            width: parent.width - 26
+            spacing: 6
+            Item {
+                width: parent.width
+                height: 44
+                // The picture: an arrow into a box with a tick; a bell asking; a turn you make
+                Item {
+                    width: 52; height: 44
+                    PathIcon {
+                        visible: hc.how === "auto"
+                        x: 4; y: 0; size: 40; lineWidth: 1.6; color: page.mono ? page.c.text : page.c.muted
+                        path: "M3 13h13v7H3z"
+                    }
+                    PathIcon {
+                        visible: hc.how === "auto"
+                        x: 4; y: 0; size: 40; lineWidth: 1.8; color: page.acc
+                        path: "M9.5 2v10 M6.5 9l3 3 3-3"
+                    }
+                    PathIcon {
+                        visible: hc.how === "ask"
+                        x: 2; y: 2; size: 40; lineWidth: 1.6; color: page.mono ? page.c.text : page.c.muted
+                        path: "M5 17h12l-1.5-2.5v-5a4.5 4.5 0 0 0-9 0v5z M9 19.5a2 2 0 0 0 4 0"
+                    }
+                    PathIcon {
+                        visible: hc.how === "manual"
+                        x: 4; y: 2; size: 40; lineWidth: 1.8; color: page.acc
+                        path: "M18 9a7.5 7.5 0 1 0 1.3 5.5 M18.6 4v5.4h-5.4"
+                    }
+                    Rectangle {   // the tick, the question, the hand's dot
+                        x: hc.how === "auto" ? 26 : hc.how === "ask" ? 27 : 18
+                        y: hc.how === "auto" ? 25 : hc.how === "ask" ? 0 : 19
+                        width: hc.how === "manual" ? 7 : 16; height: width
+                        radius: page.c.square && page.mono ? 0 : width / 2
+                        color: hc.how === "auto" ? (page.mono ? page.c.text : page.greenHue) : hc.how === "ask" ? page.acc : (page.mono ? page.c.text : page.c.muted)
+                        Text {
+                            visible: hc.how !== "manual"
+                            anchors.centerIn: parent
+                            text: hc.how === "auto" ? "✓" : "?"
+                            color: page.mono ? page.c.bg : "#FFFFFF"
+                            font.family: page.t.font; font.pixelSize: 11; font.weight: Font.Bold
+                        }
+                    }
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    y: 2
+                    width: 16; height: 16
+                    radius: page.c.square ? 0 : 8
+                    color: hc.on ? (page.mono ? page.c.bg : "#FFFFFF") : "transparent"
+                    border.width: hc.on ? 5 : 1.5
+                    border.color: hc.on ? page.acc : page.ringOff
+                }
+            }
+            Flow {
+                width: parent.width
+                spacing: 8
+                Text { text: hc.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                Rectangle {
+                    visible: hc.recommended
+                    width: recText.implicitWidth + 12; height: recText.implicitHeight + 4
+                    radius: page.c.square ? 0 : 5
+                    color: page.mono ? page.c.text : page.toneSoft("ok")
+                    Text { id: recText; anchors.centerIn: parent; text: qsTr("Recommended"); color: page.mono ? page.c.bg : page.greenInk; font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold }
+                }
+            }
+            Text { width: parent.width; wrapMode: Text.Wrap; text: hc.sub; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); lineHeight: 1.1 }
+        }
+        MouseArea {
+            anchors.fill: parent
+            enabled: !hc.on && UpdatesInfo.pending.indexOf("mode:") !== 0
+            cursorShape: Qt.PointingHandCursor
+            onClicked: UpdatesInfo.setMode(hc.how)
+        }
+    }
+    component HowUpdates: Column {
+        id: hu
+        spacing: 9
+        Text {
+            text: qsTr("HOW UPDATES COME")
+            color: page.c.muted
+            font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: Qt.locale().textDirection === Qt.RightToLeft ? 0 : 0.5
+            Accessible.role: Accessible.Heading
+            Accessible.name: qsTr("How updates come")
+        }
+        Row {
+            id: hows
+            width: parent.width
+            spacing: 10
+            readonly property real cardW: (width - 2 * spacing) / 3
+            readonly property real cardH: Math.max(howA.need, howB.need, howC.need)
+            HowCard { id: howA; width: hows.cardW; height: hows.cardH; how: "auto"; recommended: true; name: qsTr("By themselves")
+                      sub: qsTr("Downloaded quietly. A restart puts them in. Security fixes come soonest.") }
+            HowCard { id: howB; width: hows.cardW; height: hows.cardH; how: "ask"; name: qsTr("Ask me first")
+                      sub: qsTr("Zirah looks once a day and tells you. Nothing downloads until you say so.") }
+            HowCard { id: howC; width: hows.cardW; height: hows.cardH; how: "manual"; name: qsTr("Only when I check")
+                      sub: qsTr("Zirah never looks by itself. Press Check now when you want one.") }
+        }
+        // Versions the person skipped: one row each, to take after all
+        Repeater {
+            model: page.userSkipped
+            delegate: Card {
+                required property string modelData
+                width: hu.width
+                padding: 0
+                Item {
+                    width: parent.width
+                    height: Math.max(skipWords.implicitHeight, takeBack.height) + 18
+                    Text {
+                        id: skipWords
+                        x: 14
+                        width: parent.width - 28 - takeBack.width - 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.Wrap
+                        text: qsTr("Skipped: %1").arg(page.fx(modelData))
+                        color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                    }
+                    // (GhostButton is for the green card: on this white one it couldn't be seen)
+                    PushButton {
+                        id: takeBack
+                        anchors.right: parent.right; anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 32
+                        text: qsTr("Take it after all")
+                        enabled: UpdatesInfo.pending !== "unskip"
+                        onClicked: UpdatesInfo.unskip(modelData)
+                    }
+                }
+            }
+        }
+    }
+
     // Stable or Beta
     component ChannelCard: Rectangle {
         id: cc
@@ -1227,8 +1421,8 @@ Column {
         spacing: 12
         readonly property bool news: page.view === "downloading" && page.notes.length > 0
         readonly property bool hasLeft: page.view === "uptodate" || news
-        readonly property real leftWidth: !hasLeft ? 0 : news ? (width - spacing) * 1.3 / 2.3 : (width - spacing) / 2
-        readonly property real cardHeight: Math.max(channelCard.visible ? channelCard.implicitHeight : 0, newsCard.visible ? newsCard.implicitHeight : 0, switchCard.need)
+        readonly property real leftWidth: !hasLeft ? 0 : !switchCard.visible ? width : news ? (width - spacing) * 1.3 / 2.3 : (width - spacing) / 2
+        readonly property real cardHeight: Math.max(channelCard.visible ? channelCard.implicitHeight : 0, newsCard.visible ? newsCard.implicitHeight : 0, switchCard.visible ? switchCard.need : 0)
         Card {
             id: channelCard
             visible: page.view === "uptodate"
@@ -1310,7 +1504,9 @@ Column {
         Card {
             id: switchCard
             // (the switches' own height; the card may be taller, beside a taller one)
-            readonly property real need: autoSwitch.height + meteredSwitch.height + 8
+            readonly property real need: meteredSwitch.height + 8
+            // (downloads by themselves only: the others download when asked)
+            visible: page.how === "auto"
             width: settingsRow.hasLeft ? parent.width - settingsRow.leftWidth - parent.spacing : parent.width
             height: settingsRow.cardHeight
             implicitHeight: need
@@ -1323,16 +1519,8 @@ Column {
                     width: parent.width - 32
                     anchors.verticalCenter: parent.verticalCenter
                     SwitchRow {
-                        id: autoSwitch
-                        first: true
-                        title: qsTr("Download updates by themselves")
-                        sub: qsTr("Quietly, while you work")
-                        checked: page.s.AutoDownload === true
-                        busy: UpdatesInfo.pending === "auto"
-                        onToggled: (on) => UpdatesInfo.setAutoDownload(on)
-                    }
-                    SwitchRow {
                         id: meteredSwitch
+                        first: true
                         title: qsTr("Wait while on a metered connection")
                         sub: qsTr("Phone hotspots and paid Wi-Fi")
                         note: page.s.Metered === "yes" || page.s.Metered === "no" ? "" : qsTr("Zirah can’t tell metered networks apart yet.")
@@ -1480,6 +1668,21 @@ Column {
                     spinning: page.checking && page.up.act === "check"
                     enabled: !(page.checking && page.up.act === "check") && UpdatesInfo.pending !== "download"
                     onClicked: page.heroAct(page.up.act)
+                }
+                // A new version: say no to it, or look again (Check now is always on the page)
+                GhostButton {
+                    visible: page.available !== "" && !page.up.metered
+                    deep: upHero.d
+                    text: qsTr("Skip this version")
+                    enabled: UpdatesInfo.pending !== "skip"
+                    onClicked: page.askSkip(page.available)
+                }
+                GhostButton {
+                    visible: page.up.act !== "check"
+                    deep: upHero.d
+                    text: page.checking ? qsTr("Checking…") : qsTr("Check now")
+                    enabled: !page.checking
+                    onClicked: UpdatesInfo.check()
                 }
                 GhostButton {
                     visible: page.userWentBack !== "" && page.available === ""
@@ -1675,7 +1878,7 @@ Column {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                readonly property real w: Math.max(restartNow.implicitWidth, laterButton.implicitWidth)
+                readonly property real w: Math.max(restartNow.implicitWidth, laterButton.implicitWidth, skipReady.implicitWidth)
                 GoButton {
                     id: restartNow
                     width: readyActs.w
@@ -1689,6 +1892,14 @@ Column {
                     deep: readyHero.d
                     text: qsTr("Later")
                     onClicked: if (page.host) page.host.toast(qsTr("Zirah %1 goes in the next time this computer restarts.").arg(page.ready))
+                }
+                GhostButton {
+                    id: skipReady
+                    width: readyActs.w
+                    deep: readyHero.d
+                    text: qsTr("Skip this version")
+                    enabled: UpdatesInfo.pending !== "skip"
+                    onClicked: page.askSkip(page.ready)
                 }
             }
         }
@@ -2261,6 +2472,7 @@ Column {
         }
     }
 
+    HowUpdates { visible: page.view !== "history" && page.view !== "loading" && page.view !== "none"; width: parent.width }
     SettingsRow { visible: page.view === "uptodate"; width: parent.width }
 
     // ================= the two copies of Zirah =================

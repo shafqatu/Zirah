@@ -3,6 +3,8 @@
 #
 # Stage 2 (13 Dec 2026): the desktop
 zirah-shell ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-widgets ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-widget-walled ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-files ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-greeter ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-wait-screen ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
@@ -27,6 +29,7 @@ zirah-phone ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et
 zirah-phone-engine ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-pim-client ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-reader ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-scan ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-recorder ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-store ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-versions-client ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
@@ -99,3 +102,4 @@ zirah-diary de ur af ar ca cs da es et fi fil fr hi hr hu id it lt lv ms nb nl p
 zirah-travel de ur af ar ca cs da es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr vi zh_CN
 zirah-travel-engine de ur af ar ca cs da es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr vi zh_CN
 zirah-friend af ar ca cs da de es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr ur vi zh_CN
+zirah-problems ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi

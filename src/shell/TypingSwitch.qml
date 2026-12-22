@@ -59,6 +59,7 @@ Window {
                         Accessible.name: modelData.name + (on ? qsTr(", in use") : "")
                         Rectangle {
                             id: badge
+                            visible: !bigFlag.shown
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: 8; width: 32; height: 28
                             radius: win.square ? 0 : 7
@@ -66,6 +67,22 @@ Window {
                             border.width: win.mono ? 1 : 0; border.color: win.t.text
                             Text { anchors.centerIn: parent; text: modelData.short; color: parent.parent.on ? win.t.onAccent : win.t.text
                                    font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
+                        }
+                        // Its flag, as on the bar (the canvas board "KeyboardFlag", step "Ctrl+Space")
+                        FlagPicture {
+                            id: bigFlag
+                            readonly property bool shown: (modelData.flag || "") !== "" && ready && Shell.topBar.keyboard !== "letters"
+                            visible: shown
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 8; height: 26; width: Math.round(height * aspect)
+                            code: modelData.flag || ""
+                            mono: win.mono
+                            Text {
+                                visible: (modelData.tag || "") !== ""
+                                anchors { left: parent.right; leftMargin: 2; bottom: parent.bottom }
+                                text: modelData.tag || ""; color: win.t.text
+                                font.family: win.t.font; font.pixelSize: Theme.fs(9.5); font.weight: Font.Bold
+                            }
                         }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; y: 42; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter
                                elide: Text.ElideRight; text: modelData.name.split(" (")[0]; color: win.t.text

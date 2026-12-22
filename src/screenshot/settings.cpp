@@ -45,7 +45,7 @@ ShotSettings *ShotSettings::instance() { return s_instance; }
 
 ShotSettings *ShotSettings::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) s_instance = new ShotSettings;
+    if (!s_instance) s_instance = new ShotSettings(QString());
     QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
     return s_instance;
 }

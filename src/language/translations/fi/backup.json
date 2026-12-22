@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Palvelin %1 ei päästänyt Zirahiä kirjautumaan. Varmuuskopiot tarvitsevat SSH-avaimen, joka toimii ilman salasanan kirjoittamista.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "Palvelin %1 ei päästänyt Zirahia kirjautumaan. Varmuuskopiot tarvitsevat SSH-avaimen, joka toimii ilman salasanan kirjoittamista.",
  "A backup is running already.": "Varmuuskopiointi on jo käynnissä.",
  "Backups aren’t set up yet.": "Varmuuskopioita ei ole vielä otettu käyttöön.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "Varmuuskopioita ei ole otettu käyttöön: valitse varmuuskopion sijainti kohdassa Ohjauspaneeli › Varmuuskopiot.",

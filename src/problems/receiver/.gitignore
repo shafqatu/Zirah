@@ -1,0 +1,4 @@
+# Made by "node receiver.mjs setup": holds the reader password hash and the code secret.
+config.json
+# The reports themselves.
+data/
