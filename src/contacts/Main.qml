@@ -106,7 +106,11 @@ Window {
         book = known.includes(p) || books.some(b => b.id === p) ? p : "all"
         reload()
     }
-    function newCard() { mode = "new" }
+    // (asked from outside while a card is being written: that one stays)
+    function newCard(arg) {
+        if (mode !== "view") { toast(qsTr("Finish or cancel the change first")); return }
+        mode = "new"
+    }
     function importFile(path) {
         if (!path) return
         if (!books.length) { pendingImport = path; return }
@@ -172,7 +176,8 @@ Window {
             const notEditing = qsTr("Edit a card first")
             const email = (win.card.emails && win.card.emails.length) ? win.card.emails[0].value : ""
             const out = [
-                { id: "newContact", menu: "file", label: qsTr("New Contact"), shortcut: "Ctrl+N", words: qsTr("add person card") },
+                { id: "newContact", menu: "file", label: qsTr("New Contact"), shortcut: "Ctrl+N", enabled: win.mode === "view" && !win.sheetOpen,
+                  reason: win.mode !== "view" ? qsTr("Only while not editing") : qsTr("Close the open sheet first"), words: qsTr("add person card") },
                 { separator: true, menu: "file" },
                 { id: "import", menu: "file", label: qsTr("Import…"), shortcut: "Ctrl+I", words: qsTr("vcf vcard csv phone google outlook") },
                 { id: "export", menu: "file", label: qsTr("Export…"), words: qsTr("vcf vcard save") },
@@ -259,11 +264,11 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newContact") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newContact") }
     Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
     Shortcut { sequence: "Ctrl+I"; onActivated: win.run("import") }
-    Shortcut { sequence: "Ctrl+E"; enabled: win.mode === "view" && !!win.card.uid; onActivated: win.run("edit") }
-    Shortcut { sequences: ["Delete"]; enabled: win.mode === "view" && !!win.card.uid && !win.sheetOpen; onActivated: win.run("delete") }
+    Shortcut { sequence: "Ctrl+E"; enabled: win.mode === "view" && !!win.card.uid; onActivated: commands.run("edit") }
+    Shortcut { sequences: ["Delete"]; enabled: win.mode === "view" && !!win.card.uid && !win.sheetOpen; onActivated: commands.run("delete") }
     readonly property bool sheetOpen: importSheet.visible || exportSheet.visible || dupSheet.visible || fileDlg.visible || confirm.visible
     Shortcut { sequences: ["Up"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: win.run("previousPerson") }
     Shortcut { sequences: ["Down"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: win.run("nextPerson") }
