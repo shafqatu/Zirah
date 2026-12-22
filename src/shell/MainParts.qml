@@ -99,6 +99,8 @@ Item {
     Lazy { when: guide.aim !== null; sourceComponent: Component { GuideMark { id: guideMark; target: guide.aim ? guide.aim.rect : Qt.rect(0, 0, 0, 0); kind: guide.aim ? guide.aim.kind : "ring"; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(guideMark) } } }
     // A friend who helps: the frame, the bar with Stop, what they point at and ask (src/friend)
     Lazy { when: FriendHelp.live; sourceComponent: Component { FriendHost { host: parts.host } } }
+    // Logging out: Zirah's lit steel over everything until the session ends
+    Lazy { when: Shell.leaving; sourceComponent: Component { GoodbyeScreen { id: goodbye; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(goodbye) } } }
     // Dialogs (uninstall, administrator's password) and the app menus, above everything
     Overlay { id: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(overlay) }
 }

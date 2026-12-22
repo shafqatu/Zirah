@@ -275,6 +275,8 @@ static void takePicture()
         // "arrange": arranging the top bar (ArrangeBar.qml); "quick:bt": Quick settings, with the page
         // behind a tile; a panel by its name otherwise
         if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);
+        // "goodbye": the screen logging out shows (GoodbyeScreen.qml), without logging out
+        else if (ShellController *c = ShellController::instance(); c && open == QLatin1String("goodbye")) c->sampleLeaving();
         else if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open.section(QLatin1Char(':'), 0, 0));
         if (const QString face = open.section(QLatin1Char(':'), 1); open.startsWith(QLatin1String("quick:")))
             QTimer::singleShot(300, [face] {

@@ -95,6 +95,9 @@ class ShellController : public QObject
     // "asking" (the question), "closing" (apps were asked to close) or
     // "waiting" (an app is still open, maybe asking about unsaved work)
     Q_PROPERTY(QString powerStage READ powerStage NOTIFY powerChanged)
+    // Logging out now: every app has closed, and Zirah's lit steel covers the
+    // screen until the session ends (GoodbyeScreen.qml)
+    Q_PROPERTY(bool leaving READ leaving NOTIFY leavingChanged)
     Q_PROPERTY(QString hostName READ hostName CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString keyboardLayout READ keyboardLayout CONSTANT)
@@ -275,6 +278,8 @@ public:
     QString powerAsk() const { return m_powerAsk; }
     int powerSeconds() const { return m_powerSeconds; }
     QString powerStage() const { return m_powerStage; }
+    bool leaving() const { return m_leaving; }
+    void sampleLeaving() { m_leaving = true; emit leavingChanged(); }   // (pictures of the shell only)
     Q_INVOKABLE QString initials(const QString &name) const;
     Q_INVOKABLE QVariantList calendarDays(int year, int month) const;
     void dump() const;
@@ -297,6 +302,7 @@ signals:
     void settingsChanged();
     void arrangingBarChanged();
     void powerChanged();
+    void leavingChanged();
     void appsChanged();
     void windowsChanged();
     void launchingChanged();
@@ -406,6 +412,7 @@ private:
     QTimer m_powerTimer;               // the power question's countdown
     QTimer m_trimTimer;                // freed memory goes back to the system (trimSoon)
     QString m_powerAsk, m_powerStage;
+    bool m_leaving = false;     // (logOut: the goodbye screen is up)
     bool m_powerKeep = false;   // (askPowerKeeping: today's version starts next)
     int m_powerSeconds = 0;
     QTimer m_closeTimer;               // waiting for apps to close first

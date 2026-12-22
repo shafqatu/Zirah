@@ -1814,7 +1814,16 @@ void ShellController::logOut()
 {
     closePanels();
     const QString id = qEnvironmentVariable("XDG_SESSION_ID");
-    runDetached(id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id});
+    const QStringList argv = id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id};
+    if (m_leaving) return;
+    // Zirah's lit steel first (GoodbyeScreen.qml), as shutting down shows it,
+    // then the session ends: a moment for it to come up and be seen. Should
+    // the session still be here a while later (logind said no), the screen
+    // goes and the desktop is back.
+    m_leaving = true;
+    emit leavingChanged();
+    QTimer::singleShot(900, this, [this, argv] { runDetached(argv); });
+    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; emit leavingChanged(); } });
 }
 void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
 void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }

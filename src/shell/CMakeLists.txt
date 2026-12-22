@@ -179,6 +179,7 @@ qt_add_qml_module(zirah-shell
         SnapPicker.qml
         DesktopIcons.qml
         Overlay.qml
+        GoodbyeScreen.qml
         AppDrag.qml
         StatusArea.qml
         MorePanel.qml
