@@ -44,6 +44,7 @@ Window {
 
     function showPage(p) {
         if (!p) return
+        if (sheetOpen && p.startsWith("new-")) return      // (the top bar's New Alarm: not a second sheet on the first)
         if (p === "new-alarm") { page = "alarms"; alarmSheet.open(null) }
         else if (p === "new-timer") { page = "timers"; timerSheet.open(null) }
         else if (["alarms", "timers", "stopwatch", "world", "wake"].includes(p)) page = p
@@ -62,6 +63,7 @@ Window {
     // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
     // Ctrl+N makes what the page shows: a timer, a city, else an alarm
     readonly property string newKind: page === "timers" ? "newTimer" : page === "world" ? "addCity" : "newAlarm"
+    readonly property bool sheetOpen: alarmSheet.visible || timerSheet.visible || citySheet.visible
     // The timer the big ring shows (as TimersPage.qml picks it): ringing first, then the one that ends first
     function leadTimer() {
         const left = (x) => x.state === "running" ? Math.max(0, x.endsAt - Date.now()) : x.state === "paused" ? x.left : 0
@@ -96,10 +98,13 @@ Window {
             const noAlarms = ready ? qsTr("No alarms yet") : waiting
             const noTimers = ready ? qsTr("No timers yet") : waiting
             const noCities = ready ? qsTr("Add a city first") : waiting
-            return [
-                { id: "newAlarm", menu: "file", label: qsTr("New Alarm…"), shortcut: win.newKind === "newAlarm" ? "Ctrl+N" : "", words: qsTr("add wake up") },
-                { id: "newTimer", menu: "file", label: qsTr("New Timer…"), shortcut: win.newKind === "newTimer" ? "Ctrl+N" : "", words: qsTr("add countdown") },
-                { id: "addCity", menu: "file", label: qsTr("Add a City…"), shortcut: win.newKind === "addCity" ? "Ctrl+N" : "",
+            const list = [
+                // (the alarm keeper keeps them: nothing to save them to without it)
+                { id: "newAlarm", menu: "file", label: qsTr("New Alarm…"), shortcut: win.newKind === "newAlarm" ? "Ctrl+N" : "", enabled: ready, reason: waiting,
+                  words: qsTr("add wake up") },
+                { id: "newTimer", menu: "file", label: qsTr("New Timer…"), shortcut: win.newKind === "newTimer" ? "Ctrl+N" : "", enabled: ready, reason: waiting,
+                  words: qsTr("add countdown") },
+                { id: "addCity", menu: "file", label: qsTr("Add a City…"), shortcut: win.newKind === "addCity" ? "Ctrl+N" : "", enabled: ready, reason: waiting,
                   words: qsTr("new place time zone world clock") },
                 page("alarms", qsTr("Alarms"), "Ctrl+1", qsTr("wake")),
                 page("timers", qsTr("Timers"), "Ctrl+2", qsTr("countdown")),
@@ -153,6 +158,10 @@ Window {
                 { separator: true, menu: "world" },
                 { id: "makeEvent", menu: "world", label: qsTr("Make an Event in Calendar"), enabled: world.length > 0, reason: noCities,
                   words: qsTr("meeting find a time") }]
+            // Under a sheet only its own Delete: Ctrl+N put a second sheet on the first
+            const own = ["deleteAlarm", "deleteTimer"]
+            return win.sheetOpen ? list.map(e => e.separator || own.indexOf(e.id) >= 0 ? e
+                                            : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : list
         }
         onTriggered: (id) => win.run(id)
     }
@@ -195,11 +204,11 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run(win.newKind) }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("alarms") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("timers") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("stopwatch") }
-    Shortcut { sequence: "Ctrl+4"; onActivated: win.run("world") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run(win.newKind) }
+    Shortcut { sequence: "Ctrl+1"; onActivated: commands.run("alarms") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: commands.run("timers") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: commands.run("stopwatch") }
+    Shortcut { sequence: "Ctrl+4"; onActivated: commands.run("world") }
 
     Item {
         id: frame
