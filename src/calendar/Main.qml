@@ -76,6 +76,8 @@ Window {
     }
 
     property var calendars: []
+    // A sheet over the window: the commands wait for it (CommandList below)
+    readonly property bool sheetOpen: editor.visible || scopeSheet.visible || importer.visible || nameSheet.visible || confirm.visible
     property var accounts: []
     property var occ: []
     property int stamp: 0
@@ -118,6 +120,8 @@ Window {
         if (p.length === 3 && p[0] > 1900) anchor = new Date(p[0], p[1] - 1, p[2]).getTime() / 1000
     }
     function newEvent(arg) {
+        // Asked from outside (Contacts' Invite, the shell) while an event is being written: keep that one
+        if (editor.visible) { toast(qsTr("Finish or cancel the change first")); return }
         let start
         if (anchor === todaySecs) { const d = new Date(now * 1000); start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime() / 1000 }
         else start = anchor + 10 * 3600
@@ -318,7 +322,7 @@ Window {
             const earlier = { day: qsTr("Previous Day"), month: qsTr("Previous Month") }[win.view] || qsTr("Previous Week")
             const later = { day: qsTr("Next Day"), month: qsTr("Next Month") }[win.view] || qsTr("Next Week")
             const zones = win.zoneChoices().map((z, i) => ({ id: "zone:" + i, label: z.label, checked: z.checked }))
-            return [
+            const list = [
                 { id: "newEvent", menu: "file", label: qsTr("New Event…"), shortcut: "Ctrl+N", words: qsTr("add meeting appointment") },
                 { id: "newCalendar", menu: "file", label: qsTr("New Calendar on This Computer…"), words: qsTr("add") },
                 { separator: true, menu: "file" },
@@ -363,6 +367,9 @@ Window {
 
                 { id: "accounts", menu: "tools", label: qsTr("Accounts…"), words: qsTr("google microsoft sync caldav") }
             ]
+            // Under a sheet (the event editor, an import, a question) the menus and keys wait
+            // for it: Ctrl+N would start a new event over the one being written
+            return win.sheetOpen ? list.map(e => e.separator ? e : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : list
         }
         onTriggered: (id) => win.run(id)
     }
@@ -404,16 +411,16 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newEvent") }
-    Shortcut { sequence: "Ctrl+I"; onActivated: win.run("import") }
-    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
-    Shortcut { sequence: "Ctrl+T"; onActivated: win.run("today") }
-    Shortcut { sequences: ["Ctrl+Left", "PgUp"]; onActivated: win.run("back") }
-    Shortcut { sequences: ["Ctrl+Right", "PgDown"]; onActivated: win.run("forward") }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("day") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("week") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("month") }
-    Shortcut { sequence: "Ctrl+4"; onActivated: win.run("agenda") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newEvent") }
+    Shortcut { sequence: "Ctrl+I"; onActivated: commands.run("import") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: commands.run("find") }
+    Shortcut { sequence: "Ctrl+T"; onActivated: commands.run("today") }
+    Shortcut { sequences: ["Ctrl+Left", "PgUp"]; onActivated: commands.run("back") }
+    Shortcut { sequences: ["Ctrl+Right", "PgDown"]; onActivated: commands.run("forward") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: commands.run("day") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: commands.run("week") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: commands.run("month") }
+    Shortcut { sequence: "Ctrl+4"; onActivated: commands.run("agenda") }
 
     Item {
         id: frame
