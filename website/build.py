@@ -35,7 +35,7 @@ The output goes to out/site/ by default. To look at it:
 The GitHub workflow .github/workflows/website.yml runs this and publishes
 the folder with GitHub Pages.
 """
-import argparse, html, json, os, re, shutil, subprocess, sys, urllib.request
+import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, urllib.request
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -364,6 +364,14 @@ def main():
         fills["meeting_point"] = html.escape(meeting_point())
         shutil.copytree(os.path.join(HERE, "help"), os.path.join(out, "help"), ignore=shutil.ignore_patterns(".*"))
         help_words(os.path.join(out, "help"))
+    # Each page asks for its fonts, styles, script and tab icon by what's in them
+    # (site.css?v=…): GitHub Pages lets a browser keep them for 10 minutes, and a
+    # browser that kept the last ones mustn't draw a new page with old styles
+    def stamp(path):
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()[:10]
+    stamps = {"fonts.css": stamp(os.path.join(out, "fonts.css")), "favicon.svg": stamp(os.path.join(out, "favicon.svg")),
+              "site.css": stamp(os.path.join(HERE, "site.css")), "site.js": stamp(os.path.join(HERE, "site.js"))}
     for n in sorted(os.listdir(HERE)):
         if n == "help.html" and not a.help_page:
             continue
@@ -375,6 +383,8 @@ def main():
                 page = re.sub(r"\{\{(\w+)\}\}", lambda m: fills[m.group(1)], page)
             page = page.replace(f'<a href="{n}">', f'<a href="{n}" aria-current="page">')
             page = page.replace(f'<a class="btn primary" href="{n}">', f'<a class="btn primary" href="{n}" aria-current="page">')
+            page = re.sub(r'(href|src)="(fonts\.css|site\.css|site\.js|favicon\.svg)"',
+                          lambda m: f'{m.group(1)}="{m.group(2)}?v={stamps[m.group(2)]}"', page)
             with open(os.path.join(out, n), "w") as f:
                 f.write(page)
         elif n.endswith((".css", ".js")):
