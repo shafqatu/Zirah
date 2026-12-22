@@ -5,9 +5,9 @@ import QtQuick.Window
 // (0.9.7, the user's "E with F"), for the sign-in and logging out. Its blue
 // field shines like labradorite: every few seconds a slow flash of teal and
 // green crosses it (the user, 22 Dec 2026: while starting, signing in and
-// logging out; never on the top bar). The flash is drawn between the steel rim
+// logging out; never on the top bar). The flash is drawn between the rim, ring
 // and blue field (zirah-crest-under.svg) and all that stands in front of them
-// (zirah-crest-over.svg), so the rays, the bosses and the helmet stay steel.
+// (zirah-crest-over.svg), so the rays and the helmet stay steel and gold.
 // With reduceMotion nothing moves: the field just looks a little green.
 // branding/shine.py draws the same flash for the start-up screen.
 Item {
@@ -49,7 +49,7 @@ Item {
             g.addColorStop(1, Qt.rgba(74 / 255, 222 / 255, 128 / 255, 0))
             ctx.globalAlpha = crest.reduceMotion ? 0.5 : 1
             ctx.beginPath()
-            ctx.arc(50, 50, 33.5, 0, 2 * Math.PI)     // the blue field (branding/mark.py's FIELD_R)
+            ctx.arc(50, 50, 37.5, 0, 2 * Math.PI)     // the blue field (branding/mark.py's FIELD_R)
             ctx.fillStyle = g
             ctx.fill()
         }

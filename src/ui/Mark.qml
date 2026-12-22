@@ -49,10 +49,10 @@ Item {
             ctx.fillStyle = "#000"
             const tip = field - 3, half = width < 26 ? 6.5 : 5.4
             for (let k = 0; k < 8; k++) {
-                const a = k * Math.PI / 4
+                const a = k * Math.PI / 4, r = k % 2 ? tip * 0.855 : tip   // the diagonals shorter
                 const c = Math.cos(a), sn = Math.sin(a)
                 ctx.beginPath()
-                ctx.moveTo(50 + tip * sn, 50 - tip * c)
+                ctx.moveTo(50 + r * sn, 50 - r * c)
                 ctx.lineTo(50 + half * c, 50 + half * sn)
                 ctx.lineTo(50 - half * c, 50 - half * sn)
                 ctx.closePath(); ctx.fill()
