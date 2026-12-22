@@ -9,6 +9,7 @@ FriendWindow {
     page: Give.page
     large: there
     escapes: !there             // the keys are the friend's computer's then
+    readonly property bool helpOff: there   // F1 too (CommandList's helpKey): it's Help on the friend's computer
     name: there ? qsTr("%1’s screen — Help a friend").arg(Give.name) : qsTr("Help a friend")
     source: ({ type: "TypePage.qml", looking: "WaitPage.qml", door: "WaitPage.qml", screen: "ScreenPage.qml", over: "OverPage.qml" })[page] || ""
     onThereChanged: if (!there) small()
