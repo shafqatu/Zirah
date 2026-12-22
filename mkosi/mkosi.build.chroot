@@ -77,6 +77,19 @@ grep -v '^#' "$SRCDIR/branding/wallpapers/art/art.txt" | while read -r file id x
 done
 install -m 0644 "$SRCDIR/branding/wallpapers/CREDITS.md" "$WALLS/CREDITS.md"
 
+# Terminal's own pictures behind the text (src/terminal/pictures, drawn on the
+# 0.9.6 Terminal board): the hills at dusk and by day, and in outline for Mono,
+# as WebP at 2560×1600. Looks.js hills() picks one by the page's colours.
+TPICS="$DESTDIR/usr/share/zirah/terminal/pictures"
+mkdir -p "$TPICS"
+for svg in "$SRCDIR/src/terminal/pictures/"*.svg; do
+    [ -e "$svg" ] || continue
+    name=$(basename "$svg" .svg)
+    rsvg-convert -w 2560 -h 1600 "$svg" -o "/tmp/zirah-$name.png"
+    cwebp -quiet -q 90 -m 6 "/tmp/zirah-$name.png" -o "$TPICS/$name.webp"
+    rm -f "/tmp/zirah-$name.png"
+done
+
 # The helper (branding/professor, drawn by its draw/): his moves as animated
 # WebP, in colour and in black and white for Mono, and his head for the top bar
 # (Professor.qml; about 15 MB)

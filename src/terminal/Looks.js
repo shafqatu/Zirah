@@ -130,3 +130,24 @@ function withScheme(look, name, own) {
         alpha: s.kind === "light" ? Math.max(look.alpha, 0.95) : look.alpha
     })
 }
+
+// Terminal's own pictures (src/terminal/pictures, made into WebP when the image
+// is built): the hills at dusk behind a dark page, by day behind a light one,
+// and in outline in Mono. "Picture" with none of the person's own uses these.
+var PICTURES = "/usr/share/zirah/terminal/pictures/"
+function isLight(colour) {
+    const s = String(colour).replace("#", "")
+    const h = s.length === 8 ? s.slice(2) : s          // #AARRGGBB, as QML writes it
+    if (h.length !== 6) return false
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 128
+}
+function hills(pageColour, mono) {
+    return PICTURES + (mono ? "hills-outline" : isLight(pageColour) ? "hills-day" : "hills-dusk") + ".webp"
+}
+function hillsName(path) {
+    const n = String(path).split("/").pop()
+    return n === "hills-outline.webp" ? qsTr("Hills in outline")
+         : n === "hills-day.webp" ? qsTr("Hills by day")
+         : n === "hills-dusk.webp" ? qsTr("Hills at dusk") : ""
+}

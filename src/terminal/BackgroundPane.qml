@@ -2,11 +2,13 @@ import QtQuick
 import QtQuick.Shapes
 import Zirah.Ui
 import Zirah.Terminal
+import "Looks.js" as Looks
 
 // Terminal's Looks › Background, in the Looks sheet and in Settings › Looks:
 // what's behind the text. Five tiles, each a small live picture of the page
 // (Plain, See-through, Wallpaper, Picture, Gradient); for a picture its file
-// and Choose…; for the wallpaper or a picture, Fade and Soften, how it fits,
+// and Choose… (with none chosen, Terminal's own hills by the page's colours:
+// Looks.hills()); for the wallpaper or a picture, Fade and Soften, how it fits,
 // and how easy the text is to read across the page (Main measures it:
 // `readability`). TerminalApp.background "" is see-through, or plain on the
 // Basic effects, where nothing behind a window can show.
@@ -27,6 +29,11 @@ Item {
         return b
     }
     readonly property bool pictured: mode === "wallpaper" || mode === "picture"
+    // The picture: the person's, or Terminal's own hills (dusk, day, or in outline
+    // in Mono), as Main picks them
+    readonly property bool ownPicture: TerminalApp.picture !== ""
+    readonly property string picture: ownPicture ? TerminalApp.picture
+        : Looks.hills(look ? look.bg : "#0F172A", Theme.name === "Mono" && !(look && look.scheme))
     readonly property color pageBg: look ? (mono ? "#000000" : look.bg) : "#0F172A"
     readonly property color pageFg: look ? (mono ? "#FFFFFF" : look.fg) : "#E2E8F0"
     readonly property color pageGreen: look && look.palette && !mono ? look.palette[2] : pageFg
@@ -46,11 +53,7 @@ Item {
         waiting = "picture"
         TerminalApp.chooseFile("picture", qsTr("Choose a picture for behind the text"))
     }
-    function setMode(m) {
-        // A picture first needs one: it's kept once chosen
-        if (m === "picture" && TerminalApp.picture === "") { choosePicture(); return }
-        TerminalApp.background = m
-    }
+    function setMode(m) { TerminalApp.background = m }
     Connections {
         target: TerminalApp
         function onFileChosen(purpose, path) {
@@ -217,21 +220,12 @@ Item {
                 Rectangle { anchors.fill: parent; color: pane.pageBg }
                 Image {
                     anchors.fill: parent
-                    visible: TerminalApp.picture !== ""
-                    source: pane.fileUrl(TerminalApp.picture)
+                    source: pane.fileUrl(pane.picture)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     sourceSize.width: 160; sourceSize.height: 100
                 }
-                Rectangle { anchors.fill: parent; visible: TerminalApp.picture !== ""; color: pane.pageBg; opacity: TerminalApp.pictureFade / 100 }
-                // None chosen yet: a picture's sign
-                PathIcon {
-                    visible: TerminalApp.picture === ""
-                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
-                    size: 16; lineWidth: 2
-                    path: "M4 6h16v12H4z M4 16l5-5 4 4 3-3 4 4"
-                    color: pane.alpha(pane.pageFg, 0.7)
-                }
+                Rectangle { anchors.fill: parent; color: pane.pageBg; opacity: TerminalApp.pictureFade / 100 }
                 Lines {}
             }
             BgTile {
@@ -275,7 +269,7 @@ Item {
                 Image {
                     anchors.fill: parent
                     visible: pane.mode === "picture"
-                    source: pane.mode === "picture" ? pane.fileUrl(TerminalApp.picture) : ""
+                    source: pane.mode === "picture" ? pane.fileUrl(pane.picture) : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     sourceSize.width: 96; sourceSize.height: 64
@@ -290,13 +284,13 @@ Item {
             }
             Column {
                 anchors.left: thumb.right; anchors.leftMargin: 10
-                anchors.right: chooseButton.visible ? chooseButton.left : parent.right; anchors.rightMargin: 10
+                anchors.right: buttons.visible ? buttons.left : parent.right; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
                     width: parent.width
                     // A file's name, as it is (left to right inside an Urdu line)
                     text: pane.mode === "wallpaper" ? qsTr("Your desktop’s wallpaper")
-                        : TerminalApp.picture !== "" ? "\u2068" + TerminalApp.picture.split("/").pop() + "\u2069" : qsTr("No picture yet")
+                        : pane.ownPicture ? "\u2068" + TerminalApp.picture.split("/").pop() + "\u2069" : Looks.hillsName(pane.picture)
                     elide: Text.ElideMiddle
                     color: pane.c.text
                     font.family: pane.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
@@ -304,21 +298,33 @@ Item {
                 Text {
                     width: parent.width
                     text: pane.mode === "wallpaper" ? qsTr("Changes when the desktop’s does")
-                        : TerminalApp.picture !== "" ? "\u2068" + TerminalApp.displayPath(TerminalApp.picture.slice(0, TerminalApp.picture.lastIndexOf("/")) || "/") + "\u2069" : ""
+                        : pane.ownPicture ? "\u2068" + TerminalApp.displayPath(TerminalApp.picture.slice(0, TerminalApp.picture.lastIndexOf("/")) || "/") + "\u2069"
+                        : qsTr("Comes with Terminal")
                     elide: Text.ElideMiddle
                     color: pane.c.muted
                     font.family: pane.t.font; font.pixelSize: Theme.fs(11)
                 }
             }
-            PushButton {
-                id: chooseButton
+            Row {
+                id: buttons
                 visible: pane.mode === "picture"
                 anchors.right: parent.right; anchors.rightMargin: 9
                 anchors.verticalCenter: parent.verticalCenter
-                height: 28
-                fontSize: 12
-                text: qsTr("Choose…")
-                onClicked: pane.choosePicture()
+                spacing: 6
+                // Back to Terminal's own hills, after a picture of the person's
+                PushButton {
+                    visible: pane.ownPicture
+                    height: 28
+                    fontSize: 12
+                    text: qsTr("Use the hills")
+                    onClicked: TerminalApp.picture = ""
+                }
+                PushButton {
+                    height: 28
+                    fontSize: 12
+                    text: qsTr("Choose…")
+                    onClicked: pane.choosePicture()
+                }
             }
         }
 

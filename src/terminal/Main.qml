@@ -77,8 +77,10 @@ Window {
     readonly property string background: currentPage ? currentPage.background : backgroundOf(null)
     readonly property string wallpaperPath: Theme.wallpaper === "" ? "" : Theme.wallpaper.startsWith("/") ? Theme.wallpaper
                                                                      : "/usr/share/zirah/wallpapers/" + Theme.wallpaper + ".webp"
+    // A picture: the tab's profile's, the person's, or Terminal's own hills, by the page's colours
     readonly property string picturePath: background === "wallpaper" ? wallpaperPath
-                                         : background === "picture" ? ((currentPage && currentPage.profile.picture) || TerminalApp.picture) : ""
+                                         : background === "picture" ? ((currentPage && currentPage.profile.picture) || TerminalApp.picture
+                                                                       || Looks.hills(look.bg, Theme.name === "Mono" && !look.scheme)) : ""
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property real radius: maximized ? 0 : t.appRadius
     readonly property real pageAlpha: background === "see-through" ? look.alpha : 1
