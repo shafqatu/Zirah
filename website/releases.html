@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every release · Zirah</title>
+<meta name="claude:search" content="Every release of Zirah, a free Linux system with a desktop of its own, newest first: a short summary of what each version improved and what it fixed, from the first beta to the first release under the name Zirah. A changelog page with a timeline of the releases by day across the top.">
+<meta name="description" content="Every release of Zirah, newest first, with what each version improved and fixed: from the first beta on 16 December 2026 to 0.9.6, the first under the name Zirah.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Every release of Zirah">
+<meta property="og:description" content="What each version improved, newest first.">
+<meta property="og:image" content="{{base_url}}img/og.jpg">
+<meta property="og:url" content="{{base_url}}releases.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+{{nav}}
+
+<main id="main">
+<section class="page-top rel-top" aria-labelledby="rel-h">
+  <div class="wrap">
+    <h1 id="rel-h">Every release, and what it improved</h1>
+    <p class="lead">Seven betas in a week, newest first. Up to 0.9.5 Zirah was called Ferrix; computers that ran it install Zirah afresh from a stick.</p>
+
+    <!-- The releases on a true scale of days: the band is Ferrix's steel until the rename, then Zirah's blue -->
+    <ol class="days" aria-label="The releases, day by day">
+      <li><time datetime="2026-12-16">16 Dec</time><a href="#v0-9-0"><b>0.9</b>The first beta</a><a href="#v0-9-1"><b>0.9.1</b>The professor, as one</a></li>
+      <li><time datetime="2026-12-17">17 Dec</time><a href="#v0-9-2"><b>0.9.2</b>Your browser</a></li>
+      <li class="none"><time datetime="2026-12-18">18 Dec</time><span>Built and tested</span></li>
+      <li><time datetime="2026-12-19">19 Dec</time><a href="#v0-9-3"><b>0.9.3</b>Know and undo</a></li>
+      <li><time datetime="2026-12-20">20 Dec</time><a href="#v0-9-4"><b>0.9.4</b>Sharper, calmer</a><a href="#v0-9-5"><b>0.9.5</b>Any VPN</a></li>
+      <li class="none zirah"><time datetime="2026-12-21">21 Dec</time><span>Ferrix becomes Zirah</span></li>
+      <li class="zirah"><time datetime="2026-12-22">22 Dec</time><a href="#v0-9-6"><b>0.9.6</b>The first Zirah</a></li>
+    </ol>
+    <p class="band-key" aria-hidden="true"><span class="f">Ferrix</span><span class="z">Zirah</span></p>
+  </div>
+</section>
+
+<section class="rel-list" aria-label="The releases">
+  <div class="wrap">
+
+    <article class="rel" id="v0-9-6" aria-labelledby="h096">
+      <header>
+        <h2 id="h096">0.9.6 Beta</h2>
+        <p><time data-date-of="0.9.6">December 2026</time></p>
+        <p class="tags"><span class="pill soon" data-out="0.9.6">On its way</span><span class="name z">Zirah</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">The first release as Zirah: a new name and logo, a top bar you arrange, an AI chat window that stays on your computer, spelling checked everywhere, and a disk layout of your own.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>A new name, Zirah (زرہ, armour), and the logo first: a steel badge on the top bar, the shield above the clock at sign-in</li>
+          <li>A top bar you arrange, the keyboard's flag on it, and a choice of how each app may notify you</li>
+          <li>Widgets on the desktop and plugins on the bar, Zirah's own and ones you make</li>
+          <li>Ask Professor as a chat window of its own: projects, several files at once, any model you add, still offline</li>
+          <li>Spell checking in Zirah's apps, Office and the browsers, with one list of your own words</li>
+          <li>Zirah Terminal: colour schemes and backgrounds, command blocks and profiles</li>
+          <li>Every app's commands in one list you can search, or as menus on the top bar</li>
+          <li>Zirah Scan, an app of its own for scanning</li>
+          <li>Install Zirah: your own disk layout, with ext4, btrfs or XFS, and encrypted swap</li>
+          <li>Updates by themselves, after asking, or only when you check, and versions you can skip</li>
+          <li>Earbuds get a page of their own: AirPods, Galaxy Buds and others</li>
+          <li>The screen keyboard in every language, 18 new wallpapers, and Mono in Atkinson Hyperlegible</li>
+          <li>Plain Firefox, with Zirah's add-ons signed by Mozilla</li>
+          <li>Zirah for Mac uninstalls without leaving anything behind</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Reader keeps its toolbar when no document is open</li>
+          <li>The screen keyboard's Backspace, Enter, arrows and shortcuts work in apps</li>
+          <li>“Restarting…” no longer flashes up before a restart</li>
+          <li>The Tailscale button shows only where Tailscale is offered</li>
+        </ul>
+        <p class="notes" data-notes-of="0.9.6" hidden><a href="{{repo_url}}/releases/tag/v0.9.6">The full release notes on GitHub</a></p>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-5" aria-labelledby="h095">
+      <header>
+        <h2 id="h095">0.9.5 Beta</h2>
+        <p><time datetime="2026-12-20">20 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Any VPN, your work's with its Google or Microsoft sign-in too, two folders side by side, and a dock you put in order.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Any VPN by its address: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP and SSTP</li>
+          <li>VPN sign-in in your own browser, twenty providers step by step, and a VPN that starts with the computer</li>
+          <li>Files shows two folders side by side, and asks before it replaces anything</li>
+          <li>Apps in your Linux boxes really uninstall, and Software lists your own boxes</li>
+          <li>Lockers has Back on every page, and finds every app a box's Linux has</li>
+          <li>Drag apps along the dock to put it in order</li>
+          <li>The desktop gives back memory, and every place counts memory the same way</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Tailscale: add-ons download after a restart, Connect works after Disconnect, and the kill switch holds</li>
+          <li>A screenshot taken with a shortcut is on the clipboard</li>
+          <li>A server that's gone no longer holds up Backup, Control Panel or Files</li>
+          <li>Dragging a file to another disk copies it</li>
+          <li>Whiteboard: dragging moves the item, and screenshots land in clear space</li>
+          <li>Shutting down and restarting say so</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-4" aria-labelledby="h094">
+      <header>
+        <h2 id="h094">0.9.4 Beta</h2>
+        <p><time datetime="2026-12-20">20 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Sharper and calmer: crisp on every screen, a top bar that's orange only when it matters, and getting and giving help in one app.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Crisp at 125%, 150% and any other scale, with smooth icon edges</li>
+          <li>Quick settings: the round sign is the switch, the name opens what's behind it</li>
+          <li>A calmer top bar, bigger window buttons, and no text under 12 pixels</li>
+          <li>A brightness slider in Displays</li>
+          <li>Password questions in plain words, in every language</li>
+          <li>Windows come back onto a screen that got smaller</li>
+          <li>Getting help and giving it are one app, and connect faster</li>
+          <li>The start menu finds apps by other names too</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>Wi-Fi can be turned back on from Quick settings</li>
+          <li>Install no longer opened a Windows app just once</li>
+          <li>Urdu, Pashto and Arabic drawn the right way round</li>
+          <li>The last English words translated</li>
+          <li>The recovery key shown with its dashes</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-3" aria-labelledby="h093">
+      <header>
+        <h2 id="h093">0.9.3 Beta</h2>
+        <p><time datetime="2026-12-19">19 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Knowing what your computer does, and undoing it: help from a friend, a weekly report, a diary for every locker, and programs you can open just once.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Help from a friend: they see your screen and point, and with your OK use the mouse</li>
+          <li>Open it just this once, in a locker that's thrown away</li>
+          <li>A report every Monday, made on your computer</li>
+          <li>A diary for every locker, and Put it back</li>
+          <li>Travel mode leaves what can stay at home</li>
+          <li>Search by meaning, on your computer only</li>
+          <li>Longer on battery, and power saver at 20%</li>
+          <li>Check for viruses when you ask</li>
+          <li>Commands from your Linux boxes in the Terminal</li>
+          <li>The desktop comes back by itself if it stops</li>
+          <li>32-bit Windows programs on Intel and ARM</li>
+          <li>Hindi, Vietnamese, Filipino and Swahili</li>
+          <li>Start-up pictures: the door in the dark</li>
+          <li>Smaller updates</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-2" aria-labelledby="h092">
+      <header>
+        <h2 id="h092">0.9.2 Beta</h2>
+        <p><time datetime="2026-12-17">17 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">Your choice of browser, a stick that asks whether to install or try, the professor painting pictures, and the first app for Macs.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>Chrome, Edge, Brave or Chromium as your browser and for web apps</li>
+          <li>Passwords and Downloads work in those browsers too</li>
+          <li>The install stick starts with Install or Try</li>
+          <li>The professor answers again after a stumble, and paints pictures from your words</li>
+          <li>A Mac app, now Zirah for Mac, runs it in a window on Macs with Apple silicon</li>
+          <li>The updates banner says what was downloaded</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>The NVIDIA add-on loads</li>
+          <li>Web apps keep their data</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-1" aria-labelledby="h091">
+      <header>
+        <h2 id="h091">0.9.1 Beta</h2>
+        <p><time datetime="2026-12-16">16 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">The first update, the same day: one professor, and a Control Panel you can see as a grid or a list.</p>
+        <h3>Improved</h3>
+        <ul class="ticks">
+          <li>One professor: one face and one conversation, and what he does has an Undo</li>
+          <li>Control Panel: a Grid or List switch, and Back on the title bar</li>
+          <li>Update channels say how big each update is</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul class="fixed">
+          <li>USB Maker no longer stops at “Checked” after a download</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="rel" id="v0-9-0" aria-labelledby="h090">
+      <header>
+        <h2 id="h090">0.9 Beta</h2>
+        <p><time datetime="2026-12-16">16 December 2026</time></p>
+        <p class="tags"><span class="name f">As Ferrix</span></p>
+      </header>
+      <div class="body">
+        <p class="sum">The first public release: a desktop of its own, its own apps, and security on from the start.</p>
+        <h3>In it</h3>
+        <ul class="ticks">
+          <li>A desktop with a dock and six looks, each light or dark</li>
+          <li>Its own apps: Files, Notes, Terminal, Mail, Passwords, Pictures, Video, Music, Office, Reader and more</li>
+          <li>A firewall, apps that ask before going online, and USB devices that ask before they work</li>
+          <li>An encrypted disk, locked to the computer's security chip</li>
+          <li>Apps from Flathub, and Windows apps</li>
+          <li>Updates that arrive by themselves, download only what changed, and keep the version before</li>
+          <li>USB Maker for Windows, macOS and Linux</li>
+        </ul>
+      </div>
+    </article>
+
+  </div>
+</section>
+</main>
+
+{{footer}}
+{{release_json}}
+<script src="site.js" defer></script>
+</body>
+</html>

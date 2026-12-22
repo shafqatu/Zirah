@@ -10,8 +10,8 @@ from website/features.txt ({{features}}). This adds what they show, from where
 it already lives in the repository, so nothing is kept twice:
   - the site's own pictures from website/pictures/: the desktop in six looks,
     its parts for the "taken apart" drawing, and what's new;
-  - screenshots of apps from usb-maker/ui/look/ (as WebP, made
-    smaller: needs cwebp and webpmux, Debian/Homebrew "webp");
+  - the lockers picture as WebP (needs cwebp and webpmux, Debian/Homebrew
+    "webp"); the apps' screenshots are the site's own, in website/pictures/;
   - the professor from branding/professor/ (moving, and a still for
     people who ask for less motion);
   - app icons from branding/icons/ (Frosted's, and a few from every look);
@@ -40,13 +40,10 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-LOOK = os.path.join(ROOT, "usb-maker/ui/look")
 FONTS = os.path.join(ROOT, "usb-maker/ui/fonts")
 
 # (source, name in img/, width or None to keep it)
-PICTURES = [(f"{LOOK}/shot-{n}.jpg", f"shot-{n}.webp", None) for n in
-            ("office", "help", "pictures")]
-PICTURES += [(f"{HERE}/pictures/locker-day.jpg", "locker-day.webp", None)]
+PICTURES = [(f"{HERE}/pictures/locker-day.jpg", "locker-day.webp", None)]
 LOOKS = ("frosted", "glass", "gel", "unix", "gray", "mono")
 # Shown once in every look ("Each icon is drawn six times")
 SIX_TIMES = ("files", "mail", "paint", "passwords", "weather")
@@ -109,7 +106,9 @@ def pictures(out):
             shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat.svg"), os.path.join(img, "mark.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat-small.svg"), os.path.join(out, "favicon.svg"))
+    # The steel badge, as on the top bar's start button: the site's top bar, footer and favicon
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-badge.svg"), os.path.join(img, "badge.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-badge.svg"), os.path.join(out, "favicon.svg"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
     for look in LOOKS:
         os.makedirs(os.path.join(img, "six", look))
@@ -309,7 +308,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "out/site"))
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "shafqatu/Zirah"))
-    ap.add_argument("--base-url", help="where the site is served (default https://OWNER.github.io/NAME/)")
+    ap.add_argument("--base-url", default="https://zirah.org/", help="where the site is served (default https://zirah.org/)")
     # Off, so that nothing publishes the help page by chance: the meeting point has to
     # have a wss:// address first, and the user has to say so
     ap.add_argument("--help-page", action="store_true", help="the page for a friend without Zirah too (not public yet)")
@@ -320,7 +319,7 @@ def main():
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", a.repo):
         die(f"--repo {a.repo!r} isn't OWNER/NAME")
     owner, name = a.repo.split("/")
-    base = a.base_url or f"https://{owner.lower()}.github.io/{name}/"
+    base = a.base_url
     base = base if base.endswith("/") else base + "/"
     repo_url = f"https://github.com/{a.repo}"
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")

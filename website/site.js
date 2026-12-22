@@ -23,6 +23,13 @@
     pill.title = `Released ${day(rel.published)}`;
     pill.classList.add('out');
   }
+  // A release's own pill, date and notes link (index.html's newest release,
+  // releases.html): "On its way" until that version, or a newer one, is out
+  $$('[data-out]').forEach(el => {
+    if (version && since(version, el.dataset.out)) { el.textContent = version === el.dataset.out ? 'Out now' : 'Out'; el.classList.remove('soon'); el.classList.add('out'); }
+  });
+  $$('[data-date-of]').forEach(el => { if (rel && version === el.dataset.dateOf && day(rel.published)) el.textContent = day(rel.published); });
+  $$('[data-notes-of]').forEach(el => { if (version && since(version, el.dataset.notesOf)) el.hidden = false; });
   $$('.catalogue em').forEach(em => {
     if (version && !since(version, em.textContent)) { em.textContent = `Coming in ${em.textContent}`; em.classList.add('soon'); }
   });
@@ -76,9 +83,9 @@
 
   // Screenshots of apps: tabs over one picture.
   const tours = {
-    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Zirah Office’s home page with recent documents, sheets and slides'],
-    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Zirah Pictures showing a lake photograph, with a strip of pictures below'],
-    whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a hand-drawn mind map of a summer trip, beside the Mermaid text it comes from'],
+    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Zirah Office’s home page: templates to start from, and recent documents drawn as their first pages'],
+    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Zirah Pictures showing a picture of glass droplets, with a strip of pictures below'],
+    whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a mind map of a summer trip, beside the Mermaid text it comes from'],
     paint: ['img/paint.webp', 'Layers, brushes that follow your pen, selections and filters. Tidy shapes straightens what you draw.', 'Paint with a picture of coloured pebbles open, brushes on the left, and colours and layers on the right'],
     notes: ['img/notes.webp', 'Write in Markdown and see the finished page beside it, with an outline to jump by. Plain text stays plain.', 'Notes with a packing list: the outline, the Markdown text and the finished page side by side'],
     help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in every app.', 'Zirah Help: the professor holding a book beside “What would you like to do?” and eight topics'],

@@ -4,22 +4,28 @@
 # the tag is the version it came with, when that's worth saying.
 
 ## desktop | blue | The desktop | Drawn for Zirah, from the first screen to the last.
-appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Zirah's apps change with it, and so does Firefox.
+appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Zirah's apps change with it.
+appearance | Mono, easy to read | Atkinson Hyperlegible everywhere in Mono, in place of the pixel font. | 0.9.6
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
 desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
+desktop | A top bar you arrange | Put items on the left, in the middle or on the right, and drag them along the bar itself. The keyboard you type with shows as its flag. | 0.9.6
+desktop | Widgets and plugins | Eight widgets for the desktop, plugins on the bar and in Quick settings, and your own, made in Control Panel. None gets the desktop's own rights. | 0.9.6
 desktop | A calmer top bar | It turns orange only when something is urgent, and the date steps back. | 0.9.4
 network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
 allapps | Search everything | Apps, settings, files and the words in them, or a sum, in one box. The index never leaves the computer.
+allapps | Every command, findable | Each app's commands in one list you can search, with their shortcuts, or as menus on the top bar. | 0.9.6
 reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
 input | Shortcut sheet | Hold Super and Zirah draws your keyboard with what each key does.
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for each corner.
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
+wallpaper | 18 more wallpapers | Modern ones, classic paintings from public-domain collections, and Technology, with two views of the Earth from NASA. | 0.9.6
 displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
 displays | Brightness where you look for it | A slider in Displays for a laptop’s screen. It moves with the brightness keys and with Quick settings. | 0.9.4
 displays | Windows that stay reachable | When a screen gets smaller, windows move back onto it, and return to their old place later. | 0.9.4
 desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
 notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.
+notifications | Which apps may notify you | Every notification has a menu: banners and the list, the list only, or nothing. Control Panel lists every app that may. | 0.9.6
 desktop | It comes back by itself | If the bar and dock ever stop, they're back within seconds and your open apps stay open. | 0.9.3
 taskmanager | Memory given back | A panel you close returns its memory within a minute, and every place in Zirah counts memory the same way. | 0.9.5
 screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps passwords.
@@ -77,7 +83,7 @@ calendar | Calendar | Day, week, month and agenda, invitations and holidays, wit
 contacts | Contacts | One address book for Mail, Nearby Share and the rest.
 office | Office | Word, Excel and PowerPoint files, edited by LibreOffice behind walls of its own.
 reader | Reader | PDFs: read, mark up, sign, fill in, redact and rearrange. Books: a library with highlights and notes.
-reader | Scanning | From the glass, the feeder or your phone, straightened and made searchable.
+scan | Scan | From the glass, the feeder or your phone, found and straightened. A searchable PDF, pictures, or new pages for a PDF in Reader. | 0.9.6
 calculator | Calculator | From a plain keypad to a worksheet with graphs, units and step-by-step solving.
 dictionary | Dictionary | Select any word and look it up.
 weather | Weather | Today and the week ahead, with warnings. No account.
@@ -108,6 +114,7 @@ network | VPN providers, step by step | Twenty of them, from NordVPN to Mullvad:
 network | Your own VPN | WireGuard, with post-quantum keys through Rosenpass, OpenVPN, and Tailscale as an add-on.
 network | Hotspot and limited plans | Share your connection with a code to scan, and let big downloads wait on a metered one.
 bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only while you look at the page.
+bluetooth | Earbuds | AirPods, Galaxy Buds and others: each side's battery and the case's, noise control, and what happens when you take one out. | 0.9.6
 sound | Sound | Outputs, inputs and a volume for each app.
 printers | Printing | Printers that need no driver, one print sheet with a preview for every app, and scanners.
 accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours.
@@ -115,6 +122,8 @@ input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work
 
 ## care | orange | Looking after the computer | It tells you early, and you can go back.
 updates | Updates you can take back | A second copy of the system is updated while you work. If it doesn't start, the one before does.
+updates | Updates your way | By themselves, after asking, or only when you check. Skip a version, and see first if it carries security fixes. | 0.9.6
+diskusage | Swap that's ready | Memory is squeezed first (zram), then an encrypted swap part with a new key at every start. As big as your memory, or smaller, or none. | 0.9.6
 updates | Smaller updates | Only what changed is downloaded, and add-ons that stayed the same aren't fetched again. | 0.9.3
 backup | Backup | Encrypted, every hour, to a drive or a server. Pick a file from a timeline to get it back.
 documents | Older versions | Every save keeps what was there before, for 30 days. Files shows them side by side.
@@ -129,6 +138,7 @@ drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
 
 ## automate | violet | Automating and tinkering | For when you want more.
 terminal | Terminal | Tabs, split panes, find, and 14 colour schemes. With zsh set up nicely.
+terminal | A stronger Terminal | Your own colour schemes, see-through or picture backgrounds, settings you try on by pointing at them, command blocks and profiles. | 0.9.6
 jobs | Jobs | Anything on a schedule, also while you're signed out.
 workflows | Workflows | Draw boxes and arrows: when this happens, do that.
 env | Environment and aliases | Variables, the search path and short names, checked as you edit.
@@ -138,16 +148,20 @@ fonts | Fonts | Choose, preview and install them for every app.
 help | Help | 121 pages in plain words, and Show me, which points at the spot on your screen.
 ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
 ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
+ai | Ask Professor's own window | Chats by day, starred and searchable, projects with their own files, several files at once, and any model you add. Still offline. | 0.9.6
 office | AI in Office | Drafts, rewrites, formulas from words, and answers about the document you're in.
 wallpaper | Pictures from words | Painted on your own computer, if it's strong enough.
 accessibility | Screen reader and captions | With captions for any sound, made on this computer.
 accessibility | Easier to use | Zoom, high contrast, larger text, less motion, sticky keys and an on-screen keyboard.
+input | A screen keyboard in your language | Urdu, Arabic, Pashto and every other keyboard show their own letters, on the lock screen too. | 0.9.6
 language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
+language | Spell checking everywhere | In Zirah's apps, in Office and in the browsers, with F7 to the next mistake and one list of your own words. | 0.9.6
 language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Zirah's own word list by the cursor.
 
 ## start | steel | Getting started | No risk in having a look.
 installer | Try it from a stick | Zirah starts from a USB stick and leaves your disk alone.
 installer | Install beside Windows | Zirah makes Windows smaller and keeps its files. You choose at each start.
+installer | Your own disk layout | Keep, shrink or remove each part of a disk, and make Your files ext4, btrfs or XFS. | 0.9.6
 downloads | Zirah USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
 hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Zirah's key.
 displays | Zirah for Mac | Zirah in a window on Macs with Apple silicon.
