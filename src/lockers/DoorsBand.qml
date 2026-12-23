@@ -29,6 +29,9 @@ Rectangle {
 
     Component.onCompleted: Boxes.lookAtDoors()
     onNameChanged: { askEmpty = false; Boxes.lookAtDoors() }
+    // The page can come before Lockers makes its box the current one, which
+    // forgets the doors it knew: ask again then (not 30 s later)
+    Connections { target: Boxes; function onCurrentChanged() { if (Boxes.current === band.name) Boxes.lookAtDoors() } }
     // The strip and the times move on while the page is in front
     Timer { interval: 30000; repeat: true; running: band.visible && Qt.application.state === Qt.ApplicationActive; onTriggered: Boxes.lookAtDoors() }
 
@@ -120,8 +123,8 @@ Rectangle {
     }
 
     component Line: Item {
-        property string left: ""
-        property string right: ""
+        property string said: ""
+        property string aside: ""
         property string icon: ""
         property bool dotted: true
         width: parent ? parent.width : 0; height: 22
@@ -138,9 +141,9 @@ Rectangle {
             textFormat: Text.PlainText
             anchors.left: parent.icon !== "" ? ic.right : dot.right; anchors.leftMargin: 7
             anchors.right: r.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight; text: parent.left; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+            elide: Text.ElideRight; text: parent.said; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
         }
-        Text { textFormat: Text.PlainText; id: r; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: parent.right; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+        Text { textFormat: Text.PlainText; id: r; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: parent.aside; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
     }
 
     component Note: Text {
@@ -179,7 +182,7 @@ Rectangle {
                 sub: band.d.browser ? qsTr("to %1, outside the box").arg(band.d.browser) : qsTr("to your browser, outside the box")
                 Repeater {
                     model: (band.links.recent || []).slice(0, 3)
-                    delegate: Line { required property var modelData; left: modelData.host; right: band.when(modelData.at) }
+                    delegate: Line { required property var modelData; said: modelData.host; aside: band.when(modelData.at) }
                 }
                 Note { visible: (band.links.recent || []).length === 0; text: linksDoor.on ? qsTr("None yet. A link from one of its apps opens in your browser.") : "" }
                 Note { text: linksDoor.on ? qsTr("Only http and https. Never your files, folders or other kinds of link.") : qsTr("Shut: links from its apps don’t open.") }
@@ -254,7 +257,7 @@ Rectangle {
                 readonly property var items: band.keyring.items || []
                 Repeater {
                     model: keyringDoor.on ? keyringDoor.items.slice(0, 3) : []
-                    delegate: Line { required property var modelData; icon: "key"; left: modelData.label || qsTr("(no name)"); right: modelData.program || "" }
+                    delegate: Line { required property var modelData; icon: "key"; said: modelData.label || qsTr("(no name)"); aside: modelData.program || "" }
                 }
                 Note { visible: keyringDoor.on && keyringDoor.items.length > 3; text: qsTr("and %n more", "", keyringDoor.items.length - 3) }
                 Note {

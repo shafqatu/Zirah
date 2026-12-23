@@ -259,6 +259,33 @@ QString processName(pid_t pid)
     return out.left(32);
 }
 
+static pid_t parentPid(pid_t pid)
+{
+    // /proc/PID/stat: "pid (comm) state ppid …", the name may hold spaces and brackets
+    const QByteArray stat = readSmall(QStringLiteral("/proc/%1/stat").arg(pid), 512);
+    const qsizetype close = stat.lastIndexOf(')');
+    if (close < 0) return 0;
+    const QList<QByteArray> rest = stat.mid(close + 2).split(' ');
+    return rest.size() > 1 ? pid_t(rest.at(1).toInt()) : 0;
+}
+
+QString appName(pid_t pid, pid_t boxPid)
+{
+    static const QStringList go{QStringLiteral("xdg-open"), QStringLiteral("sh"), QStringLiteral("dash"), QStringLiteral("bash"),
+                                QStringLiteral("zsh"), QStringLiteral("env"), QStringLiteral("sensible-browse"),
+                                QStringLiteral("x-www-browser"), QStringLiteral("www-browser")};
+    QString name = processName(pid);
+    for (int i = 0; i < 3 && go.contains(name); ++i) {
+        const pid_t up = parentPid(pid);
+        if (up <= 1 || !sameBox(up, boxPid)) break;
+        const QString above = processName(up);
+        if (above.isEmpty()) break;
+        pid = up;
+        name = above;
+    }
+    return name;
+}
+
 pid_t peerPid(int fd)
 {
     ucred cred{};

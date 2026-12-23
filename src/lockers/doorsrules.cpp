@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -407,28 +408,121 @@ QByteArray routerEntry(const QStringList &schemes, const QString &program)
     return (lines.join(u'\n') + u'\n').toUtf8();
 }
 
-QStringList updateRouter(const QString &appsDir, const QStringList &hostDirs, const QString &program)
+namespace
 {
-    const QSet<QString> host = hostSchemes(QStringList(hostDirs) << appsDir);
+QByteArray readAll(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.read(1 << 20) : QByteArray();
+}
+
+void writeIfChanged(const QString &path, const QByteArray &want)
+{
+    if (readAll(path) == want && QFileInfo::exists(path)) return;
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile f(path);
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(want);
+        f.commit();
+    }
+}
+
+bool isGroup(const QByteArray &line) { return line.startsWith('[') && line.trimmed().endsWith(']'); }
+} // namespace
+
+QSet<QString> defaultsElsewhere(const QByteArray &mimeapps)
+{
+    QSet<QString> out;
+    bool in = false;
+    const QByteArray router = kRouterId.toUtf8() + ".desktop";
+    for (const QByteArray &raw : mimeapps.split('\n')) {
+        const QByteArray line = raw.trimmed();
+        if (isGroup(line)) {
+            in = line == "[Default Applications]";
+            continue;
+        }
+        if (!in || !line.startsWith("x-scheme-handler/")) continue;
+        const qsizetype eq = line.indexOf('=');
+        if (eq < 0) continue;
+        const QByteArray first = line.mid(eq + 1).split(';').value(0).trimmed();
+        if (!first.isEmpty() && first != router) out.insert(QString::fromUtf8(line.mid(17, eq - 17).trimmed()));
+    }
+    return out;
+}
+
+QByteArray routerAssociations(const QByteArray &mimeapps, const QStringList &schemes)
+{
+    const QByteArray router = kRouterId.toUtf8() + ".desktop";
+    QList<QByteArray> lines = mimeapps.isEmpty() ? QList<QByteArray>() : mimeapps.split('\n');
+    if (!lines.isEmpty() && lines.constLast().isEmpty()) lines.removeLast();
+    QStringList missing = schemes;
+    qsizetype groupAt = -1, groupEnd = -1;
+    bool in = false;
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const QByteArray line = lines.at(i).trimmed();
+        if (isGroup(line)) {
+            if (in) groupEnd = i;
+            in = line == "[Added Associations]";
+            if (in) groupAt = i;
+            continue;
+        }
+        if (!in || !line.startsWith("x-scheme-handler/")) continue;
+        const qsizetype eq = line.indexOf('=');
+        if (eq < 0) continue;
+        const QString scheme = QString::fromUtf8(line.mid(17, eq - 17).trimmed());
+        QList<QByteArray> apps;
+        bool had = false;
+        for (const QByteArray &a : line.mid(eq + 1).split(';')) {
+            if (a.trimmed() == router) had = true;
+            else if (!a.trimmed().isEmpty()) apps << a.trimmed();
+        }
+        const bool ours = missing.removeAll(scheme) > 0;
+        if (!ours && !had) continue;   // (the person's own line, as it was)
+        if (ours) apps.prepend(router);
+        if (apps.isEmpty()) {
+            lines.removeAt(i--);
+            continue;
+        }
+        lines[i] = "x-scheme-handler/" + scheme.toUtf8() + '=' + apps.join(';') + ';';
+    }
+    if (in) groupEnd = lines.size();
+    QList<QByteArray> add;
+    for (const QString &s : missing) add << "x-scheme-handler/" + s.toUtf8() + '=' + router + ';';
+    if (!add.isEmpty()) {
+        if (groupAt < 0) {
+            if (!lines.isEmpty() && !lines.constLast().trimmed().isEmpty()) lines << QByteArray();
+            lines << "[Added Associations]";
+            groupEnd = lines.size();
+        }
+        // (after the group's last line that isn't empty)
+        qsizetype at = groupEnd;
+        while (at > groupAt + 1 && lines.at(at - 1).trimmed().isEmpty()) --at;
+        for (qsizetype k = 0; k < add.size(); ++k) lines.insert(at + k, add.at(k));
+    }
+    return lines.isEmpty() ? QByteArray() : lines.join('\n') + '\n';
+}
+
+QStringList updateRouter(const QString &appsDir, const QStringList &hostDirs, const QString &program, const QString &mimeapps)
+{
+    QString listPath = !mimeapps.isEmpty() ? mimeapps
+        : QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/mimeapps.list");
+    // (a list kept elsewhere through a link stays there; one too big to read whole is left alone)
+    if (const QFileInfo fi(listPath); fi.isSymLink() && !fi.canonicalFilePath().isEmpty()) listPath = fi.canonicalFilePath();
+    const bool listable = QFileInfo(listPath).size() <= (1 << 20);
+    const QByteArray list = listable ? readAll(listPath) : QByteArray();
+    // Not the kinds the computer's own apps take, nor those the person gave to another app
+    QSet<QString> host = hostSchemes(QStringList(hostDirs) << appsDir);
+    host.unite(defaultsElsewhere(list));
     QStringList schemes;
     for (const SchemeApp &a : schemeApps(appsDir))
         if (!host.contains(a.scheme) && !schemes.contains(a.scheme)) schemes << a.scheme;
     std::sort(schemes.begin(), schemes.end());
     const QString path = appsDir + u'/' + kRouterId + QStringLiteral(".desktop");
     const QByteArray want = routerEntry(schemes, program);
-    if (want.isEmpty()) {
-        QFile::remove(path);
-        return {};
-    }
-    QFile now(path);
-    if (now.open(QIODevice::ReadOnly) && now.readAll() == want) return schemes;
-    now.close();
-    QDir().mkpath(appsDir);
-    QSaveFile f(path);
-    if (f.open(QIODevice::WriteOnly)) {
-        f.write(want);
-        f.commit();
-    }
+    if (want.isEmpty()) QFile::remove(path);
+    else writeIfChanged(path, want);
+    // The browser finds it through this list (GIO)
+    if (const QByteArray now = routerAssociations(list, schemes); listable && now != list) writeIfChanged(listPath, now);
     return schemes;
 }
 

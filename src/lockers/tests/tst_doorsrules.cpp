@@ -200,7 +200,15 @@ class DoorsRulesTest : public QObject
         QCOMPARE(apps.size(), 2);
         QVERIFY(apps[0].box != apps[1].box);
         for (const SchemeApp &a : apps) QCOMPARE(a.scheme, a.box == QLatin1String("Work") ? QStringLiteral("tally") : QStringLiteral("quillmate"));
-        QCOMPARE(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors"), QStringList{"quillmate"});
+        QTemporaryDir cfg;
+        const QString list = cfg.filePath("mimeapps.list");
+        QCOMPARE(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors", list), QStringList{"quillmate"});
+        {
+            // …and the browser finds it (GIO reads the list, not the entry's MimeType)
+            QFile l(list);
+            QVERIFY(l.open(QIODevice::ReadOnly));
+            QCOMPARE(l.readAll(), QByteArray("[Added Associations]\nx-scheme-handler/quillmate=org.zirah.BoxLinks.desktop;\n"));
+        }
         QFile f(dir.filePath(kRouterId + ".desktop"));
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QByteArray entry = f.readAll();
@@ -213,8 +221,57 @@ class DoorsRulesTest : public QObject
         QVERIFY(!hostSchemes({dir.path()}).contains("quillmate"));
         // No box apps with kinds of link: no router
         QFile::remove(dir.filePath("zirah-box-debian-apps-quillmate.desktop"));
-        QVERIFY(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors").isEmpty());
+        QVERIFY(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors", list).isEmpty());
         QVERIFY(!QFile::exists(dir.filePath(kRouterId + ".desktop")));
+        QFile l(list);
+        QVERIFY(l.open(QIODevice::ReadOnly));
+        QVERIFY(!l.readAll().contains("quillmate"));
+    }
+    // The person's own mimeapps.list: only the router's lines change, and their defaults stay theirs
+    void routerList()
+    {
+        const QByteArray mine = "[Default Applications]\ntext/html=firefox-esr.desktop\nx-scheme-handler/tally=org.example.Tally.desktop\n\n"
+                                "[Added Associations]\nx-scheme-handler/quillmate=org.example.Other.desktop;\ntext/plain=org.zirah.Notes.desktop;\n\n"
+                                "[Removed Associations]\nimage/png=gimp.desktop;\n";
+        QCOMPARE(defaultsElsewhere(mine), QSet<QString>{"tally"});
+        const QByteArray once = routerAssociations(mine, {"quillmate", "kiro"});
+        QVERIFY(once.contains("x-scheme-handler/quillmate=org.zirah.BoxLinks.desktop;org.example.Other.desktop;\n"));
+        QVERIFY(once.contains("text/plain=org.zirah.Notes.desktop;\nx-scheme-handler/kiro=org.zirah.BoxLinks.desktop;\n\n[Removed Associations]"));
+        QVERIFY(once.startsWith("[Default Applications]\ntext/html=firefox-esr.desktop\nx-scheme-handler/tally=org.example.Tally.desktop\n"));
+        QVERIFY(once.endsWith("[Removed Associations]\nimage/png=gimp.desktop;\n"));
+        QCOMPARE(routerAssociations(once, {"quillmate", "kiro"}), once);   // (again: no change)
+        // Taken out again: back to the person's own lines
+        const QByteArray back = routerAssociations(once, {});
+        QCOMPARE(back, mine);
+        // Lines of the person's own that don't name the router stay exactly as they were
+        const QByteArray loose = "[Added Associations]\nx-scheme-handler/foo = a.desktop\n";
+        QCOMPARE(routerAssociations(loose, {"kiro"}), QByteArray("[Added Associations]\nx-scheme-handler/foo = a.desktop\nx-scheme-handler/kiro=org.zirah.BoxLinks.desktop;\n"));
+        QCOMPARE(routerAssociations(routerAssociations(loose, {"kiro"}), {}), loose);
+        // No file yet
+        QCOMPARE(routerAssociations({}, {"quillmate"}), QByteArray("[Added Associations]\nx-scheme-handler/quillmate=org.zirah.BoxLinks.desktop;\n"));
+        QCOMPARE(routerAssociations({}, {}), QByteArray());
+        // A file without the group
+        QCOMPARE(routerAssociations("[Default Applications]\ntext/html=firefox-esr.desktop\n", {"kiro"}),
+                 QByteArray("[Default Applications]\ntext/html=firefox-esr.desktop\n\n[Added Associations]\nx-scheme-handler/kiro=org.zirah.BoxLinks.desktop;\n"));
+        // The person gave tally:// to an app of theirs: the router doesn't take it
+        QTemporaryDir dir, host, cfg;
+        write(dir.filePath("zirah-box-Work-tally.desktop"),
+              "[Desktop Entry]\nType=Application\nName=Tally\nExec=zirah-box run Work tally %u\nX-Zirah-Box=Work\nX-Zirah-Box-Schemes=tally;\n");
+        write(cfg.filePath("mimeapps.list"), mine);
+        QVERIFY(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors", cfg.filePath("mimeapps.list")).isEmpty());
+        // A list kept elsewhere through a link: written there, the link stays a link
+        QTemporaryDir kept;
+        write(kept.filePath("mimeapps.list"), "[Default Applications]\ntext/html=firefox-esr.desktop\n");
+        QFile::remove(cfg.filePath("mimeapps.list"));
+        QVERIFY(QFile::link(kept.filePath("mimeapps.list"), cfg.filePath("mimeapps.list")));
+        write(dir.filePath("zirah-box-Work-quillmate.desktop"),
+              "[Desktop Entry]\nType=Application\nName=Quillmate\nExec=zirah-box run Work quillmate %u\nX-Zirah-Box=Work\nX-Zirah-Box-Schemes=quillmate;\n");
+        // (this list gives tally:// to nobody, so the router takes it too)
+        QCOMPARE(updateRouter(dir.path(), {host.path()}, "/usr/libexec/zirah/zirah-box-doors", cfg.filePath("mimeapps.list")), (QStringList{"quillmate", "tally"}));
+        QVERIFY(QFileInfo(cfg.filePath("mimeapps.list")).isSymLink());
+        QFile k(kept.filePath("mimeapps.list"));
+        QVERIFY(k.open(QIODevice::ReadOnly));
+        QVERIFY(k.readAll().contains("x-scheme-handler/quillmate=org.zirah.BoxLinks.desktop;"));
     }
     // A return port lets in a browser's visit to a page, and nothing of the browser's goes in
     void gateIn()

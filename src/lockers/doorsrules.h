@@ -142,7 +142,19 @@ QByteArray routerEntry(const QStringList &schemes, const QString &program);
  * Write (or remove) the router entry in @p appsDir for the box apps' kinds of
  * link that no app of the computer's own takes. Returns the kinds it took.
  */
-QStringList updateRouter(const QString &appsDir, const QStringList &hostDirs, const QString &program);
+QStringList updateRouter(const QString &appsDir, const QStringList &hostDirs, const QString &program,
+                         const QString &mimeapps = QString());
+
+/** Kinds of link (x-scheme-handler/…) that mimeapps.list's [Default Applications] give to another app than the router. */
+QSet<QString> defaultsElsewhere(const QByteArray &mimeapps);
+
+/**
+ * mimeapps.list with the router listed first under [Added Associations] for
+ * exactly these kinds of link (and taken out of the others): browsers find
+ * handlers through GIO, which reads no desktop entry's MimeType without a
+ * cache or this list. Everything else in the file is kept as it was.
+ */
+QByteArray routerAssociations(const QByteArray &mimeapps, const QStringList &schemes);
 
 // ---- a return port's gate ----------------------------------------------------------------------
 // A return port takes the browser's visit back from a sign-in page, nothing

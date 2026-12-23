@@ -59,6 +59,9 @@ bool sameBox(pid_t pid, pid_t boxPid);
 
 /** A process's own name (/proc/PID/comm), as plain text of at most 32 letters ("" if gone). */
 QString processName(pid_t pid);
+/** The app a link came from: the peer, or (when that is the box's xdg-open,
+    a shell or env) the program above it in the same box, three steps up at most. */
+QString appName(pid_t pid, pid_t boxPid);
 
 /** The process at the other end of a Unix socket (SO_PEERCRED), 0 if unknown. */
 pid_t peerPid(int fd);

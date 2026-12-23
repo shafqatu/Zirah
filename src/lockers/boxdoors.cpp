@@ -479,7 +479,10 @@ class ReturnDoor : public QObject
         if (v->finished) return;
         QByteArray out = gateReply(v->answer, host, port, own);
         if (out.isEmpty()) out = gatePage(502, tr("The app in %1 didn’t answer with a page.").arg(box));
-        answer(v, out, true);
+        // Only a page the app took (2xx, or on to its next page: 3xx) is the sign-in back: the
+        // app's own "not this one" (an old tab reloaded, a wrong state) leaves the door as it was
+        const int status = out.startsWith("HTTP/1.") ? out.mid(9, 3).toInt() : 0;
+        answer(v, out, status >= 200 && status < 400);
     }
 
     void answer(Visit *v, const QByteArray &reply, bool fromBox = false)
@@ -1035,7 +1038,8 @@ class DoorKeeper : public QObject, protected QDBusContext
             return;
         }
         times.append(now);
-        const QString app = processName(pid);
+        const auto it = m_boxes.find(name);
+        const QString app = appName(pid, it != m_boxes.end() ? it->second->pid : 0);
         // A name that is this computer (127.0.0.1.example.org) is a page of this computer too
         QHostAddress literal;
         if (literal.setAddress(r.host)) return openOut(name, app, r, url, token, fd);

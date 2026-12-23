@@ -305,7 +305,7 @@ Item {
                 // Add software from the box's own Linux
                 // The Debian apps box installs without recommended extras (0.9.7)
                 Rectangle {
-                    readonly property var left: Boxes.doors.leftOut || ({})
+                    readonly property var leftOut: Boxes.doors.leftOut || ({})
                     visible: page.appsBox && Boxes.packageManager === "apt"
                     width: parent.width; height: leftOutRow.implicitHeight + 24
                     radius: Look.ir + 2
@@ -327,9 +327,9 @@ Item {
                             Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Installs bring only what an app needs"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                             Text {
                                 width: parent.width; wrapMode: Text.Wrap
-                                readonly property var left: parent.parent.parent.left
+                                readonly property var leftOut: parent.parent.parent.leftOut
                                 text: qsTr("Recommended extras are left out in this box, for the apps you open and for their updates.")
-                                      + (left.count > 0 ? " " + qsTr("For %1 that left out %n packages (%2) it can work without.", "", left.count).arg(left.app).arg(left.size) : "")
+                                      + (leftOut.count > 0 ? " " + qsTr("For %1 that left out %n packages (%2) it can work without.", "", leftOut.count).arg(leftOut.app).arg(leftOut.size) : "")
                                 color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                             }
                         }
