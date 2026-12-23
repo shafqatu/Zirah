@@ -52,7 +52,7 @@ Item {
             delegate: Rectangle {
                 id: row
                 required property var modelData
-                readonly property bool on: modelData.page === side.current || (modelData.page === "alarms" && side.current === "wake")
+                readonly property bool on: modelData.page === side.current
                 width: topCol.width; height: 32
                 radius: Look.rowR
                 color: on ? (Look.glass ? Qt.rgba(1, 1, 1, 0.16) : side.t.selBg) : (hover.containsMouse ? side.t.sideHover : "transparent")
@@ -87,15 +87,20 @@ Item {
         }
     }
 
-    // "Will this computer wake for an alarm?"
+    // "Will this computer wake for an alarm?": the way to its own page (Go › This Computer and
+    // Alarms), so that page is shown here, not as Alarms
     Rectangle {
         id: can
+        readonly property bool here: side.current === "wake"
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 10
         height: canCol.implicitHeight + 22
         radius: Look.cardR
         color: Look.mono ? Look.paper : (Look.dark ? Qt.rgba(1, 1, 1, 0.05) : (Look.classic ? Look.card : Qt.rgba(1, 1, 1, 0.55)))
-        border.width: 1; border.color: Look.cardBorder
+        border.width: here ? 2 : 1; border.color: here ? Look.accent : Look.cardBorder
+        Accessible.role: Accessible.PageTab
+        Accessible.name: qsTr("This Computer and Alarms")
+        Accessible.checked: here
         readonly property bool testFailed: side.test && side.test.didSleep !== undefined && !side.test.onTime
         readonly property bool noWake: side.wake.canWake === false
         readonly property var rows: [

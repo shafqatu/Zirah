@@ -859,19 +859,32 @@ void Service::applyLevel()
             QFile::setPermissions(kIdle, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
         }
     }
-    // Names looked up encrypted: when the network allows (Standard), or always (Strict)
+    // Names looked up encrypted: when the network allows (Standard), or always (Strict).
+    // systemd-resolved reads the file as its own user, and this service's umask is 0077, so
+    // the folder is made 0755 and the file 0644. 0.9.6 left them 0700/0600, which resolved
+    // skipped without a word (encrypted DNS stayed off), so modes are mended here too.
     const QByteArray conf = QByteArrayLiteral("# Written by Zirah's security service (Security Center's level)\n[Resolve]\nDNSOverTLS=")
                             + (strict ? "yes" : "opportunistic") + "\n";
+    const QByteArray dir = QFileInfo(kResolved).path().toLocal8Bit(), file = kResolved.toLocal8Bit();
     QFile old(kResolved);
     const QByteArray before = old.open(QIODevice::ReadOnly) ? old.readAll() : QByteArray();
+    old.close();
+    bool changed = false;
     if (before != conf) {
-        QDir().mkpath(QFileInfo(kResolved).path());
+        QDir().mkpath(QString::fromLocal8Bit(dir));
         QSaveFile f(kResolved);
         if (f.open(QIODevice::WriteOnly)) {
             f.write(conf);
-            if (f.commit()) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("try-reload-or-restart"), QStringLiteral("systemd-resolved.service")});
+            changed = f.commit();
         }
     }
+    const auto readable = [&changed](const QByteArray &path, mode_t mode) {
+        struct stat st;
+        if (::stat(path.constData(), &st) == 0 && (st.st_mode & 07777) != mode && ::chmod(path.constData(), mode) == 0) changed = true;
+    };
+    readable(dir, 0755);
+    readable(file, 0644);
+    if (changed) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("try-reload-or-restart"), QStringLiteral("systemd-resolved.service")});
 }
 
 void Service::applyBlocklists()
