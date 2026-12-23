@@ -18,9 +18,17 @@ Item {
     signal act(string action, Item from)
     readonly property var t: Theme.t
     readonly property int barH: Shell.barHeight
-    // What the bar plans its width with (TopBar.qml): the app's name counts
-    // even when the narrowest bar hides it, so the bar doesn't choose by what it chose
-    readonly property real planWidth: loader.item ? (loader.item.planWidth !== undefined ? loader.item.planWidth : loader.item.width) : 0
+    // Its width at each of the bar's levels, 0 roomy … 3 tightest, as the bar
+    // plans with them (TopBar.qml): made only of what doesn't change with the
+    // level, so the bar can't choose by what it chose. An item that looks the
+    // same at every level is as wide as it is.
+    readonly property var plan: {
+        const it = loader.item
+        if (!it) return [0, 0, 0, 0]
+        if (it.plan !== undefined) return it.plan
+        const w = it.width
+        return [w, w, w, w]
+    }
     readonly property Item lightsItem: item === "lights" && loader.item ? loader.item : null
     implicitWidth: loader.item ? loader.item.width : 0
     implicitHeight: barH
@@ -60,6 +68,8 @@ Item {
             source: "AppMenuBar.qml"
             width: item ? item.implicitWidth : 0
             height: item ? item.implicitHeight : 0
+            // (the titles as each level shows them: see plan above)
+            readonly property var plan: item ? item.plan : [0, 0, 0, 0]
             onLoaded: {
                 if ("sz" in item) item.sz = Qt.binding(() => slot.sz)
                 if ("level" in item) item.level = Qt.binding(() => slot.level)
@@ -77,6 +87,10 @@ Item {
             // (a plugin that is gone, or not there yet, keeps its place and shows nothing)
             visible: p !== null
             width: p ? implicitWidth : 0
+            // (its words go at level 3; from what never changes with the level:
+            // see plan above; 9: BarButton's ends, 6: its spacing)
+            readonly property real fullWidth: p ? plugIcon.width + (p.text !== "" ? plugWords.implicitWidth + 6 : 0) + 2 * 9 : 0
+            readonly property var plan: p ? [fullWidth, fullWidth, fullWidth, plugIcon.width + 2 * 9] : [0, 0, 0, 0]
             tip: p ? p.from : ""
             active: Shell.openPanel === "pluginmenu" && Plugins.menuFor === slot.item
             Accessible.role: Accessible.Button
@@ -87,6 +101,7 @@ Item {
                 slot.act("pluginmenu", plugButton)
             }
             PathIcon {
+                id: plugIcon
                 anchors.verticalCenter: parent.verticalCenter
                 size: Math.min(17, slot.sz.icon)
                 color: slot.t.barText
@@ -94,6 +109,7 @@ Item {
                 path: BarItems.symbolPath(plugButton.p ? plugButton.p.symbol : "puzzle")
             }
             Text {
+                id: plugWords
                 visible: plugButton.p !== null && plugButton.p.text !== "" && slot.level < 3
                 anchors.verticalCenter: parent.verticalCenter
                 // (isolated: a plugin's words never turn the bar's own around)
@@ -168,8 +184,10 @@ Item {
         BarButton {
             id: appButton
             readonly property bool named: Shell.focused.name !== undefined
-            // (with the name, as the bar plans: see planWidth)
-            readonly property real planWidth: named ? Math.ceil(appName.advanceWidth) + 10 + 2 * 9 + 6 : 0
+            // (the name goes at level 3, the ⌄ stays: see plan above; 10: the ⌄,
+            // 9: BarButton's ends, 6: its spacing)
+            readonly property real fullWidth: named ? Math.ceil(appName.advanceWidth) + 10 + 2 * 9 + 6 : 0
+            readonly property var plan: named ? [fullWidth, fullWidth, fullWidth, 10 + 2 * 9] : [0, 0, 0, 0]
             visible: named || slot.arrange
             width: named || slot.arrange ? implicitWidth : 0
             // (lit for its own card, not for a menu opened from the bar's menus: AppMenuBar.qml)

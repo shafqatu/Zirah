@@ -113,8 +113,8 @@ Item {
     }
     function entriesOf(menuId) { return allEntries.filter(e => e.menu === menuId) }
     readonly property string mode: site ? "site" : drop ? "drop" : hasMenus ? "whole" : "plain"
-    // Where the rest is (the heading names the app): a Zirah app that gave no list (a sealed
-    // one: its /run/user is its own, docs/design.md) has it under its Menus button; Welcome
+    // Where the rest is (the heading names the app): a Zirah app that gave no list (none in
+    // time, or not reachable: docs/design.md) has it under its Menus button; Welcome
     // and Install Zirah have no menus at all; anything else has menus of its own
     readonly property string plainNote: {
         const id = Shell.focused.app || ""
@@ -126,9 +126,9 @@ Item {
         : [{ heading: appName }].concat(windowPart(""), plainNote === "" ? [] : [{ separator: true }, { note: plainNote }])
 
     function fill() {
-        if (mode === "site") card.load([], siteRows(), "")
-        else if (mode === "drop") card.load([], entriesOf(AppCommands.dropMenu), "")
-        else if (mode === "whole") card.load(allMenus, allEntries, AppCommands.dropWhole ? AppCommands.dropMenu : "")
+        if (shape === "site") card.load([], siteRows(), "")
+        else if (shape === "drop") card.load([], entriesOf(AppCommands.dropMenu), "")
+        else if (shape === "whole") card.load(allMenus, allEntries, AppCommands.dropWhole ? AppCommands.dropMenu : "")
         else card.load([], plainRows, "")
     }
     // Filled again whenever the list or the window changes while it's closed (so its
@@ -136,9 +136,15 @@ Item {
     // the menu row is clicked, and not while someone is typing in it
     readonly property var changes: [mode, allEntries, plainRows, hosts, inFirefox]
     onChangesChanged: if (!shown) fill()
+    // The way it opened: once on screen the panel can't grow (see its size below), so a
+    // list that comes while it's open and needs the whole card waits for the next
+    // opening; until then the card keeps the shape, the size and the rows it opened with
+    property string openedAs: ""
+    function fits() { return mode !== "whole" || openedAs === "whole" }
+    readonly property string shape: shown && openedAs !== "" && !fits() ? openedAs : mode
     Connections {
         target: AppCommands
-        function onChanged() { if (menu.shown && card.query === "") menu.fill() }
+        function onChanged() { if (menu.shown && card.query === "" && menu.fits()) menu.fill() }
         function onDropChanged() { if (menu.shown) { menu.fill(); menu.place() } }
     }
 
@@ -169,20 +175,24 @@ Item {
         if (shown) {
             readHosts()
             ask()
+            openedAs = mode
             fill()
             place()
             card.begin(false)
         } else {
+            const kept = openedAs !== mode
+            openedAs = ""
             AppCommands.clearDrop()
             card.reset()
+            if (kept) fill()   // (the list that came while it was open: sized for the next opening)
         }
     }
 
     MenuCard {
         id: card
         focus: true
-        single: menu.mode !== "whole"
-        singleWidth: menu.mode === "drop" ? menu.dropWidth : menu.plainWidth
+        single: menu.shape !== "whole"
+        singleWidth: menu.shape === "drop" ? menu.dropWidth : menu.plainWidth
         maxHeight: 520
         keyHint: ""
         slots: ({ snap: snapSlot, browsers: browsersSlot })

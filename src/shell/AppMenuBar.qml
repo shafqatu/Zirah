@@ -33,14 +33,30 @@ Item {
         return m
     }
     // At most so many before » (by level); all in » at 3
-    readonly property int room: level >= 3 ? 0 : level === 2 ? 3 : level === 1 ? 6 : 9
+    function roomAt(l) { return l >= 3 ? 0 : l === 2 ? 3 : l === 1 ? 6 : 9 }
+    function padAt(l) { return l >= 1 ? 6 : 9 }
+    readonly property int room: roomAt(level)
     readonly property var shownTitles: titles.length <= room ? titles : titles.slice(0, room)
     readonly property bool folds: titles.length > shownTitles.length
-    readonly property real pad: level >= 1 ? 6 : 9
+    readonly property real pad: padAt(level)
 
     implicitHeight: sz.cap
     implicitWidth: has ? line.implicitWidth : 0
     visible: has
+
+    // The widths the bar plans with (BarSlot.plan, TopBar.qml): the titles as
+    // each level shows them, whatever the level now. Planned with what shows
+    // now, a tighter level made the titles narrower, which made room for a
+    // roomier one, which made them wider again… without end: the desktop stopped
+    // answering and filled the memory (0.9.6, a full bar with an app in front).
+    FontMetrics { id: metrics; font.family: row.t.font; font.pixelSize: row.sz.font }
+    function widthAt(l) {
+        if (!has) return 0
+        let w = 0
+        for (const x of titles.slice(0, roomAt(l))) w += Math.ceil(metrics.advanceWidth(x.title)) + padAt(l) * 2
+        return titles.length > roomAt(l) ? w + sz.font + padAt(l) * 2 : w
+    }
+    readonly property var plan: { const f = metrics.font; return [widthAt(0), widthAt(1), widthAt(2), widthAt(3)] }
 
     readonly property bool open: Shell.openPanel === "appmenu" && (AppCommands.dropMenu !== "" || AppCommands.dropWhole)
     // The card's start under a title, as written in the bar (not the screen's mirrored

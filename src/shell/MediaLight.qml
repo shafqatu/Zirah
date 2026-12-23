@@ -25,6 +25,11 @@ Row {
     readonly property string words: !shown ? "" : now.artist ? qsTr("%1 · %2").arg(now.title || now.name).arg(now.artist) : (now.title || now.name)
     readonly property color ink: t.barText
     readonly property color tint: mono ? "transparent" : Qt.alpha(t.barText, light.hover ? 0.16 : 0.1)
+    // In full, also while compact: the bar fits its items by it, and mustn't feed that
+    // back on itself, so it's made of what never changes with the bar's level
+    readonly property real fullWidth: shown ? note.width + Math.min(song.implicitWidth, 220) + playPause.width + 2 * inner.spacing + 12 : 0
+    // (and without the words, as the bar's level 2 and tighter show it)
+    readonly property real compactWidth: shown ? note.width + playPause.width + inner.spacing + 12 : 0
 
     property bool hover: open.containsMouse || button.containsMouse
 
@@ -56,11 +61,13 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             PathIcon {
+                id: note
                 anchors.verticalCenter: parent.verticalCenter
                 size: 14; color: light.ink
                 path: "M9 18V6l10-2v12 M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0z M19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"
             }
             Text {
+                id: song
                 visible: !light.compact
                 width: Math.min(implicitWidth, 220)
                 elide: Text.ElideRight
@@ -71,6 +78,7 @@ Row {
             }
             // Play or pause, without opening anything
             Rectangle {
+                id: playPause
                 anchors.verticalCenter: parent.verticalCenter
                 width: light.sz.cap - 8; height: width
                 radius: light.square ? 0 : light.mono ? 2 : width / 2
