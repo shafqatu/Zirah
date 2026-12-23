@@ -70,6 +70,8 @@ Item {
         out.push({ own: true, id: "shell.minimize", menu: menuId, label: qsTr("Minimize"), shortcut: "Super+H", words: qsTr("hide") },
                  { own: true, id: "shell.maximize", menu: menuId, label: w.maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M",
                    words: qsTr("bigger whole screen") },
+                 { own: true, id: "shell.fullscreen", menu: menuId, label: w.fullscreen ? qsTr("Exit Full Screen") : qsTr("Enter Full Screen"),
+                   shortcut: "F11", words: qsTr("whole screen") },
                  { own: true, id: "shell.pin", menu: menuId, label: w.above ? qsTr("Unpin from Top") : qsTr("Pin on Top"), shortcut: "Super+Ctrl+T",
                    words: qsTr("always on top above") },
                  { own: true, separator: true, menu: menuId },
@@ -200,6 +202,7 @@ Item {
             case "shell.newWindow": Shell.launch(app); break
             case "shell.minimize": Shell.minimizeWindow(viewId, true); break
             case "shell.maximize": Shell.toggleMaximize(viewId); break
+            case "shell.fullscreen": Shell.toggleFullscreen(viewId); break
             case "shell.pin": Shell.toggleOnTop(viewId); break
             case "shell.close": Shell.closeWindow(viewId); break
             case "site.back": Shell.siteCommand(app, "back"); break

@@ -13,6 +13,11 @@
 			<_short>Windows not to frame</_short>
 			<default>none</default>
 		</option>
+		<option name="join" type="string">
+			<_short>Maximized windows share the top bar's row</_short>
+			<_long>"start end height": the top bar's two ends and its height, in logical pixels; empty when maximized windows keep their own title bar under the bar. The Zirah shell sets this.</_long>
+			<default></default>
+		</option>
 		<option name="once_label" type="string">
 			<_short>Words on the "Just this once" chip</_short>
 			<_long>On the title bar of a window opened just this once (src/once/CONTRACT.md). The Zirah shell sets them in the person's language.</_long>

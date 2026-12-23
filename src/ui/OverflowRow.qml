@@ -20,6 +20,8 @@ Item {
     property var commands: null
     property bool labels: false
     property real spacing: 4
+    // More's dots and words: the toolbar's (a title bar's, when the row is in one)
+    property color ink: t.toolText
     signal triggered(string id)          // a command chosen in More, when there's no CommandList
     default property alias items: holder.data
     readonly property var t: Theme.t
@@ -109,7 +111,7 @@ Item {
         radius: row.t.appRadius > 0 ? 6 : 0
         readonly property bool open: !!row.menu && row.menu.visible
         color: open ? (row.strong ? row.t.cSelBg : row.c.hover) : (moreMouse.containsMouse ? row.c.hover : "transparent")
-        readonly property color ink: open && row.strong ? row.t.cSelText : row.t.toolText
+        readonly property color ink: open && row.strong ? row.t.cSelText : row.ink
         Accessible.role: Accessible.ButtonMenu
         Accessible.name: qsTr("More")
         Row {

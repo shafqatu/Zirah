@@ -106,15 +106,16 @@ void decoration_layout_t::create_buttons(wf::point_t origin, int width)
     }
 
     const auto& st = theme.style();
+    // In the top bar's row the buttons come after the bar's start (TitleBar.qml does the same)
     wf::geometry_t g = {
-        origin.x + st.button_left,
+        origin.x + theme.join_left() + st.button_left,
         origin.y + (titlebar_size - button_size) / 2,
         button_size, button_size,
     };
     const bool rtl = desktop_right_to_left();
     if (rtl)
     {
-        g.x = origin.x + width - st.button_left - button_size;
+        g.x = origin.x + width - theme.join_right() - st.button_left - button_size;
     }
 
     for (auto type : buttons)
@@ -146,6 +147,7 @@ void decoration_layout_t::set_active(bool active)
 void decoration_layout_t::resize(int width, int height, int pad)
 {
     this->layout_areas.clear();
+    this->titlebar_size = theme.get_title_height();
     // The visible frame, inside the invisible resize margin
     const wf::geometry_t v = {pad, pad, width - 2 * pad, height - 2 * pad};
     if (this->titlebar_size > 0)
@@ -219,22 +221,23 @@ decoration_layout_t::action_response_t decoration_layout_t::handle_motion(
     auto previous_area = find_area_at(current_input);
     auto current_area  = find_area_at(wf::point_t{x, y});
 
-    if (previous_area == current_area)
+    // A move starts once the pointer has gone 3 px from a press on the title,
+    // as in Zirah's own title bars, so a hand that shifts during a double
+    // click still maximizes. Wherever the pointer is by then: a quick drag
+    // down from a short title (one in the top bar's row is the bar's height)
+    // is already below it at its first step. The move takes the release, so
+    // a double click waiting for it is dropped: left set, a later click on
+    // the title toggled maximize on its own.
+    auto begin_area = is_grabbed ? find_area_at(grab_origin) : nullptr;
+    if (begin_area && (begin_area->get_type() & DECORATION_AREA_MOVE_BIT) &&
+        ((std::abs(x - grab_origin.x) > 3) || (std::abs(y - grab_origin.y) > 3)))
     {
-        // A move starts once the pointer has gone 3 px, as in Zirah's own
-        // title bars, so a hand that shifts during a double click still
-        // maximizes. The move takes the release, so a double click waiting
-        // for it is dropped: left set, a later click on the title toggled
-        // maximize on its own.
-        if (is_grabbed && current_area &&
-            (current_area->get_type() & DECORATION_AREA_MOVE_BIT) &&
-            ((std::abs(x - grab_origin.x) > 3) || (std::abs(y - grab_origin.y) > 3)))
-        {
-            is_grabbed = false;
-            double_click_at_release = false;
-            return {DECORATION_ACTION_MOVE, 0};
-        }
-    } else
+        is_grabbed = false;
+        double_click_at_release = false;
+        return {DECORATION_ACTION_MOVE, 0};
+    }
+
+    if (previous_area != current_area)
     {
         unset_hover(current_input);
         if (current_area && (current_area->get_type() == DECORATION_AREA_BUTTON))

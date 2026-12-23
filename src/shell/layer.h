@@ -28,4 +28,6 @@ public:
     Q_INVOKABLE void setKeyboard(QObject *window, int keyboard);
     // Only this rectangle of the window takes pointer input; the rest lets clicks through.
     Q_INVOKABLE void setInputRect(QObject *window, int x, int y, int w, int h);
+    /** Clicks only in these rectangles (from where reading starts, like setInputRect). */
+    Q_INVOKABLE void setInputRects(QObject *window, const QVariantList &rects);
 };

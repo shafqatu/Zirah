@@ -21,6 +21,10 @@ Item {
     property string lifted: ""
     property string picked: ""
     property var hot: null
+    // A maximized window shares the bar's row (TopBar.qml): its own menu
+    // button stands for the app's name there, which goes, and counts 0 wide
+    // at every level (planWidth; never its size as it is now)
+    property bool hideApp: false
     signal act(string action, Item from)
     readonly property var t: Theme.t
     readonly property var sz: probe.sz
@@ -38,6 +42,18 @@ Item {
     // While arranging on a narrow screen every item shows and an empty middle
     // has no room left on the bar: its label below the bar takes drops instead
     readonly property bool middleSqueezed: midRow.squeezed
+    // How far the start's items reach, the app's name left out, and how far
+    // in from the other end the end's items begin: a maximized window's title
+    // bar goes between (TopBar.qml, Shell.setBarRoom); and whether anything
+    // is in the middle, where it would go
+    readonly property real startReach: {
+        const changed = [zones.layout, startRow.implicitWidth, startRow.x]
+        let w = startRow.x
+        for (let i = 0; i < startRep.count; ++i) { const p = startRep.itemAt(i); if (p && p.first !== "app") w += p.width }
+        return w
+    }
+    readonly property real endReach: width - endRow.x
+    readonly property bool middleUsed: midRep.count > 0
     readonly property bool square: t.style === "unix" || t.style === "gray" || mono
     // (only for the sizes and colours of the status items)
     StatusArea { id: probe; order: []; measureOnly: true; visible: false }
@@ -142,13 +158,15 @@ Item {
         readonly property Item content: loader.item
         readonly property real realWidth: content ? content.implicitWidth : 0
         readonly property bool empty: realWidth <= 0
-        readonly property real planWidth: status || !content ? 0 : content.planWidth
+        readonly property real planWidth: status || !content || hidden ? 0 : content.planWidth
         readonly property bool isPinned: BarItems.pinned.indexOf(first) >= 0
         readonly property bool isLocked: !isPinned && BarItems.staysOn.indexOf(first) >= 0
         readonly property real inner: zones.arrange ? Math.max(realWidth, empty ? pic.implicitWidth : 0) + 8 : realWidth
-        readonly property bool shown: inner > 0
+        readonly property bool hidden: zones.hideApp && first === "app" && !zones.arrange
+        readonly property bool shown: inner > 0 && !hidden
         width: shown ? inner + 2 * zones.pad : 0
         height: zones.height
+        visible: !hidden
         opacity: zones.arrange && zones.lifted === first ? 0.3 : 1
 
         Loader {

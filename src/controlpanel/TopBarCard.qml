@@ -31,6 +31,9 @@ Card {
     readonly property var custom: bar.custom || ({})
     readonly property var layout: bar.layout && bar.layout.start ? bar.layout : BarItems.preset("own")
     readonly property string keyboard: bar.keyboard === "letters" ? "letters" : "flag"
+    // A maximized window shares the bar's row, or keeps its own title bar under it (0.9.7)
+    readonly property string join: bar.join === "own" ? "own" : "share"
+    readonly property bool middleUsed: (layout.middle || []).length > 0
     // Where an item sits, in words: the start is on the right in a language read from the right
     function whereOf(id) {
         if (BarItems.pinned.indexOf(id) >= 0) return id === "start" ? qsTr("always first") : qsTr("always last")
@@ -521,6 +524,96 @@ Card {
                     }
                 }
                 Small { width: parent.width; text: qsTr("Ways to type with no flag, like Traditional Chinese, show letters either way. Two from one country get a small tag.") }
+            }
+        }
+    }
+
+    // ---- Maximized windows: up in the bar's row, or under it (the board "Window headroom") ----
+    Rectangle {
+        width: parent.width
+        height: joinCol.implicitHeight + 24
+        radius: card.c.itemRadius
+        color: card.c.mono ? card.c.bg : card.c.card
+        border.width: 1; border.color: card.c.cardBorder
+        Column {
+            id: joinCol
+            x: 14; y: 12
+            width: parent.width - 28
+            spacing: 8
+            Head { title: qsTr("Maximized windows"); sub: qsTr("A maximized window can share the top bar's row: its buttons, title and tools go between the bar's ends, and the page gets the room.") }
+            Row {
+                width: parent.width
+                spacing: 8
+                Repeater {
+                    model: [{ value: "share", label: qsTr("Share the top bar's row") }, { value: "own", label: qsTr("Keep their own row") }]
+                    delegate: Choice {
+                        id: jc
+                        required property var modelData
+                        readonly property bool shared: modelData.value === "share"
+                        width: (parent.width - 8) / 2; height: 104
+                        on: card.join === modelData.value
+                        name: modelData.label
+                        onPicked: ControlPanel.setTopBar("join", jc.modelData.value)
+                        // A small screen: the bar, the window's row (in it or under it), the page
+                        Rectangle {
+                            id: screenPic
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 10
+                            width: 150; height: 62
+                            radius: card.c.square ? 0 : 4
+                            clip: true
+                            color: card.c.mono ? card.c.bg : Paint.mix(card.c.card, card.c.text, 0.06)
+                            border.width: 1; border.color: Paint.alpha(card.c.text, card.c.mono ? 1 : 0.25)
+                            readonly property real barH: 10
+                            Rectangle {   // the top bar, or the shared row
+                                x: 1; y: 1; width: parent.width - 2; height: screenPic.barH
+                                color: card.t.barSolid
+                                Row {   // the bar's start and end
+                                    x: 4; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                                    Repeater { model: 2; delegate: Rectangle { width: 5; height: 5; radius: card.c.square ? 0 : 1; color: card.t.barText; opacity: 0.7 } }
+                                }
+                                Row {
+                                    anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                                    Repeater { model: 4; delegate: Rectangle { width: 5; height: 5; radius: card.c.square ? 0 : 1; color: card.t.barText; opacity: 0.7 } }
+                                }
+                                Row {   // the window's buttons and title, in the row
+                                    visible: jc.shared
+                                    x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                                    Repeater { model: 3; delegate: Rectangle { width: 4; height: 4; radius: card.c.square ? 0 : 2; color: card.c.accent } }
+                                }
+                                Rectangle { visible: jc.shared; anchors.centerIn: parent; width: 30; height: 3; radius: 1.5; color: card.t.barText; opacity: 0.6 }
+                            }
+                            Rectangle {   // the window's own row, under the bar
+                                visible: !jc.shared
+                                x: 1; y: 1 + screenPic.barH; width: parent.width - 2; height: 11
+                                color: card.c.mono ? card.c.bg : Paint.mix(card.c.card, card.c.accent, 0.10)
+                                Row {
+                                    x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                                    Repeater { model: 3; delegate: Rectangle { width: 4; height: 4; radius: card.c.square ? 0 : 2; color: card.c.accent } }
+                                }
+                                Rectangle { anchors.centerIn: parent; width: 30; height: 3; radius: 1.5; color: card.c.text; opacity: 0.5 }
+                                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Paint.alpha(card.c.text, 0.2) }
+                            }
+                            Rectangle {   // the page
+                                x: 1; y: 1 + screenPic.barH + (jc.shared ? 0 : 11); width: parent.width - 2; height: parent.height - y - 1
+                                color: card.c.mono ? card.c.bg : card.c.bg
+                                Column {
+                                    x: 8; y: 6; spacing: 4
+                                    Repeater { model: jc.shared ? 6 : 5; delegate: Rectangle { width: 70 - index * 6; height: 3; radius: 1.5; color: card.c.text; opacity: 0.25 } }
+                                }
+                            }
+                        }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 80; text: jc.modelData.label; color: card.c.text
+                               width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                               font.family: card.t.font; font.pixelSize: Theme.fs(12); font.weight: jc.on ? Font.DemiBold : Font.Medium }
+                    }
+                }
+            }
+            Small {
+                width: parent.width
+                text: card.middleUsed && card.join === "share"
+                      ? qsTr("Items in the middle of the bar keep it whole: take them off the middle for maximized windows to share the row.")
+                      : qsTr("Drag the row down or double-click it to make the window smaller again. Some apps draw their own title bar and keep it under the bar.")
             }
         }
     }
