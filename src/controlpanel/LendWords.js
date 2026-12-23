@@ -99,7 +99,7 @@ function when(h, now) {
     now = now || new Date()
     if (!h.since) return ""
     if (sameDay(since, back))
-        return qsTr("%1 %2", "a day and a time: Today 14:05").arg(dayWord(since, now)).arg(since.toLocaleTimeString(Qt.locale(), 1 /* Locale.ShortFormat */))
+        return qsTr("%1 %2", "a day and a time: Today 14:05").arg(dayWord(since, now)).arg(since.toLocaleTimeString(Qt.locale(), "HH:mm"))
     const loc = Qt.locale()
     const from = since.getMonth() === back.getMonth() && since.getFullYear() === back.getFullYear() ? since.toLocaleDateString(loc, "d") : since.toLocaleDateString(loc, "d MMM")
     return qsTr("%1–%2", "from one day to another: 12–20 Dec").arg(from).arg(back.toLocaleDateString(loc, back.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy"))
@@ -152,7 +152,7 @@ function summary(h, kept) {
             removed = r.addons.filter(function (a) { return a.decided === "remove" }).length
         }
         keptN += count(r.firmware)
-        parts.push(keptN === 1 ? qsTr("1 change kept") : qsTr("%1 changes kept").arg(keptN))
+        parts.push(keptN === 0 ? qsTr("No changes kept") : keptN === 1 ? qsTr("1 change kept") : qsTr("%1 changes kept").arg(keptN))
         if (removed > 0) parts.push(removed === 1 ? qsTr("1 removed") : qsTr("%1 removed").arg(removed))
         return parts.join(" · ")
     }
@@ -161,7 +161,7 @@ function summary(h, kept) {
         parts.push(s === 1 ? qsTr("1 site") : qsTr("%1 sites").arg(s))
     } else {
         const a = apps(h)
-        parts.push(a === 1 ? qsTr("1 app") : qsTr("%1 apps").arg(a))
+        parts.push(a === 0 ? qsTr("No apps") : a === 1 ? qsTr("1 app") : qsTr("%1 apps").arg(a))
     }
     const st = sticks(h)
     if (st > 0) parts.push(st === 1 ? qsTr("1 stick") : qsTr("%1 sticks").arg(st))
