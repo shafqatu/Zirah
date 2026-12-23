@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationName("zirah-reader");
     app.setOrganizationName("Zirah");
-    app.setApplicationDisplayName(QStringLiteral("Zirah Reader"));
+    app.setApplicationDisplayName(QObject::tr("Zirah Reader"));
     app.setDesktopFileName("org.zirah.Reader");
     QIcon::setFallbackThemeName("Adwaita");
     QIcon::setThemeName("Papirus");

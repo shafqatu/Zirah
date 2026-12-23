@@ -16,8 +16,12 @@ Rectangle {
     readonly property bool has: d && d.id !== undefined
     // A button here runs its command through the window's list (Main.qml's run)
     signal chosen(string id)
-    // Keep it anyway…: the question under the checksum's warning
-    function askKeep() { keepConfirm.visible = true }
+    // Keep it anyway…: the question under the checksum's warning, for this download only
+    // (choosing another one, or the file matching after all, takes it away)
+    property bool keepAsked: false
+    readonly property var shownId: has ? d.id : ""
+    onShownIdChanged: keepAsked = false
+    function askKeep() { keepAsked = true }
     // Check with a Checksum…: the field for one
     function focusChecksum() { sumField.input.forceActiveFocus() }
     // On its own floating panel, which paints it
@@ -204,7 +208,7 @@ Rectangle {
             }
             Rectangle {
                 id: keepConfirm
-                visible: false
+                visible: panel.keepAsked && panel.has && panel.d.mismatch
                 width: parent.width
                 height: keepCol.implicitHeight + 20
                 radius: panel.c.itemRadius
@@ -219,8 +223,8 @@ Rectangle {
                     }
                     Row {
                         spacing: 8
-                        PushButton { text: qsTr("Keep it"); danger: true; onClicked: { keepConfirm.visible = false; Downloads.keepAnyway(panel.d.id) } }
-                        PushButton { text: qsTr("Cancel"); onClicked: keepConfirm.visible = false }
+                        PushButton { text: qsTr("Keep it"); danger: true; onClicked: { panel.keepAsked = false; Downloads.keepAnyway(panel.d.id) } }
+                        PushButton { text: qsTr("Cancel"); onClicked: panel.keepAsked = false }
                     }
                 }
             }

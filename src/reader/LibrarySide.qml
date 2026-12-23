@@ -62,7 +62,7 @@ Rectangle {
         FxIcon { id: mark; size: 34; iconId: "reader" }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: "Zirah Reader"; color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Text { text: qsTr("Zirah Reader"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { text: qsTr("PDFs, Markdown, books"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(10) }
         }
     }

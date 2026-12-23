@@ -28,7 +28,7 @@ Sheet {
         Column {
             spacing: 4
             FxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 52; iconId: "reader" }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Zirah Reader"; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Zirah Reader"); color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.DemiBold }
         }
     }
     Text {

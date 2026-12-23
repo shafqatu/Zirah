@@ -225,7 +225,7 @@ Window {
         const openVm = qsTr("Open a virtual machine first")
         const startFirst = qsTr("Start it first")
         const p = isProject && shown && shown.project ? shown.project : null
-        const full = !!p && p.running > 0 && p.running === p.total
+        const up = !!p && p.running > 0       // (partly running too: it can be stopped)
         const logs = isItem && win.tab === "logs" && shown && shown.logStream ? shown.logStream : null
         const cmdsTab = page === "commands" && win.tab !== "folders"
         const snapPicked = isVm && !!shown && shown.picked !== undefined && shown.picked !== ""
@@ -242,7 +242,7 @@ Window {
         }
         // The ports a browser can open (as "Where it answers" shows the link)
         const ports = (isItem ? (row.ports || []) : []).map((pt, i) => ({ i: i, pt: pt })).filter(x => win.webPort(x.pt))
-        return [
+        const list = [
             { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok, reason: noPodman, words: qsTr("make add podman docker") },
             { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok, reason: noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
             { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), words: qsTr("make add vm qemu windows") },
@@ -303,7 +303,7 @@ Window {
             { id: "openBoxHome", menu: "locker", label: qsTr("Open Its Home in Files"), enabled: isBox, reason: qsTr("Open a Linux box first") },
             { id: "remove", menu: "locker", label: isBox ? qsTr("Remove Box…") : qsTr("Remove…"), enabled: isItem || isBox, reason: openOne, words: qsTr("delete") },
             { separator: true, menu: "locker" },
-            { id: "projectStartStop", menu: "locker", label: full ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
+            { id: "projectStartStop", menu: "locker", label: up ? qsTr("Stop All") : qsTr("Start the Project"), enabled: !!p, reason: qsTr("Open a project first"),
               words: qsTr("compose up down") },
             { id: "projectUpdate", menu: "locker", label: qsTr("Update Images"), enabled: !!p && p.file !== "",
               reason: p ? qsTr("This project has no compose file") : qsTr("Open a project first") },
@@ -368,6 +368,8 @@ Window {
             { separator: true, menu: "tools" },
             { id: "openTerminalApp", menu: "tools", label: qsTr("Open Terminal"), words: qsTr("shell console") }
         ]
+        // Under a sheet or a question the commands wait for it (Ctrl+N, Ctrl+F and F5 ran under them)
+        return asking ? list.map(e => e.separator ? e : Object.assign({}, e, { enabled: false, reason: qsTr("Close the open sheet first") })) : list
     }
     function run(id) {
         const shown = pageLoader.item
@@ -403,7 +405,7 @@ Window {
         case "projectStartStop":
             if (!p) return
             // A project's first start downloads its images
-            if (p.running > 0 && p.running === p.total) Lockers.projectStop(name)
+            if (p.running > 0) Lockers.projectStop(name)
             else if (p.total > 0) Lockers.projectUp(name)
             else whenDownloading(qsTr("the images for %1").arg(name), "", () => Lockers.projectUp(name))
             return
@@ -482,9 +484,9 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newContainer") }
-    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: commands.run("refresh") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: commands.run("newContainer") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: commands.run("find") }
     readonly property bool asking: menu.visible || putBackSheet.visible || whoSheet.visible || confirmDialog.visible
     Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.canGoBack && !win.asking; onActivated: win.run("back") }
 
@@ -493,7 +495,9 @@ Window {
         anchors.fill: parent
         focus: true
         readonly property real gap: win.t.panelGap
-        Keys.onEscapePressed: if (win.section !== win.page) win.run("back")
+        // (not on a New form: an Esc meant for a field or a list threw away what was filled in;
+        // its Cancel button and Back still leave it)
+        Keys.onEscapePressed: if (win.section !== win.page && !["newContainer", "newBox", "newVm"].includes(win.page)) win.run("back")
         // The mouse's back button, anywhere in the window
         TapHandler {
             acceptedButtons: Qt.BackButton

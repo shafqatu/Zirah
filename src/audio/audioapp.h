@@ -96,6 +96,8 @@ class AudioApp : public QObject
     /** Files from the command line, D-Bus or MPRIS: played at once as the queue, the library left as it is
      *  (playlist files among them are played as their songs) */
     Q_INVOKABLE void openFiles(const QStringList &paths);
+    /** File › Open…: the desktop's file chooser (the portal, drawn as Files); the chosen files play as openFiles */
+    Q_INVOKABLE void chooseFiles();
 
     // ---- songs ----
     Q_INVOKABLE void toggleLoved(const QString &path);
@@ -123,6 +125,9 @@ class AudioApp : public QObject
     void restoreQueue();
     static QString settingsPath();
     static QString queuePath();
+
+  private slots:
+    void onFilesChosen(uint response, const QVariantMap &results);
 
   signals:
     void nowPlayingChanged();
@@ -159,6 +164,7 @@ class AudioApp : public QObject
     bool m_wasCasting = false;
     QString m_queueFrom;
     bool m_demoActive = false;
+    bool m_choosing = false;   // the file chooser is open (chooseFiles)
     double m_demoPosition = 0, m_demoDuration = 0;
     void setQueueFrom(const QString &from);
 };

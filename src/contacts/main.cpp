@@ -38,7 +38,7 @@ class ContactsBus : public QObject
     QObject *window = nullptr;
   public slots:
     void Show(const QString &page) { call("showPage", page); }
-    void ShowCard(const QString &uid) { call("openCard", uid); }
+    void ShowCard(const QString &uid) { call("showCard", uid); }
     void NewCard() { call("newCard", QString()); }
     void Import(const QString &path) { call("importFile", path); }
 
@@ -106,7 +106,7 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty()) return 1;
     QObject *win = engine.rootObjects().first();
     if (!page.isEmpty()) QMetaObject::invokeMethod(win, "showPage", Q_ARG(QVariant, page));
-    if (!card.isEmpty()) QMetaObject::invokeMethod(win, "openCard", Q_ARG(QVariant, card));
+    if (!card.isEmpty()) QMetaObject::invokeMethod(win, "showCard", Q_ARG(QVariant, card));
     if (fresh) QMetaObject::invokeMethod(win, "newCard", Q_ARG(QVariant, QString()));
     if (!importPath.isEmpty()) QMetaObject::invokeMethod(win, "importFile", Q_ARG(QVariant, importPath));
     if (const QString demo = parser.value("demo"); !demo.isEmpty())

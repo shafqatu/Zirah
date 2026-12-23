@@ -91,15 +91,17 @@ Window {
         entries: () => win.commandEntries()
         onTriggered: (id) => win.run(id)
     }
+    Shortcut { sequence: StandardKey.Undo; onActivated: commands.run("undo") }
     function commandEntries() {
         const r = Report.report
         const has = Object.keys(r).length > 0
         const it = Report.lookAt
         const list = [
-            commands.std("undo", { shortcut: "", enabled: Report.canUndo, reason: qsTr("Nothing to undo") }),
+            commands.std("undo", { enabled: Report.canUndo, reason: qsTr("Nothing to undo") }),
             { menu: "edit", separator: true },
             commands.std("preferences", { label: qsTr("Weekly Report Settings…"), shortcut: "", words: qsTr("mondays when notifications") }),
-            { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Esc", words: qsTr("return previous") },
+            { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Esc", enabled: Report.canGoBack, reason: qsTr("Nothing to go back to"),
+              words: qsTr("return previous") },
             { menu: "go", separator: true },
             { id: "report", menu: "go", label: qsTr("The Report"), checked: page === "report" || page === "quiet" || page === "look",
               enabled: has, reason: qsTr("No report yet"), words: qsTr("this week") },
@@ -140,8 +142,8 @@ Window {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Report.back()
-        Keys.onPressed: (e) => { if (e.key === Qt.Key_Back || (e.key === Qt.Key_Left && e.modifiers & Qt.AltModifier)) { Report.back(); e.accepted = true } }
+        Keys.onEscapePressed: if (!commands.shown) commands.run("back")
+        Keys.onPressed: (e) => { if (e.key === Qt.Key_Back || (e.key === Qt.Key_Left && e.modifiers & Qt.AltModifier)) { commands.run("back"); e.accepted = true } }
         WindowBackdrop { anchors.fill: parent; radius: win.radius }
         TitleBar {
             id: titleBar

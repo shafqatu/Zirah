@@ -80,6 +80,7 @@ class Canvas : public QQuickPaintedItem
     Q_INVOKABLE void finishTransform(bool keep);
     Q_INVOKABLE void applyCrop();
     Q_INVOKABLE void cancelCrop();
+    Q_INVOKABLE bool dropLasso();               // Esc: a lasso being drawn goes (true when there was one)
     Q_INVOKABLE QPoint visibleCentre() const;   // the middle of what's on screen, picture pixels
     // For --screenshot: where the pointer seems to be, and a tablet seen
     Q_INVOKABLE void showPointerAt(qreal docX, qreal docY);

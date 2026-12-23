@@ -2530,14 +2530,14 @@ QString templateMindmap()
         "      (Files)\n"
         "      [Whiteboard]\n"
         "      Screenshot\n"
-        "      )Firefox, themed(\n"
+        "      )Web apps(\n"
         "    sec{{Security}}\n"
         "      Firewall prompts\n"
         "      USBGuard\n"
         "      AppArmor\n"
         "    Zirah Terminal\n"
         "      zsh\n"
-        "    ))Vault door logo((\n");
+        "    ))Round shield logo((\n");
 }
 
 }

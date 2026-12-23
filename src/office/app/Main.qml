@@ -81,6 +81,7 @@ Window {
     Connections {
         target: Office
         function onToast(text) { win.toast(text) }
+        function onFileChosen(path) { win.openFile(path) }
         function onEditorReady() {
             if (Office.pending !== "") {
                 win.toast(qsTr("The editor is here. Opening your document…"))
@@ -109,6 +110,8 @@ Window {
         const editor = Office.editor.state || "none"
         const ai = Office.ai || {}
         return [
+            commands.std("open", { icon: Look.icons.folder }),
+            { separator: true, menu: "file" },
             { id: "newDocument", menu: "file", label: qsTr("New Text Document"), shortcut: "Ctrl+N", icon: Look.icons.doc, words: qsTr("Writer Word") },
             { id: "newSpreadsheet", menu: "file", label: qsTr("New Spreadsheet"), icon: Look.icons.sheet, words: qsTr("Calc Excel") },
             { id: "newPresentation", menu: "file", label: qsTr("New Presentation"), icon: Look.icons.slides, words: qsTr("Impress PowerPoint slides") },
@@ -147,6 +150,7 @@ Window {
     function run(id) {
         if (id.startsWith("place:")) { showFilter(id.slice(6)); return }
         switch (id) {
+        case "open": Office.chooseFile(); break
         case "newDocument": newDocument("writer"); break
         case "newSpreadsheet": newDocument("calc"); break
         case "newPresentation": newDocument("impress"); break
@@ -166,6 +170,7 @@ Window {
         }
     }
 
+    Shortcut { sequence: StandardKey.Open; onActivated: commands.run("open") }
     Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newDocument") }
     Shortcut { sequence: "Ctrl+P"; enabled: win.pagesReady; onActivated: win.run("print") }
     Shortcut { sequence: "Ctrl+F"; enabled: win.page === "home"; onActivated: win.run("find") }

@@ -498,9 +498,13 @@ Window {
                         MouseArea {
                             id: am; anchors.fill: parent; hoverEnabled: true
                             onClicked: {
+                                // Everything read before win.menu changes: the
+                                // Repeater's model uses win.menu, so clearing it
+                                // destroys this button (and its modelData) at once
+                                const go = modelData.act === "go"
                                 const which = win.menu
                                 win.menu = ""
-                                if (modelData.act !== "go") return
+                                if (!go) return
                                 if (which === "restart") Lock.restart(); else Lock.shutDown()
                             }
                         }

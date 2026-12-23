@@ -104,9 +104,9 @@ Window {
             break
         case "fullScreen": if (full) showNormal(); else showFullScreen(); vmScreen.forceActiveFocus(); break
         case "followWindow": vmScreen.followWindow = !vmScreen.followWindow; break
-        // (USB keeps the panel open: it is the same panel)
-        case "sharedFolders": panel = !panel; sharePanel.show("share"); break
-        case "usbDevices": panel = true; sharePanel.show("usb"); break
+        // (one panel for both, opened or closed by either button)
+        case "sharedFolders": panel = !panel; if (panel) sharePanel.show("share"); break
+        case "usbDevices": panel = !panel; if (panel) sharePanel.show("usb"); break
         case "shareFolder": if (!panel) { panel = true; sharePanel.show("share") } sharePanel.picking = true; break
         }
     }

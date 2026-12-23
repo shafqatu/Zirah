@@ -1009,6 +1009,16 @@ void Canvas::touchEvent(QTouchEvent *e)
     e->accept();
 }
 
+// The window's Esc (Main.qml's "escape") comes here first: the key itself never reaches the canvas
+bool Canvas::dropLasso()
+{
+    if (m_action != Action::Lasso) return false;
+    m_lasso.clear();
+    m_action = Action::None;
+    update();
+    return true;
+}
+
 void Canvas::keyPressEvent(QKeyEvent *e)
 {
     if (e->key() == Qt::Key_Space && !e->isAutoRepeat()) {
@@ -1021,7 +1031,7 @@ void Canvas::keyPressEvent(QKeyEvent *e)
     if (e->key() == Qt::Key_Escape) {
         if (m_transforming) { finishTransform(false); e->accept(); return; }
         if (!m_crop.isEmpty()) { cancelCrop(); e->accept(); return; }
-        if (m_action == Action::Lasso) { m_lasso.clear(); m_action = Action::None; update(); e->accept(); return; }
+        if (dropLasso()) { e->accept(); return; }
     }
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
         if (m_transforming) { finishTransform(true); e->accept(); return; }

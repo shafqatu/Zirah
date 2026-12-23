@@ -771,8 +771,11 @@ void VmScreen::sendCtrlAltDel()
 
 void VmScreen::keyPressEvent(QKeyEvent *e)
 {
+    // Not giving the keyboard to a running machine (stopped, starting, let go):
+    // the keys are the window's, so Tab, Esc and the window's keys still work
+    if (!m_grabbed || !m_link || m_status != QLatin1String("on")) { e->ignore(); return; }
     e->accept();
-    if (e->isAutoRepeat() || !m_grabbed) return;   // the system inside repeats keys itself
+    if (e->isAutoRepeat()) return;   // the system inside repeats keys itself
     const int code = qnumOf(int(e->nativeScanCode()) - 8);
     const bool ctrl = code == 0x1d || code == 0x9d, alt = code == 0x38 || code == 0xb8;
     if (ctrl || alt) {
@@ -787,9 +790,10 @@ void VmScreen::keyPressEvent(QKeyEvent *e)
 
 void VmScreen::keyReleaseEvent(QKeyEvent *e)
 {
+    const int code = qnumOf(int(e->nativeScanCode()) - 8);
+    if (!m_down.contains(code) && (!m_grabbed || !m_link)) { e->ignore(); return; }
     e->accept();
     if (e->isAutoRepeat()) return;
-    const int code = qnumOf(int(e->nativeScanCode()) - 8);
     if (m_down.contains(code)) sendKey(code, false);
     // Ctrl+Alt on their own: the keyboard comes back to Zirah
     if (m_ctrlAlt && (code == 0x1d || code == 0x9d || code == 0x38 || code == 0xb8)) letGo();

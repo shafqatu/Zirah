@@ -144,8 +144,9 @@ Item {
                  + (one.p.total === 0 ? qsTr("not started") : qsTr("%1 of %2 running").arg(one.p.running).arg(one.p.total))
             PushButton { text: qsTr("Update images"); visible: one.p.file !== ""; readonly property string command: "projectUpdate"; onClicked: win.run(command) }
             PushButton {
-                text: one.p.running > 0 && one.p.running === one.p.total ? qsTr("Stop all") : qsTr("Start")
-                primary: !(one.p.running > 0 && one.p.running === one.p.total)
+                // (some running: Stop all, so a project that half started can be stopped, then started again)
+                text: one.p.running > 0 ? qsTr("Stop all") : qsTr("Start")
+                primary: one.p.running === 0
                 readonly property string command: "projectStartStop"
                 onClicked: win.run(command)
             }

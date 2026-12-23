@@ -232,8 +232,8 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+F"; enabled: win.open && !win.anySheet; onActivated: win.run("find") }
-    // (locked, it asks to unlock first)
-    Shortcut { sequence: "Ctrl+N"; enabled: !win.anySheet; onActivated: win.run("newItem") }
+    // (locked, New Password… is greyed, "Unlock Passwords first": the key does nothing either)
+    Shortcut { sequence: "Ctrl+N"; enabled: !win.anySheet; onActivated: commands.run("newItem") }
     Shortcut { sequence: "Ctrl+L"; enabled: win.open && !win.anySheet; onActivated: win.run("lock") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
