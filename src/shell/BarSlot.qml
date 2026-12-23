@@ -60,6 +60,8 @@ Item {
             source: "AppMenuBar.qml"
             width: item ? item.implicitWidth : 0
             height: item ? item.implicitHeight : 0
+            // (the titles as the roomiest level shows them: see planWidth above)
+            readonly property real planWidth: item ? item.planWidth : 0
             onLoaded: {
                 if ("sz" in item) item.sz = Qt.binding(() => slot.sz)
                 if ("level" in item) item.level = Qt.binding(() => slot.level)
