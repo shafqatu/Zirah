@@ -20,6 +20,8 @@ struct Tokens
     qint64 expiresAt = 0;          // seconds since the epoch
     QString error;                 // for the person
     bool signInAgain = false;      // the provider refused the refresh token
+    QString scope;                 // what the provider says it granted (for the journal)
+    QString serverWords;           // the provider's own error and description (for the journal)
 };
 
 class OAuthFlow : public QObject
