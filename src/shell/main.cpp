@@ -40,6 +40,7 @@
 #include <QCommandLineParser>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDir>
@@ -214,8 +215,14 @@ public slots:
     }
     // The professor's list (professoracts.h), for the Ask Professor window: the
     // same things done the same way as from his card. Answers {ok, said, sub, why, undo} as JSON.
+    // Any program of the person's may call it, as it may SetDark, Lock or securityd's
+    // SetSiteRule itself (docs/design.md, "Who may ask the shell"); one journal line
+    // names the program that asked, never what it asked, so a surprise can be traced.
     QString ProfessorDo(const QString &json, const QDBusMessage &msg)
     {
+        const QDBusReply<uint> pid = QDBusConnection::sessionBus().interface()->servicePid(msg.service());
+        const QString program = pid.isValid() ? QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid.value())) : QString();
+        qInfo().noquote() << "zirah-shell: the professor's list was asked by" << (program.isEmpty() ? QStringLiteral("a program it couldn't name") : program);
         const QVariantMap a = QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap();
         msg.setDelayedReply(true);
         ProfessorActs::instance()->run(a, [msg](const QVariantMap &r) {
