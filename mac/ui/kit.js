@@ -323,7 +323,7 @@ function title(k, text, lead = '') {
 }
 const muted = (k, text, style = '') => `<span style="color:${k.c.muted};${style}">${esc(text)}</span>`;
 // ---------------------------------------------------------------- a look at Zirah
-// Real screenshots of Zirah, taken on the 0.9.6 development image as "Alex"
+// Real screenshots of Zirah, taken on the 0.9.7 development image as "Alex"
 // (look/CREDITS.md; mac/scripts/build.sh copies USB Maker's), shown while the
 // stick is written. A fourth item is where the picture is pinned when the box
 // cuts it (CSS object-position), for a slide whose words point at a corner.
@@ -341,6 +341,7 @@ const SLIDES = [
   ['look/shot-weather.jpg', 'Weather that doesn’t track you', 'You choose the town. Zirah never guesses where you are from your internet address.'],
   ['look/shot-pictures.jpg', 'Your pictures, big', 'Zirah Pictures opens photos with a filmstrip of the rest, and Edit is one click away.'],
   ['look/shot-passwords.jpg', 'Passwords stay with you', 'Kept on this computer, and shown only after your login password.'],
+  ['look/shot-doctor.jpg', 'A check-up when you want one', 'Zirah Doctor looks at speed, space, updates, safety and more, then shows only what’s worth a look, each with one plain fix.'],
   ['look/shot-help.jpg', 'Help in plain words', 'Say what you want to do, or press F1 in any app to open the page about it.']
 ];
 const slideOf = (src) => SLIDES.find((s) => s[0] === src);

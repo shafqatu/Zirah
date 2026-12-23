@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Zirah USB Maker",
   "mainBinaryName": "zirah-usb-maker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "org.zirah.usbmaker",
   "build": {
     "frontendDist": "../ui"
