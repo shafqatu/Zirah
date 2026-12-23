@@ -119,19 +119,20 @@ DocPage {
                 }
                 // The times under the lines: when they began, and now
                 Item {
+                    id: timesRow
                     visible: !page.reading
                     width: parent.width; height: 18
                     readonly property var times: page.lanes.times || []
                     readonly property real span: times.length > 1 ? times[times.length - 1] - times[0] : 0
                     Repeater {
-                        model: parent.span >= 120000 ? 5 : 2
+                        model: timesRow.span >= 120000 ? 5 : 2
                         delegate: Text {
                             required property int index
-                            readonly property real share: index / (parent.span >= 120000 ? 4 : 1)
+                            readonly property real share: index / (timesRow.span >= 120000 ? 4 : 1)
                             readonly property bool last: share >= 1
-                            x: page.labelWidth + share * (parent.width - page.labelWidth) - (last ? implicitWidth : share > 0 ? implicitWidth / 2 : 0)
+                            x: page.labelWidth + share * (timesRow.width - page.labelWidth) - (last ? implicitWidth : share > 0 ? implicitWidth / 2 : 0)
                             y: 3
-                            text: last ? qsTr("now") : new Date(parent.times[0] + share * parent.span).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+                            text: last ? qsTr("now") : new Date(timesRow.times[0] + share * timesRow.span).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
                             color: DoctorLook.muted
                             font.family: Theme.t.font; font.pixelSize: Theme.fs(11)
                         }

@@ -165,7 +165,7 @@ DocPage {
             width: page.side ? 300 : page.innerWidth
             padding: 16
             spacing: 10
-            readonly property var top: Checkup.findings.slice(0, 2)
+            readonly property var shown: Checkup.findings.slice(0, 2)
             Text {
                 width: parent.width
                 text: qsTr("HOW IT TELLS YOU · THE WEEKLY REPORT")
@@ -200,7 +200,7 @@ DocPage {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("From the monthly check-up"); color: DoctorLook.hues.doc.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold }
                     }
                     Repeater {
-                        model: preview.top
+                        model: preview.shown
                         delegate: Row {
                             required property var modelData
                             width: inner.width
@@ -210,7 +210,7 @@ DocPage {
                         }
                     }
                     Text {
-                        visible: preview.top.length === 0
+                        visible: preview.shown.length === 0
                         width: inner.width
                         text: qsTr("When it finds something worth your time, it shows here. When everything is fine, it says nothing.")
                         wrapMode: Text.Wrap

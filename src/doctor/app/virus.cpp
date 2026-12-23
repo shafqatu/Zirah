@@ -41,6 +41,8 @@ VirusScan::VirusScan(QObject *parent) : DoctorArea(QStringLiteral("virus"), pare
     m_inside = downloadsInCheckUp();
 }
 
+bool VirusScan::running() const { return m_checker != nullptr; }
+
 VirusScan *VirusScan::instance()
 {
     if (!g_virus) g_virus = new VirusScan(qApp);

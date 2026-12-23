@@ -21,7 +21,7 @@ DocPage {
          : qsTr("Disk %1% full: %2 free").arg(disk.percent).arg(disk.freeText)
     text: !looked ? qsTr("Looking at what fills the disk. Nothing changes while Doctor looks.")
         : SpaceCheck.busy ? qsTr("Looking again… %1").arg(SpaceCheck.progress)
-        : safeBytes > 0 && lookBytes > 0 ? qsTr("%1 safely, and %2 more if you agree. Nothing goes until you’ve seen the list.").arg(Doctor.size(safeBytes), Doctor.size(lookBytes))
+        : safeBytes > 0 && lookBytes > 0 ? qsTr("%1 safely, and %2 more if you agree. Nothing goes until you’ve seen the list.").arg(Doctor.size(safeBytes)).arg(Doctor.size(lookBytes))
         : safeBytes > 0 ? qsTr("%1 safely. Nothing goes until you’ve seen the list.").arg(Doctor.size(safeBytes))
         : lookBytes > 0 ? qsTr("%1 if you agree: Doctor asks about each.").arg(Doctor.size(lookBytes))
         : qsTr("Nothing needs to go. Your own files are never touched without asking.")
@@ -314,7 +314,7 @@ DocPage {
             border.color: DoctorLook.mono ? DoctorLook.ink : DoctorLook.cardBorder
             clip: true
             Accessible.role: Accessible.Graphic
-            Accessible.name: qsTr("%1 used of %2; %3 free").arg(page.disk.usedText, page.disk.totalText, page.disk.freeText)
+            Accessible.name: qsTr("%1 used of %2; %3 free").arg(page.disk.usedText).arg(page.disk.totalText).arg(page.disk.freeText)
             Row {
                 x: 1
                 y: 1

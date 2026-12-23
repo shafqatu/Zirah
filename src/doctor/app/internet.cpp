@@ -297,6 +297,8 @@ NetCheck::NetCheck(QObject *parent) : DoctorArea(QStringLiteral("net"), parent)
     });
 }
 
+bool NetCheck::soundHere() const { return m_audio != nullptr; }
+
 NetCheck *NetCheck::instance()
 {
     if (!g_net) g_net = new NetCheck(qApp);

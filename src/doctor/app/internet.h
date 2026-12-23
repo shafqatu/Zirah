@@ -60,7 +60,7 @@ public:
     QString progressWords() const { return m_progress; }
     qint64 checkedAt() const { return m_checkedAt; }
     QVariantMap sound() const { return m_sound; }
-    bool soundHere() const { return m_audio != nullptr; }
+    bool soundHere() const;                      // (in internet.cpp: AudioControl is only declared here)
     bool micTesting() const { return m_micTesting; }
     QVariantList micLevels() const { return m_micLevels; }
     QVariantMap printers() const { return m_printers; }

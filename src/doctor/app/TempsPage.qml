@@ -18,7 +18,7 @@ DocPage {
     backLabel: qsTr("Space")
     title: !TempFiles.looked ? qsTr("Temporary files")
          : total <= 0 ? qsTr("No temporary files of yours")
-         : canGo > 0 ? qsTr("Temporary files: %1, of which %2 can go").arg(Doctor.size(total), Doctor.size(canGo))
+         : canGo > 0 ? qsTr("Temporary files: %1, of which %2 can go").arg(Doctor.size(total)).arg(Doctor.size(canGo))
          : qsTr("Temporary files: %1, none old enough to go").arg(Doctor.size(total))
     text: qsTr("Only files older than 10 days that no app has open. Caches that make things quick stay.")
     move: TempFiles.busy ? "reads" : canGo > 0 ? "idea" : "happy"
@@ -118,7 +118,7 @@ DocPage {
         readonly property real whole: Math.max(1, page.canGo + page.newer + page.inUse)
         readonly property real room: width - 6
         Accessible.role: Accessible.Graphic
-        Accessible.name: qsTr("%1 can go, %2 is newer, %3 is in use").arg(Doctor.size(page.canGo), Doctor.size(page.newer), Doctor.size(page.inUse))
+        Accessible.name: qsTr("%1 can go, %2 is newer, %3 is in use").arg(Doctor.size(page.canGo)).arg(Doctor.size(page.newer)).arg(Doctor.size(page.inUse))
         GoBlock {
             visible: page.canGo > 0
             width: Math.max(90, split.room * page.canGo / split.whole)

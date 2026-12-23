@@ -49,7 +49,7 @@ public:
     QString everythingIn() const { return m_everythingIn; }
     bool insideCheckUp() const { return m_inside; }
     void setInsideCheckUp(bool on);
-    bool running() const { return m_checker != nullptr; }
+    bool running() const;                        // (in virus.cpp: Checker is only declared here)
     QString progressWords() const { return m_progress; }
 
     void checkUp() override;

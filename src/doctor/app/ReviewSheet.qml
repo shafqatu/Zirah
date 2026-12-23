@@ -52,9 +52,9 @@ Sheet {
     function summary() {
         const now = Doctor.size(nowBytes), held = Doctor.size(heldBytes)
         let words = ""
-        if (nowBytes > 0 && heldBytes > 0) words = qsTr("<b>Frees %1 now</b>, and %2 more on %3, when the Doctor’s log lets them go.").arg(now, held, until)
+        if (nowBytes > 0 && heldBytes > 0) words = qsTr("<b>Frees %1 now</b>, and %2 more on %3, when the Doctor’s log lets them go.").arg(now).arg(held).arg(until)
         else if (nowBytes > 0) words = qsTr("<b>Frees %1 now.</b>").arg(now)
-        else if (heldBytes > 0) words = qsTr("<b>Frees %1 on %2</b>, when the Doctor’s log lets it go. Until then you can undo it.").arg(held, until)
+        else if (heldBytes > 0) words = qsTr("<b>Frees %1 on %2</b>, when the Doctor’s log lets it go. Until then you can undo it.").arg(held).arg(until)
         if (trashBytes > 0) words += (words !== "" ? " " : "") + qsTr("%1 goes to the Trash: that space comes back when the Trash is emptied.").arg(Doctor.size(trashBytes))
         if (count === 0) words = qsTr("Nothing is ticked.")
         return words

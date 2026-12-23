@@ -651,9 +651,12 @@ void SpaceCheck::finishWithFindings()
     if (d.total > 0 && full) {
         // Worth naming only when it's more than a rounding error; the sheet opens only on what can go safely
         const bool some = canGo >= 100LL * 1000 * 1000;
+        // A small disk can be short of room while its percentage still looks low: then say what's left
+        const bool byPercent = pct >= 0.9;
+        const QString title = byPercent ? tr("The disk is %1% full").arg(percent) : tr("Only %1 free on the disk").arg(doctor::size(d.free));
         QVariantMap f = some && safeB > 0
             ? doctor::finding(QStringLiteral("space.full"), QStringLiteral("space"), bad ? QStringLiteral("bad") : QStringLiteral("warn"),
-                              tr("The disk is %1% full").arg(percent),
+                              title,
                               (safeB == canGo ? tr("%1 free. %2 can go safely; nothing goes before you’ve seen the list.").arg(doctor::size(d.free), doctor::size(safeB))
                                               : tr("%1 free. Up to %2 can go, %3 of it safely; nothing goes before you’ve seen the list.")
                                                     .arg(doctor::size(d.free), doctor::size(canGo), doctor::size(safeB))),
@@ -662,17 +665,17 @@ void SpaceCheck::finishWithFindings()
                                doctor::action(QStringLiteral("go:space"), tr("See what fills it"))})
             : some
             ? doctor::finding(QStringLiteral("space.full"), QStringLiteral("space"), bad ? QStringLiteral("bad") : QStringLiteral("warn"),
-                              tr("The disk is %1% full").arg(percent),
+                              title,
                               tr("%1 free. Up to %2 could go if you agree: Doctor asks about each.").arg(doctor::size(d.free), doctor::size(canGo)),
                               bad ? 95 : 80,
                               {doctor::action(QStringLiteral("go:space"), tr("See what could go"), true),
                                doctor::action(QStringLiteral("app:org.zirah.DiskUsage"), tr("Open Disks"))})
             : doctor::finding(QStringLiteral("space.full"), QStringLiteral("space"), bad ? QStringLiteral("bad") : QStringLiteral("warn"),
-                              tr("The disk is %1% full").arg(percent),
+                              title,
                               tr("%1 free, and nothing Doctor could free safely. Disks shows the biggest folders.").arg(doctor::size(d.free)),
                               bad ? 95 : 80,
                               {doctor::action(QStringLiteral("app:org.zirah.DiskUsage"), tr("Open Disks"), true)});
-        f.insert("short", some ? tr("%1 can go").arg(doctor::size(canGo)) : tr("%1% full").arg(percent));
+        f.insert("short", some ? tr("%1 can go").arg(doctor::size(canGo)) : byPercent ? tr("%1% full").arg(percent) : tr("%1 free").arg(doctor::size(d.free)));
         f.insert("vis", vis);
         found << f;
     } else if (safeB >= gb) {
