@@ -5,7 +5,8 @@ import Zirah.Shell
 // The lights that come and go, together as one item of the top bar (the
 // canvas board "TopBarYourWay", 21 Dec 2026): each shows only while
 // something happens. The camera and microphone, remote access, recording,
-// Cast and the screen reader always show while they are on; the others can
+// Cast, a sign-in coming back to a Linux box and the screen reader always
+// show while they are on; the others can
 // be switched off (Shell.topBar.lightsOff: music, timer, event, phone,
 // clouds, travel, once, keys).
 // A slot is never hidden, only 0 wide: the lights work out their width from
@@ -70,6 +71,8 @@ Item {
         Slot { ReaderLight { sz: lights.sz } }
         Slot { allowed: lights.on("music"); MediaLight { id: media; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, media) } }
         Slot { CastLight { id: cast; sz: lights.sz; onAct: (action) => lights.act(action, cast) } }
+        // A sign-in coming back to a Linux box, while its return port is open (SignInLight.qml)
+        Slot { id: signin; SignInLight { id: signinLight; sz: lights.sz; compact: lights.level >= 2; onAct: (action) => lights.act(action, signinLight) } }
         // Live captions listening show as the recording light's "Sound · Live
         // captions" (it records the computer's sound): no light of their own
         Slot { CaptureLight { id: capture; sz: lights.sz; pal: lights.pal; onAct: (action) => lights.act(action, capture) } }

@@ -1,5 +1,6 @@
 #include "zirahapi.h"
 
+#include "boxbuses.h"
 #include "csvimport.h"
 #include "domains.h"
 #include "generator.h"
@@ -94,6 +95,8 @@ ZirahApi::ZirahApi(Broker &broker, const QDBusConnection &bus, QObject *parent)
     });
     auto items = [this](const QString &cid) {
         if (cid == Keyring::kPasswords) emit ItemsChanged();
+        if (Keyring::isBoxCollection(cid))
+            if (const Collection *c = m_keyring.collection(cid); c && c->isMetaOpen()) emit BoxItemsChanged(c->extra.value("box").toString());
     };
     connect(&m_keyring, &Keyring::itemCreated, this, items);
     connect(&m_keyring, &Keyring::itemChanged, this, items);
@@ -826,6 +829,85 @@ QByteArray ZirahApi::PasskeyGet(const QDBusObjectPath &path, const QByteArray &s
 }
 
 void ZirahApi::PasskeyCancel(const QString &token) { m_passkeys.cancel(who(), token); }
+
+// ---- Lockers boxes' own keyrings (boxbuses.h) -----------------------------------------------------------
+
+bool ZirahApi::fromProgram(const Caller &c, const QString &program)
+{
+    if (c.zirah && c.exe == program) return true;
+    fail("AccessDenied", tr("Only Lockers may do this"));
+    return false;
+}
+
+bool ZirahApi::OpenBoxBus(const QString &box, const QString &address)
+{
+    if (!fromProgram(who(), QStringLiteral("/usr/libexec/zirah/zirah-box-doors"))) return false;
+    QString why;
+    if (!m_boxes || !m_boxes->open(box, address, &why)) {
+        fail("Failed", why.isEmpty() ? QStringLiteral("no box keyrings here") : why);
+        return false;
+    }
+    return true;
+}
+
+void ZirahApi::CloseBoxBus(const QString &box)
+{
+    if (!fromProgram(who(), QStringLiteral("/usr/libexec/zirah/zirah-box-doors"))) return;
+    if (m_boxes) m_boxes->close(box);
+}
+
+QList<QVariantMap> ZirahApi::BoxItems(const QString &box)
+{
+    if (!fromProgram(who(), QStringLiteral("/usr/bin/zirah-lockers"))) return {};
+    if (!m_keyring.isOpen()) {
+        fail("IsLocked", tr("The keyring is locked"));
+        return {};
+    }
+    // What's kept, never the secrets: each item's name, when, and which of the box's programs kept it
+    QList<QVariantMap> out;
+    const Collection *c = m_keyring.collection(Keyring::boxCollectionId(box));
+    if (!c || !c->isMetaOpen()) return out;
+    for (const Item &it : c->items) {
+        if (it.meta.value("deleted").toInteger() > 0) continue;
+        QString name, path;
+        bool isBox = false;
+        const QString program = CallerResolver::containerParts(it.meta.value("creator").toString(), &name, &path, &isBox)
+                                    ? QFileInfo(path).fileName()
+                                    : QString();
+        out.append({{"id", it.id},
+                    {"label", it.meta.value("label").toString()},
+                    {"program", program},
+                    {"created", it.meta.value("created").toInteger()},
+                    {"modified", it.meta.value("modified").toInteger()}});
+    }
+    std::sort(out.begin(), out.end(), [](const QVariantMap &a, const QVariantMap &b) {
+        return a.value("modified").toLongLong() > b.value("modified").toLongLong();
+    });
+    return out;
+}
+
+void ZirahApi::EmptyBox(const QString &box)
+{
+    if (!fromProgram(who(), QStringLiteral("/usr/bin/zirah-lockers"))) return;
+    const QString cid = Keyring::boxCollectionId(box);
+    const Collection *c = m_keyring.collection(cid);
+    if (!c) return;
+    if (!c->isMetaOpen()) {
+        fail("IsLocked", tr("The keyring is locked"));
+        return;
+    }
+    QStringList ids;
+    for (const Item &it : c->items) ids.append(it.id);
+    for (const QString &id : ids) m_keyring.removeItem(cid, id);
+}
+
+void ZirahApi::ForgetBox(const QString &box)
+{
+    if (!fromProgram(who(), QStringLiteral("/usr/bin/zirah-lockers"))) return;
+    if (m_boxes) m_boxes->close(box);
+    const QString cid = Keyring::boxCollectionId(box);
+    if (m_keyring.collection(cid) && !m_keyring.deleteCollection(cid)) fail("Failed", m_keyring.lastError());
+}
 
 // ---- Travel mode (src/travel/CONTRACT.md) -------------------------------------------------------------
 

@@ -12,6 +12,7 @@
 #include "diary.h"
 #include "emoji.h"
 #include "keysheet.h"
+#include "signins.h"
 #include "appcommands.h"
 #include "lookup.h"
 #include "typing.h"
@@ -272,6 +273,8 @@ static void takePicture()
         // (the made-up notifications first, so a panel opened next has them)
         if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
             NotificationServer::instance()->sample(notify);
+        // Sign-ins coming back to Linux boxes (signins.h, before its card opens): "port" (the light; with _OPEN=signin its card), "which", "sent"
+        if (const QString signin = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SIGNIN"); !signin.isEmpty()) SignIns::create(nullptr, nullptr)->picture(signin);
         // "arrange": arranging the top bar (ArrangeBar.qml); "quick:bt": Quick settings, with the page
         // behind a tile; a panel by its name otherwise
         if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);

@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSet>
 
@@ -414,6 +415,29 @@ QString Keyring::createCollection(const QString &label)
     std::unique_ptr<Collection> c = Collection::create(id, label, KeyBy::Login, KeyBy::Login, nullptr, nullptr, &login->metaKey);
     if (!c) return {};
     c->created = c->modified = now();
+    if (!save(c.get())) return {};
+    m_cols.insert(id, c.release());
+    emit collectionCreated(id);
+    return id;
+}
+
+QString Keyring::boxCollectionId(const QString &box)
+{
+    return QStringLiteral("box_") + QString::fromLatin1(crypto::sha256(("zirah-box-keyring|" + box).toUtf8()).toHex().left(16));
+}
+
+QString Keyring::openBoxCollection(const QString &box)
+{
+    static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$"));
+    if (!plain.match(box).hasMatch()) return {};
+    const QString id = boxCollectionId(box);
+    if (Collection *have = m_cols.value(id)) return have->isMetaOpen() ? id : QString();
+    Collection *login = m_cols.value(kLogin);
+    if (!isOpen() || !login) return {};
+    std::unique_ptr<Collection> c = Collection::create(id, box, KeyBy::Login, KeyBy::Login, nullptr, nullptr, &login->metaKey);
+    if (!c) return {};
+    c->created = c->modified = now();
+    c->extra = QJsonObject{{"box", box}};
     if (!save(c.get())) return {};
     m_cols.insert(id, c.release());
     emit collectionCreated(id);
@@ -835,7 +859,8 @@ QByteArray Keyring::exportFile(const SecureBytes &passphrase, int *count, const 
     QJsonArray cols;
     for (const QString &id : collectionIds()) {
         const Collection *c = m_cols.value(id);
-        if (!c || !c->isMetaOpen() || !c->isSecretOpen()) continue;
+        // (a box's own keyring stays with the box)
+        if (!c || !c->isMetaOpen() || !c->isSecretOpen() || isBoxCollection(id)) continue;
         QJsonArray items;
         for (const Item &it : c->items) {
             if (take ? !take(*c, it) : it.meta.value("deleted").toInteger() > 0) continue;   // Recently deleted stays behind
@@ -895,7 +920,7 @@ Keyring::Result Keyring::importFile(const QByteArray &file, const SecureBytes &p
             target = m_cols.value(srcId);
         } else {
             for (Collection *c : std::as_const(m_cols))
-                if (c->id != kLogin && c->id != kPasswords && c->label == co.value("label").toString()) target = c;
+                if (c->id != kLogin && c->id != kPasswords && !isBoxCollection(c->id) && c->label == co.value("label").toString()) target = c;
             if (!target) {
                 const QString id = createCollection(co.value("label").toString());
                 target = m_cols.value(id);

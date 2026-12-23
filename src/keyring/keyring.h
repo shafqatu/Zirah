@@ -11,6 +11,11 @@
 //              codes, secure notes. Its list opens with the login keyring;
 //              its secrets only with the password typed again.
 //   others     made by apps through the Secret Service; open with login.
+//   box_…      a Lockers box's own keyring (0.9.7, "Its own keyring"): what
+//              the apps in that one box keep, on the box's own bus
+//              (boxbuses.h). Open with login; nothing else sees it, and it
+//              sees nothing else. It goes when Lockers removes the box with
+//              its home folder. Never exported: it belongs to the box.
 #include "collection.h"
 #include "csvimport.h"
 #include "secure.h"
@@ -93,6 +98,12 @@ class Keyring : public QObject
     /** An app's own collection, opened with login. Returns its id. */
     QString createCollection(const QString &label);
     bool deleteCollection(const QString &id);
+    // ---- a Lockers box's own keyring
+    static bool isBoxCollection(const QString &id) { return id.startsWith(QLatin1String("box_")); }
+    /** Its id: "box_" and 16 hexadecimal digits of the box's name (names are Podman's: letters, digits, _ . -). */
+    static QString boxCollectionId(const QString &box);
+    /** The box's keyring, made the first time it's needed (needs the login keyring open). Returns its id, "" if it can't be. */
+    QString openBoxCollection(const QString &box);
     QString aliasTarget(const QString &alias) const;
     bool setAlias(const QString &alias, const QString &id);
     QStringList aliasesOf(const QString &id) const;

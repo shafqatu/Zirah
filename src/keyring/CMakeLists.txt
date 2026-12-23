@@ -53,6 +53,8 @@ add_library(zirah-keyring-core STATIC
     fingerlink.cpp fingerlink.h
     control.cpp control.h
     secretservice.cpp secretservice.h
+    # Each Lockers box's own keyring, on its own bus (0.9.7)
+    boxbuses.cpp boxbuses.h
     zirahapi.cpp zirahapi.h
     passkey.cpp passkey.h
     passkeys.cpp passkeys.h

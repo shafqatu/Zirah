@@ -363,9 +363,43 @@
     -->
     <method name="SpeakFor"><arg name="socket" type="h" direction="in"/></method>
 
+    <!--
+      Each Lockers box's own keyring (0.9.7, "Its own keyring"; boxbuses.h).
+      A running box has a session bus of its own, which only that box can
+      reach; zirah-box-doors (/usr/libexec/zirah/zirah-box-doors, else
+      AccessDenied) asks the keyring to be the Secret Service there, at
+      address (unix:path=$XDG_RUNTIME_DIR/zirah-box-doors/<box>.<n>/bus, and
+      only that). The apps in that box then see one collection, their box's,
+      under every alias, and nothing else of the keyring; programs that aren't
+      that box's are refused there. True when the keyring answers there.
+    -->
+    <method name="OpenBoxBus">
+      <arg name="box" type="s" direction="in"/>
+      <arg name="address" type="s" direction="in"/>
+      <arg name="ok" type="b" direction="out"/>
+    </method>
+    <!-- The box stopped, or its keyring's door was shut: the keyring leaves its bus (zirah-box-doors only). -->
+    <method name="CloseBoxBus"><arg name="box" type="s" direction="in"/></method>
+    <!--
+      For the box's page in Lockers (/usr/bin/zirah-lockers, else
+      AccessDenied): what the box's apps keep, newest first, never a secret:
+      {id s, label s, program s (the file name of the box's program that kept
+      it), created x, modified x}. IsLocked while the keyring is.
+    -->
+    <method name="BoxItems">
+      <arg name="box" type="s" direction="in"/>
+      <arg name="items" type="aa{sv}" direction="out"/>
+    </method>
+    <!-- Lockers' "Empty…": everything the box's apps kept goes; they sign in again. -->
+    <method name="EmptyBox"><arg name="box" type="s" direction="in"/></method>
+    <!-- Lockers removed the box with its home folder: its keyring goes too. -->
+    <method name="ForgetBox"><arg name="box" type="s" direction="in"/></method>
+
     <!-- Something in the passwords collection changed: list again. -->
     <signal name="ItemsChanged"/>
     <!-- Locked, unlocked, or a program's grace began or ended: GetStatus again. -->
     <signal name="StateChanged"/>
+    <!-- Something in a box's own keyring changed: BoxItems again (Lockers). -->
+    <signal name="BoxItemsChanged"><arg name="box" type="s"/></signal>
   </interface>
 </node>

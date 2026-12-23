@@ -1,0 +1,11 @@
+[Unit]
+Description=Doors in the Linux boxes' walls (Lockers): web links out, sign-ins back, a keyring each
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Service]
+Type=dbus
+BusName=org.zirah.BoxDoors
+ExecStart=/usr/libexec/zirah/zirah-box-doors
+Slice=session.slice
+Restart=on-failure
+RestartSec=2
