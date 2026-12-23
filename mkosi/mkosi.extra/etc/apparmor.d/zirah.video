@@ -102,10 +102,6 @@ profile zirah-video /usr/bin/zirah-video {
   owner @{run}/user/@{uid}/zirah-files-previews/{,**} rwkl,
   # Wayland buffers, if Qt can't make them in memory
   owner @{run}/user/@{uid}/wayland-shm-* rw,
-  # The top bar's menus (src/common/commandbridge.h): this app's one socket, named for
-  # its process, in a folder of its own (the shell knows the app by the socket's peer)
-  owner @{run}/user/@{uid}/zirah-commands/ w,
-  owner @{run}/user/@{uid}/zirah-commands/@{pid}.sock rw,
   # The session bus
   owner @{run}/user/@{uid}/bus rw,
 
