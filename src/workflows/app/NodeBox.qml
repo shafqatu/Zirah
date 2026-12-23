@@ -91,7 +91,7 @@ Item {
             x: 9; anchors.bottom: parent.bottom; anchors.bottomMargin: 7
             width: parent.width - 18
             spacing: 4
-            PathIcon { anchors.verticalCenter: parent.verticalCenter; path: box.foot && box.foot.tone === "bad" ? Icons.warn : box.foot && box.foot.tone === "ok" ? Icons.check : Icons.chevron; size: 12; lineWidth: 2.4; color: Tokens.toneInk(box.foot ? box.foot.tone : "none") }
+            PathIcon { anchors.verticalCenter: parent.verticalCenter; path: box.foot && (box.foot.tone === "bad" || box.foot.tone === "warn") ? Icons.warn : box.foot && box.foot.tone === "ok" ? Icons.check : Icons.chevron; size: 12; lineWidth: 2.4; color: Tokens.toneInk(box.foot ? box.foot.tone : "none") }
             Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; elide: Text.ElideRight; text: box.foot ? box.foot.text : ""; color: Tokens.toneInk(box.foot ? box.foot.tone : "none"); font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; font.family: box.t.font }
         }
     }
@@ -100,6 +100,7 @@ Item {
     MouseArea {
         id: mover
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
         property point grab
         property bool moved: false
@@ -167,6 +168,62 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: plug.modelData.label === "" ? qsTr("Plug out of %1").arg(box.node.title) : qsTr("%1 out of %2").arg(plug.modelData.label).arg(box.node.title)
             }
+        }
+    }
+
+    // The red plug under it: where what didn't work goes (0.9.7). Shown
+    // when the box is picked or hovered, or when it's wired
+    Item {
+        id: errPlug
+        visible: box.node.errPlug === true && (box.node.errWired === true || box.selected || mover.containsMouse || errMouse.containsMouse)
+                 && !(box.board && box.board.editor.viewOnly && box.node.errWired !== true)
+        x: box.width / 2 - 12; y: box.height - 12
+        width: 24; height: 24
+        Rectangle {
+            anchors.centerIn: parent
+            width: errMouse.containsMouse ? 16 : 14; height: width
+            radius: Tokens.square ? 0 : width / 2
+            color: Tokens.mono ? Tokens.paper : Tokens.bad
+            border.width: 2; border.color: Tokens.mono ? Tokens.ink : Tokens.node
+            PathIcon { anchors.centerIn: parent; visible: Tokens.mono; path: Icons.cross; size: 8; lineWidth: 2.6; color: Tokens.ink }
+        }
+        Rectangle {
+            visible: errMouse.containsMouse && box.board && box.board.wire === null
+            x: 26; y: 2
+            width: errTip.implicitWidth + 14; height: 20
+            radius: Tokens.square ? 0 : 6
+            color: Tokens.sheet
+            border.width: 1; border.color: Tokens.mono ? Tokens.ink : Tokens.bad
+            Text { id: errTip; anchors.centerIn: parent; text: qsTr("If it didn’t work"); color: Tokens.toneInk("bad"); font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold; font.family: box.t.font }
+        }
+        MouseArea {
+            id: errMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: Qt.CrossCursor
+            enabled: box.board !== null && !box.board.editor.viewOnly
+            onPressed: (m) => box.board.beginWire(box.node, box.board.errPort)
+            onPositionChanged: (m) => { if (pressed) box.board.moveWire(mapToItem(box.parent, m.x, m.y)) }
+            onReleased: (m) => box.board.endWire(mapToItem(box.parent, m.x, m.y))
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("If %1 didn’t work").arg(box.node.title || "")
+        }
+    }
+    // Tries again: how many times, on the box
+    Rectangle {
+        visible: (box.node.tries || 0) > 0
+        x: 8; y: box.height - 10
+        width: triesRow.width + 10; height: 18
+        radius: Tokens.square ? 0 : 9
+        color: Tokens.node
+        border.width: 1; border.color: Tokens.nodeEdge
+        Row {
+            id: triesRow
+            anchors.centerIn: parent
+            spacing: 3
+            PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Icons.refresh; size: 10; lineWidth: 2.4; color: box.c.muted }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "×" + (box.node.tries || 0); color: box.c.muted; font.pixelSize: Theme.fs(10); font.weight: Font.Bold; font.family: box.t.font }
         }
     }
 

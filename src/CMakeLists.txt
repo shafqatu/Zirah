@@ -194,7 +194,7 @@ set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-box-do
                       zirah-health-notices zirah-job-run zirah-jobs-agent zirah-jobs-helper zirah-keyring
                       zirah-lockers-copy zirah-nearby-bridge zirah-office-ai zirah-once zirah-open zirah-passwords-bridge
                       zirah-phone-engine zirah-pim zirah-search zirah-securityd zirah-travel-engine zirah-updated zirah-virusd zirah-vpn-run zirah-weather-fetch
-                      zirah-windows zirah-workflow-run zirah-workflows-agent)
+                      zirah-windows zirah-workflow zirah-workflow-run zirah-workflow-web zirah-workflows-agent)
 foreach(program IN LISTS ZIRAH_WINDOWLESS)
     if(TARGET ${program})
         # (an object library: its objects go into the program, with language.h)

@@ -134,27 +134,46 @@ Item {
                 color: page.c.muted; font.pixelSize: Theme.fs(13); font.family: page.t.font
             }
 
-            // ---- ways to start one
+            // ---- ways to start one: say it, a few from the Gallery not added yet, the whole Gallery
             Text { text: qsTr("Start from"); color: page.c.text; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; font.family: page.t.font }
             Grid {
                 id: tpls
                 width: parent.width
-                columns: Math.max(2, Math.min(5, Math.floor(width / 200)))
+                columns: Math.max(2, Math.min(6, Math.floor(width / 170)))
                 spacing: 10
+                readonly property var featured: ["receipts", "clipboard-tools", "backup-drive", "shrink-photos", "day-note", "run-tests", "phone-photos", "tidy-downloads"]
+                readonly property var picks: {
+                    const have = Workflows.library.map((w) => w.name)
+                    const out = []
+                    for (const id of featured) {
+                        const t = Workflows.templates.find((x) => x.id === id)
+                        if (t && have.indexOf(t.title) < 0) out.push(t)
+                    }
+                    return out.slice(0, Math.max(1, columns - 2))
+                }
                 Repeater {
-                    model: Workflows.templates
+                    model: [{ id: "describe", title: qsTr("Describe it"), sub: qsTr("Say it; the built-in AI draws it"), fx: "ai" }]
+                           .concat(tpls.picks)
+                           .concat([{ id: "gallery", title: qsTr("All %1 in the Gallery").arg(Workflows.templates.length), sub: qsTr("Ready-made, by what they’re for") }])
                     delegate: Rectangle {
                         required property var modelData
                         readonly property bool ai: modelData.id === "describe"
-                        width: (tpls.width - (tpls.columns - 1) * tpls.spacing) / tpls.columns; height: 50
+                        readonly property bool all: modelData.id === "gallery"
+                        width: (tpls.width - (tpls.columns - 1) * tpls.spacing) / tpls.columns; height: 54
                         radius: Tokens.square ? 0 : 10
-                        color: ai ? (Tokens.mono ? Tokens.paper : Tokens.dark ? Tokens.rgba("#9333EA", 0.16) : Tokens.miniWash("#9333EA")) : page.c.card
+                        color: ai ? (Tokens.mono ? Tokens.paper : Tokens.dark ? Tokens.rgba("#9333EA", 0.16) : Tokens.miniWash("#9333EA"))
+                             : modelData.hue ? (Tokens.mono ? Tokens.paper : Tokens.dark ? Tokens.rgba(modelData.hue, 0.14) : Tokens.miniWash(modelData.hue)) : page.c.card
                         border.width: ai && Tokens.mono ? 2 : 1
                         border.color: ai ? (Tokens.mono ? Tokens.ink : Tokens.mix("#9333EA", "#FFFFFF", 0.55)) : page.c.cardBorder
                         Row {
                             x: 10; anchors.verticalCenter: parent.verticalCenter
                             spacing: 9
-                            FxIcon { anchors.verticalCenter: parent.verticalCenter; iconId: modelData.fx; size: 28 }
+                            Item {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 28; height: 28
+                                FxIcon { visible: !parent.parent.parent.all; iconId: modelData.fx || ""; size: 28 }
+                                PathIcon { visible: parent.parent.parent.all; anchors.centerIn: parent; path: Icons.gallery; size: 20; lineWidth: 2; color: page.c.text }
+                            }
                             Column {
                                 width: parent.parent.width - 58
                                 Text { width: parent.width; elide: Text.ElideRight; text: modelData.title; color: page.c.text; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: page.t.font }
@@ -165,10 +184,11 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (parent.ai) { page.app.sheet = "describe"; return }
-                                const id = Workflows.fromTemplate(parent.modelData.id)
-                                if (id) Workflows.open(id)
+                                if (parent.ai) page.app.sheet = "describe"
+                                else page.app.showTemplate(parent.all ? "" : parent.modelData.id)
                             }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: parent.modelData.title
                         }
                     }
                 }

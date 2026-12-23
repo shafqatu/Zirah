@@ -36,6 +36,23 @@ QString exeOf(uint pid)
     return exe;
 }
 
+// Zirah Workflows' agent (src/workflows/agent), when it runs: it starts the
+// workflows that wait for a finished download. The signal goes to its
+// connection alone, so no other program on the bus learns the path.
+void tellWorkflows(const QString &path)
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    QDBusConnectionInterface *i = bus.interface();
+    if (!i) return;
+    const QDBusReply<QString> owner = i->serviceOwner(QStringLiteral("org.zirah.WorkflowsAgent"));
+    if (!owner.isValid() || owner.value().isEmpty()) return;
+    const QDBusReply<uint> pid = i->servicePid(owner.value());
+    if (!pid.isValid() || !pid.value() || exeOf(pid.value()) != QLatin1String("/usr/libexec/zirah-workflows-agent")) return;
+    QDBusMessage m = QDBusMessage::createTargetedSignal(owner.value(), kPath, QStringLiteral("org.zirah.Downloads"), QStringLiteral("Finished"));
+    m << path;
+    bus.send(m);
+}
+
 uint parentOf(uint pid)
 {
     QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
@@ -95,6 +112,8 @@ Service::Service(App *app, Engine *engine, DownloadSettings *settings, QObject *
     connect(engine, &Engine::changed, this, &Service::updateDock);
     connect(engine, &Engine::finishedOne, this, [this](const QString &id) {
         const Download *d = m_engine->find(id);
+        // A workflow waiting for a finished download (only one whose checksum, if any, matched)
+        if (d && d->state == Download::Done && !d->finalPath.isEmpty()) tellWorkflows(d->finalPath);
         if (!d || m_app->windowShown() || d->watched) return;   // another app's: that app says it's done
         QStringList body{dl::size(d->size)};
         if (d->sumResult == QLatin1String("match")) body << (d->sumAlgo == QLatin1String("sha512") ? tr("SHA-512 matches") : tr("SHA-256 matches"));

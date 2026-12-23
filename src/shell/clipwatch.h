@@ -43,6 +43,14 @@ public:
     /** What's on the clipboard now, as read (empty when it's secret, or
         nothing was read): the emoji picker puts it back after pasting */
     QHash<QString, QByteArray> lastData() const { return m_last; }
+    /** The clipboard's text now, the shell's own copies included: "" when
+        it holds no text or a secret (*secret then true), or while a new
+        copy is still being read (reading()). For Zirah Workflows' clipboard
+        box (workflowbridge.cpp). */
+    QString currentText(bool *secret = nullptr) const;
+    bool reading() const { return m_reading != nullptr; }
+    /** The compositor has said what's on the clipboard since this watch started */
+    bool seenSelection() const { return m_generation > 0; }
 
     // For the Wayland listeners (C callbacks)
     void onGlobal(wl_registry *registry, uint32_t name, const char *interface, uint32_t version);
@@ -53,6 +61,7 @@ public:
     void onFinished();
     void onSend(zwlr_data_control_source_v1 *source, const char *mime, int fd);
     void onCancelled(zwlr_data_control_source_v1 *source);
+    void stopReading(zwlr_data_control_offer_v1 *keep);
 
 signals:
     /** A new copy with text (plain text, a link, a file list), or secret
@@ -77,7 +86,9 @@ private:
     QHash<zwlr_data_control_offer_v1 *, QStringList> m_offers;   // offers and their kinds
     zwlr_data_control_source_v1 *m_source = nullptr;             // our copy, while it's the clipboard
     QHash<QString, QByteArray> m_sourceData;
-    bool m_ownSelection = false;
+    bool m_ownSelection = false;   // the clipboard is the shell's own copy (m_sourceData)
+    bool m_noSelection = true;     // nothing is on the clipboard
+    bool m_secretSelection = false;
     QHash<QString, QByteArray> m_last;
 
     // Reading the current copy, one kind after another

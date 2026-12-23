@@ -14,14 +14,14 @@
 // second try after Zirah's own check, and what became of it as "used" (kept,
 // undone, copied, inserted, not written, made, commented, tried again).
 
-var kinds = ["typed", "text", "file", "security", "office"]
+var kinds = ["typed", "text", "file", "security", "office", "workflows"]
 
 function kindLabel(k) {
     return ({ typed: qsTr("Typed"), text: qsTr("Selected text"), file: qsTr("A file"), security: qsTr("Security question"), change: qsTr("A change"),
-              office: qsTr("In a document") })[k] || k
+              office: qsTr("In a document"), workflows: qsTr("In a workflow") })[k] || k
 }
 function kindPlural(k) {
-    return ({ typed: qsTr("Typed"), text: qsTr("Selected text"), file: qsTr("Files"), security: qsTr("Security questions"), office: qsTr("Zirah Office") })[k] || k
+    return ({ typed: qsTr("Typed"), text: qsTr("Selected text"), file: qsTr("Files"), security: qsTr("Security questions"), office: qsTr("Zirah Office"), workflows: qsTr("Zirah Workflows") })[k] || k
 }
 
 // Where it came from, as an FxIcon
@@ -30,7 +30,7 @@ function iconFor(source) {
     const known = { "ask professor": "ai", "ask zirah": "ai", "ai assistant": "ai", "notes": "notes", "mail": "mail", "security": "security", "files": "files",
                     "terminal": "terminal", "control panel": "controlpanel", "zirah pdf": "reader", "zirah reader": "reader", "pdf": "reader", "pictures": "pictures",
                     "zirah pictures": "pictures", "calculator": "calculator", "passwords": "passwords", "network monitor": "netmonitor",
-                    "zirah office": "office" }
+                    "zirah office": "office", "zirah workflows": "workflows" }
     return known[s] || ""
 }
 
@@ -180,7 +180,7 @@ function week(list) {
     for (let i = 6; i >= 0; --i) {
         const d = new Date(today.getTime() - i * 86400000)
         out.push({ day: i === 0 ? qsTr("Today") : d.toLocaleDateString(Qt.locale(), "ddd"), today: i === 0, start: d.getTime() / 1000,
-                   counts: { typed: 0, text: 0, file: 0, security: 0, office: 0 } })
+                   counts: { typed: 0, text: 0, file: 0, security: 0, office: 0, workflows: 0 } })
     }
     for (const r of list) {
         if (r.kind === "change") continue

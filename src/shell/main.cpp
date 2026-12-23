@@ -36,6 +36,7 @@
 #include "uninstall.h"
 #include "maclink.h"
 #include "aiclient.h"
+#include "workflowbridge.h"   // Zirah Workflows
 #include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
 #include <QCommandLineParser>
@@ -570,6 +571,9 @@ int main(int argc, char *argv[])
     // Chromium-based and Electron apps already installed get Wayland's and the
     // input method's switches, a little after login (chromiumflags.h)
     QTimer::singleShot(20000, [] { (void)QtConcurrent::run([] { zirah::chromium::sweep(); }); });
+
+    // Zirah Workflows: its keys, the top bar's pill, the clipboard box (workflowbridge.h)
+    WorkflowBridge::create(nullptr, nullptr);
 
     return app.exec();
 }

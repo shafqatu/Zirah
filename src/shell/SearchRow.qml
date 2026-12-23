@@ -135,6 +135,17 @@ Item {
             iconId: row.d.kind === "setting" ? (row.d.icon || "") : ""
             size: 28
         }
+        // A workflow: its own colour, the app's mark (workflowbridge.h)
+        Rectangle {
+            visible: row.d.kind === "workflow"
+            anchors.centerIn: parent
+            width: 28; height: 28
+            radius: row.t.popRadius > 0 ? 7 : 0
+            color: row.t.style === "mono" ? "#FFFFFF" : /^#[0-9A-Fa-f]{6}$/.test(row.d.hue || "") ? row.d.hue : "#0F766E"
+            border.width: row.t.style === "mono" ? 1 : 0
+            border.color: "#000000"
+            PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; color: row.t.style === "mono" ? "#000000" : "#FFFFFF"; path: "M3.5 4h7v6h-7z M3.5 14h7v6h-7z M13.5 9h7v6h-7z M10.5 7h1.5v5h1.5 M10.5 17h1.5v-5" }
+        }
         Rectangle {
             visible: ["sum", "mail", "suggest", "notsearched", "ask"].includes(row.d.kind) || (row.d.kind === "setting" && !settingIcon.available)
             anchors.centerIn: parent
@@ -181,6 +192,7 @@ Item {
                 case "suggest": return d.text
                 case "notsearched": return d.title || ""
                 case "ask": return qsTr("Ask Professor: “%1”").arg(v ? v.query : "")
+                case "workflow": return d.label || ""
                 }
                 return ""
             }
@@ -230,6 +242,7 @@ Item {
                 case "suggest": return ((d.count || 0) === 1 ? qsTr("1 file · from words in your own files") : qsTr("%1 files · from words in your own files").arg(d.count || 0))
                 case "notsearched": return d.detail || ""
                 case "ask": return qsTr("Tab hands Ask Professor your words · it sees no file unless you add one")
+                case "workflow": return d.keys ? qsTr("A workflow · or press %1").arg(d.keys) : qsTr("A workflow")
                 }
                 return ""
             }
@@ -250,6 +263,7 @@ Item {
             case "mail": return qsTr("Opens Mail")
             case "notsearched": return d.what === "locked" ? qsTr("Unlock…") : ""
             case "ask": return qsTr("Tab")
+            case "workflow": return qsTr("Enter runs it")
             }
             return ""
         }

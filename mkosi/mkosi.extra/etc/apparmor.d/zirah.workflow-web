@@ -1,0 +1,61 @@
+# Zirah: zirah-workflow-web, the only part of Zirah Workflows that goes online
+# (src/workflows/web, 0.9.7: Send to a web address). The runner hands it one
+# request; it sends it only for an allowed workflow, over https, to an address
+# that workflow named when you allowed it (web.json beside allowed.json), and
+# takes back at most 1 MB of text.
+#
+# It may use the network, read your files (a box can send one), and read
+# which workflows are allowed and where they may send. It writes nothing: no
+# documents, no settings, nothing that runs later, and has no D-Bus. (Zirah's
+# kernel, 6.12, doesn't enforce AppArmor's network and D-Bus rules yet; the
+# file rules hold.)
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-workflow-web /usr/libexec/zirah-workflow-web {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/openssl>
+  # (not your keys, keyrings or browsers' data, though it reads your files)
+  include <abstractions/private-files-strict>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  # The computer's own addresses (Qt asks the kernel's route netlink, read only)
+  network netlink raw,
+  network netlink dgram,
+  # Name lookups through systemd-resolved
+  network unix,
+  deny @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny dbus,
+  # The runner stops it if it runs too long
+  signal (receive) peer=zirah-workflow-run,
+
+  # ---- The system --------------------------------------------------------
+  /usr/libexec/zirah-workflow-web mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  @{PROC}/@{pid}/** r,
+  @{sys}/devices/system/cpu/** r,
+
+  # ---- Read only -----------------------------------------------------------
+  # Only what says the workflow was allowed, and where it may send. A file a
+  # box sends comes in after the request, read by the runner: the one part of
+  # Zirah Workflows that goes online can't read your files
+  owner @{HOME}/.config/zirah/workflows/ r,
+  owner @{HOME}/.config/zirah/workflows/*.fxflow r,
+  owner @{HOME}/.local/state/zirah/workflows/allowed.json r,
+  owner @{HOME}/.local/state/zirah/workflows/web.json r,
+
+  # ---- Never written -------------------------------------------------------
+  deny @{HOME}/** wl,
+  deny /media/** wl,
+  deny /run/media/** wl,
+
+  include if exists <local/zirah.workflow-web>
+}

@@ -25,12 +25,10 @@ Item {
             FxIcon { iconId: "workflows"; size: 40 }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
+                width: side.width - 78
                 spacing: 1
-                Text { text: qsTr("Zirah Workflows"); color: side.t.sideText; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold; font.family: side.t.font }
-                Text {
-                    text: (side.week.count === 1 ? qsTr("1 workflow") : qsTr("%1 workflows").arg(side.week.count || 0)) + (side.week.failed ? qsTr(" · %1 didn’t finish").arg(side.week.failed) : "")
-                    color: side.t.sideMuted; font.pixelSize: Theme.fs(11.5); font.family: side.t.font
-                }
+                Text { text: qsTr("Zirah Workflows"); color: side.t.sideText; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold; font.family: side.t.font }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Steps your computer does for you"); color: side.t.sideMuted; font.pixelSize: Theme.fs(11.5); font.family: side.t.font }
             }
         }
         PushButton {
@@ -44,33 +42,35 @@ Item {
         }
         Column {
             id: nav
-            x: 10; y: newButton.y + newButton.height + 6
+            x: 10; y: newButton.y + newButton.height + 8
             width: parent.width - 20
             spacing: 1
+            readonly property bool inLibrary: Workflows.view === "library"
+            readonly property var runs: Workflows.allRuns
             Repeater {
                 model: [
-                    { head: qsTr("See") },
-                    { key: "all", label: qsTr("All workflows"), d: Icons.flow, n: side.week.count || 0 },
-                    { key: "today", label: qsTr("Ran today"), d: Icons.clock, n: side.week.ranToday || 0 },
-                    { head: qsTr("Starts with") },
-                    { key: "drop", label: qsTr("Dropping on its icon"), d: Icons.drop, n: side.counts.drop || 0 },
-                    { key: "files", label: qsTr("Right-click in Files"), d: Icons.menu, n: side.counts.files || 0 },
-                    { key: "folders", label: qsTr("Folders and drives"), d: Icons.folder, n: side.counts.folders || 0 },
-                    { key: "times", label: qsTr("At set times"), d: Icons.clock, n: side.counts.times || 0 },
-                    { head: qsTr("Needs a look") },
-                    { key: "failed", label: qsTr("Didn’t finish"), d: Icons.warn, n: side.week.failed || 0, tone: "bad" },
-                    { key: "waiting", label: qsTr("Waiting for your OK"), d: Icons.eye, n: side.week.waiting || 0, tone: "warn" }
+                    { view: "library", key: "all", label: qsTr("Your workflows"), d: Icons.flow, n: side.week.count || 0 },
+                    { view: "gallery", label: qsTr("Gallery"), d: Icons.gallery, n: Workflows.templates.length, isNew: true },
+                    { view: "runs", label: qsTr("Runs"), d: Icons.runs, n: side.week.total || 0, bad: side.week.failed || 0 },
+                    { head: qsTr("Started by") },
+                    { view: "library", key: "keys", label: qsTr("Keys and search"), d: Icons.keyboard, n: side.counts.keys || 0 },
+                    { view: "library", key: "files", label: qsTr("Files and folders"), d: Icons.folder, n: side.counts.files || 0 },
+                    { view: "library", key: "drives", label: qsTr("Drives and phone"), d: Icons.usb, n: side.counts.drives || 0 },
+                    { view: "library", key: "network", label: qsTr("Network"), d: Icons.wifi, n: side.counts.network || 0 },
+                    { view: "library", key: "times", label: qsTr("Set times · Jobs"), d: Icons.clock, n: side.counts.times || 0 },
+                    { view: "library", key: "programs", label: qsTr("Terminal and hooks"), d: Icons.terminal, n: side.counts.programs || 0 }
                 ]
                 delegate: Item {
                     required property var modelData
-                    readonly property bool on: modelData.key === Workflows.filter
+                    readonly property bool on: modelData.view === Workflows.view
+                        && (modelData.view !== "library" || (modelData.key === "all" ? ["all", "today", "look", "failed", "waiting"].indexOf(Workflows.filter) >= 0 : modelData.key === Workflows.filter))
                     width: nav.width
-                    height: modelData.head ? 30 : 29
+                    height: modelData.head ? 32 : 30
                     Text {
                         visible: modelData.head !== undefined
-                        x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
-                        text: modelData.head || ""
-                        color: side.t.sideMuted; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.4; font.family: side.t.font
+                        x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
+                        text: (modelData.head || "").toUpperCase()
+                        color: side.t.sideMuted; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.6; font.family: side.t.font
                     }
                     Rectangle {
                         visible: modelData.head === undefined
@@ -80,25 +80,35 @@ Item {
                         PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; path: modelData.d || ""; size: 16; color: parent.parent.on ? side.t.selText : side.t.sideText }
                         Text {
                             x: 33; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 33 - counts.width - 10; elide: Text.ElideRight
                             text: modelData.label || ""
                             color: parent.parent.on ? side.t.selText : side.t.sideText
                             font.pixelSize: Theme.fs(13); font.weight: parent.parent.on ? Font.DemiBold : Font.Normal; font.family: side.t.font
                         }
-                        Rectangle {
-                            visible: (modelData.n || 0) > 0
+                        Row {
+                            id: counts
                             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                            height: 18; width: Math.max(20, count.implicitWidth + 12)
-                            radius: Tokens.square ? 0 : 9
-                            color: modelData.tone === "bad" ? Tokens.bad : modelData.tone === "warn" ? (Tokens.mono ? Tokens.paper : Tokens.warn)
-                                 : (Tokens.mono ? Tokens.paper : (Tokens.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.08)))
-                            border.width: Tokens.mono && modelData.tone !== "bad" ? 1 : 0
-                            border.color: Tokens.ink
+                            spacing: 6
+                            Rectangle {
+                                visible: modelData.isNew === true
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: newText.implicitWidth + 10; height: 16; radius: Tokens.square ? 0 : 4
+                                color: Tokens.mono ? Tokens.paper : Tokens.rgba(side.t.accent, Tokens.dark ? 0.3 : 0.14)
+                                border.width: Tokens.mono ? 1 : 0; border.color: Tokens.ink
+                                Text { id: newText; anchors.centerIn: parent; text: qsTr("NEW"); color: Tokens.mono ? Tokens.ink : side.t.accent; font.pixelSize: Theme.fs(9.5); font.weight: Font.Bold; font.letterSpacing: 0.4; font.family: side.t.font }
+                            }
+                            Rectangle {
+                                visible: (modelData.bad || 0) > 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(18, badText.implicitWidth + 10); height: 18; radius: Tokens.square ? 0 : 9
+                                color: Tokens.mono ? Tokens.ink : Tokens.rgba("#DC2626", Tokens.dark ? 0.35 : 0.14)
+                                Text { id: badText; anchors.centerIn: parent; text: modelData.bad || 0; color: Tokens.mono ? Tokens.paper : Tokens.toneInk("bad"); font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.family: side.t.font }
+                            }
                             Text {
-                                id: count
-                                anchors.centerIn: parent
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: (modelData.n || 0) > 0
                                 text: modelData.n || 0
-                                color: modelData.tone === "bad" ? "#FFFFFF" : modelData.tone === "warn" ? (Tokens.mono ? Tokens.ink : "#111827") : side.t.sideText
-                                font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.family: side.t.font
+                                color: side.t.sideMuted; font.pixelSize: Theme.fs(11.5); font.family: side.t.font
                             }
                         }
                         MouseArea {
@@ -106,31 +116,35 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Workflows.filter = (Workflows.filter === modelData.key ? "all" : modelData.key)
+                            onClicked: {
+                                if (modelData.view === "library") Workflows.filter = modelData.key
+                                Workflows.view = modelData.view
+                            }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.label || ""
                         }
                     }
                 }
             }
         }
-        // Zirah has one scheduler: Jobs
+        // Runs are walled in
         Rectangle {
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.margins: 10; anchors.bottomMargin: 12
-            height: jobsNote.implicitHeight + 20
+            height: wallNote.implicitHeight + 20
             radius: Tokens.square ? 0 : 10
             color: Tokens.mono ? Tokens.paper : (Tokens.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.05))
             border.width: Tokens.mono ? 1 : 0; border.color: Tokens.ink
             Row {
-                id: jobsNote
+                id: wallNote
                 x: 11; y: 10
                 width: parent.width - 22
-                spacing: 9
-                FxIcon { iconId: "jobs"; size: 26 }
-                Column {
-                    width: parent.width - 35
-                    spacing: 2
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Times are kept by Zirah Jobs"); color: side.t.sideText; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: side.t.font }
-                    Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("A workflow that runs at set times shows up there, with its log."); color: side.t.sideMuted; font.pixelSize: Theme.fs(11); lineHeight: 1.15; font.family: side.t.font }
+                spacing: 8
+                PathIcon { path: Icons.shield; size: 16; color: side.t.sideMuted; lineWidth: 2 }
+                Text {
+                    width: parent.width - 24; wrapMode: Text.Wrap
+                    text: qsTr("Runs are walled in: no internet unless a box names where, and nothing else on your screen gets pressed or typed.")
+                    color: side.t.sideMuted; font.pixelSize: Theme.fs(11); lineHeight: 1.15; font.family: side.t.font
                 }
             }
         }

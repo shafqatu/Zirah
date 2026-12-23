@@ -10,7 +10,10 @@
 # that runs later, a desktop entry, or a workflow (or the list of allowed
 # ones), and has no network. A Run a command box runs its shell text as you,
 # in the child profile below: it can do what you can, the network included,
-# but not allow workflows or change them. (Zirah's kernel, 6.12, doesn't
+# but not allow workflows or change them; so does a Run in a box box (0.9.7),
+# through Lockers' zirah-box and podman. Send to a web address goes through
+# zirah-workflow-web, in its own profile: the only part that goes online, to
+# the addresses the workflow was allowed. (Zirah's kernel, 6.12, doesn't
 # enforce AppArmor's network and D-Bus rules yet; the file rules hold.)
 abi <abi/4.0>,
 include <tunables/global>
@@ -30,6 +33,14 @@ profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
   network unix,
   unix,
   dbus,
+  # Stop: the agent's (the top bar's Stop), and its own helpers' when they
+  # run too long (a command or a box, the web helper). Another run of itself
+  # (Start again) is allowed by the base abstraction.
+  signal (receive) peer=zirah-workflows-agent,
+  # The agent reads /proc/PID/exe to know a report or a Stop is the runner's
+  ptrace (readby) peer=zirah-workflows-agent,
+  signal (send) peer=zirah-workflow-run//command,
+  signal (send) peer=zirah-workflow-web,
 
   # ---- The system --------------------------------------------------------
 
@@ -44,8 +55,14 @@ profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
   @{PROC}/sys/kernel/** r,
   # Zirah Reader's safe reader, in its own walls
   /usr/libexec/zirah-pdf-render Px,
-  # Run a command
+  # Run a command; Run in a box, start or stop a box (Lockers)
   /{usr/,}bin/{sh,dash} Cx -> command,
+  /usr/bin/{zirah-box,podman} Cx -> command,
+  # Open a file, folder or link (zirah-open, in its own walls); Send to a web address
+  /usr/libexec/zirah-open Px,
+  /usr/libexec/zirah-workflow-web Px,
+  # The professor (zirah-aid, on the system bus): Summarise, Rewrite, Find dates
+  /run/dbus/system_bus_socket rw,
 
   # ---- Your files ----------------------------------------------------------
 
@@ -62,13 +79,19 @@ profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
   owner @{HOME}/.local/state/zirah/ w,
   owner @{HOME}/.local/state/zirah/workflows/ rw,
   owner @{HOME}/.local/state/zirah/workflows/runs/{,**} rwk,
-  # The session bus (notifications)
+  # The session bus (notifications, Ask me, the clipboard)
   owner @{run}/user/@{uid}/bus rw,
+  # A phone's photos, opened by the agent (phones by cable)
+  owner @{run}/user/@{uid}/zirah-workflows/{,**} r,
+  # Move to the Bin
+  owner @{HOME}/.local/share/ r,
+  owner @{HOME}/.local/share/Trash/{,**} rwl,
 
   # ---- Never what runs later, or a workflow ----------------------------------
   # (A deny wins over every allow above.)
   deny @{HOME}/.config/zirah/workflows/{,**} wl,
-  deny @{HOME}/.local/state/zirah/workflows/allowed.json wl,
+  # (which are allowed, the web addresses they may send to, their web hooks' secrets)
+  deny @{HOME}/.local/state/zirah/workflows/{allowed,web,hooks}.json wl,
   deny @{HOME}/[^.]**/.** wl,
   deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
   deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
@@ -93,8 +116,9 @@ profile zirah-workflow-run /usr/libexec/zirah-workflow-run {
     unix,
     dbus,
     signal (send) peer=command,
+    signal (receive) peer=zirah-workflow-run,
     /** ix,
     deny @{HOME}/.config/zirah/workflows/{,**} wl,
-    deny @{HOME}/.local/state/zirah/workflows/allowed.json wl,
+    deny @{HOME}/.local/state/zirah/workflows/{allowed,web,hooks}.json wl,
   }
 }

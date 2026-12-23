@@ -8,6 +8,8 @@
 #   /usr/bin/zirah-workflows                 the app (org.zirah.Workflows);
 #                                             `--run ID [FILE…]` hands over to the runner
 #   /usr/libexec/zirah-workflow-run          runs (or tries) one workflow
+#   /usr/libexec/zirah-workflow-web          sends to a web address the workflow was allowed
+#   /usr/bin/zirah-workflow                  the command: list, run, try, show, runs, again
 #   /usr/libexec/zirah-workflows-agent       in the session: folders, drives, Wi-Fi, logging in
 #
 # Tests: ninja zirah-workflows-tests && ./workflows/zirah-workflows-tests
@@ -48,6 +50,7 @@ add_library(zirah-workflows-core STATIC
     core/trust.cpp core/trust.h
     core/records.cpp core/run.h
     core/starters.cpp core/starters.h
+    core/templates.cpp core/templates.h
 )
 target_include_directories(zirah-workflows-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/core)
 target_link_libraries(zirah-workflows-core PUBLIC Qt6::Core ${WF_JOBS_CORE})
@@ -58,6 +61,9 @@ target_compile_options(zirah-workflows-core PRIVATE -Wall -Wextra)
 add_library(zirah-workflows-engine STATIC
     engine/run.cpp
     engine/actions.cpp engine/actions.h
+    engine/actions_text.cpp
+    engine/actions_more.cpp
+    engine/session.cpp engine/session.h
 )
 target_include_directories(zirah-workflows-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine ${CMAKE_SOURCE_DIR}/common/pdfrender ${CMAKE_SOURCE_DIR}/pictures)
 target_link_libraries(zirah-workflows-engine PUBLIC zirah-workflows-core picturesengine zirahpdfrender PkgConfig::WF_ARCHIVE Qt6::Gui Qt6::DBus)
@@ -68,13 +74,33 @@ target_link_libraries(zirah-workflow-run PRIVATE zirah-workflows-engine)
 target_compile_options(zirah-workflow-run PRIVATE -Wall -Wextra)
 install(TARGETS zirah-workflow-run RUNTIME DESTINATION libexec)
 
+# The only part that goes online: Send to a web address, to addresses the
+# workflow was allowed (web/main.cpp; AppArmor zirah.workflow-web)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Network)
+add_executable(zirah-workflow-web web/main.cpp)
+target_link_libraries(zirah-workflow-web PRIVATE zirah-workflows-core Qt6::Network)
+target_compile_options(zirah-workflow-web PRIVATE -Wall -Wextra)
+install(TARGETS zirah-workflow-web RUNTIME DESTINATION libexec)
+
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/agent/agent.cpp)
-    add_executable(zirah-workflows-agent agent/agent.cpp)
-    target_link_libraries(zirah-workflows-agent PRIVATE zirah-workflows-core Qt6::DBus)
+    # (the trust helpers: Run and Stop know the kernel-protected shell, src/shell/workflowbridge.cpp)
+    add_executable(zirah-workflows-agent agent/agent.cpp agent/folderwatch.cpp agent/folderwatch.h agent/phones.cpp agent/phones.h
+                   agent/hooks.cpp agent/hooks.h
+                   ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
+                   ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h)
+    target_link_libraries(zirah-workflows-agent PRIVATE zirah-workflows-core Qt6::DBus Qt6::Network)
     target_include_directories(zirah-workflows-agent PRIVATE ${CMAKE_SOURCE_DIR}/common)   # mountwatch.h
     target_compile_options(zirah-workflows-agent PRIVATE -Wall -Wextra)
     install(TARGETS zirah-workflows-agent RUNTIME DESTINATION libexec)
 endif()
+
+# zirah-workflow: list, run, try and read workflows from a terminal (0.9.7);
+# the runner does the work, so it runs only what's allowed
+add_executable(zirah-workflow cli/main.cpp)
+target_link_libraries(zirah-workflow PRIVATE zirah-workflows-core)
+target_compile_options(zirah-workflow PRIVATE -Wall -Wextra)
+install(TARGETS zirah-workflow RUNTIME DESTINATION bin)
+install(FILES cli/_zirah-workflow DESTINATION share/zsh/vendor-completions)
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/app/CMakeLists.txt)
     add_subdirectory(app)
@@ -83,5 +109,6 @@ endif()
 install(FILES data/zirah-workflows.xml DESTINATION share/mime/packages)
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp)
-target_link_libraries(zirah-workflows-tests PRIVATE zirah-workflows-engine Qt6::Test)
+add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp agent/folderwatch.cpp agent/folderwatch.h agent/hooks.cpp agent/hooks.h agent/phones.cpp agent/phones.h)
+target_include_directories(zirah-workflows-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/agent)
+target_link_libraries(zirah-workflows-tests PRIVATE zirah-workflows-engine Qt6::Test Qt6::Network)

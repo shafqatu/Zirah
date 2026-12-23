@@ -29,7 +29,7 @@ Column {
     readonly property var answers: all.filter((r) => r.kind !== "change")
     readonly property var lastWeek: answers.filter((r) => r.t >= Date.now() / 1000 - 7 * 86400)
     readonly property var weekly: AiLog.week(answers)
-    readonly property int weekTotal: weekly.reduce((n, d) => n + d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office, 0)
+    readonly property int weekTotal: weekly.reduce((n, d) => n + d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office + d.counts.workflows, 0)
     readonly property int peopleCount: { const u = {}; for (const r of lastWeek) u[r.uid] = true; return Object.keys(u).length }
     function count(kind) { return answers.filter((r) => r.kind === kind).length }
     readonly property var shown: filter === "" ? all : all.filter((r) => r.kind === filter)
@@ -121,9 +121,9 @@ Column {
                 anchors.right: parent.right
                 height: parent.height
                 spacing: 8
-                readonly property int most: Math.max(1, ...view.weekly.map((d) => d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office))
+                readonly property int most: Math.max(1, ...view.weekly.map((d) => d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office + d.counts.workflows))
                 Accessible.role: Accessible.Graphic
-                Accessible.name: view.weekly.map((d) => d.day + " " + (d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office)).join(", ")
+                Accessible.name: view.weekly.map((d) => d.day + " " + (d.counts.typed + d.counts.text + d.counts.file + d.counts.security + d.counts.office + d.counts.workflows)).join(", ")
                 Repeater {
                     model: view.weekly
                     delegate: Item {
@@ -135,7 +135,7 @@ Column {
                             width: parent.width
                             spacing: 1
                             Repeater {
-                                model: ["office", "security", "file", "text", "typed"]
+                                model: ["workflows", "office", "security", "file", "text", "typed"]
                                 delegate: Rectangle {
                                     required property string modelData
                                     readonly property int n: dayBar.modelData.counts[modelData]

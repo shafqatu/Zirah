@@ -200,6 +200,9 @@ Item {
         if (drives.length) { out.push(header(qsTr("On drives"))); for (const f of drives) out.push(f) }
         if (apps.length) { out.push(header(qsTr("Apps"))); for (const a of apps) out.push({ kind: "app", app: a }) }
         if (settings.length) { out.push(header(qsTr("Settings"))); for (const s of settings) out.push(s) }
+        // Zirah Workflows with a Search starter (workflowbridge.h): Enter runs one
+        const flows = onlyFiles ? [] : WorkflowRuns.find(query, 3)
+        if (flows.length) { out.push(header(qsTr("Workflows"))); for (const w of flows) out.push({ kind: "workflow", id: w.id, label: w.name, hue: w.hue, keys: /^[A-Za-z0-9+]{1,40}$/.test(w.keys || "") ? w.keys : "" }) }
         const found = out.some(x => x.kind !== "header" && x.kind !== "ask")
         if (!found && r.suggestion) {
             out.push(header(qsTr("Did you mean")))
@@ -278,6 +281,7 @@ Item {
             else if (row.what === "locked") { Shell.launch("org.zirah.Files"); Shell.closePanels() }
             break
         case "ask": launcher.askZirah(); break
+        case "workflow": WorkflowRuns.start(row.id, "search"); Shell.closePanels(); break
         }
     }
     function inPlaceValue(id) {

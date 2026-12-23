@@ -12,16 +12,21 @@ Item {
     readonly property var c: Theme.c
     readonly property var editor: Workflows.editor
     property bool confirmAll: false
+    // Its questions (0.9.7): your own folder, box or network in place of the sender's
+    property var answers: ({})
+    Connections { target: reach.editor; function onChanged() { reach.answers = ({}) } }
+    function answerOf(q) { return answers[q.index] !== undefined ? answers[q.index] : q.answer }
+    function allAnswers() { const a = {}; for (const q of editor.questions) a[q.index] = answerOf(q); return a }
     // "Allow as it is…": asks first (the button says "Yes, allow it as it is"), then allows
     function allowAll() {
         if (!confirmAll) { confirmAll = true; return }
-        const p = editor.allow()
+        const p = editor.allowWith(allAnswers(), false)
         confirmAll = false
         app.under = "runs"
         app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
     }
     function allowIt() {
-        const p = editor.hasCommands ? editor.removeCommandsAndAllow() : editor.allow()
+        const p = editor.allowWith(allAnswers(), editor.hasCommands)
         app.under = "runs"
         app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
     }
@@ -54,18 +59,59 @@ Item {
                     spacing: 5
                     Row {
                         spacing: 6
-                        PathIcon { path: ({ reads: Icons.file, writes: Icons.folder, changes: Icons.folder, sends: Icons.globe, runs: Icons.terminal })[modelData.kind] || Icons.file; size: 15; color: Tokens.toneInk(modelData.tone) }
-                        Text { text: ({ reads: qsTr("READS"), writes: qsTr("WRITES"), changes: qsTr("CHANGES YOUR FILES"), sends: qsTr("SENDS OUT"), runs: qsTr("RUNS A COMMAND") })[modelData.kind] || ""; color: Tokens.toneInk(modelData.tone); font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.3; font.family: reach.t.font }
+                        PathIcon { path: ({ reads: Icons.file, writes: Icons.folder, changes: Icons.folder, sends: Icons.globe, runs: Icons.terminal, box: Icons.box, hook: Icons.hook, ai: Icons.shield, opens: Icons.chevron })[modelData.kind] || Icons.file; size: 15; color: Tokens.toneInk(modelData.tone) }
+                        Text { text: ({ reads: qsTr("READS"), writes: qsTr("WRITES"), changes: qsTr("CHANGES"), sends: qsTr("SENDS OUT"), runs: qsTr("RUNS A COMMAND"), box: qsTr("IN A BOX"), hook: qsTr("A WEB HOOK"), ai: qsTr("BUILT-IN AI"), opens: qsTr("OPENS") })[modelData.kind] || ""; color: Tokens.toneInk(modelData.tone); font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.3; font.family: reach.t.font }
                     }
                     Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: modelData.text; color: reach.c.text; font.pixelSize: Theme.fs(12.5); font.family: reach.t.font }
                 }
             }
         }
     }
+    // It asks you: the sender's folders, boxes and network become yours
+    Rectangle {
+        id: asks
+        visible: reach.editor.viewOnly && reach.editor.questions.length > 0
+        x: 16; y: tiles.y + tiles.height + 12
+        width: visible ? Math.min(360, (parent.width - 32) * 0.46) : 0
+        height: Math.min(parent.height - y - 54, askCol.height + 22)
+        radius: Tokens.square ? 0 : 10
+        color: reach.c.card
+        border.width: 1; border.color: reach.c.cardBorder
+        clip: true
+        Flickable {
+            anchors.fill: parent; anchors.margins: 11
+            contentHeight: askCol.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: askCol
+                width: parent.width
+                spacing: 8
+                Text { text: qsTr("IT ASKS YOU"); color: reach.c.muted; font.pixelSize: Theme.fs(10.5); font.weight: Font.Bold; font.letterSpacing: 0.6; font.family: reach.t.font }
+                Repeater {
+                    model: reach.editor.questions
+                    delegate: Column {
+                        required property var modelData
+                        width: askCol.width
+                        spacing: 4
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: modelData.text; color: reach.c.text; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; font.family: reach.t.font }
+                        QuestionField {
+                            width: parent.width
+                            type: modelData.type
+                            value: reach.answerOf(modelData)
+                            was: modelData.type === "network" ? "" : String(modelData.was || "")
+                            chooseKey: "reach." + modelData.index
+                            onAnswered: (v) => { const a = Object.assign({}, reach.answers); a[modelData.index] = v; reach.answers = a }
+                        }
+                    }
+                }
+            }
+        }
+    }
     Rectangle {
         id: note
-        x: 16; y: tiles.y + tiles.height + 12
-        width: parent.width - 32; height: noteText.implicitHeight + 22
+        x: asks.visible ? asks.x + asks.width + 10 : 16; y: tiles.y + tiles.height + 12
+        width: parent.width - x - 16; height: noteText.implicitHeight + 22
         radius: Tokens.square ? 0 : 10
         color: Tokens.mono ? Tokens.paper : Tokens.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.05)
         border.width: Tokens.mono ? 1 : 0; border.color: Tokens.ink
@@ -78,6 +124,7 @@ Item {
                 width: note.width - 62
                 wrapMode: Text.Wrap; textFormat: Text.StyledText
                 text: qsTr("<b>View only:</b> nothing in it runs until you allow it. A Run a command box can do anything you can, the network included, so read it before allowing it.")
+                      + (reach.editor.questions.length ? "<br>" + qsTr("Your answers go in when you allow it; theirs are only shown.") : "")
                 color: reach.c.text; font.pixelSize: Theme.fs(12); font.family: reach.t.font
             }
         }

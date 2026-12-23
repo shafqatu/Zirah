@@ -27,10 +27,14 @@ struct Node
     QVariantMap set;       // the action's settings (catalog.h says which)
 };
 
+// The plug a box's "didn't work" wire leaves from (0.9.7): what a box couldn't
+// do goes out of it, with the details "why" and "code", instead of stopping the run
+constexpr int kErrPort = 9;
+
 struct Wire
 {
     QString from;          // the box the files leave
-    int out = 0;           // which output (If: 0 yes, 1 no)
+    int out = 0;           // which output (If: 0 yes, 1 no; kErrPort: didn't work)
     QString to;            // the box they go into
     bool operator==(const Wire &o) const { return from == o.from && out == o.out && to == o.to; }
 };
@@ -43,16 +47,30 @@ struct Note
     QString text;
 };
 
-// What starts a workflow:
-//   drop      files dropped on its icon (desktop; the dock later)
-//   files     right-click in Files, on the files picked
-//   folder    new files in a folder        {folder}
-//   usb       a drive plugged in            {label: "" any, folder: "DCIM"}
+// What starts a workflow (fifteen in four groups since 0.9.7):
+//  You start it
 //   shortcut  a keyboard shortcut           {keys}
-//   times     at set times, kept by Zirah Jobs   {when: plain words}
+//   search    found in Search by its name ("start my…")
+//   files     right-click in Files, on the files picked
+//   drop      files dropped on its icon (desktop; the dock later)
+//   terminal  `zirah-workflow run NAME`: what's piped in comes as text
+//  Something happens
+//   folder    files change in a folder      {folder, events: new|changed|both|gone,
+//                                            patterns: "*.py *.toml", sub, quiet (seconds)}
+//   usb       a drive plugged in            {label: "" any, folder: "DCIM"}
+//   phone     a phone plugged in by cable   {name: "" any, which: new|all}
+//   wifi      joining or leaving a Wi-Fi network   {network, when: join|leave}
+//   vpn       a VPN going on or off         {when: on|off}
+//   online    back online after being offline
+//   wake      waking up or unlocking        {when: wake|unlock|both}
 //   login     when I log in (once a day at most)
-//   wifi      joining a Wi-Fi network       {network}
-// The last four bring no files: the start box's "Files to use" says which.
+//   arrive    files arriving (Nearby Share, a download finishing)   {from: nearby|downloads|both}
+//  At a time
+//   times     at set times, kept by Zirah Jobs   {when: plain words}
+//  Your own programs
+//   hook      a web hook on this computer (127.0.0.1); its address and secret are
+//             kept outside the file (hooks.json), never shared
+// Those that bring no files use the start box's "Files to use", or nothing.
 struct Starter
 {
     QString kind;
@@ -67,6 +85,17 @@ struct Origin
     bool isEmpty() const { return from.isEmpty() && via.isEmpty() && at == 0; }
 };
 
+// A question a shared workflow asks the person it reaches (0.9.7): their own
+// folder, box or network in place of the sender's, before it's allowed
+struct Question
+{
+    QString node;          // a box's id, or "starter:KIND"
+    QString key;           // the setting
+    QString text;          // "Which folder are your scans in?"
+    QString type;          // folder | box | text | network
+    QVariant was;          // what the sender had (shown, not used)
+};
+
 struct Flow
 {
     QString id;            // [a-z0-9-], at most 39 (its job in Zirah Jobs is "workflow-ID"), also its file's name
@@ -78,6 +107,13 @@ struct Flow
     QList<Wire> wires;
     QList<Note> notes;
     Origin origin;
+    QByteArray loadedHash;  // sha256 (hex) of the bytes it was read from (loadFlowFile), so the bytes checked are the bytes run
+    // How it runs (0.9.7): mode = one (a start while it runs is left out) |
+    // queue (waits its turn) | restart (the running one stops, this starts)
+    QVariantMap options;
+    QList<Question> questions;   // a shared one's questions, until they're answered
+
+    QString mode() const;
 
     QJsonObject toJson() const;
     static Flow fromJson(const QJsonObject &o, QString *error = nullptr);
@@ -111,10 +147,13 @@ bool removeFlow(const QString &id);
 // A new, empty workflow: just its start box
 Flow blankFlow(const QString &name, const QStringList &takenIds);
 
-// The kinds of files a wire carries: pictures, pdf, text, files (any)
-QString kindOfFile(const QString &path);    // "pictures", "pdf", "text" or "files"
+// What a wire carries: pictures, pdf, text (text itself or a text file),
+// files (any file), folders, or go (nothing but "carry on": a starter that
+// brings no files, or a box like Notify me that gives nothing else).
+// An input of "" takes anything.
+QString kindOfFile(const QString &path);    // "pictures", "pdf", "text", "folders" or "files"
 bool kindFits(const QString &carried, const QString &input);   // may `carried` go into an input of `input`?
-QString kindWord(const QString &kind, int count);              // "3 pictures", "1 PDF", "2 files"
+QString kindWord(const QString &kind, int count);              // "3 pictures", "1 PDF", "2 files", "1 text"
 // A folder in words: "Pictures › For email", "Photos SSD › For email" (a drive), "your Home"
 QString placeWords(const QString &path);
 // "~/Documents/Receipts" with the standard folder by its name in the person's
