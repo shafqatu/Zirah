@@ -102,7 +102,7 @@ Item {
             id: picture
             anchors.centerIn: parent
             width: tile.site ? tile.size : Math.round(tile.size * 0.62); height: width
-            source: tile.icon !== "" ? "image://themeicon/" + tile.icon : ""   // every Zirah program registers this provider
+            source: tile.icon !== "" && !tile.doctor ? "image://themeicon/" + tile.icon : ""   // every Zirah program registers this provider
             // Sharp at 300% too, at the largest size it's drawn
             sourceSize: {
                 const most = Math.max(tile.size, tile.maxSize)
