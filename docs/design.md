@@ -2142,7 +2142,7 @@ Zirah, the other languages' lists in their language packs.
   (`spelling.english`; by default American for English of the United States, Canada and the Philippines, British elsewhere), Words I added (a sheet to add, find and remove,
   with where and when each came from) and the fields where it was turned off. **Add a language** is now a sheet
   that says what each language brings (spelling everywhere, spelling in Zirah's apps only, or "Zirah has no
-  spelling list for it yet": also for languages with a good free list but no Zirah pack, such as Russian) and how big
+  spelling list for it yet": also for languages with a good free list but no Zirah pack, such as Bulgarian) and how big
   its pack is (from zirah-updated). Help has "Fix a misspelt word" and "Check spelling in my languages"; the
   shortcut sheet lists F7 and Shift+F10.
 - **Lists.** English (Debian's hunspell-en-us and hunspell-en-gb, about 2.1 MB) is in the image, copied in by
@@ -2153,6 +2153,44 @@ Zirah, the other languages' lists in their language packs.
   voikko-fi, about 4.5 MB) and is checked in Zirah's apps only; Swahili has a new pack, `lang-sw`, with its list
   alone (Zirah isn't in Swahili yet). Turkish's list is the big one (about 37 MB installed). **Left out**: Urdu,
   Pashto, Malay and Filipino (no good free list; we never make our own), Chinese (no spelling to check).
+- **Spelling-only packs (0.9.7, the user's OK 23 Dec 2026: "Only the six").** Russian, Ukrainian, Greek, Hebrew,
+  Basque and Galician, which Zirah doesn't speak yet, get packs like Swahili's with their list alone (`lang-ru`,
+  `lang-uk`, `lang-el`, `lang-he`, `lang-eu`, `lang-gl`: Debian's hunspell-ru, -uk, -el, -he, -eu, -gl; 1–3 MB
+  to download each), not Firefox's or Office's words. The catalog says `SpellingOnly=yes`, and Add a language
+  says "Spelling only: Zirah isn't in this language yet". Each list checks only words in its own letters
+  (Cyrillic, Greek, Hebrew, Latin). Licences (Debian's copyright files, which each pack carries): Russian's is
+  BSD-style (keep the notice, mark changes, don't use the author's name to promote; no advertising clause),
+  Hebrew's (Hspell's) AGPL-3+, Galician's "GPL" with no version; Ukrainian's, Greek's and Basque's GPL/LGPL/MPL.
+  **Hebrew and Galician are held** (the user, 23 Dec: "Build four, hold two") until the legal check has looked at
+  their licences: `scripts/language-addons.py` makes no add-on and no catalog entry for them (`HELD`), and
+  everything else follows the catalog, so nothing offers them; taking them out of `HELD` is all it takes. Looked
+  at and left out for now: Bulgarian, Belarusian, Serbian, Persian, Korean and some 15 more (canvas board
+  `SpellingPacks`).
+  Built as drawn ("Build it as drawn", 23 Dec): **in apps**, a word no list of the person's judges is never
+  marked, but the spelling service says which language its letters look like (`check` answers `unchecked`:
+  Cyrillic is Ukrainian with і, ї, є or ґ, else Russian, and nothing for Serbian's, Kazakh's… own letters; Greek,
+  Hebrew; no guess for Latin letters), and only when the add-on catalog has that language's pack (none on
+  development images, which have no catalog; `zirah-spelld --catalog` for tests). A right-click on one offers "Check Russian spelling too…", the spelling
+  submenu "Add a language for spelling…", and F7 with nothing marked says "8 words in Cyrillic letters aren't
+  checked" with Add Russian spelling… and Another language…; Notes' status line says "Cyrillic not checked". They
+  open Control Panel through `zirah-open add-spelling [ru|uk|el|he|eu|gl|sw]` (a fixed list; the person still
+  clicks Add). Apps show no size: only zirah-updated knows it. **Control Panel**: Add a language has All
+  languages | Can check spelling (the spelling-only ones first, with their hello, and a sample of what the
+  picked one's list does: each sample's wrong word is marked by Debian's real list and its right word comes first
+  among the suggestions, checked through `zirah-spelld` on 23 Dec); a spelling-only language's tile has its name and the wave (whose accessible name is "Spelling only"); the Spelling card
+  shows its pack coming with a straight bar ("Getting its spelling pack · 0.7 of 1.1 MB") and has "Add a
+  language for spelling…" beside the names of the catalog's spelling-only languages (hidden when it has none). Language packs are hidden add-ons, which zirah-updated's `Addons()` leaves out until
+  they're here, so 0.9.6's Add a language never showed their sizes and a pack still downloading was logged as
+  failed after 15 s: zirah-updated now answers `AddonsNamed(names)` (read-only, anyone may ask, at most 64
+  names), and Control Panel asks that. Russian's and Ukrainian's lists judge only words in their own alphabet
+  (`alphabetHas`): with Russian's list, "Привіт" (Ukrainian's і) and Serbian's "љубав" are never marked, and the
+  Ukrainian word is hinted as Ukrainian. Found in the arm64 test (23 Dec) and fixed: the Spelling card kept its
+  old languages in a Control Panel open over a minute (apps let go of the spelling service after a quiet minute,
+  so its "changed" never came; the card now asks again when the languages change); "Zirah speaks it from your
+  next sign-in" showed when the session's LANG was C or `en_US` and the first language plain "en"; locales Qt
+  doesn't know (Basque in France) were labelled with the language's own country ("Euskara (Espainia)" twice), now
+  with their real one in English; the F7 hint counted every unchecked word ("18 words in Cyrillic letters"), now
+  only those in the commonest letters.
 - **Office and the browsers.** Zirah Office (LibreOffice) reads `/usr/share/hunspell`, so it checks every
   language whose pack is there. Debian's Firefox ESR already looks there (`spellchecker.dictionary_path`), so it
   needs nothing from us. Chrome, Edge, Brave and Chromium check with their own lists; a managed policy

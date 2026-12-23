@@ -38,6 +38,10 @@ public:
 
     /** 1: right, 0: wrong, -1: not known yet (it's asked for; answered() follows). */
     int status(const QString &word);
+    /** A word status() called right that no list of the person's judges (0.9.7):
+     *  the language it looks like ("ru", "el"; one of theirs whose list is on
+     *  its way), or "" (checked, or not known yet) */
+    QString looksLike(const QString &word) const { return m_looks.value(word); }
     /** What it might have been. Asked now if it wasn't before: waits a moment at most. */
     QStringList suggestions(const QString &word, QStringList *checkedIn = nullptr);
     /** Asks for them without waiting (the first wrong words of a field). */
@@ -70,6 +74,7 @@ private:
     int m_next = 1;
     QHash<int, std::function<void(const QJsonObject &)>> m_waiting;
     QHash<QString, bool> m_known;
+    QHash<QString, QString> m_looks;   // words no list of theirs judges: the language they look like ("ru")
     QSet<QString> m_asked;
     QStringList m_queue;
     struct Suggested { QStringList words, in; };

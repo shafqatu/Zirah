@@ -19,6 +19,9 @@
 //                                   a book needs them); fixed, nothing of the caller's is passed on
 //   zirah-open spelling            Control Panel › Language & Region at its Spelling card (any app's
 //                                   "Spelling languages › Language & Region…"); fixed, like language
+//   zirah-open add-spelling [LANG] Control Panel's Add a language, showing the languages Zirah can
+//                                   check (an app's "Check Russian spelling too…", 0.9.7), with LANG
+//                                   picked: only one of the spelling-only ones (ru uk el he eu gl sw)
 //   zirah-open wallpaper PATH      a picture, as the desktop's wallpaper (Zirah Pictures' "Set as
 //                                   wallpaper"), handed to the shell
 //   zirah-open wifi CODE           a Wi-Fi code (WIFI:S:…;;) Zirah Camera read, handed to the shell,
@@ -138,7 +141,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | spelling | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | problems APP PID | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | spelling | add-spelling [LANG] | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | problems APP PID | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
 }
 
 QString programPath(const QString &program)
@@ -261,6 +264,13 @@ Outcome handle(QStringList args, const QString &activationToken, const QString &
     } else if (what == QLatin1String("spelling") && args.size() == 1) {
         // Spell check's "Language & Region…" (src/ui/SpellCheck.qml), the same way
         appId = QStringLiteral("org.zirah.ControlPanel");
+    } else if (what == QLatin1String("add-spelling") && (args.size() == 1 || args.size() == 2)) {
+        // Spell check's "Check Russian spelling too…": the sheet, with the
+        // language picked; adding it is still the person's click (and password)
+        static const QStringList known{QStringLiteral("ru"), QStringLiteral("uk"), QStringLiteral("el"), QStringLiteral("he"),
+                                       QStringLiteral("eu"), QStringLiteral("gl"), QStringLiteral("sw")};
+        if (args.size() == 2 && !known.contains(args.at(1))) return usage();
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("wallpaper") && args.size() == 2) {
         // Zirah Pictures' "Set as wallpaper": a picture from an allowed place, handed to
         // the shell (which copies it among the person's wallpapers)
@@ -355,6 +365,8 @@ Outcome handle(QStringList args, const QString &activationToken, const QString &
     if (what == QLatin1String("printers") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("printers");
     if (what == QLatin1String("language") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/fonts");
     if (what == QLatin1String("spelling") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/spelling");
+    if (what == QLatin1String("add-spelling") && !command.isEmpty())
+        command << QStringLiteral("--page") << QStringLiteral("language/add-spelling") + (args.size() == 2 ? u'-' + args.at(1) : QString());
     if (!older.isEmpty() && !command.isEmpty()) command << QStringLiteral("--older-versions") << older;
     if (what == QLatin1String("privacy") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("privacy/camera");
     if (what == QLatin1String("search") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("search");

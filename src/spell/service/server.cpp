@@ -24,9 +24,11 @@ constexpr int kMaxWords = 4000;              // words in one "check"
 constexpr int kMaxClients = 64;
 }
 
-Server::Server(const QString &config, const QString &home, const QString &dictDir, QObject *parent)
+Server::Server(const QString &config, const QString &home, const QString &dictDir, const QString &catalog, QObject *parent)
     : QObject(parent), m_config(config), m_home(home), m_engine(dictDir), m_words(config + QStringLiteral("/spelling"), home)
 {
+    // (the catalog is part of the sealed system: it changes only with an update, which restarts us)
+    m_engine.setPacks(Engine::catalogPacks(catalog));
     m_words.load();
     m_words.sync();
     m_engine.setOwnWords(m_words.words());
@@ -231,13 +233,16 @@ QJsonObject Server::handle(const QJsonObject &q, bool controlPanel)
         return QJsonObject{{"on", m_on}, {"langs", m_engine.describe()}, {"off", off}};
     }
     if (op == QLatin1String("check")) {
-        QJsonArray bad;
+        QJsonArray bad, unchecked;
         const QJsonArray words = q.value(QLatin1String("words")).toArray();
         if (m_on) {
-            for (int i = 0; i < words.size() && i < kMaxWords; ++i)
-                if (!m_engine.right(words.at(i).toString())) bad.append(i);
+            for (int i = 0; i < words.size() && i < kMaxWords; ++i) {
+                const QString w = words.at(i).toString();
+                if (!m_engine.right(w)) bad.append(i);
+                else if (const QString as = m_engine.looksLike(w); !as.isEmpty()) unchecked.append(QJsonArray{i, as});
+            }
         }
-        return QJsonObject{{"bad", bad}};
+        return QJsonObject{{"bad", bad}, {"unchecked", unchecked}};
     }
     if (op == QLatin1String("suggest")) {
         const QString w = q.value(QLatin1String("word")).toString().left(100);
