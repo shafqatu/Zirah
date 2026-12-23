@@ -16,6 +16,16 @@
 // Mail's own socket signs in (imapXOAuth2) and hands vmime the connection
 // as signed in (IMAP's "PREAUTH" greeting). SMTP servers offer other
 // mechanisms too, so vmime signs in there.
+//
+// Outlook.com may answer a good token with "NO User is authenticated but
+// not connected": the token is right but that mailbox won't open. Its usual
+// cause is a name that isn't the one the token is for (an alias, or the
+// address of another account than the one signed in on Microsoft's page),
+// so Mail signs in with the name Microsoft's page signed in (Account's
+// username, from the id_token) and tries the address next. The other causes
+// are Microsoft's: IMAP turned off in Outlook.com's settings, or the
+// mailbox held back for a while; a fresh connection a moment later often
+// gets in, so Mail tries twice more before saying what to do.
 #include "accounts.h"
 
 #include <QByteArray>
@@ -96,8 +106,26 @@ class Session
 void send(const Account &account, const QByteArray &secret, const QString &from, const QStringList &recipients,
           const QByteArray &message, std::atomic_bool *cancel);
 
-/** Check that the account can sign in to both servers. */
-void check(const Account &account, const QByteArray &secret, std::atomic_bool *cancel);
+/** Sending is off for the account on the server's side (Outlook's 5.7.139:
+ *  "SmtpClientAuthentication is disabled"), though reading works. */
+class SendingHeld : public Error
+{
+  public:
+    using Error::Error;
+};
+
+/** Check that the account can sign in to both servers. Returns what the
+ *  person should know (sending is held back) or nothing; throws Error. */
+QString check(const Account &account, const QByteArray &secret, std::atomic_bool *cancel);
+
+/** The names IMAP is signed in with, in turn, when Outlook's IMAP answers
+ *  "authenticated but not connected": the account's sign-in name, its
+ *  address if that's another, then the first again (twice, after a wait).
+ *  Exposed for the tests. */
+QStringList signInTries(const Account &account);
+
+/** Outlook.com, Hotmail, Live and MSN addresses: Microsoft's personal accounts. */
+bool personalMicrosoft(const QString &email);
 
 /** Header row for the message list, from a header (IMAP) or a whole message. */
 QVariantMap rowFromMessage(const QByteArray &message);
