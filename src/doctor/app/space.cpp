@@ -351,7 +351,7 @@ void SpaceCheck::build()
         QVariantMap x = row(QStringLiteral("model:") + m.id, QStringLiteral("disk"), QStringLiteral("model"), tr("AI model “%1”").arg(m.name),
                             m.since.isEmpty() ? tr("Not the one in use")
                                               : tr("Not the one in use; here since %1").arg(QLocale().toString(QDate::fromString(m.since, Qt::ISODate), QStringLiteral("d MMM yyyy"))),
-                            m.bytes, QStringLiteral("gone"), tr("Downloaded again from Control Panel › AI"), true);
+                            m.bytes, QStringLiteral("gone"), tr("Downloaded again from Control Panel › Professor"), true);
         x.insert("admin", true);
         x.insert("action", QStringLiteral("do:space:review:model:") + m.id);
         x.insert("actionLabel", tr("Review…"));

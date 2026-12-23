@@ -68,7 +68,7 @@ DocPage {
         if (rows.length === 0) return
         const words = set === "downloads" ? qsTr("Files in Downloads you haven’t opened for 90 days. Tick the ones that can go: they go to the Trash, so you can put them back.")
                     : set === "builds" ? qsTr("Folders a project makes again when it’s built. Tick the ones that can go: they go to the Trash.")
-                    : set.startsWith("model:") ? qsTr("An AI model that isn’t the one in use. Control Panel › AI can download it again whenever you like.")
+                    : set.startsWith("model:") ? qsTr("An AI model that isn’t the one in use. Control Panel › Professor can download it again whenever you like.")
                     : ""
         review.show(rows, words)
     }
