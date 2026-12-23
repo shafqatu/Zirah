@@ -2,6 +2,7 @@ import QtQuick
 import Zirah.Ui
 import Zirah.ControlPanel
 import "Paint.js" as Paint
+import "LendWords.js" as W
 
 // Control Panel › Users (the canvas board "Users, Power & Battery, Keyboard &
 // Mouse"): your card first (your picture in a ring, your account, and the
@@ -392,6 +393,81 @@ Column {
                text: qsTr("Adding, removing and changing other people’s accounts asks for an administrator’s password.")
                color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
     }
+
+    // ---- Lending this computer (src/lend): yours only, as Security Center's card ----
+    Card {
+        id: lendCard
+        visible: !Lend.borrower
+        width: parent.width
+        readonly property var brass: Paint.hue(W.brass, page.t, page.c)
+        readonly property var last: Lend.history.length > 0 ? Lend.history[0] : null
+        readonly property bool now: Lend.active
+        Component.onCompleted: Lend.refreshHistory()
+        Item {
+            width: parent.width
+            height: Math.max(lendCol.implicitHeight, lendRight.height) + 28
+            Rectangle {
+                x: 16; anchors.verticalCenter: parent.verticalCenter
+                width: 36; height: 36; radius: page.c.square ? 0 : 9
+                color: page.c.mono ? page.c.bg : lendCard.brass.soft
+                border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                PathIcon { anchors.centerIn: parent; size: 20; lineWidth: 2.1; color: lendCard.brass.ink; path: W.icons.key }
+            }
+            Column {
+                id: lendCol
+                x: 64; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 64 - lendRight.width - 32
+                spacing: 2
+                Text { text: qsTr("Lending"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                Text {
+                    id: lendLine
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                    text: lendCard.now ? qsTr("Lent to %1 now").arg(Lend.name)
+                        : lendCard.last ? qsTr("Last lent to %1").arg(lendCard.last.name || "") + " · " + W.line(lendCard.last)
+                        : qsTr("Lend this computer to someone for a while, walled off from your things")
+                    color: lendCard.now ? lendCard.brass.ink : page.c.muted
+                    font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: lendCard.now ? Font.DemiBold : Font.Normal
+                }
+                LinkText {
+                    visible: !!lendCard.last || lendCard.now
+                    text: qsTranslate("controlpanel", "Every time this computer was lent")
+                    onClicked: page.host.open("security/lending")
+                }
+            }
+            Row {
+                id: lendRight
+                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                spacing: 14
+                // The last lending, as a lane: when in the day it was lent
+                LendingLane {
+                    visible: !lendCard.now && !!lendCard.last && parts.length > 0 && page.width > 620
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 94
+                    head: lendCard.last || ({})
+                }
+                PushButton {
+                    id: lendButton
+                    visible: !lendCard.now
+                    anchors.verticalCenter: parent.verticalCenter
+                    fontSize: 12
+                    text: qsTr("Lend this computer…")
+                    onClicked: {
+                        // The shell's own card, over this window (src/shell)
+                        const why = ControlPanel.openAppWith("zirah-shell", ["--lend"], "zirah-shell")
+                        if (why !== "" && page.host) page.host.toast(qsTr("The desktop didn’t answer. Try again in a moment."))
+                    }
+                }
+            }
+        }
+    }
+    // Search's "Lend this computer" (Items.js: users/lend) comes here
+    onHostChanged: if (host && host.subPage === "lend") lendLater.start()
+    Connections {
+        target: page.host
+        ignoreUnknownSignals: true
+        function onSubPageChanged() { if (page.host.subPage === "lend") lendLater.start() }
+    }
+    Timer { id: lendLater; interval: 150; onTriggered: if (lendCard.visible) page.host.scrollToItem(lendCard) }
 
     // ---- Everyone's fingers, for administrators ----
     FingerAdminCard { width: parent.width }

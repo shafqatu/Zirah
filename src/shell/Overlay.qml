@@ -54,7 +54,8 @@ Window {
     // A password or a pairing code on screen: this surface is drawn black in
     // every screenshot, recording and screen share until just after it goes
     // (the capture plugin; nothing happens without it)
-    readonly property bool secret: uninstallOpen || adminOpen || wifiOpen || btOpen || vpnOpen
+    // (and the Lend sheet's password, on its own surface by the same name: LendHost.qml)
+    readonly property bool secret: uninstallOpen || adminOpen || wifiOpen || btOpen || vpnOpen || LendDesk.secret
     onSecretChanged: Capture.protectOverlay(secret)
 
     Component.onCompleted: {

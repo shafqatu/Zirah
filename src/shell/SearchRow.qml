@@ -137,6 +137,12 @@ Item {
             iconId: row.d.kind === "setting" && !row.d.app ? (row.d.icon || "") : ""
             size: 28
         }
+        // Lend this computer…: the brass key (lendshell.h)
+        LendKeyBadge {
+            visible: row.d.kind === "lend"
+            anchors.centerIn: parent
+            size: 28
+        }
         // A workflow: its own colour, the app's mark (workflowbridge.h)
         Rectangle {
             visible: row.d.kind === "workflow"
@@ -195,6 +201,7 @@ Item {
                 case "notsearched": return d.title || ""
                 case "ask": return qsTr("Ask Professor: “%1”").arg(v ? v.query : "")
                 case "workflow": return d.label || ""
+                case "lend": return d.label || ""
                 }
                 return ""
             }
@@ -245,6 +252,7 @@ Item {
                 case "notsearched": return d.detail || ""
                 case "ask": return qsTr("Tab hands Ask Professor your words · it sees no file unless you add one")
                 case "workflow": return d.keys ? qsTr("A workflow · or press %1").arg(d.keys) : qsTr("A workflow")
+                case "lend": return d.detail || ""
                 }
                 return ""
             }
@@ -266,6 +274,7 @@ Item {
             case "notsearched": return d.what === "locked" ? qsTr("Unlock…") : ""
             case "ask": return qsTr("Tab")
             case "workflow": return qsTr("Enter runs it")
+            case "lend": return qsTr("Power card")
             }
             return ""
         }

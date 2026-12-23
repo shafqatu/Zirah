@@ -2583,6 +2583,41 @@ Someone you trust sees your screen and shows you how. You ask for help, read a n
 
 **Tested** on 18 December in an arm64 test machine (with AppArmor and the seals on), with the help page in a browser and between two Zirah windows, against a mailbox server of our own on the same Mac. Then one visit through the public meeting point and Cloudflare's server, both ends on one computer: the code after 2 seconds, connected after 7. Light and dark, Urdu from right to left, the desktop crashed on purpose in mid-visit. Not tested: two homes behind two routers, x86-64, a real graphics card.
 
+### Lend it safely (0.9.7, designed and built 23 December 2026)
+
+Canvas: LendStart, LendDesktop, LendBack, LendSafe. The user's picks (23 December): switch at once, no restart; the borrower's files in the swap part; at the end time it locks and their files wait; Wife renamed Partner; the repair shop is a preset of Others. Code: `src/lend`; how the parts talk to each other is in `src/lend/CONTRACT.md`.
+
+One switch hands the computer to someone else. They see nothing of yours. You get it back exactly as it was.
+
+**Lending.** Power card › Lend this computer… opens a sheet with four kinds of person: **Friend**, **Child**, **Partner** and **Others**. Each comes with its switches set, and you can change them: the internet, your home devices, your Wi-Fi, installing apps, and for Others the repair tools (tests, driver add-ons, firmware). The repair shop preset turns the repair tools on and adds a note to the shop. A Child gets only the sites you tick, and can't install. A Partner's desktop can be kept for next time (its key is in your keyring), can see your home devices, and can look at one folder of yours, read only. You give an end time, or none. Your password, and it switches at once. Your keyring locks, your screen locks with your apps open behind it, and their desktop starts on its own terminal. Nothing restarts.
+
+**Their desktop.** A fresh account (`zlentN`, uid 59000–59099) that is in no administrator group, with no password unless they choose a PIN. Their home is an encrypted space made in Zirah's swap part. Swap is off while it's lent: with no swap part, the space is in memory, and Partner's is a 32 GB file kept encrypted under `/var/lib/zirah/lend/kept`. Hello greets them, and the Lent tag stays above everything, full screen too. The Lent card shows the time left, More time and Give it back. Both bring up your own lock screen, where you type your password. It is never typed on their screen, where an app of theirs could fake anything. Your lock shows your own wallpaper, which they can't read. They get warnings 10 minutes and 1 minute before the end. When the time is up their desktop locks, their apps freeze, their internet stops and their files wait. Power gives them Sleep and Lock only.
+
+**The walls.**
+- The account is expired except while it's actually lent. Every login but their walled desktop refuses it: text consoles, su, SSH, remote desktop and sign-in.
+- Every home is 0700 for the lending.
+- systemd drop-ins hide other people's processes from the borrower's apps (`ProtectProc=invisible` on their service manager, which starts every app they open) and make other homes, runtime folders and drives inaccessible. The desktop's own unit (Wayfire, the shell, the lock) keeps the whole `/proc`, or Wayfire couldn't know its setgid shell and lock; Workflows, which runs a person's own commands, can't start there. Known limit: a program of the borrower's that got one of Zirah's desktop helpers to start it directly would see the owner's process list.
+- fanotify writes down any file of yours they opened.
+- An nftables table (`zirah_lend`) keeps their sockets off your local network unless Home devices is on, and off your Wi-Fi or the whole internet when those are off, and counts their traffic. "Local network" includes the networks the computer is on (IPv6's /64 and home networks with public addresses).
+- Without Home devices they also get no printing, no network drives and no device discovery.
+- OpenSnitch rules for a Child let through only the ticked sites, plus the hosts those sites need. Without the engine running, a Child gets no internet at all.
+- polkit (`05-zirah-lend.rules`, before every other Zirah rule) says no to everything except what anyone at a computer may do. Each no is logged for the note.
+- They can open only sticks that came while it's lent, never your disks that were already plugged in.
+- Driver add-ons and firmware for the repair shop need an owner who is an administrator.
+- USB answers are never remembered, and every device let in is blocked again afterwards.
+- Updates never restart a lent computer.
+
+**Taking it back.** Your password, on your lock screen ("Taking it back from Alex"), on their lock screen, or at sign-in after a cut. Every process of theirs ends, the walls come down and their account goes. The space closes, and its key is kept until you decide. **Welcome back** then says what happened:
+- the apps they used, the devices they plugged in, how much internet they used;
+- what the walls stopped;
+- the checks: keyring untouched, none of your files opened, start-up files and Secure Boot unchanged, nothing new left plugged in.
+
+You decide what happens to their things: throw them away, copy them into "Alex’s things · 23 Dec" in your home, or (Partner) keep the desktop for next time. For the repair shop you also see their note, the Doctor's check-up and each driver add-on they installed (Keep or Remove). Add-ons come in at the next start. Notes are kept a year, in Security Center › Lending; the weekly report says "Lent once".
+
+**After a cut.** zirah-lendd starts before the sign-in screen and finishes what was half done. A lending still being prepared is undone. A lending that was half taken back is finished. A lending that was going on is back as it was: space reopened, account and walls up. The owner's open apps are gone, as after any cut. Sign-in then offers only two ways in: the borrower (Continue, with their PIN if they chose one) and the owner (Take it back). Continue starts their walled desktop, never a normal sign-in. It is offered only once every wall is back.
+
+**After the security review (23 December).** Before hand-over a separate review found that the borrower's screen could fake the owner's password prompt, that an empty-password account could be used from a text console, and that the Child's sites didn't take effect until a restart. It also found a way to freeze the service, and gaps in the home-network walls. All are fixed as described above. A second review found that the extra user ids used by containers let a borrower's programs past every network wall. Borrowers now get no extra ids, and their containers use only their own id. That review also found that a child's sites stopped holding if the app firewall stopped part-way, and that name lookups still worked with the internet off. Both are fixed.
+
 ### Every command findable (designed 21 December, built 21–22 December 2026)
 
 A person couldn't find Reader's commands: only Notes had menus. Now every Zirah app keeps **one list of its commands** (src/ui/CommandList.qml), and everything that shows commands reads it:

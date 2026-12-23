@@ -1,4 +1,5 @@
 #include "vms.h"
+#include "lent.h"
 
 #include "passwordwait.h"
 #include "qmp.h"
@@ -1254,6 +1255,7 @@ void Machines::create(const QVariantMap &specIn)
     if (m_sample) return;
     QVariantMap spec = specIn;
     const QString name = spec.value(QStringLiteral("name")).toString().trimmed();
+    if (lockers::noInstalls()) { setMaking(name, QStringLiteral("failed"), QString(), -1, lockers::noInstallsText()); return; }   // (src/lend)
     if (const QString p = problemWith(spec); !p.isEmpty()) {
         setMaking(name, QStringLiteral("failed"), QString(), -1, p);
         return;

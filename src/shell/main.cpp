@@ -37,6 +37,7 @@
 #include "maclink.h"
 #include "aiclient.h"
 #include "workflowbridge.h"   // Zirah Workflows
+#include "lendshell.h"        // Lend it safely
 #include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
 #include <QCommandLineParser>
@@ -160,6 +161,10 @@ public slots:
     void AskPower(const QString &what) { m_c->askPower(what); }
     void Dump() { m_c->dump(); }
     void Repaint() { m_c->requestRepaint(); }
+    // Lend it safely: the Lend sheet (the lock screen's Lend button runs zirah-shell --lend once unlocked)
+    void Lend() { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openSheet(); }
+    // A lending's note again (Security Center › Lending's "Open the note"): an id yyyyMMdd-HHmmss
+    void LendNote(const QString &id) { m_c->closePanels(); LendDesk::create(qmlEngine(m_c), nullptr)->openNote(id.left(15)); }
     void SetTheme(const QString &name) { m_c->setThemeName(name); }
     void SetDockPosition(const QString &position) { m_c->setDockPosition(position); }
     // Lockers: an app from a Linux box on the dock, or off it
@@ -485,8 +490,10 @@ int main(int argc, char *argv[])
     QCommandLineOption invertOpt("invert", "Invert the screen's colours, or put them back");
     QCommandLineOption pinOpt("pin-on-top", "Pin the window in front on top of the others, or unpin it");
     QCommandLineOption inputOpt("input-action", "What a Mac keyboard's key or a touchpad gesture asked for (src/input-plugin)", "name");
+    QCommandLineOption lendOpt("lend", "Open the running shell's Lend this computer sheet");
+    QCommandLineOption lendNoteOpt("lend-note", "Open the running shell's note of a lending (its id, yyyyMMdd-HHmmss)", "id");
     QCommandLineOption professorOpt("professor", "Open or close Ask Professor, or give the keyboard to the card that's up (Super+F1)");
-    parser.addOptions({clipboardOpt, emojiOpt, lookUpOpt, inputOpt, professorOpt});
+    parser.addOptions({clipboardOpt, emojiOpt, lookUpOpt, inputOpt, professorOpt, lendOpt, lendNoteOpt});
     parser.addOptions({pinOpt, launcherOpt, searchOpt, overviewOpt, windowsOpt, lockOpt, dumpOpt, repaintOpt, themeOpt, dockOpt, powerOpt, cornerOpt, invertOpt});
     parser.process(app);
     if (parser.isSet(launcherOpt)) return sendAction("ToggleLauncher");
@@ -501,6 +508,12 @@ int main(int argc, char *argv[])
     if (parser.isSet(lockOpt)) return sendAction("Lock");
     if (parser.isSet(dumpOpt)) return sendAction("Dump");
     if (parser.isSet(repaintOpt)) return sendAction("Repaint");
+    if (parser.isSet(lendOpt)) return sendAction("Lend");
+    if (parser.isSet(lendNoteOpt)) {
+        const QString id = parser.value(lendNoteOpt);
+        if (!QRegularExpression(QStringLiteral("^\\d{8}-\\d{6}$")).match(id).hasMatch()) { qWarning("zirah-shell: --lend-note wants a lending's id, yyyyMMdd-HHmmss"); return 2; }
+        return sendAction("LendNote", {id});
+    }
     if (parser.isSet(themeOpt)) return sendAction("SetTheme", {parser.value(themeOpt)});
     if (parser.isSet(dockOpt)) return sendAction("SetDockPosition", {parser.value(dockOpt)});
     if (parser.isSet(powerOpt)) return sendAction("TogglePanel", {QStringLiteral("power")});

@@ -107,6 +107,8 @@ Item {
     Lazy { when: FriendHelp.live; sourceComponent: Component { FriendHost { host: parts.host } } }
     // Logging out: Zirah's lit steel over everything until the session ends
     Lazy { when: Shell.leaving; sourceComponent: Component { GoodbyeScreen { id: goodbye; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(goodbye) } } }
+    // Lend it safely (lendshell.h): the Lend sheet, Switching, the note; Hello, the Lent tag and card
+    Lazy { when: LendDesk.wanted; sourceComponent: Component { LendParts { host: parts.host } } }
     // Dialogs (uninstall, administrator's password) and the app menus, above everything
     Overlay { id: overlay; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(overlay) }
 }

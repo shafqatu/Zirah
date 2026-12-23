@@ -1,8 +1,11 @@
+# Lend it safely (src/lend/CONTRACT.md): after a restart while it's lent, two ways in
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_executable(zirah-greeter
     main.cpp
     greeter.cpp greeter.h
     # Alarms of people who aren't logged in ring here, the time only (Zirah Clocks' wake helper)
     greeteralarm.cpp greeteralarm.h
+    ${ZIRAH_LEND_CLIENT}
 )
 qt_add_qml_module(zirah-greeter
     URI Zirah.Greeter
@@ -10,7 +13,7 @@ qt_add_qml_module(zirah-greeter
     QML_FILES
         Main.qml
 )
-target_include_directories(zirah-greeter PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_include_directories(zirah-greeter PRIVATE ${CMAKE_SOURCE_DIR}/common ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-greeter PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Svg Qt6::Network
     zirahuiplugin

@@ -56,6 +56,10 @@ profile zirah-installer /usr/bin/zirah-installer {
   /usr/bin/zirah-windows Ux,
   # "Check for viruses": the open package handed to the sealed checker (src/viruscheck)
   @{run}/zirah-virus-engine.sock rw,
+  # Whether this computer is lent, and to whom (src/lend: no installs for a
+  # child or a lending without them)
+  @{run}/zirah/ r,
+  @{run}/zirah/lend.json r,
   # Opening the installed app: a user service asked of systemd --user over
   # the session bus (src/open/launch.cpp), so no rule to run anything here
 

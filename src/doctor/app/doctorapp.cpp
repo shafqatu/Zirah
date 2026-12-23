@@ -3,6 +3,7 @@
 #include "checkup.h"
 #include "findings.h"
 #include "opener.h"
+#include "shop.h"
 #include "viruscheck.h"
 
 #include <QCoreApplication>
@@ -20,7 +21,9 @@ namespace
 {
 const QStringList kPages{QStringLiteral("checkup"), QStringLiteral("monthly"), QStringLiteral("speed"), QStringLiteral("startup"),
                          QStringLiteral("space"), QStringLiteral("copies"), QStringLiteral("temps"), QStringLiteral("safety"),
-                         QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log")};
+                         QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log"),
+                         // A repair shop's own (shop.h): only while the computer is lent to one
+                         QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware")};
 }
 
 DoctorApp::DoctorApp(QObject *parent) : QObject(parent)
@@ -39,6 +42,9 @@ DoctorApp *DoctorApp::instance()
 
 void DoctorApp::start(const QStringList &args)
 {
+    // A repair shop's Doctor opens on its tests
+    RepairShop *shop = RepairShop::instance();
+    if (shop->on() && m_page == QLatin1String("checkup") && !args.contains(QStringLiteral("--page"))) go(shop->firstPage());
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
         if (a == QLatin1String("--page") && i + 1 < args.size()) go(args.at(++i));
@@ -65,7 +71,7 @@ void DoctorApp::setNamesHidden(bool on)
 
 void DoctorApp::go(const QString &page)
 {
-    if (!kPages.contains(page) || page == m_page) return;
+    if (!kPages.contains(page) || page == m_page || !RepairShop::instance()->allows(page)) return;
     m_page = page;
     emit pageChanged();
 }

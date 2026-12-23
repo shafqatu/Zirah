@@ -99,7 +99,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             checked: page.info.autoUpdate
                             name: qsTr("Update by themselves")
-                            enabled: !Store.jobs["*autoupdate"]
+                            enabled: !Store.jobs["*autoupdate"] && !Store.lent
                             onToggled: (on) => Store.setAutoUpdate(on)
                         }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("By themselves"); color: page.deep.text; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
@@ -163,7 +163,7 @@ Item {
                     PushButton {
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Let it update")
-                        enabled: !Store.jobs[modelData.id]
+                        enabled: !Store.jobs[modelData.id] && !Store.lent
                         onClicked: Store.release(modelData.id)
                     }
                 }

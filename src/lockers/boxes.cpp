@@ -1,4 +1,5 @@
 #include "boxes.h"
+#include "lent.h"
 #include "boxpm.h"
 #include "commands.h"
 #include "doorsrules.h"
@@ -521,6 +522,8 @@ QString Boxes::problemWith(const QVariantMap &spec) const
 
 void Boxes::make(const QVariantMap &specIn)
 {
+    if (lockers::noInstalls()) { emit message(lockers::noInstallsText()); return; }   // (src/lend)
+    if (lockers::noBoxes()) { emit message(lockers::noBoxesText()); return; }
     const QString problem = problemWith(specIn);
     if (!problem.isEmpty()) { emit message(problem); return; }
     QVariantMap spec = specIn;
@@ -1108,6 +1111,7 @@ void Boxes::findPackages(const QString &textIn)
 
 void Boxes::install(const QString &package)
 {
+    if (lockers::noInstalls()) { emit message(lockers::noInstallsText()); return; }   // (src/lend)
     if (m_current.isEmpty() || m_pm.isEmpty() || m_installing.value("running").toBool()) return;
     if (!QRegularExpression("^[A-Za-z0-9_.+-]+$").match(package).hasMatch()) return;
     const QString box = m_current;

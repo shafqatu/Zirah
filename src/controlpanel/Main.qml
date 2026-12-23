@@ -130,7 +130,11 @@ Window {
             win.requestActivate()
         }
     }
+    // While this computer is lent, its borrower's search and Go menu leave out the owner's pages (src/lend)
+    readonly property bool lentHere: Lend.borrower
+    onLentHereChanged: Items.setBorrower(lentHere)
     Component.onCompleted: {
+        Items.setBorrower(Lend.borrower)
         if (ControlPanel.startPage) open(ControlPanel.startPage)
         else if (ControlPanel.view === "list") showList()
         trail = []
@@ -179,7 +183,7 @@ Window {
                                  words: Items.keywords[it.id] || it.words || "" })
         Items.groups.forEach((g, n) => {
             const sub = Items.items.filter(it => it.group === g && !it.app).map(entry)
-            const parts = Items.parts.filter(it => it.group === g).map(entry)
+            const parts = Items.parts.filter(it => it.group === g && !(Lend.borrower && it.owner)).map(entry)
             if (parts.length) sub.push({ separator: true }, ...parts)
             list.push({ id: "group" + n, menu: "go", label: Items.groupName(g), submenu: sub })
         })

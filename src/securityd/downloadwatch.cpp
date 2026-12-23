@@ -187,7 +187,10 @@ void DownloadWatch::refreshPeople()
     for (const QString &name : QDir(QStringLiteral("/run/user")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         bool ok = false;
         const uint uid = name.toUInt(&ok);
-        if (ok && uid >= 1000 && uid < 60000) here.insert(uid);   // people, not the system's accounts
+        // People, not the system's accounts; nor someone this computer is lent
+        // to (59000–59099, src/lend/CONTRACT.md): nothing of theirs is written
+        // down here, and nothing here may hold their space open
+        if (ok && uid >= 1000 && uid < 60000 && !(uid >= 59000 && uid <= 59099)) here.insert(uid);
 #ifdef DOWNLOADWATCH_TEST   // the test harness only (out/downloads2/watchtest): the build VM's own account
         if (ok && uid == uint(qEnvironmentVariableIntValue("DOWNLOADWATCH_TEST_UID"))) here.insert(uid);
 #endif

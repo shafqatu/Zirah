@@ -122,6 +122,14 @@ the same, and the button opens Network Monitor.
 card about a week) and Control Panel (the page) build in `core/`, `client/` and a
 few QML files. `Weekly` (client/weeklyclient.h) is the QML side of all of it.
 
+Lending this computer (src/lend): `Weekly` asks zirah-lendd's `History()` (for the
+computer's own people, not a borrower; again at its `Changed`), and puts the
+lendings that ended in a week into it as `lent` when it's shown, never into the
+files: Monday's card says "Lent once: to Alex, for 53 minutes. Nothing of yours
+was reached." and the report has a card with that, what the walls stopped and
+what was plugged in. It isn't among the AI's facts. With `ZIRAH_LEND_SAMPLE=DIR/lend.json`
+the lendings are `DIR/lend-history.json`.
+
 The locker diary (src/diary): `See its diary` opens `security/diary/KEY` (for a
 Windows app that stopped three times, the last day it did) and `Put
 it back to Monday…` opens `security/diary/KEY/back/WAY`, with the newest way from

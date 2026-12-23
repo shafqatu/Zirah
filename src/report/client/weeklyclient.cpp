@@ -33,6 +33,10 @@ const QString kSecurityPath = QStringLiteral("/org/zirah/Security");
 const QString kSecurity1 = QStringLiteral("org.zirah.Security1");
 QString str(const QJsonObject &o, const char *k) { return o.value(QLatin1String(k)).toString(); }
 bool sample() { return qEnvironmentVariableIsSet("ZIRAH_WEEKLY_HOME"); }
+// Lend it safely (src/lend/CONTRACT.md): History() is for the computer's own people, not a borrower
+const QString kLend = QStringLiteral("org.zirah.Lend");
+const QString kLendPath = QStringLiteral("/org/zirah/Lend");
+const QString kLend1 = QStringLiteral("org.zirah.Lend1");
 }
 
 WeeklyClient *WeeklyClient::instance()
@@ -60,6 +64,57 @@ WeeklyClient::WeeklyClient(QObject *parent) : QObject(parent)
     connect(&m_watch, &QFileSystemWatcher::fileChanged, &m_soon, qOverload<>(&QTimer::start));
     connect(&m_watch, &QFileSystemWatcher::directoryChanged, &m_soon, qOverload<>(&QTimer::start));
     load();
+    // A lending that ends writes its note: the status changes, and the history is read again
+    m_lentSoon.setSingleShot(true);
+    m_lentSoon.setInterval(1500);
+    connect(&m_lentSoon, &QTimer::timeout, this, &WeeklyClient::readLent);
+    if (!qEnvironmentVariableIsSet("ZIRAH_LEND_SAMPLE"))
+        QDBusConnection::systemBus().connect(kLend, kLendPath, kLend1, QStringLiteral("Changed"), &m_lentSoon, SLOT(start()));
+    readLent();
+}
+
+// ---- lending this computer -------------------------------------------------------------
+
+void WeeklyClient::readLent()
+{
+    const QString sampled = qEnvironmentVariable("ZIRAH_LEND_SAMPLE");
+    if (!sampled.isEmpty()) {
+        QFile f(QFileInfo(sampled).path() + QStringLiteral("/lend-history.json"));
+        setLent(f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).array() : QJsonArray());
+        return;
+    }
+    QDBusMessage m = QDBusMessage::createMethodCall(kLend, kLendPath, kLend1, QStringLiteral("History"));
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusMessage reply = w->reply();
+        // (no service on this computer, or a borrower asking: nothing to say)
+        if (reply.type() != QDBusMessage::ReplyMessage) return;
+        const QVariant v = reply.arguments().value(0);
+        setLent(v.metaType() == QMetaType::fromType<QString>() ? QJsonDocument::fromJson(v.toString().toUtf8()).array() : QJsonArray::fromVariantList(v.toList()));
+    });
+}
+
+void WeeklyClient::setLent(const QJsonArray &lent)
+{
+    if (lent == m_lent) return;
+    m_lent = lent;
+    m_read.clear();
+    emit changed();
+}
+
+// The lendings that ended in this week (one still going isn't in the history yet), oldest first
+QJsonArray WeeklyClient::lentIn(const Week &w) const
+{
+    QJsonArray out;
+    for (const QJsonValue &v : m_lent) {
+        const QJsonObject h = v.toObject();
+        const qint64 at = h.value(QLatin1String("back")).toInteger(h.value(QLatin1String("since")).toInteger());
+        if (at <= 0) continue;
+        const QDate day = QDateTime::fromSecsSinceEpoch(at).date();
+        if (day >= w.monday() && day <= w.sunday()) out.prepend(h);
+    }
+    return out;
 }
 
 QDateTime WeeklyClient::now() const
@@ -118,7 +173,12 @@ QJsonObject WeeklyClient::week(const QString &key) const
 {
     const auto it = m_read.constFind(key);
     if (it != m_read.constEnd()) return *it;
-    const QJsonObject w = m_store.week(Week::fromKey(key));
+    QJsonObject w = m_store.week(Week::fromKey(key));
+    // (a week that wasn't counted has nothing to tell, lent or not)
+    if (!w.isEmpty()) {
+        const QJsonArray lent = lentIn(Week::fromKey(key));
+        if (!lent.isEmpty()) w.insert(QLatin1String("lent"), lent);
+    }
     m_read.insert(key, w);
     return w;
 }
@@ -132,7 +192,8 @@ QString WeeklyClient::due() const
     const QJsonObject o = week(w.key());
     // A week the computer was off all along has nothing to tell
     if (o.isEmpty() || !o.value(QLatin1String("days")).toArray().contains(true)) return {};
-    if (m_settings.when == QLatin1String("new") && quiet(o, m_seen.value(QLatin1String("fine")).toObject())) return {};
+    // (a week this computer was lent in always has something to tell)
+    if (m_settings.when == QLatin1String("new") && quiet(o, m_seen.value(QLatin1String("fine")).toObject()) && !o.contains(QLatin1String("lent"))) return {};
     return w.key();
 }
 QString WeeklyClient::waiting() const

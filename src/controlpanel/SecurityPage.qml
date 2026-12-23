@@ -45,7 +45,8 @@ Column {
     property string view: ""
     property string virusPart: ""            // Viruses' own page: "away", what's locked away
     property string diaryPart: ""            // the diary's: an app, its day, its ways back, the settings
-    readonly property var views: ["ailog", "once", "viruses", "diary", "visits"]
+    // (Lending only for the computer's own people: a borrower never sees it, src/lend)
+    readonly property var views: Lend.borrower ? ["ailog", "once", "viruses", "diary", "visits"] : ["ailog", "once", "viruses", "diary", "visits", "lending"]
     function show(v) {
         view = v || ""
         let p = page.parent
@@ -479,6 +480,12 @@ Column {
         width: parent.width
         onOpened: page.go("visits")
     }
+    // Every time this computer was lent (src/lend); a borrower never sees it
+    LendingSummary {
+        visible: page.view === "" && !Lend.borrower
+        width: parent.width
+        onOpened: page.go("lending")
+    }
 
     // The assistant's engine in its walls, and what was handed to it lately
     AiSecurity {
@@ -761,6 +768,14 @@ Column {
         visible: active
         width: parent.width
         source: "FriendVisitsPage.qml"
+        onLoaded: { item.page = page; item.host = page.host }
+    }
+    // Lending, a sixth: every time this computer was lent, and Partners' kept desktops (src/lend)
+    Loader {
+        active: page.view === "lending" && !Lend.borrower
+        visible: active
+        width: parent.width
+        source: "LendingPage.qml"
         onLoaded: { item.page = page; item.host = page.host }
     }
 

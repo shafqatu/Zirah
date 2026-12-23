@@ -134,6 +134,12 @@ include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_FRIEND_SHELL} ${ZIRAH_FRIEND_VISITS})
 target_include_directories(zirah-shell PRIVATE ${CMAKE_SOURCE_DIR}/friend/shell ${CMAKE_SOURCE_DIR}/friend)
 target_link_libraries(zirah-shell PRIVATE zirahfriend)
+# Lend it safely (src/lend): the power card's row, the Lend sheet, the switch and the note
+# afterwards; the borrower's Hello, Lent tag, Lent card and Give it back (lendshell.h)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
+target_sources(zirah-shell PRIVATE ${ZIRAH_LEND_CLIENT} lendshell.cpp lendshell.h)
+target_include_directories(zirah-shell PRIVATE ${ZIRAH_LEND_INCLUDES})
+set_source_files_properties(LendLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(AiLook.qml SecurityExplain.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # Search finds Control Panel's pages from Control Panel's own list (one list, two programs)
 set_source_files_properties(${CMAKE_SOURCE_DIR}/controlpanel/Items.js PROPERTIES QT_RESOURCE_ALIAS CpItems.js)
@@ -286,6 +292,32 @@ qt_add_qml_module(zirah-shell
         # Zirah Workflows (workflowbridge.h): the top bar's pill and its panel
         WorkflowLight.qml
         WorkflowsPanel.qml
+        # Lend it safely (lendshell.h): the owner's and the borrower's faces
+        LendLook.qml
+        LendParts.qml
+        LendHost.qml
+        LendSheet.qml
+        LendSwitching.qml
+        LendNote.qml
+        LendLanes.qml
+        LendHello.qml
+        LendGiveBack.qml
+        LentTag.qml
+        LentCard.qml
+        LentWarning.qml
+        LentWelcome.qml
+        LentWash.qml
+        LendKeyBadge.qml
+        LendSealed.qml
+        LendVault.qml
+        LendTagPill.qml
+        LendRing.qml
+        LendPill.qml
+        LendStatusIcon.qml
+        LendOption.qml
+        LendCheckBox.qml
+        LendChoice.qml
+        LendCard.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/Paint.js
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js

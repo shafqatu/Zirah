@@ -1,0 +1,34 @@
+[Unit]
+Description=Zirah: the desktop of someone this computer is lent to (%i)
+Documentation=file:///usr/share/doc/zirah/design.md
+# zirah-lendd starts it when the owner lends the computer, and stops it when
+# the owner takes it back. Its own virtual terminal: the owner's desktop stays
+# on its own, locked, and is never drawn here.
+After=systemd-user-sessions.service zirah-lend.service plymouth-quit-wait.service
+Conflicts=getty@tty8.service
+
+[Service]
+Type=simple
+User=%i
+# Not a login: no password asked (pam.d/zirah-lent lets only the lent accounts in)
+PAMName=zirah-lent
+TTYPath=/dev/tty8
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty8
+UtmpMode=user
+WorkingDirectory=~
+Environment=XDG_SESSION_TYPE=wayland XDG_SESSION_CLASS=user XDG_SESSION_DESKTOP=zirah XDG_CURRENT_DESKTOP=Zirah
+ExecStart=/usr/bin/zirah-session
+Restart=no
+# systemd hands a User= + PAMName= service CAP_WAKE_ALARM as an ambient
+# capability. Wayfire would then hold a capability the protected shell and
+# lock (setgid, so they lose ambient ones) don't, and the kernel hides it
+# from them: they couldn't prove their compositor, lose their group, and the
+# service wouldn't take "give it back" from them. Alarms don't ring while
+# it's lent anyway.
+CapabilityBoundingSet=~CAP_WAKE_ALARM

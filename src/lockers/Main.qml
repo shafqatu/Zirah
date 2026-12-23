@@ -131,6 +131,12 @@ Window {
         onTriggered: { const n = win.tab.split(":")[1] || "fedora-45"; win.askPutBack(n, Copies.locker(n).copies.find(c => c.complete)) }
     }
     function newContainer(image) { startImage = image || ""; go("newContainer") }
+    // Lent to a child, or without new apps (src/lend): nothing new is made here
+    readonly property bool noInstalls: Lend.borrower && (Lend.child || (Lend.status.switches || {}).installs === false)
+    readonly property string lentReason: qsTr("Installing isn’t part of this lending")
+    // Any lent account: no new Linux boxes (it has no ids to spare for one: src/lockers/lent.h)
+    readonly property bool noBoxes: Lend.borrower
+    readonly property string notLent: qsTr("Not while this computer is lent")
     function newVmFrom(source, disc) { newVmSource = source || ""; newVmDisc = disc || ""; go("newVm") }
     function startVm(name) { Machines.start(name); Machines.openWindow(name) }
 
@@ -243,14 +249,14 @@ Window {
         // The ports a browser can open (as "Where it answers" shows the link)
         const ports = (isItem ? (row.ports || []) : []).map((pt, i) => ({ i: i, pt: pt })).filter(x => win.webPort(x.pt))
         const list = [
-            { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok, reason: noPodman, words: qsTr("make add podman docker") },
-            { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok, reason: noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
-            { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), words: qsTr("make add vm qemu windows") },
+            { id: "newContainer", menu: "file", label: qsTr("New Container"), shortcut: "Ctrl+N", enabled: ok && !win.noInstalls, reason: win.noInstalls ? win.lentReason : noPodman, words: qsTr("make add podman docker") },
+            { id: "newBox", menu: "file", label: qsTr("New Linux Box"), enabled: ok && !win.noBoxes, reason: win.noInstalls ? win.lentReason : win.noBoxes ? win.notLent : noPodman, words: qsTr("make add distrobox ubuntu fedora arch") },
+            { id: "newVm", menu: "file", label: qsTr("New Virtual Machine"), enabled: !win.noInstalls, reason: win.lentReason, words: qsTr("make add vm qemu windows") },
             { id: "openProject", menu: "file", label: qsTr("Open a Project…"), enabled: ok, reason: noPodman, words: qsTr("compose yaml") },
 
             commands.std("find", { label: qsTr("Search Everything") }),
-            { id: "findSoftware", menu: "edit", label: qsTr("Find Software in the Box"), enabled: isBox && Boxes.packageManager !== "" && running,
-              reason: isBox ? startFirst : qsTr("Open a Linux box first"), words: qsTr("package install program") },
+            { id: "findSoftware", menu: "edit", label: qsTr("Find Software in the Box"), enabled: isBox && Boxes.packageManager !== "" && running && !win.noInstalls,
+              reason: win.noInstalls ? win.lentReason : isBox ? startFirst : qsTr("Open a Linux box first"), words: qsTr("package install program") },
 
             { id: "tabOverview", menu: "view", label: isBox ? qsTr("Apps") : qsTr("Overview"),
               checked: locker && !["logs", "walls", "snapshots", "copies"].includes(win.tab), enabled: locker, reason: qsTr("Open a locker first") },
@@ -562,7 +568,7 @@ Window {
                 anchors.fill: parent
                 visible: Lockers.status === "ok" || win.vmPage
                 active: Lockers.status === "ok" || win.vmPage
-                sourceComponent: ({
+                sourceComponent: (win.noInstalls && ["newContainer", "newBox", "newVm"].includes(win.page)) || (win.noBoxes && win.page === "newBox") ? lentComp : ({
                     all: listPage, containers: listPage, boxes: listPage, images: imagesPage, data: dataPage, projects: projectsPage,
                     project: projectsPage, item: detailPage, box: boxPage, newContainer: newContainerPage, newBox: newBoxPage,
                     vms: vmsComp, vm: vmComp, newVm: newVmComp, discs: discsComp, copies: copiesComp,
@@ -583,6 +589,7 @@ Window {
             Component { id: discsComp; DiscsPage {} }
             Component { id: copiesComp; CopiesPage {} }
             Component { id: commandsComp; CommandsPage {} }
+            Component { id: lentComp; LentPage { kind: win.page; boxesOnly: !win.noInstalls } }
         }
 
         Glass {

@@ -169,6 +169,7 @@ private:
     void runCheck(bool manual);
     void fetchInfo(const QString &version);
     void fetchAddonInfo(const QString &version);
+    static bool lentNow();
     // Files the channel lists in its SHA256SUMS, once both its signatures
     // check out (GnuPG and ML-DSA); failed(why) when something didn't
     void fetchListed(const QStringList &names, const std::function<void(const QString &, const QByteArray &)> &done,

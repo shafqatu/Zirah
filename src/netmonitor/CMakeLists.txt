@@ -9,6 +9,7 @@ qt_add_executable(zirah-network-monitor
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-network-monitor
     URI Zirah.NetworkMonitor
     VERSION 1.0
@@ -30,6 +31,8 @@ qt_add_qml_module(zirah-network-monitor
         networkdata.cpp networkdata.h
         lookup.cpp lookup.h
         worldmap.cpp worldmap.h
+        # Lent to a child: the sites the owner ticked (src/lend)
+        ${ZIRAH_LEND_CLIENT}
 )
 # The dotted map (Natural Earth land, public domain; scripts/world-dots.py) and
 # the list of well-known services, built in: nothing to find or fetch at run time.
@@ -38,7 +41,7 @@ qt_add_resources(zirah-network-monitor "netmonitor-data"
     BASE data
     FILES data/world-dots.json data/services.json
 )
-target_include_directories(zirah-network-monitor PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-network-monitor PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-network-monitor PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent
     zirahuiplugin

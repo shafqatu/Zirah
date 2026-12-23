@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "lent.h"
 #include "boxanswers.h"
 #include "unixhttp.h"
 #include "../common/diarytell.h"
@@ -382,6 +383,7 @@ void Engine::rebuildItems()
         const QString id = c.value("Id").toString();
         const QString name = firstName(c);
         const QJsonObject labels = c.value("Labels").toObject();
+        if (lockers::isShopBox(labels)) continue;   // Terminal's, while lent to a repair shop (src/terminal/shopbox.cpp)
         const bool box = labels.value("org.zirah.box").toString() == "1";
         const QString state = c.value("State").toString();
         const bool running = state == "running";
@@ -801,6 +803,7 @@ QVariantList Engine::pulls() const
 
 void Engine::pull(const QString &refIn)
 {
+    if (lockers::noInstalls()) { emit done("pull", false, lockers::noInstallsText()); return; }   // (src/lend)
     const ImageRef r = ImageRef::parse(refIn);
     const QString ref = r.full();
     for (const Pull &p : std::as_const(m_pulls)) if (p.ref == ref && !p.finished) return;
@@ -1034,6 +1037,7 @@ static QString quadletValue(QString v)
 
 void Engine::create(const QVariantMap &spec)
 {
+    if (lockers::noInstalls()) { emit done("create", false, lockers::noInstallsText()); return; }   // (src/lend)
     const QString problem = problemWith(spec);
     if (!problem.isEmpty()) { emit done("create", false, problem); return; }
     const QString name = spec.value("name").toString(), image = spec.value("image").toString();

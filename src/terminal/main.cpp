@@ -1,6 +1,8 @@
 // zirah-terminal: the Zirah terminal.
 //   zirah-terminal [--working-directory DIR] [-e COMMAND [ARGS...]]
+//   zirah-terminal --shop-box        a repair shop's side: the shop's box (shopbox.h)
 #include "zirahapp.h"
+#include "shopbox.h"
 #include "terminalapp.h"
 
 #include <QDir>
@@ -13,6 +15,7 @@
 
 int main(int argc, char *argv[])
 {
+    if (argc == 2 && qstrcmp(argv[1], "--shop-box") == 0) return ShopBox::run(argc, argv);
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName("zirah-terminal");

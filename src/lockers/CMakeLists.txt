@@ -17,6 +17,7 @@ qt_add_executable(zirah-lockers
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-lockers
     URI Zirah.Lockers
     VERSION 1.0
@@ -47,6 +48,8 @@ qt_add_qml_module(zirah-lockers
         VmsPage.qml
         VmPage.qml
         NewVm.qml
+        # While this computer is lent to a child, or without new apps (src/lend)
+        LentPage.qml
         VmWindow.qml
         VmSharePanel.qml
         VmPicture.qml
@@ -78,8 +81,9 @@ qt_add_qml_module(zirah-lockers
         boxfolder.cpp boxfolder.h
         commands.cpp commands.h
         doorsrules.cpp doorsrules.h
+        lent.h ${ZIRAH_LEND_CLIENT}
 )
-target_include_directories(zirah-lockers PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-lockers PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-lockers PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network Qt6::Multimedia
     PkgConfig::LOCKERS_GIO util crypt

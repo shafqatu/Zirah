@@ -34,6 +34,8 @@ foreach(name WorldMapView.qml PickerPopup.qml WorldMap.js Paint.js
 endforeach()
 # Problem reports (src/problems): what's sent by itself, and what's kept and why
 include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+# Lend it safely's client, for the greeter's code below (src/lend/sources.cmake)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 list(APPEND WELCOME_SHARED ${ZIRAH_PROBLEMS_SHARED_QML})
 set(WELCOME_MARK "${CMAKE_SOURCE_DIR}/../branding/zirah-mark-metal.svg")
 set_source_files_properties(${WELCOME_MARK} PROPERTIES QT_RESOURCE_ALIAS zirah-mark-metal.svg)
@@ -72,9 +74,11 @@ qt_add_qml_module(zirah-welcome
         # The AI service (Ai): the models that fit this computer, for step 8
         ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         ${CMAKE_SOURCE_DIR}/greeter/greeter.cpp ${CMAKE_SOURCE_DIR}/greeter/greeter.h
+        # (the greeter's code asks Lend it safely's client; nothing is lent at the first start)
+        ${ZIRAH_LEND_CLIENT}
 )
 target_include_directories(zirah-welcome PRIVATE
-    ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${WELCOME_CP} ${CMAKE_SOURCE_DIR}/greeter)
+    ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${WELCOME_CP} ${CMAKE_SOURCE_DIR}/greeter ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-welcome PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus
     zirahuiplugin

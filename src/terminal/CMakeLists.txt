@@ -4,6 +4,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(VTERM REQUIRED IMPORTED_TARGET vterm)
 # Right-to-left words (Urdu, Pashto, Arabic): the Unicode bidi algorithm
 pkg_check_modules(FRIBIDI REQUIRED IMPORTED_TARGET fribidi)
+# Lend it safely (src/lend/CONTRACT.md): a repair shop's sides open in the shop's box (shopbox.h)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 
 qt_add_executable(zirah-terminal
     main.cpp
@@ -49,8 +51,10 @@ qt_add_qml_module(zirah-terminal
         # The box a folder uses: Lockers' rules and files
         boxfolders.cpp boxfolders.h
         ${CMAKE_SOURCE_DIR}/lockers/boxanswers.cpp ${CMAKE_SOURCE_DIR}/lockers/boxanswers.h
+        shopbox.cpp shopbox.h
+        ${ZIRAH_LEND_CLIENT}
 )
-target_include_directories(zirah-terminal PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/lockers)
+target_include_directories(zirah-terminal PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/lockers ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-terminal PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate
     # The bell asks the shell for a visual alert (org.zirah.Shell.Alert)
