@@ -374,6 +374,35 @@ Item {
         }
     }
 
+    // ---- a workflow (workflowbridge.h) ------------------------------------------------------------------------
+    Column {
+        visible: pane.kind === "workflow"
+        anchors.centerIn: parent
+        width: parent.width - 40
+        spacing: 10
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 56; height: 56
+            radius: pane.t.popRadius > 0 ? 14 : 0
+            readonly property string hue: pane.row && /^#[0-9A-Fa-f]{6}$/.test(pane.row.hue || "") ? pane.row.hue : "#0F766E"
+            color: pane.t.style === "mono" ? "#FFFFFF" : hue
+            border.width: pane.t.style === "mono" ? 1 : 0
+            border.color: "#000000"
+            PathIcon { anchors.centerIn: parent; size: 30; lineWidth: 1.9; color: pane.t.style === "mono" ? "#000000" : "#FFFFFF"; path: "M3.5 4h7v6h-7z M3.5 14h7v6h-7z M13.5 9h7v6h-7z M10.5 7h1.5v5h1.5 M10.5 17h1.5v-5" }
+        }
+        Text {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: pane.row ? pane.row.label || "" : ""
+            color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
+        }
+        Body {
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; color: pane.t.muted
+            textFormat: Text.PlainText
+            text: pane.row && pane.row.keys ? qsTr("Enter runs it, on this computer. Its keys: %1").arg(pane.row.keys) : qsTr("Enter runs it, on this computer.")
+        }
+    }
+
     // ---- nothing found ----------------------------------------------------------------------------------------
     Column {
         visible: pane.kind === "nothing" && pane.view && pane.view.query !== ""
