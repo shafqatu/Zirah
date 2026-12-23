@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Widgets &amp; plugins">
+    <defs>
+      <linearGradient id="ti-Gray-Classic-widgets-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e7dcfc"/>
+        <stop offset="1" stop-color="#cbb0f8"/>
+      </linearGradient>
+      <linearGradient id="bl-Gray-Classic-widgets-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#aa7ff3"/>
+        <stop offset="1" stop-color="#7C3AED"/>
+      </linearGradient>
+      <radialGradient id="br-Gray-Classic-widgets-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#aa7ff3"/>
+        <stop offset="0.55" stop-color="#7C3AED"/>
+        <stop offset="1" stop-color="#5729a6"/>
+      </radialGradient>
+      <radialGradient id="ar-Gray-Classic-widgets-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#faca79"/>
+        <stop offset="1" stop-color="#dd8e0a"/>
+      </radialGradient>
+      <linearGradient id="pa-Gray-Classic-widgets-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Gray-Classic-widgets-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Gray-Classic-widgets-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.8"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Gray-Classic-widgets-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#c4a6f7"/>
+        <rect width="1" height="1" fill="#632ebe"/>
+        <rect x="1" y="1" width="1" height="1" fill="#632ebe"/>
+      </pattern>
+      <pattern id="dg-Gray-Classic-widgets-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Gray-Classic-widgets-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.18"/>
+      </filter>
+    </defs>
+
+    <g filter="none">
+      </g>
+    <g transform="translate(2 2) scale(0.94)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="url(#ch-Gray-Classic-widgets-128)" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M4 12a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v2H4z" fill="#333333" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M9 8.800h4v2.600H9z M10 19h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z M10 43h44a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M38 19h16a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z" fill="#a375f2" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M43 8.800h10v2.600H43z M46 24a5 5 0 1 0 0 10a5 5 0 1 0 0-10z" fill="#f7b13c" stroke="#000000" stroke-width="2" opacity="1"/>
+      <path d="M11 34l5-5 4 3 7-7 M12 48.500h22" fill="none" stroke="#000000" stroke-width="2.4" opacity="1"/>
+      <path d="M50 45.500v6 M47 48.500h6" fill="none" stroke="#000000" stroke-width="2.4" opacity="1"/>
+      </g>
+  </svg>

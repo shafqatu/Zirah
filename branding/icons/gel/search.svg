@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Search">
+    <defs>
+      <linearGradient id="ti-Gel-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d8e3fb"/>
+        <stop offset="1" stop-color="#a8c1f7"/>
+      </linearGradient>
+      <linearGradient id="bl-Gel-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9db9f6"/>
+        <stop offset="1" stop-color="#3b73ed"/>
+      </linearGradient>
+      <radialGradient id="br-Gel-search-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#9db9f6"/>
+        <stop offset="0.55" stop-color="#3b73ed"/>
+        <stop offset="1" stop-color="#1c4ab0"/>
+      </radialGradient>
+      <radialGradient id="ar-Gel-search-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#93bafa"/>
+        <stop offset="1" stop-color="#3575dd"/>
+      </radialGradient>
+      <linearGradient id="pa-Gel-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Gel-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Gel-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Gel-search-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#FFFFFF"/>
+        <rect width="1" height="1" fill="#143681"/>
+        <rect x="1" y="1" width="1" height="1" fill="#143681"/>
+      </pattern>
+      <pattern id="dg-Gel-search-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Gel-search-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.35"/>
+      </filter>
+    </defs>
+
+    <g filter="none">
+      </g>
+    <g transform="translate(2 1) scale(0.94)" filter="url(#sh-Gel-search-128)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 4h24l10 10v40a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="url(#pa-Gel-search-128)" stroke="#9CA3AF" stroke-width="1.2" opacity="1"/>
+      <path d="M34 4v10h10 M13 21h18 M13 27h9 M13 33h7 M13 51h13 M13 56h22" fill="none" stroke="#143681" stroke-width="2.2" opacity="1"/>
+      <path d="M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z" fill="url(#pa-Gel-search-128)" stroke="#9CA3AF" stroke-width="1.2" opacity="1"/>
+      <path d="M30.500 33.500h11a1.500 1.500 0 0 1 0 3h-11a1.500 1.500 0 0 1 0-3z" fill="url(#ar-Gel-search-128)" stroke="#234e94" stroke-width="1.2" opacity="1"/>
+      <path d="M31.500 41.500h8" fill="none" stroke="#143681" stroke-width="2.4" opacity="1"/>
+      <path d="M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z" fill="none" stroke="#326fd1" stroke-width="4.4" opacity="1"/>
+      <path d="M45 47l9 9" fill="none" stroke="#326fd1" stroke-width="6.4" opacity="1"/>
+      <path d="M10 6h22v5H10z" fill="url(#gl-Gel-search-128)"/>
+    </g>
+  </svg>
