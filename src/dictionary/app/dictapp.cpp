@@ -1,5 +1,6 @@
 #include "dictapp.h"
 
+#include "addontexts.h"
 #include "gcide.h"
 #include "passwordwait.h"
 #include "speech.h"
@@ -533,7 +534,7 @@ void DictApp::askAddons(bool following)
             }
             if (outcome.isEmpty()) continue;
             m_getting.remove(n);
-            const QString title = n == QLatin1String("speech") ? tr("Speech") : o.value("title").toString();
+            const QString title = n == QLatin1String("speech") ? tr("Speech") : zirah::addontexts::inLanguage(o.value("title").toString());
             if (n == QLatin1String("speech")) m_speechState = outcome == QLatin1String("on") ? QString() : outcome;
             if (outcome == QLatin1String("on")) emit message(tr("%1 is ready.").arg(title));
             else if (outcome == QLatin1String("restart")) emit message(tr("%1 is here; it comes in when the computer restarts.").arg(title));
