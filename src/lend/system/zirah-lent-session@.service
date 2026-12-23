@@ -25,3 +25,10 @@ WorkingDirectory=~
 Environment=XDG_SESSION_TYPE=wayland XDG_SESSION_CLASS=user XDG_SESSION_DESKTOP=zirah XDG_CURRENT_DESKTOP=Zirah
 ExecStart=/usr/bin/zirah-session
 Restart=no
+# systemd hands a User= + PAMName= service CAP_WAKE_ALARM as an ambient
+# capability. Wayfire would then hold a capability the protected shell and
+# lock (setgid, so they lose ambient ones) don't, and the kernel hides it
+# from them: they couldn't prove their compositor, lose their group, and the
+# service wouldn't take "give it back" from them. Alarms don't ring while
+# it's lent anyway.
+CapabilityBoundingSet=~CAP_WAKE_ALARM

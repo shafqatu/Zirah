@@ -15,6 +15,7 @@ Item {
     readonly property string owner: Lend.ownerFirst
     readonly property double until: Number(st.until || 0)
     readonly property string kind: String(st.kind || "")
+    readonly property string note: String(st.note || "").trim()   // the owner's, for them ("Some keys stick…")
     height: col.implicitHeight + 52
     focus: true
 
@@ -96,11 +97,29 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: hello.until > 0 ? qsTr("%1 has lent you this computer until %2. It’s a fresh desktop, just for you.").arg(hello.owner).arg(Lend.timeText(hello.until))
-                                          : qsTr("%1 has lent you this computer until they take it back. It’s a fresh desktop, just for you.").arg(hello.owner)
+                    text: (hello.until > 0 ? qsTr("%1 has lent you this computer until %2. It’s a fresh desktop, just for you.").arg(hello.owner).arg(Lend.timeText(hello.until))
+                                           : qsTr("%1 has lent you this computer until they take it back. It’s a fresh desktop, just for you.").arg(hello.owner))
+                          // (a restart while it was lent, with their space in memory)
+                          + (hello.st.thingsLost === true ? " " + qsTr("What you saved before the computer restarted is gone: it was kept only in memory.") : "")
                     color: Theme.c.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(14)
                 }
+            }
+        }
+
+        LendCard {
+            visible: hello.note !== ""
+            width: parent.width
+            padX: 16; padY: 12
+            spacing: 4
+            Label { text: qsTr("A note from %1").arg(hello.owner) }
+            Text {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: hello.note
+                textFormat: Text.PlainText
+                color: Theme.c.text
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(14)
             }
         }
 

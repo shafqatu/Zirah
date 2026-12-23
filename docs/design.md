@@ -2596,7 +2596,7 @@ One switch hands the computer to someone else. They see nothing of yours. You ge
 **The walls.**
 - The account is expired except while it's actually lent. Every login but their walled desktop refuses it: text consoles, su, SSH, remote desktop and sign-in.
 - Every home is 0700 for the lending.
-- systemd drop-ins hide other people's processes (`ProtectProc=invisible`) and make other homes, runtime folders and drives inaccessible.
+- systemd drop-ins hide other people's processes from the borrower's apps (`ProtectProc=invisible` on their service manager, which starts every app they open) and make other homes, runtime folders and drives inaccessible. The desktop's own unit (Wayfire, the shell, the lock) keeps the whole `/proc`, or Wayfire couldn't know its setgid shell and lock; Workflows, which runs a person's own commands, can't start there. Known limit: a program of the borrower's that got one of Zirah's desktop helpers to start it directly would see the owner's process list.
 - fanotify writes down any file of yours they opened.
 - An nftables table (`zirah_lend`) keeps their sockets off your local network unless Home devices is on, and off your Wi-Fi or the whole internet when those are off, and counts their traffic. "Local network" includes the networks the computer is on (IPv6's /64 and home networks with public addresses).
 - Without Home devices they also get no printing, no network drives and no device discovery.

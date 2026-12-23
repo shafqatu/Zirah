@@ -474,8 +474,27 @@ void ShellController::loadSettings()
         static const char *const firstDock[] = {
             "org.zirah.Files", "firefox-esr", "org.zirah.Mail", "org.zirah.Calendar", "org.zirah.Notes",
             "org.zirah.Office", "org.zirah.Pictures", "org.zirah.Store", "org.zirah.ControlPanel"};
-        for (const char *id : firstDock)
-            if (m_apps->byId(QString::fromLatin1(id))) m_pinned << QString::fromLatin1(id);
+        // Someone this computer is lent to: the apps their hello card names as
+        // ready for them (LendHello.qml), by the kind of lending (its status
+        // file, there for everyone: src/lend/CONTRACT.md)
+        QStringList dock;
+        const uid_t me = ::getuid();
+        if (me >= 59000 && me <= 59099) {
+            QFile f(QStringLiteral("/run/zirah/lend.json"));
+            const QString kind = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(1 << 16)).object().value(QLatin1String("kind")).toString()
+                                                             : QString();
+            if (kind == QLatin1String("child"))
+                dock = {"firefox-esr", "org.zirah.Notes", "org.zirah.Calculator", "org.zirah.Pictures", "org.zirah.Camera", "org.zirah.Clocks"};
+            else if (kind == QLatin1String("others"))
+                dock = {"firefox-esr", "org.zirah.Files", "org.zirah.Doctor", "org.zirah.Terminal", "org.zirah.Notes"};
+            else
+                dock = {"firefox-esr", "org.zirah.Office", "org.zirah.Files", "org.zirah.Pictures", "org.zirah.Video", "org.zirah.Audio",
+                        "org.zirah.Notes", "org.zirah.Camera"};
+        } else {
+            for (const char *id : firstDock) dock << QString::fromLatin1(id);
+        }
+        for (const QString &id : std::as_const(dock))
+            if (m_apps->byId(id)) m_pinned << id;
     }
     emit settingsChanged();
 }

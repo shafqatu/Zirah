@@ -278,7 +278,8 @@ void LockScreen::readHelper()
                 lendMaybeChanged();
             }
             setState(QStringLiteral("error"), m_lastWasFinger ? tr("Not a match. Try again, or type your password.")
-                                                              : tr("That password isn’t right. Try again."));
+                                              : lendMode() == QLatin1String("borrower") ? tr("That isn’t the PIN. Try again.")
+                                                                                        : tr("That password isn’t right. Try again."));
             m_lastWasFinger = false;
             m_again.start();
         }
@@ -776,7 +777,7 @@ void LockScreen::resume()
     if (m_demo || m_state == QLatin1String("busy") || m_state == QLatin1String("unlocking") || !m_lendCall.isEmpty() || m_lendBusy) return;
     LendInfo *lend = LendInfo::instance();
     if (!lend || lendMode() != QLatin1String("takeback") || borrowerAccount()) return;
-    if (lend->state() != QLatin1String("handing") && lend->state() != QLatin1String("timeup")) return;
+    if (lend->state() != QLatin1String("handing") && lend->state() != QLatin1String("timeup") && lend->state() != QLatin1String("lent")) return;
     m_lendCall = QStringLiteral("resume");
     setState(QStringLiteral("busy"));
     lend->resume();

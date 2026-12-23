@@ -806,10 +806,10 @@ Window {
                 text: qsTr("Give %1 more time…").arg(Lend.name)
                 onClicked: { win.moreOpen = true; lendField.input.forceActiveFocus() }
             }
-            // Given back, or the time's up: straight back to the borrower, no password
+            // Given back, the time's up, or here by itself while it's lent: straight back to the borrower, no password
             LinkText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: !win.moreOpen && Lend.name !== "" && (Lend.state === "handing" || Lend.state === "timeup")
+                visible: !win.moreOpen && Lend.name !== "" && (Lend.state === "handing" || Lend.state === "timeup" || Lend.state === "lent")
                 text: qsTr("Back to %1’s desktop").arg(Lend.name)
                 onClicked: Lock.resume()
             }

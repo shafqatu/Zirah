@@ -39,13 +39,31 @@ Column {
         kept.push(back)
         return kept
     }
-    readonly property var appBars: (note.apps || []).map(a => ({ from: a.from, to: a.to, text: String(a.name || a.app || ""), tone: "info" }))
-    readonly property var deviceBars: (note.devices || []).map(d => {
+    // Bars that would cover each other (two apps open at once) go on rows of
+    // their own, at most three; any more share the row that's free soonest.
+    // (The width a bar's words want is guessed from their length here.)
+    function stacked(bars) {
+        const ends = []
+        return bars.slice().sort((a, b) => Number(a.from) - Number(b.from)).map(b => {
+            const natural = Math.max(8, xOf(b.to) - xOf(b.from))
+            const w = natural >= 50 && b.text ? Math.max(natural, Math.min(laneW, b.text.length * 6.8 + 14)) : natural
+            const x = Math.max(0, Math.min(xOf(b.from), laneW - w))
+            let row = ends.findIndex(e => e + 4 <= x)
+            if (row < 0) {
+                if (ends.length < 3) { row = ends.length; ends.push(0) }
+                else row = ends.indexOf(Math.min.apply(null, ends))
+            }
+            ends[row] = x + w
+            return Object.assign({ row: row }, b)
+        })
+    }
+    readonly property var appBars: stacked((note.apps || []).map(a => ({ from: a.from, to: a.to, text: String(a.name || a.app || ""), tone: "info" })))
+    readonly property var deviceBars: stacked((note.devices || []).map(d => {
         const k = String(d.kind || "")
         const word = k === "storage" ? qsTr("USB stick") : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" ? qsTr("USB receiver") : qsTr("USB device")
         return { from: d.from, to: d.to || back, tone: d.allowed ? "warn" : "none",
                  text: d.allowed ? qsTr("%1, %2 let it in").arg(word).arg(who) : qsTr("%1, blocked").arg(word) }
-    })
+    }))
     readonly property var netBars: {
         const net = note.internet || {}
         const spans = net.spans || []
@@ -69,10 +87,11 @@ Column {
         property var marks: []
         // (an inline component doesn't see the file's ids: the lanes come in)
         property var view: null
+        readonly property int rows: bars.reduce((m, b) => Math.max(m, Number(b.row || 0) + 1), 1)
         width: view ? view.width : 0
-        height: 26
+        height: ground.height
         Row {
-            anchors.verticalCenter: parent.verticalCenter
+            y: (26 - height) / 2   // (beside the first row)
             spacing: 7
             PathIcon { size: 14; lineWidth: 2; color: Theme.c.muted; path: ln.icon; anchors.verticalCenter: parent.verticalCenter }
             Text {
@@ -87,7 +106,7 @@ Column {
         Rectangle {
             id: ground
             x: ln.view.labelW
-            width: ln.view.laneW; height: 26
+            width: ln.view.laneW; height: ln.rows * 22 + 4
             radius: LendLook.square ? 0 : 6
             color: LendLook.track
             border.width: LendLook.mono ? 1 : 0; border.color: LendLook.pen
@@ -102,7 +121,7 @@ Column {
                     readonly property real wanted: natural >= 50 && modelData.text ? Math.max(natural, Math.min(ground.width, words.implicitWidth + 14)) : natural
                     x: Math.max(0, Math.min(ln.view.xOf(modelData.from), ground.width - wanted))
                     width: wanted
-                    y: 3; height: 20
+                    y: 3 + Number(modelData.row || 0) * 22; height: 20
                     radius: LendLook.square ? 0 : 5
                     color: tn.soft
                     border.width: 1

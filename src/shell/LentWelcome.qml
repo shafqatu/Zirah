@@ -53,8 +53,16 @@ Window {
                         width: parent.width
                         wrapMode: Text.Wrap
                         readonly property double when: Number(win.w.when || 0)
-                        text: when > 0 ? qsTr("Your desktop is as you left it on %1: %2 apps, %3 files.")
-                                             .arg(new Date(when * 1000).toLocaleDateString(Qt.locale(), "d MMM")).arg(Number(win.w.apps || 0)).arg(Number(win.w.files || 0))
+                        readonly property int apps: Number(win.w.apps || 0)
+                        readonly property int files: Number(win.w.files || 0)
+                        // (only what there is: "2 apps and 1 file", "1 file", or nothing)
+                        readonly property string appsText: apps === 1 ? qsTr("1 app") : qsTr("%1 apps").arg(apps)
+                        readonly property string filesText: files === 1 ? qsTr("1 file") : qsTr("%1 files").arg(files)
+                        readonly property string counted: apps > 0 && files > 0 ? qsTr("%1 and %2").arg(appsText).arg(filesText)
+                                                        : apps > 0 ? appsText : files > 0 ? filesText : ""
+                        readonly property string day: new Date(when * 1000).toLocaleDateString(Qt.locale(), "d MMM")
+                        text: when > 0 && counted !== "" ? qsTr("Your desktop is as you left it on %1: %2.").arg(day).arg(counted)
+                            : when > 0 ? qsTr("Your desktop is as you left it on %1.").arg(day)
                                        : qsTr("Your desktop is as you left it.")
                         color: Theme.c.text
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)

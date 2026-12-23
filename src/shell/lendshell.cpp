@@ -222,6 +222,14 @@ Counted countThings(const QString &home)
         if (path.startsWith(home + QLatin1Char('/')) && !folders.contains(path)) folders << path;
     }
     auto add = [&c](const QFileInfo &fi) {
+        // (a folder with no file in it isn't a thing of theirs: the empty
+        // Public and Templates every home starts with, say)
+        if (fi.isDir()) {
+            QDirIterator files(fi.absoluteFilePath(), QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+            bool any = false;
+            while (!any && files.hasNext()) any = !files.nextFileInfo().isSymLink();
+            if (!any) return;
+        }
         const qint64 bytes = sizeOf(fi);
         c.items << QVariantMap{{QStringLiteral("path"), fi.absoluteFilePath()}, {QStringLiteral("name"), fi.fileName()},
                                {QStringLiteral("folder"), fi.isDir()}, {QStringLiteral("bytes"), bytes},

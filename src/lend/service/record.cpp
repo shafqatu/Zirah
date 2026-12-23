@@ -41,6 +41,10 @@ QString appOfUnit(QString unit)
         if (unit.endsWith(QLatin1String(suffix))) unit.chop(int(qstrlen(suffix)));
     for (const char *launcher : {"zirah-", "flatpak-", "gnome-", "dbus-"})
         if (unit.startsWith(QLatin1String(launcher))) { unit = unit.mid(int(qstrlen(launcher))); break; }
+    // The desktop's own helpers that start with it ("app-autostart-…",
+    // systemd's "app-…@autostart"): nobody opened those
+    if (unit.startsWith(QLatin1String("autostart-")) || unit.section(u'@', 1).startsWith(QLatin1String("autostart")))
+        return {};
     unit = unit.section(u'@', 0, 0);
     static const QRegularExpression tail(QStringLiteral("-[0-9]+$"));
     unit.remove(tail);

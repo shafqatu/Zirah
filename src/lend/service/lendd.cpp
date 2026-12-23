@@ -55,6 +55,27 @@ const char *kErr = "org.zirah.Lend.Error.";
 QString sessionUnit(const QString &user) { return QStringLiteral("zirah-lent-session@%1.service").arg(user); }
 QString keptDir(const QString &id) { return kKeptDir + u'/' + id; }
 
+// The space closed, waiting a moment for whatever still held it (a watcher
+// letting go of their folders as their session ends): a space left open would
+// keep its key in the kernel until the next restart
+bool closeSpace()
+{
+    QString why;
+    for (int i = 0; i < 20; ++i) {
+        if (helperClose(&why)) return true;
+        ::usleep(250 * 1000);
+    }
+    qWarning("zirah-lendd: the space couldn’t be closed: %s", qPrintable(why));
+    return false;
+}
+
+// This start of the computer (the kernel's own id for it)
+QString thisBoot()
+{
+    QFile f(QStringLiteral("/proc/sys/kernel/random/boot_id"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.readAll().trimmed()) : QString();
+}
+
 bool lentState(const QString &s)
 {
     return s == QLatin1String("lent") || s == QLatin1String("handing") || s == QLatin1String("timeup") || s == QLatin1String("restarted");
@@ -421,7 +442,7 @@ void unprepare(const QJsonObject &cur)
     reopenHomes(cur.value(QLatin1String("homesBefore")).toObject());
     if (mounted(home)) unmount(home);
     if (space == QLatin1String("kept")) {
-        helperClose(nullptr);
+        closeSpace();
         if (cur.value(QLatin1String("keptNew")).toBool() && !file.isEmpty()) {
             helperWipe(file, nullptr);
             QDir(keptDir(cur.value(QLatin1String("keptId")).toString())).removeRecursively();
@@ -491,7 +512,7 @@ QJsonObject endWork(const QJsonObject &cur)
     if (space != QLatin1String("memory")) {
         // (memory stays where it is until the owner decides: closing it is throwing it away)
         unmount(home);
-        helperClose(nullptr);
+        facts.insert(QStringLiteral("spaceClosed"), closeSpace());
     }
     if (!stuck) removeAccount(uid);
     if (space != QLatin1String("memory")) QDir().rmdir(home);
@@ -521,7 +542,11 @@ QJsonObject endWork(const QJsonObject &cur)
     const QByteArray runtime = QByteArray("/run/user/") + QByteArray::number(ownerUid);
     const bool runtimeWalled = ::lstat(runtime.constData(), &rt) != 0 || (rt.st_uid == ownerUid && (rt.st_mode & 077) == 0);
     const bool ownerSession = seatSessionOf(ownerUid).has_value();
-    facts.insert(QStringLiteral("keyring"), runtimeWalled && (!ownerSession || lockUp(ownerUid) || !cur.value(QLatin1String("restarted")).toBool()));
+    // Their keyring stayed shut to them: locked before the switch (which isn't
+    // made unless the owner's lock is up), and its folder walled off all along.
+    // (After a restart the session it lived in is gone: one now is the owner's
+    // own new sign-in, so that's no sign of anything)
+    facts.insert(QStringLiteral("keyring"), runtimeWalled);
     facts.insert(QStringLiteral("ownerSession"), ownerSession);
 
     // The add-ons the shop installed, with their names
@@ -647,7 +672,7 @@ void Service::publish()
     if (s != QLatin1String("none")) {
         const Plan plan = Plan::fromJson(m_cur.value(QLatin1String("plan")).toObject());
         for (const char *k : {"id", "user", "uid", "owner", "ownerUid", "ownerName", "since", "space", "spaceBytes", "pin", "returning", "warned", "back",
-                              "asked", "sitesBlocked", "noContinue", "keptId"})
+                              "asked", "sitesBlocked", "noContinue", "keptId", "thingsLost"})
             if (m_cur.contains(QLatin1String(k))) o.insert(QLatin1String(k), m_cur.value(QLatin1String(k)));
         o.insert(QStringLiteral("kind"), plan.kind);
         o.insert(QStringLiteral("preset"), plan.preset);
@@ -788,6 +813,22 @@ void Service::recover()
         const QJsonObject facts = endWork(m_cur);
         m_cur.insert(QStringLiteral("restarted"), true);
         endDone(facts);
+    } else if (s != QLatin1String("restarted") && !m_cur.value(QLatin1String("boot")).toString().isEmpty()
+               && m_cur.value(QLatin1String("boot")).toString() == thisBoot()
+               && seatSessionOf(uint(m_cur.value(QLatin1String("uid")).toInt()))) {
+        // Only this service stopped (an update, a crash), the computer didn't:
+        // their desktop, space and account are as they were. The walls are
+        // put up again as they should be, and it carries on
+        const Plan plan = Plan::fromJson(m_cur.value(QLatin1String("plan")).toObject());
+        const uint uid = uint(m_cur.value(QLatin1String("uid")).toInt());
+        bool sitesBlocked = false;
+        if (!wallsUp(plan, &sitesBlocked) || !writeDropIns(uid, accountFor(uid), plan.sw.homeDevices, plan.sw.internet))
+            qWarning("zirah-lendd: the walls couldn’t all be put up again after this service restarted");
+        m_cur.insert(QStringLiteral("sitesBlocked"), sitesBlocked);
+        save();
+        startRecording();
+        armTimers();
+        if (s == QLatin1String("timeup")) stopAll(uid, true);
     } else if (lentState(s)) {
         // A cut while it was lent: their space, account and walls back; the
         // sign-in screen offers only the two ways in
@@ -957,6 +998,7 @@ void Service::switchNow(const QDBusMessage &call)
     setState(QStringLiteral("lent"));
     m_cur.insert(QStringLiteral("since"), double(now()));
     m_cur.insert(QStringLiteral("until"), double(plan.until));
+    m_cur.insert(QStringLiteral("boot"), thisBoot());
     save();
     publish();
     emit Progress(QStringLiteral("desktop"));
@@ -1053,7 +1095,10 @@ void Service::Resume()
     const uint ownerUid = uint(m_cur.value(QLatin1String("ownerUid")).toInt()), uid = uint(m_cur.value(QLatin1String("uid")).toInt());
     if (!(w.lock && w.uid == ownerUid && w.seat)) return void(refuse("NotAllowed", QStringLiteral("Only your lock screen does that.")));
     const QString s = state();
-    if (m_busy || (s != QLatin1String("handing") && s != QLatin1String("timeup"))) return void(refuse("NotNow", QStringLiteral("It isn’t handed back just now.")));
+    // (also while it's lent: the owner's lock can come to the front by itself, a
+    // terminal-switch key say, and then this is the way back to their desktop)
+    if (m_busy || (s != QLatin1String("handing") && s != QLatin1String("timeup") && s != QLatin1String("lent")))
+        return void(refuse("NotNow", QStringLiteral("It isn’t lent just now.")));
     if (s == QLatin1String("handing")) setState(QStringLiteral("lent"));
     m_cur.remove(QStringLiteral("asked"));
     save();
@@ -1199,10 +1244,10 @@ void Service::MoreTime(const QDBusUnixFileDescriptor &password, qlonglong until)
     publish();
     armTimers();
     if (s == QLatin1String("timeup")) stopAll(uid, false);
-    // Back to them: their desktop in front, and unlocked if time had run out
+    // Back to them: their desktop in front (this lock was), and unlocked if time had run out
     if (const auto b = seatSessionOf(uid)) {
         if (s == QLatin1String("timeup")) unlockSession(b->id);
-        if (s != QLatin1String("lent")) activateSession(b->id);
+        activateSession(b->id);
     }
 }
 
@@ -1454,6 +1499,7 @@ void Service::onSessionNew(const QString &id, const QDBusObjectPath &)
         if (s.id != id || s.uid != uint(m_cur.value(QLatin1String("uid")).toInt()) || s.seat != QLatin1String("seat0")) continue;
         const qint64 until = qint64(m_cur.value(QLatin1String("until")).toDouble());
         setState(until > 0 && until <= now() ? QStringLiteral("timeup") : QStringLiteral("lent"));
+        m_cur.insert(QStringLiteral("boot"), thisBoot());
         save();
         publish();
         if (!m_rec.running()) startRecording();

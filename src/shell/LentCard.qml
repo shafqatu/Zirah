@@ -95,6 +95,17 @@ Item {
             }
         }
 
+        // The owner's note for them, kept here after the hello card is gone
+        Text {
+            visible: String(card.st.note || "").trim() !== ""
+            width: parent.width
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: qsTr("%1’s note: %2").arg(card.owner).arg(String(card.st.note || "").trim())
+            color: Theme.c.text
+            font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
+        }
+
         // A child's sites couldn't be set up (the app firewall wasn't running): no internet at all
         Row {
             visible: card.st.sitesBlocked === true

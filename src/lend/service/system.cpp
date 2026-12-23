@@ -595,7 +595,10 @@ int mappingNamespace(uint ownerUid, uint ownerGid, uint uid, uint gid)
     const pid_t child = ::fork();
     if (child < 0) { for (int fd : {ready[0], ready[1], hold[0], hold[1]}) ::close(fd); return -1; }
     if (child == 0) {
-        // (only async-signal-safe calls here)
+        // (only async-signal-safe calls here. Its own copy of the hold
+        // pipe's writing end goes first, or its read would never end)
+        ::close(ready[0]);
+        ::close(hold[1]);
         char c = ::unshare(CLONE_NEWUSER) == 0 ? 'y' : 'n';
         (void)!::write(ready[1], &c, 1);
         (void)!::read(hold[0], &c, 1);   // until the parent has the namespace
@@ -725,13 +728,25 @@ bool writeDropIns(uint uid, const QString &user, bool homeDevices, bool internet
     // Without the internet: no names looked up through resolved's own socket
     // (its bus name is closed to them too), which would carry anything out
     if (!internet) walls += QByteArray(walls.isEmpty() ? "" : " ") + "-/run/systemd/resolve";
-    const QByteArray common = "PrivateTmp=yes\nProtectProc=invisible\n" + (walls.isEmpty() ? QByteArray() : "InaccessiblePaths=" + walls + "\n");
+    const QByteArray paths = walls.isEmpty() ? QByteArray() : "InaccessiblePaths=" + walls + "\n";
     const QByteArray head = "# zirah-lendd (src/lend): the desktop of someone this computer is lent to,\n"
-                            "# while it's lent. Their own /tmp, only their own processes in /proc, and\n"
-                            "# other people's homes and runtime folders not there at all.\n";
-    const bool a = put(dropIn(QStringLiteral("user@%1.service").arg(uid)), head + "[Service]\n" + common);
+                            "# while it's lent. Their own /tmp, and other people's homes and runtime\n"
+                            "# folders not there at all.\n";
+    // Their service manager starts every app they open (the shell starts apps
+    // as its units), the portals, Flatpak and the terminal: there /proc shows
+    // only their own processes, not the owner's frozen apps and the files
+    // named in their command lines
+    const bool a = put(dropIn(QStringLiteral("user@%1.service").arg(uid)),
+                       head + "# Only their own processes in /proc.\n[Service]\nPrivateTmp=yes\nProtectProc=invisible\n" + paths);
+    // The desktop itself (Wayfire, the shell, the lock and Zirah's helpers)
+    // keeps the whole /proc: the kernel hides a setgid program from everyone
+    // else there, so Wayfire couldn't know its own shell and lock. Nothing of
+    // theirs is to run in it: Workflows' agent and editor, which run a
+    // person's own commands, aren't there (apps open as units, above)
     const bool b = put(dropIn(QStringLiteral("zirah-lent-session@%1.service").arg(user)),
-                       head + "[Unit]\nJoinsNamespaceOf=user@" + QByteArray::number(uid) + ".service\n[Service]\n" + common);
+                       head + "# Workflows can't start here (it runs a person's own commands).\n"
+                              "[Unit]\nJoinsNamespaceOf=user@" + QByteArray::number(uid) + ".service\n[Service]\nPrivateTmp=yes\n"
+                       + "InaccessiblePaths=" + walls + (walls.isEmpty() ? "" : " ") + "-/usr/libexec/zirah-workflows-agent -/usr/bin/zirah-workflows\n");
     daemonReload();
     return a && b;
 }

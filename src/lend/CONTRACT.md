@@ -76,9 +76,17 @@ header is wiped, the part's first MiB written blank, the marker removed and
   on the borrower's terminal. The owner's runtime folder is 0700.
 - **Processes and folders** (systemd drop-ins zirah-lendd writes in
   `/run/systemd/system` for `user@UID.service` and the borrower's session):
-  `ProtectProc=invisible` (other people's processes can't be seen),
   `PrivateTmp=yes`, and every other home, `/run/user/N` and `/media/USER`
-  made inaccessible. Every person's home is made 0700 for the lending and put
+  made inaccessible; for their service manager, which starts every app they
+  open (the shell starts apps as its units), the portals, Flatpak and the
+  terminal, also `ProtectProc=invisible` (other people's processes can't be
+  seen). The desktop's own unit (Wayfire, the shell, the lock, Zirah's helpers)
+  keeps the whole `/proc`: there the kernel would hide the setgid shell and
+  lock from Wayfire (their saved group isn't Wayfire's), and Wayfire couldn't
+  know them. Workflows' agent and editor, which run a person's own commands,
+  are inaccessible in that unit, and it holds no `CAP_WAKE_ALARM` (systemd's
+  ambient one for a `User=` + `PAMName=` service would hide Wayfire from the
+  shell). Every person's home is made 0700 for the lending and put
   back as it was afterwards.
 - **Firewall** (`table inet zirah_lend`, made and removed by zirah-lendd):
   the borrower's sockets (`meta skuid 59000-59099`) may not reach private,
@@ -125,9 +133,13 @@ header is wiped, the part's first MiB written blank, the marker removed and
   without the internet (`zirah-lent-offline`) resolved's, closed to them
   (`org.zirah.Lend.conf`); and without the internet `/run/systemd/resolve`
   isn't in their desktop either.
-- **Processes**: besides `ProtectProc=invisible`, the other people's cgroup
-  trees are inaccessible and the bus won't give them systemd's
-  `GetUnitProcesses`/`GetProcesses` (`org.zirah.Lend.conf`).
+- **Processes**: besides `ProtectProc=invisible` for their apps, the other
+  people's cgroup trees are inaccessible and the bus won't give them systemd's
+  `GetUnitProcesses`/`GetProcesses` (`org.zirah.Lend.conf`). Known limit: a
+  program of theirs that got one of Zirah's own desktop helpers to start it
+  directly (not as a unit) would see the list of processes, the owner's frozen
+  apps and the files named in their command lines among them; nothing more of
+  the owner's.
 - **Sticks**: a borrower opens, unlocks, ejects or powers off only a disk that
   came while it's lent. polkit asks `zirah-lendd --mountable DEVICE SERIAL` (as
   polkitd), which compares hashed serials with `/run/zirah/lend-disks`, written
@@ -183,7 +195,7 @@ then 1 minute, doubling.
 | `Switch()` | owner's shell | state `ready` and the owner's lock up: starts the borrower's desktop and switches to it; state `lent` |
 | `Cancel()` | owner's shell | before `Switch`: undoes everything |
 | `GiveBack(s want)` | borrower's shell or lock | `want` = `back` or `time`; state `handing` (from `lent`), status `asked`; switches to the owner's terminal (the lock shows "Taking it back from Alex" / "Alex asks for more time") |
-| `Resume()` | owner's lock | from `handing`/`timeup`: back to the borrower's desktop, no password |
+| `Resume()` | owner's lock | from `handing`/`timeup`, or `lent` when the owner's lock came to the front by itself: back to the borrower's desktop, no password |
 | `Continue(h pin)` | the greeter, state `restarted` | their PIN if they chose one; zirah-lendd starts their walled desktop (never a greetd session); refused while `noContinue` |
 | `TakeBack(h password)` | owner's lock; the greeter (after a cut, or when the owner's session is gone) | ends it (below); state `back` |
 | `MoreTime(h password, x until)` | owner's lock | until = unix seconds, 0 = until I take it back; from `handing`/`timeup` it goes back to the borrower (thawed, unlocked) |
@@ -221,7 +233,7 @@ next starts the computer".
               "tests": false, "addons": false, "firmware": false},
  "share": "Photos", "space": "swap|memory|kept", "spaceBytes": 12000000000,
  "note": "Some keys stick.", "pin": false, "returning": false,
- "warned": 0, "backId": "", "asked": "back|time", "sitesBlocked": false, "noContinue": false,
+ "warned": 0, "backId": "", "asked": "back|time", "sitesBlocked": false, "noContinue": false, "thingsLost": false,
  "switching": false, "keptId": ""}
 ```
 

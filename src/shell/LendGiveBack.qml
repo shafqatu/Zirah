@@ -13,6 +13,8 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property string owner: Lend.ownerFirst
+    // A Partner's desktop kept for next time: nothing of it goes, it waits locked
+    readonly property bool kept: String(Lend.status.space || "") === "kept"
     // The stick picked (by its place), else the first: mounted and writable ones only (lendshell.cpp)
     property string stickPath: ""
     readonly property var stick: {
@@ -97,7 +99,8 @@ Item {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: qsTr("Copy anything you want to keep first. Then the computer goes back to %1’s lock screen.").arg(give.owner)
+                    text: give.kept ? qsTr("Your desktop stays as it is for next time. Then the computer goes back to %1’s lock screen.").arg(give.owner)
+                                    : qsTr("Copy anything you want to keep first. Then the computer goes back to %1’s lock screen.").arg(give.owner)
                     color: Theme.c.muted
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
                 }
@@ -273,9 +276,12 @@ Item {
                 padX: 16; padY: 14
                 spacing: 10
                 Label { text: qsTr("What happens") }
-                Happens { width: parent.width; icon: LendLook.globePath; text: qsTr("The browser forgets your sign-ins, history and passwords.") }
-                Happens { width: parent.width; icon: LendLook.boxPath; text: qsTr("Apps you installed go with your space.") }
-                Happens { width: parent.width; icon: LendLook.keyPath; text: qsTr("%1 signs in, then keeps your things as a folder for you or throws them away.").arg(give.owner) }
+                Happens { visible: !give.kept; width: parent.width; icon: LendLook.globePath; text: qsTr("The browser forgets your sign-ins, history and passwords.") }
+                Happens { visible: !give.kept; width: parent.width; icon: LendLook.boxPath; text: qsTr("Apps you installed go with your space.") }
+                Happens { visible: !give.kept; width: parent.width; icon: LendLook.keyPath; text: qsTr("%1 signs in, then keeps your things as a folder for you or throws them away.").arg(give.owner) }
+                Happens { visible: give.kept; width: parent.width; icon: LendLook.lockPath; text: qsTr("Your apps, files, sign-ins and settings stay, locked with a key of their own.") }
+                Happens { visible: give.kept; width: parent.width; icon: LendLook.clockPath; text: qsTr("They wait until %1 lends you the computer again.").arg(give.owner) }
+                Happens { visible: give.kept; width: parent.width; icon: LendLook.trashPath; text: qsTr("In Control Panel, %1 can only remove the whole desktop.").arg(give.owner) }
             }
         }
 

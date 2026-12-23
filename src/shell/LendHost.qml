@@ -30,7 +30,11 @@ Window {
     Presence { id: presence; window: win; linger: 200; shown: win.face !== "" }
     function updateInput() {
         if (face === "") Layer.setInputRect(win, 0, 0, 1, 1)
-        else if (face === "note" && card) Layer.setInputRect(win, Math.round(card.x), Math.round(card.y), Math.ceil(card.width), Math.ceil(card.height))
+        else if (face === "note" && card) {
+            // (where the note is on the screen: its own x and y are inside its loader)
+            const p = card.mapToItem(null, 0, 0)
+            Layer.setInputRect(win, Math.floor(p.x), Math.floor(p.y), Math.ceil(card.width) + 1, Math.ceil(card.height) + 1)
+        }
         else Layer.setInputRect(win, 0, 0, width, height)
         Layer.setKeyboard(win, modal ? Layer.KeyboardExclusive
                                : face === "note" || (face === "switching" && LendDesk.phase === "failed") ? Layer.KeyboardOnDemand : Layer.KeyboardNone)
