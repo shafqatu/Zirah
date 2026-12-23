@@ -110,9 +110,22 @@ Item {
     Rectangle { visible: !bar.inHeader; anchors.bottom: parent.bottom; x: 0; width: parent.width; height: 1; color: bar.c.divider }
 
     // ---- back, forward ----
+    // In the title bar the room can be small: a full top bar leaves a maximized
+    // window little of its row. Then the path gives way first, the tools fold
+    // into More, back and forward go (Go › Back and Forward, Alt+Left and
+    // Alt+Right), and search narrows last. Worked out from fixed sizes only,
+    // never from where things are now.
+    readonly property real toolsMin: viewSeg.width + tools.spacing + moreWidth
+    readonly property real searchWide: bar.width >= 760 ? 190 : (bar.width >= 560 ? 130 : 112)
+    readonly property bool navShown: !inHeader || bar.width >= nav.width + 10 + toolsMin + 6 + searchWide
+    // where the path starts (after back and forward, if they're there)
+    readonly property real navEnd: navShown ? nav.x + nav.width + 10 : 0
+    // what search may have in the title bar, beside the tools that always stay
+    readonly property real searchRoom: bar.width - navEnd - toolsMin - 6
     Rectangle {
         id: nav
         x: bar.inHeader ? 0 : 12; anchors.verticalCenter: parent.verticalCenter
+        visible: bar.navShown
         width: navRow.width + 4; height: bar.ch
         radius: bar.square ? 0 : 9
         color: bar.mono ? "transparent" : bar.wash(0.06, 0.045)
@@ -157,7 +170,7 @@ Item {
     // into a "…" pill that lists them
     Item {
         id: crumbArea
-        anchors.left: nav.right; anchors.leftMargin: 10
+        anchors.left: parent.left; anchors.leftMargin: bar.navEnd
         anchors.right: tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: bar.ch
@@ -211,6 +224,8 @@ Item {
 
         Row {
             height: parent.height
+            // (in the title bar a sliver of a pill is no use: then it's all title bar)
+            visible: !bar.inHeader || crumbArea.width >= 44
             Rectangle {
                 id: more
                 visible: crumbArea.firstShown > 0
@@ -319,7 +334,7 @@ Item {
     Rectangle {
         id: pathField
         visible: bar.editing
-        anchors.left: nav.right; anchors.leftMargin: 10
+        anchors.left: parent.left; anchors.leftMargin: bar.navEnd
         anchors.right: tools.left; anchors.rightMargin: copyPath.visible ? 4 : 10
         anchors.verticalCenter: parent.verticalCenter
         height: bar.ch
@@ -459,7 +474,8 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: bar.inHeader ? 0 : 12
         anchors.verticalCenter: parent.verticalCenter
         readonly property bool open: input.activeFocus || input.text !== ""
-        width: open ? (bar.narrow ? 190 : 240) : (bar.width >= 760 ? 190 : (bar.width >= 560 ? 130 : 112))
+        readonly property real wide: open ? (bar.narrow ? 190 : 240) : bar.searchWide
+        width: bar.inHeader ? Math.max(64, Math.min(wide, bar.searchRoom)) : wide
         Behavior on width { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
         height: bar.ch
         radius: bar.square ? 0 : 9
@@ -533,10 +549,11 @@ Item {
         spacing: 6
         height: bar.ch
         anchors.verticalCenter: parent.verticalCenter
-        x: search.x - 6 - bar.toolsUsed
+        // (never over back and forward, nor past the start: the window's buttons are there)
+        x: Math.max(bar.navEnd, search.x - 6 - bar.toolsUsed)
         // (never narrower than what always stays and More)
         width: Math.max(viewSeg.width + spacing + bar.moreWidth,
-                        Math.min(bar.toolsNeeded, search.x - 6 - (nav.x + nav.width + 10 + bar.minCrumbs)))
+                        Math.min(bar.toolsNeeded, search.x - 6 - (bar.navEnd + bar.minCrumbs)))
 
         // Copy Path: this folder's path, as text
         ToolButton {
