@@ -187,20 +187,26 @@ Item {
         }
 
         // The keys it asks for: one paste field each
+        // (The boxes read Theme and Host themselves: inside this delegate
+        // the card's own id came back null, QEMU 23 Dec, and every line that
+        // used it was left empty)
         Repeater {
             id: keyFields
             model: add.keys
+            onItemAdded: (index, item) => item.edited.connect(add.countFilled)
             delegate: Column {
                 id: keyBox
                 required property var modelData
-                property alias text: field.text
-                width: body.width
+                readonly property string text: field.text
+                readonly property var th: Theme.t
+                signal edited()
+                width: parent ? parent.width : 0
                 spacing: 6
                 Text {
                     width: parent.width
                     text: qsTr("Needs your key for %1").arg("\u2066" + keyBox.modelData.host + "\u2069")
-                    color: add.t.text
-                    font.family: add.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                    color: keyBox.th.text
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                     wrapMode: Text.Wrap
                 }
                 Text {
@@ -208,10 +214,10 @@ Item {
                     text: (keyBox.modelData.how === 1
                            ? qsTr("“%1” asks for a key with each request. Zirah puts it in the address as “%2”.")
                            : qsTr("“%1” asks for a key with each request. Zirah sends it as “%2”."))
-                          .arg("\u2068" + (add.c.title || "") + "\u2069")
-                          .arg("\u2066" + (keyBox.modelData.how === 0 ? "Authorization: Bearer" : keyBox.modelData.how === 1 ? "?" + keyBox.modelData.name : keyBox.modelData.name) + "\u2069")
-                    color: add.t.muted
-                    font.family: add.t.font; font.pixelSize: Theme.fs(11.5)
+                          .arg("\u2068" + (Host.card.title || "") + "\u2069")
+                          .arg("\u2066" + (keyBox.modelData.how === 0 ? "Authorization: Bearer" : keyBox.modelData.how === 1 ? "?\u2060" + keyBox.modelData.name : keyBox.modelData.name) + "\u2069")
+                    color: keyBox.th.muted
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(11.5)
                     wrapMode: Text.Wrap
                 }
                 Field {
@@ -223,21 +229,21 @@ Item {
                     name: qsTr("Needs your key for %1").arg(keyBox.modelData.host)
                     input.echoMode: TextInput.Password
                     input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                    onEdited: add.countFilled()
+                    onEdited: keyBox.edited()
                 }
                 Text {
                     width: parent.width
                     text: qsTr("Kept in your keyring. Only Zirah sends it, and only to %1: the widget itself never sees it.")
                           .arg("\u2066" + keyBox.modelData.host + "\u2069")
-                    color: add.t.muted
-                    font.family: add.t.font; font.pixelSize: Theme.fs(11)
+                    color: keyBox.th.muted
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(11)
                     wrapMode: Text.Wrap
                 }
                 Text {
                     visible: (keyBox.modelData.link || "") !== ""
                     text: qsTr("Get a key at %1 ↗").arg("\u2066" + (keyBox.modelData.link || "").replace(/^https:\/\//, "") + "\u2069")
-                    color: add.mono ? "#000000" : add.accent
-                    font.family: add.t.font; font.pixelSize: Theme.fs(12); font.underline: linkHover.hovered
+                    color: keyBox.th.style === "mono" ? "#000000" : keyBox.th.accent
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(12); font.underline: linkHover.hovered
                     HoverHandler { id: linkHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: Host.openKeyLink(keyBox.modelData.link) }
                 }

@@ -144,10 +144,10 @@ Window {
                         width: parent.width
                         text: win.k.how === 1
                               ? qsTr("Sent only to %1, in the address as “%2”. %3 itself never sees it.")
-                                  .arg("\u2066" + (win.k.host || "") + "\u2069").arg("\u2066" + (win.k.header || "") + "\u2069")
+                                  .arg("\u2066" + (win.k.host || "") + "\u2069").arg("\u2066" + (win.k.header || "").replace(/^\?/, "?\u2060") + "\u2069")
                                   .arg("\u2068" + (win.k.title || "") + "\u2069")
                               : qsTr("Sent only to %1, as the “%2” header. %3 itself never sees it.")
-                                  .arg("\u2066" + (win.k.host || "") + "\u2069").arg("\u2066" + (win.k.header || "") + "\u2069")
+                                  .arg("\u2066" + (win.k.host || "") + "\u2069").arg("\u2066" + (win.k.header || "").replace(/^\?/, "?\u2060") + "\u2069")
                                   .arg("\u2068" + (win.k.title || "") + "\u2069")
                         color: win.t.muted
                         font.family: win.t.font; font.pixelSize: Theme.fs(11.5)

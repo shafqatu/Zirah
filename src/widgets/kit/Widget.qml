@@ -165,7 +165,7 @@ Item {
                 text: String.fromCharCode(0x2066) + WidgetFeed.keyHost + String.fromCharCode(0x2069)
                 color: Look.muted
                 font.family: Look.font
-                font.pixelSize: 11.5
+                font.pixelSize: 12
                 elide: Text.ElideMiddle
             }
             PushButton {

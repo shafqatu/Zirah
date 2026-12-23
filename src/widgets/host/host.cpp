@@ -27,7 +27,6 @@
 #include "../../capture/trust.hpp"
 
 #include <algorithm>
-#include <sys/syscall.h>
 #include <unistd.h>
 
 namespace zirah::widgets {
@@ -666,8 +665,10 @@ bool WidgetsBus::fromControlPanel()
 {
     if (!calledFromDBus()) return false;
     // The caller's process as the bus knows it, with its process descriptor
-    // where the bus gives one (taken when it connected): a pid used again by
-    // another process meanwhile doesn't pass (as src/common/protectedcaller.cpp)
+    // (taken when it connected): a pid used again by another process
+    // meanwhile doesn't pass. Zirah's bus (dbus-daemon 1.16 on Linux 6.12)
+    // always gives one (seen in QEMU, 23 Dec), so a reply without it is
+    // refused: no pidfd_open() of a pid that may already be someone else's
     QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
                                                       QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
     ask << message().service();
@@ -680,12 +681,10 @@ bool WidgetsBus::fromControlPanel()
         const QVariant fd = creds.value(QStringLiteral("ProcessFD"));
         if (fd.isValid()) desc = qdbus_cast<QDBusUnixFileDescriptor>(fd);
     }
-    int pidfd = desc.isValid() ? desc.fileDescriptor() : -1, own = -1;
-    if (pid != 0 && pidfd < 0) pidfd = own = int(::syscall(SYS_pidfd_open, pid_t(pid), 0));
+    const int pidfd = desc.isValid() ? desc.fileDescriptor() : -1;
     bool ok = pid != 0 && pidfd >= 0 && pidOfPidfd(pidfd) == long(pid);
     ok = ok && zirah_trust::runs(pid_t(pid), kControlPanel) && zirah_trust::distrust(pid_t(pid), kControlPanel).empty();
     ok = ok && pidOfPidfd(pidfd) == long(pid);   // (still that very process after /proc was read)
-    if (own >= 0) ::close(own);
     if (ok) return true;
     sendErrorReply(QDBusError::AccessDenied, QStringLiteral("A widget’s keys are Control Panel’s to use."));
     return false;

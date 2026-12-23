@@ -34,7 +34,7 @@
 #include <algorithm>
 
 #include <cstdio>
-#include <sys/prctl.h>
+#include <sys/resource.h>
 
 using namespace zirah::widgets;
 
@@ -111,8 +111,14 @@ static void takePicture(Host *host)
 
 int main(int argc, char *argv[])
 {
-    // Nothing of a widget's or a person's is ever kept in a core file
-    ::prctl(PR_SET_DUMPABLE, 0);
+    // Nothing of a widget's or a person's is ever kept in a core file. Not
+    // PR_SET_DUMPABLE 0 (0.9.6): it closes /proc/PID/exe to the keyring too,
+    // which then can't tell the widgets' keys are this program's and asks the
+    // person about "a program Zirah couldn't identify" each time. Other
+    // programs of the person's still can't read this one's memory or attach
+    // to it: kernel.yama.ptrace_scope 1 lets only its ancestors (the shell)
+    const struct rlimit noCore{0, 0};
+    ::setrlimit(RLIMIT_CORE, &noCore);
     bool passOn = false;
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], "--sheet") == 0 || qstrcmp(argv[i], "--add") == 0) passOn = true;

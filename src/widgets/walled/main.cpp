@@ -34,6 +34,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QLoggingCategory>
 #include <QSslSocket>
 #include <QTimer>
 
@@ -323,6 +324,10 @@ int main(int argc, char *argv[])
             fprintf(stderr, "zirah-widget-walled: --courier, but descriptor 3 isn't a socket\n");
             return 2;
         }
+        // It never speaks TLS itself (the courier does), so Qt's TLS isn't
+        // loaded before the seal; Qt asking for it later only said "No
+        // functional TLS backend" again and again in the journal (QEMU 23 Dec)
+        QLoggingCategory::setFilterRules(QStringLiteral("qt.network.ssl.warning=false"));
     }
     const QStringList agreedOnline = online || a.courier ? a.online : QStringList();
     wall::Places places;

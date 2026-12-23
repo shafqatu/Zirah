@@ -23,7 +23,7 @@ Column {
 
     function tell(why) { if (why && keys.host) keys.host.toast(why) }
     function howWords(k) {
-        return k.how === "bearer" ? "Authorization: Bearer" : k.how === "query" ? "?" + k.name : k.name
+        return k.how === "bearer" ? "Authorization: Bearer" : k.how === "query" ? "?\u2060" + k.name : k.name
     }
     function since(day) {
         if (!day) return ""
@@ -42,7 +42,7 @@ Column {
     Text {
         visible: keys.own
         width: parent.width
-        text: qsTr("Keys this widget asks for") + ": " + keys.list.map(k => k.host + " " + (k.how === "bearer" ? qsTr("as Bearer") : k.how === "query" ? "?" + k.name : k.name)).join(" · ")
+        text: qsTr("Keys this widget asks for") + ": " + keys.list.map(k => k.host + " " + (k.how === "bearer" ? qsTr("as Bearer") : k.how === "query" ? "?\u2060" + k.name : k.name)).join(" · ")
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         color: keys.c.muted
@@ -88,6 +88,14 @@ Column {
                         wrapMode: Text.Wrap
                         color: keys.c.muted
                         font.family: keys.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                    // Its last four characters only (the board: "•••• 7f3a"), to tell two keys apart
+                    Text {
+                        visible: card.k.set && /^[\x21-\x7e]{4}$/.test(card.k.ending || "")
+                        text: "\u2066\u2022\u2022\u2022\u2022 " + (card.k.ending || "") + "\u2069"
+                        textFormat: Text.PlainText
+                        color: keys.c.text
+                        font.family: keys.t.monoFont; font.pixelSize: Theme.fs(13); font.letterSpacing: 1
                     }
                 }
                 NetPill {
