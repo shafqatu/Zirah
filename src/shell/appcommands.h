@@ -19,6 +19,24 @@
 //     an id of the list it gave last; nothing else is ever sent.
 //
 // Asking takes at most 300 ms; the card shows the Window part meanwhile.
+//
+// Sealed apps (src/seal: Reader, Scan, Mail, Pictures, Camera) can't listen
+// and tell the shell from another program, so they come here instead
+// (src/common/commandsocket.h): the shell listens on
+// /run/zirah-shell/commands-<uid>.sock, which only it can make (the folder
+// is root:zirah-shell 1771 and the shell keeps that group as its saved one;
+// it takes it as its file-system group for the bind alone, on that thread
+// alone), 0600. Each app that connects is checked at once and held by a
+// pidfd (SO_PEERPIDFD), not by its number: this user's (SO_PEERCRED and
+// /proc/<pid>/status), running one of Zirah's programs (zirahProgram), and
+// the pidfd still that same living process after those reads (a process
+// that ended and whose number came back for another can't pass). The pidfd
+// is asked again each time its connection is used. One connection a
+// process (a new one takes the old one's place), 64 at most; only answers
+// to what was asked, in turn, each 512 KB at most, else it's closed. The
+// window's checks above apply as before: the connection is that window's
+// process's own.
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -27,6 +45,7 @@
 #include <sys/types.h>
 
 class QJSEngine;
+class QLocalServer;
 class QLocalSocket;
 class QQmlEngine;
 
@@ -77,6 +96,13 @@ public:
     /** Left or Right in a drop-down: the menu row opens its neighbour (dropStepAsked) */
     Q_INVOKABLE void stepDrop(int step) { emit dropStepAsked(step); }
 
+    /** Sealed apps' way in (main.cpp): /run/zirah-shell/commands-<uid>.sock, made
+     *  with the protected shell's kept group; false (and nothing) when this isn't
+     *  the protected shell or the folder isn't as it should be. */
+    bool listenForSealed();
+    /** Tests: the same at `path`, a folder of the test's own (no group needed) */
+    bool listenForSealedAt(const QString &path);
+
     /** Pictures without a compositor (main.cpp's ZIRAH_SHELL_PICTURE_COMMANDS): a list
      *  from a file, as if the app in front gave it; nothing is asked or run then. */
     void sample(const QString &path);
@@ -88,8 +114,15 @@ public:
     static bool zirahProgram(pid_t pid);
     /** The socket's other end is that process, of this user */
     static bool peerIs(int fd, pid_t pid);
-    /** Where that process's socket is: the runtime folder's zirah-commands/, or a sealed app's; "" if none */
+    /** Where that process's socket is: the runtime folder's zirah-commands/; "" if none */
     static QString socketFor(pid_t pid);
+    /** A sealed app's connection: the process at its other end, or 0 if it may not
+     *  give menus; `pidfd` then holds it (the caller closes it) */
+    static pid_t callerOf(int fd, int *pidfd);
+    /** That pidfd's process is still running (signal 0 through it) */
+    static bool stillSame(int pidfd);
+    /** Tests: sealed apps' connections held now */
+    int sealedCount() const { return int(m_peers.size()); }
     /** Tests only: programs from a build tree pass too */
     static void anyProgramForTests(bool any);
 
@@ -99,8 +132,14 @@ signals:
     void dropStepAsked(int step);
 
 private:
+    struct Peer;
     void setState(const QString &state);
     void answered(quint64 asked, const QByteArray &line);
+    void accepted();
+    Peer *peerFor(pid_t pid);
+    void drop(Peer *peer);
+    bool ask(Peer *peer, quint64 asked, const QByteArray &line);
+    void heard(Peer *peer);
 
     QString m_state;
     pid_t m_pid = 0;
@@ -114,4 +153,8 @@ private:
     qreal m_dropX = -1;
     bool m_dropWhole = false;
     bool m_sample = false;
+    // Sealed apps (above): their connections by process, and whether the window in front's is one
+    QLocalServer *m_sealed = nullptr;
+    QHash<pid_t, Peer *> m_peers;
+    bool m_viaPeer = false;
 };

@@ -13,11 +13,14 @@ endif()
 set_source_files_properties(Theme.qml CommandHub.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # What can be on the top bar, for the shell and Control Panel (0.9.6)
 set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# The top bar's row for maximized windows (0.9.7)
+set_source_files_properties(BarRoom.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
     QML_FILES
         Theme.qml
+        BarRoom.qml
         Mark.qml
         CrestMark.qml
         Wallpaper.qml

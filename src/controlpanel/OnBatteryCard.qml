@@ -281,7 +281,7 @@ Card {
     Choice {
         visible: !card.c.square && (card.blurs || card.ownEffects)      // (no blur without a graphics card)
         title: qsTr("No blur behind panels and windows")
-        sub: card.ownEffects ? qsTr("You chose the effects yourself in Appearance, so they stay as they are.") : qsTr("They’re see-through instead of frosted, which is less to draw.")
+        sub: card.ownEffects ? qsTr("You chose the effects yourself in Appearance, so they stay as they are.") : qsTr("Windows show your wallpaper instead of what’s behind them, and the top bar and the dock are see-through without frost: less to draw.")
         Toggle { name: qsTr("No blur behind panels and windows"); checked: card.plains && !card.ownEffects; enabled: !card.ownEffects; onToggled: (on) => Power.setIdle("batteryPlain", on ? 1 : 0) }
     }
     Choice {

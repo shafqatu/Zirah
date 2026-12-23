@@ -18,6 +18,16 @@ QtObject {
     readonly property var endOwn: ["lights", "flag", "professor", "sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"]
     readonly property var extras: ["menus", "shot", "clip", "emoji", "search", "spaces", "desk", "dnd"]
 
+    // The bar's own items with no room even at its tightest: they are in its »
+    // menu now (TopBar.qml sets it; MorePanel.qml lists them, ArrangeBar.qml marks them)
+    property var movedOff: []
+    // Which go into » first, when they must, first to last: the buttons that
+    // have a shortcut, widgets, Workspaces, the app's menus, Overview, the
+    // keyboard, the professor. The others never go (they stay on the bar, or
+    // are status items, which have narrow looks of their own: barmodel.js).
+    readonly property var moveOrder: ["shot", "clip", "emoji", "search", "desk", "dnd", "plugin", "spaces", "menus", "over", "flag", "professor"]
+    function moveRank(id) { return moveOrder.indexOf(isPlugin(id) ? "plugin" : id); }
+
     // Plugins' items ("plugin:" and the plugin's id, src/widgets/CONTRACT.md):
     // the shell (Plugins.names) and Control Panel (the widget host's list) fill these in
     property var pluginNames: ({})

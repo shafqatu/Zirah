@@ -4,6 +4,7 @@
 #include <wayfire/opengl.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace wf
 {
@@ -328,18 +329,82 @@ static void apply_night(style_t& s)
     }
 }
 
+// The top bar's colours, for a title bar that shares its row (Theme.qml:
+// barSolid, barGrad, barBorder and barText of each look and its dark version)
+static void apply_join(style_t& s)
+{
+    const bool n = s.night;
+    if (s.name == "Glass")
+    {
+        s.join_bar   = solid(hex(n ? 0x141416 : 0x26262A));
+        s.join_line  = hex(0xFFFFFF, 0.22);
+        s.join_title = hex(0xFFFFFF);
+    } else if (s.name == "Gel")
+    {
+        s.join_bar = n ? vertical({{0.0, hex(0x3A414C)}, {0.55, hex(0x2B313B)}, {1.0, hex(0x262C35)}})
+                       : vertical({{0.0, hex(0xFFFFFF)}, {0.55, hex(0xF1F3F6)}, {1.0, hex(0xE4E8EE)}});
+        s.join_line  = hex(n ? 0x0B0F16 : 0xA9B1BD);
+        s.join_title = hex(n ? 0xE5E7EB : 0x111827);
+    } else if (s.name == "Unix Classic")
+    {
+        s.join_bar   = solid(hex(n ? 0x3A3F4B : 0xB4B8C5));
+        s.join_line  = hex(n ? 0x0E1014 : 0x2A2D38);
+        s.join_title = hex(n ? 0xE6E8EE : 0x111111);
+    } else if (s.name == "Gray Classic")
+    {
+        s.join_bar   = solid(hex(n ? 0x3A3A3A : 0xE3E3E3));
+        s.join_line  = hex(0x000000);
+        s.join_title = hex(n ? 0xF2F2F2 : 0x000000);
+    } else if (s.name == "Mono")
+    {
+        s.join_bar   = solid(hex(n ? 0x000000 : 0xFFFFFF));
+        s.join_line  = hex(n ? 0xFFFFFF : 0x000000);
+        s.join_title = hex(n ? 0xFFFFFF : 0x000000);
+    } else // Frosted
+    {
+        s.join_bar   = solid(hex(n ? 0x111827 : 0xF8FAFC));
+        s.join_line  = n ? hex(0xFFFFFF, 0.08) : hex(0x0F172A, 0.08);
+        s.join_title = hex(n ? 0xE2E8F0 : 0x0F172A);
+    }
+}
+
 style_t style_for_theme(const std::string& name)
 {
     static const std::string night = " Night";
+    style_t s;
     if ((name.size() > night.size()) && (name.compare(name.size() - night.size(), night.size(), night) == 0))
     {
-        style_t s = light_style(name.substr(0, name.size() - night.size()));
+        s = light_style(name.substr(0, name.size() - night.size()));
         apply_night(s);
         s.night = true;
-        return s;
+    } else
+    {
+        s = light_style(name);
     }
 
-    return light_style(name);
+    apply_join(s);
+    return s;
+}
+
+// The shell's word on the top bar's row (zirah-decoration/join): read when
+// asked, like the theme's name (no option_wrapper_t in a frame)
+join_spec_t current_join()
+{
+    join_spec_t j;
+    auto option = wf::get_core().config.get_option("zirah-decoration/join");
+    if (!option)
+    {
+        return j;
+    }
+
+    int start = 0, end = 0, height = 0;
+    if ((std::sscanf(option->get_value_str().c_str(), "%d %d %d", &start, &end, &height) == 3) &&
+        (height >= 20) && (height <= 80) && (start >= 0) && (end >= 0) && (start < 4000) && (end < 4000))
+    {
+        j = {start, end, height};
+    }
+
+    return j;
 }
 
 namespace
@@ -442,16 +507,25 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     const double W = width / scale;
     const double H = height / scale;
 
-    // Fill
-    set_paint(cr, active ? s.bar : s.bar_inactive, 0, 0, W, H);
+    // Fill: in the top bar's row, the bar's own colours (the bar draws only its items there)
+    const bool joined = join.height > 0;
+    set_paint(cr, joined ? s.join_bar : active ? s.bar : s.bar_inactive, 0, 0, W, H);
     cairo_rectangle(cr, 0, 0, W, H);
     cairo_fill(cr);
 
-    // Title, centred over the whole bar; beside a chip, as near to that as it fits
+    // Title, centred over the whole bar; beside a chip, as near to that as it fits.
+    // In the top bar's row: centred between the bar's ends and the buttons.
     const double reserve = buttons_extent();
-    const double left    = (end_room && desktop_right_to_left()) ? end_room : reserve;
-    const double right   = (end_room && !desktop_right_to_left()) ? end_room : reserve;
-    const bool stripes   = s.stripes && (active || s.stripes_inactive);
+    const bool rtl = desktop_right_to_left();
+    double left  = (end_room && rtl) ? end_room : reserve;
+    double right = (end_room && !rtl) ? end_room : reserve;
+    if (joined)
+    {
+        left  = join.start + (rtl ? 16 : reserve);
+        right = join.end + (rtl ? reserve : 16);
+    }
+
+    const bool stripes   = s.stripes && (active || s.stripes_inactive) && !joined;
     const double gap     = stripes ? 8 : 0;
     const double max_title = std::max(0.0, W - left - right - 2 * gap - (stripes ? 24 : 0));
 
@@ -467,9 +541,9 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     int tw = 0, th = 0;
     pango_layout_get_pixel_size(layout, &tw, &th);
     double tx = (W - tw) / 2;
-    if (end_room)
+    if (end_room || joined)
     {
-        tx = std::min(tx, W - right - gap - tw);
+        tx = joined ? left + (W - left - right - tw) / 2 : std::min(tx, W - right - gap - tw);
     }
 
     tx = std::round(std::max(left + gap, tx));
@@ -508,7 +582,13 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
         }
     }
 
-    const auto& tc = active ? s.title : s.title_inactive;
+    wf::color_t tc = active ? s.title : s.title_inactive;
+    if (joined)
+    {
+        tc = s.join_title;
+        tc.a *= active ? 1.0 : 0.6;
+    }
+
     cairo_set_source_rgba(cr, tc.r, tc.g, tc.b, tc.a);
     cairo_move_to(cr, tx, ty);
     pango_cairo_show_layout(cr, layout);
@@ -516,9 +596,10 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     pango_font_description_free(font);
 
     // Line under the bar
-    if (s.bar_line.a > 0)
+    const wf::color_t line = joined ? s.join_line : s.bar_line;
+    if (line.a > 0)
     {
-        cairo_set_source_rgba(cr, s.bar_line.r, s.bar_line.g, s.bar_line.b, s.bar_line.a);
+        cairo_set_source_rgba(cr, line.r, line.g, line.b, line.a);
         cairo_rectangle(cr, 0, H - 1, W, 1);
         cairo_fill(cr);
     }

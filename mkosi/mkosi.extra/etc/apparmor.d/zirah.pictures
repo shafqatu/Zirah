@@ -98,10 +98,10 @@ profile zirah-pictures /usr/bin/zirah-pictures {
   owner @{HOME}/.cups/{lpoptions,client.conf} r,
   # Wayland buffers, if Qt can't make them in memory
   owner @{run}/user/@{uid}/wayland-shm-* rw,
-  # The top bar's menus (src/common/commandbridge.h): this app's one socket, named for
-  # its process, in a folder of its own (the shell knows the app by the socket's peer)
-  owner @{run}/user/@{uid}/zirah-commands/ w,
-  owner @{run}/user/@{uid}/zirah-commands/@{pid}.sock rw,
+  # The top bar's menus (src/common/commandbridge.h): sealed, this app goes to the
+  # shell's socket for its person (src/common/commandsocket.h; only the shell can make
+  # one there) and listens on none of its own
+  owner @{run}/zirah-shell/commands-[0-9]*.sock rw,
   # The session bus
   owner @{run}/user/@{uid}/bus rw,
   # One copy runs: a second start hands its pictures over on this socket

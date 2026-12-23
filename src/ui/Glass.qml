@@ -7,7 +7,15 @@ Item {
     id: glass
     property string kind: "pop"      // bar, pop, dock, card, field, tile, menu (solid, for in-app menus)
     property real radius: kind === "bar" ? 0 : (kind === "dock" ? t.dockRadius : (kind === "tile" ? t.tileRadius : t.popRadius))
-    property color fill: kind === "menu" ? t.popSolid : kind === "bar" ? t.barBg : (kind === "dock" ? t.dockBg : (kind === "card" ? t.cardBg : (kind === "field" ? t.fieldBg : t.popBg)))
+    property color fill: kind === "menu" ? t.popSolid : kind === "bar" ? t.barBg : (kind === "dock" ? t.dockBg : (kind === "card" ? t.cardBg : (kind === "field" ? t.fieldBg : popFill)))
+    // Cards (pop: the top bar's, notifications, the clipboard…) are never
+    // clearer than windows (0.9.7): solid where windows show nothing behind
+    // them (no blur, or See-through windows at Solid), else at most as clear
+    // as a window's glass (Theme.winClear)
+    readonly property color popFill: {
+        const f = Qt.color(t.popBg), clear = Math.min(1 - f.a, Theme.winClear)
+        return clear <= 0 ? t.popSolid : Qt.rgba(f.r, f.g, f.b, 1 - clear)
+    }
     property color border: kind === "menu" ? (t.bevel || t.style === "mono" ? t.popBorder : (t.dark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.14))) : kind === "bar" ? t.barBorder : (kind === "dock" ? t.dockBorder : (kind === "card" ? t.cardBorder : (kind === "field" ? t.fieldBorder : t.popBorder)))
     property bool shadow: kind === "pop" || kind === "dock" || kind === "menu"
     readonly property var t: Theme.t

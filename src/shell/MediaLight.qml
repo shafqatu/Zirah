@@ -28,6 +28,8 @@ Row {
     // In full, also while compact: the bar fits its items by it, and mustn't feed that
     // back on itself, so it's made of what never changes with the bar's level
     readonly property real fullWidth: shown ? note.width + Math.min(song.implicitWidth, 220) + playPause.width + 2 * inner.spacing + 12 : 0
+    // (and without the words, as the bar's level 2 and tighter show it)
+    readonly property real compactWidth: shown ? note.width + playPause.width + inner.spacing + 12 : 0
 
     property bool hover: open.containsMouse || button.containsMouse
 

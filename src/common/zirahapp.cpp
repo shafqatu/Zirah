@@ -98,6 +98,9 @@ void Appearance::load()
     const QJsonObject slideObject = o.value("slideshow").toObject();
     const QVariantMap slide{{"interval", slideObject.value("interval").toString()},
                             {"source", slideObject.value("source").toString("mine")}};
+    // (said apart: it moves while the rest stays, and every title bar follows it)
+    const QVariantMap room = o.value("barRoom").toObject().toVariantMap();
+    if (room != m_barRoom) { m_barRoom = room; emit barRoomChanged(); }
     const QVariantMap topBar = o.value("topBar").toObject().toVariantMap();
     const QVariantMap prefs = o.value("prefs").toObject().toVariantMap();
     if (prefs == m_prefs && t == m_theme && accent == m_accent && level == m_level && reduce == m_reduceMotion && dark == m_dark && effects == m_effects
@@ -174,9 +177,35 @@ void registerAppTypes(QQmlApplicationEngine &engine)
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "Appearance", appearance);
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "WindowControl", control);
     qmlRegisterSingletonInstance("Zirah.App", 1, 0, "Clipboard", new Clipboard(&engine));
-    // Opened just this once (src/once/CONTRACT.md): the title bars leave room for the compositor's chip
-    if (qEnvironmentVariableIsSet("ZIRAH_ONCE"))
-        if (auto *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme")) theme->setProperty("once", true);
+    if (auto *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme")) {
+        // Opened just this once (src/once/CONTRACT.md): the title bars leave room for the compositor's chip
+        if (qEnvironmentVariableIsSet("ZIRAH_ONCE")) theme->setProperty("once", true);
+        // How see-through the windows are (Control Panel › Appearance › See-through
+        // windows; prefs "look.window", 0..100, -1 Zirah's own): every app's Theme
+        // follows it here, not in each app's Main.qml. Reduce transparency makes
+        // the level Basic, where nothing is see-through anyway.
+        auto see = [appearance, theme] {
+            bool ok = false;
+            const double v = appearance->prefs().value(QStringLiteral("look.window")).toDouble(&ok);
+            theme->setProperty("winSee", ok && v >= 0 ? qMin(v, 100.0) / 100.0 : -1.0);
+        };
+        see();
+        QObject::connect(appearance, &Appearance::changed, theme, see);
+    }
+    // A maximized window shares the top bar's row (TitleBar.qml, BarRoom.qml)
+    if (auto *room = engine.singletonInstance<QObject *>("Zirah.Ui", "BarRoom")) {
+        auto tell = [appearance, room] {
+            const QVariantMap r = appearance->barRoom();
+            room->setProperty("join", r.value("join").toBool());
+            room->setProperty("screenName", r.value("screen").toString());
+            room->setProperty("barStart", r.value("start").toInt());
+            room->setProperty("barEnd", r.value("end").toInt());
+            room->setProperty("barHeight", r.value("height", 34).toInt());
+            room->setProperty("barMenus", r.value("menus").toBool());
+        };
+        tell();
+        QObject::connect(appearance, &Appearance::barRoomChanged, room, tell);
+    }
     // F1, and the professor's ring around a button (helpmark.h)
     auto *mark = new HelpMark(&engine);
     QObject::connect(appearance, &Appearance::folderRead, mark, &HelpMark::read);

@@ -8,13 +8,21 @@
 // one JSON line each way:
 //   {"get": true}   → {"app": "...", "menus": [...], "entries": [...]}
 //   {"run": "id"}   → {"ok": true} (then it runs, in the window used last)
-// A sealed app (src/common/seal.h) has its own /run/user/<uid>, so its socket
-// is at zirah-apps/<spec>/zirah-commands/<pid>.sock outside; the shell looks
-// there too and knows the app by the socket's peer (SO_PEERCRED), never by
-// the file's name. Only the shell asks: the kernel-protected one where there
-// is one (its group, src/capture/trust.hpp), the user's own processes
-// otherwise (a build tree, a test). What goes out is checked as the shell
-// checks it (commandsanitize.h). An app listens once it has a list.
+// The shell knows the app by the socket's peer (SO_PEERCRED), never by the
+// file's name. Only the shell asks: the kernel-protected one where there is
+// one (its group, src/capture/trust.hpp), the user's own processes otherwise
+// (a build tree, a test). What goes out is checked as the shell checks it
+// (commandsanitize.h). An app listens once it has a list.
+//
+// A sealed app (src/common/seal.h, ZIRAH_SEALED) can't tell the shell from
+// another program of the person's, so it doesn't listen: it connects to the
+// shell's socket, /run/zirah-shell/commands-<uid>.sock (commandsocket.h),
+// once it has a list, and keeps the connection. It trusts it after three
+// checks: the folder is sticky and nobody else's to make things in, the
+// socket is the person's own, and so is its other end (SO_PEERCRED). The
+// same lines go each way on it, the shell asking. Not there yet, or gone
+// (the shell started again): it tries again after 1, 2, 4, 8 and 16 s, then
+// every 30 s, and when one of its windows comes to the front.
 //
 // For the check (scripts/check-commands.py): ZIRAH_COMMANDS_DUMP=/path.json
 // writes every list, every keyboard shortcut and every button that names a
@@ -25,9 +33,11 @@
 // Header only and part of zirahapp.cpp (registerAppTypes), so an app needs
 // nothing for it.
 #include "commandsanitize.h"
+#include "commandsocket.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -71,10 +81,10 @@ class CommandBridge : public QObject
             // open, so the app's focused window is none by then
             connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *w) {
                 if (w) m_last = w;
-                listenOnce();
+                reach();
             });
         }
-        QTimer::singleShot(0, this, [this] { listenOnce(); });
+        QTimer::singleShot(0, this, [this] { reach(); });
         if (const QString show = qEnvironmentVariable("ZIRAH_COMMANDS_SHOW"); !show.isEmpty()) {
             QTimer::singleShot(1000, this, [this, show] {
                 const QList<QObject *> all = lists();
@@ -145,6 +155,14 @@ class CommandBridge : public QObject
     }
 
     // ---- the socket (plain POSIX and QtCore: not every app has Qt Network) ----
+    static bool sealed() { return qEnvironmentVariableIsSet("ZIRAH_SEALED"); }
+    void reach()
+    {
+        if (!sealed()) return listenOnce();
+        connectOnce();
+        // (an app that starts before the shell, or before its lists are there, tries again)
+        if (m_shell < 0 && !(m_again && m_again->isActive())) retryShell();
+    }
     void listenOnce()
     {
         if (m_listen >= 0 || m_failed || lists().isEmpty()) return;
@@ -189,6 +207,87 @@ class CommandBridge : public QObject
             ::close(m_listen);
             ::unlink(m_path.constData());
         }
+        if (m_shell >= 0) ::close(m_shell);
+    }
+
+    // A sealed app: to the shell's socket (the file comment), at most once a second
+    void connectOnce()
+    {
+        if (m_shell >= 0 || lists().isEmpty()) return;
+        if (m_tried.isValid() && m_tried.elapsed() < 1000) return;
+        m_tried.start();
+        const std::string path = commands::shellSocket(::getuid());
+        struct sockaddr_un addr{};
+        addr.sun_family = AF_UNIX;
+        if (path.size() >= sizeof addr.sun_path) return;
+        if (!commands::shellFolderOk(commands::kShellFolder) || !commands::shellSocketOk(path.c_str())) {
+            if (!m_warned) qWarning("commands: no shell's socket at %s (or not the shell's); no menus for the top bar", path.c_str());
+            m_warned = true;
+            return;
+        }
+        std::memcpy(addr.sun_path, path.c_str(), path.size());
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+        if (fd < 0) return;
+        struct ucred cred{};
+        socklen_t len = sizeof cred;
+        if (::connect(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) != 0
+            || ::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0 || cred.uid != ::getuid()) {
+            ::close(fd);
+            return;   // (the shell isn't there yet, or is starting again)
+        }
+        m_warned = false;
+        m_retry = 0;
+        if (m_again) m_again->stop();
+        m_shell = fd;
+        m_shellIn = new QSocketNotifier(fd, QSocketNotifier::Read, this);
+        connect(m_shellIn, &QSocketNotifier::activated, this, [this] { heardShell(); });
+    }
+    // Lines from the shell: each answered in turn; more than 4 KB without one, or anything
+    // that isn't JSON, and it's left
+    void heardShell()
+    {
+        char chunk[1024];
+        const ssize_t n = ::recv(m_shell, chunk, sizeof chunk, 0);
+        if (n < 0 && (errno == EAGAIN || errno == EINTR)) return;
+        if (n <= 0) return leaveShell();
+        m_shellBuffer.append(chunk, n);
+        for (qsizetype end; (end = m_shellBuffer.indexOf('\n')) >= 0;) {
+            QJsonParseError error{};
+            const QJsonDocument request = QJsonDocument::fromJson(m_shellBuffer.left(end), &error);
+            m_shellBuffer.remove(0, end + 1);
+            if (error.error != QJsonParseError::NoError || !request.isObject()) return leaveShell();
+            if (!sendAll(m_shell, answer(request.object()))) return leaveShell();
+        }
+        if (m_shellBuffer.size() > 4096) leaveShell();
+    }
+    void leaveShell()
+    {
+        if (m_shell < 0) return;
+        m_shellIn->setEnabled(false);
+        m_shellIn->deleteLater();
+        m_shellIn = nullptr;
+        ::close(m_shell);
+        m_shell = -1;
+        m_shellBuffer.clear();
+        retryShell();
+    }
+    // The shell starting again: back once it's there, after 1, 2, 4, 8 and 16 s, then
+    // every 30 s while it isn't (a shell waiting on "The desktop keeps stopping", say),
+    // and whenever one of the app's windows comes to the front. One timer, so tries
+    // never pile up.
+    void retryShell()
+    {
+        if (!m_again) {
+            m_again = new QTimer(this);
+            m_again->setSingleShot(true);
+            connect(m_again, &QTimer::timeout, this, [this] {
+                if (m_shell >= 0) return;
+                m_tried.invalidate();
+                connectOnce();
+                if (m_shell < 0) retryShell();
+            });
+        }
+        m_again->start(m_retry < 5 ? (1000 << m_retry++) : 30000);
     }
 
     // One connection: a request line in (4 KB at most, within 2 s), one answer out
@@ -230,18 +329,25 @@ class CommandBridge : public QObject
         --m_open;
         c->deleteLater();
     }
-    static void sendAll(int fd, const QByteArray &data)
+    static bool sendAll(int fd, const QByteArray &data)
     {
         // The shell reads as it comes; a list is small, but give up after a second
         const int flags = ::fcntl(fd, F_GETFL);
         ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK);
         struct timeval tv{1, 0};
         ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+        bool sent = true;
         for (qsizetype at = 0; at < data.size();) {
             const ssize_t n = ::send(fd, data.constData() + at, size_t(data.size() - at), MSG_NOSIGNAL);
-            if (n <= 0) { if (n < 0 && errno == EINTR) continue; return; }
+            if (n <= 0) {
+                if (n < 0 && errno == EINTR) continue;
+                sent = false;
+                break;
+            }
             at += n;
         }
+        ::fcntl(fd, F_SETFL, flags);   // (a sealed app's connection stays)
+        return sent;
     }
 
     // The shell asks, run by this user: the kernel-protected one (its group as its
@@ -377,5 +483,13 @@ class CommandBridge : public QObject
     bool m_failed = false;
     QByteArray m_path;
     int m_open = 0;
+    // A sealed app's connection to the shell
+    int m_shell = -1;
+    QSocketNotifier *m_shellIn = nullptr;
+    QByteArray m_shellBuffer;
+    QElapsedTimer m_tried;
+    QTimer *m_again = nullptr;
+    int m_retry = 0;
+    bool m_warned = false;
 };
 }

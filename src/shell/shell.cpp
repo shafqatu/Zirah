@@ -149,6 +149,9 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
+        // And Frosted's and Glass's windows, with the cards over them: 0 solid
+        // to 100, -1 Zirah's own, 30 (Appearance › See-through windows; Theme.winSee)
+        {"look.window", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
         // Urdu, Pashto and others in Arabic letters (src/language): their hand,
@@ -226,6 +229,8 @@ ShellController::ShellController(QObject *parent)
     m_displaysTimer.setInterval(800);
     connect(&m_displaysTimer, &QTimer::timeout, this, &ShellController::applyDisplays);
     connect(qApp, &QGuiApplication::screenAdded, this, [this] { m_displaysTimer.start(); });
+    // (maximized apps share the bar's row on the main screen only: they're told which)
+    connect(this, &ShellController::screensChanged, this, [this] { applyBarRoom(); });
     connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *gone) {
         // The main screen went: the bar moves at once, the rest follows
         if (gone && gone->name() == m_mainScreen) {
@@ -272,6 +277,9 @@ ShellController::ShellController(QObject *parent)
             refreshViews();
             refreshWorkspace();
             applyThemeToCompositor();
+            // (a compositor started again knows nothing of the bar's row)
+            m_joinSent = QStringLiteral("?");
+            applyBarRoom();
             m_session->applyAll();
             // Mac keyboards' keys and touchpad gestures (src/input-plugin)
             m_ipc->call("zirah-input/watch", {}, [](const QJsonObject &r) {
@@ -480,7 +488,8 @@ void ShellController::saveSettings()
                   {"night", QJsonObject{{"mode", m_nightMode}, {"from", m_nightFrom}, {"to", m_nightTo}, {"temperature", m_nightTemp}}},
                   {"wallpapers", QJsonObject::fromVariantMap(m_wallpapers)},
                   {"slideshow", QJsonObject{{"interval", m_slideInterval}, {"source", m_slideSource}, {"last", double(m_slideLast)}}},
-                  {"topBar", QJsonObject::fromVariantMap(m_topBar)}, {"prefs", QJsonObject::fromVariantMap(m_prefs)}};
+                  {"topBar", QJsonObject::fromVariantMap(m_topBar)}, {"prefs", QJsonObject::fromVariantMap(m_prefs)},
+                  {"barRoom", QJsonObject::fromVariantMap(barRoom())}};
     // No blur now, on battery: the Zirah apps' Auto look follows (common/zirahapp.cpp)
     if (m_onBattery && m_onBattery->plain()) o.insert("plain", true);
     QDir().mkpath(QFileInfo(settingsPath()).path());
@@ -782,8 +791,12 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too: their sidebars are frosted.
-    set({{"blur/blur_by_default", blur ? "app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\" | app_id contains \"org.zirah.\"" : "none"}});
+    // Zirah apps get it too: their sidebars are frosted. Not when their
+    // windows are solid (Appearance › See-through windows at Solid): nothing
+    // would show through, so the blur would be work for nothing.
+    const bool windowsBlur = m_prefs.value("look.window", -1).toInt() != 0;
+    const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
+    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 
@@ -866,6 +879,16 @@ void ShellController::closeWindow(int viewId)
     m_ipc->call("zirah-desktop/asked", {{"id", viewId}});
 }
 void ShellController::toggleMaximize(int viewId) { m_ipc->call("wm-actions/toggle_maximize", {{"view_id", viewId}}); }
+// Full screen for any window, from the bar's Window menu (Super+F11 is Wayfire's own)
+void ShellController::toggleFullscreen(int viewId)
+{
+    bool now = false;
+    for (const QVariant &v : m_windows)
+        if (v.toMap().value("id").toInt() == viewId) now = v.toMap().value("fullscreen").toBool();
+    m_ipc->call("wm-actions/set-fullscreen", {{"view_id", viewId}, {"state", !now}}, [](const QJsonObject &r) {
+        if (r.contains("error")) qWarning() << "zirah-shell: full screen:" << r;
+    });
+}
 // Only the shell pins windows (the window menu and the shortcut both come
 // here), so it keeps the list itself
 void ShellController::toggleOnTop(int viewId)
@@ -913,6 +936,12 @@ void ShellController::refreshViews()
         QVariantMap focused;
         bool covered = false;
         QSet<int> onTop;   // of those pinned, the ones still open
+        // A maximized window up in the bar's row: it reaches the main screen's top
+        // (src/decoration, reach_top), on the desktop shown now
+        bool joined = false;
+        QRect mainRect;
+        for (QScreen *sc : QGuiApplication::screens())
+            if (sc->name() == m_mainScreen || (m_mainScreen.isEmpty() && sc == QGuiApplication::primaryScreen())) mainRect = sc->geometry();
         for (const auto &v : views) {
             const QJsonObject o = v.toObject();
             if (o.value("role").toString() != "toplevel" || !o.value("mapped").toBool()) continue;
@@ -940,6 +969,9 @@ void ShellController::refreshViews()
             const QString onScreen = o.value("output-name").toString();
             const bool sameScreen = onScreen.isEmpty() || m_mainScreen.isEmpty() || onScreen == m_mainScreen;
             if (!o.value("minimized").toBool() && sameScreen && m_dockRect.isValid() && geom.intersects(m_dockRect)) covered = true;
+            if (!o.value("minimized").toBool() && sameScreen && !o.value("fullscreen").toBool() && o.value("tiled-edges").toInt() == 15
+                && mainRect.isValid() && geom.y() <= mainRect.y() && geom.intersects(mainRect))
+                joined = true;
             list << w;
             if (m_onTop.contains(o.value("id").toInt())) onTop.insert(o.value("id").toInt());
             if (e && m_launching.remove(e->id)) emit launchingChanged();
@@ -947,8 +979,9 @@ void ShellController::refreshViews()
         m_onTop = onTop;
         // Asked again every 5 s and after every event: say so only when something differs,
         // or every list built from it (the dock, the bar, the switcher) is made again
-        if (list == m_windows && focused == m_focused && covered == m_dockCovered) return;
-        m_windows = list; m_focused = focused; m_dockCovered = covered;
+        joined = joined && barRoom().value("join").toBool();
+        if (list == m_windows && focused == m_focused && covered == m_dockCovered && joined == m_barJoined) return;
+        m_windows = list; m_focused = focused; m_dockCovered = covered; m_barJoined = joined;
         emit windowsChanged();
     });
 }
@@ -1057,6 +1090,8 @@ void ShellController::normalizeTopBar()
     pick("size", {"standard", "compact", "large"});
     // The keyboard on the bar: its flag, or letters ("EN") as before 0.9.6
     pick("keyboard", {"flag", "letters"});
+    // A maximized window shares the bar's row, or keeps its own title bar under it (0.9.7)
+    pick("join", {"share", "own"});
     QVariantMap meters = b.value("meters").toMap(), m;
     for (const QString &k : {"cpu", "gpu", "mem", "swap", "net"}) m[k] = meters.contains(k) ? meters.value(k).toBool() : true;
     b["meters"] = m;
@@ -1120,7 +1155,7 @@ QVariantMap ShellController::activity() const { return m_activity ? m_activity->
 void ShellController::setTopBar(const QString &key, const QString &value)
 {
     QVariantMap b = m_topBar;
-    if (key == "style" || key == "activity" || key == "size" || key == "keyboard") {
+    if (key == "style" || key == "activity" || key == "size" || key == "keyboard" || key == "join") {
         b[key] = value;
     } else if (key == "layout") {
         const QJsonDocument doc = QJsonDocument::fromJson(value.toUtf8());
@@ -1152,6 +1187,50 @@ void ShellController::setTopBar(const QString &key, const QString &value)
     if (m_topBar == before) return;
     saveSettings();
     emit settingsChanged();
+    // (the setting itself, the bar's height, its menus: what maximized windows are told)
+    applyBarRoom();
+}
+
+// ---- the top bar's row, shared with a maximized window --------------------
+// The bar draws only its two ends over a maximized window on the main screen,
+// and the window's title bar fills the row between them: the Zirah apps' own
+// (src/ui/TitleBar.qml, from shell.json "barRoom") and the frames Zirah draws
+// for other apps (src/decoration, zirah-decoration/join). Not with items in
+// the bar's middle, nor when the person keeps maximized windows' own row.
+void ShellController::setBarRoom(int start, int end, bool middle)
+{
+    // In steps of 8, so a clock that turns 10:00 doesn't move every title bar
+    auto step = [](int w) { return qBound(0, (w + 7) / 8 * 8, 2000); };
+    start = step(start); end = step(end);
+    if (start == m_barStart && end == m_barEnd && middle == m_barMiddle && m_joinKnown) return;
+    m_barStart = start; m_barEnd = end; m_barMiddle = middle; m_joinKnown = true;
+    applyBarRoom();
+}
+
+QVariantMap ShellController::barRoom() const
+{
+    const bool on = m_joinKnown && !m_barMiddle && m_topBar.value("join").toString() != "own";
+    return {{"join", on}, {"screen", m_mainScreen}, {"start", m_barStart}, {"end", m_barEnd}, {"height", barHeight()},
+            // the app's menus on the bar take the place of a window's menu button
+            {"menus", bl::onBar(m_topBar.value("layout").toMap(), "menus")}};
+}
+
+void ShellController::applyBarRoom()
+{
+    const QVariantMap room = barRoom();
+    const QString join = room.value("join").toBool()
+        ? QStringLiteral("%1 %2 %3").arg(m_barStart).arg(m_barEnd).arg(barHeight()) : QString();
+    if (m_ipc->connected() && join != m_joinSent) {
+        m_joinSent = join;
+        m_ipc->call("wayfire/set-config-options", QJsonObject{{"zirah-decoration/join", join}}, [](const QJsonObject &r) {
+            if (r.contains("error")) qWarning() << "zirah-shell: the bar's row for maximized windows:" << r;
+        });
+    }
+    // The apps read it in shell.json, written only when it differs
+    static QVariantMap written;
+    if (room == written || !qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) return;
+    written = room;
+    saveSettings();
 }
 
 void ShellController::arrangeBar(bool on)
@@ -2187,7 +2266,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.24h" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid") applyThemeToCompositor();
+        if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }

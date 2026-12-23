@@ -8,7 +8,7 @@ import "Paint.js" as Paint
 // Control Panel › Appearance: your desktop drawn in the look you chose (its
 // wallpaper, top bar, a window and the dock), with the light and dark
 // versions and the accent beside it; then every theme as a picture; the top
-// bar; effects, the dock and motion, each shown. The shell keeps these;
+// bar; effects, the dock and motion, each shown; how see-through windows are. The shell keeps these;
 // every Zirah app follows within a second.
 Column {
     id: page
@@ -27,9 +27,10 @@ Column {
         return v.startsWith("/") ? "file://" + v : "file:///usr/share/zirah/wallpapers/" + v + ".webp"
     }
     readonly property var themeInfo: Theme.themeList.find((x) => x.name === Appearance.theme) || ({ name: Appearance.theme, desc: "" })
-    // "appearance/topbar" (the top bar's » menu) opens the page at the Top bar card
-    onHostChanged: if (host && host.subPage === "topbar") scrollLater.start()
-    Timer { id: scrollLater; interval: 150; onTriggered: page.host.scrollToItem(topBarCard) }   // once the page is laid out
+    // "appearance/topbar" (the top bar's » menu) opens the page at the Top bar card,
+    // "appearance/windows" at See-through windows
+    onHostChanged: if (host && (host.subPage === "topbar" || host.subPage === "windows")) scrollLater.start()
+    Timer { id: scrollLater; interval: 150; onTriggered: page.host.scrollToItem(page.host.subPage === "windows" ? windowGlassCard : topBarCard) }   // once the page is laid out
 
     component Small: Text { color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); wrapMode: Text.Wrap }
     component Line: Rectangle { width: parent ? parent.width : 0; height: 1; color: page.c.divider }
@@ -608,6 +609,13 @@ Column {
                 onToggled: (on) => ControlPanel.setReduceMotion(on)
             }
         }
+    }
+
+    // ---- See-through windows (0.9.7) ------------------------------------------------
+    WindowGlassCard {
+        id: windowGlassCard
+        width: parent.width
+        host: page.host
     }
 
     // ---- Icons --------------------------------------------------------------------

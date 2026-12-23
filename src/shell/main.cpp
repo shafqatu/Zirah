@@ -554,6 +554,8 @@ int main(int argc, char *argv[])
     if (!session.registerObject("/org/zirah/Shell", &bus, QDBusConnection::ExportAllSlots)
         || !session.registerService("org.zirah.Shell"))
         qWarning() << "zirah-shell: could not register on the session bus:" << session.lastError().message();
+    // Sealed apps' way in with their menus for the top bar (appcommands.h)
+    AppCommands::create(nullptr, nullptr)->listenForSealed();
     // Remote desktop's door (opened when the security service says it's on)
     RemoteDesktop::create(nullptr, nullptr);
     // The Wi-Fi password and Bluetooth pairing questions, for every app

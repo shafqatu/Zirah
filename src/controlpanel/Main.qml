@@ -230,7 +230,6 @@ Window {
             onDragStarted: WindowControl.startMove(win)
             commands: commands
             // Back, beside the window buttons, on a page
-            readonly property color ink: clear && win.t.titleClear ? win.t.winText : win.t.toolText
             leading: TitlePill {
                 visible: win.page !== ""
                 ink: titleBar.ink

@@ -7,7 +7,9 @@
 // ({ id: ["Ctrl+Shift+X"] }, an empty list: none); the rest keep these.
 //
 // Keys are QKeySequence's portable text. Everything else goes to the program
-// in the terminal: Ctrl+letters, F1, F10 and Alt+letters always do.
+// in the terminal: Ctrl+letters, F1, F10 and Alt+letters always do. F11 is the
+// window's, as in other terminals (full screen; the title bar does it, so it has
+// no case in Main.qml's run() and no Shortcut of the table's own).
 
 function list() {
     const tabs = qsTr("Tabs"), sides = qsTr("Sides"), text = qsTr("Text"), cmds = qsTr("Commands"), view = qsTr("View"), win = qsTr("Window")
@@ -49,6 +51,7 @@ function list() {
         { id: "zoomReset", name: qsTr("Actual Size"), group: view, keys: ["Ctrl+0"] },
         { id: "looks", name: qsTr("Looks…"), group: view, keys: [] },
 
+        { id: "fullScreen", name: qsTr("Enter Full Screen"), group: win, keys: ["F11"] },
         { id: "settings", name: qsTr("Settings…"), group: win, keys: ["Ctrl+,"] },
         { id: "closeWindow", name: qsTr("Close Window"), group: win, keys: ["Ctrl+Shift+Q"] }
     ]
