@@ -196,6 +196,17 @@ Window {
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         wrapMode: Text.Wrap
                     }
+                    // No room on the bar for everything even at its tightest: the
+                    // items that went into its » menu carry a » above (BarZones.qml,
+                    // TopBar.movedOff)
+                    Text {
+                        visible: BarItems.movedOff.length > 0
+                        width: parent.width
+                        text: qsTr("No room for the items marked »: they’re in the » menu beside the power button.")
+                        color: win.t.text
+                        font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                    }
                 }
 
                 // Three bars to start from, drawn small

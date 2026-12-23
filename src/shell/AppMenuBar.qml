@@ -44,18 +44,19 @@ Item {
     implicitWidth: has ? line.implicitWidth : 0
     visible: has
 
-    // The width the bar plans with (BarSlot.planWidth, TopBar.qml): the titles as
-    // the roomiest level shows them, whatever the level now. Planned with what
-    // shows now, a tighter level made the titles narrower, which made room for a
+    // The widths the bar plans with (BarSlot.plan, TopBar.qml): the titles as
+    // each level shows them, whatever the level now. Planned with what shows
+    // now, a tighter level made the titles narrower, which made room for a
     // roomier one, which made them wider again… without end: the desktop stopped
     // answering and filled the memory (0.9.6, a full bar with an app in front).
     FontMetrics { id: metrics; font.family: row.t.font; font.pixelSize: row.sz.font }
-    readonly property real planWidth: {
+    function widthAt(l) {
         if (!has) return 0
         let w = 0
-        for (const x of titles.slice(0, roomAt(0))) w += Math.ceil(metrics.advanceWidth(x.title)) + padAt(0) * 2
-        return titles.length > roomAt(0) ? w + sz.font + padAt(0) * 2 : w
+        for (const x of titles.slice(0, roomAt(l))) w += Math.ceil(metrics.advanceWidth(x.title)) + padAt(l) * 2
+        return titles.length > roomAt(l) ? w + sz.font + padAt(l) * 2 : w
     }
+    readonly property var plan: { const f = metrics.font; return [widthAt(0), widthAt(1), widthAt(2), widthAt(3)] }
 
     readonly property bool open: Shell.openPanel === "appmenu" && (AppCommands.dropMenu !== "" || AppCommands.dropWhole)
     // The card's start under a title, as written in the bar (not the screen's mirrored

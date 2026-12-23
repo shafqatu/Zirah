@@ -8,6 +8,9 @@ StatusRow {
     readonly property var barLayout: Shell.topBar.layout || ({ start: [], middle: [], end: [] })
     property var order: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || [])
                         .filter(k => BarItems.statusIds.indexOf(k) >= 0)
+    // The » beside the power button, also with nothing of the status items' own in
+    // it: the bar's own items had no room (TopBar.qml, BarItems.movedOff)
+    property bool forceMore: false
     // Zirah's VPN, hotspot and metered networks, from the security service
     // (NetExtras), beside the network item (barmodel.js: net.vpnState…)
     readonly property var netSigns: {
@@ -46,7 +49,7 @@ StatusRow {
     input: ({
         style: Shell.topBar.style, size: Shell.topBar.size, activity: Shell.topBar.activity,
         meters: Shell.topBar.meters || {}, custom: Shell.topBar.custom || {},
-        order: order, onBar: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || []),
+        order: order, onBar: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || []), more: forceMore,
         net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Object.assign({}, Shell.bluetooth, buds ? { buds: buds, present: true, connected: Math.max(1, (Shell.bluetooth || {}).connected || 0) } : {}), sec: Shell.security,
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({

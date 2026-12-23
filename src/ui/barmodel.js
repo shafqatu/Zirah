@@ -37,6 +37,8 @@ function sizeOf(name) { return SIZES[name] || SIZES.standard; }
 
 // d.order: the status items to draw, in order (a part of the bar: TopBar.qml);
 // d.onBar: every item on the whole bar (what may move into the » menu).
+// d.more: the » shows at level 3 even with none of these in it (items of the
+// bar's own are there, TopBar.qml).
 // d: { style, size, activity, meters, custom, level, themeStyle, ink, white,
 //      net, sound, bat, bt, sec, privacy, act, notes, updates, time, date, day, ai,
 //      week ("W49" or "" when switched off), longWeek ("Week 49", for the tooltip) }
@@ -487,10 +489,11 @@ function build(d) {
     var C = style === "C";
     var overflowShown = false;
     function overflowCell() {
-        if (!overflowKeys.length || overflowShown) return;
+        if (overflowShown) return;
         var moved = function (k) { return overflowKeys.indexOf(k) >= 0; };
         var hidden = (hasBt && moved("bt") ? 1 : 0) + (upd > 0 && moved("upd") ? 1 : 0) + ((mode !== "off" || d.activity !== "off") && moved("act") ? 1 : 0);
-        if (hidden <= 0) return;
+        // (d.more: items of the bar's own are in it too, no room for them even at level 3: TopBar.qml)
+        if (hidden <= 0 && !d.more) return;
         overflowShown = true;
         var moreCell = cell({ parts: more(), action: "more", tip: qsTr("More") });
         moreCell.item = "more";
