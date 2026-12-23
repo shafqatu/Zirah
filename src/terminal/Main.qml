@@ -29,7 +29,8 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: (current && current.title) ? current.title : qsTr("Terminal")
+    // A repair shop's Terminal (Lend it safely) is the shop's box, whatever runs in it
+    title: TerminalApp.shopBox ? qsTr("Terminal · the shop’s box") : (current && current.title) ? current.title : qsTr("Terminal")
 
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -1283,7 +1284,9 @@ Window {
 
                         // ---- the tree of sides
                         function makePane(directory, command) {
-                            const p = paneComponent.createObject(paneOwner, { tab: tabPage, startDir: directory || "", startCmd: command || [] })
+                            // (a repair shop's new side opens in the shop's box: TerminalApp.shopBox)
+                            const cmd = command && command.length ? command : TerminalApp.shopBox ? TerminalApp.shopCommand : []
+                            const p = paneComponent.createObject(paneOwner, { tab: tabPage, startDir: directory || "", startCmd: cmd })
                             p.parent = paneArea
                             return p
                         }

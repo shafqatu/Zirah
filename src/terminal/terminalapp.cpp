@@ -2,6 +2,7 @@
 #include "fullframes.h"
 #include "lookupword.h"
 #include "opener.h"
+#include "shopbox.h"
 
 #include <QClipboard>
 #include <QDBusConnection>
@@ -514,6 +515,14 @@ QVariantMap TerminalApp::keyOverrides() const
     return QJsonDocument::fromJson(m_settings.value("keys/changed").toByteArray()).object().toVariantMap();
 }
 
+bool TerminalApp::shopBox() const
+{
+    static const bool yes = ShopBox::wanted();
+    return yes;
+}
+
+QStringList TerminalApp::shopCommand() const { return shopBox() ? ShopBox::command() : QStringList(); }
+
 void TerminalApp::setKeys(const QString &action, const QStringList &keys)
 {
     if (action.isEmpty() || action.size() > 64) return;
@@ -753,7 +762,8 @@ void TerminalApp::writeSession()
 
 QVariantList TerminalApp::takeSession()
 {
-    if (m_sessionTaken || !restoreTabs()) return {};
+    // (a repair shop's tabs are the shop's box, each time)
+    if (m_sessionTaken || !restoreTabs() || shopBox()) return {};
     m_sessionTaken = true;
     QVariantList out;
     for (const QJsonValue &v : savedWindows()) {

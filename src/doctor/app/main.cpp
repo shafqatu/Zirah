@@ -2,7 +2,8 @@
 // zirah-doctor: Zirah Doctor, the check-up that fixes what it can (../CONTRACT.md).
 //   zirah-doctor                     the window, on the check-up
 //   zirah-doctor --page PAGE         on a page: checkup monthly speed startup space copies temps
-//                                    safety repair health net log
+//                                    safety repair health net log; a repair shop's (Lend it
+//                                    safely): hardware drivers firmware
 //   zirah-doctor --check-up          the window, and a check-up starts
 //   zirah-doctor --results           the last check-up's results
 //   zirah-doctor --monthly           no window: the monthly check-up, when it's due (its timer)
@@ -100,7 +101,8 @@ int main(int argc, char *argv[])
     const QStringList args = app.arguments().mid(1);
     static const QStringList pages{QStringLiteral("checkup"), QStringLiteral("monthly"), QStringLiteral("speed"), QStringLiteral("startup"),
                                    QStringLiteral("space"), QStringLiteral("copies"), QStringLiteral("temps"), QStringLiteral("safety"),
-                                   QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log")};
+                                   QStringLiteral("repair"), QStringLiteral("health"), QStringLiteral("net"), QStringLiteral("log"),
+                                   QStringLiteral("hardware"), QStringLiteral("drivers"), QStringLiteral("firmware")};
     for (qsizetype i = 0; i < args.size(); ++i) {
         const QString &a = args.at(i);
         if (a == QLatin1String("--page") && i + 1 < args.size() && pages.contains(args.at(i + 1))) { ++i; continue; }

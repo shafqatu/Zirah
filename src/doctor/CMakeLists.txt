@@ -11,7 +11,9 @@
 #
 # The reading and the deciding are in core/ (Qt Core, tested: make tests
 # APP=doctor); app/ puts them in front of QML.
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick DBus Concurrent Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick DBus Concurrent Network Test)
+# Lend it safely (src/lend/CONTRACT.md): a repair shop's account gets its own pages (app/shop.h)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 
 set(ZIRAH_DOCTOR_CORE
     core/doctorlog.cpp core/doctorlog.h
@@ -26,6 +28,8 @@ set(ZIRAH_DOCTOR_CORE
     core/repairread.cpp core/repairread.h
     core/healthread.cpp core/healthread.h
     core/netcheck.cpp core/netcheck.h
+    core/memtest.cpp core/memtest.h
+    core/repaircheckup.cpp core/repaircheckup.h
     ${CMAKE_SOURCE_DIR}/common/autostart.h
     ${CMAKE_SOURCE_DIR}/common/memory.h
     ${CMAKE_SOURCE_DIR}/common/powerstate.h
@@ -53,7 +57,9 @@ set(ZIRAH_DOCTOR_QML
     # Speed ("Why is it slow?") and Start-up
     SpeedPage StartupPage
     # Safety, Updates & repair, Disk & battery, Internet & sound
-    SafetyPage RepairPage HealthPage InternetPage)
+    SafetyPage RepairPage HealthPage InternetPage
+    # A repair shop's (Lend it safely, board LendDesktop): Hardware and its tests, Drivers, Firmware
+    HardwarePage HwTile KeyMap KeyTestWindow ScreenTestWindow SoundSheet ShopPill AddonRow FirmwareRow DriversPage FirmwarePage)
 foreach(qml IN LISTS ZIRAH_DOCTOR_QML)
     set_source_files_properties(app/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)
     list(APPEND ZIRAH_DOCTOR_QML_FILES app/${qml}.qml)
@@ -79,11 +85,17 @@ qt_add_qml_module(zirah-doctor
         app/repair.cpp app/repair.h
         app/health.cpp app/health.h
         app/internet.cpp app/internet.h
+        app/shop.cpp app/shop.h
+        app/hardware.cpp app/hardware.h
+        app/shopdrivers.cpp app/shopdrivers.h
+        app/shopfirmware.cpp app/shopfirmware.h ${CMAKE_SOURCE_DIR}/firmware/fwupdbus.h
+        ${ZIRAH_LEND_CLIENT}
 )
 target_include_directories(zirah-doctor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/app ${CMAKE_CURRENT_SOURCE_DIR}/core
-                           ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language ${CMAKE_SOURCE_DIR}/diskhealth)
+                           ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/language ${CMAKE_SOURCE_DIR}/diskhealth
+                           ${CMAKE_SOURCE_DIR}/firmware ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-doctor PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent Qt6::Network
     zirahuiplugin
 )
 target_compile_options(zirah-doctor PRIVATE -Wall -Wextra)
