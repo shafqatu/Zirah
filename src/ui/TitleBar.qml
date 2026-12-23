@@ -67,7 +67,9 @@ Item {
     readonly property bool endOnLeft: Say.desktopRightToLeft !== Say.rightToLeft
     readonly property real edgeL: joined ? (endOnLeft ? BarRoom.barEnd : BarRoom.barStart) : 0
     readonly property real edgeR: joined ? (endOnLeft ? BarRoom.barStart : BarRoom.barEnd) : 0
-    readonly property real rowHeight: joined ? BarRoom.barHeight : 40
+    // The row's height out of the bar's row (Whiteboard's is 38); in it, the bar's
+    property real normalHeight: 40
+    readonly property real rowHeight: joined ? BarRoom.barHeight : normalHeight
     height: fullScreen ? 0 : rowHeight
     z: fullScreen ? 50 : 0
     // What's written and drawn on it: the top bar's colour in its row
@@ -190,15 +192,6 @@ Item {
         spacing: 6
     }
 
-    // The room between the top bar's ends (all of it in its own row)
-    readonly property real inner: row.width - edgeL - edgeR
-    readonly property real titleRoom: uneven ? bar.inner - 2 * (12 + 24) - buttonsSide - trailingSide
-                                             : bar.inner - 2 * (12 + sideWidth + 40)
-    readonly property real titleShift: {
-        if (!uneven) return 0
-        const over = titleText.width / 2 + 12 + 24 + trailingSide - bar.inner / 2
-        return buttonsRight ? Math.max(0, over) : Math.min(0, -over)
-    }
 
     Stripes {
         visible: !bar.joined && !bar.hasMiddle
@@ -212,7 +205,7 @@ Item {
     TextMetrics { id: titleMetrics; text: bar.title; font: titleText.font }
     Text {
         id: titleText
-        visible: !bar.hasMiddle
+        visible: !bar.hasMiddle && bar.titleFits
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: bar.titleShift + (bar.edgeL - bar.edgeR) / 2
@@ -266,6 +259,31 @@ Item {
         sequence: bar.commands ? bar.commands.fullKey : "F11"
         enabled: !!bar.win && !bar.ownFull && sequence !== ""
         onActivated: BarRoom.toggleFullScreen(bar.win)
+    }
+
+    // The room between the top bar's ends (all of it in its own row). (On the
+    // title bar itself, not in the row that slides in full screen: `bar.` reads them.)
+    readonly property real inner: row.width - edgeL - edgeR
+    // In the bar's row a title has the room between the window's pieces, all of
+    // it (the middle slot's): in the middle of the row when it fits there, else as
+    // near as it goes; never over the buttons or the bar's items, and none at all
+    // when the room is less than a short word (the bar plans room for it: TopBar.qml)
+    readonly property real roomLo: middleSlot.x
+    readonly property real roomHi: middleSlot.x + middleSlot.width
+    readonly property bool titleFits: !joined || roomHi - roomLo >= 40
+    // Where a title of width w goes (Whiteboard's own title uses it too)
+    function titleX(w) {
+        const mid = edgeL + inner / 2
+        return joined ? Math.max(roomLo, Math.min(roomHi - w, mid - w / 2)) : (row.width - w) / 2
+    }
+    readonly property real titleRoom: joined ? roomHi - roomLo
+                                      : uneven ? bar.inner - 2 * (12 + 24) - buttonsSide - trailingSide
+                                      : bar.inner - 2 * (12 + sideWidth + 40)
+    readonly property real titleShift: {
+        if (joined) return titleX(titleText.width) + titleText.width / 2 - (edgeL + inner / 2)
+        if (!uneven) return 0
+        const over = titleText.width / 2 + 12 + 24 + trailingSide - bar.inner / 2
+        return buttonsRight ? Math.max(0, over) : Math.min(0, -over)
     }
 
     readonly property real buttonsSide: buttons.width + (menuButton.visible ? menuButton.width + 12 : 0)

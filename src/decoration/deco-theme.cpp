@@ -538,8 +538,11 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
     pango_layout_set_width(layout, (int)(max_title * PANGO_SCALE));
     pango_layout_set_single_paragraph_mode(layout, true);
-    int tw = 0, th = 0;
-    pango_layout_get_pixel_size(layout, &tw, &th);
+    // Where the words are in the layout's box: a right-to-left title (Urdu,
+    // Arabic, Pashto) sits at the box's far end, so it's drawn from its own start
+    PangoRectangle words{};
+    pango_layout_get_pixel_extents(layout, nullptr, &words);
+    const int tw = words.width, th = words.height;
     double tx = (W - tw) / 2;
     if (end_room || joined)
     {
@@ -589,9 +592,16 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
         tc.a *= active ? 1.0 : 0.6;
     }
 
-    cairo_set_source_rgba(cr, tc.r, tc.g, tc.b, tc.a);
-    cairo_move_to(cr, tx, ty);
-    pango_cairo_show_layout(cr, layout);
+    // In the bar's row with less room than a short word between the buttons and
+    // the bar's items: no title at all, never an ellipsis pressed against them
+    // (the bar plans room for a joined window, TopBar.qml windowRoom)
+    if (!joined || (max_title >= 40))
+    {
+        cairo_set_source_rgba(cr, tc.r, tc.g, tc.b, tc.a);
+        cairo_move_to(cr, tx - words.x, ty - words.y);
+        pango_cairo_show_layout(cr, layout);
+    }
+
     g_object_unref(layout);
     pango_font_description_free(font);
 

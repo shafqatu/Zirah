@@ -113,7 +113,8 @@ Item {
     // In the title bar the room can be small: a full top bar leaves a maximized
     // window little of its row. Then the path gives way first, the tools fold
     // into More, back and forward go (Go › Back and Forward, Alt+Left and
-    // Alt+Right), and search narrows last. Worked out from fixed sizes only,
+    // Alt+Right), and search narrows last, to its magnifier (the bar keeps a
+    // joined window 160 for this: TopBar.qml titleMin). Worked out from fixed sizes only,
     // never from where things are now.
     readonly property real toolsMin: viewSeg.width + tools.spacing + moreWidth
     readonly property real searchWide: bar.width >= 760 ? 190 : (bar.width >= 560 ? 130 : 112)
@@ -475,7 +476,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         readonly property bool open: input.activeFocus || input.text !== ""
         readonly property real wide: open ? (bar.narrow ? 190 : 240) : bar.searchWide
-        width: bar.inHeader ? Math.max(64, Math.min(wide, bar.searchRoom)) : wide
+        width: bar.inHeader ? Math.max(40, Math.min(wide, bar.searchRoom)) : wide
         Behavior on width { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
         height: bar.ch
         radius: bar.square ? 0 : 9

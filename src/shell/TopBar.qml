@@ -115,7 +115,18 @@ Window {
     // answering (0.9.6).
     readonly property var statusOrder: ["priv", "remote"].concat(zones.onBarIds.filter(k => BarItems.statusIds.indexOf(k) >= 0))
     readonly property real joins: Math.max(0, zones.segments - 1) * 4
-    function need(m, l) { return m.implicitWidth + zones.plans[l] + joins }
+    // A maximized window in the bar's row needs room of its own between the bar's
+    // ends: its three buttons, its menu button where the app's menus aren't on
+    // the bar, and a short title (or Files' tools and search). So the bar plans
+    // with it: the app's menus fold and items go into » for it, as for any item.
+    // Fixed for the look (TitleBar.qml's sums: 12 before the buttons, 12 after
+    // the menu button and around the title, 32 for the ends' steps of 8), never
+    // measured off the window, and only while a window is in the row; whether
+    // one joins never depends on the room.
+    readonly property real titleMin: 160
+    readonly property real windowRoom: !joined ? 0
+        : 12 + 3 * t.wbSize + 2 * t.wbGap + (zones.onBarIds.indexOf("menus") >= 0 ? 0 : 12 + 38) + 12 + titleMin + 12 + 32
+    function need(m, l) { return m.implicitWidth + zones.plans[l] + joins + windowRoom }
     readonly property int level: need(m0, 0) <= width ? 0 : need(m1, 1) <= width ? 1 : need(m2, 2) <= width ? 2 : 3
     // No room even at level 3: the bar's own items that go into its » menu,
     // beside the power button, until the rest fits (BarZones.movable has them

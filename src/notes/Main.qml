@@ -1021,6 +1021,10 @@ Window {
             leading: MenuBar {
                 id: menuBar
                 inHeader: true
+                // In the top bar's row with the app's menus on the bar, those are
+                // Notes' menus (with Window and Help): not twice in one row. F10
+                // and Alt+F still open them here, under the window's buttons.
+                visible: !(titleBar.joined && BarRoom.barMenus)
                 height: titleBar.rowHeight
                 width: implicitWidth
                 ink: titleBar.ink
