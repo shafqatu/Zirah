@@ -5,6 +5,8 @@ import Zirah.Ui
 // "SpellCheck"): the word, what it might have been, and Change, Change all,
 // Add to my words, Skip. The field keeps the keyboard (and its selection):
 // SpellCheck hands the card Up, Down, Enter, F7 and Escape.
+// With nothing marked but words in letters none of the person's lists is for
+// (0.9.7, board SpellingPacks): how many, and the pack that fits them.
 Glass {
     id: card
     kind: "menu"
@@ -16,12 +18,18 @@ Glass {
     property var words: []
     property var checkedIn: []
     property int chosen: 0
+    // {count, lang, name, letters, own, checked: [names]}: words no list judges, or {}
+    property var hint: ({})
     signal change(string word)
+    signal addLanguage(string lang)    // "ru", "" (another), "own" (theirs: Control Panel's Spelling)
     signal changeAll(string word)
     signal add()
     signal skipped()
     signal close()
     readonly property bool hasWord: !!mark.word
+    readonly property bool hinting: !hasWord && (hint.count || 0) > 0
+    // A letter or two of the language, for its tile
+    readonly property string letters: ({ ru: "Жж", uk: "Її", el: "Ωω", he: "אב" })[hint.lang || ""] || "Aa"
     readonly property color bad: Theme.c.bad
     readonly property bool mono: t.style === "mono"
     Accessible.role: Accessible.Dialog
@@ -32,6 +40,11 @@ Glass {
         if (names.length === 0) return ""
         if (names.length === 1) return qsTr("Not in %1").arg(names[0])
         return qsTr("Not in %1 or %2").arg(names.slice(0, -1).join(qsTr(", ", "between the names of languages"))).arg(names[names.length - 1])
+    }
+    // "Nothing marked in English (UK) or Deutsch"
+    function nothingIn(names) {
+        if (names.length === 1) return qsTr("Nothing marked in %1").arg(names[0])
+        return qsTr("Nothing marked in %1 or %2").arg(names.slice(0, -1).join(qsTr(", ", "between the names of languages"))).arg(names[names.length - 1])
     }
     // A press on the card stays on the card
     MouseArea { anchors.fill: parent }
@@ -71,7 +84,8 @@ Glass {
                 }
                 Text {
                     width: parent.width
-                    text: card.hasWord ? card.notIn(card.checkedIn) : qsTr("Nothing to look at here")
+                    text: card.hasWord ? card.notIn(card.checkedIn)
+                        : card.hinting && (card.hint.checked || []).length > 0 ? card.nothingIn(card.hint.checked) : qsTr("Nothing to look at here")
                     visible: text !== ""
                     elide: Text.ElideRight
                     color: card.t.muted
@@ -195,6 +209,59 @@ Glass {
             }
             PushButton { fontSize: 12.5; padding: 12; text: qsTr("Add to my words"); onClicked: card.add() }
             PushButton { fontSize: 12.5; padding: 12; text: qsTr("Skip"); onClicked: card.skipped() }
+        }
+
+        // ---- nothing marked, but words no list judges: the pack that fits them
+        Item {
+            visible: card.hinting
+            width: parent.width; height: visible ? hintText.implicitHeight + 24 : 0
+            Rectangle {
+                id: letterTile
+                x: 14; y: 12
+                width: 54; height: 54
+                radius: card.t.popRadius > 0 ? 8 : 0
+                color: card.mono ? "#FFFFFF" : Qt.rgba(card.t.accent.r, card.t.accent.g, card.t.accent.b, card.t.dark ? 0.2 : 0.12)
+                border.width: card.mono ? 1 : 0; border.color: card.t.text
+                Text {
+                    anchors.centerIn: parent
+                    text: card.letters
+                    color: card.mono || card.t.style === "unix" ? card.t.text : card.t.accent
+                    font.family: "DejaVu Serif"; font.pixelSize: 22; font.weight: Font.DemiBold
+                }
+            }
+            Column {
+                id: hintText
+                anchors.left: letterTile.right; anchors.leftMargin: 12
+                anchors.right: parent.right; anchors.rightMargin: 14
+                y: 12
+                spacing: 4
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: card.hint.own ? qsTr("%n words in %1 letters aren’t checked yet", "", card.hint.count || 0).arg(card.hint.letters || "")
+                                        : qsTr("%n words in %1 letters aren’t checked", "", card.hint.count || 0).arg(card.hint.letters || "")
+                    color: card.t.text
+                    font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: card.hint.own ? qsTr("Their list comes with %1’s pack, which isn’t on this computer yet.").arg(card.hint.name || "")
+                                        : qsTr("None of your languages has a list for them. They look like %1: its spelling list works in every app.").arg(card.hint.name || "")
+                    color: card.t.muted
+                    font.family: card.t.font; font.pixelSize: Theme.fs(12)
+                }
+            }
+        }
+        Flow {
+            visible: card.hinting
+            x: 14; width: parent.width - 28
+            topPadding: 2; bottomPadding: 12
+            spacing: 8
+            PushButton {
+                primary: true; fontSize: 12.5
+                text: card.hint.own ? qsTr("Get the %1 list…").arg(card.hint.name || "") : qsTr("Add %1 spelling…").arg(card.hint.name || "")
+                onClicked: card.addLanguage(card.hint.own ? "own" : card.hint.lang)
+            }
+            PushButton { visible: !card.hint.own; fontSize: 12.5; padding: 12; text: qsTr("Another language…"); onClicked: card.addLanguage("") }
         }
 
         // ---- the keys

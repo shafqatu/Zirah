@@ -409,6 +409,25 @@ QString Updates::Addons()
     return QString::fromUtf8(json);
 }
 
+QString Updates::AddonsNamed(const QStringList &names)
+{
+    QSet<QString> wanted;
+    for (int i = 0; i < names.size() && i < 64; ++i) wanted.insert(names.at(i));
+    bool want = false;
+    const QJsonObject info = m_state.value(QLatin1String("addonInfo")).toObject();
+    QJsonArray out;
+    for (const QJsonValue &v : addonCatalog()) {
+        const QJsonObject e = v.toObject();
+        const QString name = e.value(QLatin1String("name")).toString();
+        if (!wanted.contains(name)) continue;
+        // (its size comes from the channel's details for the running version)
+        want = want || (e.value(QLatin1String("live")).toBool() && !info.value(name).toObject().contains(m_current));
+        out.append(addonState(e));
+    }
+    if (want) wantAddonInfo();
+    return QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact));
+}
+
 // Asks the channel what it has in add-ons for the running version, and again
 // when that didn't work: the desktop asks at sign-in, and a laptop's Wi-Fi is
 // often not connected yet then. (Asked once per run before 0.9.5: "Get

@@ -4,7 +4,9 @@
 // line each way; an answer carries the question's "id".
 //
 //   {"op":"hello"}                          → {"on", "langs":[{code,name,state,pack}], "off":[{field,place}]}
-//   {"op":"check","words":[…]}              → {"bad":[indexes of the wrong ones]}
+//   {"op":"check","words":[…]}              → {"bad":[indexes of the wrong ones],
+//                                              "unchecked":[[index, "ru"]…]: words no list of the
+//                                              person's judges, and the language they look like (0.9.7)}
 //   {"op":"suggest","word":w}               → {"words":[…], "in":["English (UK)", "Deutsch"]}
 //   {"op":"add","word":w,"app":"Notes"}     → {"ok":true}
 //   {"op":"off","field":f,"place":p,"off":b} → {"ok":true}   (Don't check spelling here)
@@ -35,8 +37,11 @@ class Server : public QObject
     Q_OBJECT
 
 public:
-    /** config: ~/.config/zirah; home: the person's home; dictDir: hunspell's lists. */
-    Server(const QString &config, const QString &home, const QString &dictDir, QObject *parent = nullptr);
+    /** config: ~/.config/zirah; home: the person's home; dictDir: hunspell's
+     *  lists; catalog: the add-on catalog, whose language packs are the ones
+     *  `check` may offer (Engine::setPacks). */
+    Server(const QString &config, const QString &home, const QString &dictDir,
+           const QString &catalog = QStringLiteral("/usr/share/zirah/addons"), QObject *parent = nullptr);
     ~Server() override;
     /** Takes systemd's socket (LISTEN_FDS) when there is one, else listens on path. */
     bool listen(const QString &path);

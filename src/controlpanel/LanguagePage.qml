@@ -37,12 +37,28 @@ Column {
     onHostChanged: {
         if (host && host.subPage === "fonts") fontsLater.start()
         if (host && host.subPage === "spelling") spellingLater.start()
+        if (host && host.subPage.startsWith("add-spelling")) addLater.ask(host.subPage)
     }
     Connections {
         target: ControlPanel
         function onPageRequested(p) {
             if (p === "language/fonts") fontsLater.start()
             if (p === "language/spelling") spellingLater.start()
+            if (p.startsWith("language/add-spelling")) addLater.ask(p.substring(9))
+        }
+    }
+    // "language/add-spelling-ru" (zirah-open add-spelling ru: an app's "Check
+    // Russian spelling too…"): Add a language, only those Zirah can check, with
+    // Russian picked; the place goes back to the page (so it isn't opened
+    // again next time)
+    Timer {
+        id: addLater
+        interval: 200
+        property string lang: ""
+        function ask(sub) { lang = sub.length > 13 ? sub.substring(13) : ""; restart() }
+        onTriggered: {
+            if (page.host && page.host.subPage !== "") page.host.open("language", true)
+            if (!Region.busy) page.openAdd("spelling", lang)
         }
     }
     Timer { id: fontsLater; interval: 150; onTriggered: if (page.host) page.host.scrollToItem(typingCard) }   // once laid out
@@ -53,6 +69,29 @@ Column {
     Component.onCompleted: Region.refresh()
 
     function codes() { return page.langs.map((l) => l.code) }
+    function openAdd(show, pick) {
+        addLanguage.menusIn = page.menusIn
+        addLanguage.openWith(Region.languageChoices().filter((l) => page.codes().indexOf(l.value) < 0), show, pick)
+    }
+    // Zirah's menus are in the first language it speaks ("English", from "English (UK)")
+    readonly property string menusIn: {
+        for (const l of page.langs) if (!l.spelling) return String(l.name).replace(/\s*\(.*\)$/, "")
+        return ""
+    }
+    // The last spelling-only language, for the footer: {code, name, getting}
+    readonly property var spellingOne: {
+        for (let i = page.langs.length - 1; i >= 0; --i) {
+            const l = page.langs[i]
+            if (!l.spelling) continue
+            const pack = TypingSettings.languagePack(l.code)
+            const p = TypingSettings.packs[pack]
+            // (here: the spelling service has its list; not yet: the Spelling card says why, with Get it)
+            const s = Spelling.languages.find((x) => x.code === l.code)
+            return { code: l.code, name: addLanguage.nameOf(l.code), getting: !!p && p.state === "getting", first: i === 0,
+                     here: !!s && (s.state === "ready" || s.state === "apps") }
+        }
+        return null
+    }
     function moveFirst(code) { Region.setLanguages([code].concat(codes().filter((c) => c !== code))) }
     function remove(code) { Region.setLanguages(codes().filter((c) => c !== code)) }
 
@@ -101,9 +140,23 @@ Column {
                     }
                     Column {
                         x: 46; anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 46 - 34
+                        width: parent.width - 46 - 34 - (lang.modelData.spelling ? 30 : 0)
                         Text { width: parent.width; elide: Text.ElideRight; text: lang.modelData.hello; color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: lang.modelData.name; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        Text { width: parent.width; elide: Text.ElideRight; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+                               // (for spelling only, the language alone: the wave beside it says the rest)
+                               text: lang.modelData.spelling ? String(lang.modelData.name).split(" (")[0] : lang.modelData.name }
+                    }
+                    // For spelling only: the wave, as under a word
+                    Rectangle {
+                        visible: !!lang.modelData.spelling
+                        anchors.right: parent.right; anchors.rightMargin: 34; anchors.verticalCenter: parent.verticalCenter
+                        width: 24; height: 20
+                        radius: page.c.square ? 0 : 5
+                        color: page.c.mono ? "#FFFFFF" : page.t.dark ? Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.12) : Paint.alpha(page.c.bad, 0.08)
+                        border.width: page.c.mono ? 1 : 0; border.color: page.c.text
+                        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: "M1 14 q2.5 -4 5 0 t5 0 t5 0 t5 0"; color: page.c.bad }
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("Spelling only")
                     }
                     // Order and removal: a small menu
                     Text {
@@ -142,14 +195,22 @@ Column {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Add a language")
                     // What each language's pack brings, and its size (spell check: AddLanguageSheet)
-                    onClicked: addLanguage.openWith(Region.languageChoices().filter((l) => page.codes().indexOf(l.value) < 0))
+                    onClicked: page.openAdd("all", "")
                 }
             }
         }
         Small { width: parent.width
                 text: Region.busy ? qsTr("Adding it to this computer…")
                     : TypingSettings.fontsState === "getting" ? qsTr("The fonts for Chinese, Japanese and Korean are on their way; Typing below shows how far.")
+                    : page.newFirst && page.spellingOne && page.spellingOne.first
+                    ? qsTr("Zirah isn’t in %1 yet: its menus stay in %2, and dates and numbers follow %1 from your next sign-in.").arg(page.spellingOne.name).arg(page.menusIn || qsTr("English"))
                     : page.newFirst ? qsTr("Zirah speaks it from your next sign-in. An app that isn’t translated yet stays whole in English.")
+                    : page.spellingOne && page.spellingOne.getting
+                    ? qsTr("%1 is for spelling only: Zirah’s menus stay in %2. Its list is on its way; Spelling below shows how far.").arg(page.spellingOne.name).arg(page.menusIn || qsTr("English"))
+                    : page.spellingOne && page.spellingOne.here
+                    ? qsTr("%1 is for spelling only: Zirah’s menus stay in %2, and %1 words are checked in every app.").arg(page.spellingOne.name).arg(page.menusIn || qsTr("English"))
+                    : page.spellingOne
+                    ? qsTr("%1 is for spelling only: Zirah’s menus stay in %2. Its list isn’t here yet; Spelling below says why.").arg(page.spellingOne.name).arg(page.menusIn || qsTr("English"))
                     : qsTr("An app that isn’t translated yet stays whole in English, never half in one language and half in another.") }
         PushButton { visible: page.newFirst && !Region.busy; text: qsTr("Sign out now"); onClicked: Region.signOut() }
     }
@@ -169,9 +230,16 @@ Column {
     }
 
     // ---- Spelling (spell check everywhere): SpellingCard.qml -----------------
-    SpellingCard { id: spellingCard; width: parent.width; host: page.host }
+    SpellingCard { id: spellingCard; width: parent.width; host: page.host; onAddForSpelling: page.openAdd("spelling", "") }
     // The first language isn't the one this session started with
-    readonly property bool newFirst: page.langs.length > 0 && Region.sessionLanguage !== "" && page.langs[0].code !== Region.sessionLanguage
+    // (C is plain English, and "en" is the session's "en_US": only a first
+    // language Zirah would speak differently waits for the next sign-in)
+    readonly property bool newFirst: {
+        if (page.langs.length === 0 || Region.sessionLanguage === "") return false
+        const now = Region.sessionLanguage === "C" || Region.sessionLanguage === "POSIX" ? "en" : Region.sessionLanguage
+        const first = String(page.langs[0].code)
+        return first !== now && first.split("_")[0] !== now && now.split("_")[0] !== first
+    }
 
     // ---- Urdu and Pashto: their letters, digits and the Islamic date ----------
     // (src/language; the canvas board "Urdu and Pashto"). Arabic and Hindi

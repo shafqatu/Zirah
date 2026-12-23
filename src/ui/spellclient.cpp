@@ -78,6 +78,7 @@ bool SpellClient::connected()
 void SpellClient::forget()
 {
     m_known.clear();
+    m_looks.clear();
     m_asked.clear();
     m_suggested.clear();
     m_suggesting.clear();
@@ -156,6 +157,11 @@ void SpellClient::askQueued()
         }
         for (const QString &w : words) m_known.insert(w, true);
         for (const QJsonValue &i : a.value(QLatin1String("bad")).toArray()) m_known.insert(words.value(i.toInt()), false);
+        for (const QJsonValue &u : a.value(QLatin1String("unchecked")).toArray()) {
+            const QJsonArray pair = u.toArray();
+            const int i = pair.at(0).toInt(-1);
+            if (i >= 0 && i < words.size()) m_looks.insert(words.at(i), pair.at(1).toString().left(10));
+        }
         emit answered();
     });
 }

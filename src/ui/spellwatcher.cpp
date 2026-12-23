@@ -1,6 +1,7 @@
 #include "spellwatcher.h"
 #include "spellclient.h"
 
+#include <QHash>
 #include <QImage>
 #include <QKeyEvent>
 #include <QPainter>
@@ -8,6 +9,7 @@
 #include <QProcess>
 #include <QQuickTextDocument>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSGImageNode>
 #include <QSGTransformNode>
 #include <QSGTexture>
@@ -287,6 +289,7 @@ void SpellWatcher::scan()
 {
     m_scanSoon.stop();
     QList<Word> bad;
+    QList<Unchecked> unchecked;
     if (checking()) {
         SpellClient *client = SpellClient::instance();
         const QString s = text();
@@ -294,16 +297,24 @@ void SpellWatcher::scan()
         for (const Word &w : words(s)) {
             if (here >= w.start && here <= w.end) continue;   // still being written
             if (m_ignored.contains(w.text)) continue;
-            if (client->status(w.text) == 0) {
+            const int status = client->status(w.text);
+            if (status == 0) {
                 bad.append(w);
                 if (bad.size() >= MostMarks) break;
+            } else if (status == 1 && unchecked.size() < MostMarks) {
+                // (letters none of the person's lists is for: a hint, never a mark)
+                const QString lang = client->looksLike(w.text);
+                if (!lang.isEmpty()) unchecked.append({w, lang});
             }
         }
         // The first ones' suggestions, so a right-click has them at once
         for (int i = 0; i < bad.size() && i < 8; ++i) client->prefetch(bad.at(i).text);
     }
-    const bool counted = bad.size() != m_bad.size();
+    const QVariantMap before = this->unchecked();
+    const qsizetype marked = m_bad.size();
     m_bad = bad;
+    m_unchecked = unchecked;
+    const bool counted = bad.size() != marked || this->unchecked() != before;
     layoutWaves();
     if (counted) emit marksChanged();
 }
@@ -430,6 +441,49 @@ void SpellWatcher::openSettings()
 {
     const QString dev = qEnvironmentVariable("ZIRAH_OPEN");
     QProcess::startDetached(dev.isEmpty() ? QStringLiteral("/usr/libexec/zirah-open") : dev, {QStringLiteral("spelling")});
+}
+
+QVariantMap SpellWatcher::unchecked() const
+{
+    if (m_unchecked.isEmpty()) return {};
+    // The letters most of them are in (Cyrillic, with a Greek word), how many
+    // are in them ("9 words in Cyrillic letters"), and the language most of
+    // those look like (Russian, with a Ukrainian word)
+    const auto lettersOf = [](const QString &word) {
+        for (const QChar c : word)
+            if (c.isLetter()) return int(c.script());
+        return int(QChar::Script_Unknown);
+    };
+    QHash<int, int> inLetters;
+    QHash<QString, int> asLanguage;
+    int letters = -1;
+    for (const Unchecked &u : m_unchecked) {
+        const int s = lettersOf(u.word.text);
+        if (++inLetters[s] > inLetters.value(letters)) letters = s;
+        ++asLanguage[u.lang];
+    }
+    QString most;
+    for (const Unchecked &u : m_unchecked)
+        if (lettersOf(u.word.text) == letters && asLanguage.value(u.lang) > asLanguage.value(most)) most = u.lang;
+    return {{"count", int(m_unchecked.size())}, {"lang", most}, {"of", inLetters.value(letters)}};
+}
+
+QVariantMap SpellWatcher::uncheckedAt(int position) const
+{
+    for (const Unchecked &u : m_unchecked)
+        if (position >= u.word.start && position <= u.word.end)
+            return {{"start", u.word.start}, {"end", u.word.end}, {"word", u.word.text}, {"lang", u.lang}};
+    return {};
+}
+
+void SpellWatcher::addLanguage(const QString &lang)
+{
+    // (zirah-open takes only the languages it knows; anything else: none picked)
+    const QString dev = qEnvironmentVariable("ZIRAH_OPEN");
+    QStringList args{QStringLiteral("add-spelling")};
+    static const QRegularExpression code(QStringLiteral("^[a-z]{2,3}$"));
+    if (code.match(lang).hasMatch()) args << lang;
+    QProcess::startDetached(dev.isEmpty() ? QStringLiteral("/usr/libexec/zirah-open") : dev, args);
 }
 
 QVariantMap SpellWatcher::markAt(int position) const

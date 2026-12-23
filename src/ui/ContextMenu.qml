@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 
 // A pop-up menu in the theme's style, for right clicks and menu bars.
-// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu?, bold? },
+// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu?, bold?, strong? },
 // or a row of colour dots: { id, swatches: [{ key, color, label, on }] } (a
 // click chooses "id:key").
 // icon: a line icon before the label (an SVG path in a 24-unit box); when an
@@ -31,6 +31,7 @@ Item {
     property real fitWidth: menuWidth
     TextMetrics { id: labelMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(13) }
     TextMetrics { id: keyMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(11) }
+    TextMetrics { id: detailMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(11) }
     function fit(list) {
         const room = icons ? 24 : 0
         let w = menuWidth
@@ -40,6 +41,10 @@ Item {
             keyMetrics.text = e.shortcut || ""
             const card = (room ? 34 : 10) + labelMetrics.advanceWidth + (e.shortcut ? 24 + keyMetrics.advanceWidth : 0) + (e.submenu ? 28 : 0) + 12
             w = Math.max(w, Math.ceil(card) - room)
+            // (and its second line, whole: "Ukrainian words here aren’t checked yet")
+            detailMetrics.text = e.detail || ""
+            // (the row is the card less 12; the line starts where the label does and stops 8 short of the end)
+            if (e.detail) w = Math.max(w, Math.ceil((room ? 34 : 10) + detailMetrics.advanceWidth + 8 + 12 + 2) - room)
         }
         return width > 0 ? Math.min(w, Math.max(menuWidth, width - 8 - room)) : w
     }
@@ -311,7 +316,7 @@ Item {
                             color: parent.ink
                             opacity: entry.usable ? 1 : 0.45
                             font.family: menu.t.font; font.pixelSize: Theme.fs(13)
-                            font.weight: entry.modelData.bold ? Font.Bold : Font.Normal   // (spelling: the likeliest word)
+                            font.weight: entry.modelData.bold ? Font.Bold : entry.modelData.strong ? Font.DemiBold : Font.Normal   // (spelling: the likeliest word; a pack to add)
                         }
                         Text {
                             id: detailText

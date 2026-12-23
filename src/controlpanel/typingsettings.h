@@ -49,6 +49,9 @@ class TypingSettings : public QObject
     Q_PROPERTY(QString busy READ busy NOTIFY changed)
     Q_PROPERTY(int progress READ progress NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
+    // Language packs asked for here and not here yet (the Spelling card's bar):
+    // {lang-ru: {state: "getting" | "failed" | "password", progress (%), size (bytes to download, 0 unknown)}}
+    Q_PROPERTY(QVariantMap packs READ packs NOTIFY changed)
 
 public:
     explicit TypingSettings(QObject *parent = nullptr);
@@ -63,6 +66,7 @@ public:
     QString busy() const { return m_busy; }
     int progress() const { return m_progress; }
     QString error() const { return m_error; }
+    QVariantMap packs() const { return m_packs; }
 
     Q_INVOKABLE void refresh();
     /** Add a way to type (an offer's id): Mozc's add-on first if needed; the
@@ -82,6 +86,10 @@ public:
     Q_INVOKABLE void getLanguagePack(const QString &lang);
     /** The pack a language has in the catalog ("lang-fr"), or "" */
     Q_INVOKABLE static QString languagePack(const QString &lang);
+    /** Its pack brings the spelling list alone, not Firefox's and Office's words
+     *  (Swahili, and 0.9.7's Russian, Ukrainian, Greek, Hebrew, Basque, Galician):
+     *  the catalog says SpellingOnly=yes */
+    Q_INVOKABLE static bool spellingOnlyPack(const QString &lang);
     /** Spell check's "Add a language": the packs' download sizes, packSizes({name: bytes}) follows
      *  (nothing where add-ons don't come from zirah-updated) */
     Q_INVOKABLE void askPackSizes();
@@ -125,4 +133,5 @@ private:
     QHash<QString, Fetch> m_fetches;
     QTimer m_watch;
     bool m_checking = false;
+    QVariantMap m_packs;
 };

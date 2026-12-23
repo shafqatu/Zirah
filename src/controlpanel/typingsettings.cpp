@@ -8,11 +8,13 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSettings>
 #include <QDateTime>
 
 namespace {
@@ -296,7 +298,10 @@ void TypingSettings::checkFetches()
     }
     if (m_checking) return;
     m_checking = true;
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(updatesCall("Addons"), 15000), this);
+    // By name: a language's pack is hidden, and Addons() leaves it out until it's here
+    QDBusMessage m = updatesCall("AddonsNamed");
+    m.setArguments({QStringList(m_fetches.keys())});
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         m_checking = false;
@@ -323,6 +328,16 @@ void TypingSettings::checkFetches()
                 const int pc = o.value(QLatin1String("progress")).toInt();
                 if (name == QLatin1String("fonts-cjk") && pc != m_fontsProgress) { m_fontsProgress = pc; moved = true; }
                 if (name == QLatin1String("mozc") && pc != m_progress) { m_progress = pc; moved = true; }
+                if (m_packs.contains(name)) {
+                    QVariantMap p = m_packs.value(name).toMap();
+                    const double size = o.value(QLatin1String("downloadSize")).toDouble();
+                    if (p.value(QStringLiteral("progress")).toInt() != pc || p.value(QStringLiteral("size")).toDouble() != size) {
+                        p.insert(QStringLiteral("progress"), pc);
+                        p.insert(QStringLiteral("size"), size);
+                        m_packs.insert(name, p);
+                        moved = true;
+                    }
+                }
             } else if (r.isError() ? now - f.since > 60000 : now - f.since > 15000) {
                 // The service went away, or forgot it
                 outcome = QStringLiteral("failed");
@@ -385,10 +400,25 @@ QString TypingSettings::languagePack(const QString &lang)
     return {};
 }
 
+bool TypingSettings::spellingOnlyPack(const QString &lang)
+{
+    const QString name = languagePack(lang);
+    if (name.isEmpty()) return false;
+    QSettings conf(QStringLiteral("/usr/share/zirah/addons/") + name + QStringLiteral(".conf"), QSettings::IniFormat);
+    return conf.value(QStringLiteral("Addon/SpellingOnly")).toString() == QLatin1String("yes");
+}
+
 void TypingSettings::askPackSizes()
 {
     if (!QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir()) return;
-    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(updatesCall("Addons"), 15000), this);
+    // The packs by name (hidden: Addons() leaves them out until they're here)
+    QStringList names;
+    for (const QString &f : QDir(QStringLiteral("/usr/share/zirah/addons")).entryList({QStringLiteral("lang-*.conf")}, QDir::Files))
+        names << f.chopped(5);
+    if (names.isEmpty()) return;
+    QDBusMessage m = updatesCall("AddonsNamed");
+    m.setArguments({names.mid(0, 64)});
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 15000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         QDBusPendingReply<QString> r = *w;
@@ -408,11 +438,22 @@ void TypingSettings::askPackSizes()
 void TypingSettings::getLanguagePack(const QString &lang)
 {
     const QString name = languagePack(lang);
-    if (name.isEmpty() || m_fetches.contains(name)) return;
-    // Quietly: the language works without it (Zirah's own apps speak it);
-    // Firefox and Office follow once it's here, from the next time they open
-    installAddon(name, [name](bool ok, const QString &state) {
+    if (name.isEmpty() || m_fetches.contains(name) || m_packs.value(name).toMap().value(QStringLiteral("state")).toString() == QLatin1String("getting")) return;
+    // In the background: the language works without it (Zirah's own apps
+    // speak it, or it's for spelling only); Firefox and Office follow once
+    // it's here, from the next time they open. The Spelling card shows how far.
+    m_packs.insert(name, QVariantMap{{"state", "getting"}, {"progress", 0}, {"size", 0.0}});
+    emit changed();
+    installAddon(name, [this, name](bool ok, const QString &state) {
         qInfo().noquote() << "zirah-controlpanel: language pack" << name << (ok ? "is here" : "didn't come:") << (ok ? QString() : state);
+        if (ok || state == QLatin1String("restart")) {
+            m_packs.remove(name);
+        } else {
+            QVariantMap p = m_packs.value(name).toMap();
+            p.insert(QStringLiteral("state"), state == QLatin1String("password") ? QStringLiteral("password") : QStringLiteral("failed"));
+            m_packs.insert(name, p);
+        }
+        emit changed();
     });
 }
 

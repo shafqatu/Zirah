@@ -1586,22 +1586,27 @@ Window {
                         visible: win.isMarkdown
                         text: win.bookMode ? qsTr("Book: %1").arg(NotesApp.displayPath(win.book.folder || "")) : qsTr("Markdown")
                     }
-                    // Spell check: how many words to look at (a click is F7)
+                    // Spell check: how many words to look at (a click is F7), and
+                    // letters none of the person's lists is for ("Cyrillic not checked")
                     Item {
-                        visible: win.showEditor && notesSpell.checking && notesSpell.count > 0
+                        visible: win.showEditor && notesSpell.checking && (notesSpell.count > 0 || notesSpell.uncheckedNote !== "")
                         width: visible ? spellChip.width + 16 : 0; height: parent.height
                         Rectangle {
                             id: spellChip
                             anchors.centerIn: parent
                             width: spellText.implicitWidth + 16; height: 20
                             radius: Theme.c.square ? 0 : 10
-                            color: Theme.c.mono ? "#FFFFFF" : Qt.rgba(Qt.color(Theme.c.bad).r, Qt.color(Theme.c.bad).g, Qt.color(Theme.c.bad).b, win.t.dark ? 0.14 : 0.08)
+                            // (red only with words to look at: "Nothing to look at · Cyrillic not checked" is plain)
+                            readonly property color hue: notesSpell.count > 0 ? Theme.c.bad : Theme.c.text
+                            color: Theme.c.mono ? "#FFFFFF" : Qt.rgba(Qt.color(hue).r, Qt.color(hue).g, Qt.color(hue).b, win.t.dark ? 0.14 : (notesSpell.count > 0 ? 0.08 : 0.06))
                             border.width: Theme.c.mono ? 1 : 0
                             border.color: Theme.c.text
                             Text {
                                 id: spellText
                                 anchors.centerIn: parent
-                                text: qsTr("%n to look at · F7", "", notesSpell.count)
+                                text: notesSpell.count === 0 ? qsTr("Nothing to look at · %1").arg(notesSpell.uncheckedNote)
+                                    : notesSpell.uncheckedNote !== "" ? qsTr("%n to look at · F7 · %1", "", notesSpell.count).arg(notesSpell.uncheckedNote)
+                                    : qsTr("%n to look at · F7", "", notesSpell.count)
                                 color: Theme.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(11.5)
                             }
                             MouseArea { anchors.fill: parent; onClicked: { editor.forceActiveFocus(); notesSpell.choose("spell:next") } }

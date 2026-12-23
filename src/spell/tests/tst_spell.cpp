@@ -98,6 +98,92 @@ private slots:
         QVERIFY(e.right(QStringLiteral("سلامم")));
     }
 
+    void spellingOnlyLanguages()
+    {
+        // 0.9.7's spelling-only packs: each list checks only words in its own
+        // letters, beside English and the others
+        Engine e(QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("ru_RU"), QStringLiteral("el_GR"), QStringLiteral("he_IL")}, QString());
+        QVERIFY(e.right(QStringLiteral("Завтра")));
+        QVERIFY(!e.right(QStringLiteral("дошдь")));
+        QVERIFY(e.suggest(QStringLiteral("дошдь")).contains(QStringLiteral("дождь")));
+        QCOMPARE(e.checkedIn(QStringLiteral("дошдь")), QStringList{QStringLiteral("Русский")});
+        QVERIFY(e.right(QStringLiteral("Καλημέρα")));
+        QVERIFY(!e.right(QStringLiteral("βρεχει")));
+        QVERIFY(e.suggest(QStringLiteral("βρεχει")).contains(QStringLiteral("βρέχει")));
+        QVERIFY(e.right(QStringLiteral("גשם")));
+        QVERIFY(!e.right(QStringLiteral("גשמ")));
+        QVERIFY(e.suggest(QStringLiteral("גשמ")).contains(QStringLiteral("גשם")));
+        QCOMPARE(e.checkedIn(QStringLiteral("גשמ")), QStringList{QStringLiteral("עברית")});
+        QVERIFY(!e.right(QStringLiteral("recieve")));   // English's words still English's
+        // Ukrainian's pack not here yet: it says which pack brings it, and
+        // Cyrillic words are still Russian's to check
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("uk_UA")}, QString());
+        const QJsonArray d = e.describe();
+        QCOMPARE(d.at(1).toObject().value("state").toString(), QStringLiteral("pack"));
+        QCOMPARE(d.at(1).toObject().value("pack").toString(), QStringLiteral("lang-uk"));
+        QVERIFY(e.right(QStringLiteral("дошдь")));      // (no Cyrillic list: never marked)
+        QCOMPARE(languageFor(QStringLiteral("eu_ES"))->pack, "lang-eu");
+        QCOMPARE(languageFor(QStringLiteral("gl_ES"))->pack, "lang-gl");
+    }
+
+    void looksLike()
+    {
+        // The letter hint (board SpellingPacks, "In apps"): words no list of the
+        // person's judges, and the language they look like
+        QCOMPARE(guessLanguage(QStringLiteral("Завтра")), QStringLiteral("ru"));
+        QCOMPARE(guessLanguage(QStringLiteral("Привіт")), QStringLiteral("uk"));
+        QCOMPARE(guessLanguage(QStringLiteral("ҐАНОК")), QStringLiteral("uk"));
+        QCOMPARE(guessLanguage(QStringLiteral("Здраво")), QStringLiteral("ru"));   // (Serbian without its own letters reads as Russian)
+        QCOMPARE(guessLanguage(QStringLiteral("љубав")), QString());               // Serbian's љ
+        QCOMPARE(guessLanguage(QStringLiteral("қала")), QString());                // Kazakh's қ
+        QCOMPARE(guessLanguage(QStringLiteral("αύριο")), QStringLiteral("el"));
+        QCOMPARE(guessLanguage(QStringLiteral("שלום")), QStringLiteral("he"));
+        QCOMPARE(guessLanguage(QStringLiteral("etxea")), QString());               // Latin: no guess (Basque here)
+        QCOMPARE(guessLanguage(QStringLiteral("مرحبا")), QString());
+        Engine e(QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("de_DE")}, QString());
+        // No catalog (a development image): nothing to offer
+        QCOMPARE(e.looksLike(QStringLiteral("дошдь")), QString());
+        // Hebrew's pack held back (0.9.7: a legal check), the others there to have
+        QTemporaryDir catalog;
+        for (const char *pack : {"lang-ru", "lang-uk", "lang-el", "lang-de"})
+            write(catalog.path() + QStringLiteral("/%1.conf").arg(QLatin1String(pack)), "[Addon]\n");
+        write(catalog.path() + QStringLiteral("/nvidia.conf"), "[Addon]\n");
+        QCOMPARE(Engine::catalogPacks(catalog.path()), (QSet<QString>{"lang-ru", "lang-uk", "lang-el", "lang-de"}));
+        e.setPacks(Engine::catalogPacks(catalog.path()));
+        QCOMPARE(e.looksLike(QStringLiteral("дошдь")), QStringLiteral("ru"));
+        QCOMPARE(e.looksLike(QStringLiteral("καλημέρα")), QStringLiteral("el"));
+        QCOMPARE(e.looksLike(QStringLiteral("שלום")), QString());
+        QCOMPARE(e.looksLike(QStringLiteral("recieve")), QString());   // checked (and wrong)
+        QCOMPARE(e.looksLike(QStringLiteral("hello")), QString());
+        QCOMPARE(e.looksLike(QStringLiteral("ЮНЕСКО")), QString());    // all capitals: not worth checking
+        QCOMPARE(e.looksLike(QStringLiteral("我们")), QString());       // Chinese: no list needed
+        // Russian's list here: checked, so no hint
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("ru_RU")}, QString());
+        QCOMPARE(e.looksLike(QStringLiteral("дошдь")), QString());
+        QCOMPARE(e.looksLike(QStringLiteral("αύριο")), QStringLiteral("el"));
+        // ... but it can't judge Ukrainian's і, ї, є, ґ or Serbian's љ: never
+        // marked by it, the Ukrainian word hinted as Ukrainian
+        QVERIFY(!e.right(QStringLiteral("дошдь")));
+        QVERIFY(e.right(QStringLiteral("Привіт")));
+        QCOMPARE(e.looksLike(QStringLiteral("Привіт")), QStringLiteral("uk"));
+        QVERIFY(e.right(QStringLiteral("љубав")));
+        QCOMPARE(e.looksLike(QStringLiteral("љубав")), QString());
+        QVERIFY(e.checkedIn(QStringLiteral("Привіт")).isEmpty());
+        QVERIFY(alphabetHas(QStringLiteral("ru_RU"), QStringLiteral("Ёлка")));
+        QVERIFY(!alphabetHas(QStringLiteral("uk_UA"), QStringLiteral("объём")));
+        QVERIFY(alphabetHas(QStringLiteral("uk_UA"), QStringLiteral("ҐАНОК")));
+        QVERIFY(alphabetHas(QStringLiteral("uk_UA"), QStringLiteral("мʼясо")));
+        QVERIFY(alphabetHas(QStringLiteral("de_DE"), QStringLiteral("Straße")));
+        // Their own Ukrainian, its pack not here yet: Ukrainian, whatever the letters
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("uk_UA")}, QString());
+        QCOMPARE(e.looksLike(QStringLiteral("дошдь")), QStringLiteral("uk"));
+        // Their own Urdu (no free list): Arabic letters are theirs, never hinted
+        e.setLanguages({QStringLiteral("en_US"), QStringLiteral("ur_PK")}, QString());
+        QCOMPARE(e.looksLike(QStringLiteral("مرحبا")), QString());
+    }
+
     void englishAndPacks()
     {
         Engine e(QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
@@ -190,7 +276,10 @@ private slots:
         QTemporaryDir home;
         const QString config = home.path() + QStringLiteral("/.config/zirah");
         write(config + QStringLiteral("/shell.json"), R"({"prefs": {"region.languages": "en_US:de_DE"}})");
-        Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+        const QString catalog = home.path() + QStringLiteral("/catalog");
+        write(catalog + QStringLiteral("/lang-ru.conf"), "[Addon]\n");
+        write(catalog + QStringLiteral("/lang-el.conf"), "[Addon]\n");
+        Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS), catalog);
         server.setIdle(0);
         const QString path = home.path() + QStringLiteral("/run/socket");
         QVERIFY(server.listen(path));
@@ -219,6 +308,11 @@ private slots:
         QCOMPARE(r.value("langs").toArray().size(), 2);
         r = ask(a, {{"id", 2}, {"op", "check"}, {"words", QJsonArray{"hello", "recieve", "Grüße", "Grüsse"}}});
         QCOMPARE(r.value("bad").toArray(), (QJsonArray{1, 3}));
+        QCOMPARE(r.value("unchecked").toArray().size(), 0);
+        // Words in letters none of the person's lists is for, and what they look like
+        r = ask(a, {{"id", 21}, {"op", "check"}, {"words", QJsonArray{"hello", "завтра", "αύριο"}}});
+        QCOMPARE(r.value("bad").toArray().size(), 0);
+        QCOMPARE(r.value("unchecked").toArray(), (QJsonArray{QJsonArray{1, "ru"}, QJsonArray{2, "el"}}));
         r = ask(a, {{"id", 3}, {"op", "suggest"}, {"word", "recieve"}});
         QVERIFY(r.value("words").toArray().contains(QJsonValue("receive")));
         r = ask(a, {{"id", 4}, {"op", "add"}, {"word", "recieve"}, {"app", "Notes"}});
@@ -270,7 +364,7 @@ private slots:
         QCOMPARE(::bind(fd, reinterpret_cast<sockaddr *>(&addr), sizeof addr), 0);
         QCOMPARE(::listen(fd, 8), 0);
         {
-            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS), home.path() + QStringLiteral("/catalog"));
             QVERIFY(server.listenHandedOver(fd));
             QLocalSocket a;
             a.connectToServer(path);
@@ -280,7 +374,7 @@ private slots:
         QVERIFY(QFileInfo::exists(path));
         // ... while a socket of its own goes with it
         {
-            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS), home.path() + QStringLiteral("/catalog"));
             QVERIFY(server.listen(home.path() + QStringLiteral("/own")));
             QVERIFY(QFileInfo::exists(home.path() + QStringLiteral("/own")));
         }

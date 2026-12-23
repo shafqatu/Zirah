@@ -40,6 +40,15 @@ const QList<Language> &languages()
         {"sw", "sw_TZ", "lang-sw", Kind::Hunspell, QChar::Script_Latin},
         {"ar", "ar", "lang-ar", Kind::Hunspell, QChar::Script_Arabic},
         {"hi", "hi_IN", "lang-hi", Kind::Hunspell, QChar::Script_Devanagari},
+        // Spelling only (0.9.7, OK'd 23 Dec 2026): Zirah doesn't speak these yet,
+        // their packs bring the list alone. Each is checked only against words
+        // in its own letters, so Cyrillic words go to Russian and Ukrainian
+        {"ru", "ru_RU", "lang-ru", Kind::Hunspell, QChar::Script_Cyrillic},
+        {"uk", "uk_UA", "lang-uk", Kind::Hunspell, QChar::Script_Cyrillic},
+        {"el", "el_GR", "lang-el", Kind::Hunspell, QChar::Script_Greek},
+        {"he", "he_IL he", "lang-he", Kind::Hunspell, QChar::Script_Hebrew},
+        {"eu", "eu eu_ES", "lang-eu", Kind::Hunspell, QChar::Script_Latin},
+        {"gl", "gl_ES gl", "lang-gl", Kind::Hunspell, QChar::Script_Latin},
         // No good free list (21 Dec 2026): leave them out rather than make one
         {"ur", "", "", Kind::None, QChar::Script_Arabic},
         {"ps", "", "", Kind::None, QChar::Script_Arabic},
@@ -103,6 +112,44 @@ QChar::Script scriptOf(const QString &word)
         if (QChar::isLetter(c)) return QChar::script(c);
     }
     return QChar::Script_Unknown;
+}
+
+bool alphabetHas(const QString &code, const QString &word)
+{
+    static const QString russian = QStringLiteral("абвгдеёжзийклмнопрстуфхцчшщъыьэюя");
+    // (with Ukrainian's apostrophe ʼ, U+02BC, which counts as a letter: "мʼясо")
+    static const QString ukrainian = QStringLiteral("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяʼ");
+    const QString lang = code.section(u'_', 0, 0);
+    const QString *letters = lang == QLatin1String("ru") ? &russian : lang == QLatin1String("uk") ? &ukrainian : nullptr;
+    if (!letters) return true;
+    for (const QChar c : word)
+        if (c.isLetter() && !letters->contains(c.toLower())) return false;
+    return true;
+}
+
+QString guessLanguage(const QString &word)
+{
+    switch (scriptOf(word)) {
+    case QChar::Script_Greek:
+        return QStringLiteral("el");
+    case QChar::Script_Hebrew:
+        return QStringLiteral("he");
+    case QChar::Script_Cyrillic: {
+        // Letters of Cyrillic's other languages (Serbian, Macedonian, Belarusian,
+        // Kazakh, Tatar…): not Russian or Ukrainian, so no guess
+        static const QString others = QStringLiteral("ђћџљњјўѓќѕәғқңөұүһҗҙҫӣӯҷҳӑӗӳӹ");
+        static const QString ukrainian = QStringLiteral("іїєґ");
+        bool uk = false;
+        for (const QChar c : word) {
+            const QChar l = c.toLower();
+            if (others.contains(l)) return {};
+            uk = uk || ukrainian.contains(l);
+        }
+        return uk ? QStringLiteral("uk") : QStringLiteral("ru");
+    }
+    default:
+        return {};
+    }
 }
 
 }   // namespace zirah::spell
