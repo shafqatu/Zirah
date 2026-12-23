@@ -90,12 +90,19 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
+                    // Lent to a child, or without new apps (src/lend): why there's no Install
+                    NoInstalls {
+                        anchors.right: parent.right
+                        visible: !page.job && !page.app.installed && Store.noInstalls
+                        width: Math.min(implicitWidth, page.width * 0.45)
+                    }
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        visible: !page.job
+                        visible: !page.job && (!!page.app.installed || !Store.noInstalls)
                         PushButton {
-                            visible: !!page.app.installed
+                            // (a borrower removes only their own: src/lend)
+                            visible: !!page.app.installed && (!Store.lent || !!page.app.mine)
                             text: qsTr("Remove…")
                             property string command: "remove"
                             onClicked: win.run(command)
@@ -109,6 +116,8 @@ Item {
                         PushButton {
                             primary: true
                             text: page.app.installed ? qsTr("Open") : qsTr("Install")
+                            // (while lent: checked apps only, into the borrower's space)
+                            enabled: !!page.app.installed || !Store.lent || !page.app.community
                             property string command: page.app.installed ? "open" : "install"
                             onClicked: win.run(command)
                         }
@@ -131,8 +140,12 @@ Item {
                     }
                     Text {
                         anchors.right: parent.right
-                        visible: !page.job
-                        text: page.app.installed ? (page.app.held ? qsTr("Kept at %1 · you went back").arg(page.app.heldVersion) : qsTr("Installed for everyone · %1").arg(page.app.installedVersion || ""))
+                        visible: !page.job && (!!page.app.installed || !Store.noInstalls)
+                        text: page.app.installed && Store.lent && page.app.mine ? qsTr("In %1’s space · %2").arg(Lend.name).arg(page.app.installedVersion || "")
+                              : page.app.installed ? (page.app.held ? qsTr("Kept at %1 · you went back").arg(page.app.heldVersion) : qsTr("Installed for everyone · %1").arg(page.app.installedVersion || ""))
+                              // While lent (src/lend): into the borrower's own space, and only checked apps
+                              : Store.lent && page.app.community ? qsTr("Only checked apps while this computer is lent")
+                              : Store.lent ? qsTr("Into %1’s space only · %2").arg(Lend.name).arg(page.app.sizeLine || page.app.size)
                               : page.app.community ? qsTr("For everyone here · asks the administrator · %1").arg(page.app.sizeLine || page.app.size)
                               : qsTr("For everyone here · no password · %1").arg(page.app.sizeLine || page.app.size)
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
@@ -223,7 +236,8 @@ Item {
                                 { k: qsTr("Size"), v: page.app.sizeText || "", s: page.app.runtimeText || "" },
                                 { k: qsTr("Version"), v: [page.app.installed ? page.app.installedVersion : page.app.version, page.app.installed ? "" : page.app.versionDate].filter(x => !!x).join(" · "), s: page.app.installed && page.app.version && page.app.version !== page.app.installedVersion ? qsTr("%1 on Flathub").arg(page.app.version) : "" },
                                 { k: qsTr("Licence"), v: page.app.proprietary ? qsTr("Proprietary") : qsTr("Open source (%1)").arg(page.app.license || "?"), s: page.app.proprietary ? qsTr("Its maker doesn’t share the source code.") : "" },
-                                { k: qsTr("Installs for"), v: qsTr("Everyone on this computer"), s: page.app.community ? qsTr("Asks the administrator: a community app.") : qsTr("No password: it can’t change the system.") },
+                                Store.lent && (!page.app.installed || page.app.mine) ? { k: qsTr("Installs for"), v: qsTr("Into %1’s space only").arg(Lend.name), s: qsTr("Nobody else on this computer gets it, and nothing changes for %1.").arg(Lend.ownerFirst) }
+                                : { k: qsTr("Installs for"), v: qsTr("Everyone on this computer"), s: page.app.community ? qsTr("Asks the administrator: a community app.") : qsTr("No password: it can’t change the system.") },
                                 { k: qsTr("Updates"), v: Store.autoUpdate ? qsTr("By themselves, in the background") : qsTr("When you choose, in Updates"), s: "" }
                             ]
                             delegate: Column {

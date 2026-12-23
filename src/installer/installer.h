@@ -34,6 +34,10 @@
 // the site from Downloads (About, on its D-Bus name), and offers Downloads.
 //
 // Nothing is installed by opening a package: only install() does, after the question.
+//
+// While this computer is lent (src/lend) to a child, or without installing
+// apps, nothing is installed or opened once: the window says
+// "Installing isn’t part of this lending" instead.
 #include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
@@ -90,6 +94,14 @@ class Installer : public QObject
     // Center says so: { state: "" (none) | "checking" | "none" | "not" | "found", title, text,
     // waiting (Install was pressed: it goes on when the check is done), name, system, does, busy }
     Q_PROPERTY(QVariantMap virus READ virus NOTIFY changed)
+    // While this computer is lent to a child, or lent without installing apps (src/lend):
+    // nothing is installed or opened from here, and the window says why
+    Q_PROPERTY(bool noInstalls READ noInstalls NOTIFY changed)
+    // While it's lent, why nothing is installed from here: "noApps" (a child, or
+    // lent without installing apps), "unchecked" (any borrower: a package Zirah
+    // can't check needs an administrator, and a borrower has none; checked apps
+    // come from the Store), or ""
+    Q_PROPERTY(QString lentOff READ lentOff NOTIFY changed)
   public:
     explicit Installer(QObject *parent = nullptr);
 
@@ -118,6 +130,8 @@ class Installer : public QObject
     QString failCode() const { return m_failCode; }
     QVariantMap origin() const { return m_origin; }
     QVariantMap virus() const { return m_virus; }
+    bool noInstalls() const;
+    QString lentOff() const;
 
     /** The app was dragged to Applications (or Install… pressed): the question. */
     Q_INVOKABLE void ask();

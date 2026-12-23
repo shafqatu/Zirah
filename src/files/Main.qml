@@ -1118,6 +1118,7 @@ Window {
         if (was[id]) id = was[id]
         if (id.startsWith("size:")) { const s = id.slice(5).split("x"); win.width = s[0]; win.height = s[1]; return }   // (tests)
         if (id.startsWith("side:")) { if (sideBySide) sidesLoader.item.run(id.slice(5)); return }
+        if (id.startsWith("stick:")) { lentBar.chosen(Number(id.slice(6))); return }   // Copy to a stick, while lent
         if (id.startsWith("sides:")) {   // (tests: "sides:RIGHT", this folder and that one side by side)
             if (!sideBySide) toggleSideBySide()
             sidesLoader.item.rightPane.show(id.slice(6))
@@ -1298,7 +1299,7 @@ Window {
                 id: viewArea
                 anchors.top: cloudBanner.visible ? cloudBanner.bottom : tabBar.bottom
                 anchors.topMargin: cloudBanner.visible ? 4 : 0
-                anchors.bottom: meaningStrip.top
+                anchors.bottom: lentBar.top
                 width: parent.width
                 clip: true
 
@@ -1388,6 +1389,14 @@ Window {
                     border.width: 2
                     border.color: win.mono ? win.t.cText : win.t.accent
                 }
+            }
+
+            // While this computer is lent: what becomes of the borrower's files, and Copy to a stick (src/lend)
+            LentBar {
+                id: lentBar
+                anchors.bottom: meaningStrip.top
+                width: parent.width
+                host: win
             }
 
             // What means the same as what's typed (search by meaning, when it's on)

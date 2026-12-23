@@ -32,11 +32,12 @@ Glass {
         Network.setSiteRule(appKey, appKey === "*" ? "" : name, s.host || s.ip, verdict)
     }
     // Allowed or waiting: block it. Blocked by you: allow it again. Blocked by
-    // a list, or by Cloud drives' own walls (only its drives' servers):
+    // a list, by Cloud drives' own walls (only its drives' servers) or by a
+    // lending to a child (only the sites the owner ticked: src/lend):
     // nothing here. Waiting: either.
     function canBlockSite(s) { return !!s && s.action !== "deny" }
     function canAllowSite(s) {
-        return !!s && ((s.action === "deny" && !String(s.why || "").startsWith("list:") && s.why !== "clouds") || s.action === "wait")
+        return !!s && ((s.action === "deny" && !String(s.why || "").startsWith("list:") && s.why !== "clouds" && s.why !== "lend") || s.action === "wait")
     }
     readonly property bool canBlock: canBlockSite(site)
     readonly property bool canAllow: canAllowSite(site)

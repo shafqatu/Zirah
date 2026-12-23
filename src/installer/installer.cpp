@@ -1,5 +1,6 @@
 #include "installer.h"
 #include "installedpackages.h"
+#include "lendinfo.h"
 #include "storematch.h"
 
 #include "activation.h"
@@ -174,6 +175,8 @@ void Installer::setStart(const QString &path, bool askNow, const QString &show)
 
 Installer::Installer(QObject *parent) : QObject(parent)
 {
+    // Lent or given back (src/lend): noInstalls
+    connect(LendInfo::create(nullptr, nullptr), &LendInfo::statusChanged, this, &Installer::changed);
     m_path = QFileInfo(s_path).absoluteFilePath();
     // What's known at once (the cache, or a guess from the file's name),
     // then the package read in full in the background
@@ -292,6 +295,24 @@ QString Installer::userName() const
     if (!pw) return {};
     const QString gecos = QString::fromUtf8(pw->pw_gecos).section(u',', 0, 0).trimmed();
     return gecos.isEmpty() ? QString::fromUtf8(pw->pw_name) : gecos;
+}
+
+bool Installer::noInstalls() const
+{
+    const LendInfo *l = LendInfo::create(nullptr, nullptr);
+    return l->borrower() && (l->child() || !l->status().value(QStringLiteral("switches")).toMap().value(QStringLiteral("installs"), true).toBool());
+}
+
+QString Installer::lentOff() const
+{
+    if (noInstalls()) return QStringLiteral("noApps");
+    const LendInfo *l = LendInfo::create(nullptr, nullptr);
+    if (!l->borrower()) return {};
+    // Every kind the window installs: into a box, Wine's walls or (a bundle or
+    // a .flatpakref, from anywhere) Flatpak; none of them is checked
+    const QString kind = m_info.value(QStringLiteral("kind")).toString();
+    static const QStringList unchecked{QStringLiteral("deb"), QStringLiteral("rpm"), QStringLiteral("appimage"), QStringLiteral("windows"), QStringLiteral("flatpak")};
+    return unchecked.contains(kind) ? QStringLiteral("unchecked") : QString();
 }
 
 void Installer::setState(const QString &s, const QString &error)
@@ -464,6 +485,7 @@ void Installer::boxEvent(const QVariantMap &e)
 
 void Installer::install()
 {
+    if (!lentOff().isEmpty()) return;   // (lent: src/lend)
     if ((m_state != QStringLiteral("ask") && m_state != QStringLiteral("package") && m_state != QStringLiteral("store"))
         || !m_info.value(QStringLiteral("checked")).toBool() || !m_info.value(QStringLiteral("canInstall")).toBool())
         return;
@@ -507,7 +529,7 @@ void Installer::install()
 
 void Installer::openOnce()
 {
-    if (!m_onceOffered || m_process) return;
+    if (!m_onceOffered || m_process || noInstalls()) return;
     // Its own "Opening…" window takes over; --say: what goes wrong is a notification, not only a line
     const QString why = zirahopen::startApp({QString::fromLatin1(zirah::once::kProgram), QStringLiteral("open"), m_path, QStringLiteral("--from"), QStringLiteral("Installer"), QStringLiteral("--say")},
                                              QStringLiteral("org.zirah.Once"), m_info.value(QStringLiteral("name")).toString(), QDir::homePath(), zirah::launchToken());
@@ -846,7 +868,7 @@ bool Installer::launchWindows(const QStringList &args, const QString &unitHint)
 
 void Installer::runWindows(const QString &action)
 {
-    if (m_info.value(QStringLiteral("kind")).toString() != QStringLiteral("windows") || m_process) return;
+    if (m_info.value(QStringLiteral("kind")).toString() != QStringLiteral("windows") || m_process || !lentOff().isEmpty()) return;
     if (m_state != QStringLiteral("package") && m_state != QStringLiteral("store")) return;
     if (!m_info.value(QStringLiteral("checked")).toBool() || !m_info.value(QStringLiteral("canInstall")).toBool()) return;
     const QVariantMap w = m_info.value(QStringLiteral("windows")).toMap();

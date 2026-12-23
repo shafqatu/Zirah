@@ -35,6 +35,15 @@
 //     community on|off      the community apps' remote
 //     …and everything the helper does.
 //
+//   zirah-store-helper --user (not root, not through pkexec: the person's own
+//   user installation, ~/.local/share/flatpak; while this computer is lent,
+//   src/lend, the borrower's store installs this way, into their own space)
+//     install REF           a checked app, from their own "flathub" remote, which
+//                           this sets up (or sets back) to Flathub's verified subset
+//     update [APPID…]       their own apps and runtimes
+//     remove APPID          one of their own apps
+//   Nothing of the system installation, and no state files.
+//
 // Output: one JSON object per line on standard output, for the store:
 //   {"progress":N,"step":i,"steps":n,"ref":"…","status":"…"}   while working
 //   (with "total": the bytes to download, once known, and "done": the bytes so far)
@@ -81,6 +90,7 @@ constexpr bool kAdmin = false;
 #endif
 
 const QString kState = QStringLiteral("/var/lib/zirah-store");
+bool g_user = false;    // --user: the person's own installation (see the top)
 const char *kChecked = "flathub";
 const char *kCommunity = "flathub-community";
 const char *kRepoFile = "/usr/share/zirah/store/flathub.flatpakrepo";
@@ -109,6 +119,7 @@ QString errText(GError *e) { return e ? QString::fromUtf8(e->message) : QStringL
 
 QJsonObject readJson(const QString &name)
 {
+    if (g_user) return {};   // (the state files are the system installation's)
     QFile f(kState + QLatin1Char('/') + name);
     if (!f.open(QIODevice::ReadOnly)) return {};
     return QJsonDocument::fromJson(f.readAll()).object();
@@ -116,6 +127,7 @@ QJsonObject readJson(const QString &name)
 
 void writeJson(const QString &name, const QJsonObject &o)
 {
+    if (g_user) return;
     QDir().mkpath(kState);
     ::chmod(QFile::encodeName(kState).constData(), 0755);
     QSaveFile f(kState + QLatin1Char('/') + name);
@@ -527,6 +539,7 @@ int cmdUpdate(FlatpakInstallation *inst, const QStringList &named, const QString
     // Updates come from wherever each app came from; the checked-only rule is
     // about new apps. Nothing may come from a remote the store doesn't know.
     run.allowedRemotes = {QString::fromLatin1(kChecked), QString::fromLatin1(kCommunity)};
+    if (g_user) run.allowedRemotes = {QString::fromLatin1(kChecked)};
     GPtr<FlatpakTransaction> t(newTransaction(inst, run, &err));
     if (!t) return fail(errText(err));
     int added = 0;
@@ -653,7 +666,8 @@ int cmdRelease(FlatpakInstallation *inst, const QString &id)
 
 int cmdRemove(FlatpakInstallation *inst, const QString &id)
 {
-    if (!kAdmin) return fail(QStringLiteral("Removing an app needs the administrator"), QStringLiteral("refused"), 2);
+    // (one of the person's own apps needs nobody)
+    if (!kAdmin && !g_user) return fail(QStringLiteral("Removing an app needs the administrator"), QStringLiteral("refused"), 2);
     if (!validAppId(id)) return fail(QStringLiteral("not an app: %1").arg(id), QStringLiteral("usage"), 3);
     g_autoptr(GError) err = nullptr;
     g_autoptr(GPtrArray) apps = flatpak_installation_list_installed_refs_by_kind(inst, FLATPAK_REF_KIND_APP, nullptr, &err);
@@ -804,13 +818,56 @@ int cmdAuto(FlatpakInstallation *inst)
     return rc;
 }
 
+// --user: the person's own "flathub", Flathub's verified subset as the system's
+// is (zirah-flathub.service); added the first time, set back if it was changed
+int userFlathub()
+{
+    auto flatpak = [](const QStringList &args, QString *out = nullptr) {
+        QProcess p;
+        p.setProcessChannelMode(QProcess::MergedChannels);
+        p.start(QStringLiteral("/usr/bin/flatpak"), args);
+        if (!p.waitForFinished(120000)) { p.kill(); p.waitForFinished(); return false; }
+        if (out) *out = QString::fromUtf8(p.readAll());
+        return p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+    };
+    QString list;
+    flatpak({QStringLiteral("remotes"), QStringLiteral("--user"), QStringLiteral("--show-disabled"), QStringLiteral("--columns=name,subset,options")}, &list);
+    bool there = false, verified = false, disabled = false;
+    for (const QString &line : list.split(QLatin1Char('\n'))) {
+        const QStringList f = line.split(QRegularExpression(QStringLiteral("[\\s,]+")), Qt::SkipEmptyParts);
+        if (f.value(0) != QLatin1String(kChecked)) continue;
+        there = true;
+        verified = f.contains(QStringLiteral("verified"));
+        disabled = f.contains(QStringLiteral("disabled"));
+    }
+    if (!there) {
+        say({{"progress", 0}, {"status", QStringLiteral("refreshing flathub")}});
+        if (!flatpak({QStringLiteral("remote-add"), QStringLiteral("--user"), QStringLiteral("--if-not-exists"), QStringLiteral("--subset=verified"),
+                      QStringLiteral("--title=Flathub"), QString::fromLatin1(kChecked), QString::fromLatin1(kRepoFile)}))
+            return fail(QStringLiteral("Flathub couldn’t be set up for this account"), QStringLiteral("noremote"));
+        return 0;
+    }
+    if (!verified || disabled) {
+        if (!flatpak({QStringLiteral("remote-modify"), QStringLiteral("--user"), QStringLiteral("--subset=verified"), QStringLiteral("--enable"), QString::fromLatin1(kChecked)}))
+            return fail(QStringLiteral("This account’s Flathub couldn’t be set to checked apps only"), QStringLiteral("noremote"));
+    }
+    return 0;
+}
+
 }   // namespace
 
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    const QStringList args = app.arguments().mid(1);
-    if (geteuid() != 0) return fail(QStringLiteral("run through pkexec"), QStringLiteral("usage"), 3);
+    QStringList args = app.arguments().mid(1);
+    // The person's own installation: as themselves, never as root
+    if (args.value(0) == QLatin1String("--user")) {
+        if (kAdmin) return fail(QStringLiteral("--user is zirah-store-helper’s"), QStringLiteral("usage"), 3);
+        if (geteuid() == 0 || qEnvironmentVariableIsSet("PKEXEC_UID")) return fail(QStringLiteral("--user is for the person’s own apps, not root"), QStringLiteral("usage"), 3);
+        g_user = true;
+        args.removeFirst();
+    }
+    if (!g_user && geteuid() != 0) return fail(QStringLiteral("run through pkexec"), QStringLiteral("usage"), 3);
     const bool viaPkexec = qEnvironmentVariableIsSet("PKEXEC_UID");
     if (args.isEmpty()) return fail(QStringLiteral("no command"), QStringLiteral("usage"), 3);
     const QString cmd = args.first();
@@ -825,15 +882,26 @@ int main(int argc, char *argv[])
     qunsetenv("GIO_EXTRA_MODULES");
     qunsetenv("LD_PRELOAD");
 
+    if (g_user) {
+        const bool known = (cmd == QLatin1String("install") && args.size() == 2) || cmd == QLatin1String("update") || (cmd == QLatin1String("remove") && args.size() == 2);
+        if (!known) return fail(QStringLiteral("--user: install REF, update [APPID…] or remove APPID"), QStringLiteral("usage"), 3);
+    }
+
     // One at a time: the timer and a person can't change the apps together
-    const int lock = ::open("/run/zirah-store.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    // (the person's own: one of their changes at a time)
+    const QByteArray lockPath = g_user ? QFile::encodeName(qEnvironmentVariable("XDG_RUNTIME_DIR", QDir::tempPath()) + QStringLiteral("/zirah-store-user.lock"))
+                                       : QByteArray("/run/zirah-store.lock");
+    const int lock = ::open(lockPath.constData(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (lock >= 0 && ::flock(lock, LOCK_EX | LOCK_NB) != 0) {
         say({{"status", QStringLiteral("waiting")}, {"progress", 0}});
         ::flock(lock, LOCK_EX);
     }
 
     g_autoptr(GError) err = nullptr;
-    GPtr<FlatpakInstallation> inst(flatpak_installation_new_system(nullptr, &err));
+    if (g_user && cmd == QLatin1String("install")) {
+        if (const int rc = userFlathub()) return rc;
+    }
+    GPtr<FlatpakInstallation> inst(g_user ? flatpak_installation_new_user(nullptr, &err) : flatpak_installation_new_system(nullptr, &err));
     if (!inst) return fail(errText(err));
     flatpak_installation_set_no_interaction(inst.get(), TRUE);
 

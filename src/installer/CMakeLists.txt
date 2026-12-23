@@ -23,6 +23,8 @@ qt_add_executable(zirah-installer
     ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# While this computer is lent (src/lend): a child, or a lending without new apps, installs nothing
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-installer
     URI Zirah.Installer
     VERSION 1.0
@@ -49,11 +51,13 @@ qt_add_qml_module(zirah-installer
         # "Check for viruses" of a program from the internet (src/viruscheck)
         VirusLine.qml
         VirusView.qml
+        LentView.qml
     SOURCES
         installer.cpp installer.h
         storematch.cpp storematch.h
+        ${ZIRAH_LEND_CLIENT}
 )
-target_include_directories(zirah-installer PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/open ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-installer PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/open ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-installer PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent
     zirahuiplugin

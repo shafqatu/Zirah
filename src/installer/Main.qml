@@ -16,9 +16,13 @@ Window {
     readonly property string step: Installer.state
     // A Windows program has its own card (its choices are on it)
     readonly property bool windows: info.kind === "windows"
+    // Lent to a child, or without new apps (src/lend): the package's steps say why instead
+    // Lent (src/lend): a child, or without new apps; or any borrower and a package Zirah can't check
+    readonly property bool lentOff: Installer.lentOff !== "" && ["package", "store", "ask"].includes(step)
     // As tall as the step it shows, and not resizable
     readonly property int contentHeight: Math.ceil(stepPanel.y + stepHeight + t.panelGap)
-    readonly property real stepHeight: step === "package" ? (windows ? windowsView.implicitHeight : packageView.implicitHeight)
+    readonly property real stepHeight: lentOff ? lentView.implicitHeight
+                                     : step === "package" ? (windows ? windowsView.implicitHeight : packageView.implicitHeight)
                                      : step === "store" ? storeView.implicitHeight
                                      : step === "ask" ? askView.implicitHeight
                                      : step === "cant" ? cantView.implicitHeight
@@ -169,7 +173,7 @@ Window {
 
         PackageView {
             id: packageView
-            visible: win.step === "package" && !win.windows
+            visible: win.step === "package" && !win.windows && !win.lentOff
             focus: visible
             width: parent.width
             info: win.info
@@ -181,7 +185,7 @@ Window {
 
         WindowsView {
             id: windowsView
-            visible: win.step === "package" && win.windows
+            visible: win.step === "package" && win.windows && !win.lentOff
             focus: visible
             width: parent.width
             info: win.info
@@ -191,7 +195,7 @@ Window {
 
         StoreView {
             id: storeView
-            visible: win.step === "store"
+            visible: win.step === "store" && !win.lentOff
             focus: visible
             width: parent.width
             info: win.info
@@ -204,7 +208,7 @@ Window {
 
         AskView {
             id: askView
-            visible: win.step === "ask"
+            visible: win.step === "ask" && !win.lentOff
             focus: visible
             width: parent.width
             info: win.info
@@ -214,6 +218,17 @@ Window {
                 else Installer.back()
             }
             onInstallRequested: win.run("install")
+        }
+
+        LentView {
+            id: lentView
+            visible: win.lentOff
+            focus: visible
+            width: parent.width
+            info: win.info
+            unchecked: Installer.lentOff === "unchecked"
+            onCloseRequested: win.close()
+            onStoreRequested: win.run("fromStore")
         }
 
         CantView {

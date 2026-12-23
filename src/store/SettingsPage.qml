@@ -176,7 +176,7 @@ Item {
                     title: qsTr("Community apps")
                     sub: Store.communityOn ? qsTr("On · shown with a Community label") : qsTr("Off · shown with a Community label")
                     on: Store.communityOn
-                    locked: !!Store.jobs["*community"]
+                    locked: !!Store.jobs["*community"] || Store.lent      // (while lent: the owner's, src/lend)
                     text: qsTr("Anyone can publish these. Flathub checks how each one is built, not who made it. Installing one asks for the administrator’s password.")
                     foot: Store.jobs["*community"] ? Store.jobs["*community"].status : (Store.communityOn ? qsTr("Turning this off asks for the administrator’s password") : qsTr("Turning this on asks for the administrator’s password"))
                     footIcon: "lock"
@@ -190,7 +190,7 @@ Item {
                     width: col.half
                     title: qsTr("Update apps by themselves"); icon: "refresh"; hue: "#059669"
                     text: qsTr("In the background, a few at a time, and never on a metered network. Any update can be undone in Updates.")
-                    hasSwitch: true; on: Store.autoUpdate; busy: !!Store.jobs["*autoupdate"]
+                    hasSwitch: true; on: Store.autoUpdate; busy: !!Store.jobs["*autoupdate"] || Store.lent
                     onToggled: (v) => Store.setAutoUpdate(v)
                 }
                 SettingCard {

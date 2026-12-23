@@ -31,6 +31,9 @@ target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/probl
 # Help from a friend (src/friend): its card under Sharing, its visits in Security Center
 include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
 target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/friend ${CMAKE_SOURCE_DIR}/friend/panel ${CMAKE_SOURCE_DIR}/language)
+# Lend it safely (src/lend/CONTRACT.md): Security Center › Lending reads the record (the Lend singleton)
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
+target_include_directories(zirah-control-panel PRIVATE ${ZIRAH_LEND_INCLUDES})
 qt_add_qml_module(zirah-control-panel
     URI Zirah.ControlPanel
     VERSION 1.0
@@ -221,6 +224,11 @@ qt_add_qml_module(zirah-control-panel
         OnceWeek.qml
         OnceMark.qml
         OnceSummary.qml
+        # Security Center › Lending: every time this computer was lent (src/lend; canvas board LendBack, "Afterwards")
+        LendingPage.qml
+        LendingSummary.qml
+        LendingLane.qml
+        LendWords.js
         # Security Center › Viruses (src/viruscheck; canvas board VirusAround), with the window's own pictures
         VirusesPage.qml
         VirusesAway.qml
@@ -271,6 +279,7 @@ qt_add_qml_module(zirah-control-panel
         ${ZIRAH_PROBLEMS_CLIENT}
         ${ZIRAH_TRAVEL_CLIENT}
         ${ZIRAH_FRIEND_VISITS} ${ZIRAH_FRIEND_PANEL}
+        ${ZIRAH_LEND_CLIENT}
         # Viruses: the list, the last checks and what's locked away (zirah-virusd)
         virusinfo.cpp virusinfo.h ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h
         # The diary of every locker, and its ways back (the zirah-diary command)

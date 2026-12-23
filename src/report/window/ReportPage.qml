@@ -26,6 +26,12 @@ PageBody {
             onLook: modelData.kind === "places" ? Report.look(modelData.id) : Weekly.open(modelData.open)
         }
     }
+    // Lent this week (src/lend)
+    LentCard {
+        visible: rows.length > 0
+        Layout.fillWidth: true; Layout.preferredHeight: implicitHeight
+        rows: page.r.lent || []
+    }
     PlainCard {
         visible: !!page.r.went
         Layout.fillWidth: true; Layout.fillHeight: true

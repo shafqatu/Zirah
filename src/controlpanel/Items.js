@@ -63,6 +63,8 @@ var parts = [
     { id: "travel/locks", group: "Security & Privacy", label: "Stricter while away", desc: "Six locks for the road", long: "A PIN at start, no fingerprint, new USB devices wait, locked when the lid closes, VPN first on open Wi-Fi, and not seen by others.", words: "travel trip strict stricter locks pin fingerprint usb lid vpn open wi-fi wifi hidden nearby bluetooth remote border", bg: "#F3E7DB", fg: "#8A4F24", page: true, d: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3" },
     { id: "security/visits", group: "Security & Privacy", label: "Help from a friend", desc: "Who helped, and what they did", long: "The visits of the last 30 days: what was opened, changed and sent, and the way back.", words: "friend help helped visits visit support remote assistance screen sharing who was here what did they do history record change back", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M2.5 19c0-3.3 2.4-5.5 5.5-5.5 1.2 0 2.3.3 3.2.9 M13 8l8 3.2-3.6 1.2L16.2 16z" },
     { id: "sharing/help", group: "Hardware", label: "Help between two homes", desc: "Where a friend’s computer finds yours", long: "The switch, the meeting point and the name your friend reads.", words: "friend help remote support assistance teamviewer anydesk quick assist meeting point finder wormhole stun address homes apart", bg: "#CCFBF1", fg: "#0F766E", page: true, d: "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M2.5 19c0-3.3 2.4-5.5 5.5-5.5 1.2 0 2.3.3 3.2.9 M13 8l8 3.2-3.6 1.2L16.2 16z" },
+    { id: "users/lend", group: "Personal", label: "Lend this computer", desc: "To someone else, for a while", long: "A friend, a child, a partner or a repair shop uses it in an account of its own, walled off from your things.", words: "lend lent lending borrow borrower guest account friend partner child kid repair shop someone else use my computer laptop", bg: "#F5E6C8", fg: "#8A5A12", owner: true, d: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01" },
+    { id: "security/lending", group: "Security & Privacy", label: "Lending", desc: "Every time this computer was lent", long: "Who borrowed it, when and for how long, and what happened. Kept for a year, on your disk only.", words: "lend lent lending borrow borrowed borrower guest account friend partner child kid repair shop someone else use my computer who used it history note kept desktop", bg: "#F5E6C8", fg: "#8A5A12", page: true, owner: true, d: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01" },
     { id: "security/once", group: "Security & Privacy", label: "Just this once", desc: "Open files in a throwaway locker", long: "Anything opened just this once runs in a locker that sees only it, and is thrown away when it closes.", words: "open it just this once throwaway throw away disposable temporary sandbox sandboxed isolate isolated container macro macros suspicious suspect untrusted unknown unsafe risky attachment attachments exe installer virus malware quarantine test try", bg: "#DBEAFE", fg: "#1D4ED8", page: true, d: "M7 3h10 M7 21h10 M8 3c0 4.5 8 4.5 8 9s-8 4.5-8 9 M16 3c0 4.5-8 4.5-8 9s8 4.5 8 9" }
 ]
 
@@ -105,6 +107,12 @@ items.concat(parts).forEach(function (it) {
 })
 for (var kw in keywords) { keywordsEn[kw] = keywords[kw]; keywords[kw] = tr(keywords[kw], searchWords) }
 
+// While this computer is lent, the borrower's Control Panel leaves out the
+// owner's pages (owner: true, Security Center › Lending: src/lend)
+var borrower = false
+function setBorrower(b) { borrower = !!b }
+function shown(it) { return !(borrower && it.owner) }
+
 function byId(id) {
     for (var i = 0; i < items.length; ++i) if (items[i].id === id) return items[i]
     return null
@@ -129,7 +137,7 @@ function matches(it, query) {
 }
 function grouped(query) {
     var out = []
-    var all = words(query || "").length ? items.concat(parts) : items
+    var all = (words(query || "").length ? items.concat(parts) : items).filter(shown)
     for (var g = 0; g < groups.length; ++g) {
         var list = all.filter(function (it) { return it.group === groups[g] && matches(it, query || "") })
         if (list.length) out.push({ label: groups[g], name: groupName(groups[g]), items: list })

@@ -104,10 +104,12 @@ Item {
         readonly property bool on: side.currentPath === modelData.path
         readonly property bool apps: modelData.path === "applications:"
         readonly property bool trash: modelData.path === FileOps.trashPath
+        // While this computer is lent (src/lend), Home is the borrower's things: "Alex’s things"
+        readonly property string shown: Lend.borrower && Lend.name !== "" && modelData.path === FileOps.homePath ? qsTr("%1’s things").arg(Lend.name) : modelData.label
         width: parent ? parent.width : 0
         height: Math.max(32, Theme.fs(13) + 18)
         Accessible.role: Accessible.Button
-        Accessible.name: modelData.label
+        Accessible.name: shown
         Accessible.checked: on
         RowFace { on: row.on; hovered: mouse.containsMouse; dropping: drop.ok }
         Row {
@@ -120,7 +122,8 @@ Item {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: row.modelData.label
+                text: row.shown
+                textFormat: Text.PlainText
                 color: row.on ? side.t.selText : side.t.sideText
                 font.family: side.t.font; font.pixelSize: Theme.fs(13)
                 font.weight: row.on ? Font.DemiBold : Font.Normal
@@ -342,6 +345,101 @@ Item {
 
             SectionLabel { text: qsTr("Places") }
             Repeater { model: FileOps.places.filter(p => p.section === "places"); delegate: PlaceRow {} }
+            // While this computer is lent: the owner's files, there but walled off (src/lend).
+            // Not a place: nothing to click, nothing dropped on it.
+            Column {
+                id: walled
+                visible: Lend.borrower
+                width: parent.width
+                Rectangle {
+                    x: 4; width: parent.width - 8; height: 1
+                    color: side.t.sideMuted; opacity: side.mono ? 1 : 0.25
+                }
+                Item { width: 1; height: 6 }
+                // A Partner's folder of the owner's, to look at ("Sam’s Photos", status.share)
+                Item {
+                    id: shared
+                    readonly property string name: Lend.status.share || ""
+                    readonly property string path: name !== "" ? FileOps.homePath + "/" + name : ""
+                    readonly property bool on: path !== "" && side.currentPath === path
+                    visible: name !== ""
+                    width: parent.width
+                    height: visible ? Math.max(32, Theme.fs(13) + 18) : 0
+                    Accessible.role: Accessible.Button
+                    Accessible.name: name
+                    Accessible.description: sharedWhy.text
+                    RowFace { on: shared.on; hovered: sharedMouse.containsMouse; dropping: false }
+                    Row {
+                        x: 9; anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+                        PlaceIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            fx: ""; line: "M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z M12 9a3 3 0 1 0 0.01 0"; fg: "#8A5A12"; bg: "#F5E6C8"
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: walled.width - 9 - 10 - 30
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            text: shared.name
+                            color: shared.on ? side.t.selText : side.t.sideText
+                            font.family: side.t.font; font.pixelSize: Theme.fs(13)
+                            font.weight: shared.on ? Font.DemiBold : Font.Normal
+                        }
+                    }
+                    MouseArea { id: sharedMouse; anchors.fill: parent; hoverEnabled: true; onClicked: side.placeClicked(shared.path) }
+                }
+                Text {
+                    id: sharedWhy
+                    visible: shared.visible
+                    x: 9; width: parent.width - 18
+                    wrapMode: Text.Wrap
+                    lineHeight: 1.35
+                    textFormat: Text.PlainText
+                    text: qsTr("Shared by %1 to look at. %2 can’t change or delete them.").arg(Lend.ownerFirst).arg(Lend.name)
+                    color: side.t.sideMuted
+                    font.family: side.t.font; font.pixelSize: Theme.fs(11)
+                    bottomPadding: 4
+                }
+                Item {
+                    width: parent.width
+                    height: Math.max(30, Theme.fs(12.5) + 16)
+                    opacity: 0.8
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: walledName.text + ". " + walledWhy.text
+                    Row {
+                        x: 9; anchors.verticalCenter: parent.verticalCenter
+                        spacing: 9
+                        PathIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 15; lineWidth: 2
+                            path: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"
+                            color: side.t.sideMuted
+                        }
+                        Text {
+                            id: walledName
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: walled.width - 9 - 15 - 9 - 6
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            text: qsTr("%1’s files").arg(Lend.ownerFirst)
+                            color: side.t.sideMuted
+                            font.family: side.t.font; font.pixelSize: Theme.fs(12.5)
+                        }
+                    }
+                }
+                Text {
+                    id: walledWhy
+                    Accessible.ignored: true
+                    x: 9; width: parent.width - 18
+                    wrapMode: Text.Wrap
+                    lineHeight: 1.35
+                    text: qsTr("Walled off. This account can’t open them.")
+                    color: side.t.sideMuted
+                    font.family: side.t.font; font.pixelSize: Theme.fs(11)
+                }
+                Item { width: 1; height: 6 }
+            }
             SectionLabel { text: qsTr("Pinned") }
             Repeater { model: FileOps.pins; delegate: PlaceRow {} }
             Item { width: 1; height: FileOps.pins.length ? 4 : 0 }

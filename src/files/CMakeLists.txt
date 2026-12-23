@@ -10,12 +10,14 @@ qt_add_executable(zirah-files
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/installedpackages.cpp ${CMAKE_SOURCE_DIR}/common/installedpackages.h
 )
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-files
     URI Zirah.Files
     VERSION 1.0
     QML_FILES
         Main.qml
         Sidebar.qml
+        LentBar.qml
         Toolbar.qml
         FileGrid.qml
         FileList.qml
@@ -87,9 +89,12 @@ qt_add_qml_module(zirah-files
         oldfile.cpp oldfile.h
         olderversions.cpp olderversions.h
         ${CMAKE_SOURCE_DIR}/backup/backupcore.cpp ${CMAKE_SOURCE_DIR}/backup/backupcore.h
+        # While this computer is lent (src/lend): the borrower's sidebar shows the owner's files walled off
+        ${ZIRAH_LEND_CLIENT}
 )
 # (healthwords.h: each drive's health, from Zirah's disk watcher)
-target_include_directories(zirah-files PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-files PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
+    ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-files PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::Concurrent Qt6::DBus
     zirahuiplugin

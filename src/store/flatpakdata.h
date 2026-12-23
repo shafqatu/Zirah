@@ -25,6 +25,7 @@ struct InstalledInfo
     QString id, ref, origin, name, summary, version, license, commit, runtime;
     qint64 size = 0;
     QByteArray metadata;
+    bool user = false;                     // in the person's own installation (a borrower's, src/lend)
 };
 
 struct RuntimeInfo
@@ -39,6 +40,7 @@ struct UpdateInfo
     QString id, ref, origin;
     bool app = true;
     qint64 download = 0;
+    bool user = false;
 };
 
 struct Snapshot
@@ -72,8 +74,10 @@ struct InstallPlan
     QString error;
 };
 
-/** Reads the installation; withUpdates asks the remotes (network) what has updates. */
-Snapshot readFlatpak(bool withUpdates);
+/** Reads the installation; withUpdates asks the remotes (network) what has updates.
+ *  alsoUser (while this computer is lent, for the borrower: src/lend): their own
+ *  installation's apps too, and only its updates (the system's aren't theirs). */
+Snapshot readFlatpak(bool withUpdates, bool alsoUser = false);
 
 /** What installing an app really brings, as Flatpak itself works it out: its
  *  runtime and the extensions of both that aren't here yet (the graphics

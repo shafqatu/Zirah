@@ -29,6 +29,7 @@ QtObject {
     readonly property color teal: "#0F766E"
     readonly property color brown: "#B45309"
     readonly property color slate: "#64748B"
+    readonly property color brass: "#B7791F"         // lending this computer (src/lend)
     // The apps' ribbons, the busiest first
     readonly property var ribbons: ["#EA580C", "#2563EB", "#0F766E", "#7C3AED", "#B45309", "#0891B2", "#BE185D"]
 
@@ -104,10 +105,12 @@ QtObject {
         clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3.5 2",
         lock: "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3",
         calendar: "M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5",
-        spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"
+        spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z",
+        key: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01",
+        usb: "M12 3v15 M12 21a1.6 1.6 0 1 0 0.01 0 M12 7l-3.5 3v3 M12 9l3.5 2.5V14 M8.5 13h.01 M14.5 14h2v2h-2z M10.5 4.5L12 3l1.5 1.5"
     })
     /** The hue an icon of the report comes in. */
     function hueFor(icon) {
-        return ({ globe: blue, shield: green, camera: pink, mic: pink, screen: blue, refresh: teal, drive: brown, file: brown, disk: slate, stopped: amber, steth: teal, check: green, question: amber })[icon] || coat
+        return ({ globe: blue, shield: green, camera: pink, mic: pink, screen: blue, refresh: teal, drive: brown, file: brown, disk: slate, stopped: amber, steth: teal, check: green, question: amber, key: brass, usb: brass })[icon] || coat
     }
 }

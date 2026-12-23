@@ -1,4 +1,5 @@
 #include "networkdata.h"
+#include "lendinfo.h"
 #include "lookup.h"
 #include "rowsmodel.h"
 #include "themeicon.h"
@@ -59,6 +60,7 @@ struct Input
     QString range;
     QHash<QString, QString> countries;   // the sample's own
     qint64 shift = 0;                    // the sample's times, moved to today
+    QString lendOwner, lendChild;        // lent (src/lend): "Sam", "Mia"; read on the main thread
 };
 
 QString letterOf(const QString &name)
@@ -74,7 +76,17 @@ QString clockText(qint64 seconds)
     return QLocale().toString(t.date(), QStringLiteral("d MMM"));
 }
 
-QString answerText(const QString &action, const QString &why)
+// Lent to a child (src/lend): only the sites the owner ticked, the rest blocked
+// (securityd's rules 001-zirah-lend-sites and 002-zirah-lend-rest, why "lend")
+QString lendSites(bool pill, const Input &in)
+{
+    if (in.lendChild.isEmpty()) return pill ? tr("Blocked · only the sites ticked while it was lent") : tr("Only the sites ticked while it was lent.");
+    return (pill ? QCoreApplication::translate("NetworkMonitor", "Blocked · only the sites %1 ticked for %2", "a lending to a child: the owner; the child")
+                 : QCoreApplication::translate("NetworkMonitor", "Only the sites %1 ticked for %2.", "a lending to a child: the owner; the child"))
+        .arg(in.lendOwner, in.lendChild);
+}
+
+QString answerText(const QString &action, const QString &why, const Input &in)
 {
     if (action == "wait") return tr("Waiting · decide later");
     if (action == "deny") {
@@ -87,6 +99,7 @@ QString answerText(const QString &action, const QString &why)
         if (why == "noanswer") return tr("Blocked · no answer");
         if (why == "builtin") return tr("Blocked · came with Zirah");
         if (why == "clouds") return tr("Blocked · not one of its drives’ servers");
+        if (why == "lend") return lendSites(true, in);
         return tr("Blocked");
     }
     if (why == "builtin") return tr("Allowed · came with Zirah");
@@ -96,7 +109,7 @@ QString answerText(const QString &action, const QString &why)
 }
 
 // Why a site is blocked, in a sentence for "What is this?"
-QString reasonText(const QString &action, const QString &why)
+QString reasonText(const QString &action, const QString &why, const Input &in)
 {
     if (action == "wait") return tr("It waits in Decide later until you answer.");
     if (action != "deny") return {};
@@ -107,6 +120,7 @@ QString reasonText(const QString &action, const QString &why)
     if (why == "quiet") return tr("It was blocked while Quiet mode was on.");
     if (why == "noanswer") return tr("It was blocked because nobody answered the question in time.");
     if (why == "clouds") return tr("Cloud drives may reach only the servers of the drives you added (Control Panel › Accounts), so everything else is blocked.");
+    if (why == "lend") return lendSites(false, in);
     return tr("It’s blocked.");
 }
 
@@ -260,10 +274,10 @@ netmon::Digest digest(const Input &in)
                     site.insert("last", last > 0 ? clockText(last + in.shift) : QString());
                     site.insert("action", action);
                     site.insert("why", why);
-                    site.insert("answer", everyApp ? tr("Blocked · by you, for every app") : answerText(action, why));
+                    site.insert("answer", everyApp ? tr("Blocked · by you, for every app") : answerText(action, why, in));
                     site.insert("everyApp", everyApp);
                     site.insert("tone", action == "deny" ? "bad" : (action == "wait" ? "wait" : "ok"));
-                    site.insert("reason", reasonText(action, why));
+                    site.insert("reason", reasonText(action, why, in));
                     if (place.known && action == "allow") anyPlaced = true;
                     sites.append(site);
                 }
@@ -645,7 +659,11 @@ void NetworkData::digestLater()
         return;
     }
     m_digestBusy = true;
-    Input in{m_rawMonitor, m_rawLater, m_rawRange, {}, 0};
+    Input in{m_rawMonitor, m_rawLater, m_rawRange, {}, 0, {}, {}};
+    if (const LendInfo *l = LendInfo::create(nullptr, nullptr); l->active()) {
+        in.lendOwner = l->ownerFirst();
+        in.lendChild = l->name();
+    }
     if (sample()) {
         in.countries = m_sampleCountries;
         // The sample's day becomes today, at the same times of day

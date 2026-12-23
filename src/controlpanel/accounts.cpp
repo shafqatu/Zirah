@@ -56,6 +56,10 @@ void Accounts::refresh()
     setpwent();
     while (const passwd *pw = getpwent()) {
         if (pw->pw_uid < 1000 || pw->pw_uid >= 60000) continue;
+        // A lending's account (src/lend/CONTRACT.md: zlent0…, uids 59000–59099) is
+        // the lending's, not a person to make administrator or remove: Users
+        // shows it as the lending (UsersPage.qml), Security Center › Lending its desktop
+        if (pw->pw_uid >= 59000 && pw->pw_uid <= 59099) continue;
         const QString shell = QString::fromLocal8Bit(pw->pw_shell);
         if (shell.endsWith(QLatin1String("nologin")) || shell.endsWith(QLatin1String("/false"))) continue;
         if (!QString::fromLocal8Bit(pw->pw_dir).startsWith(QLatin1String("/home/"))) continue;
