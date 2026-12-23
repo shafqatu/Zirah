@@ -42,6 +42,8 @@ Window {
     readonly property var earbudCards: EarbudCards.cards.filter(c => !(c.kind === "low" && (Notifications.quiet || (Shell.privacy || {}).mic === true)))
     // The camera's questions and Wi-Fi codes from Zirah Camera (CameraCard.qml, cameraguard.h)
     readonly property var cameraCards: CameraGuard.cards
+    // A sign-in sent into the Linux box that asked for it (BoxLinkCard.qml, signins.h)
+    readonly property var boxLinkCards: SignIns.cards.filter(c => c.kind === "sent")
     // The helper's warning (Warnings, warnings.h): one at a time. While the clock's
     // panel is open it's listed there, except the battery's last ones; while he shows
     // someone around (Guide.busy) the others wait too
@@ -70,7 +72,7 @@ Window {
     property int menuFor: 0
     // (pictures of the shell: the first banner's menu open; main.cpp)
     function pictureMenu() { if (banners.length > 0) menuFor = banners[0].id }
-    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || earbudCards.length > 0 || cameraCards.length > 0 || hasWarning || hasWeekly || hasOffer || hasUndo
+    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || earbudCards.length > 0 || cameraCards.length > 0 || boxLinkCards.length > 0 || hasWarning || hasWeekly || hasOffer || hasUndo
     Presence { id: presence; window: win; shown: win.hasCards }
     function updateInput() {
         if (!hasCards) Layer.setInputRect(win, 0, 0, 1, 1)
@@ -94,6 +96,7 @@ Window {
     onPhoneCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onEarbudCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onCameraCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
+    onBoxLinkCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onHasWarningChanged: { Qt.callLater(updateInput); repaint.kick() }
 
     Repainter { id: repaint }
@@ -545,6 +548,17 @@ Window {
             Repeater {
                 model: win.cameraCards.slice(0, 3)
                 delegate: CameraCard {
+                    required property var modelData
+                    x: cards.width - win.narrow
+                    width: win.narrow
+                    item: modelData
+                }
+            }
+
+            // A sign-in sent into a Linux box (zirah-box-doors keeps it a few seconds)
+            Repeater {
+                model: win.boxLinkCards.slice(0, 1)
+                delegate: BoxLinkCard {
                     required property var modelData
                     x: cards.width - win.narrow
                     width: win.narrow

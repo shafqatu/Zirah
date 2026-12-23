@@ -42,6 +42,10 @@ Item {
     Popup { id: p41; name: "once";    edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p41)
         onOpenChanged: if (open && Once.pill.width > 0) Layer.setMargins(p41, 4, Math.max(6, Math.min(Math.round(bar.width - Once.pill.x - Once.pill.width), bar.width - width - 6)), 0, 0)
         OnceList {} }
+    // A sign-in coming back to a Linux box: the card under the bar's light (SignInPanel.qml),
+    // and which box a link of a box app's own kind goes to, when two could take it (BoxLinkAsk.qml)
+    Popup { id: p43; name: "signin";  edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p43); SignInPanel {} }
+    Lazy { when: (SignIns.which.id || "") !== ""; sourceComponent: Component { BoxLinkAsk { id: boxLinkAsk; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(boxLinkAsk) } } }
     // Travel mode: the card under the bar's suitcase (TravelPanel.qml), which it stays under
     Popup { id: p42; name: "travel";  edge: "right"; margin: 200; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p42)
         onOpenChanged: if (open && TravelGuard.pill.width > 0) Layer.setMargins(p42, 4, Math.max(6, Math.min(Math.round(bar.width - TravelGuard.pill.x - TravelGuard.pill.width - 275), bar.width - width - 6)), 0, 0)

@@ -31,6 +31,7 @@ qt_add_executable(zirah-shell
     cast.cpp cast.h
     # Open it just this once (src/once): what's open in throwaway lockers now
     once.cpp once.h ${CMAKE_SOURCE_DIR}/common/once.h
+    signins.cpp signins.h
     # "Check it for viruses?" for a stick you plug in (src/viruscheck)
     ${CMAKE_SOURCE_DIR}/common/viruscheck.cpp ${CMAKE_SOURCE_DIR}/common/viruscheck.h
     media.cpp media.h
@@ -260,6 +261,11 @@ qt_add_qml_module(zirah-shell
         CloudsPanel.qml
         # Open it just this once (src/once): the pill, its list, and the panel of one
         OnceLight.qml
+        SignInLight.qml
+        SignInPanel.qml
+        BoxLinkAsk.qml
+        BoxLinkCard.qml
+        BoxBadge.qml
         OnceList.qml
         OncePanel.qml
         # Zirah Weather: the clock panel's weather (weather.h)
