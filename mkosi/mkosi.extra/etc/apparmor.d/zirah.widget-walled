@@ -121,6 +121,17 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   @{sys}/class/power_supply/ r,
   @{sys}/devices/**/power_supply/** r,
 
+  # --check-wall's own folder (wall::check in wall.cpp, mkdtemp): a widget,
+  # an out folder and a bar script made only to try the walls on, removed
+  # afterwards. Only these names. The walls themselves (Landlock) give no
+  # widget or script any of /tmp, so this is for a kernel without them
+  owner /tmp/zirah-wall-check-??????/ rw,
+  owner /tmp/zirah-wall-check-??????/{widget,out,scripts}/ rw,
+  owner /tmp/zirah-wall-check-??????/widget/widget.qml rw,
+  owner /tmp/zirah-wall-check-??????/out/{check.png,.check.png.part} rw,
+  owner /tmp/zirah-wall-check-??????/scripts/check.5s.sh rw,
+  owner /tmp/zirah-wall-check-??????/scripts/check.5s.sh ix,
+
   # Nothing else of the home folder or the drives
   deny @{HOME}/.ssh/** rwklx,
   deny @{HOME}/.gnupg/** rwklx,
