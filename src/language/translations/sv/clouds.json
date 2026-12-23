@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Molnenheternas motor finns inte på den här datorn (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Tjänsten för molnenheter svarar inte.",
  "Control Panel didn’t open.": "Kontrollpanelen öppnades inte.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Filer kunde inte vänta på svaret från Dropbox: portarna %1, %2 och %3 används alla. Stäng appen som använder dem och försök igen.",
  "Files couldn’t wait for the browser (%1).": "Filer kunde inte vänta på webbläsaren (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox kunde inte startas för inloggning.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Många filer raderades på ena sidan samtidigt, så Filer har inte raderat dem på andra sidan än.",

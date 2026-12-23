@@ -7,6 +7,11 @@
   "%n ke kontrole · F7",
   "%n ke kontrole · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n ke kontrole · F7 · %1",
+  "%n ke kontrole · F7 · %1",
+  "%n ke kontrole · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Kapitola nemůže jít sama do sebe.",
  "A picture inside the note": "Obrázek uvnitř poznámky",
  "Added to SUMMARY.md": "Přidáno do SUMMARY.md",
@@ -54,6 +59,7 @@
  "Not in the contents": "Není v obsahu",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Poznámky uchovaly vaše neuložené změny z minula. Uložte je, nebo zavřením zahoďte.",
  "Notes’ text": "Text v Poznámkách",
+ "Nothing to look at · %1": "Nic ke kontrole · %1",
  "Numbered List": "Číslovaný seznam",
  "Open Folder as a Book…": "Otevřít složku jako knihu…",
  "Open a Folder as a Book": "Otevřít složku jako knihu",

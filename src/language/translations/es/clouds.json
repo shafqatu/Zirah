@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "El motor de las unidades en la nube no está en este ordenador (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "El servicio de unidades en la nube no responde.",
  "Control Panel didn’t open.": "El Panel de control no se abrió.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Archivos no pudo esperar la respuesta de Dropbox: los puertos %1, %2 y %3 están todos en uso. Cierra la app que los usa y vuelve a intentarlo.",
  "Files couldn’t wait for the browser (%1).": "Archivos no pudo esperar al navegador (%1).",
  "Firefox couldn’t be started for signing in.": "No se pudo iniciar Firefox para iniciar sesión.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Se eliminaron muchos archivos de golpe en un lado, así que Archivos aún no los ha eliminado en el otro.",

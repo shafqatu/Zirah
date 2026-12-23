@@ -6,6 +6,10 @@
   "%n woord na te kijken · F7",
   "%n woorden na te kijken · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n om naar te kijken · F7 · %1",
+  "%n om naar te kijken · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Een hoofdstuk kan niet in zichzelf.",
  "A picture inside the note": "Een afbeelding in de notitie",
  "Added to SUMMARY.md": "Toegevoegd aan SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Niet in de inhoud",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notities heeft je niet-opgeslagen wijzigingen van de vorige keer bewaard. Sla ze op, of sluit om ze los te laten.",
  "Notes’ text": "Tekst in Notities",
+ "Nothing to look at · %1": "Niets om naar te kijken · %1",
  "Numbered List": "Genummerde lijst",
  "Open Folder as a Book…": "Map openen als boek…",
  "Open a Folder as a Book": "Een map openen als boek",

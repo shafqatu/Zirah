@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Pilviasemien moottoria (zirah-rclone) ei ole tässä tietokoneessa.",
  "Cloud drives’ service isn’t answering.": "Pilviasemien palvelu ei vastaa.",
  "Control Panel didn’t open.": "Ohjauspaneeli ei avautunut.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Tiedostot-sovellus ei voinut odottaa Dropboxin vastausta: portit %1, %2 ja %3 ovat kaikki käytössä. Sulje niitä käyttävä sovellus ja yritä uudelleen.",
  "Files couldn’t wait for the browser (%1).": "Tiedostot ei voinut odottaa selainta (%1).",
  "Firefox couldn’t be started for signing in.": "Firefoxia ei voitu käynnistää kirjautumista varten.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Monta tiedostoa poistettiin yhdellä kertaa toisella puolella, joten Tiedostot ei ole vielä poistanut niitä toiselta puolelta.",

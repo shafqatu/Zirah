@@ -6,6 +6,10 @@
   "%n ord å se på · F7",
   "%n ord å se på · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n å se på · F7 · %1",
+  "%n å se på · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Et kapittel kan ikke legges inni seg selv.",
  "A picture inside the note": "Et bilde inni notatet",
  "Added to SUMMARY.md": "Lagt til i SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Ikke i innholdsfortegnelsen",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notater beholdt de ulagrede endringene dine fra sist. Lagre dem, eller lukk for å slippe dem.",
  "Notes’ text": "Tekst i Notater",
+ "Nothing to look at · %1": "Ingenting å se på · %1",
  "Numbered List": "Nummerert liste",
  "Open Folder as a Book…": "Åpne mappe som en bok …",
  "Open a Folder as a Book": "Åpne en mappe som en bok",

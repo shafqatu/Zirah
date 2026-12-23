@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "A felhőmeghajtók motorja nincs a számítógépen (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "A felhőmeghajtók szolgáltatása nem válaszol.",
  "Control Panel didn’t open.": "A Vezérlőpult nem nyílt meg.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "A Fájlok nem tudta megvárni a Dropbox válaszát: a(z) %1, %2 és %3 port mind foglalt. Zárja be az ezeket használó alkalmazást, és próbálja újra.",
  "Files couldn’t wait for the browser (%1).": "A Fájlok nem tudott várni a böngészőre (%1).",
  "Firefox couldn’t be started for signing in.": "A Firefoxot nem sikerült elindítani a bejelentkezéshez.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Egyszerre sok fájlt töröltek az egyik oldalon, ezért a Fájlok még nem törölte őket a másik oldalon.",

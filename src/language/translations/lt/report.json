@@ -37,6 +37,7 @@
  "%1, in 1 country@@data": "%1, 1 šalyje",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, nuo %2.",
  "%1, since %2@@a company; a day": "%1, nuo %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Gydytojas kiekvienam parodo po vieną pataisymą.",
  "%Ln ad and tracking companies": [
   "%Ln reklamos ir sekimo įmonė",
   "%Ln reklamos ir sekimo įmonės",
@@ -179,6 +180,7 @@
  "Four lines at the top right. The whole report if you want it.": "Keturios eilutės viršuje dešinėje. Visa ataskaita, jei norite.",
  "From Backup@@where a record comes from: Zirah Backup": "Iš Atsarginių kopijų",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Iš Konsolės ir dienoraščio",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Iš programos Zirah Gydytojas, kai ji įjungta",
  "Good afternoon.": "Laba diena.",
  "Good evening.": "Labas vakaras.",
  "Good morning.": "Labas rytas.",
@@ -309,6 +311,7 @@
  "Open Updates…": "Atidaryti Naujinimus…",
  "Open Week": "Atidaryti savaitę",
  "Open Week %1": "Atidaryti %1 savaitę",
+ "Open Zirah Doctor…": "Atidaryti programą Zirah Gydytojas…",
  "Open week %1": "Atidaryti %1 savaitę",
  "Personal › Notifications": "Asmeniniai › Pranešimai",
  "Pick a week in Earlier Weeks first": "Pirma pasirinkite savaitę skiltyje Ankstesnės savaitės",
@@ -341,6 +344,7 @@
  "Site names go after 30 days. The counts stay.": "Svetainių pavadinimai dingsta po 30 dienų. Skaičiai lieka.",
  "Sites you opened": "Svetainės, kurias atidarėte",
  "Sites you opened in a browser": "Svetainės, kurias atidarėte naršyklėje",
+ "Six small records on this computer, added up once a week.": "Šeši maži įrašai šiame kompiuteryje, susumuoti kartą per savaitę.",
  "Space, disk health, apps that stopped": "Vieta, disko būklė, sustojusios programos",
  "Started %Ln times@@the computer": [
   "Paleista %Ln kartą",
@@ -378,6 +382,18 @@
   "Mikrofonas buvo įjungtas %Ln kartų. Kamera – niekada."
  ],
  "The microphone was on once: %1.": "Mikrofonas buvo įjungtas vieną kartą: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Mėnesio patikra rado %Ln dalyką, kurį verta pažiūrėti",
+  "Mėnesio patikra rado %Ln dalykus, kuriuos verta pažiūrėti",
+  "Mėnesio patikra rado %Ln dalykų, kuriuos verta pažiūrėti"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Mėnesio patikra rado %Ln dalyką, kurį verta pažiūrėti.",
+  "Mėnesio patikra rado %Ln dalykus, kuriuos verta pažiūrėti.",
+  "Mėnesio patikra rado %Ln dalykų, kuriuos verta pažiūrėti."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Mėnesio patikra rado 1 dalyką, kurį verta pažiūrėti",
+ "The monthly check-up found 1 thing worth a look.": "Mėnesio patikra rado 1 dalyką, kurį verta pažiūrėti.",
  "The next one came on %1.@@a backup": "Kita buvo sukurta %1.",
  "The professor doesn’t write at the moment.": "Profesorius šiuo metu nerašo.",
  "The same company as the ones from before": "Ta pati įmonė kaip ir ankstesnių",
@@ -388,6 +404,7 @@
  "The week %1 kept stopping@@an app": "Savaitė, kai %1 vis sustodavo",
  "The week %1 went to new places@@an app": "Savaitė, kai %1 keliavo į naujas vietas",
  "The week an update went back": "Savaitė, kai naujinimas buvo atšauktas",
+ "The week of the monthly check-up": "Mėnesio patikros savaitė",
  "The week the backup drive stayed in the drawer": "Savaitė, kai atsarginių kopijų diskas liko stalčiuje",
  "The week the disk filled up": "Savaitė, kai diskas prisipildė",
  "The week the disk showed its age": "Savaitė, kai diskas parodė senatvės ženklus",
@@ -408,6 +425,7 @@
  "What came, what went back": "Kas atėjo, kas buvo grąžinta",
  "What changed, and if anything went back": "Kas pasikeitė ir ar kas nors buvo grąžinta",
  "What is odd about %1?@@an app": "Kas keista dėl %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Rasti dalykai, kuriuos verta pažiūrėti",
  "What others on this computer did": "Ką šiame kompiuteryje darė kiti",
  "What was stopped": "Kas buvo sustabdyta",
  "What you wrote, typed or said": "Ką rašėte, įvedėte ar sakėte",
@@ -425,6 +443,7 @@
  "Your mail server": "Jūsų pašto serveris",
  "Zirah Backup isn’t set up": "Zirah atsarginės kopijos nenustatytos",
  "Zirah Backup isn’t set up.": "Zirah atsarginės kopijos nenustatytos.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Gydytojas juos parodo, kiekvienam – vienas pataisymas.",
  "Zirah and %Ln apps": [
   "Zirah ir %Ln programa",
   "Zirah ir %Ln programos",

@@ -37,6 +37,7 @@
  "%1, in 1 country@@data": "%1, 1 země",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, od %2.",
  "%1, since %2@@a company; a day": "%1, od %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor ukáže každou s jednou opravou.",
  "%Ln ad and tracking companies": [
   "%Ln reklamní a sledovací firma",
   "%Ln reklamní a sledovací firmy",
@@ -179,6 +180,7 @@
  "Four lines at the top right. The whole report if you want it.": "Čtyři řádky vpravo nahoře. Celá zpráva, pokud ji chcete.",
  "From Backup@@where a record comes from: Zirah Backup": "Ze Zálohování",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Z Konzole a z deníku",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Z aplikace Zirah Doktor, když je zapnutá",
  "Good afternoon.": "Dobré odpoledne.",
  "Good evening.": "Dobrý večer.",
  "Good morning.": "Dobré ráno.",
@@ -309,6 +311,7 @@
  "Open Updates…": "Otevřít Aktualizace…",
  "Open Week": "Otevřít týden",
  "Open Week %1": "Otevřít týden %1",
+ "Open Zirah Doctor…": "Otevřít Zirah Doktor…",
  "Open week %1": "Otevřít týden %1",
  "Personal › Notifications": "Osobní › Oznámení",
  "Pick a week in Earlier Weeks first": "Nejdřív vyberte týden v Dřívějších týdnech",
@@ -341,6 +344,7 @@
  "Site names go after 30 days. The counts stay.": "Jména webů zmizí po 30 dnech. Počty zůstanou.",
  "Sites you opened": "Weby, které jste otevřeli",
  "Sites you opened in a browser": "Weby, které jste otevřeli v prohlížeči",
+ "Six small records on this computer, added up once a week.": "Šest malých záznamů v tomto počítači, sečtených jednou týdně.",
  "Space, disk health, apps that stopped": "Místo, zdraví disku, aplikace, které se zastavily",
  "Started %Ln times@@the computer": [
   "Spuštěno %Ln krát",
@@ -378,6 +382,18 @@
   "Mikrofon byl zapnutý %Ln krát. Kamera nikdy."
  ],
  "The microphone was on once: %1.": "Mikrofon byl zapnutý jednou: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Měsíční kontrola našla %Ln věc, která stojí za pozornost",
+  "Měsíční kontrola našla %Ln věci, které stojí za pozornost",
+  "Měsíční kontrola našla %Ln věcí, které stojí za pozornost"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Měsíční kontrola našla %Ln věc, která stojí za pozornost.",
+  "Měsíční kontrola našla %Ln věci, které stojí za pozornost.",
+  "Měsíční kontrola našla %Ln věcí, které stojí za pozornost."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Měsíční kontrola našla 1 věc, která stojí za pozornost",
+ "The monthly check-up found 1 thing worth a look.": "Měsíční kontrola našla 1 věc, která stojí za pozornost.",
  "The next one came on %1.@@a backup": "Další proběhla %1.",
  "The professor doesn’t write at the moment.": "Profesor teď nepíše.",
  "The same company as the ones from before": "Stejná firma jako ty předtím",
@@ -388,6 +404,7 @@
  "The week %1 kept stopping@@an app": "Týden, kdy se aplikace %1 pořád zastavovala",
  "The week %1 went to new places@@an app": "Týden, kdy aplikace %1 zamířila na nová místa",
  "The week an update went back": "Týden, kdy se aktualizace vrátila",
+ "The week of the monthly check-up": "Týden měsíční kontroly",
  "The week the backup drive stayed in the drawer": "Týden, kdy zálohovací disk zůstal v šuplíku",
  "The week the disk filled up": "Týden, kdy se disk zaplnil",
  "The week the disk showed its age": "Týden, kdy disk ukázal své stáří",
@@ -408,6 +425,7 @@
  "What came, what went back": "Co přišlo, co se vrátilo",
  "What changed, and if anything went back": "Co se změnilo a zda se něco vrátilo",
  "What is odd about %1?@@an app": "Co je zvláštního na aplikaci %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Nálezy, které stojí za pozornost",
  "What others on this computer did": "Co dělali ostatní v tomto počítači",
  "What was stopped": "Co bylo zastaveno",
  "What you wrote, typed or said": "Co jste napsali, naťukali nebo řekli",
@@ -425,6 +443,7 @@
  "Your mail server": "Váš poštovní server",
  "Zirah Backup isn’t set up": "Zirah Zálohování není nastavené",
  "Zirah Backup isn’t set up.": "Zirah Zálohování není nastavené.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor je ukáže, každou s jednou opravou.",
  "Zirah and %Ln apps": [
   "Zirah a %Ln aplikace",
   "Zirah a %Ln aplikace",

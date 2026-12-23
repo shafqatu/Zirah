@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, 1 देश में",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, %2 से।",
  "%1, since %2@@a company; a day": "%1, %2 से",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1। Zirah डॉक्टर हर एक को एक सुधार के साथ दिखाता है।",
  "%Ln ad and tracking companies": [
   "%Ln विज्ञापन और ट्रैकिंग कंपनियाँ",
   "%Ln विज्ञापन और ट्रैकिंग कंपनियाँ"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "ऊपर दाईं ओर चार पंक्तियाँ। पूरी रिपोर्ट, अगर आप चाहें।",
  "From Backup@@where a record comes from: Zirah Backup": "बैकअप से",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "कंसोल और डायरी से",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah डॉक्टर से, जब यह चालू हो",
  "Good afternoon.": "नमस्कार।",
  "Good evening.": "शुभ संध्या।",
  "Good morning.": "शुभ प्रभात।",
@@ -280,6 +282,7 @@
  "Open Updates…": "अपडेट खोलें…",
  "Open Week": "हफ़्ता खोलें",
  "Open Week %1": "हफ़्ता %1 खोलें",
+ "Open Zirah Doctor…": "Zirah डॉक्टर खोलें…",
  "Open week %1": "हफ़्ता %1 खोलें",
  "Personal › Notifications": "निजी › सूचनाएँ",
  "Pick a week in Earlier Weeks first": "पहले “पिछले हफ़्ते” में कोई हफ़्ता चुनें",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "साइटों के नाम 30 दिन बाद चले जाते हैं। गिनती रहती है।",
  "Sites you opened": "जो साइटें आपने खोलीं",
  "Sites you opened in a browser": "ब्राउज़र में आपने कौन सी साइटें खोलीं",
+ "Six small records on this computer, added up once a week.": "इस कंप्यूटर पर छह छोटे रिकॉर्ड, हफ़्ते में एक बार जोड़े जाते हैं।",
  "Space, disk health, apps that stopped": "जगह, डिस्क की सेहत, रुके हुए ऐप",
  "Started %Ln times@@the computer": [
   "%Ln बार शुरू हुआ",
@@ -343,6 +347,16 @@
   "माइक्रोफ़ोन %Ln बार चालू था। कैमरा कभी नहीं।"
  ],
  "The microphone was on once: %1.": "माइक्रोफ़ोन एक बार चालू था: %1।",
+ "The monthly check-up found %Ln things worth a look": [
+  "मासिक जाँच में %Ln चीज़ देखने लायक मिली",
+  "मासिक जाँच में %Ln चीज़ें देखने लायक मिलीं"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "मासिक जाँच में %Ln चीज़ देखने लायक मिली।",
+  "मासिक जाँच में %Ln चीज़ें देखने लायक मिलीं।"
+ ],
+ "The monthly check-up found 1 thing worth a look": "मासिक जाँच में 1 चीज़ देखने लायक मिली",
+ "The monthly check-up found 1 thing worth a look.": "मासिक जाँच में 1 चीज़ देखने लायक मिली।",
  "The next one came on %1.@@a backup": "अगला %1 को हुआ।",
  "The professor doesn’t write at the moment.": "प्रोफ़ेसर अभी नहीं लिख रहे।",
  "The same company as the ones from before": "वही कंपनी जो पहले वालों की है",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "जिस हफ़्ते %1 बार-बार रुकता रहा",
  "The week %1 went to new places@@an app": "जिस हफ़्ते %1 नई जगहों पर गया",
  "The week an update went back": "जिस हफ़्ते एक अपडेट वापस हो गया",
+ "The week of the monthly check-up": "मासिक जाँच वाला हफ़्ता",
  "The week the backup drive stayed in the drawer": "जिस हफ़्ते बैकअप ड्राइव दराज़ में पड़ी रही",
  "The week the disk filled up": "जिस हफ़्ते डिस्क भर गई",
  "The week the disk showed its age": "जिस हफ़्ते डिस्क पुरानी पड़ती दिखी",
@@ -373,6 +388,7 @@
  "What came, what went back": "क्या आया, क्या वापस हुआ",
  "What changed, and if anything went back": "क्या बदला, और क्या कुछ वापस हुआ",
  "What is odd about %1?@@an app": "%1 में अजीब क्या है?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "इसे क्या देखने लायक मिला",
  "What others on this computer did": "इस कंप्यूटर पर दूसरों ने क्या किया",
  "What was stopped": "क्या रोका गया",
  "What you wrote, typed or said": "आपने क्या लिखा, टाइप किया या कहा",
@@ -390,6 +406,7 @@
  "Your mail server": "आपका मेल सर्वर",
  "Zirah Backup isn’t set up": "Zirah बैकअप सेट नहीं है",
  "Zirah Backup isn’t set up.": "Zirah बैकअप सेट नहीं है।",
+ "Zirah Doctor shows them, each with one fix.": "Zirah डॉक्टर उन्हें दिखाता है, हर एक के साथ एक सुधार।",
  "Zirah and %Ln apps": [
   "Zirah और %Ln ऐप",
   "Zirah और %Ln ऐप"

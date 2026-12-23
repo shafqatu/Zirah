@@ -8,6 +8,12 @@
   "%n besede za pregled · F7",
   "%n besed za pregled · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n beseda za pregled · F7 · %1",
+  "%n besedi za pregled · F7 · %1",
+  "%n besede za pregled · F7 · %1",
+  "%n besed za pregled · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Poglavje ne more iti vase.",
  "A picture inside the note": "Slika znotraj beležke",
  "Added to SUMMARY.md": "Dodano v SUMMARY.md",
@@ -55,6 +61,7 @@
  "Not in the contents": "Ni v kazalu vsebine",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Beležke so ohranile vaše neshranjene spremembe od zadnjič. Shranite jih ali zaprite, da jih izpustite.",
  "Notes’ text": "Besedilo v Beležkah",
+ "Nothing to look at · %1": "Nič za pregled · %1",
  "Numbered List": "Oštevilčen seznam",
  "Open Folder as a Book…": "Odpri mapo kot knjigo …",
  "Open a Folder as a Book": "Odpri mapo kot knjigo",

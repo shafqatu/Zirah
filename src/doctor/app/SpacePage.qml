@@ -16,7 +16,7 @@ DocPage {
     readonly property int safeCount: SpaceCheck.safe.length
     readonly property var disk: SpaceCheck.disk
 
-    title: !looked ? qsTr("Space")
+    title: !looked ? qsTr("Space", "room on the disk")
          : canGo >= 100e6 ? qsTr("Up to %1 can go").arg(Doctor.size(canGo))
          : qsTr("Disk %1% full: %2 free").arg(disk.percent).arg(disk.freeText)
     text: !looked ? qsTr("Looking at what fills the disk. Nothing changes while Doctor looks.")

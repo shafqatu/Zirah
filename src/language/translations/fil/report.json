@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, sa 1 bansa",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, mula %2.",
  "%1, since %2@@a company; a day": "%1, mula %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Ipinapakita ng Zirah Doktor ang bawat isa nang may isang ayos.",
  "%Ln ad and tracking companies": [
   "%Ln kumpanya ng ad at tracking",
   "%Ln kumpanya ng ad at tracking"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Apat na linya sa kanang itaas. Ang buong ulat kung gusto mo.",
  "From Backup@@where a record comes from: Zirah Backup": "Mula sa Backup",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Mula sa Console at sa talaarawan",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Mula sa Zirah Doktor, kapag naka-on",
  "Good afternoon.": "Magandang hapon.",
  "Good evening.": "Magandang gabi.",
  "Good morning.": "Magandang umaga.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Buksan ang Mga Update…",
  "Open Week": "Buksan ang linggo",
  "Open Week %1": "Buksan ang linggo %1",
+ "Open Zirah Doctor…": "Buksan ang Zirah Doktor…",
  "Open week %1": "Buksan ang linggo %1",
  "Personal › Notifications": "Personal › Mga notification",
  "Pick a week in Earlier Weeks first": "Pumili muna ng linggo sa Mga naunang linggo",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Nawawala ang mga pangalan ng site pagkalipas ng 30 araw. Nananatili ang mga bilang.",
  "Sites you opened": "Mga site na binuksan mo",
  "Sites you opened in a browser": "Mga site na binuksan mo sa browser",
+ "Six small records on this computer, added up once a week.": "Anim na maliliit na record sa computer na ito, pinagsasama-sama minsan sa isang linggo.",
  "Space, disk health, apps that stopped": "Espasyo, kalusugan ng disk, mga app na huminto",
  "Started %Ln times@@the computer": [
   "Nagsimula nang %Ln beses",
@@ -343,6 +347,16 @@
   "Naka-on ang mikropono nang %Ln beses. Kahit minsan, hindi ang camera."
  ],
  "The microphone was on once: %1.": "Isang beses na naka-on ang mikropono: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "%Ln bagay ang nakita ng buwanang check-up na dapat tingnan",
+  "%Ln bagay ang nakita ng buwanang check-up na dapat tingnan"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "%Ln bagay ang nakita ng buwanang check-up na dapat tingnan.",
+  "%Ln bagay ang nakita ng buwanang check-up na dapat tingnan."
+ ],
+ "The monthly check-up found 1 thing worth a look": "1 bagay ang nakita ng buwanang check-up na dapat tingnan",
+ "The monthly check-up found 1 thing worth a look.": "1 bagay ang nakita ng buwanang check-up na dapat tingnan.",
  "The next one came on %1.@@a backup": "Dumating ang susunod noong %1.",
  "The professor doesn’t write at the moment.": "Hindi sumusulat si Propesor sa ngayon.",
  "The same company as the ones from before": "Ang kumpanyang kapareho ng mga nauna",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Ang linggong paulit-ulit na huminto ang %1",
  "The week %1 went to new places@@an app": "Ang linggong pumunta ang %1 sa mga bagong lugar",
  "The week an update went back": "Ang linggong may update na ibinalik",
+ "The week of the monthly check-up": "Ang linggo ng buwanang check-up",
  "The week the backup drive stayed in the drawer": "Ang linggong nanatili sa drawer ang backup drive",
  "The week the disk filled up": "Ang linggong napuno ang disk",
  "The week the disk showed its age": "Ang linggong kita na ang tanda ng disk",
@@ -373,6 +388,7 @@
  "What came, what went back": "Ang dumating, ang ibinalik",
  "What changed, and if anything went back": "Ang nagbago, at kung may ibinalik",
  "What is odd about %1?@@an app": "Ano ang kakaiba sa %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Ang nakita nitong dapat tingnan",
  "What others on this computer did": "Ang ginawa ng iba sa computer na ito",
  "What was stopped": "Ang napigilan",
  "What you wrote, typed or said": "Ang isinulat, tinype o sinabi mo",
@@ -390,6 +406,7 @@
  "Your mail server": "Ang mail server mo",
  "Zirah Backup isn’t set up": "Hindi pa na-set up ang Zirah Backup",
  "Zirah Backup isn’t set up.": "Hindi pa na-set up ang Zirah Backup.",
+ "Zirah Doctor shows them, each with one fix.": "Ipinapakita ng Zirah Doktor ang mga ito, bawat isa may isang ayos.",
  "Zirah and %Ln apps": [
   "Zirah at %Ln app",
   "Zirah at %Ln app"

@@ -29,6 +29,7 @@
  "%1, in 1 country@@data": "%1, ở 1 quốc gia",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, từ %2.",
  "%1, since %2@@a company; a day": "%1, từ %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Bác sĩ hiện từng mục kèm một cách sửa.",
  "%Ln ad and tracking companies": [
   "%Ln công ty quảng cáo và theo dõi"
  ],
@@ -135,6 +136,7 @@
  "Four lines at the top right. The whole report if you want it.": "Bốn dòng ở góc trên bên phải. Cả báo cáo nếu bạn muốn.",
  "From Backup@@where a record comes from: Zirah Backup": "Từ Sao lưu",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Từ Console và nhật ký",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Từ Zirah Bác sĩ, khi được bật",
  "Good afternoon.": "Chào buổi chiều.",
  "Good evening.": "Chào buổi tối.",
  "Good morning.": "Chào buổi sáng.",
@@ -251,6 +253,7 @@
  "Open Updates…": "Mở Bản cập nhật…",
  "Open Week": "Mở tuần",
  "Open Week %1": "Mở tuần %1",
+ "Open Zirah Doctor…": "Mở Zirah Bác sĩ…",
  "Open week %1": "Mở tuần %1",
  "Personal › Notifications": "Cá nhân › Thông báo",
  "Pick a week in Earlier Weeks first": "Hãy chọn một tuần trong “Các tuần trước” đã",
@@ -279,6 +282,7 @@
  "Site names go after 30 days. The counts stay.": "Tên trang web mất sau 30 ngày. Số đếm vẫn còn.",
  "Sites you opened": "Trang web bạn đã mở",
  "Sites you opened in a browser": "Trang web bạn mở trong trình duyệt",
+ "Six small records on this computer, added up once a week.": "Sáu bản ghi nhỏ trên máy tính này, cộng lại mỗi tuần một lần.",
  "Space, disk health, apps that stopped": "Dung lượng, tình trạng đĩa, ứng dụng đã dừng",
  "Started %Ln times@@the computer": [
   "Đã khởi động %Ln lần"
@@ -308,6 +312,14 @@
   "Micrô đã bật %Ln lần. Camera thì chưa lần nào."
  ],
  "The microphone was on once: %1.": "Micrô đã bật một lần: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Đợt kiểm tra hằng tháng tìm thấy %Ln điều đáng xem qua"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Đợt kiểm tra hằng tháng tìm thấy %Ln điều đáng xem qua."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua",
+ "The monthly check-up found 1 thing worth a look.": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua.",
  "The next one came on %1.@@a backup": "Lần tiếp theo diễn ra vào %1.",
  "The professor doesn’t write at the moment.": "Hiện Giáo sư không viết.",
  "The same company as the ones from before": "Cùng công ty với những cái trước",
@@ -318,6 +330,7 @@
  "The week %1 kept stopping@@an app": "Tuần %1 cứ dừng liên tục",
  "The week %1 went to new places@@an app": "Tuần %1 đến những nơi mới",
  "The week an update went back": "Tuần một bản cập nhật quay lui",
+ "The week of the monthly check-up": "Tuần có đợt kiểm tra hằng tháng",
  "The week the backup drive stayed in the drawer": "Tuần ổ sao lưu nằm yên trong ngăn kéo",
  "The week the disk filled up": "Tuần đĩa đầy",
  "The week the disk showed its age": "Tuần đĩa lộ vẻ cũ",
@@ -338,6 +351,7 @@
  "What came, what went back": "Cái gì đã đến, cái gì đã quay lui",
  "What changed, and if anything went back": "Điều gì đã đổi, và có gì quay lui không",
  "What is odd about %1?@@an app": "Có gì lạ về %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Những gì đáng xem qua mà nó tìm thấy",
  "What others on this computer did": "Những gì người khác trên máy tính này đã làm",
  "What was stopped": "Những gì đã bị chặn",
  "What you wrote, typed or said": "Những gì bạn viết, gõ hay nói",
@@ -355,6 +369,7 @@
  "Your mail server": "Máy chủ thư của bạn",
  "Zirah Backup isn’t set up": "Zirah Sao lưu chưa được thiết lập",
  "Zirah Backup isn’t set up.": "Zirah Sao lưu chưa được thiết lập.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Bác sĩ hiện chúng, mỗi mục kèm một cách sửa.",
  "Zirah and %Ln apps": [
   "Zirah và %Ln ứng dụng"
  ],

@@ -6,6 +6,10 @@
   "%n لفظ د کتلو دپاره · F7",
   "%n لفظونه د کتلو دپاره · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n لفظ د کتلو دپاره · F7 · %1",
+  "%n لفظونه د کتلو دپاره · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "باب خپل ځان ته دننه نۀ شي تلے.",
  "A picture inside the note": "د نوټ دننه تصوير",
  "Added to SUMMARY.md": "په SUMMARY.md کښې شامل شو",
@@ -53,6 +57,7 @@
  "Not in the contents": "په فهرست کښې نشته",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "نوټس ستاسو د تېر ځل هغه بدلونونه ساتلي دي چې محفوظ نۀ وو. محفوظ ئې کړئ، يا بند ئې کړئ چې لاړ شي.",
  "Notes’ text": "د نوټس ټيکسټ",
+ "Nothing to look at · %1": "د کتلو څۀ نشته · %1",
  "Numbered List": "د نمبرونو لسټ",
  "Open Folder as a Book…": "فولډر د کتاب په توګه کولاؤ کړئ…",
  "Open a Folder as a Book": "فولډر د کتاب په توګه کولاؤ کړئ",

@@ -29,6 +29,7 @@
  "%1, in 1 country@@data": "%1, 1 országban",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, ettől: %2.",
  "%1, since %2@@a company; a day": "%1, ettől: %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. A Zirah Doktor mindegyiket egy javítással mutatja.",
  "%Ln ad and tracking companies": [
   "%Ln hirdető és követő cég"
  ],
@@ -135,6 +136,7 @@
  "Four lines at the top right. The whole report if you want it.": "Négy sor a jobb felső sarokban. Az egész jelentés, ha kéri.",
  "From Backup@@where a record comes from: Zirah Backup": "A Biztonsági mentésből",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "A Konzolból és a naplóból",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "A Zirah Doktortól, ha be van kapcsolva",
  "Good afternoon.": "Jó napot kívánok.",
  "Good evening.": "Jó estét kívánok.",
  "Good morning.": "Jó reggelt kívánok.",
@@ -251,6 +253,7 @@
  "Open Updates…": "Frissítések megnyitása…",
  "Open Week": "Hét megnyitása",
  "Open Week %1": "A(z) %1. hét megnyitása",
+ "Open Zirah Doctor…": "Zirah Doktor megnyitása…",
  "Open week %1": "A(z) %1. hét megnyitása",
  "Personal › Notifications": "Személyes › Értesítések",
  "Pick a week in Earlier Weeks first": "Előbb válasszon egy hetet a Korábbi hetek között",
@@ -279,6 +282,7 @@
  "Site names go after 30 days. The counts stay.": "A webhelyek nevei 30 nap után törlődnek. A számok megmaradnak.",
  "Sites you opened": "Megnyitott webhelyek",
  "Sites you opened in a browser": "Böngészőben megnyitott webhelyek",
+ "Six small records on this computer, added up once a week.": "Hat kis feljegyzés ezen a számítógépen, hetente egyszer összeadva.",
  "Space, disk health, apps that stopped": "Hely, lemezállapot, leállt alkalmazások",
  "Started %Ln times@@the computer": [
   "%Ln alkalommal indították el"
@@ -308,6 +312,14 @@
   "A mikrofon %Ln alkalommal volt bekapcsolva. A kamera soha."
  ],
  "The microphone was on once: %1.": "A mikrofon egyszer volt bekapcsolva: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "A havi átvizsgálás %Ln dolgot talált, amelyet érdemes megnézni"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "A havi átvizsgálás %Ln dolgot talált, amelyet érdemes megnézni."
+ ],
+ "The monthly check-up found 1 thing worth a look": "A havi átvizsgálás 1 dolgot talált, amelyet érdemes megnézni",
+ "The monthly check-up found 1 thing worth a look.": "A havi átvizsgálás 1 dolgot talált, amelyet érdemes megnézni.",
  "The next one came on %1.@@a backup": "A következő ekkor készült: %1.",
  "The professor doesn’t write at the moment.": "A Professzor jelenleg nem ír.",
  "The same company as the ones from before": "Ugyanaz a cég, mint a korábbiak",
@@ -318,6 +330,7 @@
  "The week %1 kept stopping@@an app": "A hét, amikor a(z) %1 folyton leállt",
  "The week %1 went to new places@@an app": "A hét, amikor a(z) %1 új helyekre ment",
  "The week an update went back": "A hét, amikor egy frissítés visszalépett",
+ "The week of the monthly check-up": "A havi átvizsgálás hete",
  "The week the backup drive stayed in the drawer": "A hét, amikor a mentési meghajtó a fiókban maradt",
  "The week the disk filled up": "A hét, amikor a lemez megtelt",
  "The week the disk showed its age": "A hét, amikor a lemezen meglátszott a kor",
@@ -338,6 +351,7 @@
  "What came, what went back": "Mi érkezett, mi ment vissza",
  "What changed, and if anything went back": "Mi változott, és ment-e vissza valami",
  "What is odd about %1?@@an app": "Mi a furcsa a(z) %1 alkalmazásban?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Amit érdemesnek talált megnézni",
  "What others on this computer did": "Amit mások csináltak ezen a számítógépen",
  "What was stopped": "Mi lett megállítva",
  "What you wrote, typed or said": "Amit írt, gépelt vagy mondott",
@@ -355,6 +369,7 @@
  "Your mail server": "Az Ön levelezőkiszolgálója",
  "Zirah Backup isn’t set up": "A Zirah Biztonsági mentés nincs beállítva",
  "Zirah Backup isn’t set up.": "A Zirah Biztonsági mentés nincs beállítva.",
+ "Zirah Doctor shows them, each with one fix.": "A Zirah Doktor megmutatja őket, mindegyiket egy javítással.",
  "Zirah and %Ln apps": [
   "A Zirah és %Ln alkalmazás"
  ],

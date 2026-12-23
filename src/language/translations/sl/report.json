@@ -41,6 +41,7 @@
  "%1, in 1 country@@data": "%1, v 1 državi",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, od %2.",
  "%1, since %2@@a company; a day": "%1, od %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Zdravnik za vsako pokaže en popravek.",
  "%Ln ad and tracking companies": [
   "%Ln podjetje za oglase in sledenje",
   "%Ln podjetji za oglase in sledenje",
@@ -201,6 +202,7 @@
  "Four lines at the top right. The whole report if you want it.": "Štiri vrstice zgoraj desno. Celotno poročilo, če ga želite.",
  "From Backup@@where a record comes from: Zirah Backup": "Iz varnostnega kopiranja",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Iz Konzole in dnevnika",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Iz aplikacije Zirah Zdravnik, ko je vklopljena",
  "Good afternoon.": "Dober dan.",
  "Good evening.": "Dober večer.",
  "Good morning.": "Dobro jutro.",
@@ -338,6 +340,7 @@
  "Open Updates…": "Odpri Posodobitve …",
  "Open Week": "Odpri teden",
  "Open Week %1": "Odpri teden %1",
+ "Open Zirah Doctor…": "Odpri Zirah Zdravnik …",
  "Open week %1": "Odpri teden %1",
  "Personal › Notifications": "Osebno › Obvestila",
  "Pick a week in Earlier Weeks first": "Najprej izberite teden v Prejšnjih tednih",
@@ -372,6 +375,7 @@
  "Site names go after 30 days. The counts stay.": "Imena spletnih mest izginejo po 30 dneh. Števila ostanejo.",
  "Sites you opened": "Spletna mesta, ki ste jih odprli",
  "Sites you opened in a browser": "Spletna mesta, ki ste jih odprli v brskalniku",
+ "Six small records on this computer, added up once a week.": "Šest majhnih zapisov v tem računalniku, seštetih enkrat na teden.",
  "Space, disk health, apps that stopped": "Prostor, zdravje diska, aplikacije, ki so se ustavile",
  "Started %Ln times@@the computer": [
   "Zagnan %Ln-krat",
@@ -413,6 +417,20 @@
   "Mikrofon je bil vklopljen %Ln-krat. Kamera nikoli."
  ],
  "The microphone was on once: %1.": "Mikrofon je bil vklopljen enkrat: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Mesečni pregled je našel %Ln stvar, vredno pogleda",
+  "Mesečni pregled je našel %Ln stvari, vredni pogleda",
+  "Mesečni pregled je našel %Ln stvari, vredne pogleda",
+  "Mesečni pregled je našel %Ln stvari, vrednih pogleda"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Mesečni pregled je našel %Ln stvar, vredno pogleda.",
+  "Mesečni pregled je našel %Ln stvari, vredni pogleda.",
+  "Mesečni pregled je našel %Ln stvari, vredne pogleda.",
+  "Mesečni pregled je našel %Ln stvari, vrednih pogleda."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Mesečni pregled je našel 1 stvar, vredno pogleda",
+ "The monthly check-up found 1 thing worth a look.": "Mesečni pregled je našel 1 stvar, vredno pogleda.",
  "The next one came on %1.@@a backup": "Naslednja kopija je nastala %1.",
  "The professor doesn’t write at the moment.": "Profesor trenutno ne piše.",
  "The same company as the ones from before": "Isto podjetje kot prej",
@@ -423,6 +441,7 @@
  "The week %1 kept stopping@@an app": "Teden venomernih ustavitev: %1",
  "The week %1 went to new places@@an app": "Teden novih naslovov: %1",
  "The week an update went back": "Teden, ko je bila posodobitev vrnjena",
+ "The week of the monthly check-up": "Teden mesečnega pregleda",
  "The week the backup drive stayed in the drawer": "Teden, ko je pogon za varnostne kopije ostal v predalu",
  "The week the disk filled up": "Teden, ko se je disk napolnil",
  "The week the disk showed its age": "Teden, ko je disk pokazal starost",
@@ -443,6 +462,7 @@
  "What came, what went back": "Kaj je prišlo, kaj se je vrnilo",
  "What changed, and if anything went back": "Kaj se je spremenilo in ali se je kaj vrnilo",
  "What is odd about %1?@@an app": "Kaj je nenavadnega pri %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Kaj je našel vrednega pogleda",
  "What others on this computer did": "Kaj so počeli drugi v tem računalniku",
  "What was stopped": "Kaj je bilo ustavljeno",
  "What you wrote, typed or said": "Kaj ste napisali, vtipkali ali rekli",
@@ -460,6 +480,7 @@
  "Your mail server": "Vaš poštni strežnik",
  "Zirah Backup isn’t set up": "Zirah Varnostno kopiranje ni nastavljeno",
  "Zirah Backup isn’t set up.": "Zirah Varnostno kopiranje ni nastavljeno.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Zdravnik jih pokaže, vsako z enim popravkom.",
  "Zirah and %Ln apps": [
   "Zirah in %Ln aplikacija",
   "Zirah in %Ln aplikaciji",

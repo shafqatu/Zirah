@@ -29,6 +29,7 @@
  "%1, in 1 country@@data": "%1，分布在 1 个国家",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1，自 %2 起。",
  "%1, since %2@@a company; a day": "%1，自 %2 起",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1。Zirah 医生会逐一列出，每个都附有一种修复方法。",
  "%Ln ad and tracking companies": [
   "%Ln 家广告和追踪公司"
  ],
@@ -135,6 +136,7 @@
  "Four lines at the top right. The whole report if you want it.": "右上角四行话。想看的话还有完整报告。",
  "From Backup@@where a record comes from: Zirah Backup": "来自“备份”",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "来自“控制台”和日记",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "来自 Zirah 医生（开启时）",
  "Good afternoon.": "下午好。",
  "Good evening.": "晚上好。",
  "Good morning.": "早上好。",
@@ -251,6 +253,7 @@
  "Open Updates…": "打开“更新”…",
  "Open Week": "打开这一周",
  "Open Week %1": "打开第 %1 周",
+ "Open Zirah Doctor…": "打开 Zirah 医生…",
  "Open week %1": "打开第 %1 周",
  "Personal › Notifications": "个人 › 通知",
  "Pick a week in Earlier Weeks first": "先在“更早的几周”中选择一周",
@@ -279,6 +282,7 @@
  "Site names go after 30 days. The counts stay.": "网站名称 30 天后清除，统计数保留。",
  "Sites you opened": "你打开过的网站",
  "Sites you opened in a browser": "你在浏览器里打开的网站",
+ "Six small records on this computer, added up once a week.": "这台电脑上的六份小记录，每周汇总一次。",
  "Space, disk health, apps that stopped": "空间、磁盘健康、停止的应用",
  "Started %Ln times@@the computer": [
   "启动了 %Ln 次"
@@ -308,6 +312,14 @@
   "麦克风开过 %Ln 次。摄像头从未开过。"
  ],
  "The microphone was on once: %1.": "麦克风开过一次：%1。",
+ "The monthly check-up found %Ln things worth a look": [
+  "每月体检发现了 %Ln 个值得关注的问题"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "每月体检发现了 %Ln 个值得关注的问题。"
+ ],
+ "The monthly check-up found 1 thing worth a look": "每月体检发现了 1 个值得关注的问题",
+ "The monthly check-up found 1 thing worth a look.": "每月体检发现了 1 个值得关注的问题。",
  "The next one came on %1.@@a backup": "下一次备份在 %1。",
  "The professor doesn’t write at the moment.": "教授现在不写报告。",
  "The same company as the ones from before": "和之前的那些是同一家公司",
@@ -318,6 +330,7 @@
  "The week %1 kept stopping@@an app": "%1 一直停止的那一周",
  "The week %1 went to new places@@an app": "%1 连到新去向的那一周",
  "The week an update went back": "更新回退的那一周",
+ "The week of the monthly check-up": "每月体检所在的那一周",
  "The week the backup drive stayed in the drawer": "备份驱动器没插上的那一周",
  "The week the disk filled up": "磁盘用满的那一周",
  "The week the disk showed its age": "磁盘显出老态的那一周",
@@ -338,6 +351,7 @@
  "What came, what went back": "有哪些更新，有哪些回退",
  "What changed, and if anything went back": "有什么变化，有没有回退",
  "What is odd about %1?@@an app": "%1 有什么异常？",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "它发现的值得关注的问题",
  "What others on this computer did": "这台电脑上其他人做了什么",
  "What was stopped": "被拦下的",
  "What you wrote, typed or said": "你写下、输入或说过的内容",
@@ -355,6 +369,7 @@
  "Your mail server": "你的邮件服务器",
  "Zirah Backup isn’t set up": "Zirah 备份尚未设置",
  "Zirah Backup isn’t set up.": "Zirah 备份尚未设置。",
+ "Zirah Doctor shows them, each with one fix.": "Zirah 医生会列出它们，每个都附有一种修复方法。",
  "Zirah and %Ln apps": [
   "Zirah 和 %Ln 个应用"
  ],

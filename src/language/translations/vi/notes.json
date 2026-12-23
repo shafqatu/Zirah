@@ -5,6 +5,9 @@
  "%n to look at · F7": [
   "%n từ cần xem · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n mục cần xem · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Một chương không thể nằm trong chính nó.",
  "A picture inside the note": "Một ảnh bên trong ghi chú",
  "Added to SUMMARY.md": "Đã thêm vào SUMMARY.md",
@@ -52,6 +55,7 @@
  "Not in the contents": "Không có trong mục lục",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Ghi chú đã giữ các thay đổi chưa lưu của lần trước. Hãy lưu, hoặc đóng để bỏ.",
  "Notes’ text": "Văn bản trong Ghi chú",
+ "Nothing to look at · %1": "Không có gì cần xem · %1",
  "Numbered List": "Danh sách đánh số",
  "Open Folder as a Book…": "Mở thư mục như một cuốn sách…",
  "Open a Folder as a Book": "Mở thư mục như một cuốn sách",

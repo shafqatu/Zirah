@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Wolkskywe se enjin is nie op hierdie rekenaar nie (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Wolkskywe se diens antwoord nie.",
  "Control Panel didn’t open.": "Beheerpaneel het nie oopgemaak nie.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Lêers kon nie vir Dropbox se antwoord wag nie: poorte %1, %2 en %3 is almal in gebruik. Maak die program wat hulle gebruik toe en probeer weer.",
  "Files couldn’t wait for the browser (%1).": "Lêers kon nie vir die blaaier wag nie (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox kon nie vir aanmelding begin word nie.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Baie lêers is gelyk aan een kant uitgevee, so Lêers het hulle nog nie aan die ander kant uitgevee nie.",

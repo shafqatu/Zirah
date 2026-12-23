@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, i 1 land",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, siden %2.",
  "%1, since %2@@a company; a day": "%1, siden %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor viser hver af dem med én løsning.",
  "%Ln ad and tracking companies": [
   "%Ln annonce- og sporingsfirma",
   "%Ln annonce- og sporingsfirmaer"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Fire linjer øverst til højre. Hele rapporten, hvis du vil have den.",
  "From Backup@@where a record comes from: Zirah Backup": "Fra Sikkerhedskopiering",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Fra Konsol og dagbogen",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Fra Zirah Doktor, når den er slået til",
  "Good afternoon.": "God eftermiddag.",
  "Good evening.": "Godaften.",
  "Good morning.": "God morgen.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Åbn Opdateringer…",
  "Open Week": "Åbn uge",
  "Open Week %1": "Åbn uge %1",
+ "Open Zirah Doctor…": "Åbn Zirah Doktor…",
  "Open week %1": "Åbn uge %1",
  "Personal › Notifications": "Personligt › Notifikationer",
  "Pick a week in Earlier Weeks first": "Vælg en uge i Tidligere uger først",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Webstedsnavne forsvinder efter 30 dage. Tallene bliver.",
  "Sites you opened": "Websteder, du åbnede",
  "Sites you opened in a browser": "Websteder, du åbnede i en browser",
+ "Six small records on this computer, added up once a week.": "Seks små logbøger på denne computer, lagt sammen én gang om ugen.",
  "Space, disk health, apps that stopped": "Plads, diskens tilstand, apps der stoppede",
  "Started %Ln times@@the computer": [
   "Startet %Ln gang",
@@ -343,6 +347,16 @@
   "Mikrofonen var tændt %Ln gange. Kameraet var aldrig."
  ],
  "The microphone was on once: %1.": "Mikrofonen var tændt én gang: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Månedens helbredstjek fandt %Ln ting, der er værd at kigge på",
+  "Månedens helbredstjek fandt %Ln ting, der er værd at kigge på"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Månedens helbredstjek fandt %Ln ting, der er værd at kigge på.",
+  "Månedens helbredstjek fandt %Ln ting, der er værd at kigge på."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Månedens helbredstjek fandt 1 ting, der er værd at kigge på",
+ "The monthly check-up found 1 thing worth a look.": "Månedens helbredstjek fandt 1 ting, der er værd at kigge på.",
  "The next one came on %1.@@a backup": "Den næste kom den %1.",
  "The professor doesn’t write at the moment.": "Professoren skriver ikke i øjeblikket.",
  "The same company as the ones from before": "Samme firma som dem fra før",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Ugen, hvor %1 blev ved med at stoppe",
  "The week %1 went to new places@@an app": "Ugen, hvor %1 kom til nye steder",
  "The week an update went back": "Ugen, hvor en opdatering gik tilbage",
+ "The week of the monthly check-up": "Ugen med månedens helbredstjek",
  "The week the backup drive stayed in the drawer": "Ugen, hvor sikkerhedskopidrevet blev i skuffen",
  "The week the disk filled up": "Ugen, hvor disken blev fuld",
  "The week the disk showed its age": "Ugen, hvor disken viste sin alder",
@@ -373,6 +388,7 @@
  "What came, what went back": "Hvad der kom, hvad der gik tilbage",
  "What changed, and if anything went back": "Hvad der er ændret, og om noget gik tilbage",
  "What is odd about %1?@@an app": "Hvad er mærkeligt ved %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Det, den fandt, der er værd at kigge på",
  "What others on this computer did": "Hvad andre på denne computer gjorde",
  "What was stopped": "Hvad der blev stoppet",
  "What you wrote, typed or said": "Hvad du skrev, tastede eller sagde",
@@ -390,6 +406,7 @@
  "Your mail server": "Din mailserver",
  "Zirah Backup isn’t set up": "Zirah Sikkerhedskopiering er ikke sat op",
  "Zirah Backup isn’t set up.": "Zirah Sikkerhedskopiering er ikke sat op.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor viser dem, hver med én løsning.",
  "Zirah and %Ln apps": [
   "Zirah og %Ln app",
   "Zirah og %Ln apps"

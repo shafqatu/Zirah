@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, 1 riigis",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, alates %2.",
  "%1, since %2@@a company; a day": "%1, alates %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Arst näitab igaüht ühe parandusega.",
  "%Ln ad and tracking companies": [
   "%Ln reklaami- ja jälgimisettevõte",
   "%Ln reklaami- ja jälgimisettevõtet"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Neli rida paremas ülanurgas. Kogu aruanne, kui soovite.",
  "From Backup@@where a record comes from: Zirah Backup": "Varundusest",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsoolist ja päevikust",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Rakendusest Zirah Arst, kui see on sees",
  "Good afternoon.": "Tere päevast.",
  "Good evening.": "Tere õhtust.",
  "Good morning.": "Tere hommikust.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Ava Uuendused…",
  "Open Week": "Ava nädal",
  "Open Week %1": "Ava nädal %1",
+ "Open Zirah Doctor…": "Ava Zirah Arst…",
  "Open week %1": "Ava nädal %1",
  "Personal › Notifications": "Isiklik › Teavitused",
  "Pick a week in Earlier Weeks first": "Valige esmalt nädal vaates Varasemad nädalad",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Saitide nimed kaovad 30 päeva pärast. Arvud jäävad.",
  "Sites you opened": "Saidid, mille avasite",
  "Sites you opened in a browser": "Saidid, mille avasite brauseris",
+ "Six small records on this computer, added up once a week.": "Kuus väikest kirjet selles arvutis, liidetud kord nädalas.",
  "Space, disk health, apps that stopped": "Ruum, ketta tervis, rakendused, mis peatusid",
  "Started %Ln times@@the computer": [
   "Käivitatud %Ln kord",
@@ -343,6 +347,16 @@
   "Mikrofon oli sees %Ln korda. Kaamera mitte kunagi."
  ],
  "The microphone was on once: %1.": "Mikrofon oli sees ühe korra: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata",
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata.",
+  "Igakuine ülevaatus leidis %Ln asja, mida tasub vaadata."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Igakuine ülevaatus leidis 1 asja, mida tasub vaadata",
+ "The monthly check-up found 1 thing worth a look.": "Igakuine ülevaatus leidis 1 asja, mida tasub vaadata.",
  "The next one came on %1.@@a backup": "Järgmine tehti %1.",
  "The professor doesn’t write at the moment.": "Professor ei kirjuta praegu.",
  "The same company as the ones from before": "Sama ettevõte, mis varasematel",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Nädal, mil %1 pidevalt peatus",
  "The week %1 went to new places@@an app": "Nädal, mil %1 läks uutesse kohtadesse",
  "The week an update went back": "Nädal, mil uuendus pöörati tagasi",
+ "The week of the monthly check-up": "Igakuise ülevaatuse nädal",
  "The week the backup drive stayed in the drawer": "Nädal, mil varunduskettad jäid sahtlisse",
  "The week the disk filled up": "Nädal, mil ketas sai täis",
  "The week the disk showed its age": "Nädal, mil ketas näitas vanuse märke",
@@ -373,6 +388,7 @@
  "What came, what went back": "Mis tuli, mis pöörati tagasi",
  "What changed, and if anything went back": "Mis muutus ja kas midagi pöörati tagasi",
  "What is odd about %1?@@an app": "Mis on %1 puhul kummaline?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Mida see leidis vaatamist väärivat",
  "What others on this computer did": "Mida teised selles arvutis tegid",
  "What was stopped": "Mis peatati",
  "What you wrote, typed or said": "Mida te kirjutasite, tippisite või ütlesite",
@@ -390,6 +406,7 @@
  "Your mail server": "Teie postiserver",
  "Zirah Backup isn’t set up": "Zirahi varundust pole seadistatud",
  "Zirah Backup isn’t set up.": "Zirahi varundust pole seadistatud.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Arst näitab neid, igaühel üks parandus.",
  "Zirah and %Ln apps": [
   "Zirah ja %Ln rakendus",
   "Zirah ja %Ln rakendust"

@@ -134,7 +134,7 @@ QtObject {
         { id: "checkup", label: qsTr("Check-up"), icon: icons.steth },
         { id: "speed", label: qsTr("Speed"), icon: icons.gauge },
         { id: "startup", label: qsTr("Start-up"), icon: icons.power },
-        { id: "space", label: qsTr("Space"), icon: icons.disk },
+        { id: "space", label: qsTr("Space", "room on the disk"), icon: icons.disk },
         { id: "safety", label: qsTr("Safety"), icon: icons.shield },
         { id: "repair", label: qsTr("Updates & repair"), icon: icons.refresh },
         { id: "health", label: qsTr("Disk & battery"), icon: icons.battery },

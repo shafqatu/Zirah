@@ -18,6 +18,10 @@ struct Words
     Q_DECLARE_TR_FUNCTIONS(DoctorSafety)
 };
 
+// A state's words inside a sentence: only the first letter goes small, so a
+// German "Nach 5 Minuten" stays "nach 5 Minuten"
+QString inSentence(const QString &s) { return s.isEmpty() ? s : s.left(1).toLower() + s.mid(1); }
+
 QString text(const QString &path, qint64 most = 256 * 1024)
 {
     QFile f(path);
@@ -302,7 +306,7 @@ QVariantList findings(const QList<Row> &rows)
                   : r.weight == 80             ? Words::tr("The security service isn’t answering")
                                                : Words::tr("Apps go online without asking");
         else if (r.key == QLatin1String("secureboot")) title = Words::tr("Secure Boot is off");
-        else if (r.key == QLatin1String("encryption")) title = Words::tr("Disk encryption: %1").arg(r.state.toLower());
+        else if (r.key == QLatin1String("encryption")) title = Words::tr("Disk encryption: %1").arg(inSentence(r.state));
         else if (r.key == QLatin1String("lock")) title = Words::tr("The screen never locks by itself");
         else if (r.key == QLatin1String("usb")) title = Words::tr("USB guard is off");
         else if (r.key == QLatin1String("walls")) title = Words::tr("Apps aren’t walled in");
@@ -310,7 +314,7 @@ QVariantList findings(const QList<Row> &rows)
         else title = r.name;
         QVariantMap f = doctor::finding(QStringLiteral("safety.") + r.key, QStringLiteral("safety"), r.tone, title, r.detail, r.weight,
                                         r.action.isEmpty() ? QVariantList() : QVariantList{doctor::action(r.action, r.button, true)});
-        f.insert(QStringLiteral("short"), r.name + QStringLiteral(": ") + r.state.toLower());
+        f.insert(QStringLiteral("short"), r.name + QStringLiteral(": ") + inSentence(r.state));
         out << f;
     }
     return out;
@@ -325,10 +329,10 @@ QVariantList fine(const QList<Row> &rows)
         if (r.key == QLatin1String("firewall")) line = Words::tr("Firewall on");
         else if (r.key == QLatin1String("secureboot")) line = Words::tr("Secure Boot on");
         else if (r.key == QLatin1String("encryption")) line = Words::tr("Disk encrypted");
-        else if (r.key == QLatin1String("lock")) line = Words::tr("Screen locks %1").arg(r.state.toLower());
+        else if (r.key == QLatin1String("lock")) line = Words::tr("Screen locks %1").arg(inSentence(r.state));
         else if (r.key == QLatin1String("usb")) line = Words::tr("USB guard asks");
         else if (r.key == QLatin1String("walls")) line = Words::tr("App walls on");
-        else if (r.key == QLatin1String("dns")) line = Words::tr("Encrypted DNS: %1").arg(r.state.toLower());
+        else if (r.key == QLatin1String("dns")) line = Words::tr("Encrypted DNS: %1").arg(inSentence(r.state));
         else if (r.key == QLatin1String("sealed")) line = Words::tr("System sealed");
         else continue;
         out << doctor::fine(QStringLiteral("safety"), line);
@@ -362,7 +366,7 @@ QVariantMap glance(const QList<Row> &rows)
     // The card's foot counts the dots it shows (the page counts every row)
     int on = 0, of = 0;
     count(shownRows, &on, &of);
-    const QString toneText = tone == QLatin1String("bad") ? Words::tr("Do it today") : tone == QLatin1String("warn") ? Words::tr("Worth a look") : Words::tr("Fine");
+    const QString toneText = tone == QLatin1String("bad") ? Words::tr("Do it today") : tone == QLatin1String("warn") ? Words::tr("Worth a look") : Words::tr("Fine", "result");
     return {{QStringLiteral("tone"), tone}, {QStringLiteral("toneText"), toneText},
             {QStringLiteral("foot"), Words::tr("%1 of %2 on").arg(on).arg(of)}, {QStringLiteral("items"), items},
             {QStringLiteral("on"), on}, {QStringLiteral("of"), of}};

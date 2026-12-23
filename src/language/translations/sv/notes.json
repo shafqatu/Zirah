@@ -6,6 +6,10 @@
   "%n ord att se över · F7",
   "%n ord att se över · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n att titta på · F7 · %1",
+  "%n att titta på · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Ett kapitel kan inte läggas inuti sig självt.",
  "A picture inside the note": "En bild inuti anteckningen",
  "Added to SUMMARY.md": "Tillagd i SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Inte i innehållsförteckningen",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Anteckningar behöll dina osparade ändringar från förra gången. Spara dem, eller stäng för att släppa dem.",
  "Notes’ text": "Text i Anteckningar",
+ "Nothing to look at · %1": "Inget att titta på · %1",
  "Numbered List": "Numrerad lista",
  "Open Folder as a Book…": "Öppna mapp som bok…",
  "Open a Folder as a Book": "Öppna en mapp som en bok",

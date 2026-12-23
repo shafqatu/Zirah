@@ -49,6 +49,7 @@
  "%1, in 1 country@@data": "%1، في بلد واحد",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1، منذ %2.",
  "%1, since %2@@a company; a day": "%1، منذ %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. يعرض زره الطبيب كلا منها مع إصلاح واحد.",
  "%Ln ad and tracking companies": [
   "%Ln شركة إعلانات وتتبع",
   "شركة إعلانات أو تتبع واحدة",
@@ -245,6 +246,7 @@
  "Four lines at the top right. The whole report if you want it.": "أربعة أسطر في أعلى اليمين. والتقرير كله إن شئت.",
  "From Backup@@where a record comes from: Zirah Backup": "من النسخ الاحتياطي",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "من الكونسول واليوميات",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "من زره الطبيب، عندما يكون مفعلا",
  "Good afternoon.": "طاب يومك.",
  "Good evening.": "مساء الخير.",
  "Good morning.": "صباح الخير.",
@@ -396,6 +398,7 @@
  "Open Updates…": "فتح التحديثات…",
  "Open Week": "فتح الأسبوع",
  "Open Week %1": "فتح الأسبوع %1",
+ "Open Zirah Doctor…": "فتح زره الطبيب…",
  "Open week %1": "فتح الأسبوع %1",
  "Personal › Notifications": "شخصي › الإشعارات",
  "Pick a week in Earlier Weeks first": "اختر أسبوعا في «أسابيع سابقة» أولا",
@@ -434,6 +437,7 @@
  "Site names go after 30 days. The counts stay.": "تزول أسماء المواقع بعد 30 يوما. وتبقى الأعداد.",
  "Sites you opened": "مواقع فتحتها",
  "Sites you opened in a browser": "مواقع فتحتها في متصفح",
+ "Six small records on this computer, added up once a week.": "ستة سجلات صغيرة على هذا الكمبيوتر، تجمع مرة في الأسبوع.",
  "Space, disk health, apps that stopped": "المساحة وصحة القرص والتطبيقات التي توقفت",
  "Started %Ln times@@the computer": [
   "بدأ التشغيل %Ln مرة",
@@ -483,6 +487,24 @@
   "عمل الميكروفون %Ln مرة. ولم تعمل الكاميرا أبدا."
  ],
  "The microphone was on once: %1.": "عمل الميكروفون مرة واحدة: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "وجد الفحص الشهري %Ln أمر يستحق النظر",
+  "وجد الفحص الشهري أمرا واحدا يستحق النظر",
+  "وجد الفحص الشهري أمرين يستحقان النظر",
+  "وجد الفحص الشهري %Ln أمور تستحق النظر",
+  "وجد الفحص الشهري %Ln أمرا يستحق النظر",
+  "وجد الفحص الشهري %Ln أمر يستحق النظر"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "وجد الفحص الشهري %Ln أمر يستحق النظر.",
+  "وجد الفحص الشهري أمرا واحدا يستحق النظر.",
+  "وجد الفحص الشهري أمرين يستحقان النظر.",
+  "وجد الفحص الشهري %Ln أمور تستحق النظر.",
+  "وجد الفحص الشهري %Ln أمرا يستحق النظر.",
+  "وجد الفحص الشهري %Ln أمر يستحق النظر."
+ ],
+ "The monthly check-up found 1 thing worth a look": "وجد الفحص الشهري أمرا واحدا يستحق النظر",
+ "The monthly check-up found 1 thing worth a look.": "وجد الفحص الشهري أمرا واحدا يستحق النظر.",
  "The next one came on %1.@@a backup": "جاء التالي في %1.",
  "The professor doesn’t write at the moment.": "البروفيسور لا يكتب في الوقت الحالي.",
  "The same company as the ones from before": "الشركة نفسها التي كانت في السابقات",
@@ -493,6 +515,7 @@
  "The week %1 kept stopping@@an app": "الأسبوع الذي ظل فيه %1 يتوقف",
  "The week %1 went to new places@@an app": "الأسبوع الذي ذهب فيه %1 إلى أماكن جديدة",
  "The week an update went back": "الأسبوع الذي رجع فيه تحديث للوراء",
+ "The week of the monthly check-up": "أسبوع الفحص الشهري",
  "The week the backup drive stayed in the drawer": "الأسبوع الذي بقي فيه قرص النسخ الاحتياطي في الدرج",
  "The week the disk filled up": "الأسبوع الذي امتلأ فيه القرص",
  "The week the disk showed its age": "الأسبوع الذي ظهر فيه على القرص التقدم في العمر",
@@ -513,6 +536,7 @@
  "What came, what went back": "ما جاء، وما رجع للوراء",
  "What changed, and if anything went back": "ما تغير، وهل رجع شيء للوراء",
  "What is odd about %1?@@an app": "ما الغريب في %1؟",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "ما وجده يستحق النظر",
  "What others on this computer did": "ما فعله الآخرون على هذا الكمبيوتر",
  "What was stopped": "ما أوقف",
  "What you wrote, typed or said": "ما كتبته أو قلته",
@@ -530,6 +554,7 @@
  "Your mail server": "خادم بريدك",
  "Zirah Backup isn’t set up": "زره النسخ الاحتياطي غير مضبوط",
  "Zirah Backup isn’t set up.": "زره النسخ الاحتياطي غير مضبوط.",
+ "Zirah Doctor shows them, each with one fix.": "يعرضها زره الطبيب، ولكل منها إصلاح واحد.",
  "Zirah and %Ln apps": [
   "زره و%Ln تطبيق",
   "زره وتطبيق واحد",

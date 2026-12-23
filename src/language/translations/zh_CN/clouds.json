@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "这台电脑上没有云盘引擎（zirah-rclone）。",
  "Cloud drives’ service isn’t answering.": "云盘服务没有响应。",
  "Control Panel didn’t open.": "控制面板没有打开。",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "文件管理器无法等待 Dropbox 的回应：端口 %1、%2 和 %3 都已被占用。关闭正在使用它们的应用，然后重试。",
  "Files couldn’t wait for the browser (%1).": "文件管理器无法等待浏览器（%1）。",
  "Firefox couldn’t be started for signing in.": "无法启动 Firefox 进行登录。",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "一侧同时删除了许多文件，所以文件管理器还没有在另一侧删除它们。",

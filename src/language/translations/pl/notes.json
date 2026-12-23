@@ -7,6 +7,11 @@
   "%n do sprawdzenia · F7",
   "%n do sprawdzenia · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n do sprawdzenia · F7 · %1",
+  "%n do sprawdzenia · F7 · %1",
+  "%n do sprawdzenia · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Rozdział nie może znaleźć się sam w sobie.",
  "A picture inside the note": "Obraz wewnątrz notatki",
  "Added to SUMMARY.md": "Dodano do SUMMARY.md",
@@ -54,6 +59,7 @@
  "Not in the contents": "Poza spisem treści",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notatki zachowały twoje niezapisane zmiany z ostatniego razu. Zapisz je albo zamknij, aby je porzucić.",
  "Notes’ text": "Tekst w Notatkach",
+ "Nothing to look at · %1": "Nic do sprawdzenia · %1",
  "Numbered List": "Lista numerowana",
  "Open Folder as a Book…": "Otwórz folder jako książkę…",
  "Open a Folder as a Book": "Otwórz folder jako książkę",
