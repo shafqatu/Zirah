@@ -25,6 +25,8 @@ class BusSession;
 
 namespace keyring
 {
+class BoxCompartments;
+
 class ZirahApi : public QObject, protected QDBusContext
 {
     Q_OBJECT
@@ -34,6 +36,7 @@ class ZirahApi : public QObject, protected QDBusContext
     ZirahApi(Broker &broker, const QDBusConnection &bus, QObject *parent = nullptr);
     ~ZirahApi() override;
     bool registerObject();
+    void setBoxes(BoxCompartments *boxes) { m_boxes = boxes; }
 
   public slots:
     QDBusObjectPath OpenSession(const QByteArray &clientKey, QByteArray &serverKey);
@@ -75,10 +78,18 @@ class ZirahApi : public QObject, protected QDBusContext
     void PasskeyCancel(const QString &token);
     /** Zirah's browser bridge only: name the browser at the other end of this socket in its prompts (callers.h, speakFor). */
     void SpeakFor(const QDBusUnixFileDescriptor &socket);
+    // Each Lockers box's own keyring (boxbuses.h). zirah-box-doors only:
+    bool OpenBoxBus(const QString &box, const QString &address);
+    void CloseBoxBus(const QString &box);
+    // Lockers only (a box's page: "Its own keyring"):
+    QList<QVariantMap> BoxItems(const QString &box);
+    void EmptyBox(const QString &box);
+    void ForgetBox(const QString &box);
 
   signals:
     void ItemsChanged();
     void StateChanged();
+    void BoxItemsChanged(const QString &box);
 
   private:
     struct SessionEntry
@@ -106,6 +117,8 @@ class ZirahApi : public QObject, protected QDBusContext
     bool needLogin();
     /** The caller is zirah-travel-engine, the very file Zirah installed; else AccessDenied. */
     bool fromTravel(const Caller &c);
+    /** The caller is that Zirah program, the very file installed; else AccessDenied. */
+    bool fromProgram(const Caller &c, const QString &program);
     bool needGrace();
     /** Run `then` after the re-ask (or at once with grace); replies with Cancelled otherwise. */
     void withReask(const QString &purpose, const QString &itemId, std::function<void(const Later &)> then);
@@ -118,6 +131,7 @@ class ZirahApi : public QObject, protected QDBusContext
     QDBusConnection m_bus;
     QDBusServiceWatcher m_watcher;
     QHash<QString, SessionEntry> m_sessions;
+    BoxCompartments *m_boxes = nullptr;
     int m_next = 1;
 };
 }
