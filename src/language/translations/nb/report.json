@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, i 1 land",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, siden %2.",
  "%1, since %2@@a company; a day": "%1, siden %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor viser hver av dem med én løsning.",
  "%Ln ad and tracking companies": [
   "%Ln annonse- og sporingsselskap",
   "%Ln annonse- og sporingsselskaper"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Fire linjer øverst til høyre. Hele rapporten hvis du vil.",
  "From Backup@@where a record comes from: Zirah Backup": "Fra Sikkerhetskopi",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Fra Konsoll og dagboken",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Fra Zirah Doktor, når den er på",
  "Good afternoon.": "God ettermiddag.",
  "Good evening.": "God kveld.",
  "Good morning.": "God morgen.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Åpne Oppdateringer …",
  "Open Week": "Åpne uke",
  "Open Week %1": "Åpne uke %1",
+ "Open Zirah Doctor…": "Åpne Zirah Doktor …",
  "Open week %1": "Åpne uke %1",
  "Personal › Notifications": "Personlig › Varsler",
  "Pick a week in Earlier Weeks first": "Velg en uke i «Tidligere uker» først",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Nettstedsnavn forsvinner etter 30 dager. Tallene blir.",
  "Sites you opened": "Nettsteder du åpnet",
  "Sites you opened in a browser": "Nettsteder du åpnet i en nettleser",
+ "Six small records on this computer, added up once a week.": "Seks små logger på denne datamaskinen, lagt sammen én gang i uken.",
  "Space, disk health, apps that stopped": "Plass, diskhelse, apper som stoppet",
  "Started %Ln times@@the computer": [
   "Startet %Ln gang",
@@ -343,6 +347,16 @@
   "Mikrofonen var på %Ln ganger. Kameraet var det aldri."
  ],
  "The microphone was on once: %1.": "Mikrofonen var på én gang: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Månedens helsesjekk fant %Ln ting som er verdt en titt",
+  "Månedens helsesjekk fant %Ln ting som er verdt en titt"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Månedens helsesjekk fant %Ln ting som er verdt en titt.",
+  "Månedens helsesjekk fant %Ln ting som er verdt en titt."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Månedens helsesjekk fant 1 ting som er verdt en titt",
+ "The monthly check-up found 1 thing worth a look.": "Månedens helsesjekk fant 1 ting som er verdt en titt.",
  "The next one came on %1.@@a backup": "Den neste kom %1.",
  "The professor doesn’t write at the moment.": "Professoren skriver ikke for øyeblikket.",
  "The same company as the ones from before": "Samme selskap som de fra før",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Uken %1 stadig stoppet",
  "The week %1 went to new places@@an app": "Uken %1 gikk til nye adresser",
  "The week an update went back": "Uken en oppdatering gikk tilbake",
+ "The week of the monthly check-up": "Uken med månedens helsesjekk",
  "The week the backup drive stayed in the drawer": "Uken sikkerhetskopistasjonen ble liggende i skuffen",
  "The week the disk filled up": "Uken disken ble full",
  "The week the disk showed its age": "Uken disken begynte å bli gammel",
@@ -373,6 +388,7 @@
  "What came, what went back": "Hva som kom, hva som gikk tilbake",
  "What changed, and if anything went back": "Hva som endret seg, og om noe gikk tilbake",
  "What is odd about %1?@@an app": "Hva er rart med %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Det den fant som er verdt en titt",
  "What others on this computer did": "Hva andre på denne datamaskinen gjorde",
  "What was stopped": "Hva som ble stoppet",
  "What you wrote, typed or said": "Det du skrev, tastet eller sa",
@@ -390,6 +406,7 @@
  "Your mail server": "E-posttjeneren din",
  "Zirah Backup isn’t set up": "Sikkerhetskopiering er ikke satt opp",
  "Zirah Backup isn’t set up.": "Sikkerhetskopiering er ikke satt opp.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor viser dem, hver med én løsning.",
  "Zirah and %Ln apps": [
   "Zirah og %Ln app",
   "Zirah og %Ln apper"

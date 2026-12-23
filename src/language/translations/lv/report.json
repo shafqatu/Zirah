@@ -37,6 +37,7 @@
  "%1, in 1 country@@data": "%1, 1 valstī",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, kopš %2.",
  "%1, since %2@@a company; a day": "%1, kopš %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Ārsts katrai parāda vienu labojumu.",
  "%Ln ad and tracking companies": [
   "%Ln reklāmas un izsekošanas uzņēmums",
   "%Ln reklāmas un izsekošanas uzņēmumi",
@@ -179,6 +180,7 @@
  "Four lines at the top right. The whole report if you want it.": "Četras rindas augšējā labajā stūrī. Viss pārskats, ja to vēlaties.",
  "From Backup@@where a record comes from: Zirah Backup": "No Dublēšanas",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "No Konsoles un dienasgrāmatas",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "No lietotnes Zirah Ārsts, ja tā ir ieslēgta",
  "Good afternoon.": "Labdien.",
  "Good evening.": "Labvakar.",
  "Good morning.": "Labrīt.",
@@ -309,6 +311,7 @@
  "Open Updates…": "Atvērt Atjauninājumus…",
  "Open Week": "Atvērt nedēļu",
  "Open Week %1": "Atvērt %1. nedēļu",
+ "Open Zirah Doctor…": "Atvērt lietotni Zirah Ārsts…",
  "Open week %1": "Atvērt %1. nedēļu",
  "Personal › Notifications": "Personiski › Paziņojumi",
  "Pick a week in Earlier Weeks first": "Vispirms izvēlieties nedēļu sadaļā Agrākās nedēļas",
@@ -341,6 +344,7 @@
  "Site names go after 30 days. The counts stay.": "Vietņu nosaukumi pazūd pēc 30 dienām. Skaitļi paliek.",
  "Sites you opened": "Vietnes, ko atvērāt",
  "Sites you opened in a browser": "Vietnes, ko atvērāt pārlūkā",
+ "Six small records on this computer, added up once a week.": "Seši nelieli ieraksti šajā datorā, saskaitīti reizi nedēļā.",
  "Space, disk health, apps that stopped": "Vieta, diska stāvoklis, lietotnes, kas apstājās",
  "Started %Ln times@@the computer": [
   "Startēts %Ln reizi",
@@ -378,6 +382,18 @@
   "Mikrofons bija ieslēgts %Ln reižu. Kamera nekad nebija."
  ],
  "The microphone was on once: %1.": "Mikrofons bija ieslēgts vienreiz: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Ikmēneša pārbaudē atrasta %Ln lieta, ko vērts apskatīt",
+  "Ikmēneša pārbaudē atrastas %Ln lietas, ko vērts apskatīt",
+  "Ikmēneša pārbaudē atrasts %Ln lietu, ko vērts apskatīt"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Ikmēneša pārbaudē atrasta %Ln lieta, ko vērts apskatīt.",
+  "Ikmēneša pārbaudē atrastas %Ln lietas, ko vērts apskatīt.",
+  "Ikmēneša pārbaudē atrasts %Ln lietu, ko vērts apskatīt."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Ikmēneša pārbaudē atrasta 1 lieta, ko vērts apskatīt",
+ "The monthly check-up found 1 thing worth a look.": "Ikmēneša pārbaudē atrasta 1 lieta, ko vērts apskatīt.",
  "The next one came on %1.@@a backup": "Nākamais tika izveidots %1.",
  "The professor doesn’t write at the moment.": "Profesors šobrīd neraksta.",
  "The same company as the ones from before": "Tas pats uzņēmums, kas iepriekšējām",
@@ -388,6 +404,7 @@
  "The week %1 kept stopping@@an app": "Nedēļa, kad %1 turpināja apstāties",
  "The week %1 went to new places@@an app": "Nedēļa, kad %1 devās uz jaunām vietām",
  "The week an update went back": "Nedēļa, kad atjauninājums tika atcelts",
+ "The week of the monthly check-up": "Ikmēneša pārbaudes nedēļa",
  "The week the backup drive stayed in the drawer": "Nedēļa, kad dublēšanas disks palika atvilktnē",
  "The week the disk filled up": "Nedēļa, kad disks piepildījās",
  "The week the disk showed its age": "Nedēļa, kad disks parādīja vecuma pazīmes",
@@ -408,6 +425,7 @@
  "What came, what went back": "Kas atnāca, kas tika atgriezts",
  "What changed, and if anything went back": "Kas mainījās un vai kaut kas tika atgriezts",
  "What is odd about %1?@@an app": "Kas ir dīvains saistībā ar %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Atrastais, ko vērts apskatīt",
  "What others on this computer did": "Ko šajā datorā darīja citi",
  "What was stopped": "Kas tika apturēts",
  "What you wrote, typed or said": "Ko rakstījāt, ievadījāt vai teicāt",
@@ -425,6 +443,7 @@
  "Your mail server": "Jūsu pasta serveris",
  "Zirah Backup isn’t set up": "Zirah dublēšana nav iestatīta",
  "Zirah Backup isn’t set up.": "Zirah dublēšana nav iestatīta.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Ārsts tās parāda, katrai vienu labojumu.",
  "Zirah and %Ln apps": [
   "Zirah un %Ln lietotne",
   "Zirah un %Ln lietotnes",

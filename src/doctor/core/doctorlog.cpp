@@ -20,6 +20,7 @@ namespace doctor
 {
 namespace
 {
+// A text that counts calls QCoreApplication::translate itself: lupdate sees its %n only there
 QString tr(const char *text, int n = -1) { return QCoreApplication::translate("DoctorLog", text, nullptr, n); }
 constexpr int kMostEntries = 300;
 constexpr qint64 kForgetAfter = 365LL * 24 * 3600;   // entries say what happened for a year
@@ -194,7 +195,7 @@ int Log::undoItems(const QString &id, QString *why)
     if (back > 0 && stuck == 0) e.insert(QStringLiteral("undone"), QDateTime::currentSecsSinceEpoch());
     update(e);
     if (why && stuck > 0)
-        *why = tr("%n couldn't come back: it's gone from the Trash, or something else is in its place now.", stuck);
+        *why = QCoreApplication::translate("DoctorLog", "%n couldn't come back: it's gone from the Trash, or something else is in its place now.", nullptr, stuck);
     return back;
 }
 
@@ -246,7 +247,7 @@ qint64 Log::letGo(const QDateTime &now, bool all)
     }
     if (things == 0) return 0;
     write(entries);
-    add(QJsonObject{{QStringLiteral("title"), things == 1 ? tr("Let go of 1 thing held in the log") : tr("Let go of %n things held in the log", things)},
+    add(QJsonObject{{QStringLiteral("title"), things == 1 ? tr("Let go of 1 thing held in the log") : QCoreApplication::translate("DoctorLog", "Let go of %n things held in the log", nullptr, things)},
                     {QStringLiteral("text"), all ? tr("You let go of them before their 30 days were up.") : tr("Their 30 days were up.")},
                     {QStringLiteral("bytes"), bytes},
                     {QStringLiteral("undo"), QJsonObject{{QStringLiteral("kind"), QStringLiteral("none")}}},

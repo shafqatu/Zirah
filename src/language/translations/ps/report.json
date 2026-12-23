@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1، په 1 هېواد کښې",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1، د %2 نه راهيسې.",
  "%1, since %2@@a company; a day": "%1، د %2 نه راهيسې",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. زره ډاکټر هر يو د يو حل سره ښائي.",
  "%Ln ad and tracking companies": [
   "%Ln د اشتهار او ټرېکينګ کمپنۍ",
   "%Ln د اشتهار او ټرېکينګ کمپنۍ"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "څلور کرښې په پورته ښي لورې. که غواړئ ټول رپورټ.",
  "From Backup@@where a record comes from: Zirah Backup": "د بېک اپ نه",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "د کنسول او ډائري نه",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "د زره ډاکټر نه، چې آن وي",
  "Good afternoon.": "ښه ماسپښين.",
  "Good evening.": "ښه ماښام.",
  "Good morning.": "ښه سهار.",
@@ -280,6 +282,7 @@
  "Open Updates…": "اپ ډېټونه کولاؤ کړئ…",
  "Open Week": "هفته کولاؤ کړئ",
  "Open Week %1": "هفته %1 کولاؤ کړئ",
+ "Open Zirah Doctor…": "زره ډاکټر کولاؤ کړئ…",
  "Open week %1": "هفته %1 کولاؤ کړئ",
  "Personal › Notifications": "شخصي › نوټيفېکېشنونه",
  "Pick a week in Earlier Weeks first": "اول په “پخوانۍ هفتې” کښې يوه هفته خوښ کړئ",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "د سايټونو نومونه د 30 ورځو نه پس ځي. شمېرې پاتې کېږي.",
  "Sites you opened": "سايټونه چې تاسو کولاؤ کړل",
  "Sites you opened in a browser": "سايټونه چې تاسو په براؤزر کښې کولاؤ کړل",
+ "Six small records on this computer, added up once a week.": "په دې کمپيوټر شپږ وړوکي ريکارډونه، په هفته کښې يو ځل جمع شوي.",
  "Space, disk health, apps that stopped": "ځاے، د ډسک روغتيا، ايپونه چې ودرېدل",
  "Started %Ln times@@the computer": [
   "%Ln ځل شروع شو",
@@ -343,6 +347,16 @@
   "مائک %Ln ځله آن وو. کېمره هيڅکله نه وه."
  ],
  "The microphone was on once: %1.": "مائک يو ځل آن وو: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "مياشتني چېک اپ %Ln داسې څيز وموندو چې د کتلو وړ دے",
+  "مياشتني چېک اپ %Ln داسې څيزونه وموندل چې د کتلو وړ دي"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "مياشتني چېک اپ %Ln داسې څيز وموندو چې د کتلو وړ دے.",
+  "مياشتني چېک اپ %Ln داسې څيزونه وموندل چې د کتلو وړ دي."
+ ],
+ "The monthly check-up found 1 thing worth a look": "مياشتني چېک اپ 1 داسې څيز وموندو چې د کتلو وړ دے",
+ "The monthly check-up found 1 thing worth a look.": "مياشتني چېک اپ 1 داسې څيز وموندو چې د کتلو وړ دے.",
  "The next one came on %1.@@a backup": "بل په %1 راغلو.",
  "The professor doesn’t write at the moment.": "پروفېسر اوس نۀ ليکي.",
  "The same company as the ones from before": "هم هغه کمپنۍ لکه مخکښې",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "هفته چې %1 بيا بيا ودرېدو",
  "The week %1 went to new places@@an app": "هفته چې %1 نوو ځايونو ته لاړو",
  "The week an update went back": "هفته چې يو اپ ډېټ بېرته ولاړو",
+ "The week of the monthly check-up": "د مياشتني چېک اپ هفته",
  "The week the backup drive stayed in the drawer": "هفته چې د بېک اپ ډرائيو په دراز کښې پاتې شو",
  "The week the disk filled up": "هفته چې ډسک ډک شو",
  "The week the disk showed its age": "هفته چې ډسک عمر وښودلو",
@@ -373,6 +388,7 @@
  "What came, what went back": "څۀ راغلل، څۀ بېرته ولاړل",
  "What changed, and if anything went back": "څۀ بدل شول، او که څۀ بېرته ولاړل",
  "What is odd about %1?@@an app": "د %1 په اړه څۀ عجيب دي؟",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "څۀ ئې د کتلو وړ وموندل",
  "What others on this computer did": "هغه څۀ چې په دې کمپيوټر نورو وکړل",
  "What was stopped": "څۀ ودرولے شول",
  "What you wrote, typed or said": "هغه څۀ چې تاسو وليکل، ټائپ يا وويل",
@@ -390,6 +406,7 @@
  "Your mail server": "ستاسو د مېل سرور",
  "Zirah Backup isn’t set up": "زره بېک اپ ټاکلے شوے نۀ دے",
  "Zirah Backup isn’t set up.": "زره بېک اپ ټاکلے شوے نۀ دے.",
+ "Zirah Doctor shows them, each with one fix.": "زره ډاکټر ئې ښائي، هر يو د يو حل سره.",
  "Zirah and %Ln apps": [
   "زره او %Ln ايپ",
   "زره او %Ln ايپونه"

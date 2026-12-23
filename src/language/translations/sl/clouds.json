@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Mehanizma oblačnih pogonov ni na tem računalniku (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Storitev oblačnih pogonov ne odgovarja.",
  "Control Panel didn’t open.": "Nadzorna plošča se ni odprla.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Datoteke niso mogle počakati na Dropboxov odgovor: vrata %1, %2 in %3 so vsa zasedena. Zaprite aplikacijo, ki jih uporablja, in poskusite znova.",
  "Files couldn’t wait for the browser (%1).": "Datoteke niso mogle počakati brskalnika (%1).",
  "Firefox couldn’t be started for signing in.": "Firefoxa ni bilo mogoče zagnati za prijavo.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Veliko datotek je bilo naenkrat izbrisanih na eni strani, zato jih Datoteke na drugi strani še niso izbrisale.",

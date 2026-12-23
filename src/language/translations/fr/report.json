@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, dans 1 pays",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, depuis %2.",
  "%1, since %2@@a company; a day": "%1, depuis %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Docteur montre chacun avec une correction.",
  "%Ln ad and tracking companies": [
   "%Ln société de pub et de suivi",
   "%Ln sociétés de pub et de suivi"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Quatre lignes en haut à droite. Le rapport complet si vous le voulez.",
  "From Backup@@where a record comes from: Zirah Backup": "Depuis Sauvegarde",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Depuis Console et le journal",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Depuis Zirah Docteur, quand il est activé",
  "Good afternoon.": "Bon après-midi.",
  "Good evening.": "Bonsoir.",
  "Good morning.": "Bonjour.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Ouvrir Mises à jour…",
  "Open Week": "Ouvrir la semaine",
  "Open Week %1": "Ouvrir la semaine %1",
+ "Open Zirah Doctor…": "Ouvrir Zirah Docteur…",
  "Open week %1": "Ouvrir la semaine %1",
  "Personal › Notifications": "Personnel › Notifications",
  "Pick a week in Earlier Weeks first": "Choisissez d’abord une semaine dans Semaines précédentes",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Les noms de sites disparaissent après 30 jours. Les totaux restent.",
  "Sites you opened": "Sites que vous avez ouverts",
  "Sites you opened in a browser": "Les sites que vous avez ouverts dans un navigateur",
+ "Six small records on this computer, added up once a week.": "Six petits relevés sur cet ordinateur, additionnés une fois par semaine.",
  "Space, disk health, apps that stopped": "Place, santé du disque, apps arrêtées",
  "Started %Ln times@@the computer": [
   "Démarré %Ln fois",
@@ -343,6 +347,16 @@
   "Le micro a été activé %Ln fois. La caméra, jamais."
  ],
  "The microphone was on once: %1.": "Le micro a été activé une fois : %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Le bilan mensuel a trouvé %Ln point à examiner",
+  "Le bilan mensuel a trouvé %Ln points à examiner"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Le bilan mensuel a trouvé %Ln point à examiner.",
+  "Le bilan mensuel a trouvé %Ln points à examiner."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Le bilan mensuel a trouvé 1 point à examiner",
+ "The monthly check-up found 1 thing worth a look.": "Le bilan mensuel a trouvé 1 point à examiner.",
  "The next one came on %1.@@a backup": "La suivante est venue le %1.",
  "The professor doesn’t write at the moment.": "Le Professeur n’écrit pas pour le moment.",
  "The same company as the ones from before": "La même société que ceux d’avant",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "La semaine où %1 n’arrêtait pas de s’arrêter",
  "The week %1 went to new places@@an app": "La semaine où %1 est allée vers de nouvelles destinations",
  "The week an update went back": "La semaine où une mise à jour est revenue en arrière",
+ "The week of the monthly check-up": "La semaine du bilan mensuel",
  "The week the backup drive stayed in the drawer": "La semaine où le lecteur de sauvegarde est resté dans le tiroir",
  "The week the disk filled up": "La semaine où le disque s’est rempli",
  "The week the disk showed its age": "La semaine où le disque a montré son âge",
@@ -373,6 +388,7 @@
  "What came, what went back": "Ce qui est arrivé, ce qui est revenu en arrière",
  "What changed, and if anything went back": "Ce qui a changé, et si quelque chose est revenu en arrière",
  "What is odd about %1?@@an app": "Qu’est-ce qui est bizarre avec %1 ?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Ce qu’il a trouvé à examiner",
  "What others on this computer did": "Ce qu’ont fait les autres sur cet ordinateur",
  "What was stopped": "Ce qui a été arrêté",
  "What you wrote, typed or said": "Ce que vous avez écrit, tapé ou dit",
@@ -390,6 +406,7 @@
  "Your mail server": "Votre serveur de mail",
  "Zirah Backup isn’t set up": "Zirah Sauvegarde n’est pas configuré",
  "Zirah Backup isn’t set up.": "Zirah Sauvegarde n’est pas configuré.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Docteur les montre, chacun avec une correction.",
  "Zirah and %Ln apps": [
   "Zirah et %Ln app",
   "Zirah et %Ln apps"

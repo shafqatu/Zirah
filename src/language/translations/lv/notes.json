@@ -7,6 +7,11 @@
   "%n vārdi jāpārskata · F7",
   "%n vārdu jāpārskata · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n vārds jāpārskata · F7 · %1",
+  "%n vārdi jāpārskata · F7 · %1",
+  "%n vārdu jāpārskata · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Nodaļa nevar iet pati sevī.",
  "A picture inside the note": "Attēls piezīmes iekšpusē",
  "Added to SUMMARY.md": "Pievienots SUMMARY.md",
@@ -54,6 +59,7 @@
  "Not in the contents": "Nav satura rādītājā",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Piezīmes paturēja jūsu nesaglabātās izmaiņas no pagājušās reizes. Saglabājiet tās vai aizveriet, lai tās atmestu.",
  "Notes’ text": "Teksts lietotnē Piezīmes",
+ "Nothing to look at · %1": "Nav ko pārskatīt · %1",
  "Numbered List": "Numurēts saraksts",
  "Open Folder as a Book…": "Atvērt mapi kā grāmatu…",
  "Open a Folder as a Book": "Atvērt mapi kā grāmatu",

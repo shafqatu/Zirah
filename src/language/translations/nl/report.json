@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, in 1 land",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, sinds %2.",
  "%1, since %2@@a company; a day": "%1, sinds %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Dokter toont ze, elk met één oplossing.",
  "%Ln ad and tracking companies": [
   "%Ln advertentie- en trackingbedrijf",
   "%Ln advertentie- en trackingbedrijven"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Vier regels rechtsboven. Het hele verslag als je het wilt.",
  "From Backup@@where a record comes from: Zirah Backup": "Van Back-up",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Uit Console en het dagboek",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Van Zirah Dokter, als die aan staat",
  "Good afternoon.": "Goedemiddag.",
  "Good evening.": "Goedenavond.",
  "Good morning.": "Goedemorgen.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Updates openen…",
  "Open Week": "Week openen",
  "Open Week %1": "Week %1 openen",
+ "Open Zirah Doctor…": "Zirah Dokter openen…",
  "Open week %1": "Week %1 openen",
  "Personal › Notifications": "Persoonlijk › Meldingen",
  "Pick a week in Earlier Weeks first": "Kies eerst een week in Eerdere weken",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Sitenamen verdwijnen na 30 dagen. De tellingen blijven.",
  "Sites you opened": "Sites die je opende",
  "Sites you opened in a browser": "Sites die je in een browser opende",
+ "Six small records on this computer, added up once a week.": "Zes kleine registers op deze computer, één keer per week opgeteld.",
  "Space, disk health, apps that stopped": "Ruimte, schijfgezondheid, apps die stopten",
  "Started %Ln times@@the computer": [
   "%Ln keer gestart",
@@ -343,6 +347,16 @@
   "De microfoon stond %Ln keer aan. De camera nooit."
  ],
  "The microphone was on once: %1.": "De microfoon stond één keer aan: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "De maandelijkse check-up vond %Ln ding dat het bekijken waard is",
+  "De maandelijkse check-up vond %Ln dingen die het bekijken waard zijn"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "De maandelijkse check-up vond %Ln ding dat het bekijken waard is.",
+  "De maandelijkse check-up vond %Ln dingen die het bekijken waard zijn."
+ ],
+ "The monthly check-up found 1 thing worth a look": "De maandelijkse check-up vond 1 ding dat het bekijken waard is",
+ "The monthly check-up found 1 thing worth a look.": "De maandelijkse check-up vond 1 ding dat het bekijken waard is.",
  "The next one came on %1.@@a backup": "De volgende kwam op %1.",
  "The professor doesn’t write at the moment.": "De Professor schrijft op dit moment niet.",
  "The same company as the ones from before": "Hetzelfde bedrijf als die van eerder",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "De week dat %1 steeds stopte",
  "The week %1 went to new places@@an app": "De week dat %1 naar nieuwe plekken ging",
  "The week an update went back": "De week dat een update werd teruggedraaid",
+ "The week of the monthly check-up": "De week van de maandelijkse check-up",
  "The week the backup drive stayed in the drawer": "De week dat de back-upschijf in de la bleef liggen",
  "The week the disk filled up": "De week dat de schijf volliep",
  "The week the disk showed its age": "De week dat de schijf oud begon te worden",
@@ -373,6 +388,7 @@
  "What came, what went back": "Wat kwam, wat is teruggedraaid",
  "What changed, and if anything went back": "Wat er veranderde, en of er iets is teruggedraaid",
  "What is odd about %1?@@an app": "Wat is er vreemd aan %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Wat het bekijken waard was",
  "What others on this computer did": "Wat anderen op deze computer deden",
  "What was stopped": "Wat is tegengehouden",
  "What you wrote, typed or said": "Wat je schreef, typte of zei",
@@ -390,6 +406,7 @@
  "Your mail server": "Je mailserver",
  "Zirah Backup isn’t set up": "Zirah Back-up is niet ingesteld",
  "Zirah Backup isn’t set up.": "Zirah Back-up is niet ingesteld.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Dokter toont ze, elk met één oplossing.",
  "Zirah and %Ln apps": [
   "Zirah en %Ln app",
   "Zirah en %Ln apps"

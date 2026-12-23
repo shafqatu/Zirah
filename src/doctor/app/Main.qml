@@ -247,26 +247,30 @@ Window {
                     }
                 }
             }
-            // The last check-up and the monthly one, at the foot
+            // The last check-up and the monthly one, at the foot (a long
+            // language wraps them, the icon stays at the first line)
             Column {
+                id: foot
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: 12
                 spacing: 7
                 Rectangle { width: parent.width; height: 1; color: win.t.sideBorder !== undefined ? win.t.sideBorder : Theme.c.divider }
                 Row {
                     spacing: 6
-                    PathIcon { size: 13; path: DoctorLook.icons.clock; color: win.t.sideMuted; anchors.verticalCenter: parent.verticalCenter }
+                    PathIcon { size: 13; path: DoctorLook.icons.clock; color: win.t.sideMuted; y: 2 }
                     Text {
                         text: Checkup.lastWhen > 0 ? qsTr("Last check-up: %1").arg(Doctor.day(Checkup.lastWhen)) : qsTr("No check-up yet")
+                        width: foot.width - 19; wrapMode: Text.Wrap
                         color: win.t.sideMuted
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
                 Row {
                     spacing: 6
-                    PathIcon { size: 13; path: DoctorLook.icons.calendar; color: win.t.sideMuted; anchors.verticalCenter: parent.verticalCenter }
+                    PathIcon { size: 13; path: DoctorLook.icons.calendar; color: win.t.sideMuted; y: 2 }
                     Text {
                         text: Monthly.on ? qsTr("Monthly check-up: on") : qsTr("Monthly check-up: off")
+                        width: foot.width - 19; wrapMode: Text.Wrap
                         color: win.t.sideMuted
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         font.underline: footMouse.containsMouse

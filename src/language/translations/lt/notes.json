@@ -7,6 +7,11 @@
   "%n žodžiai peržiūrai · F7",
   "%n žodžių peržiūrai · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n žodis peržiūrai · F7 · %1",
+  "%n žodžiai peržiūrai · F7 · %1",
+  "%n žodžių peržiūrai · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Skyrius negali patekti į save patį.",
  "A picture inside the note": "Paveikslėlis užrašo viduje",
  "Added to SUMMARY.md": "Pridėta prie SUMMARY.md",
@@ -54,6 +59,7 @@
  "Not in the contents": "Nėra turinyje",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Užrašai išsaugojo jūsų neišsaugotus pakeitimus nuo praėjusio karto. Išsaugokite juos arba uždarykite, kad jų atsisakytumėte.",
  "Notes’ text": "Tekstas programoje Užrašai",
+ "Nothing to look at · %1": "Nėra ką peržiūrėti · %1",
  "Numbered List": "Numeruotas sąrašas",
  "Open Folder as a Book…": "Atidaryti aplanką kaip knygą…",
  "Open a Folder as a Book": "Atidaryti aplanką kaip knygą",

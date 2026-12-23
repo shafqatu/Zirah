@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Mākoņdisku dzinēja šajā datorā nav (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Mākoņdisku pakalpojums neatbild.",
  "Control Panel didn’t open.": "Vadības panelis neatvērās.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Lietotne Faili nevarēja sagaidīt Dropbox atbildi: porti %1, %2 un %3 visi ir aizņemti. Aizveriet lietotni, kas tos izmanto, un mēģiniet vēlreiz.",
  "Files couldn’t wait for the browser (%1).": "Faili nevarēja sagaidīt pārlūku (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox nevarēja startēt pierakstīšanās veikšanai.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Daudzi faili vienlaikus tika dzēsti vienā pusē, tāpēc Faili tos otrā pusē vēl nav izdzēsuši.",

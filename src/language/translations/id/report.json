@@ -29,6 +29,7 @@
  "%1, in 1 country@@data": "%1, di 1 negara",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, sejak %2.",
  "%1, since %2@@a company; a day": "%1, sejak %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Dokter menampilkan masing-masing dengan satu perbaikan.",
  "%Ln ad and tracking companies": [
   "%Ln perusahaan iklan dan pelacakan"
  ],
@@ -135,6 +136,7 @@
  "Four lines at the top right. The whole report if you want it.": "Empat baris di kanan atas. Seluruh laporan jika Anda mau.",
  "From Backup@@where a record comes from: Zirah Backup": "Dari Pencadangan",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Dari Konsol dan buku harian",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Dari Zirah Dokter, saat aktif",
  "Good afternoon.": "Selamat sore.",
  "Good evening.": "Selamat malam.",
  "Good morning.": "Selamat pagi.",
@@ -251,6 +253,7 @@
  "Open Updates…": "Buka Pembaruan…",
  "Open Week": "Buka Minggu",
  "Open Week %1": "Buka Minggu %1",
+ "Open Zirah Doctor…": "Buka Zirah Dokter…",
  "Open week %1": "Buka minggu %1",
  "Personal › Notifications": "Pribadi › Notifikasi",
  "Pick a week in Earlier Weeks first": "Pilih minggu di Minggu-Minggu Sebelumnya dulu",
@@ -279,6 +282,7 @@
  "Site names go after 30 days. The counts stay.": "Nama situs dihapus setelah 30 hari. Hitungannya tetap.",
  "Sites you opened": "Situs yang Anda buka",
  "Sites you opened in a browser": "Situs yang Anda buka di browser",
+ "Six small records on this computer, added up once a week.": "Enam catatan kecil di komputer ini, dirangkum seminggu sekali.",
  "Space, disk health, apps that stopped": "Ruang, kesehatan disk, aplikasi yang berhenti",
  "Started %Ln times@@the computer": [
   "Dinyalakan %Ln kali"
@@ -308,6 +312,14 @@
   "Mikrofon menyala %Ln kali. Kamera tidak pernah."
  ],
  "The microphone was on once: %1.": "Mikrofon menyala sekali: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Pemeriksaan bulanan menemukan %Ln hal yang perlu dilihat"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Pemeriksaan bulanan menemukan %Ln hal yang perlu dilihat."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Pemeriksaan bulanan menemukan 1 hal yang perlu dilihat",
+ "The monthly check-up found 1 thing worth a look.": "Pemeriksaan bulanan menemukan 1 hal yang perlu dilihat.",
  "The next one came on %1.@@a backup": "Yang berikutnya terjadi pada %1.",
  "The professor doesn’t write at the moment.": "Profesor sedang tidak menulis.",
  "The same company as the ones from before": "Perusahaan yang sama dengan yang sebelumnya",
@@ -318,6 +330,7 @@
  "The week %1 kept stopping@@an app": "Minggu %1 terus berhenti",
  "The week %1 went to new places@@an app": "Minggu %1 menuju tempat baru",
  "The week an update went back": "Minggu ketika pembaruan dikembalikan",
+ "The week of the monthly check-up": "Minggu pemeriksaan bulanan",
  "The week the backup drive stayed in the drawer": "Minggu ketika drive pencadangan tertinggal di laci",
  "The week the disk filled up": "Minggu ketika disk penuh",
  "The week the disk showed its age": "Minggu ketika disk menunjukkan usianya",
@@ -338,6 +351,7 @@
  "What came, what went back": "Yang datang, yang dikembalikan",
  "What changed, and if anything went back": "Yang berubah, dan apakah ada yang dikembalikan",
  "What is odd about %1?@@an app": "Apa yang aneh pada %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Yang ditemukannya dan perlu dilihat",
  "What others on this computer did": "Yang dilakukan orang lain di komputer ini",
  "What was stopped": "Yang dihentikan",
  "What you wrote, typed or said": "Yang Anda tulis, ketik, atau ucapkan",
@@ -355,6 +369,7 @@
  "Your mail server": "Server email Anda",
  "Zirah Backup isn’t set up": "Zirah Pencadangan belum disiapkan",
  "Zirah Backup isn’t set up.": "Zirah Pencadangan belum disiapkan.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Dokter menampilkannya, masing-masing dengan satu perbaikan.",
  "Zirah and %Ln apps": [
   "Zirah dan %Ln aplikasi"
  ],

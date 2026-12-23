@@ -5,6 +5,9 @@
  "%n to look at · F7": [
   "%n 处待检查 · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n 处待检查 · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "章节不能放入它自己内部。",
  "A picture inside the note": "笔记内的图片",
  "Added to SUMMARY.md": "已添加到 SUMMARY.md",
@@ -52,6 +55,7 @@
  "Not in the contents": "不在目录中",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "笔记保留了你上次未保存的更改。请保存它们，或关闭以放弃。",
  "Notes’ text": "“笔记”中的文字",
+ "Nothing to look at · %1": "没有待检查之处 · %1",
  "Numbered List": "编号列表",
  "Open Folder as a Book…": "将文件夹作为书籍打开…",
  "Open a Folder as a Book": "将文件夹作为书籍打开",

@@ -234,7 +234,7 @@ void SpeedCheck::glanceFrom(const Sample &a, const Sample &b, const QList<AppUse
         if (u.mem >= 256LL * 1024 * 1024) foot = tr("%1 uses the most memory.").arg(nameOf(u));
         break;
     }
-    setGlance({{"tone", busy ? "warn" : "ok"}, {"toneText", busy ? tr("A bit busy") : tr("Fine")}, {"foot", foot},
+    setGlance({{"tone", busy ? "warn" : "ok"}, {"toneText", busy ? tr("A bit busy") : tr("Fine", "result")}, {"foot", foot},
                {"cpu", cpu}, {"mem", mem}, {"cpuNow", qRound(cpu.last().toDouble())}, {"memNow", qRound(mem.last().toDouble())}});
 }
 

@@ -346,7 +346,7 @@ QJsonObject ai(const QJsonObject &args, const std::function<bool()> &cancelled)
     QDBusMessage m = QDBusMessage::createMethodCall(svc, path, iface, QStringLiteral("Ask"));
     m << QString::fromUtf8(QJsonDocument(req).toJson(QJsonDocument::Compact));
     const QDBusMessage r = waitFor(bus, m, 60000, cancelled);
-    if (r.type() != QDBusMessage::ReplyMessage) return fromError(r, tr("The professor isn’t on this computer (Control Panel › AI)"));
+    if (r.type() != QDBusMessage::ReplyMessage) return fromError(r, tr("The professor isn’t on this computer (Control Panel › Professor)"));
     wait.id = r.arguments().value(0).toString();
     QEventLoop loop;
     QTimer tick;

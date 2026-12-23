@@ -562,7 +562,7 @@ QString WorkflowsApp::aiWhy() const
     const AiClient *ai = AiClient::instance();
     if (!ai->present()) return tr("The AI Assistant isn’t on this computer.");
     if (!ai->on()) return tr("Turn on the AI Assistant in Control Panel first.");
-    if (ai->status().value(QStringLiteral("model")).toString().isEmpty()) return tr("Choose a model in Control Panel › AI Assistant first.");
+    if (ai->status().value(QStringLiteral("model")).toString().isEmpty()) return tr("Choose a model in Control Panel › Professor first.");
     return {};
 }
 
