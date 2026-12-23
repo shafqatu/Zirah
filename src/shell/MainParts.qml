@@ -51,6 +51,8 @@ Item {
     Popup { id: p32; name: "timers";  edge: "right"; margin: 220; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p32); TimersPanel {} }
     Lazy { when: Clocks.timerRings.length > 0; sourceComponent: Component { TimerBanner { id: timerBanner; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(timerBanner) } } }
     Lazy { when: Clocks.alarmRing.key !== undefined; sourceComponent: Component { AlarmCard { id: alarmCard; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(alarmCard) } } }
+    // Zirah Workflows: the panel under the bar's workflow pill (WorkflowsPanel.qml, workflowbridge.h)
+    Popup { id: p70; name: "workflows"; edge: "right"; margin: 220; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p70); WorkflowsPanel {} }
     // The professor's card under his face in the top bar (ProfessorPanel.qml): the
     // one door to Zirah Help and the AI on this computer
     Popup { id: p50; name: "professor"; edge: "right"; margin: 14; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p50); ProfessorPanel {} }

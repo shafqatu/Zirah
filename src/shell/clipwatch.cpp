@@ -180,11 +180,19 @@ void ClipboardWatch::onSelection(zwlr_data_control_offer_v1 *offer)
         }
     }
     ++m_generation;   // a read of the one before is no longer wanted
-    if (!offer) return;
+    stopReading(offer);
     const QStringList mimes = m_offers.value(offer);
-    if (mimes.contains(QString::fromLatin1(kOwnMime))) return;   // the shell's own copy
+    // What currentText() answers. The shell's own copy only while its source
+    // is live: the type alone is one any app could offer
+    const bool own = offer && m_source && mimes.contains(QString::fromLatin1(kOwnMime));
+    m_noSelection = !offer;
+    m_ownSelection = own;
+    m_secretSelection = false;
+    if (!offer) return;
+    if (own) return;
     const bool secret = mimes.contains(QStringLiteral("x-kde-passwordManagerHint"))
                         || mimes.contains(QStringLiteral("application/x-zirah-secret"));
+    m_secretSelection = secret;
     m_last.clear();
     if (secret) {
         emit copied(QString(), true);
@@ -192,6 +200,29 @@ void ClipboardWatch::onSelection(zwlr_data_control_offer_v1 *offer)
         return;
     }
     readOffer(offer, mimes);
+}
+
+// A read of an older copy that is still going is dropped, and that offer with it
+void ClipboardWatch::stopReading(zwlr_data_control_offer_v1 *keep)
+{
+    if (m_readFd >= 0) {
+        ::close(m_readFd);
+        m_readFd = -1;
+    }
+    if (m_readNotifier) {
+        m_readNotifier->setEnabled(false);
+        m_readNotifier->disconnect(this);
+        m_readNotifier->deleteLater();
+        m_readNotifier = nullptr;
+    }
+    m_toRead.clear();
+    m_read.clear();
+    m_chunk.clear();
+    if (m_reading && m_reading != keep) {
+        m_offers.remove(m_reading);
+        zwlr_data_control_offer_v1_destroy(m_reading);
+    }
+    m_reading = nullptr;
 }
 
 void ClipboardWatch::readOffer(zwlr_data_control_offer_v1 *offer, const QStringList &mimes)
@@ -233,7 +264,12 @@ void ClipboardWatch::readNext()
     }
     const QString mime = m_toRead.takeFirst();
     int fds[2];
-    if (pipe2(fds, O_CLOEXEC | O_NONBLOCK) != 0) return;
+    if (pipe2(fds, O_CLOEXEC | O_NONBLOCK) != 0) {
+        m_toRead.clear();
+        m_read.clear();
+        m_reading = nullptr;   // not stuck "reading" (workflowbridge.cpp waits for it)
+        return;
+    }
     zwlr_data_control_offer_v1_receive(m_reading, mime.toUtf8().constData(), fds[1]);
     ::close(fds[1]);
     wl_display_flush(m_display);
@@ -276,6 +312,16 @@ void ClipboardWatch::readNext()
         m_chunk.clear();
         readNext();
     });
+}
+
+QString ClipboardWatch::currentText(bool *secret) const
+{
+    if (secret) *secret = m_secretSelection;
+    if (m_noSelection || m_secretSelection) return {};
+    const QHash<QString, QByteArray> &data = m_ownSelection ? m_sourceData : m_last;
+    for (const QString &m : kTextMimes)
+        if (data.contains(m)) return QString::fromUtf8(data.value(m));
+    return QString::fromUtf8(data.value(QStringLiteral("text/uri-list")));
 }
 
 void ClipboardWatch::setText(const QString &text, const QString &origin)

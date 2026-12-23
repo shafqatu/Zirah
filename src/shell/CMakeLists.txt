@@ -112,6 +112,8 @@ qt_add_executable(zirah-shell
     # Zirah Clocks (src/clocks): the alarm card, the timers' banner and pill, the clock panel's clocks
     clocks.cpp clocks.h
     ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.cpp ${CMAKE_SOURCE_DIR}/clocks/client/clocksclient.h ${CMAKE_SOURCE_DIR}/clocks/common/clockswire.h
+    # Zirah Workflows (src/workflows, 0.9.7): its light, keys, Search rows and clipboard box
+    workflowbridge.cpp workflowbridge.h
 )
 # The professor's weekly report (src/report): Monday's card, the dot on his face, his card about a week
 include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
@@ -275,6 +277,9 @@ qt_add_qml_module(zirah-shell
         EarbudCard.qml
         EarbudFace.qml
         EarbudsFace.qml
+        # Zirah Workflows (workflowbridge.h): the top bar's pill and its panel
+        WorkflowLight.qml
+        WorkflowsPanel.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/PageHero.qml
         ${CMAKE_SOURCE_DIR}/controlpanel/Paint.js
         ${CMAKE_SOURCE_DIR}/controlpanel/Items.js
