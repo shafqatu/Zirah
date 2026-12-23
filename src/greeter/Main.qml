@@ -617,7 +617,7 @@ Window {
                 SteelButton {
                     icon: win.keyPath
                     label: win.lentChosen === "owner" && Greeter.state === "busy" ? qsTr("Checking…")
-                         : (win.lentChosen === "owner" && Greeter.state === "starting" ? qsTr("Starting…") : qsTr("Take it back"))
+                         : (win.lentChosen === "owner" && Greeter.state === "starting" ? qsTr("Starting…") : qsTr("Take it back", "the lent computer"))
                     active: Greeter.state !== "busy" && Greeter.state !== "starting"
                     onClicked: win.lentTakeBack()
                 }

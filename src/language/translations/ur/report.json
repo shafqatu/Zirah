@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "پچھلے ہفتے سے %1 کم",
  "%1 listened to the microphone for the first time": "%1 نے پہلی بار مائیک سنا",
  "%1 more than last week@@data on a disk": "پچھلے ہفتے سے %1 زیادہ",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "ان میں سے %1 کو %2 نے صرف اس ادھار کے لیے اجازت دی",
  "%1 sent@@data": "%1 بھیجا",
  "%1 stopped by itself %Ln times": [
   "%1 خود ہی %Ln بار رک گئی",
@@ -62,6 +63,10 @@
   "7 میں سے %Ln دن",
   "7 میں سے %Ln دن"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "ادھار کے دوران %Ln ڈیوائس لگائی گئی",
+  "ادھار کے دوران %Ln ڈیوائسز لگائی گئیں"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln نئی جگہ",
   "%Ln نئی جگہیں"
@@ -74,9 +79,17 @@
   "باقی میں سے %Ln انجانی ہے۔",
   "باقی میں سے %Ln انجانی ہیں۔"
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "آپ کی %Ln فائل کھولی گئی۔ نوٹ میں لکھا ہے کہ کون سی۔",
+  "آپ کی %Ln فائلیں کھولی گئیں۔ نوٹ میں لکھا ہے کہ کون سی۔"
+ ],
  "%Ln older versions kept.": [
   "%Ln پرانا ورژن محفوظ ہے۔",
   "%Ln پرانے ورژن محفوظ ہیں۔"
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "ادھار کے دوران %Ln اسٹک لگائی گئی",
+  "ادھار کے دوران %Ln اسٹکس لگائی گئیں"
  ],
  "%Ln tries stopped": [
   "%Ln کوشش روکی گئی",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 ایپ اپ ڈیٹ ہوئی",
  "1 app went online.": "1 ایپ آن لائن گئی۔",
  "1 app went online@@a short title": "1 ایپ آن لائن گئی",
+ "1 device was plugged in while it was lent": "ادھار کے دوران 1 ڈیوائس لگائی گئی",
  "1 new place@@that an app went to": "1 نئی جگہ",
+ "1 of your files was opened. The note says which.": "آپ کی 1 فائل کھولی گئی۔ نوٹ میں لکھا ہے کہ کون سی۔",
  "1 older version kept.": "1 پرانا ورژن محفوظ ہے۔",
+ "1 stick was plugged in while it was lent": "ادھار کے دوران 1 اسٹک لگائی گئی",
  "1 try stopped": "1 کوشش روکی گئی",
  "1 try to follow you was stopped.": "آپ کا پیچھا کرنے کی 1 کوشش روکی گئی۔",
  "A call in %1 on %2, %3.@@an app, a day, how long": "%2 کو %1 میں ایک کال، %3۔",
@@ -114,6 +130,7 @@
  "A year of weeks": "سال بھر کے ہفتے",
  "About week %1": "ہفتہ %1 کے بارے میں",
  "Adds it up": "جمع کرتا ہے",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 نے صرف اس ادھار کے لیے اجازت دی",
  "An address without a name": "ایک پتا جس کا نام نہیں",
  "An update on %1 didn’t start, so the version before came back.": "%1 کی اپ ڈیٹ نہیں چلی، اس لیے پچھلا ورژن واپس آ گیا۔",
  "An update to Zirah didn’t start": "زرہ کی ایک اپ ڈیٹ نہیں چلی",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "AI صرف تب مدد کرتا ہے جب آپ پروفیسر سے رپورٹ کے بارے میں پوچھیں۔",
  "It shows its age@@a disk": "پرانی ہو رہی ہے",
  "It still works. Its page says what was found.": "یہ ابھی کام کرتی ہے۔ کیا ملا، یہ اس کے صفحے پر ہے۔",
+ "It wasn’t let in@@a USB stick": "اسے اندر نہیں آنے دیا گیا",
  "It went to %Ln a day, until %1.@@places, a day": [
   "%1 تک یہ دن میں %Ln جگہ جاتی تھی۔",
   "%1 تک یہ دن میں %Ln جگہوں پر جاتی تھی۔"
@@ -206,6 +224,13 @@
  "Kept 30 days": "30 دن رکھا جاتا ہے",
  "Kept 8 days": "8 دن رکھا جاتا ہے",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "سال بھر آپ کے ہوم فولڈر میں رکھے جاتے ہیں۔ 30 دن بعد سائٹس کے نام مٹ جاتے ہیں اور گنتی رہتی ہے۔",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln بار ادھار دیا گیا: %1 کو۔",
+  "%Ln بار ادھار دیا گیا: %1 کو۔"
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "ایک بار ادھار دیا گیا: %1 کو، %2 کے لیے۔",
+ "Lent once: to %1, for %2@@a name; how long": "ایک بار ادھار دیا گیا: %1 کو، %2 کے لیے",
+ "Lent to %1, for %2@@a name; how long": "%1 کو ادھار دیا گیا، %2 کے لیے",
  "Let It Through Again": "دوبارہ جانے دیں",
  "Let it through again@@a site that's blocked": "دوبارہ جانے دیں",
  "Let through@@a site": "جانے دیا",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "یہاں کسی کو معلوم نہیں یہ کس کی ہے، اور اسے %1 ملا۔",
  "Nobody here knows whose it is.@@a place": "یہاں کسی کو معلوم نہیں یہ کس کی ہے۔",
  "None of them was ever on.@@the camera, the microphone, the screen": "ان میں سے کچھ بھی آن نہیں ہوا۔",
+ "None of them were let in@@USB sticks": "ان میں سے کسی کو اندر نہیں آنے دیا گیا",
  "None was stopped.@@places": "کوئی روکی نہیں گئی۔",
  "None went anywhere unusual.@@apps": "کوئی کسی انوکھی جگہ نہیں گئی۔",
  "Not backed up on any day.": "کسی دن بیک اپ نہیں ہوا۔",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "اب رپورٹ کے لیے کچھ نہیں گنا جاتا۔ جو ہفتے موجود ہیں وہ سال بھر رہیں گے۔",
  "Nothing leaves": "کچھ باہر نہیں جاتا",
  "Nothing new, nothing odd, nothing to do.": "نہ کچھ نیا، نہ کچھ انوکھا، نہ کچھ کرنے کو۔",
+ "Nothing of yours was reached.": "آپ کی کسی چیز تک رسائی نہیں ہوئی۔",
  "Nothing stopped": "کچھ نہیں روکا گیا",
  "Nothing stopped by itself": "کچھ خود سے نہیں رکا",
  "On %1 it didn’t work.@@the backup": "%1 کو نہیں ہو سکا۔",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "ماہانہ چیک اپ میں 1 چیز دیکھنے کے لائق ملی",
  "The monthly check-up found 1 thing worth a look.": "ماہانہ چیک اپ میں 1 چیز دیکھنے کے لائق ملی۔",
  "The next one came on %1.@@a backup": "اگلا %1 کو ہوا۔",
+ "The note has something to look at.": "نوٹ میں دیکھنے کی ایک بات ہے۔",
  "The professor doesn’t write at the moment.": "پروفیسر ابھی نہیں لکھتا۔",
  "The same company as the ones from before": "وہی کمپنی جو پہلے والی جگہوں کی ہے",
  "The taller the notebook, the more went online.": "کاپی جتنی اونچی، اتنا زیادہ آن لائن گیا۔",
  "The version before is in use": "پچھلا ورژن چل رہا ہے",
+ "The walls stopped %Ln tries.": [
+  "دیواروں نے %Ln کوشش روکی۔",
+  "دیواروں نے %Ln کوششیں روکیں۔"
+ ],
+ "The walls stopped 1 try.": "دیواروں نے 1 کوشش روکی۔",
  "The week %1 first listened to the microphone@@an app": "وہ ہفتہ جب %1 نے پہلی بار مائیک سنا",
  "The week %1 first used the camera@@an app": "وہ ہفتہ جب %1 نے پہلی بار کیمرا استعمال کیا",
  "The week %1 kept stopping@@an app": "وہ ہفتہ جب %1 بار بار رکتی رہی",

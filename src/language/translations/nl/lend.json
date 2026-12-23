@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 om %1",
+ "%1 tomorrow": "morgen om %1",
+ "A PIN has 4 to 8 digits.": "Een pincode heeft 4 tot 8 cijfers.",
+ "First decide what happens to the things from the last lending.": "Beslis eerst wat er gebeurt met de spullen van de vorige uitleenperiode.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Hier kunnen geen bureaubladen meer worden bewaard. Verwijder er een in Beveiligingscentrum › Uitlenen.",
+ "Only a folder of yours can be shared.": "Alleen een map van jou kan worden gedeeld.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Alleen een beheerder kan stuurprogramma-add-ons of firmware-updates toestaan.",
+ "Restart the computer before lending it again.": "Herstart de computer voordat je hem weer uitleent.",
+ "Something in that isn’t right. Check it and try again.": "Er klopt iets niet. Controleer het en probeer het opnieuw.",
+ "That can’t be done just now.": "Dat kan nu niet.",
+ "That desktop is lent just now.": "Dat bureaublad is nu uitgeleend.",
+ "That didn’t work. Your desktop is as it was.": "Dat is niet gelukt. Je bureaublad is zoals het was.",
+ "That end time has passed. Pick another.": "Die eindtijd is al voorbij. Kies een andere.",
+ "That isn’t %1’s password.": "Dat is niet het wachtwoord van %1.",
+ "That isn’t allowed from here.": "Dat is van hieruit niet toegestaan.",
+ "That isn’t the PIN.": "Dat is niet de pincode.",
+ "That isn’t the password.": "Dat is niet het wachtwoord.",
+ "That kept desktop isn’t here any more.": "Dat bewaarde bureaublad is er niet meer.",
+ "The PIN couldn’t be set.": "De pincode kon niet worden ingesteld.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "De sleutel van het bewaarde bureaublad staat niet in je sleutelhanger. Start een nieuw bureaublad voor de ander.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "De muren konden niet worden opgezet, dus de computer is niet uitgeleend. Je bureaublad is zoals het was.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Het bureaublad van de ander is niet gestart. Je bureaublad is zoals het was.",
+ "Their kept desktop couldn’t be opened.": "Het bewaarde bureaublad van de ander kon niet worden geopend.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "De muren konden na de herstart niet terugkomen, dus alleen de eigenaar kan verder.",
+ "This computer is lent already.": "Deze computer is al uitgeleend.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Te veel foute pogingen. Probeer het over %n minuut opnieuw.",
+  "Te veel foute pogingen. Probeer het over %n minuten opnieuw."
+ ],
+ "Your screen has to lock first. Try again.": "Je scherm moet eerst vergrendelen. Probeer het opnieuw.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "De uitleendienst van Zirah antwoordt niet. Probeer het zo meteen opnieuw."
+}

@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 د تېرې هفتې نه لږ",
  "%1 listened to the microphone for the first time": "%1 اول ځل مائک ته غوږ ونيولو",
  "%1 more than last week@@data on a disk": "%1 د تېرې هفتې نه زيات",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "د دوي نه %1 ته %2 صرف د هغه عاريت دپاره اجازه ورکړه",
  "%1 sent@@data": "%1 ولېږل",
  "%1 stopped by itself %Ln times": [
   "%1 پخپله %Ln ځل ودرېدو",
@@ -62,6 +63,10 @@
   "د 7 نه %Ln ورځ",
   "د 7 نه %Ln ورځې"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "د عاريت په وخت %Ln ډيوائس ولګېدو",
+  "د عاريت په وخت %Ln ډيوائسونه ولګېدل"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln نوے ځاے",
   "%Ln نوي ځايونه"
@@ -74,9 +79,17 @@
   "له نورو نه %Ln نۀ دے پېژندلے شوے.",
   "له نورو نه %Ln نۀ دي پېژندلي شوي."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "ستاسو %Ln فائل کولاؤ شو. نوټ وايي چې کوم.",
+  "ستاسو %Ln فائلونه کولاؤ شول. نوټ وايي چې کوم."
+ ],
  "%Ln older versions kept.": [
   "%Ln زړه نسخه ساتلې شوې.",
   "%Ln زړې نسخې ساتلې شوې."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "د عاريت په وخت %Ln سټک ولګېدو",
+  "د عاريت په وخت %Ln سټکونه ولګېدل"
  ],
  "%Ln tries stopped": [
   "%Ln هڅه ودرولے شوه",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 ايپ اپ ډېټ شو",
  "1 app went online.": "1 ايپ آن لائن لاړو.",
  "1 app went online@@a short title": "1 ايپ آن لائن لاړو",
+ "1 device was plugged in while it was lent": "د عاريت په وخت 1 ډيوائس ولګېدو",
  "1 new place@@that an app went to": "1 نوے ځاے",
+ "1 of your files was opened. The note says which.": "ستاسو 1 فائل کولاؤ شو. نوټ وايي چې کوم.",
  "1 older version kept.": "1 زړه نسخه ساتلې شوې.",
+ "1 stick was plugged in while it was lent": "د عاريت په وخت 1 سټک ولګېدو",
  "1 try stopped": "1 هڅه ودرولے شوه",
  "1 try to follow you was stopped.": "1 هڅه چې تاسو پسې راشي ودرولے شوه.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "په %1 کښې يو زنګ په %2، %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "د يو کال هفتې",
  "About week %1": "شاوخوا هفته %1",
  "Adds it up": "جمع کوي",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 صرف د هغه عاريت دپاره اجازه ورکړه",
  "An address without a name": "پته بې نوم",
  "An update on %1 didn’t start, so the version before came back.": "په %1 يو اپ ډېټ شروع نۀ شو، نو مخکښې نسخه بېرته راغله.",
  "An update to Zirah didn’t start": "د زره اپ ډېټ شروع نۀ شو",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "يوازې هغه وخت مرسته کوي چې تاسو د رپورټ په اړه ورنه تپوس وکړئ.",
  "It shows its age@@a disk": "عمر ښيي",
  "It still works. Its page says what was found.": "لا هم کار کوي. د هغې مخ وائي چې څۀ موندلے شو.",
+ "It wasn’t let in@@a USB stick": "دننه پرې نۀ ښودلے شو",
  "It went to %Ln a day, until %1.@@places, a day": [
   "دا په ورځ کښې %Ln ته تلو، تر %1.",
   "دا په ورځ کښې %Ln ته تلو، تر %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "30 ورځې ساتلے کېږي",
  "Kept 8 days": "8 ورځې ساتلے کېږي",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "يو کال ساتلے کېږي، ستاسو په کور فولډر کښې. د 30 ورځو نه پس د سايټونو نومونه ځي او شمېرې پاتې کېږي.",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln ځل په عاريت ورکړے شو: %1 ته.",
+  "%Ln ځله په عاريت ورکړے شو: %1 ته."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "يو ځل په عاريت ورکړے شو: %1 ته، د %2 دپاره.",
+ "Lent once: to %1, for %2@@a name; how long": "يو ځل په عاريت ورکړے شو: %1 ته، د %2 دپاره",
+ "Lent to %1, for %2@@a name; how long": "%1 ته په عاريت، د %2 دپاره",
  "Let It Through Again": "بيا ئې پرېږدئ",
  "Let it through again@@a site that's blocked": "بيا ئې پرېږدئ",
  "Let through@@a site": "پرېښودے شو",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "دلته هيچا ته معلومه نۀ ده چې د چا دے، او %1 ئې ترلاسه کړل.",
  "Nobody here knows whose it is.@@a place": "دلته هيچا ته معلومه نۀ ده چې د چا دے.",
  "None of them was ever on.@@the camera, the microphone, the screen": "هيڅ يو ئې هيڅکله آن نۀ وو.",
+ "None of them were let in@@USB sticks": "د دوي نه هيڅ يو دننه پرې نۀ ښودلے شو",
  "None was stopped.@@places": "هيڅ يو ونۀ درولے شو.",
  "None went anywhere unusual.@@apps": "هيڅ يو هم غير معمولي ځاے ته نۀ لاړو.",
  "Not backed up on any day.": "په هيڅ ورځ بېک اپ نۀ شو.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "د رپورټ دپاره اوس هيڅ نۀ شمېرل کېږي. هفتې چې لرئ تر يو کال پورې پاتې کېږي.",
  "Nothing leaves": "هيڅ نۀ ځي",
  "Nothing new, nothing odd, nothing to do.": "هيڅ نوے نشته، هيڅ عجيب نشته، هيڅ نۀ شته کولو ته.",
+ "Nothing of yours was reached.": "ستاسو هيڅ څيز ته رسائي ونۀ شوه.",
  "Nothing stopped": "هيڅ نۀ ودرېدو",
  "Nothing stopped by itself": "هيڅ پخپله نۀ ودرېدو",
  "On %1 it didn’t work.@@the backup": "په %1 کار ونۀ کړو.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "مياشتني چېک اپ 1 داسې څيز وموندو چې د کتلو وړ دے",
  "The monthly check-up found 1 thing worth a look.": "مياشتني چېک اپ 1 داسې څيز وموندو چې د کتلو وړ دے.",
  "The next one came on %1.@@a backup": "بل په %1 راغلو.",
+ "The note has something to look at.": "په نوټ کښې د کتلو يو څۀ شته.",
  "The professor doesn’t write at the moment.": "پروفېسر اوس نۀ ليکي.",
  "The same company as the ones from before": "هم هغه کمپنۍ لکه مخکښې",
  "The taller the notebook, the more went online.": "نوټ بک چې څومره اوږد وي، هومره ډېر آن لائن لاړل.",
  "The version before is in use": "مخکښې نسخه په کار کښې ده",
+ "The walls stopped %Ln tries.": [
+  "دېوالونو %Ln کوشش ودرولو.",
+  "دېوالونو %Ln کوششونه ودرول."
+ ],
+ "The walls stopped 1 try.": "دېوالونو 1 کوشش ودرولو.",
  "The week %1 first listened to the microphone@@an app": "هفته چې %1 اول ځل مائک ته غوږ ونيولو",
  "The week %1 first used the camera@@an app": "هفته چې %1 اول ځل کېمره وکارولو",
  "The week %1 kept stopping@@an app": "هفته چې %1 بيا بيا ودرېدو",

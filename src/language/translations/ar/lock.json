@@ -1,3 +1,54 @@
 {
- "Next way to type: %1": "طريقة الكتابة التالية: %1"
+ "%1 asks for more time": "يطلب %1 وقتا إضافيا",
+ "%1 gave this computer back.": "أعاد %1 هذا الكمبيوتر.",
+ "%1 lent this computer until %2.": "أعار %1 هذا الكمبيوتر حتى %2.",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. تنتظر هنا، مقفلة، حتى يقرر %3.",
+ "%1’s things are kept": "أغراض %1 محفوظة",
+ "%n hours": [
+  "%n ساعة",
+  "ساعة واحدة",
+  "ساعتان",
+  "%n ساعات",
+  "%n ساعة",
+  "%n ساعة"
+ ],
+ "%n items": [
+  "%n عنصر",
+  "عنصر واحد",
+  "عنصران",
+  "%n عناصر",
+  "%n عنصرا",
+  "%n عنصر"
+ ],
+ "+1 hour": "+1 ساعة",
+ "+30 minutes": "+30 دقيقة",
+ "Ask %1 for more time": "طلب وقت إضافي من %1",
+ "Back to %1’s desktop": "العودة إلى سطح مكتب %1",
+ "Give %1 more time": "منح %1 وقتا إضافيا",
+ "Give %1 more time…": "منح %1 وقتا إضافيا…",
+ "Give more time": "منح وقت إضافي",
+ "Given back": "تمت إعادته",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "سلّمه دون فتح القفل أولا. تطلب البطاقة التالية كلمة مرورك، فلا يستطيع إعارته إلا أنت، ولا يستطيع استعادته إلا أنت.",
+ "Lend…": "إعارة…",
+ "Lent %1 – %2 · %3": "الإعارة %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "معار إلى %1 · تبقى %n د",
+  "معار إلى %1 · تبقى دقيقة واحدة",
+  "معار إلى %1 · تبقى دقيقتان",
+  "معار إلى %1 · تبقى %n د",
+  "معار إلى %1 · تبقى %n د",
+  "معار إلى %1 · تبقى %n د"
+ ],
+ "Lent to %1 · given back": "معار إلى %1 · تمت إعادته",
+ "Next way to type: %1": "طريقة الكتابة التالية: %1",
+ "Only %1’s password ends the lending, or gives more time.": "كلمة مرور %1 وحدها تنهي الإعارة أو تمنح وقتا إضافيا.",
+ "Starting %1’s desktop…": "جارٍ بدء سطح مكتب %1…",
+ "Taking it back from %1": "استعادة الكمبيوتر من %1",
+ "That isn’t the PIN. Try again.": "رمز PIN غير صحيح. أعد المحاولة.",
+ "Then the computer goes back to %1.": "ثم يعود الكمبيوتر إلى %1.",
+ "Type your PIN to unlock": "اكتب رمز PIN لفتح القفل",
+ "Type your password only here, on your own screen — never on %1’s": "اكتب كلمة مرورك هنا فقط، على شاشتك أنت — وليس أبدا على شاشة %1",
+ "Type your password to lend this computer": "اكتب كلمة مرورك لإعارة هذا الكمبيوتر",
+ "Your apps are waiting, locked": "تطبيقاتك تنتظر، مقفلة",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "كلمة مرورك تفتح قفل سلسلة المفاتيح من جديد، لذا لا تكفي بصمة إصبعك هنا."
 }

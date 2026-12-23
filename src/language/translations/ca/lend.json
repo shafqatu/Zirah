@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 del %2",
+ "%1 tomorrow": "%1 de demà",
+ "A PIN has 4 to 8 digits.": "Un PIN té de 4 a 8 xifres.",
+ "First decide what happens to the things from the last lending.": "Primer decidiu què passa amb les coses de l’últim préstec.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Aquí no es poden conservar més escriptoris. Elimineu-ne un a Centre de seguretat › Préstecs.",
+ "Only a folder of yours can be shared.": "Només es pot compartir una carpeta vostra.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Només un administrador pot permetre complements de controladors o actualitzacions de microprogramari.",
+ "Restart the computer before lending it again.": "Reinicieu l’ordinador abans de tornar-lo a prestar.",
+ "Something in that isn’t right. Check it and try again.": "Hi ha alguna cosa que no és correcta. Comproveu-ho i torneu-ho a provar.",
+ "That can’t be done just now.": "Ara no es pot fer.",
+ "That desktop is lent just now.": "Aquest escriptori està prestat ara mateix.",
+ "That didn’t work. Your desktop is as it was.": "No ha funcionat. El vostre escriptori és com era.",
+ "That end time has passed. Pick another.": "Aquesta hora de final ja ha passat. Trieu-ne una altra.",
+ "That isn’t %1’s password.": "No és la contrasenya de %1.",
+ "That isn’t allowed from here.": "Això no es permet des d’aquí.",
+ "That isn’t the PIN.": "No és el PIN.",
+ "That isn’t the password.": "No és la contrasenya.",
+ "That kept desktop isn’t here any more.": "Aquest escriptori conservat ja no és aquí.",
+ "The PIN couldn’t be set.": "No s’ha pogut definir el PIN.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "La clau de l’escriptori conservat no és al clauer. Comenceu un escriptori nou per a aquesta persona.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "No s’han pogut aixecar els murs, de manera que no s’ha prestat. El vostre escriptori és com era.",
+ "Their desktop didn’t start. Your desktop is as it was.": "El seu escriptori no s’ha iniciat. El vostre escriptori és com era.",
+ "Their kept desktop couldn’t be opened.": "No s’ha pogut obrir el seu escriptori conservat.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Els murs del préstec no s’han pogut restablir després del reinici, de manera que només el propietari pot continuar.",
+ "This computer is lent already.": "Aquest ordinador ja està prestat.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Massa intents erronis. Torneu-ho a provar d’aquí a %n minut.",
+  "Massa intents erronis. Torneu-ho a provar d’aquí a %n minuts."
+ ],
+ "Your screen has to lock first. Try again.": "Primer s’ha de bloquejar la pantalla. Torneu-ho a provar.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "El servei de préstec de Zirah no respon. Torneu-ho a provar d’aquí a un moment."
+}

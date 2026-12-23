@@ -1,16 +1,52 @@
 {
+ "%1 asks for more time": "%1 meminta waktu tambahan",
  "%1 from %2 · text hidden": "%1 dari %2 · teks disembunyikan",
+ "%1 gave this computer back.": "%1 mengembalikan komputer ini.",
+ "%1 lent this computer until %2.": "%1 meminjamkan komputer ini hingga %2.",
  "%1 notifications": "%1 notifikasi",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Semuanya menunggu di sini, terkunci, sampai %3 memutuskan.",
+ "%1’s things are kept": "Barang %1 disimpan",
+ "%n hours": [
+  "%n jam"
+ ],
+ "%n items": [
+  "%n item"
+ ],
+ "+1 hour": "+1 jam",
+ "+30 minutes": "+30 menit",
  "1 notification": "1 notifikasi",
  "Alarm, ringing": "Alarm, berdering",
+ "Ask %1 for more time": "Minta waktu tambahan ke %1",
+ "Back to %1’s desktop": "Kembali ke desktop %1",
  "Darkens the background behind text": "Menggelapkan latar belakang di belakang teks",
+ "Give %1 more time": "Beri %1 waktu tambahan",
+ "Give %1 more time…": "Beri %1 waktu tambahan…",
+ "Give more time": "Beri waktu tambahan",
+ "Given back": "Dikembalikan",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Serahkan tanpa membuka kunci dulu. Kartu berikutnya meminta kata sandi Anda, jadi hanya Anda yang dapat meminjamkannya, dan hanya Anda yang dapat mengambilnya kembali.",
+ "Lend…": "Pinjamkan…",
+ "Lent %1 – %2 · %3": "Dipinjamkan %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Dipinjamkan ke %1 · sisa %n mnt"
+ ],
+ "Lent to %1 · given back": "Dipinjamkan ke %1 · sudah dikembalikan",
  "Makes this screen easier to read": "Membuat layar ini lebih mudah dibaca",
  "Next way to type: %1": "Cara mengetik berikutnya: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Tidak perlu kata sandi untuk menunda atau menghentikan alarm. Tidak ada hal lain yang terbuka.",
+ "Only %1’s password ends the lending, or gives more time.": "Hanya kata sandi %1 yang dapat mengakhiri peminjaman, atau memberi waktu tambahan.",
  "Restart now? Apps that are open lose what isn’t saved.": "Mulai ulang sekarang? Aplikasi yang terbuka kehilangan perubahan yang belum disimpan.",
  "Shut Down": "Matikan",
  "Shut down now? Apps that are open lose what isn’t saved.": "Matikan sekarang? Aplikasi yang terbuka kehilangan perubahan yang belum disimpan.",
  "Someone is connected from another computer: type your password.": "Seseorang terhubung dari komputer lain: ketik kata sandi Anda.",
+ "Starting %1’s desktop…": "Memulai desktop %1…",
+ "Taking it back from %1": "Mengambil kembali dari %1",
+ "That isn’t the PIN. Try again.": "Itu bukan PIN-nya. Coba lagi.",
+ "Then the computer goes back to %1.": "Lalu komputer kembali ke %1.",
  "Timer, ringing": "Timer, berdering",
- "Type your password to unlock": "Ketik kata sandi Anda untuk membuka kunci"
+ "Type your PIN to unlock": "Ketik PIN Anda untuk membuka kunci",
+ "Type your password only here, on your own screen — never on %1’s": "Ketik kata sandi Anda hanya di sini, di layar Anda sendiri — jangan pernah di layar %1",
+ "Type your password to lend this computer": "Ketik kata sandi Anda untuk meminjamkan komputer ini",
+ "Type your password to unlock": "Ketik kata sandi Anda untuk membuka kunci",
+ "Your apps are waiting, locked": "Aplikasi Anda menunggu, terkunci",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Kata sandi Anda membuka kembali gantungan kunci Anda, jadi sidik jari saja tidak cukup di sini."
 }

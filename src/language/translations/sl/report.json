@@ -12,6 +12,7 @@
  "%1 less than last week@@data on a disk": "%1 manj kot prejšnji teden",
  "%1 listened to the microphone for the first time": "Mikrofon prvič: %1",
  "%1 more than last week@@data on a disk": "%1 več kot prejšnji teden",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "Uporabnik %2 je dovolil %1 od njih, samo za tisto posojo",
  "%1 sent@@data": "Poslano: %1",
  "%1 stopped by itself %Ln times": [
   "%1: samo od sebe ustavljeno %Ln-krat",
@@ -84,6 +85,12 @@
   "%Ln dni od 7",
   "%Ln dni od 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Med posojo je bila priključena %Ln naprava",
+  "Med posojo sta bili priključeni %Ln napravi",
+  "Med posojo so bile priključene %Ln naprave",
+  "Med posojo je bilo priključenih %Ln naprav"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nov naslov",
   "%Ln nova naslova",
@@ -102,11 +109,23 @@
   "Od ostalih ni znanih: %Ln.",
   "Od ostalih ni znanih: %Ln."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Odprta je bila %Ln vaša datoteka. Zapisek pove, katera.",
+  "Odprti sta bili %Ln vaši datoteki. Zapisek pove, kateri.",
+  "Odprte so bile %Ln vaše datoteke. Zapisek pove, katere.",
+  "Odprtih je bilo %Ln vaših datotek. Zapisek pove, katere."
+ ],
  "%Ln older versions kept.": [
   "Shranjena je %Ln starejša različica.",
   "Shranjeni sta %Ln starejši različici.",
   "Shranjene so %Ln starejše različice.",
   "Shranjenih je %Ln starejših različic."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Med posojo je bil priključen %Ln ključek USB",
+  "Med posojo sta bila priključena %Ln ključka USB",
+  "Med posojo so bili priključeni %Ln ključki USB",
+  "Med posojo je bilo priključenih %Ln ključkov USB"
  ],
  "%Ln tries stopped": [
   "%Ln poskus ustavljen",
@@ -137,8 +156,11 @@
  "1 app was updated@@a short title": "Posodobljena 1 aplikacija",
  "1 app went online.": "1 aplikacija je bila na spletu.",
  "1 app went online@@a short title": "1 aplikacija na spletu",
+ "1 device was plugged in while it was lent": "Med posojo je bila priključena 1 naprava",
  "1 new place@@that an app went to": "1 nov naslov",
+ "1 of your files was opened. The note says which.": "Odprta je bila 1 vaša datoteka. Zapisek pove, katera.",
  "1 older version kept.": "Shranjena je 1 starejša različica.",
+ "1 stick was plugged in while it was lent": "Med posojo je bil priključen 1 ključek USB",
  "1 try stopped": "1 poskus ustavljen",
  "1 try to follow you was stopped.": "Ustavljen je bil 1 poskus sledenja.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Klic v aplikaciji %1, %2, %3.",
@@ -154,6 +176,7 @@
  "A year of weeks": "Leto tednov",
  "About week %1": "O tednu %1",
  "Adds it up": "Sešteva",
+ "Allowed by %1 for that lending only@@the borrower's name": "Dovolil uporabnik %1, samo za tisto posojo",
  "An address without a name": "Naslov brez imena",
  "An update on %1 didn’t start, so the version before came back.": "Posodobitev (%1) se ni zagnala, zato se je vrnila prejšnja različica.",
  "An update to Zirah didn’t start": "Posodobitev Ziraha se ni zagnala",
@@ -227,6 +250,7 @@
  "It only helps if you ask him about the report.": "Pomaga samo, če ga vprašate o poročilu.",
  "It shows its age@@a disk": "Kaže starost",
  "It still works. Its page says what was found.": "Še deluje. Na njegovi strani piše, kaj je bilo najdeno.",
+ "It wasn’t let in@@a USB stick": "Ni bil spuščen noter",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Do %1: dnevno %Ln naslov",
   "Do %1: dnevno %Ln naslova",
@@ -254,6 +278,15 @@
  "Kept 30 days": "Hrani se 30 dni",
  "Kept 8 days": "Hrani se 8 dni",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Hrani se eno leto, v vaši domači mapi. Po 30 dneh imena spletnih mest izginejo, števila ostanejo.",
+ "Lent %Ln times: to %1.@@names": [
+  "Posojeno %Ln-krat: %1.",
+  "Posojeno %Ln-krat: %1.",
+  "Posojeno %Ln-krat: %1.",
+  "Posojeno %Ln-krat: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Posojeno enkrat: uporabniku %1, za %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Posojeno enkrat: uporabniku %1, za %2",
+ "Lent to %1, for %2@@a name; how long": "Posojeno uporabniku %1, za %2",
  "Let It Through Again": "Spet prepusti",
  "Let it through again@@a site that's blocked": "Spet prepusti",
  "Let through@@a site": "Prepuščeno",
@@ -290,6 +323,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Tu nihče ne ve, čigav je, in dobil je %1.",
  "Nobody here knows whose it is.@@a place": "Tu nihče ne ve, čigav je.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nobeno ni bilo nikoli vklopljeno.",
+ "None of them were let in@@USB sticks": "Noben ni bil spuščen noter",
  "None was stopped.@@places": "Nobeden ni bil ustavljen.",
  "None went anywhere unusual.@@apps": "Nobena ni šla na nenavaden naslov.",
  "Not backed up on any day.": "Nobenega dne ni bilo varnostne kopije.",
@@ -299,6 +333,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Za poročilo se zdaj nič ne šteje. Obstoječi tedni ostanejo, dokler ne dopolnijo leta.",
  "Nothing leaves": "Nič ne zapusti računalnika",
  "Nothing new, nothing odd, nothing to do.": "Nič novega, nič nenavadnega, nič za storiti.",
+ "Nothing of yours was reached.": "Nič vašega ni bilo dotaknjeno.",
  "Nothing stopped": "Nič ustavljeno",
  "Nothing stopped by itself": "Nič se ni samo ustavilo",
  "On %1 it didn’t work.@@the backup": "%1 ni uspelo.",
@@ -432,10 +467,18 @@
  "The monthly check-up found 1 thing worth a look": "Mesečni pregled je našel 1 stvar, vredno pogleda",
  "The monthly check-up found 1 thing worth a look.": "Mesečni pregled je našel 1 stvar, vredno pogleda.",
  "The next one came on %1.@@a backup": "Naslednja kopija je nastala %1.",
+ "The note has something to look at.": "V zapisku je nekaj za ogled.",
  "The professor doesn’t write at the moment.": "Profesor trenutno ne piše.",
  "The same company as the ones from before": "Isto podjetje kot prej",
  "The taller the notebook, the more went online.": "Višji ko je zvezek, več je šlo na splet.",
  "The version before is in use": "V uporabi je prejšnja različica",
+ "The walls stopped %Ln tries.": [
+  "Zidovi so ustavili %Ln poskus.",
+  "Zidovi so ustavili %Ln poskusa.",
+  "Zidovi so ustavili %Ln poskuse.",
+  "Zidovi so ustavili %Ln poskusov."
+ ],
+ "The walls stopped 1 try.": "Zidovi so ustavili 1 poskus.",
  "The week %1 first listened to the microphone@@an app": "Teden prvega mikrofona: %1",
  "The week %1 first used the camera@@an app": "Teden prve kamere: %1",
  "The week %1 kept stopping@@an app": "Teden venomernih ustavitev: %1",

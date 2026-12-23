@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 om %1",
+ "%1 tomorrow": "môre om %1",
+ "A PIN has 4 to 8 digits.": "’n PIN het 4 tot 8 syfers.",
+ "First decide what happens to the things from the last lending.": "Besluit eers wat met die goed van die vorige uitlening gebeur.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Geen werkskerms meer kan hier gehou word nie. Verwyder een in Sekuriteitsentrum › Uitleen.",
+ "Only a folder of yours can be shared.": "Net ’n vouer van jou kan gedeel word.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Net ’n administrateur kan drywerbyvoegings of firmware-opdaterings toelaat.",
+ "Restart the computer before lending it again.": "Herbegin die rekenaar voordat jy dit weer uitleen.",
+ "Something in that isn’t right. Check it and try again.": "Iets daarin is nie reg nie. Kyk daarna en probeer weer.",
+ "That can’t be done just now.": "Dit kan nie nou gedoen word nie.",
+ "That desktop is lent just now.": "Daardie werkskerm is nou uitgeleen.",
+ "That didn’t work. Your desktop is as it was.": "Dit het nie gewerk nie. Jou werkskerm is soos dit was.",
+ "That end time has passed. Pick another.": "Daardie eindtyd is verby. Kies ’n ander een.",
+ "That isn’t %1’s password.": "Dit is nie %1 se wagwoord nie.",
+ "That isn’t allowed from here.": "Dit word nie van hier af toegelaat nie.",
+ "That isn’t the PIN.": "Dit is nie die PIN nie.",
+ "That isn’t the password.": "Dit is nie die wagwoord nie.",
+ "That kept desktop isn’t here any more.": "Daardie gehoude werkskerm is nie meer hier nie.",
+ "The PIN couldn’t be set.": "Die PIN kon nie gestel word nie.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Die gehoude werkskerm se sleutel is nie in jou sleutelring nie. Begin ’n nuwe werkskerm vir die ander.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Die mure kon nie opgesit word nie, so die rekenaar is nie uitgeleen nie. Jou werkskerm is soos dit was.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Die ander se werkskerm het nie begin nie. Jou werkskerm is soos dit was.",
+ "Their kept desktop couldn’t be opened.": "Die ander se gehoude werkskerm kon nie oopgemaak word nie.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Die mure kon nie ná die herbegin terugkom nie, so net die eienaar kan voortgaan.",
+ "This computer is lent already.": "Hierdie rekenaar is reeds uitgeleen.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Te veel verkeerde pogings. Probeer weer oor %n minuut.",
+  "Te veel verkeerde pogings. Probeer weer oor %n minute."
+ ],
+ "Your screen has to lock first. Try again.": "Jou skerm moet eers sluit. Probeer weer.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirah se uitleendiens antwoord nie. Probeer oor ’n oomblik weer."
+}

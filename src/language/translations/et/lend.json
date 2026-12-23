@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 kell %1",
+ "%1 tomorrow": "homme kell %1",
+ "A PIN has 4 to 8 digits.": "PIN-koodis on 4–8 numbrit.",
+ "First decide what happens to the things from the last lending.": "Otsustage kõigepealt, mis saab eelmise laenamise asjadest.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Rohkem töölaudu ei saa siin hoida. Eemaldage üks jaotises Turvakeskus › Laenamine.",
+ "Only a folder of yours can be shared.": "Jagada saab ainult teie enda kausta.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Draiveri lisandmooduleid ja püsivara uuendusi saab lubada ainult administraator.",
+ "Restart the computer before lending it again.": "Taaskäivitage arvuti, enne kui selle uuesti laenate.",
+ "Something in that isn’t right. Check it and try again.": "Midagi selles pole õige. Kontrollige ja proovige uuesti.",
+ "That can’t be done just now.": "Seda ei saa praegu teha.",
+ "That desktop is lent just now.": "See töölaud on praegu laenatud.",
+ "That didn’t work. Your desktop is as it was.": "See ei õnnestunud. Teie töölaud on endine.",
+ "That end time has passed. Pick another.": "See lõpuaeg on möödas. Valige teine.",
+ "That isn’t %1’s password.": "See pole kasutaja %1 parool.",
+ "That isn’t allowed from here.": "See pole siit lubatud.",
+ "That isn’t the PIN.": "See pole õige PIN-kood.",
+ "That isn’t the password.": "See pole õige parool.",
+ "That kept desktop isn’t here any more.": "Seda säilitatud töölauda pole enam siin.",
+ "The PIN couldn’t be set.": "PIN-koodi ei saanud määrata.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Säilitatud töölaua võtit pole teie võtmehoidlas. Alustage talle uut töölauda.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Müüre ei saanud püsti panna, seega arvutit ei laenatud. Teie töölaud on endine.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Tema töölaud ei käivitunud. Teie töölaud on endine.",
+ "Their kept desktop couldn’t be opened.": "Tema säilitatud töölauda ei saanud avada.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Tema müürid ei saanud pärast taaskäivitust tagasi tulla, seega saab jätkata ainult omanik.",
+ "This computer is lent already.": "See arvuti on juba laenatud.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Liiga palju valesid katseid. Proovige uuesti %n minuti pärast.",
+  "Liiga palju valesid katseid. Proovige uuesti %n minuti pärast."
+ ],
+ "Your screen has to lock first. Try again.": "Teie ekraan peab kõigepealt lukustuma. Proovige uuesti.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirahi laenamisteenus ei vasta. Proovige hetke pärast uuesti."
+}

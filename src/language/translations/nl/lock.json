@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 vraagt om meer tijd",
  "%1 from %2 · text hidden": "%1 van %2 · tekst verborgen",
+ "%1 gave this computer back.": "%1 heeft deze computer teruggegeven.",
+ "%1 lent this computer until %2.": "%1 heeft deze computer uitgeleend tot %2.",
  "%1 notifications": "%1 meldingen",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Ze wachten hier, vergrendeld, tot %3 beslist.",
+ "%1’s things are kept": "De spullen van %1 worden bewaard",
+ "%n hours": [
+  "%n uur",
+  "%n uur"
+ ],
+ "%n items": [
+  "%n item",
+  "%n items"
+ ],
+ "+1 hour": "+1 uur",
+ "+30 minutes": "+30 minuten",
  "1 notification": "1 melding",
  "Alarm, ringing": "Wekker gaat af",
+ "Ask %1 for more time": "%1 om meer tijd vragen",
+ "Back to %1’s desktop": "Terug naar het bureaublad van %1",
  "Darkens the background behind text": "Maakt de achtergrond achter tekst donkerder",
+ "Give %1 more time": "%1 meer tijd geven",
+ "Give %1 more time…": "%1 meer tijd geven…",
+ "Give more time": "Meer tijd geven",
+ "Given back": "Teruggegeven",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Geef hem door zonder eerst te ontgrendelen. De volgende kaart vraagt je wachtwoord, zodat alleen jij hem kunt uitlenen en alleen jij hem kunt terugnemen.",
+ "Lend…": "Uitlenen…",
+ "Lent %1 – %2 · %3": "Uitgeleend %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Uitgeleend aan %1 · nog %n min",
+  "Uitgeleend aan %1 · nog %n min"
+ ],
+ "Lent to %1 · given back": "Uitgeleend aan %1 · teruggegeven",
  "Makes this screen easier to read": "Maakt dit scherm beter leesbaar",
  "Next way to type: %1": "Volgende invoermethode: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Je hebt geen wachtwoord nodig om een wekker te sluimeren of te stoppen. Er gaat niets anders open.",
+ "Only %1’s password ends the lending, or gives more time.": "Alleen het wachtwoord van %1 beëindigt het uitlenen of geeft meer tijd.",
  "Restart now? Apps that are open lose what isn’t saved.": "Nu herstarten? Geopende apps verliezen wat niet is opgeslagen.",
  "Shut Down": "Uitschakelen",
  "Shut down now? Apps that are open lose what isn’t saved.": "Nu uitschakelen? Geopende apps verliezen wat niet is opgeslagen.",
  "Someone is connected from another computer: type your password.": "Iemand is verbonden vanaf een andere computer: typ je wachtwoord.",
+ "Starting %1’s desktop…": "Bureaublad van %1 starten…",
+ "Taking it back from %1": "Terugnemen van %1",
+ "That isn’t the PIN. Try again.": "Dat is niet de pincode. Probeer het opnieuw.",
+ "Then the computer goes back to %1.": "Daarna gaat de computer terug naar %1.",
  "Timer, ringing": "Timer gaat af",
- "Type your password to unlock": "Typ je wachtwoord om te ontgrendelen"
+ "Type your PIN to unlock": "Typ je pincode om te ontgrendelen",
+ "Type your password only here, on your own screen — never on %1’s": "Typ je wachtwoord alleen hier, op je eigen scherm — nooit op dat van %1",
+ "Type your password to lend this computer": "Typ je wachtwoord om deze computer uit te lenen",
+ "Type your password to unlock": "Typ je wachtwoord om te ontgrendelen",
+ "Your apps are waiting, locked": "Je apps wachten, vergrendeld",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Je wachtwoord ontgrendelt je sleutelhanger weer, dus je vinger is hier niet genoeg."
 }

@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 tarehe %2",
+ "%1 tomorrow": "%1 kesho",
+ "A PIN has 4 to 8 digits.": "PIN ina tarakimu 4 hadi 8.",
+ "First decide what happens to the things from the last lending.": "Kwanza amua kitakachofanyika kwa vitu vya uazimishaji uliopita.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Hakuna maeneo-kazi zaidi yanayoweza kuhifadhiwa hapa. Ondoa moja katika Kituo cha Usalama › Kuazimisha.",
+ "Only a folder of yours can be shared.": "Folda yako tu ndiyo inaweza kushirikiwa.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Msimamizi pekee ndiye anaweza kuruhusu programu jalizi za viendeshaji au masasisho ya programu dhibiti.",
+ "Restart the computer before lending it again.": "Anzisha upya kompyuta kabla ya kuiazimisha tena.",
+ "Something in that isn’t right. Check it and try again.": "Kuna kitu kisicho sahihi humo. Kikague na ujaribu tena.",
+ "That can’t be done just now.": "Hilo haliwezi kufanyika kwa sasa.",
+ "That desktop is lent just now.": "Eneo-kazi hilo limeazimishwa kwa sasa.",
+ "That didn’t work. Your desktop is as it was.": "Hilo halikufaulu. Eneo-kazi lako liko kama lilivyokuwa.",
+ "That end time has passed. Pick another.": "Muda huo wa kumalizika umepita. Chagua mwingine.",
+ "That isn’t %1’s password.": "Hilo si nenosiri la %1.",
+ "That isn’t allowed from here.": "Hilo haliruhusiwi kutoka hapa.",
+ "That isn’t the PIN.": "Hiyo si PIN sahihi.",
+ "That isn’t the password.": "Hilo si nenosiri sahihi.",
+ "That kept desktop isn’t here any more.": "Eneo-kazi hilo lililohifadhiwa halipo hapa tena.",
+ "The PIN couldn’t be set.": "PIN haikuweza kuwekwa.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Ufunguo wa eneo-kazi lililohifadhiwa haupo kwenye mfuko wako wa funguo. Anzisha eneo-kazi jipya kwa ajili yake.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Kuta hazikuweza kuwekwa, kwa hivyo haikuazimishwa. Eneo-kazi lako liko kama lilivyokuwa.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Eneo-kazi lake halikuanza. Eneo-kazi lako liko kama lilivyokuwa.",
+ "Their kept desktop couldn’t be opened.": "Eneo-kazi lake lililohifadhiwa halikuweza kufunguliwa.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Kuta zake hazikuweza kurudi baada ya kuanzisha upya, kwa hivyo mmiliki pekee ndiye anaweza kuendelea.",
+ "This computer is lent already.": "Kompyuta hii tayari imeazimishwa.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Majaribio mengi mno yasiyo sahihi. Jaribu tena baada ya dakika %n.",
+  "Majaribio mengi mno yasiyo sahihi. Jaribu tena baada ya dakika %n."
+ ],
+ "Your screen has to lock first. Try again.": "Skrini yako inapaswa kufungwa kwanza. Jaribu tena.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Huduma ya kuazimisha ya Zirah haijibu. Jaribu tena baada ya muda mfupi."
+}

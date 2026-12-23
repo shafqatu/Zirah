@@ -11,6 +11,7 @@
  "%1 less than last week@@data on a disk": "%1 mažiau nei praėjusią savaitę",
  "%1 listened to the microphone for the first time": "%1 pirmą kartą klausėsi mikrofono",
  "%1 more than last week@@data on a disk": "%1 daugiau nei praėjusią savaitę",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 leido %1 iš jų tik tam skolinimui",
  "%1 sent@@data": "Išsiųsta: %1",
  "%1 stopped by itself %Ln times": [
   "%1 sustojo savaime %Ln kartą",
@@ -73,6 +74,11 @@
   "%Ln dienos iš 7",
   "%Ln dienų iš 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Skolinimo metu prijungtas %Ln įrenginys",
+  "Skolinimo metu prijungti %Ln įrenginiai",
+  "Skolinimo metu prijungta %Ln įrenginių"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nauja vieta",
   "%Ln naujos vietos",
@@ -88,10 +94,20 @@
   "%Ln iš kitų nežinomos.",
   "%Ln iš kitų nežinoma."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Buvo atidarytas %Ln jūsų failas. Raštelyje parašyta, kuris.",
+  "Buvo atidaryti %Ln jūsų failai. Raštelyje parašyta, kurie.",
+  "Buvo atidaryta %Ln jūsų failų. Raštelyje parašyta, kurie."
+ ],
  "%Ln older versions kept.": [
   "Laikoma %Ln ankstesnė versija.",
   "Laikomos %Ln ankstesnės versijos.",
   "Laikoma %Ln ankstesnių versijų."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Skolinimo metu prijungtas %Ln atmintukas",
+  "Skolinimo metu prijungti %Ln atmintukai",
+  "Skolinimo metu prijungta %Ln atmintukų"
  ],
  "%Ln tries stopped": [
   "%Ln bandymas sustabdytas",
@@ -118,8 +134,11 @@
  "1 app was updated@@a short title": "Atnaujinta 1 programa",
  "1 app went online.": "1 programa prisijungė prie interneto.",
  "1 app went online@@a short title": "1 programa prisijungė prie interneto",
+ "1 device was plugged in while it was lent": "Skolinimo metu prijungtas 1 įrenginys",
  "1 new place@@that an app went to": "1 nauja vieta",
+ "1 of your files was opened. The note says which.": "Buvo atidarytas 1 jūsų failas. Raštelyje parašyta, kuris.",
  "1 older version kept.": "Laikoma 1 ankstesnė versija.",
+ "1 stick was plugged in while it was lent": "Skolinimo metu prijungtas 1 atmintukas",
  "1 try stopped": "1 bandymas sustabdytas",
  "1 try to follow you was stopped.": "Sustabdytas 1 bandymas jus sekti.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Skambutis programoje %1, %2, %3.",
@@ -134,6 +153,7 @@
  "A year of weeks": "Metai savaičių",
  "About week %1": "Maždaug %1 savaitė",
  "Adds it up": "Sudeda",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 leido tik tam skolinimui",
  "An address without a name": "Adresas be pavadinimo",
  "An update on %1 didn’t start, so the version before came back.": "Programos %1 naujinimas nepasileido, todėl grįžo ankstesnė versija.",
  "An update to Zirah didn’t start": "Zirah naujinimas nepasileido",
@@ -205,6 +225,7 @@
  "It only helps if you ask him about the report.": "Jis padeda tik tada, jei klausiate jo apie ataskaitą.",
  "It shows its age@@a disk": "Rodo senatvės ženklus",
  "It still works. Its page says what was found.": "Jis dar veikia. Jo puslapyje parašyta, kas rasta.",
+ "It wasn’t let in@@a USB stick": "Jis nebuvo įleistas",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ji per dieną keliavo į %Ln vietą iki %1.",
   "Ji per dieną keliavo į %Ln vietas iki %1.",
@@ -230,6 +251,14 @@
  "Kept 30 days": "Laikoma 30 dienų",
  "Kept 8 days": "Laikoma 8 dienas",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Laikoma metus jūsų namų aplanke. Po 30 dienų svetainių pavadinimai dingsta, o skaičiai lieka.",
+ "Lent %Ln times: to %1.@@names": [
+  "Paskolinta %Ln kartą: %1.",
+  "Paskolinta %Ln kartus: %1.",
+  "Paskolinta %Ln kartų: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Paskolinta kartą: %1, trukmė %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Paskolinta kartą: %1, trukmė %2",
+ "Lent to %1, for %2@@a name; how long": "Paskolinta: %1, trukmė %2",
  "Let It Through Again": "Vėl įleisti",
  "Let it through again@@a site that's blocked": "Vėl įleisti",
  "Let through@@a site": "Įleisti",
@@ -264,6 +293,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Čia niekas nežino, kam ji priklauso, ir ji gavo %1.",
  "Nobody here knows whose it is.@@a place": "Čia niekas nežino, kam ji priklauso.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nė viena iš jų niekada nebuvo įjungta.",
+ "None of them were let in@@USB sticks": "Nė vienas nebuvo įleistas",
  "None was stopped.@@places": "Nė viena nebuvo sustabdyta.",
  "None went anywhere unusual.@@apps": "Nė viena nenukeliavo niekur neįprasto.",
  "Not backed up on any day.": "Nė vieną dieną nekopijuota.",
@@ -273,6 +303,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Ataskaitai dabar nieko neskaičiuojama. Esamos savaitės lieka, kol sulauks metų.",
  "Nothing leaves": "Niekas nepalieka kompiuterio",
  "Nothing new, nothing odd, nothing to do.": "Nieko naujo, nieko keisto, nieko daryti.",
+ "Nothing of yours was reached.": "Niekas nepasiekė jūsų daiktų.",
  "Nothing stopped": "Nieko nesustabdyta",
  "Nothing stopped by itself": "Nieko nesustojo savaime",
  "On %1 it didn’t work.@@the backup": "%1 nepavyko.",
@@ -395,10 +426,17 @@
  "The monthly check-up found 1 thing worth a look": "Mėnesio patikra rado 1 dalyką, kurį verta pažiūrėti",
  "The monthly check-up found 1 thing worth a look.": "Mėnesio patikra rado 1 dalyką, kurį verta pažiūrėti.",
  "The next one came on %1.@@a backup": "Kita buvo sukurta %1.",
+ "The note has something to look at.": "Raštelyje yra į ką pažiūrėti.",
  "The professor doesn’t write at the moment.": "Profesorius šiuo metu nerašo.",
  "The same company as the ones from before": "Ta pati įmonė kaip ir ankstesnių",
  "The taller the notebook, the more went online.": "Kuo aukštesnis bloknotas, tuo daugiau prisijungta prie interneto.",
  "The version before is in use": "Naudojama ankstesnė versija",
+ "The walls stopped %Ln tries.": [
+  "Sienos sustabdė %Ln bandymą.",
+  "Sienos sustabdė %Ln bandymus.",
+  "Sienos sustabdė %Ln bandymų."
+ ],
+ "The walls stopped 1 try.": "Sienos sustabdė 1 bandymą.",
  "The week %1 first listened to the microphone@@an app": "Savaitė, kai %1 pirmą kartą klausėsi mikrofono",
  "The week %1 first used the camera@@an app": "Savaitė, kai %1 pirmą kartą naudojo kamerą",
  "The week %1 kept stopping@@an app": "Savaitė, kai %1 vis sustodavo",

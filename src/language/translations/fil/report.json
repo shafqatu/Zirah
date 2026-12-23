@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 na mas mababa kaysa nakaraang linggo",
  "%1 listened to the microphone for the first time": "Pinakinggan ng %1 ang mikropono sa unang pagkakataon",
  "%1 more than last week@@data on a disk": "%1 na mas mataas kaysa nakaraang linggo",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 sa mga ito ang pinayagan ni %2 para sa pagpapahiram na iyon lang",
  "%1 sent@@data": "Nagpadala ng %1",
  "%1 stopped by itself %Ln times": [
   "Kusang huminto ang %1 nang %Ln beses",
@@ -62,6 +63,10 @@
   "%Ln araw sa 7",
   "%Ln araw sa 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln device ang isinaksak habang ipinahiram ito",
+  "%Ln device ang isinaksak habang ipinahiram ito"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln bagong lugar",
   "%Ln bagong lugar"
@@ -74,9 +79,17 @@
   "%Ln sa iba pa ang hindi alam.",
   "%Ln sa iba pa ang hindi alam."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln sa mga file mo ang nabuksan. Sinasabi ng tala kung alin.",
+  "%Ln sa mga file mo ang nabuksan. Sinasabi ng tala kung alin."
+ ],
  "%Ln older versions kept.": [
   "%Ln lumang bersyon ang itinabi.",
   "%Ln lumang bersyon ang itinabi."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln stick ang isinaksak habang ipinahiram ito",
+  "%Ln stick ang isinaksak habang ipinahiram ito"
  ],
  "%Ln tries stopped": [
   "%Ln ang napigilan",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 app ang na-update",
  "1 app went online.": "1 app ang nag-online.",
  "1 app went online@@a short title": "1 app ang nag-online",
+ "1 device was plugged in while it was lent": "1 device ang isinaksak habang ipinahiram ito",
  "1 new place@@that an app went to": "1 bagong lugar",
+ "1 of your files was opened. The note says which.": "1 sa mga file mo ang nabuksan. Sinasabi ng tala kung alin.",
  "1 older version kept.": "1 lumang bersyon ang itinabi.",
+ "1 stick was plugged in while it was lent": "1 stick ang isinaksak habang ipinahiram ito",
  "1 try stopped": "1 ang napigilan",
  "1 try to follow you was stopped.": "1 pagtatangkang sundan ka ang napigilan.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Isang tawag sa %1 noong %2, %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "Isang taon ng mga linggo",
  "About week %1": "Mga linggo %1",
  "Adds it up": "Nagsusuma",
+ "Allowed by %1 for that lending only@@the borrower's name": "Pinayagan ni %1 para sa pagpapahiram na iyon lang",
  "An address without a name": "Isang address na walang pangalan",
  "An update on %1 didn’t start, so the version before came back.": "Hindi nagsimula ang isang update noong %1, kaya bumalik ang naunang bersyon.",
  "An update to Zirah didn’t start": "Hindi nagsimula ang isang update ng Zirah",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "Nakakatulong lang ito kung itatanong mo sa kanya ang tungkol sa ulat.",
  "It shows its age@@a disk": "Kita na ang tanda nito",
  "It still works. Its page says what was found.": "Gumagana pa rin ito. Sinasabi ng page nito kung ano ang nakita.",
+ "It wasn’t let in@@a USB stick": "Hindi ito pinapasok",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Pumunta ito sa %Ln kada araw, hanggang %1.",
   "Pumunta ito sa %Ln kada araw, hanggang %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "Itinatabi nang 30 araw",
  "Kept 8 days": "Itinatabi nang 8 araw",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Itinatabi nang isang taon, sa Home folder mo. Pagkalipas ng 30 araw, nawawala ang mga pangalan ng site at nananatili ang mga bilang.",
+ "Lent %Ln times: to %1.@@names": [
+  "Ipinahiram nang %Ln beses: kay %1.",
+  "Ipinahiram nang %Ln beses: kay %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Ipinahiram nang isang beses: kay %1, nang %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Ipinahiram nang isang beses: kay %1, nang %2",
+ "Lent to %1, for %2@@a name; how long": "Ipinahiram kay %1, nang %2",
  "Let It Through Again": "Payagan ulit",
  "Let it through again@@a site that's blocked": "Payagan ulit",
  "Let through@@a site": "Payagang dumaan",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Walang nakakaalam dito kung kanino ito, at nakakuha ito ng %1.",
  "Nobody here knows whose it is.@@a place": "Walang nakakaalam dito kung kanino ito.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Walang isa man sa mga ito ang naka-on kailanman.",
+ "None of them were let in@@USB sticks": "Wala sa mga ito ang pinapasok",
  "None was stopped.@@places": "Walang napigilan.",
  "None went anywhere unusual.@@apps": "Walang pumunta sa kakaibang lugar.",
  "Not backed up on any day.": "Hindi na-back up kahit isang araw.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Walang binibilang ngayon para sa ulat. Mananatili ang mga linggong mayroon ka hanggang isang taon.",
  "Nothing leaves": "Walang umaalis",
  "Nothing new, nothing odd, nothing to do.": "Walang bago, walang kakaiba, walang gagawin.",
+ "Nothing of yours was reached.": "Walang naabot sa mga gamit mo.",
  "Nothing stopped": "Walang napigilan",
  "Nothing stopped by itself": "Walang kusang huminto",
  "On %1 it didn’t work.@@the backup": "Noong %1, hindi ito gumana.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "1 bagay ang nakita ng buwanang check-up na dapat tingnan",
  "The monthly check-up found 1 thing worth a look.": "1 bagay ang nakita ng buwanang check-up na dapat tingnan.",
  "The next one came on %1.@@a backup": "Dumating ang susunod noong %1.",
+ "The note has something to look at.": "May dapat tingnan sa tala.",
  "The professor doesn’t write at the moment.": "Hindi sumusulat si Propesor sa ngayon.",
  "The same company as the ones from before": "Ang kumpanyang kapareho ng mga nauna",
  "The taller the notebook, the more went online.": "Habang tumataas ang kuwaderno, mas maraming napunta online.",
  "The version before is in use": "Ginagamit ang naunang bersyon",
+ "The walls stopped %Ln tries.": [
+  "Napigilan ng mga pader ang %Ln subok.",
+  "Napigilan ng mga pader ang %Ln subok."
+ ],
+ "The walls stopped 1 try.": "Napigilan ng mga pader ang 1 subok.",
  "The week %1 first listened to the microphone@@an app": "Ang linggong unang nakinig ang %1 sa mikropono",
  "The week %1 first used the camera@@an app": "Ang linggong unang gumamit ng camera ang %1",
  "The week %1 kept stopping@@an app": "Ang linggong paulit-ulit na huminto ang %1",

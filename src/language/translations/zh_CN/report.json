@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "比上周少 %1",
  "%1 listened to the microphone for the first time": "%1 第一次监听了麦克风",
  "%1 more than last week@@data on a disk": "比上周多 %1",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "其中 %1 个由 %2 允许，仅限那次借出",
  "%1 sent@@data": "发送了 %1",
  "%1 stopped by itself %Ln times": [
   "%1 自己停止了 %Ln 次"
@@ -51,6 +52,9 @@
  "%Ln days of 7": [
   "7 天中 %Ln 天"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "借出期间插入了 %Ln 个设备"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln 个新去向"
  ],
@@ -60,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "其他的有 %Ln 个不知是谁的。"
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "你有 %Ln 个文件被打开过。记录中写明了是哪些。"
+ ],
  "%Ln older versions kept.": [
   "保留了 %Ln 个旧版本。"
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "借出期间插入了 %Ln 个 U 盘"
  ],
  "%Ln tries stopped": [
   "拦下 %Ln 次尝试"
@@ -80,8 +90,11 @@
  "1 app was updated@@a short title": "1 个应用更新了",
  "1 app went online.": "有 1 个应用联网了。",
  "1 app went online@@a short title": "1 个应用联网了",
+ "1 device was plugged in while it was lent": "借出期间插入了 1 个设备",
  "1 new place@@that an app went to": "1 个新去向",
+ "1 of your files was opened. The note says which.": "你有 1 个文件被打开过。记录中写明了是哪个。",
  "1 older version kept.": "保留了 1 个旧版本。",
+ "1 stick was plugged in while it was lent": "借出期间插入了 1 个 U 盘",
  "1 try stopped": "拦下 1 次尝试",
  "1 try to follow you was stopped.": "有 1 次追踪你的尝试被拦下了。",
  "A call in %1 on %2, %3.@@an app, a day, how long": "%2 在 %1 中通话，%3。",
@@ -94,6 +107,7 @@
  "A year of weeks": "一年的周数",
  "About week %1": "大约第 %1 周",
  "Adds it up": "汇总",
+ "Allowed by %1 for that lending only@@the borrower's name": "由 %1 允许，仅限那次借出",
  "An address without a name": "没有名称的地址",
  "An update on %1 didn’t start, so the version before came back.": "%1 的一次更新没有启动，所以回到了之前的版本。",
  "An update to Zirah didn’t start": "Zirah 的一次更新没有启动",
@@ -161,6 +175,7 @@
  "It only helps if you ask him about the report.": "只有当你向他询问报告时才有用。",
  "It shows its age@@a disk": "已显老态",
  "It still works. Its page says what was found.": "它还能用。详情见它的页面。",
+ "It wasn’t let in@@a USB stick": "没有放行",
  "It went to %Ln a day, until %1.@@places, a day": [
   "它每天连 %Ln 个，直到 %1。"
  ],
@@ -182,6 +197,12 @@
  "Kept 30 days": "保留 30 天",
  "Kept 8 days": "保留 8 天",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "保留一年，在你的主文件夹里。30 天后网站名称清除，统计数保留。",
+ "Lent %Ln times: to %1.@@names": [
+  "借出 %Ln 次：借给 %1。"
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "借出过一次：借给 %1，时长 %2。",
+ "Lent once: to %1, for %2@@a name; how long": "借出过一次：借给 %1，时长 %2",
+ "Lent to %1, for %2@@a name; how long": "借给 %1，时长 %2",
  "Let It Through Again": "再次放行",
  "Let it through again@@a site that's blocked": "再次放行",
  "Let through@@a site": "放行",
@@ -212,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "这里没有人知道它是谁的，它收到了 %1。",
  "Nobody here knows whose it is.@@a place": "这里没有人知道它是谁的。",
  "None of them was ever on.@@the camera, the microphone, the screen": "它们都从未开过。",
+ "None of them were let in@@USB sticks": "一个都没有放行",
  "None was stopped.@@places": "没有被拦下的。",
  "None went anywhere unusual.@@apps": "没有连到异常的去向。",
  "Not backed up on any day.": "没有哪一天备份过。",
@@ -221,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "现在不再为报告统计任何内容。已有的几周保留到满一年。",
  "Nothing leaves": "不会有任何东西离开",
  "Nothing new, nothing odd, nothing to do.": "没有新情况，没有异常，不用做什么。",
+ "Nothing of yours was reached.": "没有触及你的任何东西。",
  "Nothing stopped": "没有拦截",
  "Nothing stopped by itself": "没有自己停止的",
  "On %1 it didn’t work.@@the backup": "%1 没有成功。",
@@ -321,10 +344,15 @@
  "The monthly check-up found 1 thing worth a look": "每月体检发现了 1 个值得关注的问题",
  "The monthly check-up found 1 thing worth a look.": "每月体检发现了 1 个值得关注的问题。",
  "The next one came on %1.@@a backup": "下一次备份在 %1。",
+ "The note has something to look at.": "记录中有需要查看的内容。",
  "The professor doesn’t write at the moment.": "教授现在不写报告。",
  "The same company as the ones from before": "和之前的那些是同一家公司",
  "The taller the notebook, the more went online.": "笔记本越高，联网越多。",
  "The version before is in use": "正在使用之前的版本",
+ "The walls stopped %Ln tries.": [
+  "防护墙拦下了 %Ln 次尝试。"
+ ],
+ "The walls stopped 1 try.": "防护墙拦下了 1 次尝试。",
  "The week %1 first listened to the microphone@@an app": "%1 第一次监听麦克风的那一周",
  "The week %1 first used the camera@@an app": "%1 第一次使用摄像头的那一周",
  "The week %1 kept stopping@@an app": "%1 一直停止的那一周",

@@ -193,7 +193,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 primary: true
                 icon: LendLook.keyPath
-                text: qsTr("Give it back")
+                text: qsTr("Give it back", "the lent computer")
                 onClicked: { Shell.closePanels(); LendDesk.openGiveBack() }
             }
         }

@@ -67,7 +67,7 @@ Window {
             : win.until > 0 ? qsTr("Lent to %1 · until %2").arg(Lend.name).arg(Lend.timeText(win.until))
             : win.repair ? qsTr("Lent to %1 · Others: Repair shop").arg(Lend.name)
             : qsTr("Lent to %1 · until %2 takes it back").arg(Lend.name).arg(Lend.ownerFirst)
-        big: win.st.state !== "timeup" && win.child && win.left >= 0 ? (win.soon ? String(win.left) : qsTr("until %1").arg(Lend.timeText(win.until))) : ""
+        big: win.st.state !== "timeup" && win.child && win.left >= 0 ? (win.soon ? String(win.left) : qsTr("until %1", "a time of day: until 14:00").arg(Lend.timeText(win.until))) : ""
         after: big !== "" && win.soon ? qsTr("min left") : ""
         onHeightChanged: Qt.callLater(win.updateInput)
         onWidthChanged: Qt.callLater(win.updateInput)

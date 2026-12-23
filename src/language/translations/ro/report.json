@@ -11,6 +11,7 @@
  "%1 less than last week@@data on a disk": "Cu %1 mai puțin decât săptămâna trecută",
  "%1 listened to the microphone for the first time": "%1 a ascultat microfonul pentru prima dată",
  "%1 more than last week@@data on a disk": "Cu %1 mai mult decât săptămâna trecută",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 dintre ele permise de %2 doar pentru acel împrumut",
  "%1 sent@@data": "%1 trimis",
  "%1 stopped by itself %Ln times": [
   "%1 s-a oprit singură %Ln dată",
@@ -73,6 +74,11 @@
   "%Ln zile din 7",
   "%Ln de zile din 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln dispozitiv a fost conectat cât timp a fost împrumutat",
+  "%Ln dispozitive au fost conectate cât timp a fost împrumutat",
+  "%Ln de dispozitive au fost conectate cât timp a fost împrumutat"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln loc nou",
   "%Ln locuri noi",
@@ -88,10 +94,20 @@
   "%Ln dintre celelalte nu sunt cunoscute.",
   "%Ln dintre celelalte nu sunt cunoscute."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln fișier de-al dvs. a fost deschis. Nota spune care.",
+  "%Ln fișiere de-ale dvs. au fost deschise. Nota spune care.",
+  "%Ln de fișiere de-ale dvs. au fost deschise. Nota spune care."
+ ],
  "%Ln older versions kept.": [
   "%Ln versiune mai veche păstrată.",
   "%Ln versiuni mai vechi păstrate.",
   "%Ln de versiuni mai vechi păstrate."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln stick a fost conectat cât timp a fost împrumutat",
+  "%Ln stick-uri au fost conectate cât timp a fost împrumutat",
+  "%Ln de stick-uri au fost conectate cât timp a fost împrumutat"
  ],
  "%Ln tries stopped": [
   "%Ln încercare oprită",
@@ -118,8 +134,11 @@
  "1 app was updated@@a short title": "1 aplicație actualizată",
  "1 app went online.": "1 aplicație a ieșit online.",
  "1 app went online@@a short title": "1 aplicație a ieșit online",
+ "1 device was plugged in while it was lent": "1 dispozitiv a fost conectat cât timp a fost împrumutat",
  "1 new place@@that an app went to": "1 loc nou",
+ "1 of your files was opened. The note says which.": "1 fișier de-al dvs. a fost deschis. Nota spune care.",
  "1 older version kept.": "1 versiune mai veche păstrată.",
+ "1 stick was plugged in while it was lent": "1 stick a fost conectat cât timp a fost împrumutat",
  "1 try stopped": "1 încercare oprită",
  "1 try to follow you was stopped.": "1 încercare de a vă urmări a fost oprită.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Un apel în %1, %2, %3.",
@@ -134,6 +153,7 @@
  "A year of weeks": "Un an de săptămâni",
  "About week %1": "Despre săptămâna %1",
  "Adds it up": "Adună",
+ "Allowed by %1 for that lending only@@the borrower's name": "Permis de %1 doar pentru acel împrumut",
  "An address without a name": "O adresă fără nume",
  "An update on %1 didn’t start, so the version before came back.": "O actualizare din %1 nu a pornit, așa că a revenit versiunea de dinainte.",
  "An update to Zirah didn’t start": "O actualizare a Zirah nu a pornit",
@@ -205,6 +225,7 @@
  "It only helps if you ask him about the report.": "Ajută doar dacă îl întrebați despre raport.",
  "It shows its age@@a disk": "Își arată vârsta",
  "It still works. Its page says what was found.": "Încă funcționează. Pagina sa spune ce s-a găsit.",
+ "It wasn’t let in@@a USB stick": "Nu a fost admis",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ajungea în %Ln loc pe zi, până în %1.",
   "Ajungea în %Ln locuri pe zi, până în %1.",
@@ -230,6 +251,14 @@
  "Kept 30 days": "Păstrat 30 de zile",
  "Kept 8 days": "Păstrat 8 zile",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Păstrat un an, în dosarul dvs. personal. După 30 de zile numele site-urilor dispar, iar numărătorile rămân.",
+ "Lent %Ln times: to %1.@@names": [
+  "Împrumutat o dată: lui %1.",
+  "Împrumutat de %Ln ori: lui %1.",
+  "Împrumutat de %Ln de ori: lui %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Împrumutat o dată: lui %1, pentru %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Împrumutat o dată: lui %1, pentru %2",
+ "Lent to %1, for %2@@a name; how long": "Împrumutat lui %1, pentru %2",
  "Let It Through Again": "Permite din nou",
  "Let it through again@@a site that's blocked": "Permite din nou",
  "Let through@@a site": "Permite",
@@ -264,6 +293,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Nimeni de aici nu știe al cui este și a primit %1.",
  "Nobody here knows whose it is.@@a place": "Nimeni de aici nu știe al cui este.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Niciunul nu a fost pornit vreodată.",
+ "None of them were let in@@USB sticks": "Niciunul nu a fost admis",
  "None was stopped.@@places": "Niciunul nu a fost oprit.",
  "None went anywhere unusual.@@apps": "Niciuna nu a ajuns nicăieri neobișnuit.",
  "Not backed up on any day.": "Nicio copie de rezervă în vreo zi.",
@@ -273,6 +303,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Acum nu se numără nimic pentru raport. Săptămânile existente rămân până împlinesc un an.",
  "Nothing leaves": "Nimic nu pleacă",
  "Nothing new, nothing odd, nothing to do.": "Nimic nou, nimic ciudat, nimic de făcut.",
+ "Nothing of yours was reached.": "Nimic de-al dvs. nu a fost atins.",
  "Nothing stopped": "Nimic oprit",
  "Nothing stopped by itself": "Nimic nu s-a oprit singur",
  "On %1 it didn’t work.@@the backup": "La %1 nu a funcționat.",
@@ -395,10 +426,17 @@
  "The monthly check-up found 1 thing worth a look": "Verificarea lunară a găsit 1 lucru care merită o privire",
  "The monthly check-up found 1 thing worth a look.": "Verificarea lunară a găsit 1 lucru care merită o privire.",
  "The next one came on %1.@@a backup": "Următoarea a venit pe %1.",
+ "The note has something to look at.": "Nota are ceva de văzut.",
  "The professor doesn’t write at the moment.": "Profesorul nu scrie în acest moment.",
  "The same company as the ones from before": "Aceeași companie ca cele de dinainte",
  "The taller the notebook, the more went online.": "Cu cât caietul este mai înalt, cu atât s-a trimis mai mult pe internet.",
  "The version before is in use": "Versiunea de dinainte este în uz",
+ "The walls stopped %Ln tries.": [
+  "Zidurile au oprit %Ln încercare.",
+  "Zidurile au oprit %Ln încercări.",
+  "Zidurile au oprit %Ln de încercări."
+ ],
+ "The walls stopped 1 try.": "Zidurile au oprit 1 încercare.",
  "The week %1 first listened to the microphone@@an app": "Săptămâna în care %1 a ascultat microfonul pentru prima dată",
  "The week %1 first used the camera@@an app": "Săptămâna în care %1 a folosit camera pentru prima dată",
  "The week %1 kept stopping@@an app": "Săptămâna în care %1 se oprea întruna",

@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 mindre enn forrige uke",
  "%1 listened to the microphone for the first time": "%1 lyttet til mikrofonen for første gang",
  "%1 more than last week@@data on a disk": "%1 mer enn forrige uke",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 av dem tillatt av %2 bare for det utlånet",
  "%1 sent@@data": "%1 sendt",
  "%1 stopped by itself %Ln times": [
   "%1 stoppet av seg selv %Ln gang",
@@ -62,6 +63,10 @@
   "%Ln dag av 7",
   "%Ln dager av 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln enhet ble koblet til mens den var lånt ut",
+  "%Ln enheter ble koblet til mens den var lånt ut"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln ny adresse",
   "%Ln nye adresser"
@@ -74,9 +79,17 @@
   "%Ln av de andre er ukjent.",
   "%Ln av de andre er ukjente."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln av filene dine ble åpnet. Notatet sier hvilken.",
+  "%Ln av filene dine ble åpnet. Notatet sier hvilke."
+ ],
  "%Ln older versions kept.": [
   "%Ln eldre versjon beholdt.",
   "%Ln eldre versjoner beholdt."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln USB-minne ble satt inn mens den var lånt ut",
+  "%Ln USB-minner ble satt inn mens den var lånt ut"
  ],
  "%Ln tries stopped": [
   "%Ln forsøk stoppet",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 app ble oppdatert",
  "1 app went online.": "1 app var på nett.",
  "1 app went online@@a short title": "1 app var på nett",
+ "1 device was plugged in while it was lent": "1 enhet ble koblet til mens den var lånt ut",
  "1 new place@@that an app went to": "1 ny adresse",
+ "1 of your files was opened. The note says which.": "1 av filene dine ble åpnet. Notatet sier hvilken.",
  "1 older version kept.": "1 eldre versjon beholdt.",
+ "1 stick was plugged in while it was lent": "1 USB-minne ble satt inn mens den var lånt ut",
  "1 try stopped": "1 forsøk stoppet",
  "1 try to follow you was stopped.": "1 forsøk på å følge deg ble stoppet.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "En samtale i %1 %2, %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "Et år med uker",
  "About week %1": "Om uke %1",
  "Adds it up": "Legger sammen",
+ "Allowed by %1 for that lending only@@the borrower's name": "Tillatt av %1 bare for det utlånet",
  "An address without a name": "En adresse uten navn",
  "An update on %1 didn’t start, so the version before came back.": "En oppdatering %1 startet ikke, så versjonen før kom tilbake.",
  "An update to Zirah didn’t start": "En oppdatering av Zirah startet ikke",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "Det hjelper bare hvis du spør ham om rapporten.",
  "It shows its age@@a disk": "Den begynner å bli gammel",
  "It still works. Its page says what was found.": "Den fungerer fortsatt. Siden forteller hva som ble funnet.",
+ "It wasn’t let in@@a USB stick": "Det ble ikke sluppet inn",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Den gikk til %Ln om dagen, til %1.",
   "Den gikk til %Ln om dagen, til %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "Beholdes i 30 dager",
  "Kept 8 days": "Beholdes i 8 dager",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Beholdes i ett år, i hjemmemappen din. Etter 30 dager forsvinner nettstedsnavnene, og tallene blir.",
+ "Lent %Ln times: to %1.@@names": [
+  "Lånt ut %Ln gang: til %1.",
+  "Lånt ut %Ln ganger: til %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Lånt ut én gang: til %1, i %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Lånt ut én gang: til %1, i %2",
+ "Lent to %1, for %2@@a name; how long": "Lånt ut til %1, i %2",
  "Let It Through Again": "Slipp den gjennom igjen",
  "Let it through again@@a site that's blocked": "Slipp den gjennom igjen",
  "Let through@@a site": "Sluppet gjennom",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ingen her vet hvem den tilhører, og den fikk %1.",
  "Nobody here knows whose it is.@@a place": "Ingen her vet hvem den tilhører.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Ingen av dem var på.",
+ "None of them were let in@@USB sticks": "Ingen av dem ble sluppet inn",
  "None was stopped.@@places": "Ingen ble stoppet.",
  "None went anywhere unusual.@@apps": "Ingen gikk noen uvanlige steder.",
  "Not backed up on any day.": "Ingen dag med sikkerhetskopi.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Ingenting telles for rapporten nå. Ukene du har, blir til de er et år gamle.",
  "Nothing leaves": "Ingenting forlater datamaskinen",
  "Nothing new, nothing odd, nothing to do.": "Ingenting nytt, ingenting rart, ingenting å gjøre.",
+ "Nothing of yours was reached.": "Ingenting av ditt ble nådd.",
  "Nothing stopped": "Ingenting stoppet",
  "Nothing stopped by itself": "Ingenting stoppet av seg selv",
  "On %1 it didn’t work.@@the backup": "%1 fungerte det ikke.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "Månedens helsesjekk fant 1 ting som er verdt en titt",
  "The monthly check-up found 1 thing worth a look.": "Månedens helsesjekk fant 1 ting som er verdt en titt.",
  "The next one came on %1.@@a backup": "Den neste kom %1.",
+ "The note has something to look at.": "Notatet har noe å se på.",
  "The professor doesn’t write at the moment.": "Professoren skriver ikke for øyeblikket.",
  "The same company as the ones from before": "Samme selskap som de fra før",
  "The taller the notebook, the more went online.": "Jo høyere notatboken er, jo mer gikk på nett.",
  "The version before is in use": "Versjonen før er i bruk",
+ "The walls stopped %Ln tries.": [
+  "Murene stoppet %Ln forsøk.",
+  "Murene stoppet %Ln forsøk."
+ ],
+ "The walls stopped 1 try.": "Murene stoppet 1 forsøk.",
  "The week %1 first listened to the microphone@@an app": "Uken %1 lyttet til mikrofonen for første gang",
  "The week %1 first used the camera@@an app": "Uken %1 brukte kameraet for første gang",
  "The week %1 kept stopping@@an app": "Uken %1 stadig stoppet",

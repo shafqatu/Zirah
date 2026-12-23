@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 menos do que na semana passada",
  "%1 listened to the microphone for the first time": "%1 ouviu o microfone pela primeira vez",
  "%1 more than last week@@data on a disk": "%1 mais do que na semana passada",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 com autorização de %2, só para aquele empréstimo",
  "%1 sent@@data": "%1 enviado",
  "%1 stopped by itself %Ln times": [
   "%1 parou sozinho %Ln vez",
@@ -62,6 +63,10 @@
   "%Ln dia de 7",
   "%Ln dias de 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln dispositivo foi conectado enquanto estava emprestado",
+  "%Ln dispositivos foram conectados enquanto estava emprestado"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln lugar novo",
   "%Ln lugares novos"
@@ -74,9 +79,17 @@
   "%Ln dos outros não é conhecido.",
   "%Ln dos outros não são conhecidos."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln dos seus arquivos foi aberto. A nota diz qual.",
+  "%Ln dos seus arquivos foram abertos. A nota diz quais."
+ ],
  "%Ln older versions kept.": [
   "%Ln versão mais antiga guardada.",
   "%Ln versões mais antigas guardadas."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln pendrive foi conectado enquanto estava emprestado",
+  "%Ln pendrives foram conectados enquanto estava emprestado"
  ],
  "%Ln tries stopped": [
   "%Ln tentativa impedida",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 app foi atualizado",
  "1 app went online.": "1 app ficou online.",
  "1 app went online@@a short title": "1 app ficou online",
+ "1 device was plugged in while it was lent": "1 dispositivo foi conectado enquanto estava emprestado",
  "1 new place@@that an app went to": "1 lugar novo",
+ "1 of your files was opened. The note says which.": "1 dos seus arquivos foi aberto. A nota diz qual.",
  "1 older version kept.": "1 versão mais antiga guardada.",
+ "1 stick was plugged in while it was lent": "1 pendrive foi conectado enquanto estava emprestado",
  "1 try stopped": "1 tentativa impedida",
  "1 try to follow you was stopped.": "1 tentativa de seguir você foi impedida.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Uma chamada em %1 em %2, %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "Um ano de semanas",
  "About week %1": "Por volta da semana %1",
  "Adds it up": "Soma",
+ "Allowed by %1 for that lending only@@the borrower's name": "Com autorização de %1, só para aquele empréstimo",
  "An address without a name": "Um endereço sem nome",
  "An update on %1 didn’t start, so the version before came back.": "Uma atualização em %1 não iniciou, então voltou a versão anterior.",
  "An update to Zirah didn’t start": "Uma atualização do Zirah não iniciou",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "Só ajuda se você perguntar a ele sobre o relatório.",
  "It shows its age@@a disk": "Mostra a idade",
  "It still works. Its page says what was found.": "Ainda funciona. A página dele diz o que foi encontrado.",
+ "It wasn’t let in@@a USB stick": "Não foi autorizado",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ia a %Ln por dia, até %1.",
   "Ia a %Ln por dia, até %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "Guardado por 30 dias",
  "Kept 8 days": "Guardado por 8 dias",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Guardado por um ano, na sua pasta pessoal. Depois de 30 dias os nomes dos sites somem e as contagens ficam.",
+ "Lent %Ln times: to %1.@@names": [
+  "Emprestado %Ln vez: para %1.",
+  "Emprestado %Ln vezes: para %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Emprestado uma vez: para %1, por %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Emprestado uma vez: para %1, por %2",
+ "Lent to %1, for %2@@a name; how long": "Emprestado para %1, por %2",
  "Let It Through Again": "Liberar de novo",
  "Let it through again@@a site that's blocked": "Liberar de novo",
  "Let through@@a site": "Liberado",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ninguém aqui sabe de quem é e recebeu %1.",
  "Nobody here knows whose it is.@@a place": "Ninguém aqui sabe de quem é.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nenhum deles esteve ligado alguma vez.",
+ "None of them were let in@@USB sticks": "Nenhum foi autorizado",
  "None was stopped.@@places": "Nenhum foi impedido.",
  "None went anywhere unusual.@@apps": "Nenhum foi a lugar nenhum fora do comum.",
  "Not backed up on any day.": "Nenhum dia com backup.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Nada mais é contado para o relatório. As semanas que você tem ficam até completarem um ano.",
  "Nothing leaves": "Nada sai",
  "Nothing new, nothing odd, nothing to do.": "Nada de novo, nada de estranho, nada a fazer.",
+ "Nothing of yours was reached.": "Nada seu foi alcançado.",
  "Nothing stopped": "Nada foi impedido",
  "Nothing stopped by itself": "Nada parou sozinho",
  "On %1 it didn’t work.@@the backup": "Em %1 não funcionou.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "O check-up mensal encontrou 1 coisa que merece atenção",
  "The monthly check-up found 1 thing worth a look.": "O check-up mensal encontrou 1 coisa que merece atenção.",
  "The next one came on %1.@@a backup": "O próximo chegou em %1.",
+ "The note has something to look at.": "A nota tem algo para você ver.",
  "The professor doesn’t write at the moment.": "O Professor não escreve neste momento.",
  "The same company as the ones from before": "A mesma empresa que os de antes",
  "The taller the notebook, the more went online.": "Quanto mais alto o caderno, mais foi para a internet.",
  "The version before is in use": "A versão anterior está em uso",
+ "The walls stopped %Ln tries.": [
+  "Os muros barraram %Ln tentativa.",
+  "Os muros barraram %Ln tentativas."
+ ],
+ "The walls stopped 1 try.": "Os muros barraram 1 tentativa.",
  "The week %1 first listened to the microphone@@an app": "A semana em que %1 ouviu o microfone pela primeira vez",
  "The week %1 first used the camera@@an app": "A semana em que %1 usou a câmera pela primeira vez",
  "The week %1 kept stopping@@an app": "A semana em que %1 parou muitas vezes",

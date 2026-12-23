@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 और समय माँग रहे हैं",
  "%1 from %2 · text hidden": "%2 की ओर से %1 · टेक्स्ट छिपा है",
+ "%1 gave this computer back.": "%1 ने यह कंप्यूटर वापस दे दिया।",
+ "%1 lent this computer until %2.": "%1 ने यह कंप्यूटर %2 तक उधार दिया है।",
  "%1 notifications": "%1 सूचनाएँ",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2। ये यहाँ लॉक होकर इंतज़ार करती हैं, जब तक %3 फ़ैसला न करें।",
+ "%1’s things are kept": "%1 की चीज़ें रखी गई हैं",
+ "%n hours": [
+  "%n घंटा",
+  "%n घंटे"
+ ],
+ "%n items": [
+  "%n आइटम",
+  "%n आइटम"
+ ],
+ "+1 hour": "+1 घंटा",
+ "+30 minutes": "+30 मिनट",
  "1 notification": "1 सूचना",
  "Alarm, ringing": "अलार्म, बज रहा है",
+ "Ask %1 for more time": "%1 से और समय माँगें",
+ "Back to %1’s desktop": "%1 के डेस्कटॉप पर वापस",
  "Darkens the background behind text": "टेक्स्ट के पीछे की पृष्ठभूमि को गहरा करता है",
+ "Give %1 more time": "%1 को और समय दें",
+ "Give %1 more time…": "%1 को और समय दें…",
+ "Give more time": "और समय दें",
+ "Given back": "वापस दे दिया गया",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "पहले अनलॉक किए बिना ही सौंप दें। अगला कार्ड आपका पासवर्ड पूछता है, ताकि सिर्फ़ आप ही इसे उधार दे सकें, और सिर्फ़ आप ही वापस ले सकें।",
+ "Lend…": "उधार दें…",
+ "Lent %1 – %2 · %3": "उधार %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "%1 को उधार · %n मिनट बचा",
+  "%1 को उधार · %n मिनट बचे"
+ ],
+ "Lent to %1 · given back": "%1 को उधार · वापस दे दिया गया",
  "Makes this screen easier to read": "इस स्क्रीन को पढ़ना आसान बनाता है",
  "Next way to type: %1": "टाइप करने का अगला तरीका: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "अलार्म को स्नूज़ या बंद करने के लिए पासवर्ड नहीं चाहिए। और कुछ नहीं खुलता।",
+ "Only %1’s password ends the lending, or gives more time.": "सिर्फ़ %1 का पासवर्ड ही उधार ख़त्म करता है, या और समय देता है।",
  "Restart now? Apps that are open lose what isn’t saved.": "अभी रीस्टार्ट करें? खुले ऐप्स में जो सहेजा नहीं गया है, वह चला जाएगा।",
  "Shut Down": "शट डाउन करें",
  "Shut down now? Apps that are open lose what isn’t saved.": "अभी शट डाउन करें? खुले ऐप्स में जो सहेजा नहीं गया है, वह चला जाएगा।",
  "Someone is connected from another computer: type your password.": "कोई दूसरे कंप्यूटर से कनेक्ट है: अपना पासवर्ड डालें।",
+ "Starting %1’s desktop…": "%1 का डेस्कटॉप शुरू हो रहा है…",
+ "Taking it back from %1": "%1 से वापस लिया जा रहा है",
+ "That isn’t the PIN. Try again.": "यह सही PIN नहीं है। फिर से कोशिश करें।",
+ "Then the computer goes back to %1.": "फिर कंप्यूटर %1 के पास वापस चला जाता है।",
  "Timer, ringing": "टाइमर, बज रहा है",
- "Type your password to unlock": "अनलॉक करने के लिए अपना पासवर्ड डालें"
+ "Type your PIN to unlock": "अनलॉक करने के लिए अपना PIN डालें",
+ "Type your password only here, on your own screen — never on %1’s": "अपना पासवर्ड सिर्फ़ यहीं, अपनी स्क्रीन पर डालें — %1 की स्क्रीन पर कभी नहीं",
+ "Type your password to lend this computer": "यह कंप्यूटर उधार देने के लिए अपना पासवर्ड डालें",
+ "Type your password to unlock": "अनलॉक करने के लिए अपना पासवर्ड डालें",
+ "Your apps are waiting, locked": "आपके ऐप लॉक होकर इंतज़ार कर रहे हैं",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "आपका पासवर्ड आपकी कीरिंग को फिर से खोलता है, इसलिए यहाँ सिर्फ़ उँगली काफ़ी नहीं है।"
 }
