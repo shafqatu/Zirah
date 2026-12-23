@@ -352,6 +352,12 @@ void ClipboardWatch::setData(const QHash<QString, QByteArray> &data, const QStri
     zwlr_data_control_source_v1_offer(m_source, kOwnMime);
     zwlr_data_control_device_v1_set_selection(m_device, m_source);
     wl_display_flush(m_display);
+    // Ours from now: the compositor's selection event comes later, and a
+    // workflow that puts text on the clipboard may take it the next moment
+    // (workflowbridge.cpp). A copy made after this one still replaces it.
+    m_noSelection = false;
+    m_ownSelection = true;
+    m_secretSelection = false;
 }
 
 void ClipboardWatch::onSend(zwlr_data_control_source_v1 *source, const char *mime, int fd)

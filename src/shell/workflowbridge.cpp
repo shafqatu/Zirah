@@ -579,8 +579,9 @@ QVariantList WorkflowBridge::find(const QString &query, int most) const
 
 // ---- Keys ----------------------------------------------------------------------------------------
 
-QString WorkflowBridge::wayfireKeys(const QString &keys)
+QString WorkflowBridge::wayfireKeys(const QString &keys, bool *reserved)
 {
+    if (reserved) *reserved = false;
     const QStringList parts = keys.split(u'+');
     if (parts.size() < 2) return {};
     bool super = false, ctrl = false, alt = false, shift = false;
@@ -598,12 +599,18 @@ QString WorkflowBridge::wayfireKeys(const QString &keys)
     static const QRegularExpression letterOrDigit(QStringLiteral("^[A-Z0-9]$")), fkey(QStringLiteral("^F([1-9]|1[0-2])$"));
     if (letterOrDigit.match(k).hasMatch()) key = QStringLiteral("KEY_") + k;
     else if (fkey.match(k).hasMatch()) {
-        if (!super) return {};   // Ctrl+Alt+F1…F12 switch to the text consoles
+        if (!super) {   // Ctrl+Alt+F1…F12 switch to the text consoles
+            if (reserved) *reserved = true;
+            return {};
+        }
         key = QStringLiteral("KEY_") + k;
     } else key = namedKeys().value(k);
     if (key.isEmpty()) return {};
     // The lock's own keys
-    if (super && !ctrl && !alt && !shift && key == QLatin1String("KEY_L")) return {};
+    if (super && !ctrl && !alt && !shift && key == QLatin1String("KEY_L")) {
+        if (reserved) *reserved = true;
+        return {};
+    }
     QStringList out;
     if (super) out << QStringLiteral("<super>");
     if (ctrl) out << QStringLiteral("<ctrl>");
@@ -686,24 +693,50 @@ void WorkflowBridge::unregisterKeys()
 void WorkflowBridge::registerKeys()
 {
     unregisterKeys();
-    if (!m_ipc || !m_ipc->connected()) return;
+    QHash<QString, QString> granted;   // id → the keys it got
+    // The panel and Search show only keys that start something
+    const auto showGranted = [this, &granted] {
+        bool changed = false;
+        for (QVariant &v : m_startable) {
+            QVariantMap one = v.toMap();
+            const QString keys = granted.value(one.value(QStringLiteral("id")).toString());
+            if (one.value(QStringLiteral("keys")).toString() == keys) continue;
+            one.insert(QStringLiteral("keys"), keys);
+            v = one;
+            changed = true;
+        }
+        if (changed) emit listChanged();
+    };
+    if (!m_ipc || !m_ipc->connected()) { showGranted(); return; }
     const quint64 round = m_round;
     const QSet<QString> taken = desktopKeys();
     QSet<QString> mine;
-    for (const QVariant &v : std::as_const(m_all)) {
+    // Two with the same keys: the older one keeps them (then by id), so a new
+    // workflow never takes another's keys, whatever order the agent lists them in
+    QVariantList byAge = m_all;
+    std::stable_sort(byAge.begin(), byAge.end(), [](const QVariant &a, const QVariant &b) {
+        const QVariantMap x = a.toMap(), y = b.toMap();
+        const double mx = x.value(QStringLiteral("made")).toDouble(), my = y.value(QStringLiteral("made")).toDouble();
+        if (mx != my) return mx < my;
+        return x.value(QStringLiteral("id")).toString() < y.value(QStringLiteral("id")).toString();
+    });
+    for (const QVariant &v : std::as_const(byAge)) {
         const QVariantMap f = v.toMap();
         const QString id = f.value(QStringLiteral("id")).toString(), name = f.value(QStringLiteral("name")).toString();
         const QString keys = f.value(QStringLiteral("shortcut")).toString();
         if (keys.isEmpty() || !validId(id)) continue;
-        const QString binding = wayfireKeys(keys);
+        bool reserved = false;
+        const QString binding = wayfireKeys(keys, &reserved);
         if (binding.isEmpty()) {
-            tellRefused(id, name, keys, tr("Zirah keeps those keys for itself or for apps: use Super with them, or Ctrl and Alt together."));
+            tellRefused(id, name, keys, reserved ? tr("Zirah keeps those keys for itself: locking the screen and the text consoles.")
+                                                 : tr("Those keys belong to apps: use Super with them, or Ctrl and Alt together."));
             continue;
         }
         const QString n = normalised(binding);
         if (taken.contains(n)) { tellRefused(id, name, keys, tr("The desktop uses them already.")); continue; }
         if (mine.contains(n)) { tellRefused(id, name, keys, tr("Another workflow has them already.")); continue; }
         mine.insert(n);
+        granted.insert(id, keys);
         m_ipc->call(QStringLiteral("command/register-binding"), QJsonObject{{"binding", binding}, {"exec-always", false}},
                     [this, id, round](const QJsonObject &r) {
                         const QJsonObject res = r.value(QLatin1String("result")).toObject();
@@ -716,6 +749,7 @@ void WorkflowBridge::registerKeys()
                         m_bindings.insert(bindingId, id);
                     });
     }
+    showGranted();
 }
 
 void WorkflowBridge::pressed(qint64 bindingId)

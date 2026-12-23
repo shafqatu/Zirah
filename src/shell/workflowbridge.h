@@ -67,7 +67,9 @@ public:
     // Keys as the app writes them ("Super+Alt+L") as Wayfire does
     // ("<super> <alt> KEY_L"), or "" when no workflow may have them (the
     // rules above, before the desktop's own are checked). For tests too.
-    static QString wayfireKeys(const QString &keys);
+    // Empty when refused; *reserved then says it was one of Zirah's own keys
+    // (the lock, the text consoles), not keys that belong to apps
+    static QString wayfireKeys(const QString &keys, bool *reserved = nullptr);
     // The same binding however its parts are ordered ("<alt> <super> KEY_L")
     static QString normalised(const QString &binding);
 

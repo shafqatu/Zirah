@@ -14,7 +14,11 @@ Item {
     readonly property bool square: t.style === "unix" || t.style === "gray"
     width: 320
     height: col.implicitHeight + 28
-    function safeHue(h) { return mono ? t.text : /^#[0-9A-Fa-f]{6}$/.test(h || "") ? h : "#0F766E" }
+    readonly property bool dark: t.dark === true
+    // Workflow colours are picked on light paper: dark looks lift them toward
+    // white, or the dots and bars vanish on the panel
+    function lift(c) { return dark ? Qt.tint(c, "#73FFFFFF") : c }
+    function safeHue(h) { return mono ? t.text : lift(/^#[0-9A-Fa-f]{6}$/.test(h || "") ? h : "#0F766E") }
     component SmallBtn: Rectangle {
         id: b
         property string text: ""
@@ -164,7 +168,7 @@ Item {
         }
         Text {
             text: qsTr("Open Zirah Workflows")
-            color: panel.t.accent; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
+            color: panel.mono ? panel.t.text : panel.lift(panel.t.accent); font.family: panel.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: { Shell.closePanels(); WorkflowRuns.openApp("") } }
             Accessible.role: Accessible.Link
             Accessible.name: text
