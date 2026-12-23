@@ -1,4 +1,5 @@
 #include "software.h"
+#include "addontexts.h"
 #include "autostart.h"
 #include "opener.h"
 #include "storeentry.h"
@@ -494,7 +495,7 @@ QVariantMap collectInstalled(const QVariantList &apps)
                           : state == "bad" ? (a.value("reason").toString().isEmpty() ? QObject::tr("Didn’t load") : a.value("reason").toString())
                           : state == "removing" ? QObject::tr("Goes at the next restart")
                           : forRunning ? QObject::tr("Signed add-on for Zirah %1").arg(running) : QObject::tr("Signed add-on");
-        QString title = a.value("title").toString(a.value("name").toString());
+        QString title = zirah::addontexts::inLanguage(a.value("title").toString(a.value("name").toString()));
         if (!a.value("driver").toString().isEmpty()) title += ' ' + a.value("driver").toString();
         QVariantMap r = row("addon", title, sub, qint64(a.value("size").toDouble()));
         r.insert("icon", a.value("icon").toString("drivers"));
