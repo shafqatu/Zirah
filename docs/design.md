@@ -2596,7 +2596,7 @@ In 0.9.6 the sealed apps (Reader, Scan, Mail, Pictures, Camera) gave the top bar
   1. the folder is a folder (not a link), sticky, not writable by others, and not the person's own;
   2. the socket file is a socket of the person's own: no other program of theirs can make one in that folder, so it is their shell's;
   3. the other end of the connection is the person's (SO_PEERCRED).
-  It then keeps the connection and answers what it's asked, in turn. A request it can't read, or more than 4 KB without a line, and it leaves. It doesn't listen at all any more. When the shell starts again it connects again after 1, 2, 4, 8 and 16 s, and whenever one of its windows comes to the front.
+  It then keeps the connection and answers what it's asked, in turn. A request it can't read, or more than 4 KB without a line, and it leaves. It doesn't listen at all any more. When the shell isn't there yet, or starts again, the app tries again after 1, 2, 4, 8 and 16 s, then every 30 s (one timer: a shell held up by "The desktop keeps stopping" is found once it's back), and whenever one of its windows comes to the front.
 - **What the shell checks** of each connection, at once (AppCommands::callerOf):
   1. the peer is the person's (SO_PEERCRED);
   2. a pidfd of the peer (SO_PEERPIDFD, Linux 6.5; no pidfd, no menus: never a bare process number) stands for that same number (/proc/self/fdinfo);

@@ -20,9 +20,9 @@
 // once it has a list, and keeps the connection. It trusts it after three
 // checks: the folder is sticky and nobody else's to make things in, the
 // socket is the person's own, and so is its other end (SO_PEERCRED). The
-// same lines go each way on it, the shell asking. Gone (the shell started
-// again): it connects again after 1, 2, 4, 8 and 16 s, and when one of its
-// windows comes to the front.
+// same lines go each way on it, the shell asking. Not there yet, or gone
+// (the shell started again): it tries again after 1, 2, 4, 8 and 16 s, then
+// every 30 s, and when one of its windows comes to the front.
 //
 // For the check (scripts/check-commands.py): ZIRAH_COMMANDS_DUMP=/path.json
 // writes every list, every keyboard shortcut and every button that names a
@@ -158,8 +158,10 @@ class CommandBridge : public QObject
     static bool sealed() { return qEnvironmentVariableIsSet("ZIRAH_SEALED"); }
     void reach()
     {
-        if (sealed()) connectOnce();
-        else listenOnce();
+        if (!sealed()) return listenOnce();
+        connectOnce();
+        // (an app that starts before the shell, or before its lists are there, tries again)
+        if (m_shell < 0 && !(m_again && m_again->isActive())) retryShell();
     }
     void listenOnce()
     {
@@ -235,6 +237,7 @@ class CommandBridge : public QObject
         }
         m_warned = false;
         m_retry = 0;
+        if (m_again) m_again->stop();
         m_shell = fd;
         m_shellIn = new QSocketNotifier(fd, QSocketNotifier::Read, this);
         connect(m_shellIn, &QSocketNotifier::activated, this, [this] { heardShell(); });
@@ -268,16 +271,23 @@ class CommandBridge : public QObject
         m_shellBuffer.clear();
         retryShell();
     }
-    // The shell starting again: back once it's there (after 1, 2, 4, 8 and 16 s),
-    // else when one of the app's windows comes to the front
+    // The shell starting again: back once it's there, after 1, 2, 4, 8 and 16 s, then
+    // every 30 s while it isn't (a shell waiting on "The desktop keeps stopping", say),
+    // and whenever one of the app's windows comes to the front. One timer, so tries
+    // never pile up.
     void retryShell()
     {
-        if (m_retry >= 5) return;
-        QTimer::singleShot(1000 << m_retry++, this, [this] {
-            m_tried.invalidate();
-            connectOnce();
-            if (m_shell < 0) retryShell();
-        });
+        if (!m_again) {
+            m_again = new QTimer(this);
+            m_again->setSingleShot(true);
+            connect(m_again, &QTimer::timeout, this, [this] {
+                if (m_shell >= 0) return;
+                m_tried.invalidate();
+                connectOnce();
+                if (m_shell < 0) retryShell();
+            });
+        }
+        m_again->start(m_retry < 5 ? (1000 << m_retry++) : 30000);
     }
 
     // One connection: a request line in (4 KB at most, within 2 s), one answer out
@@ -478,6 +488,7 @@ class CommandBridge : public QObject
     QSocketNotifier *m_shellIn = nullptr;
     QByteArray m_shellBuffer;
     QElapsedTimer m_tried;
+    QTimer *m_again = nullptr;
     int m_retry = 0;
     bool m_warned = false;
 };
