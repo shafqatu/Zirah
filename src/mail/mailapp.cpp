@@ -2048,19 +2048,27 @@ void MailApp::finishSignIn(const QVariantMap &settings, const Tokens &t)
         a = accountFrom(settings);
         a.auth = "oauth2";
     }
+    // IMAP wants the name the token is for: the account Microsoft's page signed in (net.h)
+    const bool otherName = !t.signedInAs.isEmpty() && t.signedInAs.compare(a.email, Qt::CaseInsensitive) != 0;
+    if (!t.signedInAs.isEmpty()) a.username = otherName ? t.signedInAs : a.email;
     busyStep(1, tr("Checking %1…").arg(a.email));
-    auto *watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, a, t, existing] {
+    using Checked = QPair<QString, QString>;   // a problem, or what to know
+    auto *watcher = new QFutureWatcher<Checked>(this);
+    connect(watcher, &QFutureWatcher<Checked>::finished, this, [this, watcher, a, t, existing, otherName] {
         watcher->deleteLater();
         busyStep(-1);
-        if (const QString problem = watcher->result(); !problem.isEmpty()) {
-            emit accountResult(false, problem);
+        const Checked checked = watcher->result();
+        if (!checked.first.isEmpty()) {
+            emit accountResult(false, checked.first);
             return;
         }
         Account *acc = accountById(existing);
         if (!acc) {
             addAccountState(a);
             acc = m_accounts.last();
+            saveAccountsNow();
+        } else if (acc->account.username != a.username) {
+            acc->account.username = a.username;
             saveAccountsNow();
         }
         {
@@ -2070,17 +2078,21 @@ void MailApp::finishSignIn(const QVariantMap &settings, const Tokens &t)
         }
         setStatusFor(acc, {}, false);
         sync(acc, true);
-        emit accountResult(true, existing.isEmpty() ? tr("%1 is in Mail now.").arg(a.email) : tr("Signed in again."));
+        QString words = existing.isEmpty() ? tr("%1 is in Mail now.").arg(a.email) : tr("Signed in again.");
+        if (otherName) words += " " + tr("Microsoft's page signed in as %1, so that's the mailbox Mail reads.").arg(a.username);
+        if (!checked.second.isEmpty()) words += " " + checked.second;
+        emit accountResult(true, words);
     });
     watcher->setFuture(QtConcurrent::run([a, t] {
+        QString warning;
         try {
-            net::check(a, t.access.toUtf8(), nullptr);
+            warning = net::check(a, t.access.toUtf8(), nullptr);
         } catch (const net::Error &e) {
-            return e.message();
+            return Checked(e.message(), QString());
         }
         if (!SecretStore::instance().write(a.id, "refresh_token", t.refresh.toUtf8()))
-            return tr("Mail couldn't keep the sign-in safely, so the account wasn't added.");
-        return QString();
+            return Checked(tr("Mail couldn't keep the sign-in safely, so the account wasn't added."), QString());
+        return Checked(QString(), warning);
     }));
 }
 

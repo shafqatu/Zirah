@@ -76,5 +76,6 @@ class AccountSignIn : public QObject
     QStringList m_parts;
     QList<QStringList> m_rounds;
     QStringList m_tokens;      // one refresh token per round
+    QString m_signedInAs;      // the account the mail round signed in (Microsoft's id_token): Mail signs in with it
     int m_round = 0;
 };

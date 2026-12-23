@@ -26,6 +26,7 @@
 #include <optional>
 #include <poll.h>
 #include <sys/socket.h>
+#include <thread>
 #include <unistd.h>
 
 namespace mail::net
@@ -57,6 +58,18 @@ bool startsWithWord(const std::string &line, const char *word)   // "OK", "* OK"
 }
 
 std::string cleanWords(const std::string &s) { return QString::fromStdString(s).simplified().left(300).toStdString(); }
+
+// Outlook's IMAP: the token is good, the mailbox didn't open (net.h)
+bool notConnected(const std::string &words)
+{
+    return QString::fromStdString(words).contains(QLatin1String("authenticated but not connected"), Qt::CaseInsensitive);
+}
+
+// Outlook's SMTP: "5.7.139 Authentication unsuccessful, SmtpClientAuthentication is disabled for the Mailbox"
+bool sendingDisabled(const std::string &reply)
+{
+    return QString::fromStdString(reply).contains(QLatin1String("5.7.139"));
+}
 }
 
 ImapSignIn imapXOAuth2(const std::function<std::string()> &readLine, const std::function<void(const std::string &)> &write,
@@ -100,6 +113,24 @@ ImapSignIn imapXOAuth2(const std::function<std::string()> &readLine, const std::
     return r;
 }
 
+bool personalMicrosoft(const QString &email)
+{
+    const QString domain = email.section('@', -1).trimmed().toLower();
+    if (domain == "msn.com" || domain == "passport.com") return true;
+    // outlook.com, outlook.de, hotmail.co.uk, live.com.au…; not live.example.org
+    const QStringList labels = domain.split('.');
+    static const QStringList names{"outlook", "hotmail", "live", "windowslive"};
+    return names.contains(labels.first()) && (labels.size() == 2 || (labels.size() == 3 && labels.at(1).size() <= 3));
+}
+
+QStringList signInTries(const Account &account)
+{
+    QStringList names{account.username.isEmpty() ? account.email : account.username};
+    if (!account.email.isEmpty() && account.email.compare(names.first(), Qt::CaseInsensitive) != 0) names << account.email;
+    if (account.auth != "oauth2" || account.imap.security == "starttls") return names.mid(0, 1);
+    return names << names.first() << names.first();
+}
+
 namespace
 {
 // ---- a TLS socket for vmime, with SNI and OpenSSL's checks ----------------------
@@ -125,6 +156,17 @@ class SignInRefused : public vmime::exceptions::authentication_error
     ~SignInRefused() noexcept override = default;
     vmime::exception *clone() const override { return new SignInRefused(*this); }
 };
+
+// The refusal in what vmime threw, as it is or inside one of its own exceptions
+const SignInRefused *refusalIn(const std::exception &e)
+{
+    for (const std::exception *x = &e; x;) {
+        if (auto no = dynamic_cast<const SignInRefused *>(x)) return no;
+        auto ve = dynamic_cast<const vmime::exception *>(x);
+        x = ve ? ve->other() : nullptr;
+    }
+    return nullptr;
+}
 
 // Who signs in on an IMAP connection with OAuth, and the access token
 struct ImapOAuth
@@ -475,9 +517,9 @@ class TimeoutFactory : public vmime::net::timeoutHandlerFactory
 bool usesOAuth(const Account &a) { return a.auth == "oauth2"; }
 
 void configure(const vmime::shared_ptr<vmime::net::service> &service, const Account &account, const Server &server,
-               const QByteArray &secret, std::atomic_bool *cancel)
+               const QByteArray &secret, std::atomic_bool *cancel, const QString &signInName = QString())
 {
-    const std::string user = (account.username.isEmpty() ? account.email : account.username).toStdString();
+    const std::string user = (!signInName.isEmpty() ? signInName : account.username.isEmpty() ? account.email : account.username).toStdString();
     service->setProperty("auth.username", user);
     if (usesOAuth(account)) service->setProperty("auth.accesstoken", secret.toStdString());
     else service->setProperty("auth.password", secret.toStdString());
@@ -530,6 +572,16 @@ Error explain(const std::exception &e, const Account &account, const QString &ho
         if (auto tls = dynamic_cast<const TlsFailure *>(x)) return Error(tls->words());
         if (auto no = dynamic_cast<const SignInRefused *>(x)) {
             logRefusal(host, no->response());
+            if (notConnected(no->response())) {
+                // Signing in again won't help: the cause is on Microsoft's side (net.h)
+                if (personalMicrosoft(account.email))
+                    return Error(tr("Outlook took the sign-in for %1 but won't open the mailbox for mail apps. On outlook.com, open "
+                                    "Settings › Mail › Forwarding and IMAP, turn IMAP on and save, then try again in a few minutes. "
+                                    "If it's on already, Microsoft is holding the mailbox back for now: sign in at outlook.com, "
+                                    "answer any check it shows, and try again later.").arg(account.email));
+                return Error(tr("Microsoft took the sign-in for %1 but won't open the mailbox for mail apps. The school or company "
+                                "that runs the account may have turned IMAP off for it: its IT people can turn it on.").arg(account.email));
+            }
             return Error(tr("%1 didn't accept the sign-in for %2. Sign in again.").arg(host, account.email), true);
         }
         auto ve = dynamic_cast<const vmime::exception *>(x);
@@ -734,11 +786,32 @@ struct Session::Impl
         if (store && store->isConnected()) return;
         reset();
         if (!account.imap.valid()) throw Error(tr("The incoming mail server of %1 isn't set up.").arg(account.email));
-        session = vmime::net::session::create();
-        vmime::utility::url url("imap", account.imap.host.toStdString(), vmime::port_t(account.imap.port));
-        store = session->getStore(url, authenticatorFor(account));
-        configure(store, account, account.imap, secret, cancel);
-        store->connect();
+        const QStringList tries = signInTries(account);
+        const int names = int(QSet<QString>(tries.begin(), tries.end()).size());   // the rest are the first again
+        for (int i = 0;; ++i) {
+            session = vmime::net::session::create();
+            vmime::utility::url url("imap", account.imap.host.toStdString(), vmime::port_t(account.imap.port));
+            store = session->getStore(url, authenticatorFor(account));
+            configure(store, account, account.imap, secret, cancel, tries.at(i));
+            try {
+                store->connect();
+                if (i > 0) qInfo().noquote() << "Mail:" << host() << "opened the mailbox on try" << i + 1 << "of" << tries.size();
+                return;
+            } catch (const std::exception &e) {
+                // Outlook's "authenticated but not connected": the next name, or a moment later (net.h)
+                const SignInRefused *no = refusalIn(e);
+                if (!no || !notConnected(no->response()) || i + 1 >= int(tries.size()) || (cancel && cancel->load())) throw;
+                const bool wait = i + 1 >= names;
+                logRefusal(host(), no->response() + " (try " + std::to_string(i + 1) + " of " + std::to_string(tries.size())
+                                       + (wait ? "; once more in a moment)" : "; next with the account's address)"));
+                reset();
+                if (wait)
+                    for (int t = 0; t < 20 * (i + 2 - names); ++t) {
+                        if (cancel && cancel->load()) throw vmime::exceptions::operation_cancelled();
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
+            }
+        }
     }
 
     vmime::shared_ptr<vmime::net::folder> folder(const QStringList &path)
@@ -981,6 +1054,9 @@ vmime::shared_ptr<vmime::net::transport> openTransport(const Account &account, c
     } catch (const vmime::exceptions::authentication_error &) {
         // vmime's words say only that every way failed; the server's last reply says why
         if (!replies->empty()) logRefusal(account.smtp.host, replies->back());
+        if (!replies->empty() && sendingDisabled(replies->back()))
+            throw SendingHeld(tr("Outlook doesn't let mail apps send from %1 for now: Microsoft keeps that off on some accounts, "
+                                 "new ones most of all. Mail can read the mail; sending works once Microsoft allows it.").arg(account.email));
         throw;
     }
     return transport;
@@ -1008,7 +1084,7 @@ void send(const Account &account, const QByteArray &secret, const QString &from,
     }
 }
 
-void check(const Account &account, const QByteArray &secret, std::atomic_bool *cancel)
+QString check(const Account &account, const QByteArray &secret, std::atomic_bool *cancel)
 {
     init();
     {
@@ -1020,10 +1096,13 @@ void check(const Account &account, const QByteArray &secret, std::atomic_bool *c
     try {
         auto transport = openTransport(account, secret, cancel);
         try { transport->disconnect(); } catch (const std::exception &) {}
+    } catch (const SendingHeld &held) {
+        return held.message();   // reading works: the account is worth having
     } catch (const Error &) {
         throw;
     } catch (const std::exception &e) {
         throw explain(e, account, account.smtp.host);
     }
+    return QString();
 }
 }

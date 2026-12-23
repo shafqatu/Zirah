@@ -4649,6 +4649,7 @@
  "Microsoft": "Microsoft",
  "Microsoft asks you to sign in again.": "تطلب Microsoft منك تسجيل الدخول مرة أخرى.",
  "Microsoft sent Zirah somewhere else, so it stopped.": "أحالت Microsoft برنامج زره إلى مكان آخر، لذا توقف.",
+ "Microsoft's page signed in as %1, so that's the mailbox Mail reads.": "سجّلت صفحة Microsoft الدخول باسم %1، لذا هذا هو صندوق البريد الذي يقرؤه البريد.",
  "Microsoft’s protection uses its own locked format, not the open standard for encrypted mail that Mail reads. Opening it needs Microsoft’s servers and your Microsoft sign-in, so Mail sends you to Microsoft’s page instead of asking for your password.": "تستخدم حماية Microsoft صيغتها المقفلة الخاصة، وليس المعيار المفتوح للبريد المشفر الذي يقرؤه البريد. يحتاج فتحها إلى خوادم Microsoft وتسجيل دخولك إلى Microsoft، لذا يرسلك البريد إلى صفحة Microsoft بدلا من أن يسأل عن كلمة مرورك.",
  "Midsummer Day": "يوم منتصف الصيف",
  "Midsummer Eve": "ليلة منتصف الصيف",

@@ -26,8 +26,9 @@ inline mail::OAuthClient signInClient(const QString &kind, const QStringList &pa
         if (parts.contains("contacts")) scopes << QStringLiteral("https://www.googleapis.com/auth/carddav");
     } else if (kind == "microsoft") {
         scopes << QStringLiteral("offline_access");
-        if (parts.contains("mail"))
-            scopes << QStringLiteral("https://outlook.office.com/IMAP.AccessAsUser.All") << QStringLiteral("https://outlook.office.com/SMTP.Send");
+        if (parts.contains("mail"))   // with OpenID's: the id_token names the account signed in (mail's net.h)
+            scopes << QStringLiteral("openid") << QStringLiteral("profile") << QStringLiteral("email")
+                   << QStringLiteral("https://outlook.office.com/IMAP.AccessAsUser.All") << QStringLiteral("https://outlook.office.com/SMTP.Send");
         // Graph's scopes can't be asked together with Outlook's in one token; calendars and contacts get their own sign-in
         else {
             if (parts.contains("calendar")) scopes << QStringLiteral("https://graph.microsoft.com/Calendars.ReadWrite");
