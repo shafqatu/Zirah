@@ -87,7 +87,7 @@ function find(text, limit, fold) {
         var t = Math.max(score(c.label, c.desc + " " + (c.long || "") + " " + (CpItems.keywords[c.id] || c.words || ""), want),
                          score(e.label || "", (e.desc || "") + " " + (e.long || "") + " " + (CpItems.keywordsEn[c.id] || e.words || ""), want))
         if (t > 0) out.push({ kind: "setting", id: c.id, label: c.label, detail: c.desc, page: c.app ? "" : c.id, app: c.app || "",
-                              where: qsTranslate("shell", "Control Panel › %1").arg(CpItems.groupName(c.group)), inPlace: "", icon: c.id.split("/")[0], score: t })
+                              where: qsTranslate("shell", "Control Panel › %1").arg(CpItems.groupName(c.group)), inPlace: "", icon: c.app ? "" : c.id.split("/")[0], score: t })   // (a tile that opens an app shows the app's own icon)
     }
     out.sort(function (a, b) { return b.score - a.score })
     return out.slice(0, limit || 4)

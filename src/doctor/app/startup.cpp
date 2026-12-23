@@ -292,7 +292,10 @@ void StartupCheck::buildApps()
         QString costText = cost >= 0 ? secondsText(cost) : !e.on && was >= 0 ? tr("was %1").arg(secondsText(was)) : QString();
         QString appId = e.file;
         appId.chop(8);   // ".desktop"
-        rows << Row{QVariantMap{{"file", e.file}, {"appId", appId}, {"icon", e.icon}, {"name", e.name},
+        // A Zirah app's own helper (org.zirah.Jobs.Agent) shows the app's icon (org.zirah.Jobs)
+        const QStringList parts = appId.split(u'.');
+        const QString iconApp = appId.startsWith(QLatin1String("org.zirah.")) && parts.size() > 3 ? parts.mid(0, 3).join(u'.') : appId;
+        rows << Row{QVariantMap{{"file", e.file}, {"appId", appId}, {"iconApp", iconApp}, {"icon", e.icon}, {"name", e.name},
                                 {"where", !box.isEmpty() ? tr("In the %1 box, which starts with it").arg(box) : e.comment},
                                 {"cost", costText}, {"costMs", double(cost)}, {"on", e.on}, {"box", box}, {"system", e.system}},
                     e.on, cost};

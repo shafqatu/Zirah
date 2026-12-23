@@ -27,7 +27,7 @@
  "%1 went online@@how much data": "%1 pe internet",
  "%1 · once a week@@Week 52 · …": "%1 · o dată pe săptămână",
  "%1 · only on Mondays@@Week 52 · …": "%1 · doar lunea",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Întreabă Profesorul",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Raport săptămânal",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, din %3",
  "%1, in %Ln countries@@data": [
   "%1, în %Ln țară",

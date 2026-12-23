@@ -24,7 +24,7 @@
  "%1 went online@@how much data": "%1 ficou online",
  "%1 · once a week@@Week 52 · …": "%1 · uma vez por semana",
  "%1 · only on Mondays@@Week 52 · …": "%1 · só à segunda-feira",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Perguntar ao Professor",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Relatório semanal",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, desde %3",
  "%1, in %Ln countries@@data": [
   "%1, em %Ln país",

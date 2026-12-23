@@ -122,9 +122,11 @@ Item {
             name: row.d.name || ""; filter: row.d.filter || ""; thumb: row.d.thumb || ""
         }
         AppTile {
-            visible: row.d.kind === "app"
+            // An app, or a Control Panel tile that opens one (Zirah Doctor, Task Manager, Disks…): the app's own icon
+            readonly property bool appSetting: row.d.kind === "setting" && typeof row.d.app === "string" && row.d.app !== ""
+            visible: row.d.kind === "app" || appSetting
             anchors.centerIn: parent
-            appId: row.d.app ? (row.d.app.id || "") : ""; icon: row.d.app ? (row.d.app.icon || "") : ""
+            appId: appSetting ? row.d.app : row.d.app ? (row.d.app.id || "") : ""; icon: !appSetting && row.d.app ? (row.d.app.icon || "") : ""
             badge: row.d.app ? (row.d.app.boxLetter || "") : ""; badgeColor: row.d.app ? (row.d.app.boxHue || "#64748B") : "#64748B"
             size: 28
         }
@@ -132,7 +134,7 @@ Item {
             id: settingIcon
             visible: row.d.kind === "setting" && available
             anchors.centerIn: parent
-            iconId: row.d.kind === "setting" ? (row.d.icon || "") : ""
+            iconId: row.d.kind === "setting" && !row.d.app ? (row.d.icon || "") : ""
             size: 28
         }
         // A workflow: its own colour, the app's mark (workflowbridge.h)
@@ -147,7 +149,7 @@ Item {
             PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; color: row.t.style === "mono" ? "#000000" : "#FFFFFF"; path: "M3.5 4h7v6h-7z M3.5 14h7v6h-7z M13.5 9h7v6h-7z M10.5 7h1.5v5h1.5 M10.5 17h1.5v-5" }
         }
         Rectangle {
-            visible: ["sum", "mail", "suggest", "notsearched", "ask"].includes(row.d.kind) || (row.d.kind === "setting" && !settingIcon.available)
+            visible: ["sum", "mail", "suggest", "notsearched", "ask"].includes(row.d.kind) || (row.d.kind === "setting" && !row.d.app && !settingIcon.available)
             anchors.centerIn: parent
             width: 28; height: 28
             radius: row.t.popRadius > 0 ? 7 : 0
