@@ -151,6 +151,8 @@ class OAuthSignIn : public QObject
             url = QUrl(QStringLiteral("https://login.microsoftonline.com/%1/oauth2/v2.0/authorize").arg(m_reg.tenant));
             q.addQueryItem(QStringLiteral("scope"), QStringLiteral("offline_access Files.ReadWrite.All User.Read"));
             if (!m_email.isEmpty()) q.addQueryItem(QStringLiteral("login_hint"), m_email);
+            // Its page goes on with the account the browser has, whatever login_hint says: always ask which
+            q.addQueryItem(QStringLiteral("prompt"), QStringLiteral("select_account"));
         } else {
             url = QUrl(QStringLiteral("https://www.dropbox.com/oauth2/authorize"));
             q.addQueryItem(QStringLiteral("token_access_type"), QStringLiteral("offline"));
