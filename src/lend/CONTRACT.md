@@ -201,7 +201,7 @@ then 1 minute, doubling.
 | `MoreTime(h password, x until)` | owner's lock | until = unix seconds, 0 = until I take it back; from `handing`/`timeup` it goes back to the borrower (thawed, unlocked) |
 | `SetPin(h pin)` | borrower's shell | 4–8 digits, or empty for none |
 | `Note(s id) → s` | owner | what happened (below), as JSON |
-| `Decide(s id, a{sv} choices)` | owner's shell | `things`: `throw` / `folder` / `keep` (Partner); `folder`: the kept folder's name in the owner's language (else "NAME’s things · 12 Dec", in English); repair: `addon:NAME` → `keep`/`remove` |
+| `Decide(s id, a{sv} choices)` | owner's shell | `things`: `throw` / `folder` / `keep` (Partner); `folder`: the kept folder's name in the owner's language (else "NAME’s things · 12 Dec", in English); direction marks and controls are taken out, "/" becomes "-" (client/foldername.h); repair: `addon:NAME` → `keep`/`remove` |
 | `History() → s` | any person (not a borrower) | the last year, newest first (a JSON list of notes' heads) |
 | `Kept() → s`, `RemoveKept(s id)` | owner | Partner's kept desktops (JSON: `[{id, name, uid, bytes, since, last}]`) |
 | `InstallAddon(s name)` | borrower's shell, Others with add-ons on | a Zirah-signed driver add-on (updated's own install); kept or removed afterwards |

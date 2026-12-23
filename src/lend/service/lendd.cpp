@@ -1,6 +1,7 @@
 #include "lendd.h"
 
 #include "../../capture/trust.hpp"
+#include "../client/foldername.h"
 #include "system.h"
 
 #include <QDBusConnection>
@@ -567,11 +568,13 @@ QJsonObject endWork(const QJsonObject &cur)
     return facts;
 }
 
+// The owner's shell asks for the name in their language; without direction marks
+// either way (client/foldername.h), since it's a folder's name
 QString thingsFolderName(const QString &name, const QVariant &asked)
 {
-    QString n = asked.toString().simplified();
-    if (n.isEmpty() || n.size() > 100 || n.startsWith(u'.') || n.contains(u'/') || n.contains(QChar(0)))
-        n = name + QStringLiteral("’s things · ") + QLocale::c().toString(QDate::currentDate(), QStringLiteral("d MMM"));
+    QString n = folderName(asked.toString());
+    if (n.isEmpty())
+        n = folderName(name + QStringLiteral("’s things · ") + QLocale::c().toString(QDate::currentDate(), QStringLiteral("d MMM")));
     return n;
 }
 }
