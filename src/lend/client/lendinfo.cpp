@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "lendinfo.h"
+#include "language.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -12,8 +13,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLocale>
-#include <QRegularExpression>
 
 #include <fcntl.h>
 #include <string.h>
@@ -196,15 +195,12 @@ QString LendInfo::timeText(qint64 when) const
 {
     if (when <= 0) return {};
     const QDateTime t = QDateTime::fromSecsSinceEpoch(when);
-    const QLocale l;
-    // Hours and minutes only (the C locale's short format has seconds too)
-    QString format = l.timeFormat(QLocale::ShortFormat);
-    format.remove(QRegularExpression(QStringLiteral("[:.]ss?")));
-    const QString time = l.toString(t.time(), format);
+    // As the person's clock and formats write them (src/language): "14:00" or "2:00 pm", "12 Dec" or "12月12日"
+    const QString time = zirah::language::clock(t);
     const qint64 days = QDate::currentDate().daysTo(t.date());
     if (days == 0) return time;
     if (days == 1) return tr("%1 tomorrow").arg(time);
-    return tr("%1 on %2", "a time on a day: 14:00 on 12 Dec").arg(time, l.toString(t.date(), QStringLiteral("d MMM")));
+    return tr("%1 on %2", "a time on a day: 14:00 on 12 Dec").arg(time, zirah::language::day(t, t.date().year() != QDate::currentDate().year()));
 }
 
 void LendInfo::onProgress(const QString &step)

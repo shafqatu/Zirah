@@ -3,6 +3,11 @@
 //
 //   Say.date(new Date(), "dddd d MMMM")   in place of Qt.formatDate(…), which
 //                                          writes English whatever the language
+//   Say.day(when), Say.day(when, true)    "12 Dec", "Dec 12", "12月12日" (and
+//                                          its year), never a fixed "d MMM"
+//   Say.dayStart(when)                    "12" of "12–20 Dec", in a span
+//   Say.clock(when)                       "14:05" or "2:05 pm", as the
+//                                          person's clock is set
 //   Say.number(8), Say.digits("12:30")    in the digits the person reads
 //   Say.rightToLeft                       this program's windows are turned round
 //   Say.desktopRightToLeft                the desktop's are (Urdu, Pashto)
@@ -36,6 +41,9 @@ public:
     bool rightToLeft() const { return zirah::language::rightToLeft(); }
     bool desktopRightToLeft() const { return zirah::language::desktopRightToLeft(); }
     Q_INVOKABLE QString date(const QDateTime &when, const QString &format) const { return zirah::language::date(when, format); }
+    Q_INVOKABLE QString day(const QDateTime &when, bool withYear = false) const { return zirah::language::day(when, withYear); }
+    Q_INVOKABLE QString dayStart(const QDateTime &when) const { return zirah::language::dayStart(when); }
+    Q_INVOKABLE QString clock(const QDateTime &when) const { return zirah::language::clock(when); }
     Q_INVOKABLE QString number(double n) const { return zirah::language::number(qint64(n)); }
     Q_INVOKABLE QString digits(const QString &text) const { return zirah::language::digits(text); }
     Q_INVOKABLE QString fold(const QString &text) const { return zirah::fold(text); }

@@ -1,4 +1,5 @@
 .pragma library
+.import Zirah.Ui as Ui
 
 // Security Center › Lending's words and pictures for one lending, from the
 // head of its note as zirah-lendd's History() gives it (src/lend/CONTRACT.md,
@@ -89,7 +90,7 @@ function dayWord(d, now) {
     if (sameDay(d, now)) return qsTr("Today")
     const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
     if (sameDay(d, y)) return qsTr("Yesterday")
-    return d.toLocaleDateString(Qt.locale(), d.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy")
+    return Ui.Say.day(d, d.getFullYear() !== now.getFullYear())
 }
 
 // "Today 14:05", "12–20 Dec", "30 Nov–2 Dec"
@@ -99,10 +100,11 @@ function when(h, now) {
     now = now || new Date()
     if (!h.since) return ""
     if (sameDay(since, back))
-        return qsTr("%1 %2", "a day and a time: Today 14:05").arg(dayWord(since, now)).arg(since.toLocaleTimeString(Qt.locale(), "HH:mm"))
-    const loc = Qt.locale()
-    const from = since.getMonth() === back.getMonth() && since.getFullYear() === back.getFullYear() ? since.toLocaleDateString(loc, "d") : since.toLocaleDateString(loc, "d MMM")
-    return qsTr("%1–%2", "from one day to another: 12–20 Dec").arg(from).arg(back.toLocaleDateString(loc, back.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy"))
+        return qsTr("%1 %2", "a day and a time: Today 14:05").arg(dayWord(since, now)).arg(Ui.Say.clock(since))
+    // "12–20 Dec" where the day comes first, "Dec 12–Dec 20" where the month does (src/language: Say.dayStart)
+    const from = since.getMonth() === back.getMonth() && since.getFullYear() === back.getFullYear() ? Ui.Say.dayStart(since)
+               : Ui.Say.day(since, since.getFullYear() !== back.getFullYear())
+    return qsTr("%1–%2", "from one day to another: 12–20 Dec").arg(from).arg(Ui.Say.day(back, back.getFullYear() !== now.getFullYear()))
 }
 
 // "Today 14:05 · 53 min"

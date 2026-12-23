@@ -160,6 +160,7 @@
  "%1×": "%1×",
  "%1’s browser": "Preglednik korisnika %1",
  "%1’s note: %2": "Poruka korisnika %1: %2",
+ "%1’s things · %2@@the folder kept for the owner: Alex’s things · 12 Dec": "Stvari korisnika %1 · %2",
  "%1’s, walled off": "Stvari korisnika %1, ograđene",
  "%n boxes": [
   "%n kutija",

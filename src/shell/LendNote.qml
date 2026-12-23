@@ -40,8 +40,11 @@ Item {
         if (m < 48 * 60) return qsTr("%1 hours").arg(Math.round(m / 60))
         return qsTr("%1 days").arg(Math.round(m / 1440))
     }
-    function when(s) { return new Date(s * 1000).toLocaleString(Qt.locale(), "d MMM HH:mm") }
-    function clock(s) { return new Date(s * 1000).toLocaleTimeString(Qt.locale(), "HH:mm") }
+    function when(s) {
+        const d = new Date(s * 1000)
+        return qsTr("%1 %2", "a day and a time: Today 14:05").arg(Say.day(d, d.getFullYear() !== new Date().getFullYear())).arg(Say.clock(d))
+    }
+    function clock(s) { return Say.clock(new Date(s * 1000)) }
     function deviceWord(k) {
         return k === "storage" ? qsTr("USB stick")
              : k === "keyboard" || k === "mouse" || k === "hid" || k === "input" ? qsTr("USB receiver") : qsTr("USB device")
@@ -139,6 +142,9 @@ Item {
     readonly property var stillIn: settled ? [] : (n.devices || []).filter(d => d.stillIn === true)
     function decideAll(things) {
         const ch = { things: things }
+        // The folder's name in the owner's words (zirah-lendd's own is English: CONTRACT.md, Decide)
+        if (things === "folder" && who !== "")
+            ch.folder = qsTr("%1’s things · %2", "the folder kept for the owner: Alex’s things · 12 Dec").arg(who).arg(Say.day(new Date())).replace(/\//g, "-")
         for (const a of (rep.addons || [])) ch["addon:" + a.name] = addonChoice[a.name] || "keep"
         // A device still plugged in: the question Zirah already asks about it, answered here
         for (const d of stillIn) {

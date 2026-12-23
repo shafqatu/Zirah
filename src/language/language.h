@@ -32,6 +32,21 @@ bool desktopRightToLeft();
 QString date(const QDateTime &when, const QString &format, const QString &formats = {});
 QString date(QDate day, const QString &format);
 QString date(QTime time, const QString &format);
+/** A day without its weekday or year, the short way the person's formats write
+ *  one: "12 Dec", "12. Dez.", "Dec 12", "12月12日", "dec. 12."; or with its year:
+ *  "12 Dec 2026", "2026年12月12日". QLocale has no such form, so it's their long
+ *  one less those parts. The formats are Control Panel › Language & Region's
+ *  (region.formats, at once), else LC_TIME. */
+QString day(const QDateTime &when, bool withYear = false);
+/** The first day of a span that ends in the same month, as the span writes it:
+ *  "12" of "12–20 Dec", "12." of "12.–20. Dez."; the whole day where the month
+ *  comes first ("Dec 12–Dec 20"). */
+QString dayStart(const QDateTime &when);
+/** The QLocale format day() writes with: "d MMM", "d. MMM", "MMM d", "M月d日". */
+QString dayFormat(bool withYear = false);
+/** Hours and minutes, as the person's clock shows them (24-hour unless they
+ *  turned that off): "14:05", "2:05 pm". */
+QString clock(const QDateTime &when);
 /** A whole number, or any text's digits, in the digits the person reads. */
 QString number(qint64 n);
 QString digits(QString text);

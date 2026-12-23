@@ -156,6 +156,7 @@
  "%1×": "%1×",
  "%1’s browser": "%1s browser",
  "%1’s note: %2": "Besked fra %1: %2",
+ "%1’s things · %2@@the folder kept for the owner: Alex’s things · 12 Dec": "Ting fra %1 · %2",
  "%1’s, walled off": "%1s ting, afskærmet",
  "%n boxes": [
   "%n boks",
@@ -327,7 +328,7 @@
  "Any app that plays sound shows here. The keyboard’s play, next and previous keys go to the one playing.": "Enhver app, der afspiller lyd, vises her. Tastaturets afspil-, næste- og forrige-taster går til den, der afspilles.",
  "Any site": "Ethvert websted",
  "Anything opens that way.": "Alt kan åbnes på den måde.",
- "Anything you save goes in “%1’s things”. Copy it to a stick before you give the computer back.": "Alt, hvad du gemmer, havner i »%1s ting«. Kopier det til et USB-drev, før du giver computeren tilbage.",
+ "Anything you save goes in “%1’s things”. Copy it to a stick before you give the computer back.": "Alt, hvad du gemmer, havner i »Ting fra %1«. Kopier det til et USB-drev, før du giver computeren tilbage.",
  "Appearance…": "Udseende…",
  "Apps can't read each other's windows or keystrokes": "Apps kan ikke læse hinandens vinduer eller tastetryk",
  "Apps go out over %1 meanwhile. Zirah is trying again every few seconds.": "Apps går ud over %1 i mellemtiden. Zirah prøver igen hvert par sekunder.",

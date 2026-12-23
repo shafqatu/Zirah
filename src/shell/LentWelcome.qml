@@ -60,7 +60,7 @@ Window {
                         readonly property string filesText: files === 1 ? qsTr("1 file") : qsTr("%1 files").arg(files)
                         readonly property string counted: apps > 0 && files > 0 ? qsTr("%1 and %2").arg(appsText).arg(filesText)
                                                         : apps > 0 ? appsText : files > 0 ? filesText : ""
-                        readonly property string day: new Date(when * 1000).toLocaleDateString(Qt.locale(), "d MMM")
+                        readonly property string day: Say.day(new Date(when * 1000), new Date(when * 1000).getFullYear() !== new Date().getFullYear())
                         text: when > 0 && counted !== "" ? qsTr("Your desktop is as you left it on %1: %2.").arg(day).arg(counted)
                             : when > 0 ? qsTr("Your desktop is as you left it on %1.").arg(day)
                                        : qsTr("Your desktop is as you left it.")

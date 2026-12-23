@@ -20,7 +20,7 @@ Column {
     function xOf(t) { return Math.max(0, Math.min(laneW, (Number(t) - since) / span * laneW)) }
     function tick(t) {
         const d = new Date(t * 1000)
-        return days ? d.toLocaleDateString(Qt.locale(), "d MMM") : d.toLocaleTimeString(Qt.locale(), "HH:mm")
+        return days ? Say.day(d) : Say.clock(d)
     }
     readonly property var ticks: {
         if (since <= 0) return []
