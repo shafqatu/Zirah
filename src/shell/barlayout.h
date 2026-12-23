@@ -17,7 +17,7 @@ namespace zirah::barlayout {
 const QStringList &startOwn();
 const QStringList &endOwn();
 // Off the bar unless the person puts them on: buttons for what has a
-// shortcut, and the app's menus on the bar (AppMenuBar.qml, commands work)
+// shortcut (an app's menus are in its window's row since 0.9.7)
 const QStringList &extras();
 const QStringList &staysOn();
 // The lights that come and go which may be switched off; the others always show

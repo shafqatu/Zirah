@@ -634,7 +634,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért semmi nem megy át a VPN-en, amíg nem válaszol. A Zirah próbálkozik tovább.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért a VPN a WireGuard saját kulcsával folytatja. A Zirah próbálkozik tovább.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "A doboza (%1) már nincs meg. Csak a helyét kell még törölni az Alkalmazásokból és a Dockból.",
- "Its commands are under the Menus button in its window.": "A parancsai az ablakában, a Menük gomb alatt vannak.",
  "Its entry goes to the Trash, so you can still put it back.": "A bejegyzése a Kukába kerül, így még visszateheti.",
  "Its file was replaced %1": "A fájlja %1 lecserélődött",
  "Its own menus are in its window.": "A saját menüi az ablakában vannak.",

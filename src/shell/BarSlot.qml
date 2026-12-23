@@ -4,7 +4,7 @@ import Zirah.Ui
 import Zirah.Shell
 
 // One item of the top bar that isn't a status item (those are StatusRow's,
-// barmodel.js): Start, Overview, the app's name, the keyboard, the
+// barmodel.js): Start, Overview, the keyboard, the
 // professor, the lights that come and go, and the buttons a person may put
 // on the bar (Screenshot, Clipboard, Emoji, Search, Workspaces, Show
 // desktop, Do Not Disturb). BarZones.qml places them; BarItems.qml names them.
@@ -41,8 +41,6 @@ Item {
             switch (slot.item) {
             case "start": return start
             case "over": return over
-            case "app": return app
-            case "menus": return slot.arrange ? picture : menus
             case "lights": return slot.arrange ? picture : lights
             case "flag": return flag
             case "professor": return professor
@@ -56,25 +54,6 @@ Item {
     Component {
         id: picture
         BarPicture { item: slot.item; sz: slot.sz }
-    }
-
-    // The app's menus, one title each (AppMenuBar.qml, from the "every command
-    // findable" work): the bar reads only its implicit size; its clicks are its own.
-    // It may take the bar's sizes (sz) and level (at 3 the titles fold into "»").
-    Component {
-        id: menus
-        Loader {
-            id: menuBar
-            source: "AppMenuBar.qml"
-            width: item ? item.implicitWidth : 0
-            height: item ? item.implicitHeight : 0
-            // (the titles as each level shows them: see plan above)
-            readonly property var plan: item ? item.plan : [0, 0, 0, 0]
-            onLoaded: {
-                if ("sz" in item) item.sz = Qt.binding(() => slot.sz)
-                if ("level" in item) item.level = Qt.binding(() => slot.level)
-            }
-        }
     }
 
     // A plugin's item (src/widgets): its symbol and a few words, drawn here from
@@ -174,32 +153,6 @@ Item {
                     PathMove { x: 2; y: 3 } PathLine { x: 9.5; y: 3 } PathLine { x: 9.5; y: 8.5 } PathLine { x: 2; y: 8.5 } PathLine { x: 2; y: 3 }
                     PathMove { x: 6.5; y: 7.5 } PathLine { x: 14; y: 7.5 } PathLine { x: 14; y: 13 } PathLine { x: 6.5; y: 13 } PathLine { x: 6.5; y: 7.5 }
                 }
-            }
-        }
-    }
-
-    // The focused app's name and its menu (AppMenu.qml)
-    Component {
-        id: app
-        BarButton {
-            id: appButton
-            readonly property bool named: Shell.focused.name !== undefined
-            // (the name goes at level 3, the ⌄ stays: see plan above; 10: the ⌄,
-            // 9: BarButton's ends, 6: its spacing)
-            readonly property real fullWidth: named ? Math.ceil(appName.advanceWidth) + 10 + 2 * 9 + 6 : 0
-            readonly property var plan: named ? [fullWidth, fullWidth, fullWidth, 10 + 2 * 9] : [0, 0, 0, 0]
-            visible: named || slot.arrange
-            width: named || slot.arrange ? implicitWidth : 0
-            // (lit for its own card, not for a menu opened from the bar's menus: AppMenuBar.qml)
-            active: Shell.openPanel === "appmenu" && AppCommands.dropMenu === "" && !AppCommands.dropWhole
-            onClicked: slot.act("appmenu", appButton)
-            TextMetrics { id: appName; text: Shell.focused.name || ""; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-            Text { visible: slot.level < 3; text: Shell.focused.name || (slot.arrange ? BarItems.name("app") : ""); color: slot.t.barText; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-            Shape {
-                preferredRendererType: Shape.CurveRenderer
-                width: 10; height: 10; anchors.verticalCenter: parent.verticalCenter
-                ShapePath { strokeColor: slot.t.barText; strokeWidth: 2.2; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                    PathMove { x: 2; y: 3.5 } PathLine { x: 5; y: 6.5 } PathLine { x: 8; y: 3.5 } }
             }
         }
     }

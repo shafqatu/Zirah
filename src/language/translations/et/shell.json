@@ -655,7 +655,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Selle Rosenpass pole vastanud, seega ei lähe miski läbi VPN-i, kuni see vastab. Zirah proovib edasi.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Selle Rosenpass pole vastanud, seega jätkab VPN WireGuardi enda võtmega. Zirah proovib edasi.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Selle kasti %1 enam pole. Jääb vaid eemaldada selle koht rubriigist Rakendused ja dokist.",
- "Its commands are under the Menus button in its window.": "Selle käsud on selle aknas nupu Menüüd all.",
  "Its entry goes to the Trash, so you can still put it back.": "Selle kirje läheb prügikasti, nii et saate selle ikka tagasi panna.",
  "Its file was replaced %1": "Selle fail asendati %1",
  "Its own menus are in its window.": "Selle enda menüüd on selle aknas.",

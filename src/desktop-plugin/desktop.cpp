@@ -758,6 +758,27 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
         });
     };
 
+    // The window's menu, asked for by a frame Zirah draws (its Window word, a
+    // right click on its row: src/decoration) or by an app that draws its own
+    // title bar (xdg_toplevel.show_window_menu, as GTK and Chrome ask on a
+    // right click): the shell shows its Window card there (AppMenu.qml)
+    wf::signal::connection_t<wf::view_show_window_menu_signal> on_window_menu =
+        [this] (wf::view_show_window_menu_signal *ev)
+    {
+        auto view = ev->view;
+        if (!view || !view->get_output() || !view->is_mapped())
+        {
+            return;
+        }
+
+        const auto at = view->get_surface_root_node()->to_global(
+            wf::pointf_t{(double)ev->relative_position.x, (double)ev->relative_position.y});
+        frozen.tell_watchers({
+            {"event", "zirah-window"}, {"kind", "menu"}, {"view", view->get_id()},
+            {"output", view->get_output()->handle->name}, {"x", (int)std::lround(at.x)}, {"y", (int)std::lround(at.y)},
+        });
+    };
+
   public:
     void init() override
     {
@@ -766,6 +787,7 @@ class zirah_desktop_plugin : public wf::per_output_plugin_t<zirah_desktop_screen
         frozen.init();
         copyout.init(wf::get_core().get_current_seat(), once_clients.get(), [this] { return (bool)once_copy_out; });
         wf::get_core().connect(&on_once_chip);
+        wf::get_core().connect(&on_window_menu);
     }
 
     void fini() override

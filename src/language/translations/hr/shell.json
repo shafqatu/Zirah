@@ -672,7 +672,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Njegov Rosenpass nije odgovorio, pa ništa ne ide kroz VPN dok ne odgovori. Zirah pokušava dalje.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Njegov Rosenpass nije odgovorio, pa VPN nastavlja s WireGuardovim vlastitim ključem. Zirah pokušava dalje.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Njezina kutija %1 više ne postoji. Preostaje samo ukloniti njezino mjesto u Aplikacijama i Docku.",
- "Its commands are under the Menus button in its window.": "Naredbe su u njezinu prozoru, pod gumbom Izbornici.",
  "Its entry goes to the Trash, so you can still put it back.": "Njegov unos ide u Smeće, pa ga još možete vratiti.",
  "Its file was replaced %1": "Njegova datoteka zamijenjena je: %1",
  "Its own menus are in its window.": "Vlastiti izbornici nalaze se u njezinu prozoru.",

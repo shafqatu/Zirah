@@ -428,6 +428,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 IconButton {
+                    height: titleBar.controlHeight   // (the slim title row)
                     objectName: "showSidebar"
                     icon: Look.icons.sidebar
                     tip: qsTr("Show the sidebar")
@@ -435,6 +436,7 @@ Window {
                     onClicked: win.sidebarOpen = true
                 }
                 IconButton {
+                    height: titleBar.controlHeight   // (the slim title row)
                     objectName: "titleNewChat"
                     icon: Look.icons.plus
                     tip: qsTr("New chat (Ctrl+N)")

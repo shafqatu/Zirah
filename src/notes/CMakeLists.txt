@@ -12,7 +12,6 @@ qt_add_qml_module(zirah-notes
     VERSION 1.0
     QML_FILES
         Main.qml
-        MenuBar.qml
         FindBar.qml
         FileDialog.qml
     SOURCES

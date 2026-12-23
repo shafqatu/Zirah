@@ -653,7 +653,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Sen Rosenpass ei ole vastannut, joten mikään ei kulje VPN:n kautta, ennen kuin se vastaa. Zirah yrittää yhä.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Sen Rosenpass ei ole vastannut, joten VPN jatkaa WireGuardin omalla avaimella. Zirah yrittää yhä.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Sen laatikkoa %1 ei enää ole. Jäljellä on vain sen paikka Sovelluksissa ja telakassa.",
- "Its commands are under the Menus button in its window.": "Sen komennot ovat sen ikkunassa Valikot-painikkeen takana.",
  "Its entry goes to the Trash, so you can still put it back.": "Sen kohde siirtyy roskakoriin, joten voit vielä palauttaa sen.",
  "Its file was replaced %1": "Sen tiedosto korvattiin %1",
  "Its own menus are in its window.": "Sen omat valikot ovat sen ikkunassa.",

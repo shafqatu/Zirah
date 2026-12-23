@@ -98,7 +98,7 @@ for (const k of only) {
             if (!at) continue
             const kind = ["bar", "dock", "start", "quick", "cp", "page", "files", "app", "over", "snap", "keys"].find(x => at[x] !== undefined)
             if (!kind) { say(p, "a place of no known kind"); continue }
-            if (kind === "bar" && !["start", "over", "app", "signs", "clock", "face", "power"].includes(at.bar)) say(p, `bar: ${at.bar}`)
+            if (kind === "bar" && !["start", "over", "signs", "clock", "face", "power"].includes(at.bar)) say(p, `bar: ${at.bar}`)
             if (kind === "dock" && !["trash", "all"].includes(at.dock) && !apps.has(at.dock)) say(p, `dock: ${at.dock}`)
             if (kind === "start" && at.hit && !at.icon) say(p, "start: a hit needs its icon (an app's id or cp:<page>)")
             if (kind === "quick" && !has(["shell"], at.quick)) say(p, `quick: the panel has no “${at.quick}”`)

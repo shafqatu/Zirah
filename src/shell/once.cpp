@@ -455,7 +455,11 @@ void OnceLockers::applySettings(bool again)
             if (r.contains(QLatin1String("error"))) qWarning("zirah-shell: %s: %s", qPrintable(option), qPrintable(r.value(QLatin1String("error")).toString()));
         });
     };
-    if (again || !m_labelSent) set(QStringLiteral("zirah-decoration/once_label"), tr("Just this once"));
+    if (again || !m_labelSent) {
+        set(QStringLiteral("zirah-decoration/once_label"), tr("Just this once"));
+        // (and the Window word after the buttons of every frame Zirah draws: src/decoration)
+        set(QStringLiteral("zirah-decoration/menu_label"), tr("Window"));
+    }
     m_labelSent = true;
     if (again || m_copyOutSent != m_copyOut) set(QStringLiteral("zirah-desktop/once_copy_out"), m_copyOut);
     m_copyOutSent = m_copyOut;

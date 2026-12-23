@@ -23,6 +23,10 @@
 // Whoever watches also hears of the chip of a window opened just this once
 // (desktop.cpp, src/once/CONTRACT.md):
 //   {event: "zirah-once", kind: "chip", once, output, x, y, width, height}
+// and of a window's menu asked for (its frame's Window word or a right click
+// on its row, src/decoration; or the app's own xdg show_window_menu), at x, y
+// on the whole desktop:
+//   {event: "zirah-window", kind: "menu", view, output, x, y}
 
 #include <wayfire/core.hpp>
 #include <wayfire/plugins/common/shared-core-data.hpp>

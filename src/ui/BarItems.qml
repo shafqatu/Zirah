@@ -14,18 +14,18 @@ QtObject {
     readonly property var statusIds: ["sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"]
     readonly property var pinned: ["start", "power"]
     readonly property var staysOn: ["start", "power", "sec", "net", "lights"]
-    readonly property var startOwn: ["start", "over", "app"]
+    readonly property var startOwn: ["start", "over"]
     readonly property var endOwn: ["lights", "flag", "professor", "sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"]
-    readonly property var extras: ["menus", "shot", "clip", "emoji", "search", "spaces", "desk", "dnd"]
+    readonly property var extras: ["shot", "clip", "emoji", "search", "spaces", "desk", "dnd"]
 
     // The bar's own items with no room even at its tightest: they are in its »
     // menu now (TopBar.qml sets it; MorePanel.qml lists them, ArrangeBar.qml marks them)
     property var movedOff: []
     // Which go into » first, when they must, first to last: the buttons that
-    // have a shortcut, widgets, Workspaces, the app's menus, Overview, the
+    // have a shortcut, widgets, Workspaces, Overview, the
     // keyboard, the professor. The others never go (they stay on the bar, or
     // are status items, which have narrow looks of their own: barmodel.js).
-    readonly property var moveOrder: ["shot", "clip", "emoji", "search", "desk", "dnd", "plugin", "spaces", "menus", "over", "flag", "professor"]
+    readonly property var moveOrder: ["shot", "clip", "emoji", "search", "desk", "dnd", "plugin", "spaces", "over", "flag", "professor"]
     function moveRank(id) { return moveOrder.indexOf(isPlugin(id) ? "plugin" : id); }
 
     // Plugins' items ("plugin:" and the plugin's id, src/widgets/CONTRACT.md):
@@ -121,8 +121,6 @@ QtObject {
         switch (id) {
         case "start": return qsTr("Start");
         case "over": return qsTr("Overview");
-        case "app": return qsTr("App name and menu");
-        case "menus": return qsTr("The app’s menus");
         case "lights": return qsTr("Lights that come and go");
         case "flag": return qsTr("Keyboard");
         case "professor": return qsTr("The professor");
@@ -174,7 +172,7 @@ QtObject {
     // "Start from": Zirah's own bar, the clock in the middle, just the basics (as shell.cpp's presetLayout)
     function preset(which) {
         if (which === "clock") return layoutOf(startOwn.slice(), ["clock"], endOwn.filter(function (k) { return k !== "clock"; }));
-        if (which === "basics") return layoutOf(["start", "app"], [], ["lights", "sec", "upd", "net", "sound", "bat", "bell", "clock", "power"]);
+        if (which === "basics") return layoutOf(["start"], [], ["lights", "sec", "upd", "net", "sound", "bat", "bell", "clock", "power"]);
         return layoutOf(startOwn.slice(), [], endOwn.slice());
     }
 

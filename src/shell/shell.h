@@ -53,6 +53,9 @@ class ShellController : public QObject
     Q_PROPERTY(QStringList pinned READ pinned WRITE setPinned NOTIFY settingsChanged)
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
     Q_PROPERTY(QVariantMap focused READ focused NOTIFY windowsChanged)
+    // The window menu (WindowMenu.qml): which window, and where on the main screen
+    // it opens ({id, x, y}: x, y on that screen, y under the bar; -1 for its spot)
+    Q_PROPERTY(QVariantMap windowMenu READ windowMenu NOTIFY windowMenuChanged)
     Q_PROPERTY(bool dockCovered READ dockCovered NOTIFY windowsChanged)
     Q_PROPERTY(QStringList launching READ launching NOTIFY launchingChanged)
     Q_PROPERTY(int workspace READ workspace NOTIFY workspaceChanged)
@@ -83,10 +86,6 @@ class ShellController : public QObject
     // ("dock.size", "corner.tl", "a11y.invert"…), see prefSpecs() in shell.cpp
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY settingsChanged)
     Q_PROPERTY(int barHeight READ barHeight NOTIFY settingsChanged)
-    // A maximized window on the main screen shares the top bar's row (Control
-    // Panel › Appearance › Top bar, "join"): the bar then draws only its items,
-    // over the window's title bar, and takes clicks only at its two ends
-    Q_PROPERTY(bool barJoined READ barJoined NOTIFY windowsChanged)
     Q_PROPERTY(QVariantMap activity READ activity NOTIFY activityChanged)
     Q_PROPERTY(QVariantMap privacy READ privacy NOTIFY privacyChanged)
     Q_PROPERTY(QString userName READ userName CONSTANT)
@@ -167,7 +166,6 @@ public:
     QVariantList windows() const { return m_windows; }
     QVariantMap focused() const { return m_focused; }
     bool dockCovered() const { return m_dockCovered; }
-    bool barJoined() const { return m_barJoined; }
     QStringList launching() const { return m_launching.keys(); }
     int workspace() const { return m_workspace; }
     int workspaceCount() const { return m_workspaceCount; }
@@ -236,12 +234,13 @@ public:
     Q_INVOKABLE void toggleMaximize(int viewId);
     Q_INVOKABLE void toggleFullscreen(int viewId);
     /**
-     * The top bar's two ends, from where reading starts and from the other
-     * end, and whether it has items in its middle (TopBar.qml): a maximized
-     * window's title bar goes between the ends (shell.json "barRoom" for the
-     * Zirah apps, zirah-decoration/join for the frames Zirah draws).
+     * The window's menu, the shell's Window card: from its frame's Window word or
+     * a right click on its row (x, y on the whole desktop, `output` the screen it's
+     * on), a right click on a Zirah app's own row (x from the window's left, y -1)
+     * or Alt+Space (x, y -1: at the window's top-left corner).
      */
-    Q_INVOKABLE void setBarRoom(int start, int end, bool middle);
+    Q_INVOKABLE void openWindowMenu(int viewId, int x = -1, int y = -1, const QString &output = QString());
+    QVariantMap windowMenu() const { return m_windowMenu; }
     Q_INVOKABLE void toggleOnTop(int viewId);   // pinned above other windows, or not
     Q_INVOKABLE void snapWindow(int viewId, const QString &slot);   // l, r, c, tl, tr, bl, br, restore
     Q_INVOKABLE void toggleOverview();
@@ -318,6 +317,7 @@ signals:
     void leavingChanged();
     void appsChanged();
     void windowsChanged();
+    void windowMenuChanged();
     void launchingChanged();
     void workspaceChanged();
     void compositorChanged();
@@ -412,11 +412,8 @@ private:
     QStringList m_pinned;
     QString m_gpuName; bool m_gpuAccelerated = false;
 
-    QVariantList m_windows; QVariantMap m_focused; bool m_dockCovered = false; bool m_barJoined = false;
-    // The top bar's row as last told (setBarRoom), and as last passed on
-    int m_barStart = 0, m_barEnd = 0; bool m_barMiddle = false; QString m_joinSent; bool m_joinKnown = false;
-    QVariantMap barRoom() const;
-    void applyBarRoom();
+    QVariantList m_windows; QVariantMap m_focused; bool m_dockCovered = false;
+    QVariantMap m_windowMenu;
     QSet<int> m_onTop;                     // windows pinned on top: Wayfire's window list doesn't say
     QRect m_dockRect; QMap<QString, qint64> m_launching;
     int m_workspace = 0, m_workspaceCount = 1, m_outputId = -1;

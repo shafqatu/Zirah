@@ -60,7 +60,7 @@ Item {
     // The professor's card under his face in the top bar (ProfessorPanel.qml): the
     // one door to Zirah Help and the AI on this computer
     Popup { id: p50; name: "professor"; edge: "right"; margin: 14; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p50); ProfessorPanel {} }
-    Popup { id: p9; name: "appmenu";  edge: "left";  margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); AppMenu {} }
+    Popup { id: p9; name: "windowmenu"; edge: "left"; margin: 72;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p9); WindowMenu {} }
     // A right click on the top bar (BarMenu.qml), under the pointer; and arranging the bar on
     // the bar itself, with its shelf, then "Your top bar is saved" with Undo (ArrangeBar.qml)
     Popup { id: p13; name: "barmenu"; edge: "right"; margin: 6;   screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p13); BarMenu {} }

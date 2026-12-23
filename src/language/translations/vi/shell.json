@@ -636,7 +636,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass của nó chưa phản hồi, nên không gì đi qua VPN cho đến khi nó phản hồi. Zirah tiếp tục thử.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass của nó chưa phản hồi, nên VPN tiếp tục với khóa riêng của WireGuard. Zirah tiếp tục thử.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Hộp %1 của nó không còn nữa. Chỉ còn chỗ của nó trong Ứng dụng và trên Dock cần dọn.",
- "Its commands are under the Menus button in its window.": "Các lệnh của nó nằm dưới nút Menu trong cửa sổ của nó.",
  "Its entry goes to the Trash, so you can still put it back.": "Mục của nó được chuyển vào Thùng rác, nên bạn vẫn có thể đặt lại.",
  "Its file was replaced %1": "Tệp của nó đã được thay thế %1",
  "Its own menus are in its window.": "Menu riêng của nó nằm trong cửa sổ của nó.",

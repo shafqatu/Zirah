@@ -21,7 +21,7 @@ Item {
     readonly property bool mono: t.style === "mono"
     readonly property bool onDark: ink.hslLightness > 0.5
     readonly property color accent: t.accent
-    width: 30; height: 26
+    width: 28; height: 18   // (in the slim title row: TitlePill.qml)
     activeFocusOnTab: true
     Accessible.role: checkable ? Accessible.RadioButton : Accessible.Button
     Accessible.name: label

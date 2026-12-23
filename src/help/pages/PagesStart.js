@@ -48,10 +48,10 @@ var pages = [
 
     { id: "on-top", q: "Keep a window on top of the others",
       words: "always pin stay stays front above over float floating",
-      steps: [{ t: "Click in the window, then click its app’s name in the top bar.", at: { bar: "app" } },
+      steps: [{ t: "Right-click the window’s title row, or press Alt and Space.", at: { keys: ["Alt", "Space"] } },
               { t: "Pick Pin on top." }],
       note: "Super, Ctrl and T does it too. To let it go, pick Unpin from top in the same menu.",
-      say: "Click in the window, then its app’s name in the top bar, and pick Pin on top.",
+      say: "Right-click the window’s title row, or press Alt and Space, and pick Pin on top.",
       label: "", open: null,
       about: ["desktop"], also: ["two-windows", "all-windows"] },
 

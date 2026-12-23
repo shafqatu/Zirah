@@ -636,7 +636,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpass’ı yanıt vermedi, bu yüzden yanıt gelene kadar VPN’den hiçbir şey geçmez. Zirah denemeye devam eder.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpass’ı yanıt vermedi, bu yüzden VPN WireGuard’ın kendi anahtarıyla devam eder. Zirah denemeye devam eder.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Bulunduğu %1 kutusu artık yok. Geriye yalnızca Uygulamalar’daki ve Dock’taki yerini temizlemek kalıyor.",
- "Its commands are under the Menus button in its window.": "Komutları penceresindeki Menüler düğmesinin altında.",
  "Its entry goes to the Trash, so you can still put it back.": "Girişi çöp sepetine gider, böylece yine geri koyabilirsiniz.",
  "Its file was replaced %1": "Dosyası değiştirildi: %1",
  "Its own menus are in its window.": "Kendi menüleri penceresinde.",

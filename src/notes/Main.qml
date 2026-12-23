@@ -756,7 +756,6 @@ Window {
         }
         onTriggered: (id) => win.run(id)
     }
-    readonly property var menus: commands.menus.map(m => ({ title: m.title, entries: () => commands.entriesOf(m.id) }))
     function fileEntries() {
         const list = [
             { id: "new", label: qsTr("New"), shortcut: "Ctrl+N" },
@@ -975,10 +974,11 @@ Window {
     Key { sequences: ["Ctrl+=", "Ctrl++", StandardKey.ZoomIn]; onActivated: win.run("zoomIn") }
     Key { sequences: ["Ctrl+-", StandardKey.ZoomOut]; onActivated: win.run("zoomOut") }
     Key { sequence: "Ctrl+0"; onActivated: win.run("zoomReset") }
-    Key { sequences: ["F10", "Alt+F"]; onActivated: menuBar.open(0, true) }
-    Key { sequence: "Alt+E"; onActivated: menuBar.open(1, true) }
-    Key { sequence: "Alt+O"; enabled: !win.modal && win.isMarkdown; onActivated: menuBar.open(2, true) }
-    Key { sequence: "Alt+V"; onActivated: menuBar.open(win.menus.length - 1, true) }
+    // (F10 is the title bar's: the whole card, with its search)
+    Key { sequence: "Alt+F"; onActivated: titleBar.showMenu("file") }
+    Key { sequence: "Alt+E"; onActivated: titleBar.showMenu("edit") }
+    Key { sequence: "Alt+O"; enabled: !win.modal && win.isMarkdown; onActivated: titleBar.showMenu("format") }
+    Key { sequence: "Alt+V"; onActivated: titleBar.showMenu("view") }
     Key { sequence: "Ctrl+E"; enabled: !win.modal && win.isMarkdown; onActivated: win.cycleMode(1) }
     Key { sequence: "Ctrl+Shift+E"; enabled: !win.modal && win.isMarkdown; onActivated: win.cycleMode(-1) }
     MdKey { sequence: "Ctrl+B"; onActivated: win.run("bold") }
@@ -1017,16 +1017,8 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
-            // The menus beside the window buttons (0.9.7: one row less above the page)
-            leading: MenuBar {
-                id: menuBar
-                inHeader: true
-                height: titleBar.rowHeight
-                width: implicitWidth
-                ink: titleBar.ink
-                menu: menu
-                menus: win.menus
-            }
+            // Its menus as words in the slim row, as every app's (0.9.7), with Window and Help
+            commands: commands
             // Markdown: the headings at the left, and Edit / Both / View
             Row {
                 anchors.verticalCenter: parent.verticalCenter
@@ -1035,6 +1027,7 @@ Window {
                 visible: win.isMarkdown
                 BarButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    height: titleBar.controlHeight
                     ink: titleBar.ink
                     icon: "M4 5h16 M4 5v14h16V5 M9 5v14 M5.5 9h2 M5.5 12h2"
                     tip: win.bookMode ? qsTr("Contents") : qsTr("Outline")
@@ -1043,7 +1036,7 @@ Window {
                 }
                 Segmented {
                     anchors.verticalCenter: parent.verticalCenter
-                    itemHeight: 22
+                    itemHeight: titleBar.controlHeight - 4
                     options: [{ label: qsTr("Edit"), value: "edit" }, { label: qsTr("Both"), value: "both" }, { label: qsTr("View"), value: "view" }]
                     current: NotesApp.mdMode
                     onPicked: (v) => NotesApp.mdMode = v
@@ -1672,7 +1665,6 @@ Window {
 
         ContextMenu {
             id: menu
-            passThrough: menuBar
             menuWidth: 250
             onChosen: (id) => { if (!notesSpell.choose(id) && !commands.runSpelling(id)) win.run(id) }
             onClosed: if (!findBar.visible && !fileDialog.visible) { if (preview.activeFocus || !win.showEditor) preview.forceActiveFocus(); else editor.forceActiveFocus() }
