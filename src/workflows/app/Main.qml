@@ -215,6 +215,9 @@ Window {
         case "runAgain": if (shownRun) e.runAgain(shownRun.run); break
         case "changeBox": if (shownRun && shownRun.stoppedAt !== undefined) { e.selected = shownRun.stoppedAt; sideTab = "box" } break
         case "showInFiles": if (shownRun && (shownRun.outputs || []).length) Workflows.openFolderOf(shownRun.outputs[0]); break
+        case "lookInside": if (shownRun && shownRun.ok === true && (shownRun.failed || 0) > 0) editorPage.report.lookInside(shownRun.failedAt); break
+        case "boxByBox": editorPage.report.looking = ""; break
+        case "addTemplate": if (Workflows.view === "gallery" && galleryPage.tpl) galleryPage.addIt(); break
         case "allow": editorPage.reach.allowIt(); break
         case "allowAsIs": editorPage.reach.allowAll(); break
         case "deleteIt": Workflows.remove(e.id); break
@@ -252,6 +255,9 @@ Window {
               submenu: [{ id: "go.gallery", label: qsTr("Open the Gallery…") }].concat(...Workflows.templateGroups.filter((g) => g.id !== "all").map((g) =>
                   [{ separator: true }].concat(Workflows.templates.filter((x) => x.group === g.id).map((x) => ({ id: "template." + x.id, label: x.title, words: x.sub }))))) },
             { id: "describe", menu: "file", label: qsTr("Describe It…"), words: qsTr("ai draws it professor words") },
+            // The Gallery's Add it: the one shown there, with its answers
+            { id: "addTemplate", menu: "file", label: qsTr("Add to Your Workflows"), enabled: Workflows.view === "gallery" && !!galleryPage.tpl,
+              reason: qsTr("Pick one in the Gallery first"), words: qsTr("templates ready-made examples") },
             { separator: true, menu: "file" },
             { id: "openFile", menu: "file", label: qsTr("Open a Workflow File…"), shortcut: "Ctrl+O", words: qsTr("import fxflow someone sent") },
             { id: "pasteFlow", menu: "file", label: qsTr("Paste a Workflow"), words: qsTr("import text clipboard someone sent") },
@@ -295,6 +301,12 @@ Window {
               reason: run ? qsTr("Only for a run that didn’t finish") : noRun },
             { id: "showInFiles", menu: "workflow", label: qsTr("Show in Files"), enabled: !!run && run.ok === true && (run.outputs || []).length > 0,
               reason: run ? qsTr("It made no files") : noRun },
+            // The run's Look inside (a finished run where some items didn't work) and its ‹ back
+            { id: "lookInside", menu: "workflow", label: qsTr("Look Inside"), enabled: !!run && run.ok === true && (run.failed || 0) > 0 && editorPage.report.looking === "",
+              reason: !run ? noRun : editorPage.report.looking !== "" ? qsTr("Inside it now") : qsTr("Only for a run where something didn’t work"),
+              words: qsTr("history log failed look inside") },
+            { id: "boxByBox", menu: "workflow", label: qsTr("Back to Box by Box"), enabled: !!run && editorPage.report.looking !== "",
+              reason: run ? qsTr("Look inside a box first") : noRun },
             { separator: true, menu: "workflow" },
             { id: "allow", menu: "workflow", label: e.hasCommands ? qsTr("Take Out the Command, Then Allow") : qsTr("Allow It"),
               enabled: inEditor && e.viewOnly, reason: inEditor ? qsTr("It’s allowed already") : noFlow, words: qsTr("trust from someone else") },
