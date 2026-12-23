@@ -24,47 +24,22 @@ Window {
     width: Screen.width
     readonly property var t: Theme.t
     readonly property int barH: Shell.barHeight
-    // A maximized window is up in the bar's row (Shell.barJoined, src/decoration):
-    // the bar draws its items over the window's title bar, with no background
-    // of its own, and takes clicks only at its two ends. Not while arranging.
-    readonly property bool joined: Shell.barJoined && !Shell.arrangingBar
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft | Layer.AnchorRight,
                     barH, Layer.KeyboardNone, "zirah-bar")
         updateInput()
         visible = true
-        tellRoom.start()
     }
     onBarHChanged: { Layer.setExclusiveZone(win, barH); updateInput(); repaint.kick() }
     onWidthChanged: updateInput()
-    onJoinedChanged: { updateInput(); repaint.kick() }
-    function updateInput() {
-        if (!joined) { Layer.setInputRect(win, 0, 0, width, barH); return }
-        const s = Math.ceil(zones.startReach), e = Math.ceil(zones.endReach)
-        Layer.setInputRects(win, [Qt.rect(0, 0, s, barH), Qt.rect(width - e, 0, e, barH)])
-    }
-
-    // Where the window's title bar can go: between the ends, told a moment
-    // after they settle (Shell.setBarRoom steps them by 8)
-    Timer {
-        id: tellRoom
-        interval: 200
-        onTriggered: { Shell.setBarRoom(Math.ceil(zones.startReach) + 4, Math.ceil(zones.endReach) + 4, zones.middleUsed); win.updateInput() }
-    }
-    Connections {
-        target: zones
-        function onStartReachChanged() { tellRoom.restart() }
-        function onEndReachChanged() { tellRoom.restart() }
-        function onMiddleUsedChanged() { tellRoom.restart() }
-    }
-    Component.onDestruction: tellRoom.stop()
+    function updateInput() { Layer.setInputRect(win, 0, 0, width, barH) }
 
     // Where one of the bar's things is on the screen, for the professor's ring
-    // (GuideHost.qml): start, over, app, quick (the network, sound and battery
+    // (GuideHost.qml): start, over, quick (the network, sound and battery
     // signs), clock, power, face. Null when it isn't there.
     function guideRect(what) {
         if (what === "signs") what = "quick"
-        const id = ({ start: "start", over: "over", app: "app", face: "professor" })[what]
+        const id = ({ start: "start", over: "over", face: "professor" })[what]
         if (id) {
             const r = zones.rectOf(id)
             return r ? Qt.rect(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)) : null
@@ -115,18 +90,7 @@ Window {
     // answering (0.9.6).
     readonly property var statusOrder: ["priv", "remote"].concat(zones.onBarIds.filter(k => BarItems.statusIds.indexOf(k) >= 0))
     readonly property real joins: Math.max(0, zones.segments - 1) * 4
-    // A maximized window in the bar's row needs room of its own between the bar's
-    // ends: its three buttons, its menu button where the app's menus aren't on
-    // the bar, and a short title (or Files' tools and search). So the bar plans
-    // with it: the app's menus fold and items go into » for it, as for any item.
-    // Fixed for the look (TitleBar.qml's sums: 12 before the buttons, 12 after
-    // the menu button and around the title, 32 for the ends' steps of 8), never
-    // measured off the window, and only while a window is in the row; whether
-    // one joins never depends on the room.
-    readonly property real titleMin: 160
-    readonly property real windowRoom: !joined ? 0
-        : 12 + 3 * t.wbSize + 2 * t.wbGap + (zones.onBarIds.indexOf("menus") >= 0 ? 0 : 12 + 38) + 12 + titleMin + 12 + 32
-    function need(m, l) { return m.implicitWidth + zones.plans[l] + joins + windowRoom }
+    function need(m, l) { return m.implicitWidth + zones.plans[l] + joins }
     readonly property int level: need(m0, 0) <= width ? 0 : need(m1, 1) <= width ? 1 : need(m2, 2) <= width ? 2 : 3
     // No room even at level 3: the bar's own items that go into its » menu,
     // beside the power button, until the rest fits (BarZones.movable has them
@@ -165,8 +129,8 @@ Window {
         id: bar
         width: parent.width
         height: win.barH
-        Glass { kind: "bar"; anchors.fill: parent; shadow: false; visible: !win.joined }
-        Rectangle { visible: !win.joined; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.barBorder }
+        Glass { kind: "bar"; anchors.fill: parent; shadow: false }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.barBorder }
 
         // A right click anywhere on the bar: arrange it, take that item off,
         // its settings (BarMenu.qml). Under the items, which keep their left clicks.
@@ -198,7 +162,6 @@ Window {
             id: zones
             anchors.fill: parent
             level: win.level
-            hideApp: win.joined
             movedOff: win.movedOff
             onAct: (action, from) => win.act(action, from)
         }

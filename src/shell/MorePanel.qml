@@ -29,7 +29,6 @@ Item {
     function run(id) {
         if (BarItems.isPlugin(id)) { Plugins.menuFor = id; Shell.togglePanel("pluginmenu"); return }
         if (id === "dnd") { Notifications.doNotDisturb = !Notifications.doNotDisturb; return }
-        if (id === "menus") { AppCommands.clearDrop(); Shell.togglePanel("appmenu"); return }
         if (id === "flag") { Shell.togglePanel("typing"); return }
         if (id === "professor" && !Guide.wantsFace) { Shell.togglePanel("professor"); return }
         Shell.closePanels()

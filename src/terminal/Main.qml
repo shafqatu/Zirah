@@ -637,7 +637,8 @@ Window {
         signal clicked()
         readonly property color ink: titleBar.ink
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        width: 28; height: 28
+        // (as high as the slim row allows)
+        width: 28; height: titleBar.controlHeight
         radius: win.t.appRadius > 0 ? 6 : 0
         color: on ? Qt.rgba(ink.r, ink.g, ink.b, 0.2) : tbMouse.containsMouse ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"
         border.width: on && win.t.style === "mono" ? 1 : 0
@@ -1006,7 +1007,7 @@ Window {
                     // (a tab that is a shell inside a box, or another program, has no folder to choose for)
                     visible: BoxFolders.boxes.length > 0 && !(win.currentPane && win.currentPane.own)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: boxRow.implicitWidth + 16; height: 28
+                    width: boxRow.implicitWidth + 16; height: titleBar.controlHeight
                     radius: win.t.appRadius > 0 ? 6 : 0
                     color: on ? Qt.rgba(ink.r, ink.g, ink.b, 0.2) : boxMouse.containsMouse ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"
                     border.width: on && win.t.style === "mono" ? 1 : 0
@@ -1101,7 +1102,7 @@ Window {
                     id: newTabButton
                     readonly property color ink: titleBar.ink
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 44; height: 28
+                    width: 44; height: titleBar.controlHeight
                     radius: win.t.appRadius > 0 ? 6 : 0
                     color: menu.visible && menu.menuWidth === 320 ? Qt.rgba(ink.r, ink.g, ink.b, 0.2)
                          : (plusMouse.containsMouse || caretMouse.containsMouse) ? Qt.rgba(ink.r, ink.g, ink.b, 0.12) : "transparent"

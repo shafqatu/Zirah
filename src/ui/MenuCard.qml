@@ -2,11 +2,11 @@ import QtQuick
 import Zirah.Ui
 
 // The menu card: a search field, the menus down the side and the chosen
-// one's commands beside them (CommandList.qml in a window, AppMenu.qml under
-// the top bar's app name). Typing searches every menu at once, by name and
-// by each command's other words; Enter runs the first, and the last row hands
-// the words to Zirah Help. `single`: one list, no side and no search (a
-// classic drop-down from the top bar's menu titles, or an app with no menus).
+// one's commands beside them (CommandList.qml in a window: its menu button
+// and F10). Typing searches every menu at once, by name and by each command's
+// other words; Enter runs the first, and the last row hands the words to Zirah
+// Help. `single`: one list, no side and no search (a classic drop-down from a
+// menu word in a window's row, or the shell's Window card: WindowMenu.qml).
 // Drawn as ContextMenu.qml draws its rows, in every theme. Everything shown
 // is plain text: the top bar shows apps' lists with it.
 //

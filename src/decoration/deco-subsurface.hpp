@@ -47,15 +47,8 @@ class simple_decorator_t : public wf::custom_data_t
     void look_for_once();
     /** The words on the chip changed (zirah-decoration/once_label). */
     void relabel_once();
-    /** The window in @state shares the top bar's row (zirah-decoration/join). */
-    bool joins(const wf::toplevel_state_t& state) const;
-    /** Then a maximized window reaches the top of the screen, under the bar. */
-    void reach_top(wf::toplevel_state_t& state) const;
-    /** The shell said something new about the bar's row. */
-    void join_changed();
-
-  private:
-    int joined_height = 0;   // the bar's height while in its row, as the margins were last made
+    /** The Window word changed (zirah-decoration/menu_label): laid out and drawn again. */
+    void relabel_menu();
 };
 
 /** The program behind a window, also while the transaction that maps it is being made. */

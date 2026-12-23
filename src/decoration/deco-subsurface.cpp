@@ -14,7 +14,6 @@
 
 #include <wayfire/nonstd/wlroots-full.hpp>
 #include <wayfire/output.hpp>
-#include <wayfire/workarea.hpp>
 #include <wayfire/opengl.hpp>
 #include <wayfire/core.hpp>
 #include <wayfire/view-transform.hpp>
@@ -50,10 +49,10 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
         {
             int target_width  = width * scale;
             int target_height = height * scale;
-            const wf::geometry_t join{theme.join_left(), theme.join_right(), theme.joined() ? 1 : 0, 0};
+            const std::string label = theme.has_menu_word() ? wf::decor::menu_label() : std::string();
             if ((title_texture.tex.width != target_width) || (title_texture.tex.height != target_height) ||
                 (title_texture.current_text != view->get_title()) || (title_texture.active != active) ||
-                (title_texture.end_room != end_room) || (title_texture.join != join))
+                (title_texture.end_room != end_room) || (title_texture.label != label))
             {
                 auto surface = theme.render_titlebar(view->get_title(), target_width, target_height,
                     scale, active, end_room);
@@ -62,7 +61,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
                 title_texture.current_text = view->get_title();
                 title_texture.active = active;
                 title_texture.end_room = end_room;
-                title_texture.join = join;
+                title_texture.label    = label;
             }
         }
     }
@@ -73,7 +72,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
         std::string current_text = "";
         bool active = true;
         int end_room = 0;
-        wf::geometry_t join{0, 0, 0, 0};   // the top bar's ends, while the row is shared
+        std::string label;      // the Window word's, in the person's language
     } title_texture;
 
     // A once-window ("Open it just this once", deco-once.hpp): the ring in the
@@ -93,7 +92,7 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
     wf::region_t drawn_region;
     // From the chip to the title bar's end, and the title bar of Zirah's own
     // apps (src/ui/TitleBar.qml)
-    static constexpr int CHIP_INSET = 10, OWN_TITLE_HEIGHT = 40;
+    static constexpr int CHIP_INSET = 10, OWN_TITLE_HEIGHT = wf::decor::SLIM_ROW;
 
   public:
     wf::decor::decoration_theme_t theme;
@@ -130,6 +129,9 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
             theme.set_buttons(wf::decor::button_type_t(wf::decor::BUTTON_MINIMIZE |
                 wf::decor::BUTTON_TOGGLE_MAXIMIZE | wf::decor::BUTTON_CLOSE));
         }
+
+        // The Window word: a window of its own (a dialog has its owner's)
+        theme.set_menu_word(!view->parent);
 
         // make sure to hide frame if the view is fullscreen
         update_decoration_size();
@@ -384,6 +386,12 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
 
     void handle_pointer_button(const wlr_pointer_button_event& ev) override
     {
+        // A right click on the title row: the window's menu where it was clicked
+        if ((ev.button == BTN_RIGHT) && (ev.state == WL_POINTER_BUTTON_STATE_PRESSED))
+        {
+            return handle_action(layout.handle_menu_click());
+        }
+
         if (ev.button != BTN_LEFT)
         {
             return;
@@ -421,6 +429,18 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
               case wf::decor::DECORATION_ACTION_MINIMIZE:
                 return wf::get_core().default_wm->minimize_request(view, true);
                 break;
+
+              case wf::decor::DECORATION_ACTION_MENU:
+              {
+                // As an app asks for it (xdg_toplevel.show_window_menu): the
+                // desktop plugin tells the shell, which shows its Window card
+                // there (src/desktop-plugin, src/shell/AppMenu.qml)
+                wf::view_show_window_menu_signal ev;
+                ev.view = view;
+                ev.relative_position = action.at + get_offset();
+                wf::get_core().emit(&ev);
+                break;
+              }
 
               default:
                 break;
@@ -611,6 +631,11 @@ void wf::simple_decorator_t::look_for_once()
     }
 }
 
+void wf::simple_decorator_t::relabel_menu()
+{
+    deco->resize(deco->size);
+}
+
 void wf::simple_decorator_t::relabel_once()
 {
     if (chip)
@@ -626,93 +651,11 @@ void wf::simple_decorator_t::resize_frame(wf::dimensions_t size)
     deco->resize(size);
 }
 
-// A maximized window under the top bar shares the bar's row (the shell's
-// zirah-decoration/join, Control Panel › Appearance › Top bar): Zirah's own
-// apps (which draw their title bar in it themselves, src/ui/TitleBar.qml) and
-// the windows Zirah frames. Not a window opened just this once (its chip is
-// in its title bar), nor one on a screen without the bar (nothing reserved
-// at its top).
-bool wf::simple_decorator_t::joins(const wf::toplevel_state_t& state) const
-{
-    if (state.fullscreen || (state.tiled_edges != wf::TILED_EDGES_ALL) || deco->is_once() || deco->has_own_title())
-    {
-        return false;
-    }
-
-    auto output = view->get_output();
-    if (!output || !wf::decor::current_join().on())
-    {
-        return false;
-    }
-
-    return output->workarea->get_workarea().y > output->get_relative_geometry().y;
-}
-
-void wf::simple_decorator_t::reach_top(wf::toplevel_state_t& state) const
-{
-    auto output = view->get_output();
-    if (!output || !joins(state))
-    {
-        return;
-    }
-
-    // Maximized as the window manager does it, to the workarea: up to the
-    // screen's top instead, under the bar. (Only from there: a window that
-    // reaches the top already is left as it is.)
-    const auto wa  = output->workarea->get_workarea();
-    const auto og  = output->get_relative_geometry();
-    const int top  = wa.y - og.y;
-    auto& g = state.geometry;
-    if ((top > 0) && (g.height == wa.height) && (og.height > 0) && (((g.y - wa.y) % og.height) == 0))
-    {
-        g.y -= top;
-        g.height += top;
-    }
-}
-
-void wf::simple_decorator_t::join_changed()
-{
-    auto& pending = view->toplevel()->pending();
-    const bool now = joins(pending);
-    const auto spec = wf::decor::current_join();
-    const int height = now ? spec.height : 0;
-    if (height != joined_height)
-    {
-        // In or out of the bar's row, or a bar of another height: made
-        // maximized again, so the window manager places it and reach_top()
-        // moves it up (decoration.cpp, on_new_tx)
-        if (pending.tiled_edges == wf::TILED_EDGES_ALL)
-        {
-            pending.margins = get_margins(pending);
-            wf::get_core().default_wm->tile_request(view, wf::TILED_EDGES_ALL);
-        }
-
-        return;
-    }
-
-    // Only the bar's ends moved: the title bar's pieces follow
-    if (now)
-    {
-        get_margins(pending);
-        deco->resize(wf::dimensions(view->get_geometry()));
-    }
-}
-
 wf::decoration_margins_t wf::simple_decorator_t::get_margins(const wf::toplevel_state_t& state)
 {
     if (state.fullscreen)
     {
         return {0, 0, 0, 0};
-    }
-
-    // In the top bar's row: as high as the bar, between its ends
-    const bool joined = joins(state);
-    const auto spec = wf::decor::current_join();
-    joined_height = joined ? spec.height : 0;
-    if (!deco->theme.is_frame_only())
-    {
-        const bool rtl = wf::decor::desktop_right_to_left();
-        deco->theme.set_join(joined_height, rtl ? spec.end : spec.start, rtl ? spec.start : spec.end);
     }
 
     // Floating windows get an invisible margin around the frame that takes

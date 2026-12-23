@@ -26,4 +26,8 @@ QtObject {
     // "app:org.zirah.Notes", "find:printer" or "" (Help's first page)
     function openHelp(about) { if (host) host.openHelp(about) }
     function reportProblem() { if (host && canReport) host.reportProblem() }
+    // The shell's Window card for this window (in front), under its row at x on
+    // the screen: Pin on Top and the snap layouts, as every window's. False when
+    // the shell can't be asked (a sealed app): the window's own Window menu then
+    function windowMenu(win, x) { return !!host && host.windowMenu(win, x) }
 }

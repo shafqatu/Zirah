@@ -6,13 +6,13 @@
 
 namespace zirah::barlayout {
 
-const QStringList &startOwn() { static const QStringList l{"start", "over", "app"}; return l; }
+const QStringList &startOwn() { static const QStringList l{"start", "over"}; return l; }
 const QStringList &endOwn()
 {
     static const QStringList l{"lights", "flag", "professor", "sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"};
     return l;
 }
-const QStringList &extras() { static const QStringList l{"menus", "shot", "clip", "emoji", "search", "spaces", "desk", "dnd"}; return l; }
+const QStringList &extras() { static const QStringList l{"shot", "clip", "emoji", "search", "spaces", "desk", "dnd"}; return l; }
 const QStringList &staysOn() { static const QStringList l{"start", "power", "sec", "net", "lights"}; return l; }
 const QStringList &lightsOff() { static const QStringList l{"music", "timer", "event", "phone", "clouds", "travel", "once", "keys"}; return l; }
 QStringList items() { return startOwn() + endOwn() + extras(); }
@@ -50,7 +50,7 @@ QVariantMap preset(const QString &name)
         return layoutOf(startOwn(), {"clock"}, end);
     }
     if (name == "basics")
-        return layoutOf({"start", "app"}, {}, {"lights", "sec", "upd", "net", "sound", "bat", "bell", "clock", "power"});
+        return layoutOf({"start"}, {}, {"lights", "sec", "upd", "net", "sound", "bat", "bell", "clock", "power"});
     return layoutOf(startOwn(), {}, endOwn());
 }
 
@@ -64,7 +64,7 @@ QVariantMap firstLayout(const QStringList &without)
 
 // Put an item that comes back onto the bar where Zirah's order has it: before
 // the first of those after it in that order that is there, in its own zone;
-// the extras at the end of the start zone ("menus" after the app's name)
+// the extras at the end of the start zone
 static void putBack(QStringList &start, QStringList &end, const QString &id)
 {
     // A plugin's item: at the start of the end zone, after the lights, the keyboard and the professor
@@ -76,9 +76,7 @@ static void putBack(QStringList &start, QStringList &end, const QString &id)
         return;
     }
     if (extras().contains(id)) {
-        const int app = start.indexOf("app");
-        if (id == "menus" && app >= 0) start.insert(app + 1, id);
-        else start.append(id);
+        start.append(id);
         return;
     }
     const bool inStart = startOwn().contains(id);

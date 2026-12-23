@@ -13,7 +13,6 @@
 #include "emoji.h"
 #include "keysheet.h"
 #include "signins.h"
-#include "appcommands.h"
 #include "lookup.h"
 #include "typing.h"
 #include "activation.h"
@@ -132,6 +131,9 @@ public slots:
     void LockerAppStopped(const QString &key) { if (LockerDiary *d = LockerDiary::instance()) d->fellOver(key); }
     // The window in front, pinned on top of the others or not (its shortcut)
     void PinOnTop() { m_c->toggleOnTop(m_c->focused().value(QStringLiteral("id")).toInt()); }
+    // A right click on a Zirah app's own title row: the Window card of the window in
+    // front, under its row, x from its left on the screen (TitleBar.qml, CommandHub)
+    void WindowMenu(int x) { if (const int id = m_c->focused().value(QStringLiteral("id")).toInt()) m_c->openWindowMenu(id, qBound(0, x, 100000), -1); }
     // Control Panel › Notifications: everything the page shows, as JSON
     QString NotificationSettings()
     {
@@ -281,8 +283,6 @@ static void takePicture()
     const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
     const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
-        // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
-        if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
         // (the made-up notifications first, so a panel opened next has them)
         if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
             NotificationServer::instance()->sample(notify);
@@ -554,8 +554,6 @@ int main(int argc, char *argv[])
     if (!session.registerObject("/org/zirah/Shell", &bus, QDBusConnection::ExportAllSlots)
         || !session.registerService("org.zirah.Shell"))
         qWarning() << "zirah-shell: could not register on the session bus:" << session.lastError().message();
-    // Sealed apps' way in with their menus for the top bar (appcommands.h)
-    AppCommands::create(nullptr, nullptr)->listenForSealed();
     // Remote desktop's door (opened when the security service says it's on)
     RemoteDesktop::create(nullptr, nullptr);
     // The Wi-Fi password and Bluetooth pairing questions, for every app

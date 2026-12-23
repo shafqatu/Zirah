@@ -76,9 +76,7 @@ qt_add_executable(zirah-shell
     typingflags.cpp typingflags.h
     # Wayland and typing switches for Chromium-based and Electron apps, at login
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
-    # The app in front's menus, from its own list (AppMenu.qml, AppMenuBar.qml; src/common/commandbridge.h)
-    appcommands.cpp appcommands.h ${CMAKE_SOURCE_DIR}/common/commandsanitize.h ${CMAKE_SOURCE_DIR}/common/commandsocket.h
-    # Your browser: a web app's menu opens it in another one (AppMenu.qml; Browsers)
+    # Your browser: a web app's window menu opens it in another one (WindowMenu.qml; Browsers)
     ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h
     ${CMAKE_SOURCE_DIR}/common/browserlist.cpp ${CMAKE_SOURCE_DIR}/common/browserlist.h
     ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
@@ -183,8 +181,7 @@ qt_add_qml_module(zirah-shell
         LookPanel.qml
         ClockPanel.qml
         SecurityPanel.qml
-        AppMenu.qml
-        AppMenuBar.qml
+        WindowMenu.qml
         SnapPicker.qml
         DesktopIcons.qml
         Overlay.qml
@@ -371,8 +368,6 @@ target_link_libraries(zirah-shell PRIVATE
 )
 install(TARGETS zirah-shell RUNTIME DESTINATION bin)
 install(FILES org.zirah.Shell.desktop DESTINATION share/applications)
-# /run/zirah-shell: where sealed apps find the shell for the top bar's menus (appcommands.h)
-install(FILES zirah-shell.tmpfiles DESTINATION lib/tmpfiles.d RENAME zirah-shell.conf)
 
 # What the shortcut sheet puts on its keys (make tests APP=keysheet)
 find_package(Qt6 REQUIRED COMPONENTS Test)
@@ -411,15 +406,6 @@ target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
-
-# The top bar's menus from apps' sockets: who may give them, what's kept (make tests APP=appcommands),
-# and a fake app that tries to put its menus on another window (tests/fakecommands.cpp)
-add_executable(zirah-appcommands-tests EXCLUDE_FROM_ALL tests/tst_appcommands.cpp appcommands.cpp appcommands.h)
-target_include_directories(zirah-appcommands-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(zirah-appcommands-tests PRIVATE Qt6::Core Qt6::Network Qt6::Qml Qt6::Test)
-add_executable(zirah-fake-commands EXCLUDE_FROM_ALL tests/fakecommands.cpp)
-target_include_directories(zirah-fake-commands PRIVATE ${CMAKE_SOURCE_DIR}/common)
-target_link_libraries(zirah-fake-commands PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)

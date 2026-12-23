@@ -692,7 +692,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Njegov Rosenpass se ni odzval, zato nič ne gre skozi VPN, dokler se ne. Zirah poskuša znova.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Njegov Rosenpass se ni odzval, zato VPN teče naprej z lastnim ključem WireGuarda. Zirah poskuša znova.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Njene škatle %1 ni več. Odstraniti je treba le še njeno mesto v Aplikacijah in sidrišču.",
- "Its commands are under the Menus button in its window.": "Ukazi so v njenem oknu pod gumbom Meniji.",
  "Its entry goes to the Trash, so you can still put it back.": "Njegov vnos gre v koš, vrnitev je še mogoča.",
  "Its file was replaced %1": "Njena datoteka je bila zamenjana: %1",
  "Its own menus are in its window.": "Lastni meniji so v njenem oknu.",

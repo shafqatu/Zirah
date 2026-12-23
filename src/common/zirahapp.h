@@ -40,8 +40,6 @@ class Appearance : public QObject
     Q_PROPERTY(QVariantMap wallpapers READ wallpapers NOTIFY changed)   // theme → chosen wallpaper (see the shell)
     Q_PROPERTY(QVariantMap slideshow READ slideshow NOTIFY changed)     // {interval: "", "hour" or "day"; source: "mine", "all", "theme", "modern", "classic" or "technology"}
     Q_PROPERTY(QVariantMap topBar READ topBar NOTIFY changed)          // the top bar's settings as the shell keeps them (see the shell)
-    // The top bar's row for maximized windows (shell.cpp, setBarRoom): join, screen, start, end, height, menus
-    Q_PROPERTY(QVariantMap barRoom READ barRoom NOTIFY barRoomChanged)
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY changed)            // Desktop & Dock, Accessibility, Language & Region (see the shell)
 
   public:
@@ -61,7 +59,6 @@ class Appearance : public QObject
     QVariantMap wallpapers() const { return m_wallpapers; }
     QVariantMap slideshow() const { return m_slideshow; }
     QVariantMap topBar() const { return m_topBar; }
-    QVariantMap barRoom() const { return m_barRoom; }
     QVariantMap prefs() const { return m_prefs; }
 
     /** The professor's ring around the first of these words in this app's own windows
@@ -71,10 +68,11 @@ class Appearance : public QObject
     Q_INVOKABLE void openHelp(const QString &about);
     /** Help › Report a Problem… (CommandList.qml): the problem report about this app. */
     Q_INVOKABLE void reportProblem();
+    /** The shell's Window card for `window` (the one in front), under its row at `x` on the screen. */
+    Q_INVOKABLE bool windowMenu(QWindow *window, qreal x);
 
   signals:
     void changed();
-    void barRoomChanged();
     void pointAsked(const QStringList &words);
     void folderRead();   // something in ~/.config/zirah changed (helpmark.h follows it too)
 
@@ -92,7 +90,6 @@ class Appearance : public QObject
     QVariantMap m_wallpapers;
     QVariantMap m_slideshow;
     QVariantMap m_topBar;
-    QVariantMap m_barRoom;
     QVariantMap m_prefs;
     bool m_gpu = false;
     QFileSystemWatcher m_watcher;

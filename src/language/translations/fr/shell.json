@@ -652,7 +652,6 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Son Rosenpass n’a pas répondu : rien ne passe par le VPN tant qu’il ne répond pas. Zirah continue d’essayer.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Son Rosenpass n’a pas répondu : le VPN continue avec la clé propre de WireGuard. Zirah continue d’essayer.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Sa boîte %1 n’existe plus. Il ne reste qu’à la retirer d’Apps et du Dock.",
- "Its commands are under the Menus button in its window.": "Ses commandes sont dans sa fenêtre, sous le bouton Menus.",
  "Its entry goes to the Trash, so you can still put it back.": "Son entrée va à la corbeille, vous pouvez donc encore la remettre en place.",
  "Its file was replaced %1": "Son fichier a été remplacé %1",
  "Its own menus are in its window.": "Ses propres menus sont dans sa fenêtre.",

@@ -620,7 +620,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
-            normalHeight: win.nativeFrame ? 32 : 38   // a Mac's title bar: its buttons in the middle of ours
+            normalHeight: win.nativeFrame ? 32 : 26   // (a Mac's title bar: its buttons in the middle of ours)
             title: ""
             active: win.active
             maximized: win.maximized
@@ -633,25 +633,25 @@ Window {
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
         }
-        // The board's name (a menu: new, open, rename…) and whether it's saved.
-        // In the top bar's row it has the room the title bar gives a title
-        // (titleX): the name elides, the save state goes first, and with less
-        // than a short word nothing is drawn over the buttons or the bar's items.
+        // The board's name (a menu: new, open, rename…) and whether it's saved,
+        // in the room the title bar gives a title (titleX): the name elides, the
+        // save state goes first, and with less than a short word it's left out:
+        // never over the menus or the buttons.
         Item {
             id: titleArea
             readonly property real full: Math.ceil(nameMetrics.advanceWidth) + 8 + Math.ceil(stateMetrics.advanceWidth) + 8 + 12 + 16
-            readonly property real room: titleBar.joined ? titleBar.roomHi - titleBar.roomLo : full
+            readonly property real room: titleBar.roomHi - titleBar.roomLo
             readonly property bool roomy: room >= full
             x: titleBar.titleX(width)
             anchors.verticalCenter: titleBar.verticalCenter
-            width: Math.min(full, room); height: 28
+            width: Math.min(full, room); height: titleBar.controlHeight
             visible: !win.renaming && titleBar.titleFits
             TextMetrics { id: nameMetrics; text: board.name; font: nameText.font }
             TextMetrics { id: stateMetrics; text: stateText.text; font: stateText.font }
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.btnRadius
-                color: titleMouse.containsMouse ? win.t.cHover : (win.t.stripeA !== "" && !titleBar.joined ? win.t.toolBg : "transparent")
+                color: titleMouse.containsMouse ? win.t.cHover : (win.t.stripeA !== "" ? win.t.toolBg : "transparent")
             }
             Row {
                 id: titleRow
@@ -702,7 +702,7 @@ Window {
             visible: win.renaming
             x: titleBar.titleX(width)
             anchors.verticalCenter: titleBar.verticalCenter
-            width: Math.min(280, titleBar.joined ? titleBar.roomHi - titleBar.roomLo : 280); height: 28
+            width: Math.min(280, titleBar.roomHi - titleBar.roomLo); height: titleBar.controlHeight
             name: qsTr("Board name")
             onAccepted: { board.rename(text); win.renaming = false; canvas.forceActiveFocus() }
             Keys.onEscapePressed: { win.renaming = false; canvas.forceActiveFocus() }

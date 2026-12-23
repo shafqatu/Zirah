@@ -244,7 +244,7 @@ Window {
                                     Row {
                                         x: 3; anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1.5
-                                        Repeater { model: tile.l.start; delegate: Rectangle { required property string modelData; width: modelData === "app" ? mini.unit * 2.4 : mini.unit; height: 6; radius: 1; color: modelData === "start" ? (win.mono ? "#000000" : Theme.c.accent) : Qt.alpha(win.t.barText, 0.55) } }
+                                        Repeater { model: tile.l.start; delegate: Rectangle { required property string modelData; width: mini.unit; height: 6; radius: 1; color: modelData === "start" ? (win.mono ? "#000000" : Theme.c.accent) : Qt.alpha(win.t.barText, 0.55) } }
                                     }
                                     Row {
                                         anchors.centerIn: parent

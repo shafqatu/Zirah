@@ -51,34 +51,28 @@ struct style_t
     wf::color_t bevel_light{1, 1, 1, 1}, bevel_dark{0, 0, 0, 1};
     bool button_gloss = false;         // a bright top highlight, for Gel
     wf::color_t glyph{0, 0, 0, 1}, glyph_inactive{0, 0, 0, 0.6};
-    // A maximized window's title bar shares the top bar's row (the shell's
-    // zirah-decoration/join): drawn in the top bar's own colours (Theme.qml
-    // barSolid, barGrad, barBorder, barText), as solid, since other apps'
-    // windows aren't blurred
-    paint_t join_bar;
-    wf::color_t join_line{0, 0, 0, 0}, join_title{0, 0, 0, 1};
 };
 
 /** The style for a Zirah theme name; unknown names get Frosted. */
 style_t style_for_theme(const std::string& name);
 
-/**
- * What the shell says about the top bar for maximized windows
- * (zirah-decoration/join, "start end height" in logical pixels, "" for
- * none): how wide its two ends are, from where reading starts and from the
- * other end, and how high it is. A maximized window under the bar reaches
- * the top of the screen, and its title bar fills the row between the ends.
- */
-struct join_spec_t
-{
-    int start = 0, end = 0, height = 0;
-    bool on() const { return height > 0; }
-    bool operator ==(const join_spec_t& o) const { return start == o.start && end == o.end && height == o.height; }
-};
-join_spec_t current_join();
-
 /** Invisible margin around floating windows that takes resize drags (px). */
 static constexpr int RESIZE_MARGIN = 6;
+
+/**
+ * Every window's one slim row (0.9.7, "menus in a slim window row"): its
+ * buttons, its menus as words and its title, in every look. Zirah's own apps
+ * draw theirs as high (src/ui/TitleBar.qml).
+ */
+static constexpr int SLIM_ROW = 26;
+
+/**
+ * The word after the buttons in a frame Zirah draws (Firefox, box apps,
+ * Windows programs): it opens the shell's Window card, as a right click on
+ * the row does (zirah-decoration/menu_label, which the shell sets in the
+ * person's language).
+ */
+std::string menu_label();
 
 class decoration_theme_t
 {
@@ -92,16 +86,7 @@ class decoration_theme_t
     bool is_frame_only() const { return frame_only; }
 
     const style_t& style() const { return s; }
-    int get_title_height() const { return (join.height > 0) && !frame_only ? join.height : s.title_height; }
-
-    /**
-     * The title bar shares the top bar's row: as high as the bar, its pieces
-     * between the bar's ends, @left and @right on the screen (0, 0, 0: its own row).
-     */
-    void set_join(int height, int left, int right) { join = {left, right, height}; }
-    bool joined() const { return join.height > 0; }
-    int join_left() const { return join.height > 0 ? join.start : 0; }
-    int join_right() const { return join.height > 0 ? join.end : 0; }
+    int get_title_height() const { return s.title_height; }
     int get_outline() const { return s.outline; }
     int get_shadow() const { return s.shadow; }
 
@@ -111,6 +96,11 @@ class decoration_theme_t
     int button_count() const;
     /** Width taken by the buttons, from the bar's left edge, plus breathing room. */
     int buttons_extent() const;
+    /** The Window word after the buttons (a top-level window's frame): on or off. */
+    void set_menu_word(bool on) { menu_word = on && !frame_only; }
+    bool has_menu_word() const { return menu_word; }
+    /** Its width with its padding (0 without it), and where it starts from the buttons' end. */
+    int menu_word_width() const;
 
     /**
      * Paint the outline and the hard shadow of a window whose visible frame
@@ -140,7 +130,7 @@ class decoration_theme_t
     // No option_wrapper_t here: see current_theme_name() in deco-theme.cpp
     style_t s;
     bool frame_only = false;
-    join_spec_t join;   // here: start = left, end = right
+    bool menu_word  = false;
 };
 }
 }

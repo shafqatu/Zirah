@@ -115,18 +115,3 @@ void Layer::setInputRect(QObject *window, int x, int y, int w, int h)
     if (zirah::language::rightToLeft() && !win->property("upright").toBool()) x = win->width() - x - w;
     win->setMask(QRegion(x, y, w, h));
 }
-
-void Layer::setInputRects(QObject *window, const QVariantList &rects)
-{
-    auto *win = qobject_cast<QWindow *>(window);
-    if (!win) return;
-    const bool turned = zirah::language::rightToLeft() && !win->property("upright").toBool();
-    QRegion region;
-    for (const QVariant &v : rects) {
-        QRect r = v.toRectF().toAlignedRect();
-        if (turned) r.moveLeft(win->width() - r.x() - r.width());
-        if (r.isValid()) region += r;
-    }
-    // (never nothing at all: an empty mask takes every click)
-    win->setMask(region.isEmpty() ? QRegion(0, 0, 1, 1) : region);
-}

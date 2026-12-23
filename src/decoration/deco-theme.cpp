@@ -4,7 +4,6 @@
 #include <wayfire/opengl.hpp>
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 
 namespace wf
 {
@@ -102,7 +101,7 @@ static style_t light_style(const std::string& name)
     if (name == "Glass")
     {
         s.name = name;
-        s.title_height  = 36;
+        s.title_height  = SLIM_ROW;
         // Charcoal glass (since 2 December 2026; it was white over navy)
         s.outline_color = hex(0xFFFFFF, 0.22);
         s.bar = vertical({{0.0, hex(0x323236)}, {1.0, hex(0x242427)}});
@@ -123,7 +122,7 @@ static style_t light_style(const std::string& name)
     } else if (name == "Gel")
     {
         s.name = name;
-        s.title_height  = 36;
+        s.title_height  = SLIM_ROW;
         s.outline_color = hex(0x000000, 0.28);
         s.bar = vertical({{0.0, hex(0xF7F8FA)}, {1.0, hex(0xE3E7ED)}});
         s.bar_inactive = vertical({{0.0, hex(0xF6F7F9)}, {1.0, hex(0xEDEFF3)}});
@@ -145,7 +144,7 @@ static style_t light_style(const std::string& name)
     } else if (name == "Unix Classic")
     {
         s.name = name;
-        s.title_height  = 32;
+        s.title_height  = SLIM_ROW;
         s.outline_color = hex(0x2A2D38);
         s.shadow = 4;
         s.shadow_color = hex(0x000000, 0.3);
@@ -171,7 +170,7 @@ static style_t light_style(const std::string& name)
     } else if (name == "Gray Classic")
     {
         s.name = name;
-        s.title_height  = 30;
+        s.title_height  = SLIM_ROW;
         s.outline_color = hex(0x000000);
         s.shadow = 2;
         s.shadow_color = hex(0x000000, 0.3);
@@ -197,7 +196,7 @@ static style_t light_style(const std::string& name)
     } else if (name == "Mono")
     {
         s.name = name;
-        s.title_height  = 30;
+        s.title_height  = SLIM_ROW;
         s.outline_color = hex(0x000000);
         s.shadow = 2;
         s.shadow_color = hex(0x000000);
@@ -225,7 +224,7 @@ static style_t light_style(const std::string& name)
     {
         // Frosted, the default.
         s.name = "Frosted";
-        s.title_height  = 36;
+        s.title_height  = SLIM_ROW;
         s.outline_color = hex(0x0F172A, 0.16);
         s.bar = solid(hex(0xFFFFFF));
         s.bar_inactive = solid(hex(0xF8FAFC));
@@ -329,82 +328,18 @@ static void apply_night(style_t& s)
     }
 }
 
-// The top bar's colours, for a title bar that shares its row (Theme.qml:
-// barSolid, barGrad, barBorder and barText of each look and its dark version)
-static void apply_join(style_t& s)
-{
-    const bool n = s.night;
-    if (s.name == "Glass")
-    {
-        s.join_bar   = solid(hex(n ? 0x141416 : 0x26262A));
-        s.join_line  = hex(0xFFFFFF, 0.22);
-        s.join_title = hex(0xFFFFFF);
-    } else if (s.name == "Gel")
-    {
-        s.join_bar = n ? vertical({{0.0, hex(0x3A414C)}, {0.55, hex(0x2B313B)}, {1.0, hex(0x262C35)}})
-                       : vertical({{0.0, hex(0xFFFFFF)}, {0.55, hex(0xF1F3F6)}, {1.0, hex(0xE4E8EE)}});
-        s.join_line  = hex(n ? 0x0B0F16 : 0xA9B1BD);
-        s.join_title = hex(n ? 0xE5E7EB : 0x111827);
-    } else if (s.name == "Unix Classic")
-    {
-        s.join_bar   = solid(hex(n ? 0x3A3F4B : 0xB4B8C5));
-        s.join_line  = hex(n ? 0x0E1014 : 0x2A2D38);
-        s.join_title = hex(n ? 0xE6E8EE : 0x111111);
-    } else if (s.name == "Gray Classic")
-    {
-        s.join_bar   = solid(hex(n ? 0x3A3A3A : 0xE3E3E3));
-        s.join_line  = hex(0x000000);
-        s.join_title = hex(n ? 0xF2F2F2 : 0x000000);
-    } else if (s.name == "Mono")
-    {
-        s.join_bar   = solid(hex(n ? 0x000000 : 0xFFFFFF));
-        s.join_line  = hex(n ? 0xFFFFFF : 0x000000);
-        s.join_title = hex(n ? 0xFFFFFF : 0x000000);
-    } else // Frosted
-    {
-        s.join_bar   = solid(hex(n ? 0x111827 : 0xF8FAFC));
-        s.join_line  = n ? hex(0xFFFFFF, 0.08) : hex(0x0F172A, 0.08);
-        s.join_title = hex(n ? 0xE2E8F0 : 0x0F172A);
-    }
-}
-
 style_t style_for_theme(const std::string& name)
 {
     static const std::string night = " Night";
-    style_t s;
     if ((name.size() > night.size()) && (name.compare(name.size() - night.size(), night.size(), night) == 0))
     {
-        s = light_style(name.substr(0, name.size() - night.size()));
+        style_t s = light_style(name.substr(0, name.size() - night.size()));
         apply_night(s);
         s.night = true;
-    } else
-    {
-        s = light_style(name);
+        return s;
     }
 
-    apply_join(s);
-    return s;
-}
-
-// The shell's word on the top bar's row (zirah-decoration/join): read when
-// asked, like the theme's name (no option_wrapper_t in a frame)
-join_spec_t current_join()
-{
-    join_spec_t j;
-    auto option = wf::get_core().config.get_option("zirah-decoration/join");
-    if (!option)
-    {
-        return j;
-    }
-
-    int start = 0, end = 0, height = 0;
-    if ((std::sscanf(option->get_value_str().c_str(), "%d %d %d", &start, &end, &height) == 3) &&
-        (height >= 20) && (height <= 80) && (start >= 0) && (end >= 0) && (start < 4000) && (end < 4000))
-    {
-        j = {start, end, height};
-    }
-
-    return j;
+    return light_style(name);
 }
 
 namespace
@@ -451,6 +386,45 @@ int decoration_theme_t::button_count() const
     }
 
     return n;
+}
+
+std::string menu_label()
+{
+    auto option = wf::get_core().config.get_option("zirah-decoration/menu_label");
+    const std::string label = option ? option->get_value_str() : std::string();
+    return label.empty() ? std::string("Window") : label;
+}
+
+// The word's own font: the look's, a little lighter than the title's
+static PangoFontDescription *menu_font(const style_t& s)
+{
+    PangoFontDescription *font = pango_font_description_from_string(s.font.c_str());
+    pango_font_description_set_weight(font, PANGO_WEIGHT_MEDIUM);
+    pango_font_description_set_absolute_size(font, std::max(12, s.font_px - 1) * PANGO_SCALE);
+    return font;
+}
+
+int decoration_theme_t::menu_word_width() const
+{
+    if (!menu_word)
+    {
+        return 0;
+    }
+
+    auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+    auto cr = cairo_create(surface);
+    PangoFontDescription *font = menu_font(s);
+    PangoLayout *layout = pango_cairo_create_layout(cr);
+    pango_layout_set_font_description(layout, font);
+    const std::string label = menu_label();
+    pango_layout_set_text(layout, label.c_str(), -1);
+    int w = 0, h = 0;
+    pango_layout_get_pixel_size(layout, &w, &h);
+    g_object_unref(layout);
+    pango_font_description_free(font);
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+    return std::min(w, 160) + 2 * 7;
 }
 
 int decoration_theme_t::buttons_extent() const
@@ -507,27 +481,44 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     const double W = width / scale;
     const double H = height / scale;
 
-    // Fill: in the top bar's row, the bar's own colours (the bar draws only its items there)
-    const bool joined = join.height > 0;
-    set_paint(cr, joined ? s.join_bar : active ? s.bar : s.bar_inactive, 0, 0, W, H);
+    // Fill
+    set_paint(cr, active ? s.bar : s.bar_inactive, 0, 0, W, H);
     cairo_rectangle(cr, 0, 0, W, H);
     cairo_fill(cr);
 
-    // Title, centred over the whole bar; beside a chip, as near to that as it fits.
-    // In the top bar's row: centred between the bar's ends and the buttons.
-    const double reserve = buttons_extent();
-    const bool rtl = desktop_right_to_left();
-    double left  = (end_room && rtl) ? end_room : reserve;
-    double right = (end_room && !rtl) ? end_room : reserve;
-    if (joined)
-    {
-        left  = join.start + (rtl ? 16 : reserve);
-        right = join.end + (rtl ? reserve : 16);
-    }
-
-    const bool stripes   = s.stripes && (active || s.stripes_inactive) && !joined;
+    // The buttons, then the Window word (a top-level window's), then the title:
+    // in the middle of the row when it fits there, else as near as it goes, and
+    // clear of the buttons, the word and a chip at the other end. (Turned round
+    // on a desktop read from the right: the buttons at the right end.)
+    const bool rtl       = desktop_right_to_left();
+    const double word_w  = menu_word_width();
+    const double lead    = buttons_extent() + (word_w > 0 ? word_w + 6 : 0);
+    const double far     = end_room ? end_room : 10;
+    const double left    = rtl ? far : lead;
+    const double right   = rtl ? lead : far;
+    const bool stripes   = s.stripes && (active || s.stripes_inactive);
     const double gap     = stripes ? 8 : 0;
     const double max_title = std::max(0.0, W - left - right - 2 * gap - (stripes ? 24 : 0));
+
+    if (word_w > 0)
+    {
+        PangoFontDescription *wf_font = menu_font(s);
+        PangoLayout *word = pango_cairo_create_layout(cr);
+        pango_layout_set_font_description(word, wf_font);
+        const std::string label = menu_label();
+        pango_layout_set_text(word, label.c_str(), -1);
+        pango_layout_set_ellipsize(word, PANGO_ELLIPSIZE_END);
+        pango_layout_set_width(word, (int)((word_w - 14) * PANGO_SCALE));
+        PangoRectangle at{};
+        pango_layout_get_pixel_extents(word, nullptr, &at);
+        const double wx = rtl ? W - buttons_extent() - word_w : buttons_extent();
+        const auto& wc  = active ? s.title : s.title_inactive;
+        cairo_set_source_rgba(cr, wc.r, wc.g, wc.b, wc.a * 0.85);
+        cairo_move_to(cr, std::round(wx + 7 - at.x), std::round((H - at.height) / 2 - at.y));
+        pango_cairo_show_layout(cr, word);
+        g_object_unref(word);
+        pango_font_description_free(wf_font);
+    }
 
     PangoFontDescription *font = pango_font_description_from_string(s.font.c_str());
     pango_font_description_set_weight(font, PANGO_WEIGHT_SEMIBOLD);
@@ -543,14 +534,11 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     PangoRectangle words{};
     pango_layout_get_pixel_extents(layout, nullptr, &words);
     const int tw = words.width, th = words.height;
-    double tx = (W - tw) / 2;
-    if (end_room || joined)
-    {
-        tx = joined ? left + (W - left - right - tw) / 2 : std::min(tx, W - right - gap - tw);
-    }
-
+    double tx = std::min((W - tw) / 2, W - right - gap - tw);
     tx = std::round(std::max(left + gap, tx));
     const double ty = std::round((H - th) / 2);
+    // (less room than a short word: no title, never an ellipsis pressed against the buttons)
+    const bool title_fits = max_title >= 40;
 
     // Pinstripes on both sides of the title
     if (stripes)
@@ -575,7 +563,7 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
 
             cairo_fill(cr);
         };
-        if (!title.empty())
+        if (!title.empty() && title_fits)
         {
             draw_band(left, tx - gap);
             draw_band(tx + tw + gap, W - right);
@@ -585,17 +573,8 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
         }
     }
 
-    wf::color_t tc = active ? s.title : s.title_inactive;
-    if (joined)
-    {
-        tc = s.join_title;
-        tc.a *= active ? 1.0 : 0.6;
-    }
-
-    // In the bar's row with less room than a short word between the buttons and
-    // the bar's items: no title at all, never an ellipsis pressed against them
-    // (the bar plans room for a joined window, TopBar.qml windowRoom)
-    if (!joined || (max_title >= 40))
+    const auto& tc = active ? s.title : s.title_inactive;
+    if (title_fits)
     {
         cairo_set_source_rgba(cr, tc.r, tc.g, tc.b, tc.a);
         cairo_move_to(cr, tx - words.x, ty - words.y);
@@ -606,10 +585,9 @@ cairo_surface_t*decoration_theme_t::render_titlebar(const std::string& title,
     pango_font_description_free(font);
 
     // Line under the bar
-    const wf::color_t line = joined ? s.join_line : s.bar_line;
-    if (line.a > 0)
+    if (s.bar_line.a > 0)
     {
-        cairo_set_source_rgba(cr, line.r, line.g, line.b, line.a);
+        cairo_set_source_rgba(cr, s.bar_line.r, s.bar_line.g, s.bar_line.b, s.bar_line.a);
         cairo_rectangle(cr, 0, H - 1, W, 1);
         cairo_fill(cr);
     }
