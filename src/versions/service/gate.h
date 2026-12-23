@@ -86,6 +86,7 @@ class Gate
 
     /** A file system whose files may be asked about; `fd` is any folder on it (the gate keeps it). */
     void addMount(quint64 dev, int fd);
+    void dropMount(quint64 dev);
     /** Bigger files than this go through without a copy. */
     void setBiggest(qint64 bytes) { m_biggest = bytes; }
 
