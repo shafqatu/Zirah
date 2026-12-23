@@ -152,6 +152,7 @@
  "%1×": "%1×",
  "%1’s browser": "Trình duyệt của %1",
  "%1’s note: %2": "Lời nhắn của %1: %2",
+ "%1’s things · %2@@the folder kept for the owner: Alex’s things · 12 Dec": "Đồ của %1 · %2",
  "%1’s, walled off": "Của %1, được cô lập",
  "%n boxes": [
   "%n hộp"

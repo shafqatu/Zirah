@@ -37,14 +37,24 @@ Column {
     component Line: Rectangle { width: parent ? parent.width : 0; height: 1; color: page.c.divider }
     // A small status label: strong (the accent), ok, warn, or plain
     component Pill: Rectangle {
+        id: pill
         property string text
         property bool strong: false
         property string tone: ""
         readonly property color ink: page.c.mono ? page.c.text : strong ? page.c.accent : tone === "ok" ? page.c.ok : tone === "warn" ? page.c.warn : page.c.muted
-        width: pillText.implicitWidth + 16; height: 20; radius: page.c.square ? 0 : 10
+        // Its words' ink, from the top of their line: Urdu's Nastaliq reaches above the line, so the
+        // pill is as tall as the ink and the ink goes in its middle (never over the line above)
+        TextMetrics { id: inkMetrics; font: pillText.font; text: pill.text }
+        readonly property rect inkBox: inkMetrics.tightBoundingRect
+        readonly property real inkTop: pillText.baselineOffset + inkBox.y
+        readonly property bool spills: inkTop < 0 || inkTop + inkBox.height > pillText.implicitHeight
+        width: pillText.implicitWidth + 16
+        height: spills ? Math.max(20, Math.ceil(inkBox.height) + 8) : Math.max(20, pillText.implicitHeight + 2)
+        radius: page.c.square ? 0 : Math.min(10, height / 2)
         color: page.c.mono ? page.c.bg : strong || tone !== "" ? Paint.alpha(ink, page.t.dark ? 0.22 : 0.12) : Paint.alpha(page.c.text, 0.06)
         border.width: page.c.mono ? 1 : 0; border.color: page.c.text
-        Text { id: pillText; anchors.centerIn: parent; text: parent.text; color: page.c.mono ? page.c.text : parent.strong || parent.tone !== "" ? parent.ink : page.c.muted
+        Text { id: pillText; x: 8; y: pill.spills ? Math.round((pill.height - pill.inkBox.height) / 2 - pill.inkTop) : Math.round((pill.height - implicitHeight) / 2)
+               text: pill.text; color: page.c.mono ? page.c.text : pill.strong || pill.tone !== "" ? pill.ink : page.c.muted
                font.family: page.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
     }
     component LinkText: Text {
@@ -52,6 +62,8 @@ Column {
         property bool danger: false
         signal clicked()
         color: danger ? page.c.bad : page.c.accent
+        // Never wider than what holds it: long words wrap instead of running past the card's edge
+        width: Math.min(implicitWidth, parent ? parent.width : implicitWidth); wrapMode: Text.Wrap
         font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
         font.underline: page.c.mono || ltMouse.containsMouse
         Accessible.role: Accessible.Button
@@ -110,6 +122,53 @@ Column {
                 MouseArea { anchors.fill: parent; onClicked: cg.picked(opt.modelData.value) }
             }
         }
+    }
+    // The login screen, as it shows you (beside your buttons, or under them when they need the room)
+    component LoginShot: Column {
+        width: 196
+        spacing: 6
+        Rectangle {
+            width: parent.width; height: 126
+            radius: page.c.square ? 0 : 8
+            color: page.c.mono ? page.c.text : "#1E293B"
+            Accessible.role: Accessible.Graphic
+            Accessible.name: qsTr("The login screen")
+            Item {
+                anchors.fill: parent; anchors.margins: page.c.mono ? 2 : 3
+                clip: true
+                Wallpaper { anchors.fill: parent }
+                Rectangle { anchors.fill: parent; color: Paint.alpha("#000000", page.c.mono ? 0 : 0.18) }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: Qt.formatTime(new Date(), "hh:mm"); color: "#FFFFFF"
+                       style: page.c.mono ? Text.Outline : Text.Raised; styleColor: page.c.mono ? "#000000" : Paint.alpha("#000000", 0.3)
+                       font.family: page.t.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 30
+                    width: 104; height: 82
+                    radius: page.c.square ? 0 : 7
+                    color: page.c.mono ? "#FFFFFF" : Paint.alpha(page.t.dark ? "#18181B" : "#FFFFFF", 0.86)
+                    border.width: 1; border.color: page.c.mono ? "#000000" : Paint.alpha("#FFFFFF", 0.5)
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Face { anchors.horizontalCenter: parent.horizontalCenter; person: page.me; size: 26 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; width: 92; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                               text: page.me.fullName || page.me.name || qsTr("You"); color: page.c.mono ? "#000000" : page.t.dark ? "#FFFFFF" : "#0F172A"
+                               font.family: page.t.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 76; height: 14; radius: page.c.square ? 0 : 3
+                            readonly property bool auto: Accounts.autoLogin !== "" && Accounts.autoLogin === page.me.name
+                            color: auto ? "transparent" : page.c.mono ? "#FFFFFF" : page.t.dark ? Paint.alpha("#FFFFFF", 0.1) : "#F1F5F9"
+                            border.width: auto ? 0 : 1; border.color: page.c.mono ? "#000000" : Paint.alpha(page.t.dark ? "#FFFFFF" : "#0F172A", 0.15)
+                            Text { anchors.centerIn: parent; text: parent.auto ? qsTr("Logging in…") : "• • • • • •"
+                                   color: page.c.mono ? "#000000" : page.t.dark ? "#E4E4E7" : "#475569"; font.family: page.t.font; font.pixelSize: parent.auto ? 8 : 7 }
+                        }
+                    }
+                }
+            }
+        }
+        Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: qsTr("On the login screen"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
     }
     component Meter: Row {
         id: meter
@@ -171,101 +230,67 @@ Column {
         width: parent.width
         hue: page.hueColor
         padding: 18
-        Row {
+        Column {
             width: parent.width
-            spacing: 20
-            // Your picture, in a ring, with a button to change it
-            Item {
-                width: 104; height: 104
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    anchors.fill: parent
-                    radius: page.c.square ? 0 : width / 2
-                    color: "transparent"
-                    border.width: 3; border.color: page.c.mono ? page.c.text : page.hue.mid
-                }
-                Face { anchors.centerIn: parent; person: page.me; size: 90 }
-                Rectangle {
-                    x: parent.width - width + 2; y: parent.height - height + 2
-                    width: 32; height: 32; radius: page.c.square ? 0 : 16
-                    color: page.c.mono ? page.c.bg : page.t.dark ? "#26262A" : "#FFFFFF"
-                    border.width: 1; border.color: page.c.mono ? page.c.text : page.c.cardBorder
-                    PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: page.c.text; path: "M4 8h3l2-2.5h6L17 8h3v11H4z M12 10.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Change your picture")
-                }
-            }
-            Column {
-                width: parent.width - 104 - loginShot.width - 40
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                Text { text: qsTr("YOU"); color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8 }
-                Text { width: parent.width; elide: Text.ElideRight; text: page.me.fullName || page.me.name || qsTr("You"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.DemiBold }
-                Text { visible: !!page.me.name; width: parent.width; elide: Text.ElideRight; text: (page.me.name || "") + " · /home/" + (page.me.name || ""); color: page.c.muted; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12) }
-                Flow {
-                    width: parent.width
-                    spacing: 6
-                    Pill { text: page.me.admin ? qsTr("Administrator") : qsTr("Standard"); strong: page.me.admin === true }
-                    Pill { visible: Accounts.autoLogin !== "" && Accounts.autoLogin === page.me.name; text: qsTr("Logs in by itself"); tone: "warn" }
-                }
-                Row {
-                    topPadding: 4
-                    spacing: 8
-                    PushButton { id: pictureButton; fontSize: 12; text: qsTr("Change picture…")
-                                 onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
-                    PushButton { id: passwordButton; fontSize: 12; text: qsTr("Change password…")
-                                 onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "password" } }
-                }
-            }
-            // The login screen, as it shows you
-            Column {
-                id: loginShot
-                width: 196
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                Rectangle {
-                    width: parent.width; height: 126
-                    radius: page.c.square ? 0 : 8
-                    color: page.c.mono ? page.c.text : "#1E293B"
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("The login screen")
-                    Item {
-                        anchors.fill: parent; anchors.margins: page.c.mono ? 2 : 3
-                        clip: true
-                        Wallpaper { anchors.fill: parent }
-                        Rectangle { anchors.fill: parent; color: Paint.alpha("#000000", page.c.mono ? 0 : 0.18) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: Qt.formatTime(new Date(), "hh:mm"); color: "#FFFFFF"
-                               style: page.c.mono ? Text.Outline : Text.Raised; styleColor: page.c.mono ? "#000000" : Paint.alpha("#000000", 0.3)
-                               font.family: page.t.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 30
-                            width: 104; height: 82
-                            radius: page.c.square ? 0 : 7
-                            color: page.c.mono ? "#FFFFFF" : Paint.alpha(page.t.dark ? "#18181B" : "#FFFFFF", 0.86)
-                            border.width: 1; border.color: page.c.mono ? "#000000" : Paint.alpha("#FFFFFF", 0.5)
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Face { anchors.horizontalCenter: parent.horizontalCenter; person: page.me; size: 26 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 92; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                       text: page.me.fullName || page.me.name || qsTr("You"); color: page.c.mono ? "#000000" : page.t.dark ? "#FFFFFF" : "#0F172A"
-                                       font.family: page.t.font; font.pixelSize: 11; font.weight: Font.DemiBold }
-                                Rectangle {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 76; height: 14; radius: page.c.square ? 0 : 3
-                                    readonly property bool auto: Accounts.autoLogin !== "" && Accounts.autoLogin === page.me.name
-                                    color: auto ? "transparent" : page.c.mono ? "#FFFFFF" : page.t.dark ? Paint.alpha("#FFFFFF", 0.1) : "#F1F5F9"
-                                    border.width: auto ? 0 : 1; border.color: page.c.mono ? "#000000" : Paint.alpha(page.t.dark ? "#FFFFFF" : "#0F172A", 0.15)
-                                    Text { anchors.centerIn: parent; text: parent.auto ? qsTr("Logging in…") : "• • • • • •"
-                                           color: page.c.mono ? "#000000" : page.t.dark ? "#E4E4E7" : "#475569"; font.family: page.t.font; font.pixelSize: parent.auto ? 8 : 7 }
-                                }
-                            }
-                        }
+            spacing: 14
+            Row {
+                id: heroRow
+                width: parent.width
+                spacing: 20
+                // The login screen beside your buttons only while both buttons fit; nothing is ever drawn over them
+                readonly property bool roomy: width - 104 - loginShot.width - 40 >= pictureButton.implicitWidth + 8 + passwordButton.implicitWidth
+                // Your picture, in a ring, with a button to change it
+                Item {
+                    width: 104; height: 104
+                    anchors.verticalCenter: parent.verticalCenter
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: page.c.square ? 0 : width / 2
+                        color: "transparent"
+                        border.width: 3; border.color: page.c.mono ? page.c.text : page.hue.mid
+                    }
+                    Face { anchors.centerIn: parent; person: page.me; size: 90 }
+                    Rectangle {
+                        x: parent.width - width + 2; y: parent.height - height + 2
+                        width: 32; height: 32; radius: page.c.square ? 0 : 16
+                        color: page.c.mono ? page.c.bg : page.t.dark ? "#26262A" : "#FFFFFF"
+                        border.width: 1; border.color: page.c.mono ? page.c.text : page.c.cardBorder
+                        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: page.c.text; path: "M4 8h3l2-2.5h6L17 8h3v11H4z M12 10.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z" }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Change your picture")
                     }
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("On the login screen"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                Column {
+                    width: parent.width - 104 - (heroRow.roomy ? loginShot.width + 40 : 20)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    Text { text: qsTr("YOU"); color: page.hue.ink; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.8 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: page.me.fullName || page.me.name || qsTr("You"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.DemiBold }
+                    Text { visible: !!page.me.name; width: parent.width; elide: Text.ElideRight; text: (page.me.name || "") + " · /home/" + (page.me.name || ""); color: page.c.muted; font.family: page.t.monoFont; font.pixelSize: Theme.fs(12) }
+                    Flow {
+                        width: parent.width
+                        spacing: 6
+                        Pill { text: page.me.admin ? qsTr("Administrator") : qsTr("Standard"); strong: page.me.admin === true }
+                        Pill { visible: Accounts.autoLogin !== "" && Accounts.autoLogin === page.me.name; text: qsTr("Logs in by itself"); tone: "warn" }
+                    }
+                    Flow {
+                        width: parent.width
+                        topPadding: 4
+                        spacing: 8
+                        PushButton { id: pictureButton; fontSize: 12; text: qsTr("Change picture…")
+                                     onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "picture" } }
+                        PushButton { id: passwordButton; fontSize: 12; text: qsTr("Change password…")
+                                     onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "password" } }
+                    }
+                }
+                LoginShot { id: loginShot; visible: heroRow.roomy; anchors.verticalCenter: parent.verticalCenter }
+            }
+            // Too narrow for all three (a long language, Larger text, a narrow window): the login screen goes under
+            Item {
+                visible: !heroRow.roomy
+                width: parent.width; height: shotBelow.height
+                LoginShot { id: shotBelow; anchors.left: parent.left; anchors.leftMargin: 124 }
             }
         }
     }
@@ -313,12 +338,17 @@ Column {
         width: parent.width
         padding: 16
         spacing: 12
-        Row {
+        Flow {
+            width: parent.width
             spacing: 10
             Text { id: othersTitle; text: qsTr("Other people"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Text {
-                anchors.baseline: othersTitle.baseline
+                id: othersCount
+                // On the heading's baseline (a Flow can't anchor it)
+                topPadding: Math.max(0, othersTitle.baselineOffset - countMetrics.ascent)
+                FontMetrics { id: countMetrics; font: othersCount.font }
+                width: Math.min(implicitWidth, parent.width); wrapMode: Text.Wrap
                 text: (page.others.length === 0 ? qsTr("Only you have an account here") : page.others.length === 1 ? qsTr("1 more person") : qsTr("%1 more people").arg(page.others.length))
                       + " · " + (Accounts.administrators() === 1 ? qsTr("1 administrator") : qsTr("%1 administrators").arg(Accounts.administrators()))
                 color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
@@ -328,7 +358,8 @@ Column {
             id: peopleFlow
             width: parent.width
             spacing: 10
-            readonly property real tileWidth: (width - 10) / 2
+            // Two side by side while each has room for its words; one per row when not
+            readonly property real tileWidth: width >= Theme.fs(560) ? (width - 10) / 2 : width
             Repeater {
                 model: page.others
                 delegate: Rectangle {
@@ -336,42 +367,46 @@ Column {
                     required property var modelData
                     required property int index
                     readonly property bool lastAdmin: modelData.admin && Accounts.administrators() <= 1
-                    width: peopleFlow.tileWidth; height: 92
+                    width: peopleFlow.tileWidth; height: Math.max(92, info.y + info.height + 8 + acts.height + 12)
                     radius: page.c.itemRadius
                     color: page.c.mono ? page.c.bg : page.c.card
                     border.width: 1; border.color: page.c.cardBorder
                     Face { x: 14; y: 14; person: other.modelData; size: 44 }
                     Column {
+                        id: info
                         x: 70; y: 13
                         width: parent.width - 70 - 12
                         spacing: 3
                         Text { width: parent.width; elide: Text.ElideRight; text: other.modelData.fullName; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
-                        Row {
+                        Flow {
+                            width: parent.width
                             spacing: 6
                             Pill { text: other.modelData.admin ? qsTr("Administrator") : qsTr("Standard"); strong: other.modelData.admin === true }
                             Pill { visible: other.modelData.loggedIn === true; text: qsTr("logged in now"); tone: "ok" }
                         }
                     }
-                    Row {
+                    Flow {
                         id: acts
                         x: 70; y: parent.height - height - 12
+                        width: parent.width - 70 - 12
                         spacing: 16
                         LinkText { visible: !other.lastAdmin && !Accounts.busy; text: other.modelData.admin ? qsTr("Make standard") : qsTr("Make administrator")
                                    onClicked: { page.message = ""; Accounts.setAdmin(other.modelData.name, !other.modelData.admin) } }
                         LinkText { visible: !other.lastAdmin && !Accounts.busy; danger: true; text: qsTr("Remove…")
                                    onClicked: { page.message = ""; Accounts.clearError(); page.removing = other.modelData; page.dialog = "remove" } }
-                        Text { visible: other.lastAdmin; text: qsTr("The only administrator"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        Text { visible: other.lastAdmin; width: Math.min(implicitWidth, acts.width); wrapMode: Text.Wrap; text: qsTr("The only administrator"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
                 }
             }
             // Add someone
             Rectangle {
-                width: peopleFlow.tileWidth; height: 92
+                width: peopleFlow.tileWidth; height: Math.max(92, addRow.implicitHeight + 24)
                 radius: page.c.itemRadius
                 color: addMouse.containsMouse && !Accounts.busy ? (page.c.mono ? page.c.hover : Paint.alpha(page.c.accent, 0.05)) : "transparent"
                 border.width: 1.5; border.color: page.c.divider
                 opacity: Accounts.busy ? 0.5 : 1
                 Row {
+                    id: addRow
                     anchors.centerIn: parent
                     spacing: 12
                     Rectangle {
@@ -381,7 +416,7 @@ Column {
                         border.width: page.c.mono ? 1 : 0; border.color: page.c.text
                         PathIcon { anchors.centerIn: parent; size: 20; lineWidth: 2.2; color: page.hue.ink; path: "M12 5v14 M5 12h14" }
                     }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Add a person…"); color: page.c.mono ? page.c.text : page.c.accent; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, peopleFlow.tileWidth - 44 - 12 - 24); wrapMode: Text.Wrap; text: qsTr("Add a person…"); color: page.c.mono ? page.c.text : page.c.accent; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 }
                 MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; enabled: !Accounts.busy; cursorShape: Qt.PointingHandCursor
                             onClicked: { page.message = ""; Accounts.clearError(); page.dialog = "add" } }
@@ -404,10 +439,13 @@ Column {
         readonly property bool now: Lend.active
         Component.onCompleted: Lend.refreshHistory()
         Item {
+            id: lendBox
             width: parent.width
-            height: Math.max(lendCol.implicitHeight, lendRight.height) + 28
+            // The button beside the words while they keep room to read; under them when not
+            readonly property bool side: width - 64 - lendRight.width - 32 >= Theme.fs(220)
+            height: side ? Math.max(lendCol.implicitHeight, lendRight.height) + 28 : lendCol.implicitHeight + 12 + lendRight.height + 28
             Rectangle {
-                x: 16; anchors.verticalCenter: parent.verticalCenter
+                x: 16; y: lendBox.side ? (parent.height - height) / 2 : 14
                 width: 36; height: 36; radius: page.c.square ? 0 : 9
                 color: page.c.mono ? page.c.bg : lendCard.brass.soft
                 border.width: page.c.mono ? 1 : 0; border.color: page.c.text
@@ -415,8 +453,8 @@ Column {
             }
             Column {
                 id: lendCol
-                x: 64; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 64 - lendRight.width - 32
+                x: 64; y: lendBox.side ? (parent.height - implicitHeight) / 2 : 14
+                width: lendBox.side ? parent.width - 64 - lendRight.width - 32 : parent.width - 64 - 16
                 spacing: 2
                 Text { text: qsTr("Lending"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                 Text {
@@ -436,7 +474,8 @@ Column {
             }
             Row {
                 id: lendRight
-                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                x: lendBox.side ? parent.width - width - 16 : 64
+                y: lendBox.side ? (parent.height - height) / 2 : lendCol.y + lendCol.implicitHeight + 12
                 spacing: 14
                 // The last lending, as a lane: when in the day it was lent
                 LendingLane {

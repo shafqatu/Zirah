@@ -6,7 +6,11 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocale>
+#include <QMutex>
+#include <QStandardPaths>
 #include <QTranslator>
 #include <unistd.h>
 
@@ -112,6 +116,110 @@ QString said(QString s, const QLocale &l = names())
     if (l.language() == QLocale::Pashto) s = pashtoWords(s);
     return digits(s);
 }
+
+/** The person's clock and formats, as Control Panel › Language & Region keeps
+ *  them in shell.json (read again when it changes): they apply at once, the
+ *  session's LC_TIME only at the next sign-in. */
+struct Clock
+{
+    bool h24 = true;
+    QString formats;    // "de_DE.UTF-8"; "" is LC_TIME's
+};
+Clock personsClock()
+{
+    static QMutex lock;
+    static QDateTime seen;
+    static Clock clock;
+    const QMutexLocker held(&lock);
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + QStringLiteral("/zirah/shell.json");
+    const QDateTime changed = QFileInfo(path).lastModified();
+    if (changed != seen) {
+        seen = changed;
+        QFile f(path);
+        const QJsonObject prefs = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("prefs")).toObject() : QJsonObject();
+        clock.h24 = prefs.value(QLatin1String("clock.24h")).toBool(true);
+        clock.formats = prefs.value(QLatin1String("region.formats")).toString();
+    }
+    return clock;
+}
+QLocale formatsLocale(const QString &formats) { return formats.isEmpty() ? names() : QLocale(formats.section(u'.', 0, 0)); }
+
+/** A long date format in parts: the day (d, dd), the month (M…MMMM), the year,
+ *  the weekday (ddd, dddd), and what's written between them (signs, 'words'). */
+struct Part
+{
+    QString text;
+    char kind;          // 'd', 'M', 'y', 'w', or ' ' for what's between
+};
+QList<Part> partsOf(const QString &format)
+{
+    QList<Part> out;
+    const auto between = [&out](const QString &s) {
+        if (!out.isEmpty() && out.last().kind == ' ') out.last().text += s;
+        else out.append({s, ' '});
+    };
+    for (qsizetype i = 0; i < format.size();) {
+        const QChar c = format[i];
+        if (c == u'\'') {    // a 'word', '' inside it being a quote
+            qsizetype j = i + 1;
+            while (j < format.size() && !(format[j] == u'\'' && (j + 1 >= format.size() || format[j + 1] != u'\''))) j += format[j] == u'\'' ? 2 : 1;
+            j = qMin(j + 1, format.size());
+            between(format.mid(i, j - i));
+            i = j;
+            continue;
+        }
+        if (c == u'd' || c == u'M' || c == u'y') {
+            qsizetype j = i;
+            while (j < format.size() && format[j] == c) ++j;
+            out.append({format.mid(i, j - i), c == u'd' ? (j - i >= 3 ? 'w' : 'd') : char(c.unicode())});
+            i = j;
+            continue;
+        }
+        between(QString(c));
+        ++i;
+    }
+    return out;
+}
+/** What's written right after a part and belongs to it: "." of Hungarian "12.",
+ *  "日" of Chinese "12日", up to a space or a comma. */
+QString attached(const QString &between)
+{
+    QString out;
+    for (qsizetype i = 0; i < between.size(); ++i) {
+        const QChar c = between[i];
+        if (c.isSpace() || QStringView(u",\u060C\u3001\uFF0C").contains(c)) break;
+        if (c == u'\'') {
+            qsizetype j = between.indexOf(u'\'', i + 1);
+            if (j < 0) j = between.size() - 1;
+            if (i + 1 < between.size() && between[i + 1].isSpace()) break;
+            out += between.mid(i, j - i + 1);
+            i = j;
+            continue;
+        }
+        out += c;
+    }
+    return out;
+}
+QString shortDayFormat(const QLocale &l, bool withYear)
+{
+    const QList<Part> parts = partsOf(l.dateFormat(QLocale::LongFormat));
+    QString out;
+    int last = -1;
+    bool day = false, month = false;
+    for (int i = 0; i < parts.size(); ++i) {
+        const Part &p = parts[i];
+        if (!(p.kind == 'd' || p.kind == 'M' || (withYear && p.kind == 'y'))) continue;
+        if (last >= 0) out += parts[i - 1].kind == ' ' ? parts[i - 1].text : QStringLiteral(" ");
+        // short: "Dec" for "December", "2" for "02"
+        out += p.kind == 'M' && p.text.size() == 4 ? QStringLiteral("MMM") : p.kind == 'd' ? QStringLiteral("d") : p.text;
+        day = day || p.kind == 'd';
+        month = month || p.kind == 'M';
+        last = i;
+    }
+    if (!day || !month) return withYear ? QStringLiteral("d MMM yyyy") : QStringLiteral("d MMM");
+    if (last + 1 < parts.size() && parts[last + 1].kind == ' ') out += attached(parts[last + 1].text);
+    return out;
+}
 }
 
 QString current() { return s_current; }
@@ -149,6 +257,30 @@ QString date(const QDateTime &when, const QString &format, const QString &format
 }
 QString date(QDate day, const QString &format) { return said(names().toString(day, format)); }
 QString date(QTime time, const QString &format) { return said(names().toString(time, format)); }
+
+QString dayFormat(bool withYear) { return shortDayFormat(formatsLocale(personsClock().formats), withYear); }
+
+QString day(const QDateTime &when, bool withYear)
+{
+    const QString formats = personsClock().formats;
+    return date(when, shortDayFormat(formatsLocale(formats), withYear), formats);
+}
+
+QString dayStart(const QDateTime &when)
+{
+    const QString formats = personsClock().formats;
+    const QLocale l = formatsLocale(formats);
+    const QList<Part> parts = partsOf(shortDayFormat(l, false));
+    if (parts.isEmpty() || parts.first().kind != 'd') return day(when);
+    const QString format = parts.first().text + (parts.size() > 1 && parts[1].kind == ' ' ? attached(parts[1].text) : QString());
+    return date(when, format, formats);
+}
+
+QString clock(const QDateTime &when)
+{
+    const Clock c = personsClock();
+    return date(when, c.h24 ? QStringLiteral("HH:mm") : QStringLiteral("h:mm ap"), c.formats);
+}
 
 QString islamicDate(QDate day, int shift)
 {

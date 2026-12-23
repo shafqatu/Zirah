@@ -164,6 +164,7 @@
  "%1×": "%1×",
  "%1’s browser": "Brskalnik uporabnika %1",
  "%1’s note: %2": "Sporočilo uporabnika %1: %2",
+ "%1’s things · %2@@the folder kept for the owner: Alex’s things · 12 Dec": "Stvari uporabnika %1 · %2",
  "%1’s, walled off": "Stvari uporabnika %1, obzidane",
  "%n boxes": [
   "%n škatla",
