@@ -14,6 +14,8 @@ Item {
     // In full, also while compact: the bar fits its items by it
     readonly property real fullWidth: here ? Math.ceil(full.advanceWidth) + 20 + 20 : 0
     TextMetrics { id: full; text: qsTr("Travelling"); font: words.font }
+    // (and the suitcase alone, as the bar's level 2 and tighter show it)
+    readonly property real compactWidth: here ? suitcase.width + 20 : 0
     visible: here
     width: here ? inner.implicitWidth + 20 : 0
     height: sz.cap
@@ -33,7 +35,7 @@ Item {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
-        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.1; path: TravelLook.icons.bag; color: TravelLook.bagInk }
+        PathIcon { id: suitcase; anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.1; path: TravelLook.icons.bag; color: TravelLook.bagInk }
         Text {
             id: words
             visible: !light.compact

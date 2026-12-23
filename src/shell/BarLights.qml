@@ -24,17 +24,26 @@ Item {
     implicitHeight: sz.cap
     readonly property var off: Shell.topBar.lightsOff || []
     function on(name) { return off.indexOf(name) < 0 }
-    // The width the bar plans with: the full one where a light has two
-    // (the bar's level must not make itself smaller, TopBar.qml)
-    readonly property real planWidth: {
-        let w = 0, n = 0
+    // The widths the bar plans with, at each of its levels (TopBar.qml), made
+    // only of what doesn't change with the level, so its choice can't feed back
+    // on itself: a light with a shorter look gives both (fullWidth, and
+    // compactWidth for level 2 and tighter; one without compactWidth is
+    // planned full width there too, too wide rather than too narrow); the
+    // others are as wide at every level. The camera's and remote access's lights are measured with the
+    // status items, at each level (TopBar.qml): only their spacing counts here.
+    readonly property var plan: {
+        const w = [0, 0, 0, 0], n = [0, 0, 0, 0]
         for (let i = 0; i < row.children.length; ++i) {
             const c = row.children[i]
-            if (!c.visible || c.width <= 0) continue
-            w += c.planWidth !== undefined ? c.planWidth : c.width
-            ++n
+            if (!c.allowed || !c.item) continue
+            const it = c.item
+            for (let l = 0; l < 4; ++l) {
+                if (it === watched) { if (watched.implicitWidth > 0) ++n[l]; continue }
+                const at = it.fullWidth === undefined ? it.width : l >= 2 && it.compactWidth !== undefined ? it.compactWidth : it.fullWidth
+                if (at > 0) { w[l] += at; ++n[l] }
+            }
         }
-        return w + Math.max(0, n - 1) * spacing
+        return w.map((x, l) => x + Math.max(0, n[l] - 1) * spacing)
     }
     // Where Just this once's and Travel's pills are, for their lists (TopBar.qml)
     readonly property Item onceItem: once.shown ? once.item : null
@@ -45,7 +54,6 @@ Item {
         property bool allowed: true
         default property Item item
         readonly property bool shown: allowed && item !== null && item.width > 0
-        readonly property real planWidth: !shown ? 0 : item.fullWidth !== undefined && item.fullWidth > 0 ? item.fullWidth : item.width
         visible: allowed && item !== null
         width: shown ? item.width + lights.spacing : 0
         height: lights.sz.cap

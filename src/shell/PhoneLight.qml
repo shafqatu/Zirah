@@ -27,6 +27,8 @@ Row {
     // back on itself, so it's made of what never changes with the bar's level
     readonly property real fullWidth: !shown ? 0 : phone.width + 14
         + (main.battery >= 0 ? battery.implicitWidth + inner.spacing : 0) + (count > 0 ? badge.width + inner.spacing : 0)
+    // (and without the battery, as the bar's level 2 and tighter show it)
+    readonly property real compactWidth: !shown ? 0 : phone.width + 14 + (count > 0 ? badge.width + inner.spacing : 0)
 
     Item {
         id: cap

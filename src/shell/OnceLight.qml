@@ -24,6 +24,9 @@ Item {
     // In full, also while compact: the bar fits its items by it, and mustn't feed that back on itself
     readonly property real fullWidth: count > 0 ? Math.ceil(full.advanceWidth) + 19 + 20 : 0
     TextMetrics { id: full; text: qsTr("Just this once · %1").arg(light.number); font: words.font }
+    // (and with only the count, as the bar's level 2 and tighter show it)
+    readonly property real compactWidth: count > 0 ? Math.ceil(countOnly.advanceWidth) + 19 + 20 : 0
+    TextMetrics { id: countOnly; text: light.number; font: words.font }
     visible: count > 0
     width: visible ? inner.implicitWidth + 20 : 0
     height: sz.cap
