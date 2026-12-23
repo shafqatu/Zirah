@@ -85,7 +85,13 @@ void PimService::withToken(const QString &id, std::function<void(const QString &
     }
     const QJsonObject a = account(id);
     const QString kind = a.value("kind").toString();
-    const mail::OAuthClient client = pim::signInClient(kind, {"calendar", "contacts"});
+    // Ask only for what the account has on: Microsoft refuses a renewal that
+    // asks for more than was agreed to (Calendar alone, say)
+    QStringList parts;
+    if (a.value("calendar").toObject().value("on").toBool()) parts << QStringLiteral("calendar");
+    if (a.value("contacts").toObject().value("on").toBool()) parts << QStringLiteral("contacts");
+    if (parts.isEmpty()) parts = {QStringLiteral("calendar"), QStringLiteral("contacts")};
+    const mail::OAuthClient client = pim::signInClient(kind, parts);
     if (!client.configured()) {
         then({}, pim::notRegisteredWords(kind));
         return;

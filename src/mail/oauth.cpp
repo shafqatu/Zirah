@@ -3,6 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDebug>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -53,6 +54,7 @@ Tokens readTokens(QNetworkReply *reply)
     }
     if (o.contains("error")) {
         const QString code = o.value("error").toString();
+        t.serverWords = (code + " " + o.value("error_description").toString()).simplified().left(300);
         t.signInAgain = code == "invalid_grant" || code == "unauthorized_client" || code == "invalid_client";
         t.error = t.signInAgain ? QObject::tr("The sign-in has expired or was withdrawn. Sign in again.")
                                 : QObject::tr("The sign-in service said no (%1).").arg(code);
@@ -60,6 +62,7 @@ Tokens readTokens(QNetworkReply *reply)
     }
     t.access = o.value("access_token").toString();
     t.refresh = o.value("refresh_token").toString();
+    t.scope = o.value("scope").toString();
     t.expiresAt = QDateTime::currentSecsSinceEpoch() + qMax(60, o.value("expires_in").toInt(3600)) - 60;
     if (t.access.isEmpty()) t.error = QObject::tr("The sign-in service sent no access token.");
     return t;
@@ -188,12 +191,20 @@ void OAuthFlow::exchange(const QString &code)
     QNetworkRequest req{QUrl(m_client.tokenUrl)};
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
     req.setTransferTimeout(30000);
-    QNetworkReply *reply = m_nam->post(req, formBody({{"grant_type", "authorization_code"}, {"code", code},
-                                                      {"redirect_uri", m_redirect}, {"client_id", m_client.clientId},
-                                                      {"client_secret", m_client.clientSecret}, {"code_verifier", m_verifier}}));
+    QList<QPair<QString, QString>> fields{{"grant_type", "authorization_code"}, {"code", code},
+                                          {"redirect_uri", m_redirect}, {"client_id", m_client.clientId},
+                                          {"client_secret", m_client.clientSecret}, {"code_verifier", m_verifier}};
+    // Microsoft gives a token for one resource: say which (Outlook's, or Graph's)
+    if (m_client.provider == "microsoft") fields << qMakePair(QString("scope"), m_client.scope);
+    QNetworkReply *reply = m_nam->post(req, formBody(fields));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         Tokens t = readTokens(reply);
+        // The journal: what was granted, or the provider's words (never a token)
+        if (t.error.isEmpty())
+            qInfo().noquote() << "Sign-in with" << m_client.provider << "granted:" << (t.scope.isEmpty() ? QStringLiteral("(it didn't say)") : t.scope);
+        else if (!t.serverWords.isEmpty())
+            qWarning().noquote() << "Sign-in with" << m_client.provider << "was refused:" << t.serverWords;
         if (t.error.isEmpty() && t.refresh.isEmpty())
             t.error = tr("The provider gave no lasting sign-in, so Mail would have to ask again within the hour.");
         finish(t);
@@ -230,6 +241,7 @@ Tokens refreshTokens(const OAuthClient &client, const QString &refreshToken)
     loop.exec();
     t = readTokens(reply);
     delete reply;
+    if (!t.serverWords.isEmpty()) qWarning().noquote() << "Renewing the sign-in with" << client.provider << "was refused:" << t.serverWords;
     if (t.refresh.isEmpty() && t.error.isEmpty()) t.refresh = refreshToken;   // Google keeps the old one
     return t;
 }

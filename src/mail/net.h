@@ -8,6 +8,14 @@
 // and checks the certificate against the system's authorities and the host
 // name. STARTTLS (587, 143) goes through vmime's GnuTLS with Mail's OpenSSL
 // certificate check. There is no way to accept a bad certificate.
+//
+// OAuth (Gmail, Outlook): Debian's vmime 0.9.2 has XOAUTH2 but doesn't offer
+// it (init() registers it), and on IMAP it still gives up on a server that
+// offers XOAUTH2 alone, as Outlook's does ("Unable to suggest SASL
+// mechanism": it asks GNU SASL, which doesn't know XOAUTH2). So on IMAP
+// Mail's own socket signs in (imapXOAuth2) and hands vmime the connection
+// as signed in (IMAP's "PREAUTH" greeting). SMTP servers offer other
+// mechanisms too, so vmime signs in there.
 #include "accounts.h"
 
 #include <QByteArray>
@@ -19,8 +27,10 @@
 #include <QVariantMap>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 
 namespace mail::net
 {
@@ -94,6 +104,19 @@ QVariantMap rowFromMessage(const QByteArray &message);
 
 /** Connect with TLS (as for port 993 or 465) and return the server's first line. For tests. */
 QString probe(const QString &host, int port);
+
+/** Signing in with XOAUTH2 on a fresh IMAP connection, as Mail's socket does
+ *  it. readLine gives the server's next line without its CRLF ("" once the
+ *  server closed), write sends bytes. Exposed for the tests. */
+struct ImapSignIn
+{
+    bool tried = false;        // the greeting was "* OK": an AUTHENTICATE was sent
+    bool ok = false;           // the server accepted it
+    std::string greeting;      // the server's first line
+    std::string serverWords;   // what the server said when it refused (never the token)
+};
+ImapSignIn imapXOAuth2(const std::function<std::string()> &readLine, const std::function<void(const std::string &)> &write,
+                       const std::string &user, const std::string &accessToken);
 
 void init();
 }

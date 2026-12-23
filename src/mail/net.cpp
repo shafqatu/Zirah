@@ -5,19 +5,25 @@
 #include <vmime/vmime.hpp>
 #include <vmime/net/imap/IMAPFolder.hpp>
 #include <vmime/platforms/posix/posixHandler.hpp>
+#include <vmime/security/sasl/SASLMechanismFactory.hpp>
 #include <vmime/security/sasl/XOAuth2SASLAuthenticator.hpp>
+#include <vmime/security/sasl/XOAuth2SASLMechanism.hpp>
 
 #include <openssl/ssl.h>
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QElapsedTimer>
 #include <QMutex>
 #include <QSet>
 
+#include <cctype>
 #include <cerrno>
 #include <chrono>
+#include <cstring>
 #include <fcntl.h>
 #include <netdb.h>
+#include <optional>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -28,6 +34,74 @@ namespace
 {
 QString tr(const char *s) { return QCoreApplication::translate("mail::net", s); }
 
+// The journal gets the server's own words when it refuses a sign-in: never a
+// password, a token or anything of a message, and not the address either.
+void logRefusal(const QString &host, const std::string &words)
+{
+    qWarning().noquote() << "Mail:" << host << "refused the sign-in:" << QString::fromStdString(words).simplified().left(300);
+}
+
+// vmime's own words when a sign-in it made failed ("No SASL mechanism available"…)
+void logSignInFailure(const QString &host, const std::string &words)
+{
+    qWarning().noquote() << "Mail: signing in to" << host << "failed in vmime:" << QString::fromStdString(words).simplified().left(300);
+}
+
+bool startsWithWord(const std::string &line, const char *word)   // "OK", "* OK"…, any case
+{
+    const size_t n = std::strlen(word);
+    if (line.size() < n) return false;
+    for (size_t i = 0; i < n; ++i)
+        if (std::toupper(static_cast<unsigned char>(line[i])) != std::toupper(static_cast<unsigned char>(word[i]))) return false;
+    return line.size() == n || line[n] == ' ';
+}
+
+std::string cleanWords(const std::string &s) { return QString::fromStdString(s).simplified().left(300).toStdString(); }
+}
+
+ImapSignIn imapXOAuth2(const std::function<std::string()> &readLine, const std::function<void(const std::string &)> &write,
+                       const std::string &user, const std::string &accessToken)
+{
+    ImapSignIn r;
+    r.greeting = readLine();
+    // "* PREAUTH" (signed in already) or "* BYE": vmime reads those as they are
+    if (!startsWithWord(r.greeting, "* OK")) return r;
+    r.tried = true;
+    const std::string answer = QByteArray::fromStdString("user=" + user + "\x01" "auth=Bearer " + accessToken + "\x01\x01").toBase64().toStdString();
+    write("Z1 AUTHENTICATE XOAUTH2\r\n");
+    bool answered = false;
+    std::string why;
+    for (int lines = 0; lines < 100; ++lines) {
+        const std::string line = readLine();
+        if (line.empty()) {
+            r.serverWords = "(it closed the connection)";
+            return r;
+        }
+        if (line[0] == '+') {
+            if (!answered) {
+                write(answer + "\r\n");
+                answered = true;
+            } else {
+                // Why it said no, as base64 JSON (Gmail); an empty line asks for its last word
+                why = cleanWords(QByteArray::fromBase64(QByteArray::fromStdString(line.substr(1)).trimmed()).toStdString());
+                write("\r\n");
+            }
+            continue;
+        }
+        if (line.rfind("Z1 ", 0) == 0) {
+            const std::string rest = cleanWords(line.substr(3));
+            r.ok = startsWithWord(rest, "OK");
+            if (!r.ok) r.serverWords = why.empty() ? rest : rest + " " + why;
+            return r;
+        }
+        // Untagged lines (a new CAPABILITY list) don't matter here
+    }
+    r.serverWords = "(no answer to AUTHENTICATE)";
+    return r;
+}
+
+namespace
+{
 // ---- a TLS socket for vmime, with SNI and OpenSSL's checks ----------------------
 
 // Carries a sentence for the person through vmime's call stack.
@@ -41,6 +115,21 @@ class TlsFailure : public vmime::exceptions::tls_exception
 
   private:
     QString m_words;
+};
+
+// An IMAP server's no to the sign-in Mail's socket made, in the server's words
+class SignInRefused : public vmime::exceptions::authentication_error
+{
+  public:
+    explicit SignInRefused(const std::string &serverWords) : vmime::exceptions::authentication_error(serverWords) {}
+    ~SignInRefused() noexcept override = default;
+    vmime::exception *clone() const override { return new SignInRefused(*this); }
+};
+
+// Who signs in on an IMAP connection with OAuth, and the access token
+struct ImapOAuth
+{
+    std::string user, token;
 };
 
 SSL_CTX *clientContext()
@@ -59,7 +148,8 @@ SSL_CTX *clientContext()
 class TlsSocket : public vmime::net::socket
 {
   public:
-    explicit TlsSocket(vmime::shared_ptr<vmime::net::timeoutHandler> th) : m_timeout(std::move(th)) {}
+    explicit TlsSocket(vmime::shared_ptr<vmime::net::timeoutHandler> th, std::optional<ImapOAuth> signIn = std::nullopt)
+        : m_timeout(std::move(th)), m_signIn(std::move(signIn)) {}
     ~TlsSocket() override { disconnect(); }
 
     void connect(const vmime::string &address, const vmime::port_t port) override
@@ -118,10 +208,12 @@ class TlsSocket : public vmime::net::socket
             throw TlsFailure(tr("A secure connection to %1 couldn't be made. Check the port: it may expect STARTTLS instead.").arg(host));
         }
         if (m_timeout) m_timeout->resetTimeOut();
+        if (m_signIn) signInImap();
     }
 
     void disconnect() override
     {
+        m_pending.clear();
         if (m_ssl) {
             SSL_shutdown(m_ssl);
             SSL_free(m_ssl);
@@ -133,6 +225,7 @@ class TlsSocket : public vmime::net::socket
 
     bool waitForRead(const int msecs) override
     {
+        if (!m_pending.empty()) return true;
         if (!m_ssl) return false;
         if (SSL_pending(m_ssl) > 0) return true;
         pollfd p{m_fd, POLLIN, 0};
@@ -155,6 +248,12 @@ class TlsSocket : public vmime::net::socket
     size_t receiveRaw(vmime::byte_t *buffer, const size_t count) override
     {
         m_status &= ~STATUS_WOULDBLOCK;
+        if (!m_pending.empty()) {   // what signInImap read or made for vmime first
+            const size_t n = qMin(count, m_pending.size());
+            std::memcpy(buffer, m_pending.data(), n);
+            m_pending.erase(0, n);
+            return n;
+        }
         if (!m_ssl) throw vmime::exceptions::socket_not_connected_exception();
         if (!waitForRead(50)) {
             m_status |= STATUS_WOULDBLOCK;
@@ -212,7 +311,56 @@ class TlsSocket : public vmime::net::socket
     vmime::shared_ptr<vmime::net::tracer> getTracer() override { return m_tracer; }
 
   private:
+    // XOAUTH2 on IMAP, before vmime reads a byte (see net.h): the greeting,
+    // AUTHENTICATE, then vmime gets "* PREAUTH" and finds the session signed in.
+    void signInImap()
+    {
+        std::string unread;   // bytes past the line given out
+        auto readLine = [this, &unread]() -> std::string {
+            for (;;) {
+                const size_t end = unread.find("\r\n");
+                if (end != std::string::npos) {
+                    std::string line = unread.substr(0, end);
+                    unread.erase(0, end + 2);
+                    return line;
+                }
+                if (unread.size() > 65536) throw vmime::exceptions::invalid_response("AUTHENTICATE", "a line without end");
+                if (m_timeout && m_timeout->isTimeOut()) throw vmime::exceptions::operation_timed_out();
+                if (!m_ssl) return std::string();
+                if (!waitForRead(1000)) continue;
+                ERR_clear_error();
+                char chunk[4096];
+                const int n = SSL_read(m_ssl, chunk, int(sizeof chunk));
+                if (n > 0) {
+                    unread.append(chunk, size_t(n));
+                    if (m_timeout) m_timeout->resetTimeOut();
+                    continue;
+                }
+                const int err = SSL_get_error(m_ssl, n);
+                if (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE) continue;
+                return std::string();   // closed
+            }
+        };
+        auto write = [this](const std::string &bytes) { sendRaw(reinterpret_cast<const vmime::byte_t *>(bytes.data()), bytes.size()); };
+        const ImapSignIn r = imapXOAuth2(readLine, write, m_signIn->user, m_signIn->token);
+        if (r.greeting.empty()) {
+            disconnect();
+            throw vmime::exceptions::socket_exception("the server closed the connection");
+        }
+        if (!r.tried) {
+            m_pending = r.greeting + "\r\n" + unread;
+            return;
+        }
+        if (!r.ok) {
+            disconnect();
+            throw SignInRefused(r.serverWords);
+        }
+        m_pending = "* PREAUTH Signed in by Zirah Mail with XOAUTH2\r\n" + unread;
+    }
+
     vmime::shared_ptr<vmime::net::timeoutHandler> m_timeout;
+    std::optional<ImapOAuth> m_signIn;
+    std::string m_pending;   // handed to vmime before anything else
     vmime::shared_ptr<vmime::net::tracer> m_tracer;
     SSL *m_ssl = nullptr;
     int m_fd = -1;
@@ -223,11 +371,46 @@ class TlsSocket : public vmime::net::socket
 class TlsSocketFactory : public vmime::net::socketFactory
 {
   public:
-    vmime::shared_ptr<vmime::net::socket> create() override { return vmime::make_shared<TlsSocket>(nullptr); }
+    TlsSocketFactory() = default;
+    explicit TlsSocketFactory(ImapOAuth signIn) : m_signIn(std::move(signIn)) {}
+    vmime::shared_ptr<vmime::net::socket> create() override { return vmime::make_shared<TlsSocket>(nullptr, m_signIn); }
     vmime::shared_ptr<vmime::net::socket> create(vmime::shared_ptr<vmime::net::timeoutHandler> th) override
     {
-        return vmime::make_shared<TlsSocket>(th);
+        return vmime::make_shared<TlsSocket>(th, m_signIn);
     }
+
+  private:
+    std::optional<ImapOAuth> m_signIn;
+};
+
+// What an SMTP server answered, for the journal when it refuses a sign-in:
+// its replies only, never what Mail sends (that has the password or token).
+class ReplyTracer : public vmime::net::tracer
+{
+  public:
+    explicit ReplyTracer(std::shared_ptr<std::vector<std::string>> replies) : m_replies(std::move(replies)) {}
+    void traceSend(const vmime::string &) override {}
+    void traceReceive(const vmime::string &line) override
+    {
+        m_replies->push_back(line.substr(0, 300));
+        if (m_replies->size() > 4) m_replies->erase(m_replies->begin());
+    }
+
+  private:
+    std::shared_ptr<std::vector<std::string>> m_replies;
+};
+
+class ReplyTracerFactory : public vmime::net::tracerFactory
+{
+  public:
+    explicit ReplyTracerFactory(std::shared_ptr<std::vector<std::string>> replies) : m_replies(std::move(replies)) {}
+    vmime::shared_ptr<vmime::net::tracer> create(vmime::shared_ptr<vmime::net::service>, const int) override
+    {
+        return vmime::make_shared<ReplyTracer>(m_replies);
+    }
+
+  private:
+    std::shared_ptr<std::vector<std::string>> m_replies;
 };
 
 // For STARTTLS, where vmime's GnuTLS does the TLS: check the server's
@@ -294,7 +477,8 @@ bool usesOAuth(const Account &a) { return a.auth == "oauth2"; }
 void configure(const vmime::shared_ptr<vmime::net::service> &service, const Account &account, const Server &server,
                const QByteArray &secret, std::atomic_bool *cancel)
 {
-    service->setProperty("auth.username", (account.username.isEmpty() ? account.email : account.username).toStdString());
+    const std::string user = (account.username.isEmpty() ? account.email : account.username).toStdString();
+    service->setProperty("auth.username", user);
     if (usesOAuth(account)) service->setProperty("auth.accesstoken", secret.toStdString());
     else service->setProperty("auth.password", secret.toStdString());
     service->setProperty("options.sasl", true);
@@ -303,9 +487,12 @@ void configure(const vmime::shared_ptr<vmime::net::service> &service, const Acco
         service->setProperty("connection.tls", true);
         service->setProperty("connection.tls.required", true);
     } else {
-        // TLS from the first byte, in Mail's own socket
+        // TLS from the first byte, in Mail's own socket; with OAuth on IMAP that
+        // socket signs in too (net.h says why)
         service->setProperty("connection.tls", false);
-        service->setSocketFactory(vmime::make_shared<TlsSocketFactory>());
+        if (usesOAuth(account) && service->getType() == vmime::net::service::TYPE_STORE)
+            service->setSocketFactory(vmime::make_shared<TlsSocketFactory>(ImapOAuth{user, secret.toStdString()}));
+        else service->setSocketFactory(vmime::make_shared<TlsSocketFactory>());
     }
     service->setCertificateVerifier(vmime::make_shared<Verifier>());
     service->setTimeoutHandlerFactory(vmime::make_shared<TimeoutFactory>(cancel));
@@ -341,9 +528,14 @@ Error explain(const std::exception &e, const Account &account, const QString &ho
 {
     for (const std::exception *x = &e; x;) {
         if (auto tls = dynamic_cast<const TlsFailure *>(x)) return Error(tls->words());
+        if (auto no = dynamic_cast<const SignInRefused *>(x)) {
+            logRefusal(host, no->response());
+            return Error(tr("%1 didn't accept the sign-in for %2. Sign in again.").arg(host, account.email), true);
+        }
         auto ve = dynamic_cast<const vmime::exception *>(x);
         x = ve ? ve->other() : nullptr;
     }
+    if (auto ae = dynamic_cast<const vmime::exceptions::authentication_error *>(&e)) logSignInFailure(host, ae->response());
     if (dynamic_cast<const vmime::exceptions::authentication_error *>(&e) || dynamic_cast<const vmime::exceptions::authentication_exception *>(&e)) {
         if (usesOAuth(account)) return Error(tr("%1 didn't accept the sign-in for %2. Sign in again.").arg(host, account.email), true);
         QString words = tr("%1 didn't accept the password for %2.").arg(host, account.email);
@@ -481,6 +673,11 @@ void init()
     if (done) return;
     done = true;
     vmime::platform::setHandler<vmime::platforms::posix::posixHandler>();
+    // Debian's vmime 0.9.2 has the XOAUTH2 mechanism but doesn't offer it:
+    // without this every OAuth sign-in stops at "No SASL mechanism available"
+    auto mechanisms = vmime::security::sasl::SASLMechanismFactory::getInstance();
+    if (!mechanisms->isMechanismSupported("XOAUTH2"))
+        mechanisms->registerMechanism<vmime::security::sasl::XOAuth2SASLMechanism>("XOAUTH2");
 }
 
 int folderRank(const QString &use)
@@ -777,7 +974,15 @@ vmime::shared_ptr<vmime::net::transport> openTransport(const Account &account, c
     auto transport = session->getTransport(url, authenticatorFor(account));
     configure(transport, account, account.smtp, secret, cancel);
     transport->setProperty("options.need-authentication", true);
-    transport->connect();
+    auto replies = std::make_shared<std::vector<std::string>>();
+    transport->setTracerFactory(vmime::make_shared<ReplyTracerFactory>(replies));
+    try {
+        transport->connect();
+    } catch (const vmime::exceptions::authentication_error &) {
+        // vmime's words say only that every way failed; the server's last reply says why
+        if (!replies->empty()) logRefusal(account.smtp.host, replies->back());
+        throw;
+    }
     return transport;
 }
 }
