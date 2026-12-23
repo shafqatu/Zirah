@@ -199,6 +199,60 @@ private slots:
         QCOMPARE(with(28, {"camera|Firefox"}).size(), 0);      // it was on in the summer
     }
 
+    void doctorsCheckUp()
+    {
+        // Zirah Doctor's monthly check-up only adds to "Worth a look", and only when it found something
+        const Week w = Week::fromKey("2027-W01");
+        auto weekWith = [&](const QJsonObject &doctor, const QJsonObject &before = {}) {
+            DaySources s;
+            s.day = w.monday().addDays(1); s.now = QDateTime(w.monday().addDays(8), QTime(9, 0)); s.over = true; s.parts = {"computer"};
+            s.doctor = doctor;
+            QHash<QDate, QJsonObject> days;
+            days.insert(s.day, sumDay(s, before));
+            for (const QJsonValue &v : sumWeek(w, days).value("looks").toArray())
+                if (v.toObject().value("kind").toString() == "doctor") return v.toObject();
+            return QJsonObject();
+        };
+        const QJsonObject found{{"n", 2}, {"titles", QJsonArray{"The disk is 95% full", "No backup for 23 days"}}};
+        const QJsonObject look = weekWith(found);
+        QCOMPARE(look.value("n").toInt(), 2);
+        QCOMPARE(look.value("day").toInt(), 1);
+        QCOMPARE(look.value("titles").toArray().size(), 2);
+        QVERIFY(weekWith({{"n", 0}, {"titles", QJsonArray{}}}).isEmpty());   // all fixed since, or all fine
+        QVERIFY(weekWith({}).isEmpty());                                       // no check-up that day
+        // A later count of the same day keeps what the morning's count saw
+        QCOMPARE(weekWith({}, {{"computer", QJsonObject{{"doctor", found}}}}).value("n").toInt(), 2);
+
+        // From Doctor's own file: only the monthly one, less what was put off or fixed since
+        Pretend p;
+        QDir(p.sources.path()).mkpath("doctor");
+        const qint64 at = QDateTime(D("2026-12-22"), QTime(11, 5)).toSecsSinceEpoch();
+        const auto finding = [](const char *id, const char *title) { return QJsonObject{{"id", id}, {"title", title}, {"tone", "warn"}}; };
+        p.put("doctor/checkups.json", QJsonDocument(QJsonObject{{"checkups", QJsonArray{
+            QJsonObject{{"when", double(at + 3600)}, {"monthly", false}, {"findings", QJsonArray{finding("a", "Asked for by hand")}}},
+            QJsonObject{{"when", double(at)}, {"monthly", true}, {"later", QJsonArray{"b"}}, {"fixed", QJsonArray{"c"}},
+                        {"findings", QJsonArray{finding("a", "The disk is 95% full"), finding("b", "Put off"), finding("c", "Fixed"), finding("d", "No backup for 23 days")}}}}}}));
+        for (QDate d = D("2026-12-14"); d <= D("2026-12-27"); d = d.addDays(1)) p.net(d, {});
+        p.run("2026-12-20T18:00:00");                    // the first round: W52 is the first whole week
+        p.run("2026-12-28T08:00:00");
+        QJsonObject seen;
+        for (const auto &k : p.store.weeks())
+            for (const QJsonValue &v : p.store.week(k).value("looks").toArray())
+                if (v.toObject().value("kind") == "doctor") seen = v.toObject();
+        QCOMPARE(seen.value("n").toInt(), 2);
+        QCOMPARE(seen.value("titles").toArray(), (QJsonArray{"The disk is 95% full", "No backup for 23 days"}));
+        QCOMPARE(seen.value("id").toString(), QStringLiteral("doctor|2026-W52"));
+        // And the words: its button opens Doctor's results
+        QVariantMap strip;
+        const Week w52 = Week::fromKey("2026-W52");
+        for (const QVariant &v : Words::report(w52, p.store.week(w52), {}).value("strips").toList())
+            if (v.toMap().value("open").toString().contains("org.zirah.Doctor")) strip = v.toMap();
+        QCOMPARE(strip.value("open").toString(), QStringLiteral("app:org.zirah.Doctor --results"));
+        QCOMPARE(strip.value("title").toString(), QStringLiteral("The monthly check-up found 2 things worth a look"));
+        QVERIFY(strip.value("text").toString().startsWith("The disk is 95% full; No backup for 23 days."));
+        QCOMPARE(strip.value("mark").toString(), QStringLiteral("steth"));
+    }
+
     void backupsByLocalDay()
     {
         // The same moment is another day elsewhere

@@ -1871,6 +1871,59 @@ A virus check for when someone wants one: right-click a file, a folder or a stic
 - A known virus that's locked away or deleted may still be in a backup. Older versions hides its copies at once and drops them within a week (src/versions); that pair wasn't tried live.
 - The list doesn't know new viruses. ClamAV is weaker than the big commercial ones on Windows malware; the walls do the work, the list only helps.
 
+### Zirah Doctor (designed and built 23 December 2026, for 0.9.7)
+
+**What it is.** `zirah-doctor` is a check-up that fixes what it can. The boards are DoctorMain, DoctorClean, DoctorAround and DoctorIcon on the design canvas, and the contract is in `src/doctor/CONTRACT.md`.
+
+**What the check-up looks at,** in this order:
+
+- speed (memory, the processor, its heat);
+- start-up and sign-in apps;
+- space;
+- exact copies of files;
+- temporary files;
+- disk health and the battery;
+- updates, the seal and backup;
+- the real safety settings;
+- Downloads with Check for viruses, only when that is added (P7);
+- the internet.
+
+It only reads. The results show only what is worth a look, most useful first, each with one plain fix. Everything else folds away under "Fine as they are".
+
+**The rules.**
+
+- No score and no scary counts. No "registry cleaner" and no "RAM booster".
+- What would go, and how big, is shown before anything goes (the review sheet).
+- How things go, and how they come back:
+  - things that can be fetched again (unused container images) go at once (P3);
+  - the person's own files go to the Trash;
+  - anything else (settings left by a removed app) is held in the Doctor's log for 30 days, with Undo.
+- Documents are never touched without asking.
+- Caches that only make things slower afterwards (thumbnails, browser and font caches) are left alone.
+- Nothing runs in the background. Speed's live lines are read only while a page shows them.
+- The few system changes go through `pkexec` and the policy `org.zirah.doctor.policy`: a start that no longer waits for a network drive (`nofail` in `/etc/fstab`).
+
+**A front door.** Doctor reads the tools Zirah already has and opens them. It doesn't copy them: Virus check, Disks, Disk health, Task Manager, Updates, Backup, Security Center and Lockers. Control Panel's sign-in apps code is shared through `src/common/autostart.h`.
+
+**The monthly check-up** is off until it's turned on (P1).
+
+- Its timer `zirah-doctor-monthly.timer` is "disable" in the user preset. Doctor enables it with `systemctl --user`.
+- It wakes `zirah-doctor --monthly` four times a day. That run decides whether it's due: the first Monday, Saturday or 1st of the month, at its hour, on mains power if asked. A month that was missed is made up later.
+- It only looks, at the lowest priority.
+- It tells through the weekly report's "Worth a look" (P2, `kind: "doctor"` in `src/report/core/weekly.cpp`). It has no notification of its own.
+
+**How long a start took** is noted once a boot by `zirah-doctor-starts.timer`. The Start-up page draws the last 30.
+
+**The picks taken on 23 Dec 2026** (all as recommended):
+
+- Exact copies in 0.9.7; similar photos later (P4).
+- Temporary files when older than 10 days and not open (P5).
+- The icon: the professor dressed as a doctor (white coat, stethoscope, head mirror), drawn from his own model with `DOCTOR=1` (`branding/professor/draw/make-doctor.sh`). It sits on a teal tile; at 48 px and below only his head shows (P6, S13). He is never named.
+- The doctor small in the corner of every page (S14).
+- "Share with a friend" opens Help between friends and hides file names while the friend looks (S12).
+- Internet, sound and printers may slip to 0.9.8 (S11).
+- No password leak check (the user, 23 Dec).
+
 ### Urdu and Pashto (stage 3: writing and reading everywhere, built 13 December 2026)
 
 Stage 2 (12–13 Dec) translated the desktop and turned windows round (the "Languages read from the right" row under

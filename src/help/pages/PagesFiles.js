@@ -141,7 +141,7 @@ var pages = [
                 at: { app: "org.zirah.DiskUsage", rows: [["Empty the Trash", "Things you already deleted", "Empty Trash…"], ["Old downloads", "3 GB", "Review…"], ["Thumbnails", "200 MB", "Clear"]], n: 0, find: ["Empty Trash…", "Free up space"] } }],
       note: "Emptying the Trash is often the quickest.",
       say: "Open Disks to see what takes the most.", label: "Open Disks", open: { app: "org.zirah.DiskUsage" },
-      about: ["org.zirah.DiskUsage"], also: ["delete", "remove"] },
+      about: ["org.zirah.DiskUsage", "org.zirah.Doctor"], also: ["delete", "checkup"] },
     { id: "cloud-drive", q: "Use a cloud drive in Files",
       words: "google onedrive dropbox nextcloud icloud webdav synology online sync account connect", sure: "onedrive dropbox nextcloud icloud webdav",
       steps: [{ t: "Open Control Panel, then Accounts.", at: { cp: "accounts" } },

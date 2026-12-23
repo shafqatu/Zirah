@@ -1,0 +1,30 @@
+# Zirah Doctor's monthly check-up (../docs/design.md, "Zirah Doctor"): it only
+# looks, and keeps what it found for the weekly report's "Worth a look". Woken
+# a few times a day by zirah-doctor-monthly.timer (off until the person turns
+# it on in Doctor); zirah-doctor --monthly itself decides whether it's due
+# (once a month, on its day and hour, on mains power if asked) and is gone in
+# a moment when it isn't.
+[Unit]
+Description=Zirah Doctor: the monthly check-up
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zirah-doctor --monthly
+TimeoutStartSec=30min
+# The lowest priority: a call, a film or a game isn't slowed
+Slice=background.slice
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+
+# ---- hardening ------------------------------------------------------------
+# Not NoNewPrivileges: rootless Podman (unused images' sizes) needs newuidmap.
+# It changes nothing, and asks for no password.
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+MemoryMax=1G
+TasksMax=64
+UMask=0077

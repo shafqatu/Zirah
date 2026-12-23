@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Zirah Doctor › Start-up: "Don't wait for it" for a network drive that holds the start up, and the log's Undo. Both change /etc/fstab (one line, network drives only: src/doctor/helper/doctor-helper.cpp), so an administrator's password is asked and kept a few minutes. pkexec takes the first action whose exec.path and argv1 match, so each command has its own. -->
+<policyconfig>
+  <vendor>Zirah</vendor>
+  <action id="org.zirah.doctor.fstab">
+    <description>Start the computer without waiting for a network drive</description>
+    <message>Zirah Doctor wants to change how the computer starts. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">wait-less</annotate>
+  </action>
+  <action id="org.zirah.doctor.fstab-again">
+    <description>Wait for a network drive again when the computer starts</description>
+    <message>Zirah Doctor wants to change how the computer starts. Type an administrator’s password to let it.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/zirah/zirah-doctor-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">wait-again</annotate>
+  </action>
+</policyconfig>

@@ -13,12 +13,13 @@ PageBody {
         { hue: WeekLook.pink, icon: "camera", title: qsTr("Camera and microphone log"), text: qsTr("Which app, when, how long"), kept: qsTr("Kept 8 days") },
         { hue: WeekLook.teal, icon: "refresh", title: qsTr("Update history"), text: qsTr("What came, what went back"), kept: qsTr("The last 100", "updates") },
         { hue: WeekLook.brown, icon: "file", title: qsTr("Backup history"), text: qsTr("When, and if it worked", "a backup"), kept: qsTr("From Backup", "where a record comes from: Zirah Backup") },
-        { hue: WeekLook.slate, icon: "disk", title: qsTr("Disk health and crashes"), text: qsTr("Health, space, what stopped"), kept: qsTr("From Console and the diary", "where a record comes from: the app Console, and the diary of apps in lockers") }]
+        { hue: WeekLook.slate, icon: "disk", title: qsTr("Disk health and crashes"), text: qsTr("Health, space, what stopped"), kept: qsTr("From Console and the diary", "where a record comes from: the app Console, and the diary of apps in lockers") },
+        { hue: WeekLook.teal, icon: "steth", title: qsTr("The monthly check-up"), text: qsTr("What it found worth a look", "Zirah Doctor's monthly check-up"), kept: qsTr("From Zirah Doctor, when it’s on", "where a record comes from") }]
     Column {
         Layout.fillWidth: true
         spacing: 2
         Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Made from what Zirah writes down anyway"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(21); font.weight: Font.Bold; Accessible.role: Accessible.Heading }
-        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Five small records on this computer, added up once a week."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13) }
+        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Six small records on this computer, added up once a week."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13) }
     }
     Item {
         id: scene

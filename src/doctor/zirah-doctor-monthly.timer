@@ -1,0 +1,16 @@
+# Wakes Zirah Doctor's monthly check-up a few times a day; it looks only when
+# it's due. Off until the person turns it on in Doctor (systemctl --user
+# enable --now, "disable" in the user preset 70-zirah). A time missed while
+# the computer was off is made up at the next start.
+[Unit]
+Description=Zirah Doctor: time for the monthly check-up?
+ConditionUser=!@system
+
+[Timer]
+OnCalendar=*-*-* 09,11,14,17:05:00
+Persistent=true
+AccuracySec=5min
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target

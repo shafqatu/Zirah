@@ -22,3 +22,7 @@ disable podman-clean-transient.service
 # foot is only a hidden fallback terminal; its server started in every session
 disable foot-server.service
 disable foot-server.socket
+
+# Zirah Doctor's monthly check-up is off until the person turns it on in
+# Doctor (pick P1, 23 Dec 2026), which enables it with systemctl --user
+disable zirah-doctor-monthly.timer

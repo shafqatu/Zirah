@@ -1,0 +1,12 @@
+# A few minutes after the first sign-in of a start, when the start is over:
+# Zirah Doctor notes how long it took (zirah-doctor-starts.service).
+[Unit]
+Description=Zirah Doctor: note how long this start took
+ConditionUser=!@system
+
+[Timer]
+OnStartupSec=3min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

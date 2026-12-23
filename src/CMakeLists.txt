@@ -164,7 +164,11 @@ set(ZIRAH_PROGRAMS
                     # Widgets and plugins (0.9.6): the widget host zirah-widgets, the walled
                     # zirah-widget-walled and the Widgets kit (src/widgets/CONTRACT.md); after
                     # weather, pim and clocks, whose libraries feed Zirah's own widgets
-                    widgets)
+                    widgets
+                    # Zirah Doctor (0.9.7): a check-up that fixes what it can (zirah-doctor, its
+                    # pkexec helper zirah-doctor-helper and the monthly check-up's timer); a front
+                    # door to Virus check, Disks, Disk health, Task Manager, Updates and Backup
+                    doctor)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

@@ -182,6 +182,11 @@ static QString otherLine(const Week &w, const QJsonObject &look, QString *icon)
         *icon = QStringLiteral("refresh");
         return Words::tr("An update on %1 didn’t start, so the version before came back.").arg(Words::dayName(dayOf(w, int(num(look, "day")))));
     }
+    if (kind == QLatin1String("doctor")) {
+        *icon = QStringLiteral("steth");
+        const int n = int(num(look, "n"));
+        return n == 1 ? Words::tr("The monthly check-up found 1 thing worth a look.") : Words::tr("The monthly check-up found %Ln things worth a look.", nullptr, n);
+    }
     return {};
 }
 
@@ -356,6 +361,17 @@ static QVariantMap strip(const Week &w, const QJsonObject &look)
         icon = QStringLiteral("refresh");
         button = Words::tr("Open Updates…");
         open = QStringLiteral("page:updates");
+    } else if (kind == QLatin1String("doctor")) {
+        // What Zirah Doctor's monthly check-up found: its first findings, in its own words
+        const int n = int(num("n"));
+        title = n == 1 ? Words::tr("The monthly check-up found 1 thing worth a look") : Words::tr("The monthly check-up found %Ln things worth a look", nullptr, n);
+        QStringList titles;
+        for (const QJsonValue &t : arr(look, "titles")) if (!t.toString().isEmpty()) titles << t.toString();
+        text = titles.isEmpty() ? Words::tr("Zirah Doctor shows them, each with one fix.")
+                                : Words::tr("%1. Zirah Doctor shows each with one fix.", "the findings' titles").arg(titles.mid(0, 2).join(QStringLiteral("; ")));
+        icon = QStringLiteral("steth");
+        button = Words::tr("Open Zirah Doctor…");
+        open = QStringLiteral("app:org.zirah.Doctor --results");
     }
     s.insert(QStringLiteral("title"), title);
     s.insert(QStringLiteral("text"), text);
@@ -656,6 +672,7 @@ static QString weekName(const QJsonObject &week)
     if (kind == QLatin1String("full")) return Words::tr("The week the disk filled up");
     if (kind == QLatin1String("crash")) return Words::tr("The week %1 kept stopping", "an app").arg(crashName(l));
     if (kind == QLatin1String("back")) return Words::tr("The week an update went back");
+    if (kind == QLatin1String("doctor")) return Words::tr("The week of the monthly check-up");
     return Words::tr("A quiet week");
 }
 
