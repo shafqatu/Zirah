@@ -1,6 +1,6 @@
 {
- "%1’s PIN": "%1 PIN kodas",
- "%1’s desktop couldn’t come back.": "%1 darbalaukio nepavyko atkurti.",
+ "%1’s PIN": "Naudotojo %1 PIN kodas",
+ "%1’s desktop couldn’t come back.": "Naudotojo %1 darbalaukio nepavyko atkurti.",
  "A timer is ringing": "Skamba laikmatis",
  "After a restart while it’s lent": "Paleidus iš naujo, kol kompiuteris paskolintas",
  "Alarm %1": "Žadintuvas %1",

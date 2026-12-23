@@ -1,5 +1,6 @@
 // Lend it safely: the plan, the firewall's script, a child's sites, the PIN
 // and the password's tries (make tests APP=lend).
+#include "../client/foldername.h"
 #include "../service/pamcheck.h"
 #include "../service/plan.h"
 
@@ -30,6 +31,19 @@ private slots:
         QCOMPARE(accountFor(59012), QStringLiteral("zlent12"));
         QVERIFY(isLentUid(59000) && isLentUid(59099) && !isLentUid(58999) && !isLentUid(59100));
         QVERIFY(isPerson(1000) && !isPerson(59000) && !isPerson(60001) && !isPerson(999));
+    }
+
+    void folderNames()
+    {
+        // As the Urdu translation gives it: isolates round the name, a right-to-left mark first
+        const QString ur = QStringLiteral("\u200F\u2068Alex\u2069 کی چیزیں · 12 دسمبر");
+        QCOMPARE(folderName(ur), QStringLiteral("Alex کی چیزیں · 12 دسمبر"));
+        QCOMPARE(folderName(QStringLiteral("\u202EAlex\u202C’s things")), QStringLiteral("Alex’s things"));
+        QCOMPARE(folderName(QStringLiteral("a/b\tc")), QStringLiteral("a-b c"));
+        QCOMPARE(folderName(QStringLiteral("\u0645\u06CC\u200C\u06A9\u0648")), QStringLiteral("\u0645\u06CC\u200C\u06A9\u0648")); // a joiner stays
+        QVERIFY(folderName(QStringLiteral(".hidden")).isEmpty());
+        QVERIFY(folderName(QStringLiteral("\u2068\u2069")).isEmpty());
+        QVERIFY(folderName(QString(101, u'a')).isEmpty());
     }
 
     void endTimes()

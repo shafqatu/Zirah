@@ -2,6 +2,7 @@
 #include "lendshell.h"
 
 #include "drivemounts.h"
+#include "foldername.h"
 #include "lendinfo.h"
 
 #include <QCoreApplication>
@@ -806,8 +807,10 @@ void LendDesk::copyToStick(const QStringList &paths, const QString &stick)
     // Into "Alex’s things" on the stick, beside whatever else is on it
     QString name = LendInfo::instance() ? LendInfo::instance()->name() : QString();
     if (name.isEmpty()) name = userName();
-    QString folderName = tr("%1’s things").arg(name);
-    folderName.replace(QLatin1Char('/'), QLatin1Char('-'));
+    // A folder's name: without the direction marks the translation puts round the name (foldername.h)
+    QString folderName = lend::folderName(tr("%1’s things").arg(name));
+    if (folderName.isEmpty()) folderName = lend::folderName(name);
+    if (folderName.isEmpty()) return;
     const QString folder = stick + QLatin1Char('/') + folderName;
     m_copying = true;
     m_copyDone = 0;
