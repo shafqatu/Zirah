@@ -3,7 +3,7 @@ import QtQuick
 import Zirah.Ui
 
 // Lend it safely's colours in each look (the boards' "ln" palette): brass for
-// everything that says "lent", steel for what stays locked, the vault door,
+// everything that says "lent", steel for what stays locked,
 // and the cards and tones the boards draw with. Day and night follow Theme.
 QtObject {
     id: look
@@ -52,12 +52,6 @@ QtObject {
     readonly property color lockInk: mono ? paper : "#FFFFFF"
     readonly property color lockBorder: mono ? paper : (dark ? "#1F2937" : "#FFFFFF")
     readonly property real lockBorderWidth: mono ? 1 : 1.5
-
-    // The vault door (Switching)
-    readonly property var vault: mono
-        ? { p1: paper, p2: paper, p3: paper, r1: paper, r2: paper, line: pen, bolt: paper, ring: pen, spoke: pen, knob: paper, hub: pen }
-        : { p1: "#E2E8F0", p2: "#94A3B8", p3: "#475569", r1: "#64748B", r2: "#1E293B", line: Qt.rgba(0, 0, 0, 0.45), bolt: "#CBD5E1",
-            ring: Qt.rgba(1, 1, 1, 0.35), spoke: "#334155", knob: "#E3B04B", hub: "#B7791F" }
 
     // The time ring's track, the lanes' and bars' ground
     readonly property color track: mono ? paper : dark ? Qt.rgba(1, 1, 1, 0.12) : unix ? "#9EA3B2" : gray ? "#CCCCCC" : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.08)

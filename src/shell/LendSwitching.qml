@@ -2,7 +2,8 @@ import QtQuick
 import Zirah.Ui
 import Zirah.Shell
 
-// Switching to Alex (the board LendStart, step Switching): the vault door and
+// Switching to Alex (the board LendStart, step Switching): Zirah's crest, as
+// at the sign-in and logging out (0.9.7; the board drew a vault door), and
 // five lines that tick as each part is done. If one fails nothing more
 // happens: the service undoes what it made, and your screen stays locked
 // until you unlock it yourself.
@@ -61,10 +62,10 @@ Item {
 
         Row {
             spacing: 22
-            LendVault { id: vault; size: 120 }
+            CrestMark { id: crest; size: 120 }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                width: col.width - vault.width - 22
+                width: col.width - crest.width - 22
                 spacing: 6
                 Text {
                     width: parent.width

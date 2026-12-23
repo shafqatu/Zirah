@@ -306,7 +306,6 @@ qt_add_qml_module(zirah-shell
         LentWash.qml
         LendKeyBadge.qml
         LendSealed.qml
-        LendVault.qml
         LendTagPill.qml
         LendRing.qml
         LendPill.qml
