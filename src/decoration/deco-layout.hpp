@@ -155,7 +155,8 @@ class decoration_layout_t
     void handle_focus_lost();
 
   private:
-    const int titlebar_size;
+    // (the theme's, or the top bar's while the window shares its row: read at each resize)
+    int titlebar_size;
     const int outline;
     const int button_size;
     const decoration_theme_t& theme;

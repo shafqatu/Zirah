@@ -24,15 +24,40 @@ Window {
     width: Screen.width
     readonly property var t: Theme.t
     readonly property int barH: Shell.barHeight
+    // A maximized window is up in the bar's row (Shell.barJoined, src/decoration):
+    // the bar draws its items over the window's title bar, with no background
+    // of its own, and takes clicks only at its two ends. Not while arranging.
+    readonly property bool joined: Shell.barJoined && !Shell.arrangingBar
     Component.onCompleted: {
         Layer.setup(win, Layer.Top, Layer.AnchorTop | Layer.AnchorLeft | Layer.AnchorRight,
                     barH, Layer.KeyboardNone, "zirah-bar")
         updateInput()
         visible = true
+        tellRoom.start()
     }
     onBarHChanged: { Layer.setExclusiveZone(win, barH); updateInput(); repaint.kick() }
     onWidthChanged: updateInput()
-    function updateInput() { Layer.setInputRect(win, 0, 0, width, barH) }
+    onJoinedChanged: { updateInput(); repaint.kick() }
+    function updateInput() {
+        if (!joined) { Layer.setInputRect(win, 0, 0, width, barH); return }
+        const s = Math.ceil(zones.startReach), e = Math.ceil(zones.endReach)
+        Layer.setInputRects(win, [Qt.rect(0, 0, s, barH), Qt.rect(width - e, 0, e, barH)])
+    }
+
+    // Where the window's title bar can go: between the ends, told a moment
+    // after they settle (Shell.setBarRoom steps them by 8)
+    Timer {
+        id: tellRoom
+        interval: 200
+        onTriggered: { Shell.setBarRoom(Math.ceil(zones.startReach) + 4, Math.ceil(zones.endReach) + 4, zones.middleUsed); win.updateInput() }
+    }
+    Connections {
+        target: zones
+        function onStartReachChanged() { tellRoom.restart() }
+        function onEndReachChanged() { tellRoom.restart() }
+        function onMiddleUsedChanged() { tellRoom.restart() }
+    }
+    Component.onDestruction: tellRoom.stop()
 
     // Where one of the bar's things is on the screen, for the professor's ring
     // (GuideHost.qml): start, over, app, quick (the network, sound and battery
@@ -129,8 +154,8 @@ Window {
         id: bar
         width: parent.width
         height: win.barH
-        Glass { kind: "bar"; anchors.fill: parent; shadow: false }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.barBorder }
+        Glass { kind: "bar"; anchors.fill: parent; shadow: false; visible: !win.joined }
+        Rectangle { visible: !win.joined; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.t.barBorder }
 
         // A right click anywhere on the bar: arrange it, take that item off,
         // its settings (BarMenu.qml). Under the items, which keep their left clicks.
@@ -162,6 +187,7 @@ Window {
             id: zones
             anchors.fill: parent
             level: win.level
+            hideApp: win.joined
             movedOff: win.movedOff
             onAct: (action, from) => win.act(action, from)
         }

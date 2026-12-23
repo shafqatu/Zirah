@@ -98,6 +98,9 @@ void Appearance::load()
     const QJsonObject slideObject = o.value("slideshow").toObject();
     const QVariantMap slide{{"interval", slideObject.value("interval").toString()},
                             {"source", slideObject.value("source").toString("mine")}};
+    // (said apart: it moves while the rest stays, and every title bar follows it)
+    const QVariantMap room = o.value("barRoom").toObject().toVariantMap();
+    if (room != m_barRoom) { m_barRoom = room; emit barRoomChanged(); }
     const QVariantMap topBar = o.value("topBar").toObject().toVariantMap();
     const QVariantMap prefs = o.value("prefs").toObject().toVariantMap();
     if (prefs == m_prefs && t == m_theme && accent == m_accent && level == m_level && reduce == m_reduceMotion && dark == m_dark && effects == m_effects
@@ -188,6 +191,20 @@ void registerAppTypes(QQmlApplicationEngine &engine)
         };
         see();
         QObject::connect(appearance, &Appearance::changed, theme, see);
+    }
+    // A maximized window shares the top bar's row (TitleBar.qml, BarRoom.qml)
+    if (auto *room = engine.singletonInstance<QObject *>("Zirah.Ui", "BarRoom")) {
+        auto tell = [appearance, room] {
+            const QVariantMap r = appearance->barRoom();
+            room->setProperty("join", r.value("join").toBool());
+            room->setProperty("screenName", r.value("screen").toString());
+            room->setProperty("barStart", r.value("start").toInt());
+            room->setProperty("barEnd", r.value("end").toInt());
+            room->setProperty("barHeight", r.value("height", 34).toInt());
+            room->setProperty("barMenus", r.value("menus").toBool());
+        };
+        tell();
+        QObject::connect(appearance, &Appearance::barRoomChanged, room, tell);
     }
     // F1, and the professor's ring around a button (helpmark.h)
     auto *mark = new HelpMark(&engine);

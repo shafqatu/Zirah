@@ -943,13 +943,14 @@ Window {
         property string icon: ""
         property string tip: ""
         property bool on: false
+        property color ink: Theme.c.text        // (the title bar's, on it)
         signal clicked()
         width: 28; height: 26
         radius: win.t.appRadius > 0 ? 6 : 0
         color: on ? Theme.c.segBg : (bbm.containsMouse ? Theme.c.hover : "transparent")
         Accessible.role: Accessible.Button
         Accessible.name: tip
-        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; path: bb.icon; color: Theme.c.text }
+        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 1.9; path: bb.icon; color: bb.ink }
         MouseArea { id: bbm; anchors.fill: parent; hoverEnabled: true; onClicked: bb.clicked() }
     }
 
@@ -1016,28 +1017,25 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
-        }
-
-        // The page, its menus and its status, on one floating panel
-        Panel {
-            id: sheet
-            x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
-            width: parent.width - 2 * frame.gap; height: parent.height - y - frame.gap
-
-            MenuBar {
+            // The menus beside the window buttons (0.9.7: one row less above the page)
+            leading: MenuBar {
                 id: menuBar
-                width: parent.width
+                inHeader: true
+                height: titleBar.rowHeight
+                width: implicitWidth
+                ink: titleBar.ink
                 menu: menu
                 menus: win.menus
             }
             // Markdown: the headings at the left, and Edit / Both / View
             Row {
-                anchors.right: menuBar.right; anchors.rightMargin: 8
-                y: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: visible ? implicitWidth : 0
                 spacing: 6
                 visible: win.isMarkdown
                 BarButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    ink: titleBar.ink
                     icon: "M4 5h16 M4 5v14h16V5 M9 5v14 M5.5 9h2 M5.5 12h2"
                     tip: win.bookMode ? qsTr("Contents") : qsTr("Outline")
                     on: NotesApp.outline
@@ -1051,10 +1049,17 @@ Window {
                     onPicked: (v) => NotesApp.mdMode = v
                 }
             }
+        }
+
+        // The page and its status, on one floating panel
+        Panel {
+            id: sheet
+            x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
+            width: parent.width - 2 * frame.gap; height: parent.height - y - frame.gap
 
             FindBar {
                 id: findBar
-                anchors.top: menuBar.bottom
+                anchors.top: parent.top
                 width: parent.width
                 onFindNext: win.findStep(false)
                 onFindPrevious: win.findStep(true)

@@ -550,6 +550,7 @@ Window {
         helpAbout: "app:org.zirah.Terminal"
         menuKey: false
         closeKey: win.keysOf("closeWindow")
+        fullKey: win.keysOf("fullScreen")     // the title bar's F11 and Window › Enter Full Screen
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
                 { id: "tabs", title: qsTr("Tabs"), icon: "M3 6h7l2 3h9v10H3z" },
                 { id: "sides", title: qsTr("Sides"), icon: "M4 5h16v14H4z M12 5v14" },
@@ -617,7 +618,8 @@ Window {
         model: win.actions
         delegate: Shortcut {
             required property var modelData
-            sequences: Actions.keysOf(modelData, win.keyOverrides)
+            // Full screen is the title bar's (its key is commands.fullKey): one Shortcut, not two that clash
+            sequences: modelData.id === "fullScreen" ? [] : Actions.keysOf(modelData, win.keyOverrides)
             enabled: sequences.length > 0 && !confirm.visible && !saveDialog.visible && !pasteCard.visible && win.openTool !== "settings"
                      && (win.openTool !== "palette" || modelData.id === "palette")
             onActivated: win.run(modelData.id)
@@ -632,7 +634,7 @@ Window {
         property string keys: ""
         property bool on: false
         signal clicked()
-        readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+        readonly property color ink: titleBar.ink
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 28; height: 28
         radius: win.t.appRadius > 0 ? 6 : 0
@@ -977,7 +979,7 @@ Window {
         TitleBar {
             id: titleBar
             commands: commands
-            z: 5                      // its tooltips over the page
+            z: fullScreen ? 50 : 5    // its tooltips over the page
             width: parent.width
             title: win.title
             titleSlides: true
@@ -999,7 +1001,7 @@ Window {
                     readonly property var here: BoxFolders.boxes ? BoxFolders.here(win.current ? win.current.workingDirectory : "") : ({})
                     readonly property string box: here.box || ""
                     readonly property bool on: win.openTool === "box"
-                    readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+                    readonly property color ink: titleBar.ink
                     // (a tab that is a shell inside a box, or another program, has no folder to choose for)
                     visible: BoxFolders.boxes.length > 0 && !(win.currentPane && win.currentPane.own)
                     anchors.verticalCenter: parent.verticalCenter
@@ -1079,7 +1081,7 @@ Window {
                     width: 9; height: 18; color: "transparent"
                     Rectangle {
                         anchors.centerIn: parent; width: 1; height: parent.height
-                        color: win.t.titleClear ? win.t.winText : win.t.toolText; opacity: 0.25
+                        color: titleBar.ink; opacity: 0.25
                     }
                 }
                 ToolButton {
@@ -1096,7 +1098,7 @@ Window {
                 // New tab: the plus opens one; the arrow beside it, the profiles
                 Rectangle {
                     id: newTabButton
-                    readonly property color ink: win.t.titleClear ? win.t.winText : win.t.toolText
+                    readonly property color ink: titleBar.ink
                     anchors.verticalCenter: parent.verticalCenter
                     width: 44; height: 28
                     radius: win.t.appRadius > 0 ? 6 : 0

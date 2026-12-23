@@ -49,6 +49,9 @@ Item {
     property bool canNewWindow: false
     // Window › Close Window shows the app's own key for closing the whole window (Ctrl+W), else Super+Q
     property string closeKey: ""
+    // Window › Enter Full Screen and the title bar's key for it: F11, or the app's own
+    // key where it keeps a key table (Terminal's Settings › Keys); "" leaves it with no key
+    property string fullKey: "F11"
     // Edit ends with Next Misspelt Word (F7), Check Spelling Here and Spelling Settings…
     property bool spelling: false
     signal triggered(string id)
@@ -116,8 +119,15 @@ Item {
         const maximized = !!window && window.visibility === Window.Maximized
         out.push({ id: "window.minimize", menu: "window", label: qsTr("Minimize"), shortcut: "Super+H" },
                  { id: "window.maximize", menu: "window", label: maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M",
-                   enabled: !oneSize, reason: qsTr("This window has one size") },
-                 { separator: true, menu: "window" },
+                   enabled: !oneSize, reason: qsTr("This window has one size") })
+        // Full screen in every app (0.9.7): the standard command (F11, its words),
+        // here where the app's own menus have none (Pictures and Video keep theirs)
+        if (!given.some(e => e && e.id === "fullScreen")) {
+            const full = !!window && window.visibility === Window.FullScreen
+            out.push(Object.assign({}, stdTable.fullScreen, { id: "window.fullScreen", menu: "window", shortcut: fullKey,
+                                   label: full ? qsTr("Exit Full Screen") : qsTr("Enter Full Screen") }))
+        }
+        out.push({ separator: true, menu: "window" },
                  { id: "window.close", menu: "window", label: qsTr("Close Window"), shortcut: closeKey !== "" ? closeKey : "Super+Q" })
         return out
     }
@@ -235,6 +245,7 @@ Item {
         switch (id) {
         case "window.minimize": if (window) window.showMinimized(); break
         case "window.maximize": if (window) { if (window.visibility === Window.Maximized) window.showNormal(); else window.showMaximized() } break
+        case "window.fullScreen": BarRoom.toggleFullScreen(window); break
         case "window.close": if (window) window.close(); break
         case "help.app": CommandHub.openHelp(helpAbout); break
         case "help.find": CommandHub.openHelp(""); break
