@@ -88,6 +88,7 @@
     whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a mind map of a summer trip, beside the Mermaid text it comes from'],
     paint: ['img/paint.webp', 'Layers, brushes that follow your pen, selections and filters. Tidy shapes straightens what you draw.', 'Paint with a picture of coloured pebbles open, brushes on the left, and colours and layers on the right'],
     notes: ['img/notes.webp', 'Write in Markdown and see the finished page beside it, with an outline to jump by. Plain text stays plain.', 'Notes with a packing list: the outline, the Markdown text and the finished page side by side'],
+    doctor: ['img/shot-doctor.webp', 'A check-up of speed, start-up, space, safety, disks, updates and the internet. No score: what is worth a look comes first, then what is fine.', 'Zirah Doctor after a check-up: “1 thing is worth a look”, no backup yet with Set up Backup, and 17 things that are fine as they are'],
     help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in every app.', 'Zirah Help: the professor holding a book beside “What would you like to do?” and eight topics'],
   };
   const tabs = $$('[role=tab][data-shot]');
@@ -182,8 +183,8 @@
     dl.innerHTML = `<div class="wait">
       <picture><source srcset="img/professor-wait-still.webp" media="(prefers-reduced-motion: reduce)"><img src="img/professor-wait.webp" width="360" height="360" alt="The professor, waiting"></picture>
       <div class="txt">
-        <h2>Zirah 0.9.6 is on its way</h2>
-        <p class="muted">It’s the first release under the name Zirah. Zirah and Zirah USB Maker will be here as soon as it’s out. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
+        <h2>Zirah is on its way</h2>
+        <p class="muted">Zirah and Zirah USB Maker will be here as soon as the next beta is out. To hear when, watch the project on GitHub: <b>Watch › Custom › Releases</b>.</p>
         <p class="muted">Can’t wait? Build Zirah yourself on a Mac with Apple Silicon, from the guide in the repository.</p>
         <div class="btns"><a class="btn primary" href="${esc(repo)}">Watch on GitHub</a><a class="btn plain" href="${esc(repo)}/blob/main/docs/building.md">Build it yourself</a></div>
       </div></div>`;

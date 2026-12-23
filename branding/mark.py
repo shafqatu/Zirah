@@ -12,11 +12,7 @@ Writes:
   zirah-mark-rust.svg        rusted iron: the extra look people can choose
   zirah-mark-mail.svg        shiny steel with mail rings in the field (a draft)
   zirah-mark-flat.svg        one colour on the website (ink and accent)
-  zirah-mark-flat-small.svg  the shield and the door only, in two flat colours
-  zirah-mark-badge.svg       the steel badge, the logo made for small sizes: the
-                             top bar's start button (src/shell/LauncherMark.qml
-                             draws the same in QML) and the website's favicon
-                             and top bar
+  zirah-mark-flat-small.svg  the favicon: the shield and the door only
 
 A thin light edge goes round the outside and a soft shadow under it, so the
 shield stands out on light backdrops (the shadow) and dark ones (the edge).
@@ -135,52 +131,6 @@ def flat(small=False, ink="#0F172A", accent="#2563EB"):
     return svg(defs, body)
 
 
-def badge():
-    """The steel badge, as src/shell/LauncherMark.qml draws it (22 Dec 2026, the
-    user's "A · Steel badge"), in its 18-unit space: a gunmetal shield round a
-    light steel field, the round vault door in blue in a steel ring, and the
-    white three-spoke handle, with a fine dark edge for light backdrops."""
-    import math
-    outline = [(9, 0.4), (16.6, 2.4), (16.6, 8.15), (16.6, 12.78, 13.2, 15.8, 9, 17.6),
-               (4.8, 15.8, 1.4, 12.78, 1.4, 8.15), (1.4, 2.4)]
-    hx, hy, ring_r, face_r = 9, 8.64, 4.14, 3.15
-
-    def n(v):
-        return f"{v:.3f}".rstrip("0").rstrip(".")
-
-    def shield(s):
-        sp = lambda v: 9 + (v - 9) * s
-        d = f"M{n(sp(outline[0][0]))} {n(sp(outline[0][1]))}"
-        for p in outline[1:]:
-            d += (" C" + " ".join(n(sp(v)) for v in p)) if len(p) == 6 else f" L{n(sp(p[0]))} {n(sp(p[1]))}"
-        return d + " Z"
-
-    def lin(id_, x1, y1, x2, y2, st):
-        return (f'<linearGradient id="{id_}" gradientUnits="userSpaceOnUse" x1="{n(x1)}" y1="{n(y1)}" x2="{n(x2)}" y2="{n(y2)}">'
-                + stops(st) + "</linearGradient>")
-    defs = (lin("gun", 1.4, 0.4, 16.6, 17.6, [(0, "#C9D2DE"), (.35, "#7C8899"), (.7, "#4A5361"), (1, "#262C36")])
-            + lin("field", 3, 2, 15, 16, [(0, "#F1F5F9"), (1, "#9AA8BA")])
-            + lin("ring", hx - ring_r, hy - ring_r, hx + ring_r, hy + ring_r, [(0, "#C9D2DE"), (.45, "#6B7686"), (1, "#262C36")])
-            + f'<radialGradient id="face" gradientUnits="userSpaceOnUse" cx="{n(hx)}" cy="{n(hy)}" r="{n(face_r)}" '
-              f'fx="{n(hx - 1)}" fy="{n(hy - 1.1)}" fr=".2">'
-            + stops([(0, "#7DB4FF"), (.55, "#2F6FE8"), (1, "#173A9A")]) + "</radialGradient>")
-    spokes, dots = "", ""
-    for deg in (-90, 30, 150):
-        a = math.radians(deg)
-        x, y = hx + 2.15 * math.cos(a), hy + 2.15 * math.sin(a)
-        spokes += f"M{n(hx)} {n(hy)} L{n(x)} {n(y)} "
-        dots += f'<circle cx="{n(x)}" cy="{n(y)}" r=".64"/>'
-    body = (f'<path d="{shield(1)}" fill="url(#gun)"/>'
-            f'<path d="{shield(0.81)}" fill="url(#field)"/>'
-            f'<circle cx="{n(hx)}" cy="{n(hy)}" r="{n(ring_r)}" fill="url(#ring)"/>'
-            f'<circle cx="{n(hx)}" cy="{n(hy)}" r="{n(face_r)}" fill="url(#face)"/>'
-            f'<path d="{shield(1)}" fill="none" stroke="#1B2029" stroke-opacity=".55" stroke-width=".55" stroke-linejoin="round"/>'
-            f'<g fill="#FFFFFF"><path d="{spokes.strip()}" stroke="#FFFFFF" stroke-width=".82" stroke-linecap="round"/>'
-            f'{dots}<circle cx="{n(hx)}" cy="{n(hy)}" r=".74"/></g>')
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 18 18">'
-            f'<defs>{defs}</defs>{body}</svg>\n')
-
-
 def svg(defs, body):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'
             f'<defs>{defs}</defs>{body}</svg>\n')
@@ -201,7 +151,6 @@ def main():
         "zirah-mark-mail.svg": metal("steel", mail=True),
         "zirah-mark-flat.svg": flat(),
         "zirah-mark-flat-small.svg": flat(small=True),
-        "zirah-mark-badge.svg": badge(),
     }
     for name, text in files.items():
         with open(os.path.join(out, name), "w") as fh:

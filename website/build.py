@@ -14,8 +14,11 @@ it already lives in the repository, so nothing is kept twice:
     "webp"); the apps' screenshots are the site's own, in website/pictures/;
   - the professor from branding/professor/ (moving, and a still for
     people who ask for less motion);
-  - app icons from branding/icons/ (Frosted's, and a few from every look);
-  - the logo from branding/ (flat, and steel);
+  - app icons from branding/icons/ (Frosted's, and a few from every look),
+    and Zirah Doctor's, made here: his head on its teal tile;
+  - Zirah Doctor's pictures from branding/professor/doctor/;
+  - the logo from branding/ (branding/mark.py: the round shield, and the
+    crest with the helmet in front);
   - fonts from usb-maker/ui/fonts/ and website/fonts/ (cut down to the
     letters the site uses, as WOFF2, when Python has fontTools and brotli;
     otherwise as they are);
@@ -35,7 +38,7 @@ The output goes to out/site/ by default. To look at it:
 The GitHub workflow .github/workflows/website.yml runs this and publishes
 the folder with GitHub Pages.
 """
-import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, urllib.request
+import argparse, base64, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +51,10 @@ LOOKS = ("frosted", "glass", "gel", "unix", "gray", "mono")
 # Shown once in every look ("Each icon is drawn six times")
 SIX_TIMES = ("files", "mail", "paint", "passwords", "weather")
 PROFESSOR = [("hello-ink.webp", "professor"), ("waiting-ink.webp", "professor-wait")]
+# The professor as Zirah Doctor (stills): its section on the home page
+DOCTOR = [("hello-ink.webp", "doctor"), ("reads-ink.webp", "doctor-reads")]
+# Icons features.txt may name that build.py makes, not branding/icons/frosted
+MADE_ICONS = ("doctor",)
 
 # family, weight, file, unicode ranges kept
 LATIN = "U+0000-024F,U+0259,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-0301,U+0303,U+0309,U+0323,U+1E00-1EFF,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+2215,U+2713,U+FEFF"
@@ -104,25 +111,42 @@ def pictures(out):
     for name in sorted(os.listdir(os.path.join(HERE, "pictures"))):
         if name.endswith(".webp") or name == "og.jpg":
             shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-flat.svg"), os.path.join(img, "mark.svg"))
-    # 0.9.6's own marks, for what shows 0.9.6 itself: the drawing of its top bar
-    # (the steel badge) and the card about the new name
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
-    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-badge.svg"), os.path.join(img, "badge.svg"))
-    # Zirah's logo, the round shield of a zirah (website/logo/: written by branding/mark.py
-    # on logo-0.9.7, the same bytes; take them from branding/ once that branch is in main):
-    # the shield made for small sizes in the site's top bar, footer and tab, the shield as
-    # drawn from 40 px up, and the crest with the helmet in front from 60 px up
-    logo = os.path.join(HERE, "logo")
-    shutil.copyfile(os.path.join(logo, "zirah-mark-small.svg"), os.path.join(img, "shield.svg"))
-    shutil.copyfile(os.path.join(logo, "zirah-mark-small.svg"), os.path.join(out, "favicon.svg"))
-    shutil.copyfile(os.path.join(logo, "zirah-mark-metal.svg"), os.path.join(img, "shield-metal.svg"))
-    shutil.copyfile(os.path.join(logo, "zirah-crest.svg"), os.path.join(img, "crest.svg"))
+    # Zirah's logo, the round shield of a zirah, as branding/mark.py writes it: the shield
+    # made for small sizes (the site's footer, the tab), the shield as drawn from 40 px up
+    # (the site's top bar), and the crest, the helmet in front of it, from 60 px up
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-small.svg"), os.path.join(img, "shield.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-small.svg"), os.path.join(out, "favicon.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-mark-metal.svg"), os.path.join(img, "shield-metal.svg"))
+    shutil.copyfile(os.path.join(ROOT, "branding/zirah-crest.svg"), os.path.join(img, "crest.svg"))
+    for src, name in DOCTOR:
+        shutil.copyfile(os.path.join(ROOT, "branding/professor/doctor", src), os.path.join(img, name + ".webp"))
     shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
+    doctor_icon(os.path.join(img, "icons", "doctor.svg"), cwebp)
     for look in LOOKS:
         os.makedirs(os.path.join(img, "six", look))
         for icon in SIX_TIMES:
             shutil.copyfile(os.path.join(ROOT, "branding/icons", look, icon + ".svg"), os.path.join(img, "six", look, icon + ".svg"))
+
+
+def doctor_icon(path, cwebp):
+    """Zirah Doctor's icon as Frosted draws it (src/ui/DoctorIcon.qml): his head,
+    from branding/professor/doctor, on a soft mint tile with a faint edge and a
+    shadow under it, placed as there. The head is made 112 pixels across and kept
+    inside the SVG."""
+    with tempfile.TemporaryDirectory() as tmp:
+        png, small = os.path.join(tmp, "head.png"), os.path.join(tmp, "head.webp")
+        run(need("dwebp"), "-quiet", os.path.join(ROOT, "branding/professor/doctor/icon-head-ink-256.webp"), "-o", png)
+        run(cwebp, "-quiet", "-q", "86", "-m", "6", "-metadata", "none", "-resize", "112", "112", png, "-o", small)
+        with open(small, "rb") as f:
+            head = base64.b64encode(f.read()).decode()
+    with open(path, "w") as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64">'
+                '<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDF7F1"/>'
+                '<stop offset="1" stop-color="#9BDACC"/></linearGradient></defs>'
+                '<rect x="4" y="6" width="56" height="56" rx="14" fill="#0F172A" fill-opacity=".13"/>'
+                '<rect x="4" y="4" width="56" height="56" rx="14" fill="url(#t)"/>'
+                '<rect x="4.5" y="4.5" width="55" height="55" rx="13.5" fill="none" stroke="#0F172A" stroke-opacity=".1"/>'
+                f'<image x="6.24" y="9.04" width="51.52" height="51.52" xlink:href="data:image/webp;base64,{head}"/></svg>')
 
 
 # ---- Fonts
@@ -289,7 +313,7 @@ def features():
             if line.startswith("## ") and len(parts) == 4:
                 groups.append((*parts, []))
             elif not line.startswith("#") and len(parts) in (3, 4) and groups:
-                if not os.path.exists(os.path.join(ROOT, "branding/icons/frosted", parts[0] + ".svg")):
+                if parts[0] not in MADE_ICONS and not os.path.exists(os.path.join(ROOT, "branding/icons/frosted", parts[0] + ".svg")):
                     die(f"features.txt:{number}: there's no icon called {parts[0]}")
                 groups[-1][4].append(parts + [""] * (4 - len(parts)))
             else:

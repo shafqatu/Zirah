@@ -20,9 +20,10 @@ on:
       - 'usb-maker/ui/fonts/**'
       - 'branding/icons/**'
       - 'branding/professor/*.webp'
-      - 'branding/zirah-mark-flat*.svg'
+      - 'branding/professor/doctor/*.webp'
+      - 'branding/zirah-mark-small.svg'
       - 'branding/zirah-mark-metal.svg'
-      - 'branding/zirah-mark-badge.svg'
+      - 'branding/zirah-crest.svg'
       - 'keys/release/FINGERPRINTS'
       - '.github/workflows/website.yml'
   release:
