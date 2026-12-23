@@ -19,7 +19,8 @@ namespace wf
 struct Field
 {
     QString key;
-    QString type;          // number | choice | toggle | folder | text | command | words
+    QString type;          // number | choice | toggle | folder | text | command | words | lines (several lines)
+                           // | box (a Lockers box) | app (an installed app) | time (HH:MM) | url
     QString label;
     QVariant def;
     QVariantList options;  // choice: [{value, label}]
@@ -32,7 +33,8 @@ struct Field
 struct Action
 {
     QString id;            // "pictures.resize"
-    QString group;         // files | pictures | pdf | decide | tell | advanced | start
+    QString group;         // start | files | pictures | pdf | text | decide | tell | apps | computer
+                           // | lockers | ai | web | advanced
     QString title;         // "Resize"
     QString in;            // what it takes ("" for the start box)
     QString out;           // what it gives: a kind, "same" (what it took) or "" (nothing)
@@ -42,6 +44,8 @@ struct Action
     bool touchesOriginals = false;   // Move, Rename: changes the files that went in
     QString help;          // one line about it
     QList<Field> fields;
+    bool session = false;  // needs someone at the computer (Ask me, the clipboard, the professor)
+    QString needs;         // a part of Zirah it asks: clipboard | ai | web | nearby (for its line when missing)
 };
 
 struct Group
@@ -59,13 +63,20 @@ QVariantMap withDefaults(const Node &node);      // the node's settings, missing
 
 // One line about a box with its settings ("1600 px wide, keeps its shape")
 QString summary(const Node &node);
+// Whether a box takes everything at once: its action always does (a .zip, one
+// notification), or a command set to run once for all of them
+bool gathersAll(const Node &node);
 // The box's title as it shows on the board ("If bigger than", "Dropped on its icon")
 QString boxTitle(const Flow &flow, const Node &node);
 
 // What a box gives, out of what reaches it ("same" worked out along the wires)
 QString kindOut(const Flow &flow, const QString &nodeId);
-// What a box takes ("files" = anything)
+// What a box takes ("" = anything)
 QString kindIn(const Flow &flow, const QString &nodeId);
+// What reaches a box along its wires (what its "didn't work" plug passes on)
+QString kindReaching(const Flow &flow, const QString &nodeId);
+// What leaves one of its plugs (kErrPort: what reached it)
+QString kindOutOf(const Flow &flow, const QString &nodeId, int port);
 
 // May this wire be drawn? "" yes, or why not in plain words; *suggest gets an
 // action that would fit between (pictures into Combine: "pdf.make")
@@ -77,6 +88,10 @@ QStringList actionsTaking(const QString &kind);
 QString starterTitle(const QString &kind);
 QString starterLine(const Starter &s);
 bool starterBringsFiles(const QString &kind);
+bool starterBringsText(const QString &kind);   // terminal (what's piped in), hook (what's sent)
+// The fifteen, in their four groups, for the "What starts it" sheet:
+// [{group, title, kinds: [{kind, title, line, isNew, more}]}]
+QVariantList startersForQml();
 
 // The whole catalog for the app's palette and settings forms
 QVariantList catalogForQml();

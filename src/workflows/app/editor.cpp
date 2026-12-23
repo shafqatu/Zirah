@@ -1,5 +1,10 @@
 #include "editor.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QStandardPaths>
+
 #include "catalog.h"
 #include "starters.h"
 #include "trust.h"
@@ -15,6 +20,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
 
@@ -105,7 +111,10 @@ QVariantMap Editor::nodeMap(const wf::Node &n) const
     return {{"id", n.id}, {"action", n.action}, {"x", n.pos.x()}, {"y", n.pos.y()}, {"title", wf::boxTitle(m_flow, n)}, {"sub", wf::summary(n)},
             {"group", group}, {"fx", fx}, {"isStart", n.action == QLatin1String("start")}, {"isIf", isIf}, {"hazard", a && a->advanced},
             {"glyph", n.action == QLatin1String("start") ? (m_flow.starters.isEmpty() ? QStringLiteral("start") : m_flow.starters.first().kind) : isIf ? QStringLiteral("if") : QString()},
-            {"ins", ins}, {"outs", outs}, {"kindIn", a ? a->in : QString()}, {"kindOut", out}, {"gather", a && a->gather}, {"touchesOriginals", a && a->touchesOriginals}};
+            {"ins", ins}, {"outs", outs}, {"kindIn", a ? a->in : QString()}, {"kindOut", out}, {"gather", wf::gathersAll(n)}, {"touchesOriginals", a && a->touchesOriginals},
+            {"errPlug", n.action != QLatin1String("start")}, {"errKind", wf::kindOutOf(m_flow, n.id, wf::kErrPort)},
+            {"errWired", [&] { for (const wf::Wire &w : m_flow.wires) if (w.from == n.id && w.out == wf::kErrPort) return true; return false; }()},
+            {"tries", n.set.value(QStringLiteral("tries"), 0).toInt()}};
 }
 
 void Editor::rebuild()
@@ -114,7 +123,7 @@ void Editor::rebuild()
     m_wires.clear();
     for (const wf::Node &n : m_flow.nodes) m_nodes.append(nodeMap(n));
     for (const wf::Wire &w : m_flow.wires)
-        m_wires.append(QVariantMap{{"from", w.from}, {"out", w.out}, {"to", w.to}, {"kind", wf::kindOut(m_flow, w.from)}});
+        m_wires.append(QVariantMap{{"from", w.from}, {"out", w.out}, {"to", w.to}, {"kind", wf::kindOutOf(m_flow, w.from, w.out)}, {"err", w.out == wf::kErrPort}});
     // Things worth knowing, in plain words
     m_problems.clear();
     const wf::Node *st = m_flow.start();
@@ -217,7 +226,10 @@ QVariantMap Editor::selection() const
     if (n->action == QLatin1String("start")) groupName = tr("Where files come in");
     return {{"id", n->id}, {"action", n->action}, {"title", wf::boxTitle(m_flow, *n)}, {"group", a->group}, {"groupName", groupName}, {"fx", fx},
             {"help", a->help}, {"advanced", a->advanced}, {"isStart", n->action == QLatin1String("start")}, {"fields", fields},
-            {"kindIn", a->in}, {"kindOut", wf::kindOut(m_flow, n->id)}};
+            {"kindIn", a->in}, {"kindOut", wf::kindOut(m_flow, n->id)},
+            {"tries", n->set.value(QStringLiteral("tries"), 0).toInt()}, {"tryWait", n->set.value(QStringLiteral("tryWait"), 10).toDouble()},
+            {"errWired", [&] { for (const wf::Wire &w : m_flow.wires) if (w.from == n->id && w.out == wf::kErrPort) return true; return false; }()},
+            {"session", a->session}};
 }
 
 // ---- changes ------------------------------------------------------------------------------------
@@ -420,14 +432,30 @@ void Editor::setHue(const QString &hue)
 
 QString Editor::setStarter(const QString &kind, bool on, const QVariantMap &set)
 {
-    static const QStringList kinds{"drop", "files", "folder", "usb", "shortcut", "times", "login", "wifi"};
+    static const QStringList kinds{"shortcut", "search", "files", "drop", "terminal", "folder", "usb", "phone", "wifi", "vpn", "online", "wake", "login", "arrive",
+                                   "times", "hook"};
     if (!kinds.contains(kind)) return tr("Zirah doesn’t know that starter.");
+    if (on && kind == QLatin1String("shortcut")) {
+        const QString keys = set.value("keys").toString().trimmed();
+        if (keys.isEmpty()) return tr("Press the keys for it.");
+        if (!keys.contains(u'+') || keys.endsWith(u'+')) return tr("Use Super or Ctrl with another key, like Super+Alt+T.");
+        // As the shell has it (src/shell/workflowbridge.cpp): Super, or Ctrl
+        // and Alt together, never the lock's or the computer's own; keys the
+        // desktop already uses the shell turns down when it sees them
+        const QStringList parts = keys.split(u'+');
+        const bool super = parts.contains(QLatin1String("Super")), ctrlAlt = parts.contains(QLatin1String("Ctrl")) && parts.contains(QLatin1String("Alt"));
+        if (!super && !ctrlAlt) return tr("Use Super with it, or Ctrl and Alt together, like Super+Alt+T: other keys belong to apps.");
+        if (keys == QLatin1String("Super+L")) return tr("Super+L locks the screen: pick other keys.");
+        static const QRegularExpression fkey(QStringLiteral("^F\\d+$"));
+        if (!super && fkey.match(parts.last()).hasMatch()) return tr("Ctrl+Alt with a function key is the computer’s own: pick other keys.");
+    }
     if (on && kind == QLatin1String("times")) {
         const QVariantMap c = checkWhen(set.value("when").toString());
         if (!c.value("ok").toBool()) return c.value("why").toString();
     }
     if (on && kind == QLatin1String("folder") && set.value("folder").toString().trimmed().isEmpty()) return tr("Choose the folder to watch.");
-    if (on && kind == QLatin1String("wifi") && set.value("network").toString().trimmed().isEmpty()) return tr("Type the network’s name.");
+    // A web hook's secret is there before the agent sees the workflow change
+    if (on && kind == QLatin1String("hook") && wf::hookSecret(m_flow.id, true).isEmpty()) return tr("Zirah couldn’t keep the hook’s secret.");
     edit([&](wf::Flow &f) {
         for (int i = 0; i < f.starters.size(); ++i)
             if (f.starters.at(i).kind == kind) { f.starters.removeAt(i); break; }
@@ -436,7 +464,28 @@ QString Editor::setStarter(const QString &kind, bool on, const QVariantMap &set)
         std::stable_sort(f.starters.begin(), f.starters.end(), [&](const wf::Starter &a, const wf::Starter &b) { return kinds.indexOf(a.kind) < kinds.indexOf(b.kind); });
         return true;
     }, true, kind == QLatin1String("times"));
+    if (!on && kind == QLatin1String("hook")) wf::forgetHook(m_flow.id);
+    emit hookChanged();
     return {};
+}
+
+QVariantMap Editor::hook() const
+{
+    if (!valid() || !m_flow.hasStarter(QStringLiteral("hook"))) return {};
+    const QString secret = wf::hookSecret(m_flow.id);
+    if (secret.isEmpty()) return {};
+    const QString url = wf::hookAddress(m_flow.id);
+    return {{"url", url}, {"secret", secret},
+            {"example", QStringLiteral("curl -H 'Authorization: Bearer %1' --data-binary @- %2").arg(secret, url)}};
+}
+
+QString Editor::newHookSecret()
+{
+    if (!valid()) return {};
+    wf::forgetHook(m_flow.id);
+    const QString s = wf::hookSecret(m_flow.id, true);
+    emit hookChanged();
+    return s.isEmpty() ? tr("Zirah couldn’t keep the hook’s secret.") : QString();
 }
 
 QVariantMap Editor::checkWhen(const QString &words) const
@@ -573,14 +622,22 @@ void Editor::refreshRuns()
     if (!valid()) { emit runsChanged(); return; }
     for (const wf::RunResult &r : wf::runsOf(m_flow.id, 30)) {
         QVariantMap nodes;
-        for (const wf::NodeResult &n : r.nodes)
-            nodes.insert(n.id, QVariantMap{{"in", n.in}, {"out", n.out}, {"no", n.no}, {"ms", n.ms}, {"error", n.error}, {"code", n.code}, {"notes", n.notes}});
+        int failed = 0;
+        QString failedAt;   // the first box where something didn't work, caught by its red plug
+        for (const wf::NodeResult &n : r.nodes) {
+            nodes.insert(n.id, QVariantMap{{"in", n.in}, {"out", n.out}, {"no", n.no}, {"failed", n.failed}, {"tries", n.tries}, {"ms", n.ms},
+                                           {"error", n.error}, {"code", n.code}, {"notes", n.notes}});
+            failed += n.failed;
+            if (n.failed > 0 && failedAt.isEmpty()) failedAt = n.id;
+        }
+        const wf::Node *failedNode = m_flow.node(failedAt);
         const wf::Node *stop = m_flow.node(r.stoppedAt);
         const bool kept = !r.keep.isEmpty() && QFileInfo(r.keep).isDir();
         m_runs.append(QVariantMap{{"run", r.runId}, {"at", r.at}, {"when", words::when(r.at, false)}, {"by", r.by}, {"byText", words::byText(r.by)},
                                   {"files", r.files}, {"filesText", words::filesText(r.files)}, {"ok", r.ok}, {"why", r.why}, {"stoppedAt", r.stoppedAt},
                                   {"stoppedTitle", stop ? wf::boxTitle(m_flow, *stop) : QString()}, {"kept", kept}, {"nodes", nodes},
-                                  {"took", words::duration(r.ended - r.at)}, {"outputs", r.outputs}});
+                                  {"took", words::duration(r.ended - r.at)}, {"outputs", r.outputs}, {"failed", failed}, {"failedAt", failedAt},
+                                  {"failedTitle", failedNode ? wf::boxTitle(m_flow, *failedNode) : QString()}});
     }
     emit runsChanged();
 }
@@ -589,6 +646,65 @@ bool Editor::needsFilesToRun() const
 {
     const wf::Node *st = m_flow.start();
     return !st || wf::withDefaults(*st).value("from").toString().trimmed().isEmpty();
+}
+
+// ---- run settings and sharing --------------------------------------------------------------------
+
+void Editor::setMode(const QString &mode)
+{
+    if (mode != QLatin1String("one") && mode != QLatin1String("queue") && mode != QLatin1String("restart")) return;
+    edit([&](wf::Flow &f) {
+        if (f.mode() == mode) return false;
+        f.options.insert(QStringLiteral("mode"), mode);
+        return true;
+    });
+}
+
+QVariantMap Editor::sharePreview() const
+{
+    const wf::Flow shared = wf::sharedCopy(m_flow);
+    QVariantList questions;
+    for (const wf::Question &q : shared.questions) questions.append(QVariantMap{{"text", q.text}, {"was", q.was}, {"type", q.type}});
+    const QByteArray bytes = QJsonDocument(shared.toJson()).toJson(QJsonDocument::Indented);
+    return {{"questions", questions}, {"hook", m_flow.hasStarter(QStringLiteral("hook"))}, {"commands", wf::hasCommands(m_flow)},
+            {"size", bytes.size()}, {"file", fileNameFor(m_flow.name)}};
+}
+
+QString Editor::fileNameFor(const QString &name)
+{
+    QString n = name.simplified().left(80);
+    for (QChar &c : n)
+        if (c == u'/' || c == u'\\' || c == u':' || c.unicode() < 32) c = u'-';
+    if (n.isEmpty() || n.startsWith(u'.')) n.prepend(QStringLiteral("workflow"));
+    return n + QStringLiteral(".fxflow");
+}
+
+QString Editor::shareTo(const QString &how, const QString &folder)
+{
+    if (!valid()) return tr("Open a workflow first.");
+    if (how == QLatin1String("text")) {
+        const wf::Flow shared = wf::sharedCopy(m_flow);
+        if (QClipboard *c = QGuiApplication::clipboard()) c->setText(QString::fromUtf8(QJsonDocument(shared.toJson()).toJson(QJsonDocument::Indented)));
+        emit message(tr("Copied: paste it to whoever it’s for. It arrives view only."));
+        return {};
+    }
+    QString dir = folder;
+    if (how == QLatin1String("nearby")) {
+        dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/share");
+        QDir().mkpath(dir);
+    }
+    if (dir.isEmpty() || !QFileInfo(dir).isDir()) return tr("Choose a folder for it.");
+    QString path = dir + u'/' + fileNameFor(m_flow.name);
+    for (int i = 2; how == QLatin1String("file") && QFileInfo::exists(path) && i < 100; ++i)
+        path = dir + u'/' + fileNameFor(m_flow.name + QStringLiteral(" %1").arg(i));
+    const QString why = wf::exportFlow(m_flow, path);
+    if (!why.isEmpty()) return why;
+    if (how == QLatin1String("nearby")) {
+        if (!QProcess::startDetached(QStringLiteral("/usr/bin/zirah-nearby"), {QStringLiteral("--send"), path})) return tr("Nearby Share didn’t open.");
+        return {};
+    }
+    emit message(tr("Saved as %1").arg(QFileInfo(path).fileName()));
+    return {};
 }
 
 // ---- from someone else ---------------------------------------------------------------------------
@@ -601,6 +717,34 @@ QString Editor::allow()
     applyStartersLater(true);
     rebuild();
     emit changed();
+    return {};
+}
+
+QVariantList Editor::questions() const
+{
+    QVariantList out;
+    for (int i = 0; i < m_flow.questions.size(); ++i) {
+        const wf::Question &q = m_flow.questions.at(i);
+        out.append(QVariantMap{{"index", QString::number(i)}, {"text", q.text}, {"type", q.type}, {"was", q.was},
+                               {"answer", q.type == QLatin1String("folder") ? QVariant(wf::localFolder(q.was.toString())) : q.was}});
+    }
+    return out;
+}
+
+QString Editor::allowWith(const QVariantMap &answers, bool withoutCommands)
+{
+    if (!valid()) return {};
+    wf::Flow f = m_flow;
+    wf::answerQuestions(f, answers);
+    if (withoutCommands) f = wf::withoutCommands(f);
+    QString err;
+    if (!wf::saveAllowed(f, &err)) return err;
+    m_flow = f;
+    m_viewOnly = false;
+    applyStartersLater(true);
+    rebuild();
+    emit changed();
+    emit selectionChanged();
     return {};
 }
 

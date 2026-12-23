@@ -72,6 +72,37 @@ Item {
                         }
                     }
                 }
+                // If it starts again while it's still running (0.9.7)
+                Text { text: qsTr("If it starts while it’s running"); color: ins.t.sideText; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: ins.t.font }
+                Column {
+                    width: parent.width
+                    spacing: 2
+                    Repeater {
+                        model: [{ value: "queue", label: qsTr("Wait its turn"), sub: qsTr("Then run, one after the other") },
+                                { value: "one", label: qsTr("Skip the new one"), sub: qsTr("The one running finishes") },
+                                { value: "restart", label: qsTr("Start again"), sub: qsTr("Stop the one running; run the new one") }]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool on: modelData.value === (ins.editor.mode || "queue")
+                            width: body.width; height: 38
+                            radius: Tokens.square ? 0 : 6
+                            color: on ? ins.t.selBg : "transparent"
+                            Rectangle {
+                                x: 6; y: 6
+                                width: 14; height: 14; radius: 7
+                                color: parent.on ? (Tokens.mono ? Tokens.ink : ins.t.accent) : "transparent"
+                                border.width: parent.on ? 0 : 1.5; border.color: ins.t.sideMuted
+                                Rectangle { anchors.centerIn: parent; visible: parent.parent.on; width: 5; height: 5; radius: 3; color: "#FFFFFF" }
+                            }
+                            Column {
+                                x: 28; y: 4; width: parent.width - 32
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.label; color: parent.parent.on ? ins.t.selText : ins.t.sideText; font.pixelSize: Theme.fs(12); font.family: ins.t.font }
+                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.sub; color: ins.t.sideMuted; font.pixelSize: Theme.fs(10.5); font.family: ins.t.font }
+                            }
+                            MouseArea { anchors.fill: parent; enabled: !ins.locked; cursorShape: Qt.PointingHandCursor; onClicked: ins.editor.setMode(parent.modelData.value) }
+                        }
+                    }
+                }
                 Repeater {
                     model: ins.editor.problems
                     delegate: Row {
@@ -227,23 +258,117 @@ Item {
                             onClicked: { folderDialog.key = fieldBox.f.key; folderDialog.currentFolder = Workflows.folderPath(fieldBox.f.value || "~"); folderDialog.open() }
                         }
                     }
-                    // text, words, a command
+                    // text, words, a command, a time, a web address, an app
                     Field {
                         id: textField
-                        visible: fieldBox.f.type === "text" || fieldBox.f.type === "command" || fieldBox.f.type === "words"
+                        visible: ["text", "command", "words", "time", "url", "app"].indexOf(fieldBox.f.type) >= 0
+                                 || (fieldBox.f.type === "box" && Workflows.boxes.length === 0)
                         width: parent.width
-                        mono: fieldBox.f.type === "command"
+                        mono: fieldBox.f.type === "command" || fieldBox.f.type === "url"
                         warn: fieldBox.f.type === "command"
+                        placeholder: ({ time: "09:00", url: "https://", app: "org.zirah.Files", box: qsTr("The box’s name") })[fieldBox.f.type] || ""
                         text: fieldBox.f.value || ""
                         enabled: !ins.locked
                         onAccepted: ins.save(fieldBox.f.key, text)
                         Connections { target: textField.input; function onEditingFinished() { if (textField.text !== (fieldBox.f.value || "")) ins.save(fieldBox.f.key, textField.text) } }
+                    }
+                    // several lines
+                    Rectangle {
+                        visible: fieldBox.f.type === "lines"
+                        width: parent.width; height: Math.max(58, linesEdit.contentHeight + 14)
+                        radius: Math.min(ins.t.pRadius, 7)
+                        color: Theme.c.sBg; border.width: 1; border.color: linesEdit.activeFocus ? ins.t.accent : Theme.c.sBorder
+                        TextEdit {
+                            id: linesEdit
+                            x: 8; y: 7; width: parent.width - 16
+                            wrapMode: TextEdit.Wrap
+                            readOnly: ins.locked
+                            selectByMouse: true
+                            text: fieldBox.f.type === "lines" ? (fieldBox.f.value || "") : ""
+                            color: Theme.c.sText; font.pixelSize: Theme.fs(12.5); font.family: ins.t.font
+                            onActiveFocusChanged: if (!activeFocus && text !== (fieldBox.f.value || "")) ins.save(fieldBox.f.key, text)
+                        }
+                    }
+                    // a box: Lockers' own Linux boxes
+                    Flow {
+                        visible: fieldBox.f.type === "box" && Workflows.boxes.length > 0
+                        width: parent.width
+                        spacing: 5
+                        Component.onCompleted: if (fieldBox.f.type === "box") Workflows.refreshBoxes()
+                        Repeater {
+                            model: fieldBox.f.type === "box" ? Workflows.boxes : []
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool on: modelData.name === fieldBox.f.value
+                                width: boxName.implicitWidth + 30; height: 26
+                                radius: Tokens.square ? 0 : 6
+                                color: on ? ins.t.selBg : "transparent"
+                                border.width: 1; border.color: on ? (Tokens.mono ? Tokens.ink : ins.t.accent) : Theme.c.divider
+                                PathIcon { x: 7; anchors.verticalCenter: parent.verticalCenter; path: Icons.box; size: 12; lineWidth: 2; color: parent.on ? ins.t.selText : ins.t.sideText }
+                                Text { id: boxName; x: 23; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: parent.on ? ins.t.selText : ins.t.sideText; font.pixelSize: Theme.fs(12); font.family: ins.t.font }
+                                MouseArea { anchors.fill: parent; enabled: !ins.locked; cursorShape: Qt.PointingHandCursor; onClicked: ins.save(fieldBox.f.key, parent.modelData.name) }
+                            }
+                        }
                     }
                     Text {
                         visible: (fieldBox.f.hint || "") !== ""
                         width: parent.width; wrapMode: Text.Wrap
                         text: fieldBox.f.hint || ""
                         color: ins.t.sideMuted; font.pixelSize: Theme.fs(11); font.family: ins.t.font
+                    }
+                }
+            }
+
+            // If it doesn't work (0.9.7): try again, and the red plug
+            Column {
+                visible: ins.has && ins.sel.isStart !== true
+                width: parent.width
+                spacing: 6
+                topPadding: 4
+                Rectangle { width: parent.width; height: 1; color: Theme.c.divider }
+                Text { text: qsTr("IF IT DOESN’T WORK"); color: ins.t.sideMuted; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.5; font.family: ins.t.font }
+                Text { text: qsTr("Try again"); color: ins.t.sideText; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.family: ins.t.font }
+                Segmented {
+                    width: parent.width
+                    enabled: !ins.locked
+                    options: [{ value: 0, label: qsTr("No") }, { value: 1, label: qsTr("Once") }, { value: 3, label: qsTr("3 times") }]
+                    current: ins.sel.tries || 0
+                    fontSize: 11.5
+                    onPicked: (v) => ins.save("tries", v)
+                }
+                Row {
+                    visible: (ins.sel.tries || 0) > 0
+                    spacing: 7
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("waiting"); color: ins.t.sideText; font.pixelSize: Theme.fs(12); font.family: ins.t.font }
+                    Field {
+                        id: waitField
+                        width: 64
+                        text: String(ins.sel.tryWait === undefined ? 10 : ins.sel.tryWait)
+                        enabled: !ins.locked
+                        function commit() {
+                            const v = Number(text.replace(",", "."))
+                            if (isNaN(v)) { text = String(ins.sel.tryWait === undefined ? 10 : ins.sel.tryWait); return }
+                            ins.save("tryWait", Math.max(0, Math.min(3600, v)))
+                        }
+                        onAccepted: commit()
+                        Connections { target: waitField.input; function onEditingFinished() { waitField.commit() } }
+                    }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("seconds between"); color: ins.t.sideMuted; font.pixelSize: Theme.fs(12); font.family: ins.t.font }
+                }
+                Row {
+                    width: parent.width
+                    spacing: 7
+                    Rectangle {
+                        y: 2
+                        width: 12; height: 12; radius: Tokens.square ? 0 : 6
+                        color: Tokens.mono ? Tokens.paper : Tokens.bad
+                        border.width: Tokens.mono ? 1.5 : 0; border.color: Tokens.ink
+                    }
+                    Text {
+                        width: parent.width - 19; wrapMode: Text.Wrap
+                        text: ins.sel.errWired ? qsTr("What didn’t work goes along the red plug, with why ({why}) and its code ({code}).")
+                                               : qsTr("The run stops here. Or drag from the red plug under the box to say what happens then: a notice, another try, anything.")
+                        color: ins.t.sideMuted; font.pixelSize: Theme.fs(11.5); font.family: ins.t.font
                     }
                 }
             }

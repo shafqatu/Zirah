@@ -1,0 +1,81 @@
+# Zirah: zirah-workflows-agent (src/workflows/agent), in the session, starts
+# the workflows whose starters are events: files in a folder, a drive or a
+# phone plugged in, Wi-Fi, VPN, back online, waking up, logging in, files
+# arriving, and (0.9.7) a web hook. For the web hook it listens on 127.0.0.1
+# only, while an allowed workflow has one, so a fault in reading a request
+# must not reach the rest of your account.
+#
+# It may read your files and drives (to see what's new), keep its own notes,
+# open a phone's photos (jmtpfs or ifuse, in a folder of its own), start the
+# runner (in its own profile) and Zirah Workflows' small windows, and use the
+# buses. It can't change a workflow, which ones are allowed, where they may
+# send or their hooks' secrets, nor anything that runs later. (Zirah's kernel,
+# 6.12, doesn't enforce AppArmor's network and D-Bus rules yet; the file
+# rules hold.)
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-workflows-agent /usr/libexec/zirah-workflows-agent {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/private-files-strict>
+
+  # The web hook (127.0.0.1), the kernel's device and route news, the buses
+  network inet stream,
+  network inet6 stream,
+  network netlink raw,
+  network netlink dgram,
+  network unix,
+  unix,
+  dbus,
+
+  # ---- The system --------------------------------------------------------
+  /usr/libexec/zirah-workflows-agent mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  @{sys}/** r,
+  @{PROC}/ r,
+  @{PROC}/** r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
+  # Which program is calling (the runner, Zirah Workflows, the shell, Search:
+  # each may have walls of its own), and whether the lock screen is up. Read
+  # only: it can't trace or change another program.
+  ptrace (read),
+  # Stop a run (the top bar's Stop). Nothing else: Ask me's window goes when
+  # its input closes, so no program outside these walls can be signalled
+  signal (send) peer=zirah-workflow-run,
+  /run/dbus/system_bus_socket rw,
+  owner @{run}/user/@{uid}/bus rw,
+
+  # The runner, in its own walls; Zirah Workflows' "Ask me" window
+  /usr/libexec/zirah-workflow-run Px,
+  /usr/bin/zirah-workflows Ux,
+  # A phone's photos: its own folder, opened and closed by FUSE's helpers
+  /usr/bin/{ifuse,jmtpfs,fusermount3,fusermount} Ux,
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/zirah-workflows/{,**} rw,
+
+  # ---- Your files: read, to see what's new -----------------------------------
+  owner @{HOME}/ r,
+  owner @{HOME}/** r,
+  /media/ r,
+  owner /media/*/ r,
+  owner /media/*/** r,
+  owner /run/media/*/ r,
+  owner /run/media/*/** r,
+  # Its own notes (which files it has seen, when it last ran)
+  owner @{HOME}/.local/state/ w,
+  owner @{HOME}/.local/state/zirah/ w,
+  owner @{HOME}/.local/state/zirah/workflows/{,**} rwkl,
+
+  # ---- Never --------------------------------------------------------------
+  # (a deny wins over every allow above)
+  deny @{HOME}/.config/zirah/workflows/{,**} wl,
+  deny @{HOME}/.local/state/zirah/workflows/{allowed,web,hooks}.json wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart}/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+
+  include if exists <local/zirah.workflows-agent>
+}

@@ -34,6 +34,13 @@ qt_add_qml_module(zirah-workflows
         StartersSheet.qml
         DescribeSheet.qml
         Toast.qml
+        MiniFlow.qml
+        QuestionField.qml
+        GalleryPage.qml
+        RunsPage.qml
+        LookInside.qml
+        AskWindow.qml
+        ShareSheet.qml
     SOURCES
         workflowsapp.cpp workflowsapp.h
         editor.cpp editor.h

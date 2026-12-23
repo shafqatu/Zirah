@@ -6,6 +6,8 @@
 //   zirah-workflows --run ID [--by STARTER] [FILE…]
 //                                             runs it (hands over to /usr/libexec/zirah-workflow-run;
 //                                             the desktop, Files and Zirah Jobs start it so)
+//   zirah-workflows --ask ID                  the small window a running workflow asks
+//                                             through (its agent starts it: Ask me)
 //   zirah-workflows --screenshot OUT.png --theme NAME [--dark] --step STEP
 //                                             the window as a step of the design shows it
 #include "activation.h"
@@ -22,7 +24,10 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <QSocketNotifier>
+#include <cerrno>
 #include <cstdio>
+#include <sys/stat.h>
 #include <cstring>
 #include <unistd.h>
 #include <vector>
@@ -128,6 +133,7 @@ int main(int argc, char *argv[])
         const QString a = args.at(i);
         if (a == QLatin1String("--open") && i + 1 < args.size()) start.insert("open", args.at(++i));
         else if (a == QLatin1String("--new")) start.insert("new", true);
+        else if (a == QLatin1String("--ask") && i + 1 < args.size()) start.insert("ask", args.at(++i));
         else if (a == QLatin1String("--files")) { start.insert("files", args.mid(i + 1)); break; }
         else if (a == QLatin1String("--screenshot") && i + 1 < args.size()) qputenv("ZIRAH_SNAPSHOT", args.at(++i).toLocal8Bit());
         else if (a == QLatin1String("--theme") && i + 1 < args.size()) demo.insert("theme", args.at(++i));
@@ -146,12 +152,31 @@ int main(int argc, char *argv[])
     // One window: a start with a window already open hands it what was asked
     // (Zirah Jobs' "Open in Zirah Workflows", Files' "New workflow from
     // these…", a .fxflow opened) and that window comes forward
-    if (!start.contains("demo") && qEnvironmentVariableIsEmpty("ZIRAH_SNAPSHOT") && !handedOver(start)) return 0;
+    // (Ask me's window is its own: it never takes over the main one)
+    const bool asking = start.contains("ask") || demo.value("step").toString() == QLatin1String("Ask me");
+    if (!asking && !start.contains("demo") && qEnvironmentVariableIsEmpty("ZIRAH_SNAPSHOT") && !handedOver(start)) return 0;
+
+    // Ask me's window, opened by the agent: it goes when the agent closes its
+    // input (the question was answered elsewhere, or the run went)
+    if (start.contains("ask")) {
+        struct stat st{};
+        if (::fstat(STDIN_FILENO, &st) == 0 && S_ISFIFO(st.st_mode)) {
+            auto *in = new QSocketNotifier(STDIN_FILENO, QSocketNotifier::Read, &app);
+            QObject::connect(in, &QSocketNotifier::activated, &app, [in] {
+                char b[256];
+                const ssize_t n = ::read(STDIN_FILENO, b, sizeof b);
+                if (n == 0 || (n < 0 && errno != EINTR && errno != EAGAIN)) {
+                    in->setEnabled(false);
+                    QCoreApplication::quit();
+                }
+            });
+        }
+    }
 
     WorkflowsApp::setStart(start);
     QQmlApplicationEngine engine;
     zirah::registerAppTypes(engine);
-    engine.loadFromModule("Zirah.Workflows", "Main");
+    engine.loadFromModule("Zirah.Workflows", asking ? "AskWindow" : "Main");
     if (engine.rootObjects().isEmpty()) return 1;
     zirah::paintWholeFramesForAllWindows();
     zirah::snapshotIfAsked();
