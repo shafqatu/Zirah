@@ -26,7 +26,8 @@ Window {
     readonly property bool asking: (q.id || "") !== ""
     readonly property var boxes: q.boxes || []
     property string chosen: ""
-    onQChanged: chosen = boxes.length > 0 ? boxes[0].box : ""
+    // (from q itself: when q changes first, "boxes" may not be worked out yet)
+    onQChanged: chosen = (q.boxes || []).length > 0 ? q.boxes[0].box : ""
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight, -1, Layer.KeyboardNone, "zirah-box-link")

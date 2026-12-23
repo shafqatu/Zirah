@@ -18,8 +18,8 @@ Item {
     readonly property bool classic: t.style === "unix" || t.style === "gray"
     readonly property bool dark: t.dark === true
     readonly property var port: SignIns.ports.length > 0 ? SignIns.ports[0] : null
-    readonly property real left: port ? Math.max(0, port.until - SignIns.now) / 1000 : 0
-    readonly property string time: Say.digits(Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0"))
+    readonly property real secondsLeft: port ? Math.max(0, port.until - SignIns.now) / 1000 : 0
+    readonly property string time: Say.digits(Math.floor(secondsLeft / 60) + ":" + String(Math.floor(secondsLeft % 60)).padStart(2, "0"))
     readonly property string who: !port ? "" : SignIns.ports.length > 1 ? qsTr("%n boxes", "", SignIns.ports.length) : SignIns.title(port.box)
     readonly property color fill: mono ? "#000000" : classic ? t.accent : dark ? Qt.rgba(0.376, 0.647, 0.98, 0.45) : t.accent
     readonly property color ink: "#FFFFFF"

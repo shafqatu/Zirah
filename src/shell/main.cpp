@@ -273,6 +273,8 @@ static void takePicture()
         // (the made-up notifications first, so a panel opened next has them)
         if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
             NotificationServer::instance()->sample(notify);
+        // Sign-ins coming back to Linux boxes (signins.h, before its card opens): "port" (the light; with _OPEN=signin its card), "which", "sent"
+        if (const QString signin = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SIGNIN"); !signin.isEmpty()) SignIns::create(nullptr, nullptr)->picture(signin);
         // "arrange": arranging the top bar (ArrangeBar.qml); "quick:bt": Quick settings, with the page
         // behind a tile; a panel by its name otherwise
         if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);
@@ -290,8 +292,6 @@ static void takePicture()
         if (open.startsWith(QLatin1String("keyboard")) && Typing::instance()) Typing::instance()->setKeyboardShown(true);
         // The helper's warnings (warnings.h): stopped, why, third, frozen, battery, battery3, battery2, disk, empty
         if (const QString what = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_WARNING"); !what.isEmpty()) Warnings::create(nullptr, nullptr)->sample(what);
-        // Sign-ins coming back to Linux boxes (signins.h): "port" (the light; with _OPEN=signin its card), "which", "sent"
-        if (const QString signin = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SIGNIN"); !signin.isEmpty()) SignIns::create(nullptr, nullptr)->picture(signin);
         // The shortcut sheet (keysheet.h): "held", "kept find=colour", "held mac ctrl app=org.zirah.Files"
         if (const QString keys = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_SHEET"); !keys.isEmpty()) KeySheet::create(nullptr, nullptr)->sample(keys);
         const QString explain = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_EXPLAIN");

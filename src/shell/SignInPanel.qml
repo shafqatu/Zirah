@@ -37,7 +37,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property real total: Math.max(1, modelData.until - modelData.opened)
-                readonly property real left: Math.max(0, modelData.until - SignIns.now)
+                readonly property real msLeft: Math.max(0, modelData.until - SignIns.now)
                 width: col.width
                 spacing: 0
                 Rectangle { visible: one.index > 0; width: parent.width; height: 1; color: panel.mono ? "#000000" : panel.t.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.1) }
@@ -76,7 +76,7 @@ Item {
                     border.width: panel.mono || panel.square ? 1 : 0; border.color: panel.mono ? "#000000" : panel.t.popBorder
                     clip: true
                     Rectangle {
-                        width: parent.width * (one.left / one.total); height: parent.height
+                        width: parent.width * (one.msLeft / one.total); height: parent.height
                         radius: parent.radius
                         color: panel.mono ? "#000000" : panel.t.accent
                         Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 900 } }
@@ -86,7 +86,7 @@ Item {
                 Item {
                     width: parent.width; height: opened.implicitHeight
                     Text { textFormat: Text.PlainText; id: opened; text: qsTr("Opened %1").arg(Say.date(new Date(one.modelData.opened), "HH:mm")); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5) }
-                    Text { textFormat: Text.PlainText; anchors.right: parent.right; text: qsTr("%1 left").arg(panel.clock(one.left)); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Text { textFormat: Text.PlainText; anchors.right: parent.right; text: qsTr("%1 left").arg(panel.clock(one.msLeft)); color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5) }
                 }
                 Item { width: 1; height: 12 }
                 Rectangle { width: parent.width; height: 1; color: panel.mono ? "#000000" : panel.t.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.1) }
