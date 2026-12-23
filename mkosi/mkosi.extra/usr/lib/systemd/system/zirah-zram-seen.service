@@ -1,0 +1,22 @@
+# zram's device is seen at once, not only at coldplug (found in the signed
+# 0.9.6 images' QEMU test, 23 Dec 2026). The zram generator makes /dev/zram0
+# before udev runs, so systemd learns of the device only when coldplug
+# (systemd-udev-trigger) replays the kernel's events. On sealed Zirah
+# coldplug waits for the add-ons' merge (systemd-sysext.service.d/zirah.conf),
+# the merge for zirah-addons-link, that for local-fs.target, /tmp (a tmpfs)
+# for swap.target, and swap.target for zram0's swap: nothing moved until the
+# device's job timed out after 90 s ("Starting Wi-Fi and Bluetooth…" stood
+# at 52% at every start, and the serial console never came). Replaying
+# zram0's own event as soon as udev runs lets the start go on.
+[Unit]
+Description=Tell systemd about the zram device before coldplug
+DefaultDependencies=no
+Wants=systemd-udevd.service
+After=systemd-udevd.service
+Before=systemd-zram-setup@zram0.service dev-zram0.swap swap.target
+ConditionPathExists=/sys/block/zram0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=udevadm trigger --action=add --settle /sys/block/zram0

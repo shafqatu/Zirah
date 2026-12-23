@@ -175,7 +175,10 @@ QList<Place> places(wall::Kind kind, const wall::Places &p)
         return out;
     }
     out << Place{"/usr", kRead} << Place{"/etc", kRead} << Place{"/var/cache/fontconfig", kRead} << Place{"/sys/devices/system/cpu", kRead}
-        << Place{"/proc/self", kRead} << Place{"/dev/urandom", kRead} << Place{"/dev/null", kRead};
+        << Place{"/proc/self", kRead} << Place{"/dev/urandom", kRead} << Place{"/dev/null", kRead}
+        // The name server's address: /etc/resolv.conf points to systemd-resolved's file in /run (without it an
+        // online widget can't look up its hosts' names). Only these two files of /run; missing ones are skipped.
+        << Place{"/run/systemd/resolve/stub-resolv.conf", kRead} << Place{"/run/systemd/resolve/resolv.conf", kRead};
     if (!home.isEmpty()) {
         // The person's own fonts (Control Panel › Fonts) and pointer pictures
         out << Place{home + "/.fonts", kRead} << Place{home + "/.fonts.conf", kRead} << Place{home + "/.fonts.conf.d", kRead}
@@ -719,6 +722,13 @@ int checkWidget(wall::Kind kind, bool online, const wall::Places &places)
     }
     c.refused(QStringLiteral("a thread started before sealing: socket(AF_INET, SOCK_RAW)"), threadSocket < 0, threadErr);
     if (online) {
+        {
+            const int r = open("/etc/resolv.conf", O_RDONLY | O_CLOEXEC);
+            const int err = errno;
+            c.works(QStringLiteral("reading /etc/resolv.conf (the name server's address)"), r >= 0,
+                    r >= 0 ? QString() : QString::fromLocal8Bit(strerror(err)));
+            if (r >= 0) close(r);
+        }
         c.works(QStringLiteral("socket(AF_INET), socket(AF_INET6, SOCK_DGRAM), netlink route"),
                 trySocket(AF_INET, SOCK_STREAM, 0) >= 0 && trySocket(AF_INET6, SOCK_DGRAM, 0) >= 0 && trySocket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE) >= 0);
         c.refusedIf(QStringLiteral("socket(AF_NETLINK, NETLINK_KOBJECT_UEVENT)"), [&] { return trySocket(AF_NETLINK, SOCK_RAW, NETLINK_KOBJECT_UEVENT) < 0; });
