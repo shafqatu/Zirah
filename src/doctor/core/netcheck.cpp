@@ -258,7 +258,7 @@ Verdict judge(const Facts &f)
     } else if (f.router.state == 1) {
         routerOk = true;
         node(QStringLiteral("router"), QStringLiteral("router"), Words::tr("Router"),
-             f.router.ms >= 0 ? Words::tr("Answers in %1").arg(ms(f.router.ms)) : Words::tr("Answers"), QStringLiteral("ok"));
+             f.router.ms >= 0 ? Words::tr("Answers in %1").arg(ms(f.router.ms)) : Words::tr("Answers", "it responds"), QStringLiteral("ok"));
     } else if (!f.gatewayMac.isEmpty()) {
         routerOk = true;
         node(QStringLiteral("router"), QStringLiteral("router"), Words::tr("Router"), Words::tr("It’s there"), QStringLiteral("ok"));
@@ -338,7 +338,7 @@ Verdict judge(const Facts &f)
              QStringLiteral("cp:network"), openNet);
     } else if (f.names.state == 1) {
         node(QStringLiteral("names"), QStringLiteral("names"), Words::tr("Names (DNS)"),
-             f.names.ms >= 0 ? Words::tr("Answers in %1").arg(ms(f.names.ms)) : Words::tr("Answers"), QStringLiteral("ok"));
+             f.names.ms >= 0 ? Words::tr("Answers in %1").arg(ms(f.names.ms)) : Words::tr("Answers", "it responds"), QStringLiteral("ok"));
         node(QStringLiteral("web"), QStringLiteral("link"), Words::tr("Websites"), Words::tr("Can be found"), QStringLiteral("ok"));
     } else {
         node(QStringLiteral("names"), QStringLiteral("names"), Words::tr("Names (DNS)"), Words::tr("Not checked"), QStringLiteral("none"));

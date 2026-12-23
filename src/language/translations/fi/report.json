@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, 1 maassa",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, alkaen %2.",
  "%1, since %2@@a company; a day": "%1, alkaen %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah-lääkäri näyttää kunkin yhdellä korjauksella.",
  "%Ln ad and tracking companies": [
   "%Ln mainos- ja seurantayritys",
   "%Ln mainos- ja seurantayritystä"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Neljä riviä oikeassa yläkulmassa. Koko raportti, jos haluat.",
  "From Backup@@where a record comes from: Zirah Backup": "Varmuuskopioista",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsolista ja päiväkirjasta",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah-lääkäriltä, kun se on käytössä",
  "Good afternoon.": "Hyvää iltapäivää.",
  "Good evening.": "Hyvää iltaa.",
  "Good morning.": "Hyvää huomenta.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Avaa Päivitykset…",
  "Open Week": "Avaa viikko",
  "Open Week %1": "Avaa viikko %1",
+ "Open Zirah Doctor…": "Avaa Zirah-lääkäri…",
  "Open week %1": "Avaa viikko %1",
  "Personal › Notifications": "Henkilökohtainen › Ilmoitukset",
  "Pick a week in Earlier Weeks first": "Valitse ensin viikko kohdasta Aiemmat viikot",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Sivustojen nimet poistuvat 30 päivän jälkeen. Luvut säilyvät.",
  "Sites you opened": "Avaamasi sivustot",
  "Sites you opened in a browser": "Sivustot, jotka avasit selaimessa",
+ "Six small records on this computer, added up once a week.": "Kuusi pientä tallennetta tällä tietokoneella, laskettu yhteen kerran viikossa.",
  "Space, disk health, apps that stopped": "Tila, levyn kunto, pysähtyneet sovellukset",
  "Started %Ln times@@the computer": [
   "Käynnistetty %Ln kerran",
@@ -343,6 +347,16 @@
   "Mikrofoni oli päällä %Ln kertaa. Kamera ei koskaan."
  ],
  "The microphone was on once: %1.": "Mikrofoni oli päällä kerran: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoisen asian",
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoista asiaa"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoisen asian.",
+  "Kuukausittainen tarkastus löysi %Ln katsomisen arvoista asiaa."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Kuukausittainen tarkastus löysi 1 katsomisen arvoisen asian",
+ "The monthly check-up found 1 thing worth a look.": "Kuukausittainen tarkastus löysi 1 katsomisen arvoisen asian.",
  "The next one came on %1.@@a backup": "Seuraava tuli: %1.",
  "The professor doesn’t write at the moment.": "Professori ei kirjoita tällä hetkellä.",
  "The same company as the ones from before": "Sama yritys kuin aiemmilla",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Viikko, jolloin %1 pysähteli koko ajan",
  "The week %1 went to new places@@an app": "Viikko, jolloin %1 kävi uusissa osoitteissa",
  "The week an update went back": "Viikko, jolloin päivitys peruttiin",
+ "The week of the monthly check-up": "Kuukausittaisen tarkastuksen viikko",
  "The week the backup drive stayed in the drawer": "Viikko, jolloin varmuuskopioasema jäi kaappiin",
  "The week the disk filled up": "Viikko, jolloin levy täyttyi",
  "The week the disk showed its age": "Viikko, jolloin levy alkoi näyttää ikäänsä",
@@ -373,6 +388,7 @@
  "What came, what went back": "Mitä tuli, mitä peruttiin",
  "What changed, and if anything went back": "Mikä muuttui ja palautettiinko jotain",
  "What is odd about %1?@@an app": "Mikä on outoa sovelluksessa %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Mitä se löysi katsomisen arvoista",
  "What others on this computer did": "Mitä muut tämän tietokoneen käyttäjät tekivät",
  "What was stopped": "Mitä pysäytettiin",
  "What you wrote, typed or said": "Mitä kirjoitit, naputit tai sanoit",
@@ -390,6 +406,7 @@
  "Your mail server": "Sähköpostipalvelimesi",
  "Zirah Backup isn’t set up": "Varmuuskopiointia ei ole määritetty",
  "Zirah Backup isn’t set up.": "Varmuuskopiointia ei ole määritetty.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah-lääkäri näyttää ne, kunkin yhdellä korjauksella.",
  "Zirah and %Ln apps": [
   "Zirah ja %Ln sovellus",
   "Zirah ja %Ln sovellusta"

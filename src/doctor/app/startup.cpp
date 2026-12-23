@@ -366,7 +366,7 @@ void StartupCheck::refreshGlance()
 {
     // No tile of its own on the home page: the Speed tile's neighbour in the check-up's rows
     QVariantMap g{{"tone", m_waits.isEmpty() && m_slower.count == 0 ? "ok" : "warn"},
-                  {"toneText", m_waits.isEmpty() && m_slower.count == 0 ? tr("Fine") : tr("Worth a look")}};
+                  {"toneText", m_waits.isEmpty() && m_slower.count == 0 ? tr("Fine", "result") : tr("Worth a look")}};
     if (!m_starts.isEmpty()) {
         const int on = appsOn();
         const QString secs = secondsText(num(m_starts.first().toObject(), "total"));

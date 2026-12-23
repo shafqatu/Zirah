@@ -56,7 +56,7 @@ QVariantList disks(const QJsonObject &report)
         d.insert(QStringLiteral("label"), labelOf(d));
         const bool system = o.value(QLatin1String("system")).toBool();
         const bool usb = o.value(QLatin1String("kind")).toString() == QLatin1String("usb") || o.value(QLatin1String("removable")).toBool();
-        d.insert(QStringLiteral("where"), system ? Words::tr("This computer’s own disk") : usb ? Words::tr("Plugged in") : Words::tr("Inside"));
+        d.insert(QStringLiteral("where"), system ? Words::tr("This computer’s own disk") : usb ? Words::tr("Plugged in") : Words::tr("Inside", "a disk inside the computer"));
         // What its own report says, in the order worth reading
         QVariantList stats;
         auto stat = [&stats](const QString &name, const QString &value) { stats << QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("value"), value}}; };
@@ -310,7 +310,7 @@ QVariantMap glance(const Look &l)
                             {QStringLiteral("text"), QStringLiteral("%1%").arg(qMin(h, 100))}, {QStringLiteral("tone"), t}};
     }
     const QString toneText = tone == QLatin1String("bad") ? Words::tr("Do it today") : tone == QLatin1String("warn") ? Words::tr("Worth a look")
-                           : tone == QLatin1String("ok") ? Words::tr("Fine") : Words::tr("Not reported");
+                           : tone == QLatin1String("ok") ? Words::tr("Fine", "result") : Words::tr("Not reported");
     // Only the disks that report count: a virtual disk is listed but says nothing
     int n = 0;
     for (const QVariant &v : l.disks) n += v.toMap().value(QStringLiteral("tone")).toString() != QLatin1String("none");

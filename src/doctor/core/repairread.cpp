@@ -411,7 +411,7 @@ QVariantMap glance(const Look &l)
     QString foot;
     if (u.here) foot = !u.ready.isEmpty() ? Words::tr("Restart to finish the update") : !u.available.isEmpty() ? Words::tr("Zirah %1 is out").arg(u.available)
                                                                                           : Words::tr("Up to date");
-    return {{QStringLiteral("tone"), worst}, {QStringLiteral("toneText"), worst == QLatin1String("ok") ? Words::tr("Fine") : Words::tr("Worth a look")},
+    return {{QStringLiteral("tone"), worst}, {QStringLiteral("toneText"), worst == QLatin1String("ok") ? Words::tr("Fine", "result") : Words::tr("Worth a look")},
             {QStringLiteral("foot"), foot}, {QStringLiteral("lines"), lines}};
 }
 }

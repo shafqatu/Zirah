@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Injini ya viendeshi vya wingu haipo kwenye kompyuta hii (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Huduma ya viendeshi vya wingu haijibu.",
  "Control Panel didn’t open.": "Paneli Dhibiti haikufunguka.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Faili haikuweza kusubiri jibu la Dropbox: milango %1, %2 na %3 yote inatumika. Funga programu inayoitumia kisha ujaribu tena.",
  "Files couldn’t wait for the browser (%1).": "Faili haikuweza kusubiri kivinjari (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox haikuweza kuanzishwa kwa ajili ya kuingia.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Faili nyingi zilifutwa upande mmoja kwa wakati mmoja, kwa hivyo Faili haijazifuta upande mwingine bado.",

@@ -351,7 +351,7 @@ void SpaceCheck::build()
         QVariantMap x = row(QStringLiteral("model:") + m.id, QStringLiteral("disk"), QStringLiteral("model"), tr("AI model “%1”").arg(m.name),
                             m.since.isEmpty() ? tr("Not the one in use")
                                               : tr("Not the one in use; here since %1").arg(QLocale().toString(QDate::fromString(m.since, Qt::ISODate), QStringLiteral("d MMM yyyy"))),
-                            m.bytes, QStringLiteral("gone"), tr("Downloaded again from Control Panel › AI"), true);
+                            m.bytes, QStringLiteral("gone"), tr("Downloaded again from Control Panel › Professor"), true);
         x.insert("admin", true);
         x.insert("action", QStringLiteral("do:space:review:model:") + m.id);
         x.insert("actionLabel", tr("Review…"));
@@ -625,7 +625,7 @@ void SpaceCheck::refreshGlance()
     if (!m_looked) m_disk = d;
     const double pct = d.percent();
     const qint64 gb = 1000LL * 1000 * 1000;
-    QString tone = QStringLiteral("ok"), words = tr("Fine");
+    QString tone = QStringLiteral("ok"), words = tr("Fine", "result");
     if (d.total <= 0) { tone = QStringLiteral("none"); words = QString(); }
     else if (d.free < gb || pct >= 0.98) { tone = QStringLiteral("bad"); words = tr("Nearly full"); }
     else if (pct >= 0.9 || d.free < 5 * gb) { tone = QStringLiteral("warn"); words = tr("Getting full"); }

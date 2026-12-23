@@ -2,10 +2,12 @@
 
 #include "addontexts.h"
 #include "gcide.h"
+#include "language.h"
 #include "passwordwait.h"
 #include "speech.h"
 
 #include <QClipboard>
+#include <QCollator>
 #include <QCoreApplication>
 #include <QJSEngine>
 #include <QDBusConnection>
@@ -20,9 +22,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
+
+#include <algorithm>
 
 namespace
 {
@@ -35,20 +40,45 @@ struct Lang {
     bool fromEnglish, toEnglish;
 };
 const Lang kLangs[] = {
-    {"afr", "Afrikaans", true, true},  {"ara", "Arabic", true, true},     {"bul", "Bulgarian", true, false},
-    {"cat", "Catalan", true, true},    {"zho", "Chinese", true, false},   {"hrv", "Croatian", true, true},
-    {"ces", "Czech", true, true},      {"dan", "Danish", true, true},     {"nld", "Dutch", true, true},
-    {"epo", "Esperanto", false, true}, {"fin", "Finnish", true, true},    {"fra", "French", true, true},
-    {"deu", "German", true, true},     {"ell", "Greek", true, true},      {"hin", "Hindi", true, false},
-    {"hun", "Hungarian", true, true},  {"isl", "Icelandic", false, true}, {"ind", "Indonesian", true, false},
-    {"gle", "Irish", true, true},      {"ita", "Italian", true, true},    {"jpn", "Japanese", true, true},
-    {"kha", "Khasi", false, true},     {"kur", "Kurdish", false, true},   {"lat", "Latin", true, true},
-    {"lit", "Lithuanian", true, true}, {"nor", "Norwegian", true, false}, {"pol", "Polish", true, true},
-    {"por", "Portuguese", true, true}, {"rom", "Romani", true, false},     {"rus", "Russian", true, true},
-    {"srp", "Serbian", true, true},    {"slk", "Slovak", false, true},    {"slv", "Slovenian", false, true},
-    {"spa", "Spanish", true, true},    {"swh", "Swahili", true, true},    {"swe", "Swedish", true, true},
-    {"tur", "Turkish", true, true},    {"cym", "Welsh", true, true},
+    {"afr", QT_TRANSLATE_NOOP("DictApp", "Afrikaans"), true, true},  {"ara", QT_TRANSLATE_NOOP("DictApp", "Arabic"), true, true},     {"bul", QT_TRANSLATE_NOOP("DictApp", "Bulgarian"), true, false},
+    {"cat", QT_TRANSLATE_NOOP("DictApp", "Catalan"), true, true},    {"zho", QT_TRANSLATE_NOOP("DictApp", "Chinese"), true, false},   {"hrv", QT_TRANSLATE_NOOP("DictApp", "Croatian"), true, true},
+    {"ces", QT_TRANSLATE_NOOP("DictApp", "Czech"), true, true},      {"dan", QT_TRANSLATE_NOOP("DictApp", "Danish"), true, true},     {"nld", QT_TRANSLATE_NOOP("DictApp", "Dutch"), true, true},
+    {"epo", QT_TRANSLATE_NOOP("DictApp", "Esperanto"), false, true}, {"fin", QT_TRANSLATE_NOOP("DictApp", "Finnish"), true, true},    {"fra", QT_TRANSLATE_NOOP("DictApp", "French"), true, true},
+    {"deu", QT_TRANSLATE_NOOP("DictApp", "German"), true, true},     {"ell", QT_TRANSLATE_NOOP("DictApp", "Greek"), true, true},      {"hin", QT_TRANSLATE_NOOP("DictApp", "Hindi"), true, false},
+    {"hun", QT_TRANSLATE_NOOP("DictApp", "Hungarian"), true, true},  {"isl", QT_TRANSLATE_NOOP("DictApp", "Icelandic"), false, true}, {"ind", QT_TRANSLATE_NOOP("DictApp", "Indonesian"), true, false},
+    {"gle", QT_TRANSLATE_NOOP("DictApp", "Irish"), true, true},      {"ita", QT_TRANSLATE_NOOP("DictApp", "Italian"), true, true},    {"jpn", QT_TRANSLATE_NOOP("DictApp", "Japanese"), true, true},
+    {"kha", QT_TRANSLATE_NOOP("DictApp", "Khasi"), false, true},     {"kur", QT_TRANSLATE_NOOP("DictApp", "Kurdish"), false, true},   {"lat", QT_TRANSLATE_NOOP("DictApp", "Latin"), true, true},
+    {"lit", QT_TRANSLATE_NOOP("DictApp", "Lithuanian"), true, true}, {"nor", QT_TRANSLATE_NOOP("DictApp", "Norwegian"), true, false}, {"pol", QT_TRANSLATE_NOOP("DictApp", "Polish"), true, true},
+    {"por", QT_TRANSLATE_NOOP("DictApp", "Portuguese"), true, true}, {"rom", QT_TRANSLATE_NOOP("DictApp", "Romani"), true, false},     {"rus", QT_TRANSLATE_NOOP("DictApp", "Russian"), true, true},
+    {"srp", QT_TRANSLATE_NOOP("DictApp", "Serbian"), true, true},    {"slk", QT_TRANSLATE_NOOP("DictApp", "Slovak"), false, true},    {"slv", QT_TRANSLATE_NOOP("DictApp", "Slovenian"), false, true},
+    {"spa", QT_TRANSLATE_NOOP("DictApp", "Spanish"), true, true},    {"swh", QT_TRANSLATE_NOOP("DictApp", "Swahili"), true, true},    {"swe", QT_TRANSLATE_NOOP("DictApp", "Swedish"), true, true},
+    {"tur", QT_TRANSLATE_NOOP("DictApp", "Turkish"), true, true},    {"cym", QT_TRANSLATE_NOOP("DictApp", "Welsh"), true, true},
 };
+
+// A language's name in the person's language, by FreeDict's code: the list's,
+// and English, Urdu and Pashto beside them (Engine::languageName's English otherwise)
+QString nameOf(const QString &code)
+{
+    if (code == QLatin1String("eng")) return DictApp::tr("English");
+    if (code == QLatin1String("urd")) return DictApp::tr("Urdu");
+    if (code == QLatin1String("pus")) return DictApp::tr("Pashto");
+    for (const Lang &l : kLangs)
+        if (code == QLatin1String(l.code)) return DictApp::tr(l.name);
+    return dict::Engine::languageName(code);
+}
+
+// Names are translated as a sentence has them ("allemand", "bahasa Jerman"):
+// one that starts a list's line or a menu's item gets its capital
+QString startOfLine(const QString &text)
+{
+    return text.isEmpty() ? text : QLocale(zirah::language::current()).toUpper(text.left(1)) + text.mid(1);
+}
+
+// "English → German" in the person's language (Urdu, Pashto and Arabic write ←)
+QString pairTitle(const QString &from, const QString &to)
+{
+    return startOfLine(DictApp::tr("%1 → %2").arg(nameOf(from), nameOf(to)));
+}
 
 const char *kUpdates = "org.zirah.Updates";
 const char *kUpdatesPath = "/org/zirah/Updates";
@@ -269,6 +299,8 @@ void DictApp::show(const Shown &s)
     }
     m_entry = m_language.isEmpty() ? m_engine.entry(s.word) : m_engine.entryIn(m_language, s.word);
     m_entry.insert("language", m_language);
+    if (const QStringList codes = m_language.section(u'-', 1).split(u'-'); m_language.startsWith(QLatin1String("freedict-")) && codes.size() == 2)
+        m_entry.insert("title", pairTitle(codes[0], codes[1]));
     emit entryChanged();
     if (m_entry.value("found").toBool()) remember(m_entry.value("word").toString());
     // The list follows the word shown while the search is empty (a word
@@ -308,8 +340,14 @@ QVariantList DictApp::namedLanguages()
     QVariantList out = m_engine.languages();
     for (QVariant &v : out) {
         QVariantMap m = v.toMap();
-        if (!m.value("three").toBool()) continue;
-        m.insert("title", tr("Urdu, Pashto and English"));
+        if (m.value("three").toBool()) {
+            m.insert("title", tr("Urdu, Pashto and English"));
+        } else {
+            const QString from = m.value("fromCode").toString(), to = m.value("toCode").toString();
+            m.insert("from", nameOf(from));
+            m.insert("to", nameOf(to));
+            m.insert("title", pairTitle(from, to));
+        }
         v = m;
     }
     return out;
@@ -480,13 +518,19 @@ QVariantList DictApp::languageAddons() const
         else if (s == QLatin1String("on")) state = QStringLiteral("on");
         else if (s == QLatin1String("ready") || s == QLatin1String("waiting")) state = QStringLiteral("restart");
         else if (s == QLatin1String("bad")) state = QStringLiteral("failed");
-        QString pairs = l.fromEnglish && l.toEnglish ? tr("English ⇄ %1").arg(QLatin1String(l.name))
-                      : l.fromEnglish                ? tr("English → %1").arg(QLatin1String(l.name))
-                                                     : tr("%1 → English").arg(QLatin1String(l.name));
-        out.append(QVariantMap{{"name", name}, {"language", QLatin1String(l.name)}, {"code", QLatin1String(l.code)}, {"pairs", pairs},
+        const QString language = tr(l.name);
+        QString pairs = l.fromEnglish && l.toEnglish ? tr("English ⇄ %1").arg(language)
+                      : l.fromEnglish                ? tr("English → %1").arg(language)
+                                                     : tr("%1 → English").arg(language);
+        out.append(QVariantMap{{"name", name}, {"language", language}, {"shown", startOfLine(language)}, {"code", QLatin1String(l.code)}, {"pairs", pairs},
                                {"state", state}, {"progress", a.value("progress").toInt()},
                                {"size", a.value("downloadSize").toDouble()}, {"published", a.value("published").toBool()}});
     }
+    // (kLangs is in English's order)
+    QCollator byName{QLocale(zirah::language::current())};
+    std::sort(out.begin(), out.end(), [&byName](const QVariant &a, const QVariant &b) {
+        return byName.compare(a.toMap().value("language").toString(), b.toMap().value("language").toString()) < 0;
+    });
     return out;
 }
 

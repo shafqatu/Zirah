@@ -118,7 +118,7 @@ DocPage {
         border.width: 1; border.color: DoctorLook.cardBorder
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: title + ": " + (known ? glance.toneText + ". " + glance.foot : qsTr("Reading"))
+        Accessible.name: title + ": " + (known ? glance.toneText + ". " + glance.foot : qsTr("Reading…"))
         Keys.onReturnPressed: Doctor.go(page)
         Keys.onSpacePressed: Doctor.go(page)
         Rectangle { visible: tile.activeFocus; anchors.fill: parent; anchors.margins: -3; radius: tile.radius + 3; color: "transparent"; border.width: 2; border.color: DoctorLook.accent }
@@ -314,7 +314,7 @@ DocPage {
         // Space: what fills the disk, and what can go (hatched)
         Tile {
             width: tiles.tileWidth
-            area: "space"; title: qsTr("Space"); page: "space"
+            area: "space"; title: qsTr("Space", "room on the disk"); page: "space"
             glance: SpaceCheck.glance
             Column {
                 width: parent.width

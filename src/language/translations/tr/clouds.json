@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Bulut sürücüleri motoru bu bilgisayarda yok (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Bulut sürücüleri hizmeti yanıt vermiyor.",
  "Control Panel didn’t open.": "Denetim Masası açılmadı.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Dosyalar, Dropbox’ın yanıtını bekleyemedi: %1, %2 ve %3 bağlantı noktalarının hepsi kullanımda. Onları kullanan uygulamayı kapatıp yeniden deneyin.",
  "Files couldn’t wait for the browser (%1).": "Dosyalar tarayıcıyı bekleyemedi (%1).",
  "Firefox couldn’t be started for signing in.": "Oturum açmak için Firefox başlatılamadı.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Bir tarafta aynı anda çok sayıda dosya silindi, bu yüzden Dosyalar bunları henüz diğer tarafta silmedi.",

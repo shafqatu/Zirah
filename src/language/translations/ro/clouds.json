@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Motorul unităților cloud nu se află pe acest computer (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Serviciul unităților cloud nu răspunde.",
  "Control Panel didn’t open.": "Panoul de control nu s-a deschis.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Aplicația Fișiere nu a putut aștepta răspunsul Dropbox: porturile %1, %2 și %3 sunt toate ocupate. Închideți aplicația care le folosește și încercați din nou.",
  "Files couldn’t wait for the browser (%1).": "Fișiere nu a putut aștepta browserul (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox nu a putut fi pornit pentru conectare.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Multe fișiere au fost șterse dintr-o parte deodată, așa că Fișiere nu le-a șters încă din cealaltă parte.",

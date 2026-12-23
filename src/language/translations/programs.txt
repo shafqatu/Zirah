@@ -103,3 +103,6 @@ zirah-travel de ur af ar ca cs da es et fi fil fr hi hr hu id it lt lv ms nb nl 
 zirah-travel-engine de ur af ar ca cs da es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr vi zh_CN
 zirah-friend af ar ca cs da de es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr ur vi zh_CN
 zirah-problems ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+#
+# 23 Dec 2026: Zirah Doctor (src/doctor), 0.9.7
+zirah-doctor ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi

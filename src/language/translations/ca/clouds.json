@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "El motor de les unitats al núvol no és en aquest ordinador (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "El servei d’unitats al núvol no respon.",
  "Control Panel didn’t open.": "El Tauler de control no s’ha obert.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Fitxers no ha pogut esperar la resposta de Dropbox: els ports %1, %2 i %3 estan tots ocupats. Tanqueu l’aplicació que els fa servir i torneu-ho a provar.",
  "Files couldn’t wait for the browser (%1).": "Fitxers no ha pogut esperar el navegador (%1).",
  "Firefox couldn’t be started for signing in.": "No s’ha pogut iniciar Firefox per iniciar la sessió.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "S’han suprimit molts fitxers d’una banda alhora, de manera que Fitxers encara no els ha suprimit de l’altra.",

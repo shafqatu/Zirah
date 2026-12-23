@@ -349,7 +349,7 @@ void TempFiles::refreshGlance()
     }
     const qint64 canGo = canGoBytes();
     const bool worth = canGo >= 200LL * 1000 * 1000;
-    setGlance({{"tone", worth ? "warn" : "ok"}, {"toneText", worth ? tr("Worth a look") : tr("Fine")},
+    setGlance({{"tone", worth ? "warn" : "ok"}, {"toneText", worth ? tr("Worth a look") : tr("Fine", "result")},
                {"foot", canGo > 0 ? tr("%1 can go").arg(doctor::size(canGo)) : tr("Nothing old")},
                {"canGo", canGo}, {"canGoText", canGo > 0 ? doctor::size(canGo) : QString()}});
 }

@@ -151,7 +151,7 @@ void Checkup::stepDone(const QVariantList &found, const QVariantList &fine, bool
     const QString shortWords = found.size() == 1 ? found.first().toMap().value("short").toString() : QString();
     if (stoppedHere) result = tr("Stopped");
     else if (timedOut) result = tr("Took too long, so it was left out");
-    else if (found.isEmpty()) result = tr("Fine");
+    else if (found.isEmpty()) result = tr("Fine", "result");
     else if (!shortWords.isEmpty()) result = shortWords;
     else if (found.size() == 1) result = tr("1 thing");
     else result = tr("%n things", nullptr, int(found.size()));

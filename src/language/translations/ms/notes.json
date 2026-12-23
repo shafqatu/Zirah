@@ -5,6 +5,9 @@
  "%n to look at · F7": [
   "%n untuk disemak · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n untuk dilihat · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Bab tidak boleh masuk ke dalam dirinya sendiri.",
  "A picture inside the note": "Gambar di dalam nota",
  "Added to SUMMARY.md": "Ditambah pada SUMMARY.md",
@@ -52,6 +55,7 @@
  "Not in the contents": "Tiada dalam kandungan",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Nota menyimpan perubahan anda yang belum disimpan kali lepas. Simpan, atau tutup untuk melepaskannya.",
  "Notes’ text": "Teks dalam Nota",
+ "Nothing to look at · %1": "Tiada apa untuk dilihat · %1",
  "Numbered List": "Senarai bernombor",
  "Open Folder as a Book…": "Buka folder sebagai buku…",
  "Open a Folder as a Book": "Buka folder sebagai buku",

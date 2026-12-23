@@ -16,7 +16,7 @@ DocPage {
     readonly property int safeCount: SpaceCheck.safe.length
     readonly property var disk: SpaceCheck.disk
 
-    title: !looked ? qsTr("Space")
+    title: !looked ? qsTr("Space", "room on the disk")
          : canGo >= 100e6 ? qsTr("Up to %1 can go").arg(Doctor.size(canGo))
          : qsTr("Disk %1% full: %2 free").arg(disk.percent).arg(disk.freeText)
     text: !looked ? qsTr("Looking at what fills the disk. Nothing changes while Doctor looks.")
@@ -68,7 +68,7 @@ DocPage {
         if (rows.length === 0) return
         const words = set === "downloads" ? qsTr("Files in Downloads you haven’t opened for 90 days. Tick the ones that can go: they go to the Trash, so you can put them back.")
                     : set === "builds" ? qsTr("Folders a project makes again when it’s built. Tick the ones that can go: they go to the Trash.")
-                    : set.startsWith("model:") ? qsTr("An AI model that isn’t the one in use. Control Panel › AI can download it again whenever you like.")
+                    : set.startsWith("model:") ? qsTr("An AI model that isn’t the one in use. Control Panel › Professor can download it again whenever you like.")
                     : ""
         review.show(rows, words)
     }

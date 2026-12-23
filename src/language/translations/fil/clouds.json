@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Wala sa computer na ito ang engine ng mga cloud drive (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Hindi sumasagot ang serbisyo ng mga cloud drive.",
  "Control Panel didn’t open.": "Hindi nabuksan ang Control Panel.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Hindi makapaghintay ang Mga File sa sagot ng Dropbox: ginagamit lahat ang mga port %1, %2 at %3. Isara ang app na gumagamit sa mga ito at subukang muli.",
  "Files couldn’t wait for the browser (%1).": "Hindi nakapaghintay ang Mga File sa browser (%1).",
  "Firefox couldn’t be started for signing in.": "Hindi masimulan ang Firefox para sa pag-sign in.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Maraming file ang na-delete sa isang panig nang sabay-sabay, kaya hindi pa ito dine-delete ng Mga File sa kabilang panig.",

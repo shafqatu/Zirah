@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "क्लाउड ड्राइव का इंजन इस कंप्यूटर पर नहीं है (zirah-rclone)।",
  "Cloud drives’ service isn’t answering.": "क्लाउड ड्राइव की सेवा जवाब नहीं दे रही।",
  "Control Panel didn’t open.": "कंट्रोल पैनल नहीं खुला।",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "फ़ाइलें ऐप Dropbox के जवाब का इंतज़ार नहीं कर सका: पोर्ट %1, %2 और %3 सभी इस्तेमाल में हैं। उन्हें इस्तेमाल कर रहा ऐप बंद करें और फिर से कोशिश करें।",
  "Files couldn’t wait for the browser (%1).": "फ़ाइलें ब्राउज़र का इंतज़ार नहीं कर सकी (%1)।",
  "Firefox couldn’t be started for signing in.": "साइन इन के लिए Firefox शुरू नहीं हो सका।",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "एक तरफ़ एक साथ बहुत सारी फ़ाइलें मिटाई गईं, इसलिए फ़ाइलें ने उन्हें दूसरी तरफ़ अभी नहीं मिटाया है।",

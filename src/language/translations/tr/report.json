@@ -29,6 +29,7 @@
  "%1, in 1 country@@data": "%1, 1 ülkede",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, %2 tarihinden beri.",
  "%1, since %2@@a company; a day": "%1, %2 tarihinden beri",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor her birini tek bir düzeltmeyle gösterir.",
  "%Ln ad and tracking companies": [
   "%Ln reklam ve izleme şirketi"
  ],
@@ -135,6 +136,7 @@
  "Four lines at the top right. The whole report if you want it.": "Sağ üstte dört satır. İsterseniz raporun tamamı.",
  "From Backup@@where a record comes from: Zirah Backup": "Yedekleme’den",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Konsol’dan ve günlükten",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Zirah Doktor’dan, açık olduğunda",
  "Good afternoon.": "İyi günler.",
  "Good evening.": "İyi akşamlar.",
  "Good morning.": "Günaydın.",
@@ -251,6 +253,7 @@
  "Open Updates…": "Güncellemeler’i aç…",
  "Open Week": "Haftayı aç",
  "Open Week %1": "%1. haftayı aç",
+ "Open Zirah Doctor…": "Zirah Doktor’u aç…",
  "Open week %1": "%1. haftayı aç",
  "Personal › Notifications": "Kişisel › Bildirimler",
  "Pick a week in Earlier Weeks first": "Önce “Önceki haftalar” bölümünde bir hafta seçin",
@@ -279,6 +282,7 @@
  "Site names go after 30 days. The counts stay.": "Site adları 30 gün sonra silinir. Sayılar kalır.",
  "Sites you opened": "Açtığınız siteler",
  "Sites you opened in a browser": "Tarayıcıda açtığınız siteler",
+ "Six small records on this computer, added up once a week.": "Bu bilgisayarda haftada bir toplanan altı küçük kayıt.",
  "Space, disk health, apps that stopped": "Alan, disk sağlığı, duran uygulamalar",
  "Started %Ln times@@the computer": [
   "%Ln kez başlatıldı"
@@ -308,6 +312,14 @@
   "Mikrofon %Ln kez açıldı. Kamera hiç açılmadı."
  ],
  "The microphone was on once: %1.": "Mikrofon bir kez açıldı: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Aylık kontrol, bakmaya değer %Ln şey buldu"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Aylık kontrol, bakmaya değer %Ln şey buldu."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Aylık kontrol, bakmaya değer 1 şey buldu",
+ "The monthly check-up found 1 thing worth a look.": "Aylık kontrol, bakmaya değer 1 şey buldu.",
  "The next one came on %1.@@a backup": "Bir sonraki: %1.",
  "The professor doesn’t write at the moment.": "Profesör şu an yazmıyor.",
  "The same company as the ones from before": "Öncekilerle aynı şirket",
@@ -318,6 +330,7 @@
  "The week %1 kept stopping@@an app": "%1 uygulamasının durup durduğu hafta",
  "The week %1 went to new places@@an app": "%1 uygulamasının yeni yerlere gittiği hafta",
  "The week an update went back": "Bir güncellemenin geri alındığı hafta",
+ "The week of the monthly check-up": "Aylık kontrolün haftası",
  "The week the backup drive stayed in the drawer": "Yedek sürücüsünün çekmecede kaldığı hafta",
  "The week the disk filled up": "Diskin dolduğu hafta",
  "The week the disk showed its age": "Diskin yaşını gösterdiği hafta",
@@ -338,6 +351,7 @@
  "What came, what went back": "Ne geldi, ne geri alındı",
  "What changed, and if anything went back": "Ne değişti ve bir şey geri alındı mı",
  "What is odd about %1?@@an app": "%1 uygulamasında garip olan ne?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Bakmaya değer bulduğu şeyler",
  "What others on this computer did": "Bu bilgisayardaki diğer kişilerin yaptıkları",
  "What was stopped": "Neler durduruldu",
  "What you wrote, typed or said": "Yazdıklarınız, tuşladıklarınız ya da söyledikleriniz",
@@ -355,6 +369,7 @@
  "Your mail server": "E-posta sunucunuz",
  "Zirah Backup isn’t set up": "Zirah Yedekleme ayarlanmadı",
  "Zirah Backup isn’t set up.": "Zirah Yedekleme ayarlanmadı.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor onları her biri için tek bir düzeltmeyle gösterir.",
  "Zirah and %Ln apps": [
   "Zirah ve %Ln uygulama"
  ],

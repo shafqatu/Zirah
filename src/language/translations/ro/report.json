@@ -37,6 +37,7 @@
  "%1, in 1 country@@data": "%1, într-o țară",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, din %2.",
  "%1, since %2@@a company; a day": "%1, din %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doctor le arată pe fiecare cu o singură reparare.",
  "%Ln ad and tracking companies": [
   "%Ln companie de publicitate și urmărire",
   "%Ln companii de publicitate și urmărire",
@@ -179,6 +180,7 @@
  "Four lines at the top right. The whole report if you want it.": "Patru rânduri în dreapta sus. Raportul întreg, dacă doriți.",
  "From Backup@@where a record comes from: Zirah Backup": "Din Copii de rezervă",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Din Consolă și jurnal",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Din Zirah Doctor, când este activat",
  "Good afternoon.": "Bună ziua.",
  "Good evening.": "Bună seara.",
  "Good morning.": "Bună dimineața.",
@@ -309,6 +311,7 @@
  "Open Updates…": "Deschide Actualizări…",
  "Open Week": "Deschide săptămâna",
  "Open Week %1": "Deschide săptămâna %1",
+ "Open Zirah Doctor…": "Deschide Zirah Doctor…",
  "Open week %1": "Deschide săptămâna %1",
  "Personal › Notifications": "Personal › Notificări",
  "Pick a week in Earlier Weeks first": "Alegeți mai întâi o săptămână din Săptămâni anterioare",
@@ -341,6 +344,7 @@
  "Site names go after 30 days. The counts stay.": "Numele site-urilor dispar după 30 de zile. Numărătorile rămân.",
  "Sites you opened": "Site-uri deschise de dvs.",
  "Sites you opened in a browser": "Site-urile deschise într-un browser",
+ "Six small records on this computer, added up once a week.": "Șase evidențe mici de pe acest computer, adunate o dată pe săptămână.",
  "Space, disk health, apps that stopped": "Spațiu, starea discului, aplicații oprite",
  "Started %Ln times@@the computer": [
   "Pornit %Ln dată",
@@ -378,6 +382,18 @@
   "Microfonul a fost pornit de %Ln de ori. Camera, niciodată."
  ],
  "The microphone was on once: %1.": "Microfonul a fost pornit o dată: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Verificarea lunară a găsit %Ln lucru care merită o privire",
+  "Verificarea lunară a găsit %Ln lucruri care merită o privire",
+  "Verificarea lunară a găsit %Ln de lucruri care merită o privire"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Verificarea lunară a găsit %Ln lucru care merită o privire.",
+  "Verificarea lunară a găsit %Ln lucruri care merită o privire.",
+  "Verificarea lunară a găsit %Ln de lucruri care merită o privire."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Verificarea lunară a găsit 1 lucru care merită o privire",
+ "The monthly check-up found 1 thing worth a look.": "Verificarea lunară a găsit 1 lucru care merită o privire.",
  "The next one came on %1.@@a backup": "Următoarea a venit pe %1.",
  "The professor doesn’t write at the moment.": "Profesorul nu scrie în acest moment.",
  "The same company as the ones from before": "Aceeași companie ca cele de dinainte",
@@ -388,6 +404,7 @@
  "The week %1 kept stopping@@an app": "Săptămâna în care %1 se oprea întruna",
  "The week %1 went to new places@@an app": "Săptămâna în care %1 a ajuns în locuri noi",
  "The week an update went back": "Săptămâna în care o actualizare a fost anulată",
+ "The week of the monthly check-up": "Săptămâna verificării lunare",
  "The week the backup drive stayed in the drawer": "Săptămâna în care unitatea pentru copii de rezervă a rămas în sertar",
  "The week the disk filled up": "Săptămâna în care s-a umplut discul",
  "The week the disk showed its age": "Săptămâna în care discul și-a arătat vârsta",
@@ -408,6 +425,7 @@
  "What came, what went back": "Ce a venit, ce a fost anulat",
  "What changed, and if anything went back": "Ce s-a schimbat și dacă ceva a fost anulat",
  "What is odd about %1?@@an app": "Ce este ciudat la %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Ce a găsit care merită o privire",
  "What others on this computer did": "Ce au făcut alții pe acest computer",
  "What was stopped": "Ce a fost oprit",
  "What you wrote, typed or said": "Ce ați scris, tastat sau spus",
@@ -425,6 +443,7 @@
  "Your mail server": "Serverul dvs. de e-mail",
  "Zirah Backup isn’t set up": "Copiile de rezervă Zirah nu sunt configurate",
  "Zirah Backup isn’t set up.": "Copiile de rezervă Zirah nu sunt configurate.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doctor le arată, fiecare cu o singură reparare.",
  "Zirah and %Ln apps": [
   "Zirah și %Ln aplicație",
   "Zirah și %Ln aplicații",

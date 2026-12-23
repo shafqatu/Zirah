@@ -33,6 +33,7 @@
  "%1, in 1 country@@data": "%1, in 1 Land",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, seit %2.",
  "%1, since %2@@a company; a day": "%1, seit %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor zeigt jeden Fund mit einer Lösung.",
  "%Ln ad and tracking companies": [
   "%Ln Werbe- und Tracking-Firma",
   "%Ln Werbe- und Tracking-Firmen"
@@ -157,6 +158,7 @@
  "Four lines at the top right. The whole report if you want it.": "Vier Zeilen oben rechts. Der ganze Bericht, wenn du ihn willst.",
  "From Backup@@where a record comes from: Zirah Backup": "Aus „Sicherung“",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Aus Konsole und Tagebuch",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Von Zirah Doktor, wenn er eingeschaltet ist",
  "Good afternoon.": "Guten Tag.",
  "Good evening.": "Guten Abend.",
  "Good morning.": "Guten Morgen.",
@@ -280,6 +282,7 @@
  "Open Updates…": "Updates öffnen …",
  "Open Week": "Woche öffnen",
  "Open Week %1": "Woche %1 öffnen",
+ "Open Zirah Doctor…": "Zirah Doktor öffnen …",
  "Open week %1": "Woche %1 öffnen",
  "Personal › Notifications": "Persönlich › Mitteilungen",
  "Pick a week in Earlier Weeks first": "Wähle zuerst eine Woche in „Frühere Wochen“",
@@ -310,6 +313,7 @@
  "Site names go after 30 days. The counts stay.": "Die Namen der Websites verschwinden nach 30 Tagen. Die Zahlen bleiben.",
  "Sites you opened": "Websites, die du geöffnet hast",
  "Sites you opened in a browser": "Websites, die du in einem Browser geöffnet hast",
+ "Six small records on this computer, added up once a week.": "Sechs kleine Aufzeichnungen auf diesem Computer, einmal pro Woche zusammengezählt.",
  "Space, disk health, apps that stopped": "Platz, Zustand des Datenträgers, Apps, die angehalten haben",
  "Started %Ln times@@the computer": [
   "%Ln Mal gestartet",
@@ -343,6 +347,16 @@
   "Das Mikrofon war %Ln Mal an. Die Kamera nie."
  ],
  "The microphone was on once: %1.": "Das Mikrofon war einmal an: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Der monatliche Check-up hat %Ln Sache gefunden, die einen Blick wert ist",
+  "Der monatliche Check-up hat %Ln Dinge gefunden, die einen Blick wert sind"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Der monatliche Check-up hat %Ln Sache gefunden, die einen Blick wert ist.",
+  "Der monatliche Check-up hat %Ln Dinge gefunden, die einen Blick wert sind."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Der monatliche Check-up hat 1 Sache gefunden, die einen Blick wert ist",
+ "The monthly check-up found 1 thing worth a look.": "Der monatliche Check-up hat 1 Sache gefunden, die einen Blick wert ist.",
  "The next one came on %1.@@a backup": "Die nächste kam am %1.",
  "The professor doesn’t write at the moment.": "Der Professor schreibt im Moment nicht.",
  "The same company as the ones from before": "Dieselbe Firma wie bei den früheren",
@@ -353,6 +367,7 @@
  "The week %1 kept stopping@@an app": "Die Woche, in der %1 ständig anhielt",
  "The week %1 went to new places@@an app": "Die Woche, in der %1 an neue Ziele ging",
  "The week an update went back": "Die Woche, in der ein Update zurückgenommen wurde",
+ "The week of the monthly check-up": "Die Woche des monatlichen Check-ups",
  "The week the backup drive stayed in the drawer": "Die Woche, in der das Sicherungslaufwerk in der Schublade blieb",
  "The week the disk filled up": "Die Woche, in der der Datenträger voll wurde",
  "The week the disk showed its age": "Die Woche, in der der Datenträger sein Alter zeigte",
@@ -373,6 +388,7 @@
  "What came, what went back": "Was kam, was zurückgenommen wurde",
  "What changed, and if anything went back": "Was sich geändert hat, und ob etwas zurückgenommen wurde",
  "What is odd about %1?@@an app": "Was ist an %1 seltsam?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Funde, die einen Blick wert sind",
  "What others on this computer did": "Was andere an diesem Computer getan haben",
  "What was stopped": "Was gestoppt wurde",
  "What you wrote, typed or said": "Was du geschrieben, getippt oder gesagt hast",
@@ -390,6 +406,7 @@
  "Your mail server": "Dein Mailserver",
  "Zirah Backup isn’t set up": "Zirah Sicherung ist nicht eingerichtet",
  "Zirah Backup isn’t set up.": "Zirah Sicherung ist nicht eingerichtet.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor zeigt sie, jeweils mit einer Lösung.",
  "Zirah and %Ln apps": [
   "Zirah und %Ln App",
   "Zirah und %Ln Apps"
