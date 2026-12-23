@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img" aria-label="Search">
+    <defs>
+      <linearGradient id="ti-Frosted-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d8e3fb"/>
+        <stop offset="1" stop-color="#a8c1f7"/>
+      </linearGradient>
+      <linearGradient id="bl-Frosted-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#719af2"/>
+        <stop offset="1" stop-color="#2563EB"/>
+      </linearGradient>
+      <radialGradient id="br-Frosted-search-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#719af2"/>
+        <stop offset="0.55" stop-color="#2563EB"/>
+        <stop offset="1" stop-color="#1a45a5"/>
+      </radialGradient>
+      <radialGradient id="ar-Frosted-search-128" cx="0.5" cy="0.25" r="0.85">
+        <stop offset="0" stop-color="#93bafa"/>
+        <stop offset="1" stop-color="#3575dd"/>
+      </radialGradient>
+      <linearGradient id="pa-Frosted-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset="1" stop-color="#E5E7EB"/>
+      </linearGradient>
+      <linearGradient id="dk-Frosted-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#334155"/>
+        <stop offset="1" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="gl-Frosted-search-128" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.8"/>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      </linearGradient>
+      <pattern id="ch-Frosted-search-128" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#FFFFFF"/>
+        <rect width="1" height="1" fill="#143681"/>
+        <rect x="1" y="1" width="1" height="1" fill="#143681"/>
+      </pattern>
+      <pattern id="dg-Frosted-search-128" width="3" height="3" patternUnits="userSpaceOnUse">
+        <rect width="3" height="3" fill="#FFFFFF"/>
+        <path d="M0 3L3 0" stroke="#000000" stroke-width="1"/>
+      </pattern>
+      <filter id="sh-Frosted-search-128" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.18"/>
+      </filter>
+    </defs>
+
+    <g filter="url(#sh-Frosted-search-128)">
+      <path d="M4 18a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v28a14 14 0 0 1-14 14H18a14 14 0 0 1-14-14z" fill="url(#ti-Frosted-search-128)" stroke="rgba(15,23,42,0.08)" stroke-width="1"/>
+    </g>
+    <g transform="translate(8.96 8.96) scale(0.72)" filter="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 4h24l10 10v40a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#9db9f6" stroke-width="1.2" opacity="1"/>
+      <path d="M34 4v10h10 M13 21h18 M13 27h9 M13 33h7 M13 51h13 M13 56h22" fill="none" stroke="#143681" stroke-width="2.2" opacity="1"/>
+      <path d="M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z" fill="#FFFFFF" stroke="#9db9f6" stroke-width="1.2" opacity="1"/>
+      <path d="M30.500 33.500h11a1.500 1.500 0 0 1 0 3h-11a1.500 1.500 0 0 1 0-3z" fill="#3B82F6" stroke="none" stroke-width="0" opacity="1"/>
+      <path d="M31.500 41.500h8" fill="none" stroke="#143681" stroke-width="2.4" opacity="1"/>
+      <path d="M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z" fill="none" stroke="#3B82F6" stroke-width="4.4" opacity="1"/>
+      <path d="M45 47l9 9" fill="none" stroke="#3B82F6" stroke-width="6.4" opacity="1"/>
+      </g>
+  </svg>

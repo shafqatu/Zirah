@@ -379,6 +379,33 @@ class Component extends DCLogic {
         ['body', 'M27 5l5.5 16.5L49 27l-16.5 5.5L27 49l-5.5-16.5L5 27l16.5-5.5z'],
         ['accent', 'M48 36l3 8 8 3-8 3-3 8-3-8-8-3 8-3z']] },
       // Web Apps (3 Dec): a browser window holding app tiles, one playing
+      // A desktop with its widgets (a graph, the weather, a wide one) and a + to add more
+      widgets: { label: 'Widgets & plugins', hue: '#7C3AED', accent: '#F59E0B', gloss: 'M8 16h48v3H8z', layers: [
+        ['body2', 'M4 12a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z'],
+        ['dark', 'M4 12a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v2H4z'],
+        ['paper', 'M9 8.800h4v2.600H9z M10 19h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z M10 43h44a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3z'],
+        ['body', 'M38 19h16a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z'],
+        ['accent', 'M43 8.800h10v2.600H43z M46 24a5 5 0 1 0 0 10a5 5 0 1 0 0-10z'],
+        ['line', 'M11 34l5-5 4 3 7-7 M12 48.500h22', 2.400],
+        ['accentLine', 'M50 45.500v6 M47 48.500h6', 2.400]] },
+      // A page under a magnifier, a line it found lit up
+      search: { label: 'Search', hue: '#2563EB', accent: '#3B82F6', gloss: 'M10 6h22v5H10z', layers: [
+        ['paper', 'M10 4h24l10 10v40a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z'],
+        ['line', 'M34 4v10h10 M13 21h18 M13 27h9 M13 33h7 M13 51h13 M13 56h22', 2.200],
+        ['paper', 'M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z'],
+        ['accent', 'M30.500 33.500h11a1.500 1.500 0 0 1 0 3h-11a1.500 1.500 0 0 1 0-3z'],
+        ['line', 'M31.500 41.500h8', 2.400],
+        ['accentLine', 'M36 27a11 11 0 1 0 0 22a11 11 0 1 0 0-22z', 4.400],
+        ['accentLine', 'M45 47l9 9', 6.400]] },
+      // A browser window: a tab, the address, a page with the world on it, and a pointer on a link
+      browser: { label: 'Browser', hue: '#2563EB', accent: '#0EA5E9', gloss: 'M8 15h48v3H8z', layers: [
+        ['dark', 'M4 12a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v40a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'],
+        ['paper', 'M8 14h2v-3a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3h28v39H8z'],
+        ['body2', 'M12 17.500h40a2 2 0 0 1 0 4H12a2 2 0 0 1 0-4z'],
+        ['accent', 'M26 26a10 10 0 1 0 0 20a10 10 0 1 0 0-20z'],
+        ['line', 'M16 36h20 M26 26c-5 4-5 16 0 20 M26 26c5 4 5 16 0 20', 1.600],
+        ['line', 'M40 28h12 M40 33h9', 2.200],
+        ['dark', 'M40 37v14l3.800-3.400 2.800 5.600 3-1.400-2.800-5.600h5z']] },
       webapps: { label: 'Web Apps', hue: '#A21CAF', accent: '#F59E0B', gloss: 'M8 9h48v6H8z', layers: [
         ['dark', 'M4 12a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v40a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z'],
         ['paper', 'M9 11h3v3H9z M15 11h3v3h-3z M21 11h3v3h-3z'],
