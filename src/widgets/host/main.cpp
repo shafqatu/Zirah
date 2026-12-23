@@ -6,6 +6,7 @@
 //   zirah-widgets                 the host (the shell's child; alone for development)
 //   zirah-widgets --sheet         opens "Add widgets" in the running host
 //   zirah-widgets --add FILE      opens the card for a .zwidget file in it (the file type's opener)
+#include "../../capture/trust.hpp"
 #include "host.h"
 #include "children.h"
 #include "feeds.h"
@@ -130,6 +131,8 @@ int main(int argc, char *argv[])
         return callRunning(QStringLiteral("ShowSheet"), {});
     }
 
+    // Control Panel, which alone uses widgets' keys, is known after an add-on joins /usr too (trust.hpp)
+    zirah_trust::remember_system_file(zirah::widgets::WidgetsBus::kControlPanel);
     zirah::prepareRendering();
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zirah-widgets"));

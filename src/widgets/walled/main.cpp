@@ -2,10 +2,14 @@
 // made or added from a file, Control Panel's live pictures of one, or a bar
 // script, each behind its walls (wall.h).
 //
-//   zirah-widget-walled --widget DIR --id ID --screen NAME --x X --y Y [--reads a,b] [--online host,host]
-//   zirah-widget-walled --preview DIR --out OUTDIR
+//   zirah-widget-walled --widget DIR --id ID --screen NAME --x X --y Y [--reads a,b] [--online host,host] [--courier]
+//   zirah-widget-walled --preview DIR --out OUTDIR [--online host,host --courier]
 //   zirah-widget-walled --script FILE [--row ROW]
 //   zirah-widget-walled --check-wall
+//
+// --courier (0.9.7): descriptor 3 is the socket to the widget's courier
+// (zirah-widget-net), which makes its requests, with the person's key for
+// its own site; the widget itself is sealed offline.
 //
 // A widget's and a preview's lines go to stdout and come from stdin (the
 // host's); its log goes to stderr. It ends when stdin does.
@@ -58,12 +62,13 @@ struct Args
     QByteArray dir, out, file, row, id, screen;
     int x = 0, y = 0;
     QStringList reads, online;
+    bool courier = false;
 };
 
 void usage()
 {
-    fputs("usage: zirah-widget-walled --widget DIR --id ID --screen NAME --x X --y Y [--reads a,b] [--online host,host]\n"
-          "       zirah-widget-walled --preview DIR --out OUTDIR\n"
+    fputs("usage: zirah-widget-walled --widget DIR --id ID --screen NAME --x X --y Y [--reads a,b] [--online host,host] [--courier]\n"
+          "       zirah-widget-walled --preview DIR --out OUTDIR [--online host,host --courier]\n"
           "       zirah-widget-walled --script FILE [--row ROW]\n"
           "       zirah-widget-walled --check-wall\n",
           stderr);
@@ -89,6 +94,7 @@ bool parse(int argc, char **argv, Args &a)
     for (int i = 1; i < argc; ++i) {
         const QByteArray k = argv[i];
         if (k == "--check-wall") { a.mode = Args::Check; continue; }
+        if (k == "--courier") { a.courier = true; continue; }
         if (i + 1 >= argc) return false;
         const char *v = argv[++i];
         if (k == "--widget" || k == "--preview") {
@@ -132,7 +138,7 @@ bool parse(int argc, char **argv, Args &a)
     }
     switch (a.mode) {
     case Args::Widget: return !a.id.isEmpty();
-    case Args::Preview: return !a.out.isEmpty();
+    case Args::Preview: return !a.out.isEmpty() && (a.online.isEmpty() || a.courier);
     case Args::Script: case Args::Check: return true;
     default: return false;
     }
@@ -246,26 +252,6 @@ void warmImagePlugins()
     QImageReader::supportedImageFormats();
 }
 
-// The C library loads the name-lookup modules the first time it looks a
-// name up: once, for the first agreed host, before the seal (at most 1.5 s)
-void warmNames(const QString &host)
-{
-    struct Wait { std::mutex m; std::condition_variable cv; bool done = false; };
-    auto wait = std::make_shared<Wait>();
-    const QByteArray name = host.toUtf8();
-    std::thread([wait, name] {
-        addrinfo hints{};
-        hints.ai_socktype = SOCK_STREAM;
-        addrinfo *res = nullptr;
-        if (getaddrinfo(name.constData(), "443", &hints, &res) == 0) freeaddrinfo(res);
-        std::lock_guard<std::mutex> l(wait->m);
-        wait->done = true;
-        wait->cv.notify_all();
-    }).detach();
-    std::unique_lock<std::mutex> l(wait->m);
-    wait->cv.wait_for(l, std::chrono::milliseconds(1500), [&] { return wait->done; });
-}
-
 QQuickItem *warmQml(QQmlEngine &engine)
 {
     QQmlComponent warm(&engine);
@@ -329,7 +315,16 @@ int main(int argc, char *argv[])
 
     const bool preview = a.mode == Args::Preview;
     const Kind kind = preview ? Kind::Preview : Kind::Widget;
-    const bool online = !preview && !a.online.isEmpty();
+    // Online itself only without a courier; with one, every request goes through it
+    const bool online = !preview && !a.online.isEmpty() && !a.courier;
+    if (a.courier) {
+        struct stat st{};
+        if (fstat(3, &st) != 0 || !S_ISSOCK(st.st_mode)) {
+            fprintf(stderr, "zirah-widget-walled: --courier, but descriptor 3 isn't a socket\n");
+            return 2;
+        }
+    }
+    const QStringList agreedOnline = online || a.courier ? a.online : QStringList();
     wall::Places places;
     places.widgetDir = a.dir;
     places.outDir = a.out;
@@ -343,9 +338,11 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(QStringLiteral("zirah-widget-walled"));
     QCoreApplication::setOrganizationName(QStringLiteral("Zirah"));
 
-    walled::setAgreed({QFile::decodeName(a.dir), online ? a.online : QStringList(), QLibraryInfo::path(QLibraryInfo::QmlImportsPath)});
+    walled::setAgreed({QFile::decodeName(a.dir), agreedOnline, QLibraryInfo::path(QLibraryInfo::QmlImportsPath)});
     auto *feed = WidgetFeed::instance();
-    feed->setOnline(online ? a.online : QStringList());
+    feed->setOnline(agreedOnline);
+    walled::CourierLink *courierLink = a.courier ? new walled::CourierLink(3, &app) : nullptr;
+    Q_UNUSED(courierLink);
     if (preview) walled::sampleFeed();
     else feed->setAllowed(a.reads);
 
@@ -353,6 +350,7 @@ int main(int argc, char *argv[])
     app.installEventFilter(&guard);
     walled::Interceptor interceptor;
     walled::NetworkFactory network;
+    network.viaCourier = a.courier;
     QQmlEngine engine;
     engine.setImportPathList({QStringLiteral("qrc:/qt/qml"), QLibraryInfo::path(QLibraryInfo::QmlImportsPath)});
     engine.setPluginPathList({QStringLiteral(".")});   // only next to a module's qmldir (Qt's own: a widget's has none)
@@ -364,7 +362,7 @@ int main(int argc, char *argv[])
     warmImagePlugins();
     if (online) {
         QSslSocket::supportsSsl();
-        warmNames(a.online.first());
+        wall::warmNames(a.online.first().toUtf8());
     }
     QQuickItem *warmItem = warmQml(engine);
     if (preview) warmOffscreen(guard, warmItem);
@@ -422,6 +420,7 @@ int main(int argc, char *argv[])
     QObject::connect(feed, &WidgetFeed::barItemGone, &shown, &walled::Shown::itemGone);
     QObject::connect(feed, &WidgetFeed::tile, &shown, &walled::Shown::tile);
     QObject::connect(feed, &WidgetFeed::tileGone, &shown, &walled::Shown::tileGone);
+    QObject::connect(feed, &WidgetFeed::keyAsked, &shown, &walled::Shown::askKey);
 
     QCoreApplication::processEvents();
     QMetaObject::invokeMethod(window, "open");

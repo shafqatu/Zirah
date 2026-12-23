@@ -7,7 +7,9 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QDBusConnection>
+#include <QDBusArgument>
 #include <QDBusMessage>
+#include <QDBusUnixFileDescriptor>
 #include <QDate>
 #include <QDir>
 #include <QFile>
@@ -22,7 +24,10 @@
 #include <QSocketNotifier>
 #include <QUrl>
 
+#include "../../capture/trust.hpp"
+
 #include <algorithm>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 namespace zirah::widgets {
@@ -69,6 +74,10 @@ Host::Host(QObject *parent) : QObject(parent)
 {
     s_host = this;
     m_store.load();
+    m_keyBox = new KeyBox(this);
+    m_usageSave.setSingleShot(true);
+    m_usageSave.setInterval(15000);
+    connect(&m_usageSave, &QTimer::timeout, this, [this] { m_store.save(); emit changed(); });
     // Placements of widgets that are gone (an own folder deleted by hand) are forgotten
     const qsizetype before = m_store.placed.size();
     m_store.placed.removeIf([this](const Placement &p) { return dirOf(p.widget).isEmpty() && !zirahWidget(p.widget); });
@@ -81,10 +90,14 @@ Host::Host(QObject *parent) : QObject(parent)
     connect(m_ownWatch, &QFileSystemWatcher::fileChanged, this, [this](const QString &file) { ownChanged(QFileInfo(file).absolutePath()); });
     watchOwn();
     syncChildren();
+    // Keys of removed widgets the keyring didn't let go of last time (it starts with the session too)
+    forgetGoneKeys();
+    if (!m_store.forget.isEmpty()) QTimer::singleShot(30000, this, &Host::retryForget);
 }
 
 Host::~Host()
 {
+    if (m_usageSave.isActive()) m_store.save();
     qDeleteAll(m_walled);   // each child ends with its stdin
     if (s_host == this) s_host = nullptr;
 }
@@ -304,6 +317,7 @@ void Host::remove(const QString &widget)
     for (const Placement &p : std::as_const(m_store.placed))
         if (p.widget == widget) ids << p.id;
     for (const QString &id : ids) removePlacement(id);
+    forgetKeys(widget);
     if (widget.startsWith(QLatin1String("shared/"))) {
         QDir(Store::sharedDir() + u'/' + widget.mid(7)).removeRecursively();
         m_store.added.remove(widget);
@@ -357,8 +371,12 @@ void Host::syncChildren()
                 s.online = l.online;
             }
         }
+        s.keys = keySpecsOf(p.widget);
         auto *w = new WalledWidget(s, this);
         connect(w, &WalledWidget::toShell, this, &Host::toShell);
+        connect(w, &WalledWidget::keyUsed, this, &Host::keyUsed);
+        connect(w, &WalledWidget::keyNeeded, this, &Host::keyNeeded);
+        connect(w, &WalledWidget::keyAsked, this, &Host::keyAsked);
         connect(w, &WalledWidget::moved, this, &Host::moved);
         connect(w, &WalledWidget::removeAsked, this, [this](const QString &placement) {
             // (after the line that asked is handled)
@@ -367,6 +385,11 @@ void Host::syncChildren()
         if (!m_look.isEmpty()) w->look(m_look);
         if (!m_feed.isEmpty()) w->feed(m_feed);
         m_walled.insert(p.id, w);
+        if (w->hasKeys()) {
+            // Until the keyring answers, it shows as it last did
+            keyStatesOf(p.widget, m_missing.value(p.widget));
+            loadKeys(p.widget);
+        }
     }
 }
 
@@ -384,6 +407,7 @@ void Host::ownChanged(const QString &dir)
             }
         }
         syncChildren();
+        forgetGoneKeys();
     }
     watchOwn();
     emit changed();
@@ -535,8 +559,12 @@ void Host::addFile(const QString &path)
         m_card = {{QStringLiteral("error"), why}, {QStringLiteral("file"), name}};
         m_cardPath.clear();
     } else {
+        QVariantList keys;
+        for (const zirah::widgetnet::KeySpec &k : zirah::widgetnet::parseKeys(p.keys, p.online))
+            keys << QVariantMap{{QStringLiteral("host"), k.host}, {QStringLiteral("how"), int(k.how)}, {QStringLiteral("name"), k.name},
+                                {QStringLiteral("link"), k.link}, {QStringLiteral("spec"), k.text()}};
         m_card = {{QStringLiteral("title"), p.title}, {QStringLiteral("file"), name}, {QStringLiteral("reads"), p.reads},
-                  {QStringLiteral("online"), p.online},
+                  {QStringLiteral("online"), p.online}, {QStringLiteral("keys"), keys}, {QStringLiteral("keyList"), p.keys},
                   {QStringLiteral("bar"), zwidget::hasBarItem(QString::fromUtf8(p.files.value(QStringLiteral("widget.qml"))))
                                           || zwidget::hasTile(QString::fromUtf8(p.files.value(QStringLiteral("widget.qml"))))}};
         m_cardPath = path;
@@ -552,14 +580,15 @@ void Host::cancelAdd()
     emit cardChanged();
 }
 
-void Host::confirmAdd()
+void Host::confirmAdd(const QStringList &keys)
 {
     if (m_cardPath.isEmpty()) return cancelAdd();
     zwidget::Package p;
     QString why;
     // Read again: what is added is what the card showed, or nothing
     if (!zwidget::readFile(m_cardPath, &p, &why) || p.title != m_card.value(QStringLiteral("title")).toString()
-        || p.reads != m_card.value(QStringLiteral("reads")).toStringList() || p.online != m_card.value(QStringLiteral("online")).toStringList()) {
+        || p.reads != m_card.value(QStringLiteral("reads")).toStringList() || p.online != m_card.value(QStringLiteral("online")).toStringList()
+        || p.keys != m_card.value(QStringLiteral("keyList")).toStringList()) {
         m_card = {{QStringLiteral("error"), why.isEmpty() ? tr("The file changed after it was opened. Open it again.") : why},
                   {QStringLiteral("file"), m_card.value(QStringLiteral("file"))}};
         m_cardPath.clear();
@@ -578,9 +607,24 @@ void Host::confirmAdd()
         return;
     }
     const QString widget = QStringLiteral("shared/") + name;
-    m_store.added.insert(widget, Added{p.title, p.reads, p.online, QFileInfo(m_cardPath).fileName().left(120),
+    m_store.added.insert(widget, Added{p.title, p.reads, p.online, p.keys, QFileInfo(m_cardPath).fileName().left(120),
                                        QDate::currentDate().toString(Qt::ISODate)});
+    // A name used before: nothing of the old one's keys. It had its own id
+    // in the keyring; this one gets a new one (its items never match the old)
+    forgetKeys(widget);
+    const QString keyId = keyIdOf(widget, true);
     m_store.save();
+    // The keys pasted in the card, into the keyring (before it starts: the
+    // keyring answers in order, so its courier finds them)
+    const QList<zirah::widgetnet::KeySpec> specs = zirah::widgetnet::parseKeys(p.keys, p.online);
+    for (qsizetype i = 0; i < specs.size() && i < keys.size(); ++i) {
+        QByteArray key = zirah::widgetnet::cleanKey(keys.at(i));
+        if (key.isEmpty()) continue;
+        const QString host = specs.at(i).host, ending = zirah::widgetnet::endingOf(key);
+        m_keyBox->put(widget, keyId, host, tr("Widget key: %1 (%2)").arg(p.title, host), key,
+                      [this, widget, host, ending](bool ok) { keyKept(widget, host, ending, ok); });
+        wipe(key);
+    }
     m_card.clear();
     m_cardPath.clear();
     emit cardChanged();
@@ -606,5 +650,70 @@ void WidgetsBus::Place(const QString &widget) { m_host->place(widget); }
 void WidgetsBus::Remove(const QString &widget) { m_host->remove(widget); }
 QString WidgetsBus::List() { return m_host->list(); }
 void WidgetsBus::SetScripts(bool on) { m_host->setScripts(on); }
+namespace {
+// The pid a process descriptor refers to now, -1 once that process ended
+long pidOfPidfd(int pidfd)
+{
+    QFile info(QStringLiteral("/proc/self/fdinfo/%1").arg(pidfd));
+    if (!info.open(QIODevice::ReadOnly)) return -1;
+    for (const QByteArray &line : info.read(4096).split('\n'))
+        if (line.startsWith("Pid:")) return line.mid(4).trimmed().toLong();
+    return -1;
+}
+}
+
+bool WidgetsBus::fromControlPanel()
+{
+    if (!calledFromDBus()) return false;
+    // The caller's process as the bus knows it, with its process descriptor
+    // where the bus gives one (taken when it connected): a pid used again by
+    // another process meanwhile doesn't pass (as src/common/protectedcaller.cpp)
+    QDBusMessage ask = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+                                                      QStringLiteral("org.freedesktop.DBus"), QStringLiteral("GetConnectionCredentials"));
+    ask << message().service();
+    const QDBusMessage reply = connection().call(ask, QDBus::Block, 5000);
+    uint pid = 0;
+    QDBusUnixFileDescriptor desc;   // (closed when it goes)
+    if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
+        const QVariantMap creds = qdbus_cast<QVariantMap>(reply.arguments().constFirst());
+        pid = creds.value(QStringLiteral("ProcessID")).toUInt();
+        const QVariant fd = creds.value(QStringLiteral("ProcessFD"));
+        if (fd.isValid()) desc = qdbus_cast<QDBusUnixFileDescriptor>(fd);
+    }
+    int pidfd = desc.isValid() ? desc.fileDescriptor() : -1, own = -1;
+    if (pid != 0 && pidfd < 0) pidfd = own = int(::syscall(SYS_pidfd_open, pid_t(pid), 0));
+    bool ok = pid != 0 && pidfd >= 0 && pidOfPidfd(pidfd) == long(pid);
+    ok = ok && zirah_trust::runs(pid_t(pid), kControlPanel) && zirah_trust::distrust(pid_t(pid), kControlPanel).empty();
+    ok = ok && pidOfPidfd(pidfd) == long(pid);   // (still that very process after /proc was read)
+    if (own >= 0) ::close(own);
+    if (ok) return true;
+    sendErrorReply(QDBusError::AccessDenied, QStringLiteral("A widget’s keys are Control Panel’s to use."));
+    return false;
+}
+
+QString WidgetsBus::Keys(const QString &widget)
+{
+    return fromControlPanel() ? m_host->keysOf(widget) : QString();
+}
+
+void WidgetsBus::AskKey(const QString &widget, const QString &host)
+{
+    if (fromControlPanel()) m_host->askKey(widget, host);
+}
+
+void WidgetsBus::RemoveKey(const QString &widget, const QString &host)
+{
+    if (fromControlPanel()) m_host->removeKey(widget, host);
+}
+
+QDBusUnixFileDescriptor WidgetsBus::PreviewCourier(const QString &widget)
+{
+    if (!fromControlPanel()) return {};
+    const int fd = m_host->previewCourier(widget);
+    if (fd < 0) return {};
+    QDBusUnixFileDescriptor out(fd);   // (a copy of it)
+    ::close(fd);
+    return out;
+}
 
 } // namespace zirah::widgets

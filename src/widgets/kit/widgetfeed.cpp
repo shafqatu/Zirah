@@ -66,6 +66,14 @@ void WidgetFeed::setOnline(const QStringList &hosts)
     emit allowedChanged();
 }
 
+void WidgetFeed::setKey(const QString &state, const QString &host)
+{
+    if (state == m_keyState && host == m_keyHost) return;
+    m_keyState = state;
+    m_keyHost = host;
+    emit keyChanged();
+}
+
 bool WidgetFeed::setFromJson(const QJsonObject &line)
 {
     const QString t = line.value(QLatin1StringView("t")).toString();

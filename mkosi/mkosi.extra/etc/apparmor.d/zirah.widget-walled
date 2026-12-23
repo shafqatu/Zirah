@@ -39,7 +39,8 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   # Wayland (the compositor's socket it starts with). As zirah.widgets
   # explains, Debian 6.12's AppArmor doesn't check Unix sockets by path or
   # D-Bus messages: the program makes no Unix socket once sealed, and these
-  # say what it needs for a kernel that does
+  # say what it needs for a kernel that does. A widget with a key talks to
+  # its courier (zirah-widget-net) on a socket the host made (descriptor 3)
   network unix stream,
   unix (connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
   deny dbus,
@@ -60,6 +61,8 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   /usr/lib/locale/** r,
   /usr/share/** r,
   /etc/** r,
+  # The name server's address (/etc/resolv.conf points here)
+  @{run}/systemd/resolve/{stub-,}resolv.conf r,
 
   # What the C library and Qt read about the machine, and the process about
   # itself. Not "owner": it makes itself non-dumpable first thing, and then

@@ -250,12 +250,208 @@ ends when its stdin does. Walled like any person's widget (offline).
 walls itself (no network, reads only /usr, /etc and the script's folder,
 nothing of the session bus) and then runs FILE (bar scripts, above).
 
+## Keys for widgets (0.9.7)
+
+Designed on the canvas (WidgetKeys, "Keys for widgets") and taken as drawn
+on 23 Dec 2026, with the four picks as recommended. A widget may use an API
+key the person pastes, without ever seeing it.
+
+### Asking for one
+
+The root of `widget.qml` (or a `.zwidget`'s `"keys"`) names, for each site
+that needs a key, the site and how the key is sent, and may name where to
+get one:
+
+    Widget {
+        online: ["api.railtime.example"]
+        keys: ["api.railtime.example Bearer https://railtime.example/keys"]
+    }
+
+    HOST HOW [LINK]
+    HOST   one of `online`, as `isHost()` takes it; never an `xn--` label
+    HOW    Bearer        Authorization: Bearer KEY
+           ?name         the address gets name=KEY (name: [A-Za-z0-9_.-]{1,40})
+           Header-Name   that header is KEY ([A-Za-z0-9-]{1,40}; never Host, Cookie,
+                         Content-Length, Transfer-Encoding, Connection, Proxy-…, Sec-…)
+    LINK   https:// on HOST itself or a domain HOST is under ("Get a key at …");
+           any other is left out
+
+At most 4 keys, one per site. A `.zwidget`'s card shows the file's keys and
+its `widget.qml`'s together; what the person agreed to is kept in
+`widgets.json`'s "added" (`"keys": ["HOST HOW LINK"]`), as reads and online
+are. An own widget's are read from its file each time it starts.
+
+### Where a key is kept
+
+In Zirah's keyring, through its control socket (src/keyring/control.h, ops
+'P', 'G', 'D'; never the session bus), in the login collection, one item per
+widget and site:
+
+    attributes  { "xdg:schema": "zirah-widget-key", "widget": "shared/train-times", "host": "api.railtime.example" }
+    label       Widget key: Train times (api.railtime.example)
+
+The schema is outside `org.zirah.*` on purpose: only the program that saved
+them, the widget host, reads them without the keyring asking (broker.h). Never
+in a widget's folder, `widgets.json`, a `.zwidget`, a log or a problem report,
+and Passwords neither lists nor exports them (they aren't in the passwords
+collection). Removing a widget removes its keys. `widgets.json` keeps only
+what can be shown about them:
+
+    "keys": { "shared/train-times": { "api.railtime.example": {
+        "set": "2026-12-23", "ending": "7f3a", "last": "2026-12-23T17:17:02", "refused": false,
+        "days": { "2026-12-17": 30, …, "2026-12-23": 212 } } } }
+
+`ending` is the key's last four characters, kept only for a key of 16 or more;
+`days` the requests sent with it, the last seven days.
+
+### The courier: `/usr/libexec/zirah/zirah-widget-net`
+
+A widget with a key gets one, started by the host beside its walled program;
+the walled program then has no network of its own at all (sealed offline),
+and every request it makes (Fetch, Image, Loader) goes to its courier over a
+socket the two share (descriptor 3 in both). The host hands the courier the
+widget's keys on its stdin; the courier has no windows, no files of the
+person's and, walled as an online widget is (Landlock: TCP port 443 only;
+seccomp: no programs, no Unix sockets), reaches the agreed hosts only.
+
+    zirah-widget-net --online host,host [--keys host,host] [--rate N]
+    zirah-widget-net --check-wall
+
+(The host starts `/usr/libexec/zirah/zirah-widget-net` and no other: the
+`ZIRAH_WIDGET_NET` and `ZIRAH_WIDGET_WALLED` stand-ins work only in a build
+configured with `-DZIRAH_WIDGETS_DEV_PROGRAMS=ON`, never in an image.)
+
+(`--keys`: the sites that have a key; a request to one waits for the host's
+"keys" line. `--rate`: requests a minute with a key, 30 unless said.)
+
+What it does with a request:
+
+- only `https://` to an agreed host, exactly (lower case, no user@, port 443
+  or none, no trailing dot); GET, HEAD or POST; a body of at most 64 KB
+- the widget's headers: at most 16, names as HTTP allows, values without
+  line breaks, at most 1 KB; never Authorization, Proxy-Authorization,
+  Cookie, Cookie2, Host, Connection, Content-Length, Transfer-Encoding, TE,
+  Trailer, Upgrade, Keep-Alive, Expect, Via, Forwarded, X-Forwarded-…,
+  Proxy-…, Sec-…, User-Agent, Accept-Encoding, Origin, Referer, Range,
+  If-Range, Accept-Charset (a reply in pieces or in another encoding could
+  carry a key past the masking), X-HTTP-Method-Override, X-HTTP-Method,
+  X-Method-Override, nor the key's own header (they are dropped; User-Agent
+  is Zirah's own, `Zirah-Widgets/1`). A widget without a key keeps its own
+  network, with the same rules for methods and headers
+- to a key's site: the key added as its HOW says (a `?name` already in the
+  address is replaced). No key yet: nothing is sent, the answer is
+  `needskey`, and the host is told
+- certificates checked as always (a certificate error is never ignored), no
+  proxy, nothing cached; 30 s without a byte, or 60 s from its start with
+  its redirects, and it ends (`timeout`)
+- redirects followed here, at most 5, only to agreed hosts over https, each
+  a request of its own (the rate below): a request that carried a key never
+  leaves its key's site (a redirect elsewhere is `refused`: whatever the site
+  put in the address stays there), and a redirect whose address holds
+  another site's key is refused
+- the reply: the body (at most 8 MB, Fetch keeps 1 MB) and only these
+  headers: Content-Type, Content-Language, Cache-Control, Expires, ETag,
+  Last-Modified, Date, Retry-After, X-RateLimit-Limit/-Remaining/-Reset
+  (a reply in part, 206, to a request with a key is `refused`). Masked
+  whole before anything is cut short: the key, as sent, percent-encoded,
+  JSON-escaped (`\/`, `\u00XX`), as HTML writes it and inside base64 (plain
+  and for addresses, at any alignment) becomes `•••`, and so does any run of
+  8 bytes of one of those in a row, in any case. A key changed or removed
+  while the courier runs stays masked in every later reply (a site may send
+  back a key it was given before). Errors are
+  words of its own (`refused`, `needskey`, `toomany`, `certificate`,
+  `timeout`, `toolarge`, `failed`), never Qt's message (which names the
+  address); it writes nothing to the journal (no Qt or TLS warning either)
+- at most 30 requests a minute with a key and 120 in all (`toomany`), each
+  courier (a widget placed twice has two)
+
+What masking can't do: a site that sends a key back changed some other way
+(encrypted, hashed, in pieces of fewer than 8 bytes it chooses itself)
+gives it to the widget. And a widget can do with its key whatever the key
+allows on its own site, by any method the site accepts (some take a POST as
+a DELETE): the card names the site, and a key with fewer rights is the
+person's to make where the site offers one.
+
+The shared rule ("a key only for its own site"), for anything else that sends
+a person's key for them (Workflows' request box), is `src/widgets/net/rules.h`.
+
+#### Widget ↔ courier (descriptor 3)
+
+Frames: 4-byte big-endian length, then a JSON object; a request or a reply
+whose `size` is not 0 is followed by a second frame of that many bytes (its
+body).
+
+    widget → courier  {"id":7,"method":"GET","url":"https://…","headers":{"Accept":"application/json"},"size":0}
+                      {"id":7,"t":"cancel"}
+    courier → widget  {"id":7,"status":200,"reason":"OK","headers":{"Content-Type":"application/json"},"size":5123}
+                      {"id":7,"status":0,"error":"needskey","size":0}
+
+#### Host ↔ courier (its stdin and stdout, JSON lines)
+
+    host → courier  {"t":"keys","keys":[{"host":"api.railtime.example","how":"bearer","name":"","key":"…"}]}
+                    (how: bearer | query | header; key "" while there is none)
+    courier → host  {"t":"used","host":"api.railtime.example","status":200}   a request went with the key
+                    {"t":"needs","host":"api.railtime.example","why":"missing"|"refused"}   (refused: the site said 401)
+
+#### Host ↔ walled widget, added
+
+    host → walled   {"t":"key","state":"ok"|"missing"|"refused","host":"api.railtime.example"}
+    walled → host   {"t":"askkey"}       the kit's "Add key…" was clicked
+
+    zirah-widget-walled --widget … --courier       (descriptor 3 is its courier; sealed offline)
+    zirah-widget-walled --preview DIR --out DIR --courier
+
+### Asking for the key
+
+Only the host asks, in its own windows, outside the widget's walls (the
+widget can't draw, change or read them; widgets never get the keyboard):
+the "Add …?" card (a paste field per key, "Add without a key", "Add widget"
+once each field has one), and the key card ("Key for “Air quality”") when a
+widget's kit face "Needs your key" asks, or Control Panel's Change… does. The
+card may offer the key another widget has for the same site, sent the same
+way (the person chooses; then it's copied into this widget's own item); only
+when Control Panel asked, never when the widget did (a widget can make its own
+site refuse its key). A key is never shown again: only its ending.
+
+Each keyring item carries, besides the widget's name and the site, the
+widget's key id (`"id"`, 32 hex digits, widgets.json's `"keyIds"`): a new one
+each time a widget is added, and gone when it is removed (or its own
+folder deleted), so a widget added
+or made again under an old name never finds the old one's keys. A removed
+widget's items leave the keyring with it; if the keyring doesn't let them go
+(locked, not running), widgets.json keeps them under `"forget"` (`{ "widget",
+"id" }`) and the host tries again at its next start.
+
+### org.zirah.Widgets, added
+
+Control Panel's only: each answers a caller that runs
+`/usr/bin/zirah-control-panel` with nothing loaded into it or steering it
+(src/capture/trust.hpp, `runs` and `distrust`), and refuses anything else on
+the session bus (AccessDenied).
+
+| Call | What it does |
+| --- | --- |
+| `Keys(s widget) → s` | JSON array: `{ "host", "how", "name", "link", "set": bool, "since", "ending", "state": "ok"\|"missing"\|"refused", "days": [7 numbers, oldest first], "week", "last" }` |
+| `AskKey(s widget, s host)` | the host's key card for it (Change…) |
+| `RemoveKey(s widget, s host)` | out of the keyring; the widget then needs one again |
+| `PreviewCourier(s widget) → h` | own widgets only: a courier with that widget's keys, for Control Panel's live pictures; the descriptor is the preview's end |
+
+### The kit, added
+
+`Fetch` gains `method` ("GET", "HEAD", "POST"), `body` (a string) and
+`headers` (an object; never Authorization or Cookie: Zirah's), and `code`
+(the HTTP status, 0 if none). `WidgetFeed.keyState` ("" | "missing" |
+"refused") and `keyHost` say whether the widget's key is missing or was
+refused; `Widget` then shows the "Needs your key" face over its content, and
+its "Add key…" calls `WidgetFeed.askKey()`.
+
 ## Who builds what (0.9.6)
 
 | Folder | What |
 | --- | --- |
 | `src/widgets/kit/` | the kit, `WidgetFeed`, `WidgetWindow`, its Layer copy (`WidgetLayer`) |
 | `src/widgets/walled/` | `zirah-widget-walled` (seal, runtime, previews, scripts) and its AppArmor profile |
+| `src/widgets/net/` | `zirah-widget-net`, the courier (0.9.7), and `rules.h`, the rules for a key and a request |
 | `src/widgets/host/` | `zirah-widgets`: widgets.json, the D-Bus door, the shell's lines, the walled ones, scripts, `.zwidget`, the sheet and the card; its AppArmor profile |
 | `src/widgets/host/zirah/` | Zirah's eight widgets (Clock, Weather, Next events, This computer, Battery, Notes, World clocks, Photo frame) and `Feeds` that fills `WidgetFeed` from Zirah's own sources; `files.cmake` |
 | `src/controlpanel/` | Widgets & plugins: the list, the scripts switch, Make a widget (editor, live previews), Add from a file…, Share as a file… |

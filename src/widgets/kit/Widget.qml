@@ -27,6 +27,11 @@ Item {
     // and where it goes online: the host reads these two lists from the file
     property var reads: []
     property var online: []
+    // Sites it needs the person's key for, and how it's sent (0.9.7):
+    // "HOST Bearer", "HOST ?param" or "HOST Header-Name", and where to get
+    // one; the host reads this list from the file too. The widget never sees
+    // the key: its courier adds it (src/widgets/CONTRACT.md, "Keys for widgets")
+    property var keys: []
     property int padding: 14                // top and bottom
     property int sidePadding: padding + 2   // the sides
     property bool bare: false
@@ -99,6 +104,8 @@ Item {
 
     Item {
         id: inner
+        // (under the "Needs your key" face, nothing of the widget's own shows)
+        opacity: face.visible ? 0 : 1
         anchors.fill: parent
         anchors.topMargin: widget.bare ? 0 : widget.padding
         anchors.bottomMargin: widget.bare ? 0 : widget.padding
@@ -112,6 +119,62 @@ Item {
             spacing: 6
             onChildrenChanged: widget._soon()
             onWidthChanged: widget._soon()
+        }
+    }
+
+    // "Needs your key": the widget's key is missing, or its site refused it.
+    // Zirah's face, over the widget's own; "Add key…" asks the widget host,
+    // which shows its own card for the key, outside the widget's walls
+    Item {
+        id: face
+        anchors.fill: parent
+        visible: WidgetFeed.keyState !== ""
+        z: 10
+        TapHandler { }   // (taps stay here, not on the widget below)
+        Column {
+            anchors.centerIn: parent
+            width: parent.width - 32
+            spacing: 6
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 40; height: 40
+                radius: Look.square ? 0 : 20
+                color: Look.pick(Qt.rgba(Look.accent.r, Look.accent.g, Look.accent.b, Look.dark ? 0.22 : 0.12), "transparent")
+                border.width: Look.square ? 1 : 0
+                border.color: Look.ink
+                PathIcon {
+                    anchors.centerIn: parent
+                    size: 20
+                    color: Look.pick(Look.accent, Look.ink)
+                    path: "M7.5 10a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z M11.4 14.6L21 5 M18 8l2.5 2.5 M15.5 10.5l2 2"
+                }
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: WidgetFeed.keyState === "refused" ? qsTr("The key was refused") : qsTr("Needs your key")
+                color: Look.ink
+                font.family: Look.font
+                font.pixelSize: 14
+                font.weight: Font.Bold
+                wrapMode: Text.Wrap
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: String.fromCharCode(0x2066) + WidgetFeed.keyHost + String.fromCharCode(0x2069)
+                color: Look.muted
+                font.family: Look.font
+                font.pixelSize: 11.5
+                elide: Text.ElideMiddle
+            }
+            PushButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                primary: true
+                fontSize: 12
+                text: WidgetFeed.keyState === "refused" ? qsTr("Change key…") : qsTr("Add key…")
+                onClicked: WidgetFeed.askKey()
+            }
         }
     }
 
