@@ -87,16 +87,23 @@ bool Server::listen(const QString &path)
         qunsetenv("LISTEN_PID");
         qunsetenv("LISTEN_FDS");
         qunsetenv("LISTEN_FDNAMES");
-        ::fcntl(3, F_SETFD, FD_CLOEXEC);
-        if (!m_server.listen(qintptr(3))) return false;
+        if (!listenHandedOver(3)) return false;
     } else {
         QDir().mkpath(QFileInfo(path).path());
         QFile::setPermissions(QFileInfo(path).path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         QLocalServer::removeServer(path);
-        m_server.setSocketOptions(QLocalServer::UserAccessOption);
-        if (!m_server.listen(path)) return false;
+        m_server->setSocketOptions(QLocalServer::UserAccessOption);
+        if (!m_server->listen(path)) return false;
     }
-    connect(&m_server, &QLocalServer::newConnection, this, &Server::onConnection);
+    connect(m_server, &QLocalServer::newConnection, this, &Server::onConnection);
+    return true;
+}
+
+bool Server::listenHandedOver(int fd)
+{
+    ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+    if (!m_server->listen(qintptr(fd))) return false;
+    m_activated = true;
     return true;
 }
 
@@ -106,6 +113,9 @@ Server::~Server()
     // "disconnected" must not reach a server that's half taken apart
     for (QLocalSocket *s : std::as_const(m_clients)) s->disconnect(this);
     m_clients.clear();
+    // Our own socket is closed (and its file removed); systemd's is left as it
+    // is, for the next app to start us again (we're quitting: nothing leaks)
+    if (!m_activated) delete m_server;
 }
 
 void Server::readSettings()
@@ -145,7 +155,7 @@ void Server::saveOff() const
 
 void Server::onConnection()
 {
-    while (QLocalSocket *s = m_server.nextPendingConnection()) {
+    while (QLocalSocket *s = m_server->nextPendingConnection()) {
         if (m_clients.size() >= kMaxClients) {
             s->abort();
             s->deleteLater();
