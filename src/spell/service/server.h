@@ -40,6 +40,8 @@ public:
     ~Server() override;
     /** Takes systemd's socket (LISTEN_FDS) when there is one, else listens on path. */
     bool listen(const QString &path);
+    /** Listens on a socket systemd handed over (fd 3; tests give their own). */
+    bool listenHandedOver(int fd);
     /** For tests: how long nobody may be connected before it ends (0: never). */
     void setIdle(int ms);
 
@@ -59,7 +61,11 @@ private:
     OwnWords m_words;
     bool m_on = true;
     QJsonArray m_off;      // [{field, place, since}]
-    QLocalServer m_server;
+    // Left alone at the end when it's systemd's socket (~Server): Qt's
+    // QLocalServer removes the socket's file when it closes, and systemd's
+    // then has no file, so no app reached us again until the next sign-in
+    QLocalServer *m_server = new QLocalServer;
+    bool m_activated = false;
     QList<QLocalSocket *> m_clients;
     bool m_broadcastSoon = false;
     QHash<QLocalSocket *, QByteArray> m_buffers;
