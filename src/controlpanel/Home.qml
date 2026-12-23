@@ -17,6 +17,27 @@ Item {
     readonly property var groups: Items.grouped(query)
     function focusSearch() { search.input.forceActiveFocus(); search.input.selectAll() }
 
+    // A tile's words break only between words (or after a hyphen or slash).
+    // A word wider than the tile, like German "Wiederherstellung", makes its
+    // own text a little smaller instead; only at the smallest size may a word
+    // still break inside (fitsAt says whether the widest word fits at the
+    // size chosen; only when it doesn't may the text wrap anywhere). The
+    // metrics measure at the full size.
+    FontMetrics { id: labelMetrics; font.family: home.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+    FontMetrics { id: descMetrics; font.family: home.t.font; font.pixelSize: Theme.fs(11) }
+    function widestWord(text, metrics) {
+        let widest = 0
+        for (const part of String(text).split(/\s+/))
+            for (const piece of part.replace(/([-‐\/])/g, "$1\n").split("\n"))
+                widest = Math.max(widest, metrics.advanceWidth(piece))
+        return widest
+    }
+    function fitSize(text, room, metrics, size, smallest) {
+        const widest = widestWord(text, metrics)
+        return widest <= room - 2 ? size : Math.max(smallest, Math.floor(size * (room - 2) / widest))
+    }
+    function fitsAt(text, room, metrics, size, at) { return widestWord(text, metrics) * at / size <= room - 2 }
+
     // A line about each group, and the colour of its little mark
     readonly property var about: ({
         "Personal": { line: qsTr("How Zirah looks, sounds and speaks to you"), hue: "#EC4899" },
@@ -174,6 +195,9 @@ Item {
                                 delegate: Item {
                                     id: cell
                                     required property var modelData
+                                    // The mark for an app in its own window sits beside the label,
+                                    // or on the picture's corner when a word of the label needs that room
+                                    readonly property bool markBeside: home.fitsAt(modelData.label, cellColumn.width - 15, labelMetrics, Theme.fs(13), Theme.fs(13))
                                     width: (grid.width - (grid.cols - 1) * grid.spacing) / grid.cols
                                     height: cellColumn.implicitHeight + 22
                                     activeFocusOnTab: true
@@ -199,20 +223,32 @@ Item {
                                             item: cell.modelData; size: 48
                                             scale: mouse.containsMouse && !Theme.reduceMotion ? 1.06 : 1
                                             Behavior on scale { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
+                                            PathIcon {
+                                                visible: !!cell.modelData.app && !cell.markBeside
+                                                x: parent.width + 3; y: 1
+                                                size: 11; lineWidth: 2.4
+                                                path: "M7 17L17 7 M9 7h8v8"
+                                                color: home.c.text
+                                                Accessible.name: qsTr("Opens in its own window")
+                                            }
                                         }
                                         Row {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             spacing: 4
                                             Text {
-                                                width: Math.min(implicitWidth, cellColumn.width - (cell.modelData.app ? 15 : 0))
+                                                // A word too long for the tile may use the tile's side margins too
+                                                readonly property real inside: cellColumn.width - (cell.modelData.app && cell.markBeside ? 15 : 0)
+                                                readonly property real room: inside + (home.fitsAt(text, inside, labelMetrics, Theme.fs(13), Theme.fs(13)) ? 0 : 8)
+                                                readonly property int size: home.fitSize(text, room, labelMetrics, Theme.fs(13), Theme.fs(10))
+                                                width: Math.min(implicitWidth, room)
                                                 horizontalAlignment: Text.AlignHCenter
-                                                wrapMode: Text.Wrap
+                                                wrapMode: home.fitsAt(text, room, labelMetrics, Theme.fs(13), size) ? Text.WordWrap : Text.Wrap
                                                 text: cell.modelData.label
                                                 color: home.c.text
-                                                font.family: home.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
+                                                font.family: home.t.font; font.pixelSize: size; font.weight: Font.Medium
                                             }
                                             PathIcon {
-                                                visible: !!cell.modelData.app
+                                                visible: !!cell.modelData.app && cell.markBeside
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 size: 11; lineWidth: 2.4
                                                 path: "M7 17L17 7 M9 7h8v8"
@@ -221,12 +257,13 @@ Item {
                                             }
                                         }
                                         Text {
+                                            readonly property int size: home.fitSize(text, width, descMetrics, Theme.fs(11), Theme.fs(9))
                                             width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
-                                            wrapMode: Text.Wrap
+                                            wrapMode: home.fitsAt(text, width, descMetrics, Theme.fs(11), size) ? Text.WordWrap : Text.Wrap
                                             text: cell.modelData.desc
                                             color: home.c.muted
-                                            font.family: home.t.font; font.pixelSize: Theme.fs(11)
+                                            font.family: home.t.font; font.pixelSize: size
                                         }
                                     }
                                     MouseArea {
