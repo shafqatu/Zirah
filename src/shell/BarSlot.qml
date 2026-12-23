@@ -79,6 +79,9 @@ Item {
             // (a plugin that is gone, or not there yet, keeps its place and shows nothing)
             visible: p !== null
             width: p ? implicitWidth : 0
+            // (with its words, also at the level that hides them, from what never
+            // changes with the level: see planWidth above; 9: BarButton's ends)
+            readonly property real planWidth: p ? plugIcon.width + (p.text !== "" ? plugWords.implicitWidth + 6 : 0) + 2 * 9 : 0
             tip: p ? p.from : ""
             active: Shell.openPanel === "pluginmenu" && Plugins.menuFor === slot.item
             Accessible.role: Accessible.Button
@@ -89,6 +92,7 @@ Item {
                 slot.act("pluginmenu", plugButton)
             }
             PathIcon {
+                id: plugIcon
                 anchors.verticalCenter: parent.verticalCenter
                 size: Math.min(17, slot.sz.icon)
                 color: slot.t.barText
@@ -96,6 +100,7 @@ Item {
                 path: BarItems.symbolPath(plugButton.p ? plugButton.p.symbol : "puzzle")
             }
             Text {
+                id: plugWords
                 visible: plugButton.p !== null && plugButton.p.text !== "" && slot.level < 3
                 anchors.verticalCenter: parent.verticalCenter
                 // (isolated: a plugin's words never turn the bar's own around)
