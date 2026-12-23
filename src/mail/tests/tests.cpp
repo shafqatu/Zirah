@@ -490,6 +490,19 @@ static void testOAuth()
     const QUrlQuery q(auth);
     CHECK_EQ(q.queryItemValue("code_challenge_method"), QString("S256"));
     CHECK_EQ(q.queryItemValue("client_id"), QString("test-client"));
+    CHECK_EQ(q.queryItemValue("prompt"), QString("consent"));
+    {
+        // Microsoft's page always asks which account (not the one the browser has), and asks for the id_token
+        writeAll(tmp.path() + "/oauth.conf", "[google]\nclient_id=test-client\n[microsoft]\nclient_id=test-ms\n");
+        OAuthFlow ms(oauthClient("microsoft"), "sam@msn.com");
+        QString msError;
+        CHECK(ms.start(&msError));
+        const QUrlQuery mq{QUrl(ms.authUrl())};
+        CHECK_EQ(mq.allQueryItemValues("prompt"), QStringList({"select_account"}));
+        CHECK_EQ(mq.queryItemValue("login_hint", QUrl::FullyDecoded), QString("sam@msn.com"));
+        CHECK(mq.queryItemValue("scope", QUrl::FullyDecoded).split(' ').contains("openid"));
+        ms.cancel();
+    }
     const QString redirect = q.queryItemValue("redirect_uri", QUrl::FullyDecoded);
     CHECK(redirect.startsWith("http://127.0.0.1:"));
     const QString state = q.queryItemValue("state", QUrl::FullyDecoded);

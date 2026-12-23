@@ -145,6 +145,10 @@ bool OAuthFlow::start(QString *error)
         {"state", m_state}, {"login_hint", m_email}};
     if (m_client.provider == "google") params << qMakePair(QString("access_type"), QString("offline"))
                                               << qMakePair(QString("prompt"), QString("consent"));
+    // Microsoft's page goes on with the account signed in already in the
+    // browser, whatever login_hint says: always ask which (the mailbox must
+    // be the token's, net.h). One prompt only; consent comes up by itself.
+    if (m_client.provider == "microsoft") params << qMakePair(QString("prompt"), QString("select_account"));
     m_authUrl = m_client.authUrl + "?" + QString::fromLatin1(formBody(params));
     m_timeout.start();
     if (qEnvironmentVariableIsSet("ZIRAH_MAIL_OAUTH_NO_BROWSER")) return true;   // tests open the page themselves
