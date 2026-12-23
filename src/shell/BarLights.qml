@@ -26,8 +26,9 @@ Item {
     // The widths the bar plans with, at each of its levels (TopBar.qml), made
     // only of what doesn't change with the level, so its choice can't feed back
     // on itself: a light with a shorter look gives both (fullWidth, and
-    // compactWidth for level 2 and tighter); the others are as wide at every
-    // level. The camera's and remote access's lights are measured with the
+    // compactWidth for level 2 and tighter; one without compactWidth is
+    // planned full width there too, too wide rather than too narrow); the
+    // others are as wide at every level. The camera's and remote access's lights are measured with the
     // status items, at each level (TopBar.qml): only their spacing counts here.
     readonly property var plan: {
         const w = [0, 0, 0, 0], n = [0, 0, 0, 0]
@@ -37,7 +38,7 @@ Item {
             const it = c.item
             for (let l = 0; l < 4; ++l) {
                 if (it === watched) { if (watched.implicitWidth > 0) ++n[l]; continue }
-                const at = it.fullWidth !== undefined ? (l >= 2 ? it.compactWidth : it.fullWidth) : it.width
+                const at = it.fullWidth === undefined ? it.width : l >= 2 && it.compactWidth !== undefined ? it.compactWidth : it.fullWidth
                 if (at > 0) { w[l] += at; ++n[l] }
             }
         }
