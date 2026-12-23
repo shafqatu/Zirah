@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QDate>
+#include <QDateTime>
 #include <QList>
 #include <QMap>
 #include <QString>
@@ -21,8 +22,20 @@ struct Placement {
 struct Added {
     QString title;
     QStringList reads, online;   // what the person agreed to
+    QStringList keys;            // the keys it may use: "HOST HOW [LINK]" (src/widgets/net/rules.h)
     QString file;                // the file it came from (its name only)
     QString when;                // "2026-12-21"
+};
+
+// What can be shown about a widget's key for one site (never the key)
+struct KeyUse {
+    QString set;            // "2026-12-23": when it was given; "" while there's none
+    QString ending;         // its last four characters, for a key of 16 or more
+    QString last;           // "2026-12-23T17:17:02": the last request with it
+    bool refused = false;   // the site said 401 to it
+    QMap<QString, int> days;   // "2026-12-23" → requests with it, the last seven days
+    void count(const QDateTime &when);
+    QList<int> week(const QDate &today) const;   // 7 numbers, oldest first
 };
 
 class Store {
@@ -39,11 +52,18 @@ public:
 
     QList<Placement> placed;
     QMap<QString, Added> added;   // "shared/NAME" → what was agreed
+    QMap<QString, QMap<QString, KeyUse>> keys;   // widget → host → its key's use
+    // The id a widget's keyring items carry besides its name: a new one each
+    // time a widget is added or its keys forgotten, so a widget added again
+    // under an old name never finds the old one's keys
+    QMap<QString, QString> keyIds;               // widget → id
+    QList<QPair<QString, QString>> forget;       // (widget, id) whose items the keyring still holds (tried again at start)
+    static bool isKeyId(const QString &id);
     bool scripts = false;
 
     QString nextId(const QString &widget) const;   // "zirah/clock#2"
     int countOf(const QString &widget) const;
-    void removeWidget(const QString &widget);      // every placement of it
+    void removeWidget(const QString &widget);      // every placement of it (its keys: the host's)
     Placement *find(const QString &id);
 
     // A widget id the store may hold: zirah/NAME, own/NAME, shared/NAME

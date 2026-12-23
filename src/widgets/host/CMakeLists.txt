@@ -24,6 +24,7 @@ qt_add_qml_module(zirah-widgets
         Main.qml
         Sheet.qml
         AddCard.qml
+        KeyCard.qml
         ZirahPlacement.qml
         ${ZIRAH_OWN_WIDGET_QML}
     SOURCES
@@ -31,11 +32,16 @@ qt_add_qml_module(zirah-widgets
         store.cpp store.h
         zwidget.cpp zwidget.h
         children.cpp children.h
+        keybox.cpp keybox.h
+        hostkeys.cpp
+        ../net/rules.cpp ../net/rules.h
+        # who calls the keys' methods (Control Panel's program, unsteered)
+        ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
         ${ZIRAH_OWN_WIDGET_SOURCES}
 )
 # Zirah's own widgets: which there are (the sheet, List(), Feeds)
 qt_add_resources(zirah-widgets "ownwidgets" PREFIX "/zirah" BASE zirah FILES zirah/ownwidgets.json)
-target_include_directories(zirah-widgets PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_OWN_WIDGET_INCLUDES})
+target_include_directories(zirah-widgets PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../net ${ZIRAH_OWN_WIDGET_INCLUDES})
 target_link_libraries(zirah-widgets PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus
     LayerShellQt::Interface
@@ -45,6 +51,12 @@ target_link_libraries(zirah-widgets PRIVATE
     ${ZIRAH_OWN_WIDGET_LIBS}
 )
 target_compile_options(zirah-widgets PRIVATE -Wall -Wextra)
+# Development only: ZIRAH_WIDGET_WALLED / ZIRAH_WIDGET_NET may name other
+# programs to start in their place (never in an image: the courier is handed keys)
+option(ZIRAH_WIDGETS_DEV_PROGRAMS "Let ZIRAH_WIDGET_WALLED and ZIRAH_WIDGET_NET name other programs (development only)" OFF)
+if(ZIRAH_WIDGETS_DEV_PROGRAMS)
+    target_compile_definitions(zirah-widgets PRIVATE ZIRAH_WIDGETS_DEV_PROGRAMS)
+endif()
 install(TARGETS zirah-widgets RUNTIME DESTINATION libexec/zirah)
 
 # A .zwidget file opens in the host's card (zirah-widgets --add)
@@ -55,6 +67,8 @@ install(FILES data/org.zirah.WidgetFile.desktop DESTINATION share/applications)
 # what scripts print (no screen, no QML)
 add_executable(zirah-widgets-tests EXCLUDE_FROM_ALL
     tests/tst_widgets.cpp
-    zwidget.cpp zwidget.h store.cpp store.h children.cpp children.h)
-target_include_directories(zirah-widgets-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    zwidget.cpp zwidget.h store.cpp store.h children.cpp children.h keybox.cpp keybox.h
+    ../net/rules.cpp ../net/rules.h)
+set_target_properties(zirah-widgets-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-widgets-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../net)
 target_link_libraries(zirah-widgets-tests PRIVATE Qt6::Core Qt6::Test)

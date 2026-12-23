@@ -6,7 +6,10 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QDBusServiceWatcher>
+#include <QDBusUnixFileDescriptor>
+#include <QJsonArray>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -20,6 +23,10 @@
 #include <QStandardPaths>
 #include <QStringDecoder>
 #include <QUrl>
+
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 namespace
 {
@@ -325,6 +332,40 @@ void WidgetSettings::readFiles()
 
 // ---- Asking the host ----------------------------------------------------------------
 
+// ---- Keys (0.9.7) ---------------------------------------------------------------------------
+
+void WidgetSettings::loadKeys(const QString &widget)
+{
+    static const QRegularExpression id(QStringLiteral("^(own|shared)/[a-z0-9][a-z0-9-]{0,39}$"));
+    if (!id.match(widget).hasMatch()) return;
+    QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("Keys"));
+    call.setArguments({ widget });
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, 10000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, widget](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<QString> reply = *w;
+        const QVariantList list = reply.isError() ? QVariantList()
+                                                  : QJsonDocument::fromJson(reply.value().left(65536).toUtf8()).array().toVariantList();
+        if (m_keys.value(widget).toList() == list && m_keys.contains(widget)) return;
+        m_keys.insert(widget, list);
+        emit keysChanged();
+    });
+}
+
+QString WidgetSettings::askKey(const QString &widget, const QString &host)
+{
+    if (!m_hostRunning) return tr("The widget host isn’t running. It starts with the desktop.");
+    callHost(QStringLiteral("AskKey"), { widget, host }, false);
+    return {};
+}
+
+QString WidgetSettings::removeKey(const QString &widget, const QString &host)
+{
+    if (!m_hostRunning) return tr("The widget host isn’t running. It starts with the desktop.");
+    callHost(QStringLiteral("RemoveKey"), { widget, host }, false);
+    return {};
+}
+
 void WidgetSettings::callHost(const QString &method, const QVariantList &args, bool refreshAfter)
 {
     QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kIface, method);
@@ -506,11 +547,15 @@ WidgetPreview::~WidgetPreview()
 
 QString WidgetPreview::program()
 {
+#ifdef ZIRAH_WIDGETS_DEV_PROGRAMS
     const QString env = qEnvironmentVariable("ZIRAH_WIDGET_WALLED");   // a build that isn't installed yet
     if (!env.isEmpty() && QFileInfo(env).isExecutable()) return env;
+#endif
     const QString installed = QStringLiteral("/usr/libexec/zirah/zirah-widget-walled");
-    if (QFileInfo(installed).isExecutable()) return installed;
-    return QStandardPaths::findExecutable(QStringLiteral("zirah-widget-walled"));
+#ifdef ZIRAH_WIDGETS_DEV_PROGRAMS
+    if (!QFileInfo(installed).isExecutable()) return QStandardPaths::findExecutable(QStringLiteral("zirah-widget-walled"));
+#endif
+    return installed;
 }
 
 QString WidgetPreview::outDir() const
@@ -590,7 +635,32 @@ void WidgetPreview::restart()
         else setProblem(tr("The live pictures stopped."));
     });
     setProblem({});
-    p->start(exe, { QStringLiteral("--preview"), WidgetSettings::ownRoot() + u'/' + m_name, QStringLiteral("--out"), outDir() });
+    QStringList args{ QStringLiteral("--preview"), WidgetSettings::ownRoot() + u'/' + m_name, QStringLiteral("--out"), outDir() };
+    // Keys: a courier from the host, its socket as the preview's descriptor 3
+    int courier = -1;
+    QFile f(WidgetSettings::ownRoot() + u'/' + m_name + QStringLiteral("/widget.qml"));
+    const QString code = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(256 * 1024)) : QString();
+    const QStringList keys = WidgetSettings::scanList(code, QStringLiteral("keys"));
+    const QStringList online = WidgetSettings::scanList(code, QStringLiteral("online"));
+    if (!keys.isEmpty() && !online.isEmpty()) {
+        QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("PreviewCourier"));
+        call.setArguments({ QStringLiteral("own/") + m_name });
+        const QDBusReply<QDBusUnixFileDescriptor> reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 5000);
+        if (reply.isValid() && reply.value().isValid()) courier = ::fcntl(reply.value().fileDescriptor(), F_DUPFD_CLOEXEC, 10);
+    }
+    if (courier >= 0) {
+        args << QStringLiteral("--online") << online.mid(0, 16).join(u',') << QStringLiteral("--courier");
+        QProcess::UnixProcessParameters params;
+        params.flags = QProcess::UnixProcessFlag::ResetSignalHandlers | QProcess::UnixProcessFlag::IgnoreSigPipe;
+        p->setUnixProcessParameters(params);
+        p->setChildProcessModifier([courier] {
+            if (::dup2(courier, 3) != 3) ::_exit(127);
+            // Nothing else of Control Panel's goes along
+            if (::syscall(SYS_close_range, 4U, ~0U, 1U << 2) != 0) ::_exit(127);   // CLOSE_RANGE_CLOEXEC
+        });
+    }
+    p->start(exe, args);
+    if (courier >= 0) ::close(courier);
 }
 
 void WidgetPreview::readLines()

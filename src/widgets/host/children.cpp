@@ -9,16 +9,41 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 
+#include "keybox.h"
+
+#include <QJsonArray>
+
 #include <csignal>
+#include <fcntl.h>
 #include <sys/prctl.h>
+#include <sys/socket.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+#ifndef CLOSE_RANGE_CLOEXEC
+#define CLOSE_RANGE_CLOEXEC (1U << 2)
+#endif
 
 namespace zirah::widgets {
 
+// (another program in their place only in a build made with
+// -DZIRAH_WIDGETS_DEV_PROGRAMS: the courier is handed the person's keys)
 QString walledProgram()
 {
+#ifdef ZIRAH_WIDGETS_DEV_PROGRAMS
     const QString dev = qEnvironmentVariable("ZIRAH_WIDGET_WALLED");
     if (!dev.isEmpty() && QFileInfo(dev).isExecutable()) return dev;
+#endif
     return QStringLiteral("/usr/libexec/zirah/zirah-widget-walled");
+}
+
+QString courierProgram()
+{
+#ifdef ZIRAH_WIDGETS_DEV_PROGRAMS
+    const QString dev = qEnvironmentVariable("ZIRAH_WIDGET_NET");
+    if (!dev.isEmpty() && QFileInfo(dev).isExecutable()) return dev;
+#endif
+    return QStringLiteral("/usr/libexec/zirah/zirah-widget-net");
 }
 
 QProcessEnvironment childEnvironment()
@@ -48,6 +73,31 @@ void startWalled(QProcess *p)
     p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
 }
 
+} // namespace
+
+// As startWalled, with fd as descriptor 3. Qt's own CloseFileDescriptors
+// isn't used: whether it runs before or after the modifier isn't promised,
+// so the modifier does it (marks every descriptor above 3 close-on-exec)
+void startWithSocket(QProcess *p, int fd)
+{
+    QProcess::UnixProcessParameters params;
+    params.flags = QProcess::UnixProcessFlag::ResetSignalHandlers | QProcess::UnixProcessFlag::IgnoreSigPipe;
+    p->setUnixProcessParameters(params);
+    p->setChildProcessModifier([fd] {
+        ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+        if (fd == 3) {
+            if (::fcntl(3, F_SETFD, 0) != 0) ::_exit(127);
+        } else if (::dup2(fd, 3) != 3) {
+            ::_exit(127);
+        }
+        // Nothing of the host's (its keyring connection, its bus) goes along
+        if (::syscall(SYS_close_range, 4U, ~0U, CLOSE_RANGE_CLOEXEC) != 0) ::_exit(127);
+    });
+    p->setProcessEnvironment(childEnvironment());
+    p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+}
+
+namespace {
 QByteArray jsonLine(const QVariantMap &m)
 {
     return QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact) + '\n';
@@ -89,11 +139,13 @@ WalledWidget::WalledWidget(const Setup &s, QObject *parent) : QObject(parent), m
 WalledWidget::~WalledWidget()
 {
     m_quitting = true;
-    if (m_process) {
-        m_process->disconnect(this);
-        m_process->closeWriteChannel();   // it ends when its stdin does
-        if (!m_process->waitForFinished(800)) m_process->kill();
+    for (QProcess *p : {m_process.data(), m_courier.data()}) {
+        if (!p) continue;
+        p->disconnect(this);
+        p->closeWriteChannel();   // it ends when its stdin does
+        if (!p->waitForFinished(800)) p->kill();
     }
+    wipe(m_keysLine);
 }
 
 void WalledWidget::launch()
@@ -104,13 +156,42 @@ void WalledWidget::launch()
         qWarning("zirah-widgets: no %s; %s isn't shown", qPrintable(program), qPrintable(m_setup.placement));
         return;
     }
+    // With keys: its courier first, the two joined by a socket
+    int pair[2] = {-1, -1};
+    if (hasKeys()) {
+        const QString net = courierProgram();
+        if (!QFileInfo(net).isExecutable() || ::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) {
+            qWarning("zirah-widgets: no courier for %s; it isn't shown", qPrintable(m_setup.placement));
+            return;
+        }
+        auto *c = new QProcess(this);
+        startWithSocket(c, pair[1]);
+        QStringList keyHosts;
+        for (const auto &k : std::as_const(m_setup.keys)) keyHosts << k.host;
+        c->setProgram(net);
+        c->setArguments({QStringLiteral("--online"), m_setup.online.join(u','), QStringLiteral("--keys"), keyHosts.join(u',')});
+        connect(c, &QProcess::readyReadStandardOutput, this, [this, c] {
+            for (const QByteArray &line : m_courierLines.take(c->readAllStandardOutput())) fromCourier(line);
+        });
+        connect(c, &QProcess::started, this, &WalledWidget::sendKeys);
+        // The courier gone: its widget too (and both start again)
+        connect(c, &QProcess::finished, this, [this] { if (m_process) m_process->kill(); });
+        connect(c, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart && m_process) m_process->kill();
+        });
+        m_courier = c;
+        c->start(QIODevice::ReadWrite);
+        ::close(pair[1]);
+    }
     auto *p = new QProcess(this);
-    startWalled(p);
+    if (hasKeys()) startWithSocket(p, pair[0]);
+    else startWalled(p);
     QStringList args{QStringLiteral("--widget"), m_setup.dir, QStringLiteral("--id"), m_setup.placement,
                      QStringLiteral("--screen"), m_setup.screen, QStringLiteral("--x"), QString::number(m_setup.x),
                      QStringLiteral("--y"), QString::number(m_setup.y)};
     if (!m_setup.reads.isEmpty()) args << QStringLiteral("--reads") << m_setup.reads.join(u',');
     if (!m_setup.online.isEmpty()) args << QStringLiteral("--online") << m_setup.online.join(u',');
+    if (hasKeys()) args << QStringLiteral("--courier");
     p->setProgram(program);
     p->setArguments(args);
     connect(p, &QProcess::readyReadStandardOutput, this, [this, p] {
@@ -119,11 +200,56 @@ void WalledWidget::launch()
     connect(p, &QProcess::started, this, [this] {
         if (!m_lastLook.isEmpty()) send(m_lastLook);
         if (!m_lastFeed.isEmpty()) send(m_lastFeed);
+        if (!m_lastKey.isEmpty()) send(m_lastKey);
     });
     connect(p, &QProcess::finished, this, &WalledWidget::ended);
     connect(p, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) ended(); });
     m_process = p;
     p->start(QIODevice::ReadWrite);
+    if (pair[0] >= 0) ::close(pair[0]);
+}
+
+void WalledWidget::setKeys(const QList<QPair<zirah::widgetnet::KeySpec, QByteArray>> &keys)
+{
+    using zirah::widgetnet::KeySpec;
+    QJsonArray list;
+    for (const auto &k : keys) {
+        const QString how = k.first.how == KeySpec::Bearer ? QStringLiteral("bearer") : k.first.how == KeySpec::Query ? QStringLiteral("query")
+                                                                                                                    : QStringLiteral("header");
+        list << QJsonObject{{QStringLiteral("host"), k.first.host}, {QStringLiteral("how"), how}, {QStringLiteral("name"), k.first.name},
+                            {QStringLiteral("key"), QString::fromLatin1(k.second)}};
+    }
+    wipe(m_keysLine);
+    m_keysLine = QJsonDocument(QJsonObject{{QStringLiteral("t"), QStringLiteral("keys")}, {QStringLiteral("keys"), list}}).toJson(QJsonDocument::Compact) + '\n';
+    sendKeys();
+}
+
+void WalledWidget::sendKeys()
+{
+    if (m_courier && m_courier->state() == QProcess::Running && !m_keysLine.isEmpty()) m_courier->write(m_keysLine);
+}
+
+void WalledWidget::keyState(const QString &state, const QString &host)
+{
+    const QString s = state.isEmpty() ? QStringLiteral("ok") : state;
+    const QVariantMap line{{QStringLiteral("t"), QStringLiteral("key")}, {QStringLiteral("state"), s}, {QStringLiteral("host"), host}};
+    if (line == m_lastKey) return;
+    m_lastKey = line;
+    send(line);
+}
+
+void WalledWidget::fromCourier(const QByteArray &line)
+{
+    const QJsonObject o = QJsonDocument::fromJson(line).object();
+    const QString t = o.value(QStringLiteral("t")).toString(), host = o.value(QStringLiteral("host")).toString();
+    // Only a site of its own keys
+    if (std::none_of(m_setup.keys.begin(), m_setup.keys.end(), [&host](const zirah::widgetnet::KeySpec &k) { return k.host == host; })) return;
+    if (t == QLatin1String("used")) {
+        emit keyUsed(m_setup.widget, host, qBound(0, o.value(QStringLiteral("status")).toInt(), 999));
+    } else if (t == QLatin1String("needs")) {
+        const QString why = o.value(QStringLiteral("why")).toString();
+        if (why == QLatin1String("missing") || why == QLatin1String("refused")) emit keyNeeded(m_setup.widget, host, why);
+    }
 }
 
 void WalledWidget::ended()
@@ -132,6 +258,20 @@ void WalledWidget::ended()
     m_process->deleteLater();
     m_process = nullptr;
     m_lines = LineReader();
+    if (m_courier) {
+        // (it ends with its stdin, and with its widget's socket)
+        QProcess *c = m_courier;
+        m_courier = nullptr;
+        c->disconnect(this);
+        if (c->state() == QProcess::NotRunning) {
+            c->deleteLater();
+        } else {
+            c->closeWriteChannel();
+            QTimer::singleShot(1000, c, [c] { c->kill(); });
+            connect(c, &QProcess::finished, c, &QObject::deleteLater);
+        }
+        m_courierLines = LineReader();
+    }
     if (m_hadItem) emit toShell({{QStringLiteral("t"), QStringLiteral("gone")}, {QStringLiteral("id"), m_setup.widget}, {QStringLiteral("kind"), QStringLiteral("item")}});
     if (m_hadTile) emit toShell({{QStringLiteral("t"), QStringLiteral("gone")}, {QStringLiteral("id"), m_setup.widget}, {QStringLiteral("kind"), QStringLiteral("tile")}});
     m_hadItem = m_hadTile = false;
@@ -198,6 +338,8 @@ void WalledWidget::take(const QByteArray &line)
         emit moved(m_setup.placement, screen, x, y);
     } else if (t == QLatin1String("remove")) {
         emit removeAsked(m_setup.placement);
+    } else if (t == QLatin1String("askkey")) {
+        if (hasKeys()) emit keyAsked(m_setup.widget);
     }
 }
 

@@ -11,7 +11,9 @@
 //
 // WidgetPreview runs `zirah-widget-walled --preview DIR --out DIR`, which
 // draws a widget in each of the six looks and in Urdu, while the editor is
-// open.
+// open. A widget that uses keys gets a courier from the host for it
+// (PreviewCourier), so its pictures show real data, with the person's key,
+// which neither this page nor the widget ever sees.
 #include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -35,6 +37,10 @@ class WidgetSettings : public QObject
     Q_PROPERTY(bool hostRunning READ hostRunning NOTIFY changed)
     // The first answer (or the files) came in
     Q_PROPERTY(bool loaded READ loaded NOTIFY changed)
+    // Keys for widgets (0.9.7): what the host says of each widget's keys
+    // (Keys(), never a key): widget → [{ host, how, name, link, set, since,
+    // ending, state: ok|missing|refused, days: 7 numbers, week, last }]
+    Q_PROPERTY(QVariantMap keys READ keys NOTIFY keysChanged)
 
 public:
     explicit WidgetSettings(QObject *parent = nullptr);
@@ -43,6 +49,7 @@ public:
     bool scripts() const { return m_scripts; }
     bool hostRunning() const { return m_hostRunning; }
     bool loaded() const { return m_loaded; }
+    QVariantMap keys() const { return m_keys; }
 
     Q_INVOKABLE void refresh();
     /** The switch; "" or why not. The list changes when the host says so. */
@@ -63,6 +70,11 @@ public:
     Q_INVOKABLE QString save(const QString &name, const QString &code);
     /** NAME.zwidget in Documents: { path, shown } or { why } */
     Q_INVOKABLE QVariantMap share(const QString &name);
+    /** Ask the host for a widget's keys (keys[widget] when it answers) */
+    Q_INVOKABLE void loadKeys(const QString &widget);
+    /** Change…: the host's own key card; Remove key. "" or why not */
+    Q_INVOKABLE QString askKey(const QString &widget, const QString &host);
+    Q_INVOKABLE QString removeKey(const QString &widget, const QString &host);
 
     // What a widget.qml's root says, read as the host reads it (a plain text scan)
     static QStringList scanList(const QString &code, const QString &key);
@@ -73,12 +85,17 @@ public:
 
 signals:
     void changed();
+    void keysChanged();
     // An answer from the host that came later: why something couldn't be done
     void failed(const QString &why);
 
 private slots:
     // The host's Changed() (a slot: what D-Bus connects to)
-    void hostChanged() { refresh(); }
+    void hostChanged()
+    {
+        refresh();
+        for (auto it = m_keys.cbegin(); it != m_keys.cend(); ++it) loadKeys(it.key());
+    }
 
 private:
     void callHost(const QString &method, const QVariantList &args, bool refreshAfter);
@@ -87,6 +104,7 @@ private:
     void fillFromFolder(QVariantMap &row) const;
 
     QVariantList m_added;
+    QVariantMap m_keys;
     bool m_scripts = false, m_hostRunning = false, m_loaded = false, m_sample = false;
     QTimer m_soon;
     QFileSystemWatcher m_watcher;

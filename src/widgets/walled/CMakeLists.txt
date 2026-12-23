@@ -10,7 +10,11 @@ qt_add_executable(zirah-widget-walled
     main.cpp
     wall.cpp wall.h
     runtime.cpp runtime.h
+    # the rules for a request and the courier's frames (0.9.7)
+    ../net/rules.cpp ../net/rules.h
+    ../net/framelink.cpp ../net/framelink.h
 )
+target_include_directories(zirah-widget-walled PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../net)
 target_link_libraries(zirah-widget-walled PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network
     zirahwidgetkit zirahwidgetkitplugin zirahuiplugin LayerShellQt::Interface

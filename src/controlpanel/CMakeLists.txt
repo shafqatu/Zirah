@@ -42,6 +42,7 @@ qt_add_qml_module(zirah-control-panel
         # Widgets & plugins (src/widgets/CONTRACT.md): the list, the scripts switch, the editor
         WidgetsPage.qml
         WidgetEditor.qml
+        WidgetKeys.qml
         Home.qml
         Nav.qml
         TitleTool.qml
@@ -374,6 +375,11 @@ if(NOT TARGET zirah-versions-client)
 endif()
 target_link_libraries(zirah-control-panel PRIVATE zirah-versions-client)
 target_link_libraries(zirah-control-panel PRIVATE zirahfriend)
+# (ZIRAH_WIDGET_WALLED for Widgets & plugins' pictures: development only, src/widgets/host/CMakeLists.txt)
+option(ZIRAH_WIDGETS_DEV_PROGRAMS "Let ZIRAH_WIDGET_WALLED and ZIRAH_WIDGET_NET name other programs (development only)" OFF)
+if(ZIRAH_WIDGETS_DEV_PROGRAMS)
+    target_compile_definitions(zirah-control-panel PRIVATE ZIRAH_WIDGETS_DEV_PROGRAMS)
+endif()
 install(TARGETS zirah-control-panel RUNTIME DESTINATION bin)
 install(FILES org.zirah.ControlPanel.desktop DESTINATION share/applications)
 

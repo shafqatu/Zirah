@@ -5,16 +5,25 @@
 // on stdin/stdout. Not the shell: no group, no compositor rights.
 #pragma once
 
+#include "keybox.h"
 #include "store.h"
 
+#include <rules.h>
+
+#include <QDBusContext>
+#include <QDBusUnixFileDescriptor>
 #include <QHash>
 #include <QObject>
+#include <QProcess>
+#include <QTimer>
 #include <QPoint>
 #include <QSize>
 #include <QPointer>
 #include <QQmlEngine>
 #include <QVariantList>
 #include <QVariantMap>
+
+#include <functional>
 
 class QFileSystemWatcher;
 class QSocketNotifier;
@@ -49,6 +58,9 @@ class Host : public QObject {
     Q_PROPERTY(bool scripts READ scripts NOTIFY changed)
     // The screen the sheet opens on (the one with the pointer when asked, else the first)
     Q_PROPERTY(QString sheetScreen READ sheetScreen NOTIFY sheetChanged)
+    // The key card ("Key for “Air quality”", KeyCard.qml): { widget, title, host, how, header, link,
+    // reuse: [{ widget, title }], error, busy, screen }; {} when none (0.9.7)
+    Q_PROPERTY(QVariantMap keyCard READ keyCard NOTIFY keyCardChanged)
 public:
     // (no default: QML would make a default-constructible singleton itself, not through create())
     explicit Host(QObject *parent);
@@ -65,13 +77,15 @@ public:
     QVariantMap card() const { return m_card; }
     bool scripts() const { return m_store.scripts; }
     QString sheetScreen() const { return m_sheetScreen; }
+    QVariantMap keyCard() const { return m_keyCard; }
     // Every read some placed widget needs (Feeds works only on these)
     QStringList wanted() const;
 
     Q_INVOKABLE void openSheet();
     Q_INVOKABLE void closeSheet();
     Q_INVOKABLE void addFile(const QString &path);
-    Q_INVOKABLE void confirmAdd();
+    // keys: what was pasted in the card's key fields, in its keys' order ("" for none)
+    Q_INVOKABLE void confirmAdd(const QStringList &keys = {});
     Q_INVOKABLE void cancelAdd();
     // One more of it at the first free spot / where it was dropped; its placement id
     Q_INVOKABLE QString place(const QString &widget);
@@ -90,11 +104,28 @@ public:
     Q_INVOKABLE void zirahLine(const QString &widget, const QVariantMap &line);
     QString list() const;
 
+    // Keys (src/widgets/CONTRACT.md, "Keys for widgets"). Whether text can be a key
+    Q_INVOKABLE bool isKey(const QString &text) const;
+    // The key card's buttons
+    Q_INVOKABLE void saveKey(const QString &text);
+    Q_INVOKABLE void reuseKey(const QString &fromWidget);
+    Q_INVOKABLE void cancelKey();
+    // "Get a key at …": only a link a card shows (a key's own site, P4), in the browser
+    Q_INVOKABLE void openKeyLink(const QString &link);
+    // For the bus: a widget's keys as JSON (never a key), the card for one, a key removed,
+    // and a courier for Control Panel's live pictures of an own widget (its socket's other end, or -1)
+    QString keysOf(const QString &widget) const;
+    // byWidget: the widget asked (its "Needs your key" face), not the person in Control Panel
+    void askKey(const QString &widget, const QString &host, bool byWidget = false);
+    void removeKey(const QString &widget, const QString &host);
+    int previewCourier(const QString &widget);
+
 signals:
     void placedChanged();
     void changed();
     void sheetChanged();
     void cardChanged();
+    void keyCardChanged();
     void wantedChanged();
     // The shell clicked a row or a tile of one of Zirah's own widgets drawn here
     void zirahRow(const QString &widget, const QString &row);
@@ -113,8 +144,27 @@ private:
     QSize sizeOf(const QString &widget) const;
     QPoint freeSpot(const QString &screen, QSize size) const;
     QString primaryScreen() const;
+    // Keys
+    QList<zirah::widgetnet::KeySpec> keySpecsOf(const QString &widget) const;
+    using Fetched = std::function<void(const QList<QPair<zirah::widgetnet::KeySpec, QByteArray>> &keys, const QStringList &missing)>;
+    void fetchKeys(const QString &widget, Fetched done);
+    void loadKeys(const QString &widget);
+    void keyUsed(const QString &widget, const QString &host, int status);
+    void keyNeeded(const QString &widget, const QString &host, const QString &why);
+    void keyAsked(const QString &widget);
+    void keyKept(const QString &widget, const QString &host, const QString &ending, bool ok);
+    void keyStatesOf(const QString &widget, const QStringList &missing);
+    void forgetKeys(const QString &widget);
+    void retryForget();
+    void forgetGoneKeys();
+    QString keyIdOf(const QString &widget, bool create);
 
     Store m_store;
+    KeyBox *m_keyBox = nullptr;
+    QTimer m_usageSave;             // the keys' use counted, saved now and then
+    QVariantMap m_keyCard;
+    QHash<QString, QStringList> m_missing;   // widget → its sites without a key (last asked)
+    QList<QPointer<QProcess>> m_previews;    // Control Panel's preview couriers
     QHash<QString, QPointer<WalledWidget>> m_walled;   // placement → its program
     BarScripts *m_scripts = nullptr;
     QSocketNotifier *m_stdin = nullptr;
@@ -128,11 +178,13 @@ private:
 };
 
 // org.zirah.Widgets on the session bus
-class WidgetsBus : public QObject {
+class WidgetsBus : public QObject, protected QDBusContext {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.zirah.Widgets")
 public:
     explicit WidgetsBus(Host *host);
+    // The program Keys, AskKey, RemoveKey and PreviewCourier answer
+    static constexpr const char *kControlPanel = "/usr/bin/zirah-control-panel";
 public slots:
     void ShowSheet();
     void AddFile(const QString &path);
@@ -140,9 +192,18 @@ public slots:
     void Remove(const QString &widget);
     QString List();
     void SetScripts(bool on);
+    // 0.9.7: keys for widgets
+    QString Keys(const QString &widget);
+    void AskKey(const QString &widget, const QString &host);
+    void RemoveKey(const QString &widget, const QString &host);
+    QDBusUnixFileDescriptor PreviewCourier(const QString &widget);
 signals:
     void Changed();
 private:
+    // Control Panel's own program, with nothing loaded into it or steering
+    // it (src/capture/trust.hpp): a key is used, removed or asked for from
+    // there only, never by whatever else runs on the session bus
+    bool fromControlPanel();
     Host *m_host;
 };
 

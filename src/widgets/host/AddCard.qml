@@ -6,7 +6,9 @@ import Zirah.WidgetHost
 // one"): a widget file someone shared, before anything of it is added. What
 // it reads on this computer, where it goes online, where it shows, and that
 // it runs walled off. Only "Add widget" unpacks it; what it says here is what
-// it gets (host.cpp confirmAdd). A file that isn't one says so.
+// it gets (host.cpp confirmAdd). A file that isn't one says so. A widget that
+// asks for keys (0.9.7, the board WidgetKeys) has a paste field for each:
+// the keys go into the keyring, never into the widget or its file.
 Item {
     id: add
     readonly property var t: Theme.t
@@ -16,6 +18,23 @@ Item {
     readonly property bool classic: t.style === "unix" || t.style === "gray"
     readonly property bool square: t.popRadius === 0
     readonly property color accent: t.accent
+    readonly property var keys: failed ? [] : (c.keys || [])
+    // Every key field has a key in it
+    property int filled: 0
+    function countFilled() {
+        let n = 0
+        for (let i = 0; i < keyFields.count; ++i) {
+            const f = keyFields.itemAt(i)
+            if (f && Host.isKey(f.text)) ++n
+        }
+        filled = n
+    }
+    function pasted() {
+        const out = []
+        for (let i = 0; i < keyFields.count; ++i) out.push(keyFields.itemAt(i) ? keyFields.itemAt(i).text : "")
+        return out
+    }
+    onCChanged: filled = 0
     width: 400
     height: body.implicitHeight + 36
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -167,6 +186,70 @@ Item {
             }
         }
 
+        // The keys it asks for: one paste field each
+        // (The boxes read Theme and Host themselves: inside this delegate
+        // the card's own id came back null, QEMU 23 Dec, and every line that
+        // used it was left empty)
+        Repeater {
+            id: keyFields
+            model: add.keys
+            onItemAdded: (index, item) => item.edited.connect(add.countFilled)
+            delegate: Column {
+                id: keyBox
+                required property var modelData
+                readonly property string text: field.text
+                readonly property var th: Theme.t
+                signal edited()
+                width: parent ? parent.width : 0
+                spacing: 6
+                Text {
+                    width: parent.width
+                    text: qsTr("Needs your key for %1").arg("\u2066" + keyBox.modelData.host + "\u2069")
+                    color: keyBox.th.text
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+                    wrapMode: Text.Wrap
+                }
+                Text {
+                    width: parent.width
+                    text: (keyBox.modelData.how === 1
+                           ? qsTr("“%1” asks for a key with each request. Zirah puts it in the address as “%2”.")
+                           : qsTr("“%1” asks for a key with each request. Zirah sends it as “%2”."))
+                          .arg("\u2068" + (Host.card.title || "") + "\u2069")
+                          .arg("\u2066" + (keyBox.modelData.how === 0 ? "Authorization: Bearer" : keyBox.modelData.how === 1 ? "?\u2060" + keyBox.modelData.name : keyBox.modelData.name) + "\u2069")
+                    color: keyBox.th.muted
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(11.5)
+                    wrapMode: Text.Wrap
+                }
+                Field {
+                    id: field
+                    width: parent.width
+                    height: 32
+                    mono: true
+                    placeholder: qsTr("Paste")
+                    name: qsTr("Needs your key for %1").arg(keyBox.modelData.host)
+                    input.echoMode: TextInput.Password
+                    input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                    onEdited: keyBox.edited()
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Kept in your keyring. Only Zirah sends it, and only to %1: the widget itself never sees it.")
+                          .arg("\u2066" + keyBox.modelData.host + "\u2069")
+                    color: keyBox.th.muted
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(11)
+                    wrapMode: Text.Wrap
+                }
+                Text {
+                    visible: (keyBox.modelData.link || "") !== ""
+                    text: qsTr("Get a key at %1 ↗").arg("\u2066" + (keyBox.modelData.link || "").replace(/^https:\/\//, "") + "\u2069")
+                    color: keyBox.th.style === "mono" ? "#000000" : keyBox.th.accent
+                    font.family: keyBox.th.font; font.pixelSize: Theme.fs(12); font.underline: linkHover.hovered
+                    HoverHandler { id: linkHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: Host.openKeyLink(keyBox.modelData.link) }
+                }
+            }
+        }
+
         Row {
             anchors.right: parent.right
             spacing: 8
@@ -175,11 +258,27 @@ Item {
                 onClicked: Host.cancelAdd()
             }
             PushButton {
+                visible: !add.failed && add.keys.length > 0
+                text: qsTr("Add without a key")
+                onClicked: Host.confirmAdd([])
+            }
+            PushButton {
                 visible: !add.failed
                 primary: true
+                enabled: add.keys.length === 0 || add.filled === add.keys.length
                 text: qsTr("Add widget")
-                onClicked: Host.confirmAdd()
+                onClicked: Host.confirmAdd(add.keys.length > 0 ? add.pasted() : [])
             }
+        }
+
+        Text {
+            visible: !add.failed && add.keys.length > 0
+            width: parent.width
+            text: qsTr("The key isn’t in the file: whoever shares a widget never shares their key.")
+            color: add.t.muted
+            font.family: add.t.font; font.pixelSize: Theme.fs(11.5)
+            lineHeight: 1.2
+            wrapMode: Text.Wrap
         }
 
         Text {
