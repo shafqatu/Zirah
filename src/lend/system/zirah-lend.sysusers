@@ -1,0 +1,11 @@
+# Lend it safely (src/lend): the accounts of someone this computer is lent to
+# (zlent0…, uids 59000–59099, made and removed by zirah-lendd) are in
+# zirah-lent; Others with firmware updates or driver add-ons switched on, and
+# anyone with "Your home devices" (or without it, or without the internet), are in these too (pam.d/zirah-lent,
+# pam-configs/zirah-lent, polkit-1/rules.d/05-zirah-lend.rules).
+g zirah-lent          -
+g zirah-lent-firmware -
+g zirah-lent-addons   -
+g zirah-lent-home     -
+g zirah-lent-nohome   -
+g zirah-lent-offline  -

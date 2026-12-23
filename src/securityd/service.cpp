@@ -156,6 +156,8 @@ QString whyOf(const QString &rule, const QString &action)
     if (const QLatin1String pre("000-zirah-list-"); rule.startsWith(pre)) return QStringLiteral("list:") + rule.mid(pre.size());
     // The cloud engine's walls (CloudHosts): its drives' servers, nothing else
     if (rule.contains(QLatin1String("-fxclouds-"))) return QStringLiteral("clouds");
+    // A child this computer is lent to: only the sites ticked (src/lend writes these two)
+    if (rule.contains(QLatin1String("-zirah-lend-"))) return QStringLiteral("lend");
     if (rule.isEmpty()) return action == QLatin1String("allow") ? QStringLiteral("you") : QStringLiteral("noanswer");
     return QStringLiteral("you");
 }
@@ -2410,7 +2412,12 @@ void Service::AnswerUsb(uint device, bool allow, bool remember)
         sendErrorReply(QDBusError::AccessDenied, QStringLiteral("Only the person at the computer can answer this."));
         return;
     }
-    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember] {
+    // Someone this computer is lent to (src/lend: uids 59000–59099) answers
+    // for that lending only: never remembered, and blocked again when the
+    // owner takes it back
+    const uint who = callerUid();
+    const bool keep = remember && !(who >= 59000 && who <= 59099);
+    authorize(QStringLiteral("org.zirah.security.answer"), [device, allow, remember = keep] {
         // USBGuard's targets: 0 allow, 1 block (as the shell's own call did)
         QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.usbguard1"), QStringLiteral("/org/usbguard1/Devices"),
                                                         QStringLiteral("org.usbguard.Devices1"), QStringLiteral("applyDevicePolicy"));

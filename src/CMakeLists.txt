@@ -168,7 +168,11 @@ set(ZIRAH_PROGRAMS
                     # Zirah Doctor (0.9.7): a check-up that fixes what it can (zirah-doctor, its
                     # pkexec helper zirah-doctor-helper and the monthly check-up's timer); a front
                     # door to Virus check, Disks, Disk health, Task Manager, Updates and Backup
-                    doctor)
+                    doctor
+                    # Lend it safely (0.9.7): zirah-lendd, root, hands the computer to someone
+                    # else on a walled desktop of their own and takes it back (src/lend/CONTRACT.md);
+                    # the faces are the shell's, the lock's, the greeter's, Control Panel's
+                    lend)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

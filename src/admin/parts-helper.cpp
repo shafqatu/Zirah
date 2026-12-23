@@ -51,6 +51,18 @@
 //       At start-up and shutdown (zirah-swap.service; polkit has no action
 //       for them): Zirah's own swap part (see "Swap" below) encrypted with a
 //       new random key and turned on, below zram; or off and closed.
+//   lend-space-make [FILE BYTES] | lend-space-open [FILE] | lend-space-close | lend-space-wipe [FILE]
+//       Root only (zirah-lendd, src/lend; never through pkexec): the space of
+//       someone this computer is lent to. Without FILE, Zirah's swap part:
+//       swap turned off (what's in it back into memory), the lent mark
+//       written (swap-start then leaves the part alone, even after a power
+//       cut), LUKS2 with the key on standard input (64 bytes) and ext4,
+//       open as /dev/mapper/zirah-lend. With FILE (a kept desktop: a sparse
+//       file under /var/lib/zirah/lend/kept/), the same in that file.
+//       -open opens it again (after a restart), -close closes it, -wipe
+//       destroys its header and key slots (nothing can be read back), and
+//       for the swap part makes it swap again (the mark gone, swap-start);
+//       a FILE is removed.
 //   swap-size BYTES
 //       Zirah's own swap part made BYTES big (its end stays, its start moves:
 //       into empty space before it, or giving room to Your files, which can
@@ -1215,6 +1227,7 @@ u64 bytesArg(const std::string &s)
 constexpr const char *kSwapFile = "/var/lib/zirah/disk/swap";
 constexpr const char *kSwapTaken = "/var/lib/zirah/disk/swap-taken";
 constexpr const char *kSwapOff = "/run/zirah-swap-off";   // why it stayed off this start (Disks shows it)
+constexpr const char *kSwapLent = "/var/lib/zirah/disk/swap-lent";   // the part holds a lent desktop's space (src/lend)
 constexpr const char *kSwapName = "zirah-swap";
 constexpr const char *kSwapDev = "/dev/mapper/zirah-swap";
 constexpr int kSwapPriority = 10;
@@ -1983,6 +1996,13 @@ int swapStart()
     takeInstallerSwap();
     const SwapRecord r = loadSwap();
     if (r.uuid.empty()) { emit("{\"ok\":true,\"swap\":false}"); return 0; }
+    if (exists(kSwapLent)) {
+        // Someone's space while this computer is lent (zirah-lendd): never
+        // swap over it; it's swap again once the owner throws it away
+        writeFile(kSwapOff, "it holds the space of someone this computer is lent to\n", 0644);
+        emit("{\"ok\":true,\"swap\":false,\"lent\":true}");
+        return 0;
+    }
     if (swapUsed() >= 0) { emit("{\"ok\":true,\"swap\":true}"); return 0; }
     if (exists(kSwapDev)) luksClose(kSwapName);   // left open by a start that stopped half-way
     const SwapHere h = swapHere(r);
@@ -2014,6 +2034,7 @@ int swapSize(const std::string &bytesText)
     progress("check", 5, "Looking at the swap part");
     SwapRecord r = loadSwap();
     if (r.uuid.empty()) fail("Zirah has no swap part of its own here.");
+    if (exists(kSwapLent)) fail("The swap part holds the space of someone this computer is lent to. Take the computer back first. Nothing was changed.");
     SwapHere h = swapHere(r);
     if (!h.found || h.part.type != kSwap) fail("Zirah’s swap part isn’t on the disk Zirah runs from.");
     Disk &d = h.disk;
@@ -2079,6 +2100,186 @@ int swapSize(const std::string &bytesText)
     return 0;
 }
 
+// ---- A lent desktop's space (src/lend) ----
+constexpr const char *kLendName = "zirah-lend";
+constexpr const char *kLendDev = "/dev/mapper/zirah-lend";
+constexpr const char *kLendKept = "/var/lib/zirah/lend/kept/";
+constexpr u64 kLendHeader = 32 * MiB;   // LUKS2's two headers and key slots are in the first 16 MiB
+
+// The key: exactly 64 bytes on standard input
+std::string lendKey()
+{
+    std::string key(64, '\0');
+    size_t got = 0;
+    while (got < key.size()) {
+        const ssize_t n = read(0, key.data() + got, key.size() - got);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        got += size_t(n);
+    }
+    char extra;
+    if (got != key.size() || read(0, &extra, 1) != 0) {
+        explicit_bzero(key.data(), key.size());
+        fail("The space’s key must be 64 bytes on standard input.");
+    }
+    return key;
+}
+// FILE: a plain path under the kept desktops' folder, no ".." and no links on the way
+std::string lendFile(const std::string &path)
+{
+    if (path.rfind(kLendKept, 0) != 0 || path.find("/../") != std::string::npos || path.find("/./") != std::string::npos
+        || path.size() > 200 || path.back() == '/')
+        fail("A kept desktop lives in " + std::string(kLendKept) + ".");
+    for (size_t at = std::string(kLendKept).size(); ; ) {
+        const size_t slash = path.find('/', at);
+        const std::string upTo = slash == std::string::npos ? path : path.substr(0, slash);
+        struct stat st{};
+        if (lstat(upTo.c_str(), &st) == 0 && S_ISLNK(st.st_mode)) fail("A kept desktop’s path can’t go through a link.");
+        if (slash == std::string::npos) break;
+        at = slash + 1;
+    }
+    return path;
+}
+// The swap part, found as swap-start finds it
+std::string lendPart()
+{
+    const SwapRecord r = loadSwap();
+    if (r.uuid.empty()) fail("Zirah has no swap part of its own here.");
+    const SwapHere h = swapHere(r);
+    if (!h.found || h.part.type != kSwap) fail("Zirah’s swap part isn’t on the disk Zirah runs from.");
+    if (!mountsOf(h.part.name, mountTable()).empty()) fail("Zirah’s swap part is open.");
+    return h.part.path;
+}
+// The first 32 MiB written blank: LUKS2's headers and key slots, so nothing can be opened again
+void lendBlank(const std::string &path)
+{
+    const int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+    bool ok = fd >= 0;
+    if (ok) {
+        const std::vector<char> zero(MiB, 0);
+        for (u64 done = 0; ok && done < kLendHeader; done += MiB) ok = write(fd, zero.data(), zero.size()) == ssize_t(zero.size());
+        ok = fsync(fd) == 0 && ok;
+        close(fd);
+    }
+    if (!ok) fail("The space’s header couldn’t be wiped (" + path + ").");
+}
+
+int lendSpaceMake(const std::vector<std::string> &a)
+{
+    std::string key = lendKey();
+    std::string dev;
+    if (a.size() == 3) {
+        dev = lendFile(a[1]);
+        const u64 bytes = bytesArg(a[2]);
+        if (bytes < 2 * GiB) fail("A kept desktop needs at least 2 GB.");
+        const int fd = open(dev.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (fd < 0) fail("The kept desktop’s file couldn’t be made (" + std::string(std::strerror(errno)) + ").");
+        const bool sized = ftruncate(fd, off_t(bytes)) == 0;   // sparse: it takes room only as it fills
+        close(fd);
+        if (!sized) { unlink(dev.c_str()); fail("The kept desktop’s file couldn’t be made that big."); }
+    } else {
+        dev = lendPart();
+        // Off first: what's in it goes back into memory, if it fits (the
+        // borrower's space is then in memory only, which the service says)
+        const long long used = swapUsed();
+        if (used > 0 && u64(used) + 256 * MiB > memInfo("MemAvailable"))
+            fail("What’s in the swap part doesn’t fit in memory just now.");
+        progress("off", 10, "Moving what’s in the swap part back into memory");
+        swapOff();
+        if (exists(kSwapDev)) fail("The swap part couldn’t be closed.");
+        // Written down before anything is changed: from here on, a start
+        // leaves the part to zirah-lendd, which finishes or wipes it
+        makeDiskDir();
+        if (!writeFile(kSwapLent, "lent\n", 0600)) fail("The lent mark couldn’t be written.");
+        run({need("wipefs", "util-linux"), "-a", "-q", dev});
+    }
+    if (exists(kLendDev)) luksClose(kLendName);
+    progress("encrypt", 40, "Encrypting the space with a key of its own");
+    try {
+        luksFormatOpen(dev, key, "Lent space", kLendName);
+    } catch (const Failure &) {
+        explicit_bzero(key.data(), key.size());
+        if (a.size() == 3) unlink(dev.c_str());
+        throw;
+    }
+    explicit_bzero(key.data(), key.size());
+    for (int i = 0; i < 50 && !exists(kLendDev); ++i) usleep(100 * 1000);
+    progress("format", 70, "Making its file system");
+    const Result m = run({need("mkfs.ext4", "e2fsprogs"), "-q", "-F", "-m", "0", "-L", "zirah-lend", "-E", "root_owner=0:0", kLendDev});
+    if (m.status != 0) {
+        luksClose(kLendName);
+        fail("The space’s file system couldn’t be made (" + lastWords(m) + ").");
+    }
+    const int fd = open(kLendDev, O_RDONLY | O_CLOEXEC);
+    off_t size = fd >= 0 ? lseek(fd, 0, SEEK_END) : 0;
+    if (fd >= 0) close(fd);
+    emit("{\"ok\":true,\"device\":" + q(kLendDev) + ",\"bytes\":" + num(u64(size > 0 ? size : 0)) + "}");
+    return 0;
+}
+
+int lendSpaceOpen(const std::vector<std::string> &a)
+{
+    std::string key = lendKey();
+    std::string dev;
+    if (a.size() == 2) {
+        dev = lendFile(a[1]);
+    } else {
+        if (!exists(kSwapLent)) { explicit_bzero(key.data(), key.size()); fail("The swap part doesn’t hold a lent space."); }
+        if (swapUsed() >= 0) swapOff();   // (a start before the mark was read: never swap over it)
+        dev = lendPart();
+    }
+    if (exists(kLendDev)) luksClose(kLendName);
+    const bool ok = luksOpen(dev, key, kLendName);
+    explicit_bzero(key.data(), key.size());
+    if (!ok) fail("The space couldn’t be opened with its key.");
+    for (int i = 0; i < 50 && !exists(kLendDev); ++i) usleep(100 * 1000);
+    emit("{\"ok\":true,\"device\":" + q(kLendDev) + "}");
+    return 0;
+}
+
+int lendSpaceClose()
+{
+    // Nothing may still be mounted from it (mountinfo's "major:minor" field)
+    struct stat st{};
+    if (stat(kLendDev, &st) == 0) {
+        const std::string mm = " " + std::to_string(major(st.st_rdev)) + ":" + std::to_string(minor(st.st_rdev)) + " ";
+        if (readFile("/proc/self/mountinfo").find(mm) != std::string::npos) fail("The space is still open in a folder.");
+    }
+    settle();
+    luksClose(kLendName);
+    if (exists(kLendDev)) fail("The space couldn’t be closed.");
+    emit("{\"ok\":true}");
+    return 0;
+}
+
+int lendSpaceWipe(const std::vector<std::string> &a)
+{
+    if (exists(kLendDev)) {
+        settle();
+        luksClose(kLendName);
+        if (exists(kLendDev)) fail("The space is still open, so it couldn’t be wiped.");
+    }
+    if (a.size() == 2) {
+        const std::string file = lendFile(a[1]);
+        struct stat st{};
+        if (lstat(file.c_str(), &st) == 0) {
+            if (!S_ISREG(st.st_mode)) fail("A kept desktop is a plain file.");
+            lendBlank(file);
+            unlink(file.c_str());
+        }
+        emit("{\"ok\":true}");
+        return 0;
+    }
+    if (!exists(kSwapLent)) { emit("{\"ok\":true,\"swap\":false}"); return 0; }
+    const std::string dev = lendPart();
+    progress("wipe", 30, "Destroying the space’s key");
+    lendBlank(dev);
+    blankSwap(dev);
+    unlink(kSwapLent);
+    progress("swap", 70, "Making it swap again");
+    return swapStart();
+}
+
 int openPlaces()
 {
     makePending();
@@ -2112,6 +2313,15 @@ int main(int argc, char **argv)
         else if (a.size() == 1 && a[0] == "swap-start") code = swapStart();
         else if (a.size() == 1 && a[0] == "swap-stop") code = swapStop();
         else if (a.size() == 2 && a[0] == "swap-size") code = swapSize(a[1]);
+        else if (!a.empty() && a[0].rfind("lend-space-", 0) == 0) {
+            // Only zirah-lendd, as root itself: never through pkexec (no polkit action)
+            if (std::getenv("PKEXEC_UID") || getuid() != 0) fail("Only Zirah’s lending service makes a lent space.");
+            if (a[0] == "lend-space-make" && (a.size() == 1 || a.size() == 3)) code = lendSpaceMake(a);
+            else if (a[0] == "lend-space-open" && a.size() <= 2) code = lendSpaceOpen(a);
+            else if (a[0] == "lend-space-close" && a.size() == 1) code = lendSpaceClose();
+            else if (a[0] == "lend-space-wipe" && a.size() <= 2) code = lendSpaceWipe(a);
+            else fail("lend-space-make [FILE BYTES] | lend-space-open [FILE] | lend-space-close | lend-space-wipe [FILE]");
+        }
         else {
             std::fprintf(stderr, "zirah-parts-helper look | shrink-windows DISK PART BYTES | make-place DISK START BYTES zirah|shared NAME |\n"
                                  "  set-up DISK zirah|shared NAME [BYTES NAME2] | erase DISK zirah|shared NAME | grow-files |\n"
