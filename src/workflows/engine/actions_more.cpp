@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
+#include <QStandardPaths>
 #include <QThread>
 #include <QTime>
 #include <QUrl>
@@ -107,6 +108,9 @@ ActionOutcome toBin(ActionContext &ctx, const QList<Item> &items)
             continue;
         }
         if (!QFileInfo::exists(it.path)) continue;
+        // Qt makes the home Bin (~/.local/share/Trash) only inside a folder that is
+        // there already: a new account may not have ~/.local/share yet
+        QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
         QString in;
         if (!QFile::moveToTrash(it.path, &in)) return fail(tr("%1 couldn’t be moved to the Bin").arg(fileName(it.path)));
         ctx.log = tr("In the Bin");

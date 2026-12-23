@@ -112,7 +112,10 @@ QString changeText(const QString &tool, const QString &text, QString *error)
     if (tool == QLatin1String("sort")) {
         QStringList l = linesOf(text);
         while (!l.isEmpty() && l.last().isEmpty()) l.removeLast();
-        QCollator c;
+        // Natural order (b2 before b10). In the C locale (LANG=C.UTF-8: a user service,
+        // a bare Debian) Qt's collator only compares plainly, so there it sorts as English
+        const QLocale here;
+        QCollator c(here.language() == QLocale::C ? QLocale(QLocale::English) : here);
         c.setNumericMode(true);
         c.setCaseSensitivity(Qt::CaseInsensitive);
         std::stable_sort(l.begin(), l.end(), [&](const QString &a, const QString &b) { return c.compare(a, b) < 0; });
