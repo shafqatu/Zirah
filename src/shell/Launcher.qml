@@ -273,7 +273,8 @@ Window {
     id: all
     anchors.fill: parent
     opacity: win.open && win.sized ? 1 : 0   // not "visible": see Popup.qml
-    Glass { kind: "pop"; see: Theme.gridSee; x: win.cardX; y: 0; width: win.cardW; height: Math.min(parent.height, win.contentH) }
+    // (its own see-through, Desktop & Dock › All apps, not the windows' one)
+    Glass { kind: "pop"; fill: Theme.t.popBg; see: Theme.gridSee; x: win.cardX; y: 0; width: win.cardW; height: Math.min(parent.height, win.contentH) }
     Repainter { id: repaint }
     DropArea {
         x: win.cardX; width: win.cardW; height: Math.min(parent.height, win.contentH)
