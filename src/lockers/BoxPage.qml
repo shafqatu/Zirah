@@ -155,10 +155,14 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
 
+        // ---- across the top: the doors in its walls (web links out, sign-ins back, its own keyring) ----
+        DoorsBand { id: doorsBand; width: parent.width; name: page.name; hero: page.hero }
+
         // ---- left: its apps, its commands, more software ----
         Flickable {
             id: leftFlick
-            width: Math.min(440, body.width * 0.56); height: parent.height
+            y: doorsBand.height + 12
+            width: Math.min(440, body.width * 0.56); height: parent.height - y
             contentHeight: leftCol.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -299,6 +303,39 @@ Item {
                 }
 
                 // Add software from the box's own Linux
+                // The Debian apps box installs without recommended extras (0.9.7)
+                Rectangle {
+                    readonly property var left: Boxes.doors.leftOut || ({})
+                    visible: page.appsBox && Boxes.packageManager === "apt"
+                    width: parent.width; height: leftOutRow.implicitHeight + 24
+                    radius: Look.ir + 2
+                    color: Look.card
+                    border.width: 1; border.color: Look.cardBorder
+                    Row {
+                        id: leftOutRow
+                        x: 14; y: 12; width: parent.width - 28
+                        spacing: 12
+                        Rectangle {
+                            width: 34; height: 34; radius: Look.square ? 0 : 9
+                            color: Look.accentSoft
+                            border.width: Look.mono || Look.classic ? 1 : 0; border.color: Look.cardBorder
+                            PathIcon { anchors.centerIn: parent; path: Look.icons.pkg; size: 18; lineWidth: 2; color: Look.accent }
+                        }
+                        Column {
+                            width: parent.width - 46
+                            spacing: 4
+                            Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Installs bring only what an app needs"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                            Text {
+                                width: parent.width; wrapMode: Text.Wrap
+                                readonly property var left: parent.parent.parent.left
+                                text: qsTr("Recommended extras are left out in this box, for the apps you open and for their updates.")
+                                      + (left.count > 0 ? " " + qsTr("For %1 that left out %n packages (%2) it can work without.", "", left.count).arg(left.app).arg(left.size) : "")
+                                color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
+                            }
+                        }
+                    }
+                }
+
                 Text { id: addHead; text: qsTr("Add software from %1").arg(page.row.system || qsTr("its Linux")); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                 Row {
                     spacing: 8
@@ -457,7 +494,8 @@ Item {
         Rectangle {
             anchors.left: leftFlick.right; anchors.leftMargin: 12
             anchors.right: parent.right
-            height: parent.height
+            anchors.top: leftFlick.top
+            height: leftFlick.height
             radius: Look.heroR
             border.width: 1; border.color: page.hero.border
             gradient: Gradient { GradientStop { position: 0; color: page.hero.a } GradientStop { position: 1; color: page.hero.b } }

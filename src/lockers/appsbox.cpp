@@ -47,6 +47,7 @@
 #include "boxremove.h"
 #include "boxuse.h"
 #include "chromiumflags.h"
+#include "doorsrules.h"
 #include "registry.h"
 #include "unixhttp.h"
 #include "../common/diarytell.h"
@@ -166,6 +167,50 @@ Ran podman(const QStringList &args, int timeoutMs = -1) { return run("podman", a
 Ran inBox(const Kind &k, const QString &script, int timeoutMs = -1)
 {
     return podman({"exec", "--user", "root", k.box, "sh", "-c", script}, timeoutMs);
+}
+
+// The Debian apps box installs without recommended extras (0.9.7): for the
+// apps opened in Zirah and for their updates. Written at every install and
+// update, so boxes made before it have it too.
+const QString kNoRecommends = QStringLiteral(
+    "printf 'APT::Install-Recommends \"false\";\\nAPT::Install-Suggests \"false\";\\n' > /etc/apt/apt.conf.d/90zirah-no-recommends; ");
+
+// The packages `inside` (a .deb in the box) would bring with recommended
+// extras that it doesn't without, and their size installed (apt's own figures)
+QStringList leftOutBy(const Kind &k, const QString &inside, qint64 *bytes)
+{
+    auto installs = [&](const QString &how) {
+        QStringList names;
+        for (const QByteArray &l : inBox(k, "apt-get -s " + how + " install " + inside).out.split('\n'))
+            if (l.startsWith("Inst ")) names << QString::fromUtf8(l.split(' ').value(1));
+        return names;
+    };
+    const QStringList without = installs(QStringLiteral("-o APT::Install-Recommends=false"));
+    QStringList left;
+    for (const QString &n : installs(QStringLiteral("-o APT::Install-Recommends=true")))
+        if (!without.contains(n) && QRegularExpression("^[A-Za-z0-9][A-Za-z0-9+._:-]*$").match(n).hasMatch()) left << n;
+    *bytes = 0;
+    if (left.isEmpty()) return left;
+    for (const QByteArray &l : inBox(k, "apt-cache show --no-all-versions " + left.join(' ') + " 2>/dev/null").out.split('\n'))
+        if (l.startsWith("Installed-Size:")) *bytes += l.mid(15).trimmed().toLongLong() * 1024;
+    return left;
+}
+
+// What the last install in a box left out, for its page in Lockers (boxesdoors.cpp)
+void sayLeftOut(const Kind &k, const QString &app, const QString &package, const QStringList &left, qint64 bytes)
+{
+    const QString file = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/zirah/lockers-left-out.json");
+    QFile in(file);
+    QJsonObject all = in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.read(256 * 1024)).object() : QJsonObject();
+    in.close();
+    all.insert(k.box, QJsonObject{{"app", app}, {"package", package}, {"count", int(left.size())}, {"bytes", bytes},
+                                  {"packages", QJsonArray::fromStringList(left.mid(0, 40))}, {"at", QDateTime::currentMSecsSinceEpoch()}});
+    QDir().mkpath(QFileInfo(file).path());
+    QSaveFile out(file);
+    if (out.open(QIODevice::WriteOnly)) {
+        out.write(QJsonDocument(all).toJson(QJsonDocument::Compact));
+        out.commit();
+    }
 }
 
 // Runs and hands each line of standard output to onLine as it comes; returns the exit code
@@ -486,7 +531,7 @@ bool setUpBox(const Kind &k)
         .arg(getuid()).arg(k.box);
     QString pm;
     if (k.pm == "apt")
-        pm = QStringLiteral(
+        pm = kNoRecommends + "\n" + QStringLiteral(
                  "printf 'Dpkg::Options { \"--force-confdef\"; \"--force-confold\"; };\\nAPT::Get::Assume-Yes \"true\";\\n' > /etc/apt/apt.conf.d/50zirah\n"
                  "export DEBIAN_FRONTEND=noninteractive\n"
                  "apt-get update -q >/dev/null\n"
@@ -577,6 +622,12 @@ QString copyIcon(const Kind &k, const QString &iconName, const QString &hostRoot
     return podman({"cp", k.box + ':' + path, dest}).code == 0 ? dest : QString();
 }
 
+// "Apps in your Linux boxes" written again (zirah-box-doors router), not waited for
+void routerChanged()
+{
+    QProcess::startDetached(QStringLiteral("/usr/libexec/zirah/zirah-box-doors"), {QStringLiteral("router")});
+}
+
 // Writes an app's entry the way Lockers does, with what removing needs
 QString writeEntry(const Kind &k, const QString &key, const QHash<QString, QString> &kv, const QString &exec, const QString &icon,
                    const QString &package, const QString &kind)
@@ -591,12 +642,18 @@ QString writeEntry(const Kind &k, const QString &key, const QHash<QString, QStri
           << "Exec=zirah-box run " + k.box + ' ' + exec
           << "TryExec=zirah-box"
           << "Terminal=" + QString(kv.value("Terminal") == "true" ? "true" : "false");
-    for (const char *key2 : {"Categories", "MimeType", "Keywords"})
-        if (!kv.value(key2).isEmpty()) lines << QString::fromLatin1(key2) + '=' + kv.value(key2);
+    // Its kinds of link (x-scheme-handler/…) aren't the computer's: they come
+    // through "Apps in your Linux boxes" to the box that asked (doorsrules.h)
+    QStringList schemes;
+    for (const char *key2 : {"Categories", "MimeType", "Keywords"}) {
+        const QString value = qstrcmp(key2, "MimeType") == 0 ? lockers::doors::documentTypes(kv.value(key2), &schemes) : kv.value(key2);
+        if (!value.isEmpty()) lines << QString::fromLatin1(key2) + '=' + value;
+    }
     lines << "StartupWMClass=" + kv.value("StartupWMClass", key)
           << "X-Zirah-Box=" + k.box << "X-Zirah-Box-App=" + key << "X-Zirah-Box-System=" + k.os
           << "X-Zirah-Box-Letter=" + k.letter << "X-Zirah-Box-Hue=" + k.hue
           << "X-Zirah-Box-Package=" + package << "X-Zirah-Installed=" + kind;
+    if (!schemes.isEmpty()) lines << "X-Zirah-Box-Schemes=" + schemes.join(';') + ';';
     QDir().mkpath(appsDir());
     QSaveFile f(appsDir() + '/' + id + ".desktop");
     if (!f.open(QIODevice::WriteOnly)) return {};
@@ -791,11 +848,14 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
     int parts = 0;
     int code = 0;
     QByteArray err;
+    QStringList leftOut;
+    qint64 leftOutBytes = 0;
     stage("package", 0, tr("Looking at what %1 needs…").arg(package));
     if (k.pm == "apt") {
         // Fresh lists, unless they're from the last few hours
-        inBox(k, "find /var/lib/apt/lists -maxdepth 1 -name '*Packages*' -mmin -360 | grep -q . || apt-get update -q >/dev/null 2>&1");
-        const Ran sim = inBox(k, "apt-get -s install " + inside);
+        inBox(k, kNoRecommends + "find /var/lib/apt/lists -maxdepth 1 -name '*Packages*' -mmin -360 | grep -q . || apt-get update -q >/dev/null 2>&1");
+        leftOut = leftOutBy(k, inside, &leftOutBytes);
+        const Ran sim = inBox(k, "apt-get -s --no-install-recommends install " + inside);
         for (const QByteArray &l : sim.out.split('\n'))
             if (l.startsWith("Inst ")) ++parts;
         parts = qMax(0, parts - 1);
@@ -806,7 +866,7 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
         lastSaid.start();
         code = runLines("podman",
                         {"exec", "--user", "root", k.box, "sh", "-c",
-                         "export DEBIAN_FRONTEND=noninteractive; apt-get install -y -q -o APT::Status-Fd=3 " + inside +
+                         "export DEBIAN_FRONTEND=noninteractive; apt-get install -y -q --no-install-recommends -o APT::Status-Fd=3 " + inside +
                              " 3>&1 >/var/cache/zirah-install/apt.log 2>&1 || { r=$?; echo @@FAIL; tail -n 8 /var/cache/zirah-install/apt.log; exit $r; }"},
                         [&](const QByteArray &line) {
                             const QList<QByteArray> f = line.split(':');
@@ -859,6 +919,7 @@ int installPackage(const Kind &k, const QString &file, const QString &sha)
         if (!reposBefore.contains(f)) { repo = repoHost(k, f); if (!repo.isEmpty()) break; }
     const QJsonArray apps = exportPackage(k, package, true);
     const QJsonArray commands = apps.isEmpty() ? addCommands(k, package) : QJsonArray();
+    if (k.pm == "apt") sayLeftOut(k, apps.isEmpty() ? package : apps.first().toObject().value("name").toString(), package, leftOut, leftOutBytes);
 
     QJsonObject rec = loadRecord(k);
     QJsonArray list;
@@ -1337,7 +1398,7 @@ int update(const QString &only, bool anyway)
         int count = 0;
         Ran r;
         if (k->pm == "apt") {
-            r = inBox(*k, "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/zirah-install; apt-get update -q >/dev/null 2>&1; "
+            r = inBox(*k, kNoRecommends + "export DEBIAN_FRONTEND=noninteractive; mkdir -p /var/cache/zirah-install; apt-get update -q >/dev/null 2>&1; "
                           "apt-get -y -q full-upgrade >/var/cache/zirah-install/up.log 2>&1; r=$?; tail -n 40 /var/cache/zirah-install/up.log; "
                           "apt-get clean; exit $r", 60 * 60 * 1000);
             static const QRegularExpression n("(\\d+) upgraded");
@@ -1502,13 +1563,9 @@ int usage()
                stderr);
     return 2;
 }
-}   // namespace
 
-int main(int argc, char *argv[])
+int commands(QStringList args)
 {
-    QCoreApplication app(argc, argv);
-    app.setApplicationName("zirah-apps-box");
-    QStringList args = app.arguments().mid(1);
     auto option = [&](const QString &name) {
         const int i = args.indexOf(name);
         if (i < 0 || i + 1 >= args.size()) return QString();
@@ -1558,4 +1615,18 @@ int main(int argc, char *argv[])
         return installPackage(k, file, sha);
     }
     return usage();
+}
+
+}   // namespace
+
+int main(int argc, char *argv[])
+{
+    QCoreApplication app(argc, argv);
+    app.setApplicationName("zirah-apps-box");
+    const QStringList args = app.arguments().mid(1);
+    const int code = commands(args);
+    // Which box apps open which kinds of link may have changed: "Apps in your
+    // Linux boxes" says so to the browsers (zirah-box-doors, doorsrules.h)
+    if (QStringList{"install", "update", "remove"}.contains(args.value(0))) routerChanged();
+    return code;
 }

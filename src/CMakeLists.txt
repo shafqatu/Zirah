@@ -186,7 +186,7 @@ endforeach()
 # language too, through src/language's loader without its window parts.
 # (Programs with windows have it through zirahuiplugin; one in both lists
 # would fail to link, which is how a mix-up shows.)
-set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
+set(ZIRAH_WINDOWLESS zirah-apps-box zirah-backup zirah-box-commands zirah-box-doors zirah-clocks-agent zirah-clouds zirah-crontab zirah-diary
                       zirah-health-notices zirah-job-run zirah-jobs-agent zirah-jobs-helper zirah-keyring
                       zirah-lockers-copy zirah-nearby-bridge zirah-office-ai zirah-once zirah-open zirah-passwords-bridge
                       zirah-phone-engine zirah-pim zirah-search zirah-securityd zirah-travel-engine zirah-updated zirah-virusd zirah-vpn-run zirah-weather-fetch

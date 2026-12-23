@@ -1,0 +1,10 @@
+[Desktop Entry]
+# Put into every Linux box (at /usr/local/share/applications, read only) by
+# zirah-box-doors: GTK's and GLib's apps in the box open web links with the
+# box's xdg-open, which hands them to the person's browser outside the box
+Type=Application
+Name=Your browser, outside this box
+Exec=/usr/local/bin/xdg-open %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/http;x-scheme-handler/https;

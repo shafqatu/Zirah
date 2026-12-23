@@ -27,6 +27,12 @@
 # for it: the box's lock file, which is touched at each start (the box is in
 # use) and waited for while the box is being stopped; and ZIRAH_BOX_CLIENT,
 # which tells a shell whose terminal window has closed from one in use.
+#
+# Its doors (zirah-box-doors, boxdoors.cpp; 0.9.7): web links out to the
+# person's browser, sign-ins back, and its own session bus with its keyring.
+# They're set up once per start; what its programs need to find them comes
+# back as podman exec's --env words (for `in`, from the file the service
+# keeps for each box). Without the service, the box goes on without doors.
 set -eu
 # Podman leaves a box's keeper (conmon) in the systemd service that started the
 # box when this is set, and the box ends with that service: one started by a
@@ -101,8 +107,18 @@ if [ "$what" != in ]; then
     else
         podman start "$box" >/dev/null 9>&-
     fi
+    doors=$(/usr/libexec/zirah/zirah-box-doors ready "$box" 2>/dev/null 9>&-) || doors=
+else
+    case $box in
+        */*|.*) doors= ;;
+        # (set up at its start; asked for when it was started some other way)
+        *) doors=$(cat "$runtime/zirah-box-doors/$box.env" 2>/dev/null) ||
+               doors=$(/usr/libexec/zirah/zirah-box-doors ready "$box" 2>/dev/null 9>&-) || doors= ;;
+    esac
 fi
 [ "$what" != start ] || exit 0
+# (only --env NAME=VALUE words of its own, without spaces in them)
+case ${doors:-} in *[!A-Za-z0-9_=:/.\ -]*) doors= ;; esac
 
 x11=
 : "${ZIRAH_BOX_X11:=}"
@@ -141,7 +157,7 @@ case $what in
         # Which app it is, from the name the desktop started it under: for its
         # diary, when what it starts with becomes another program (18 Dec 2026)
         app=$(sed -n 's|^0::.*/app-zirah-\([A-Za-z0-9_.-]*\)-[0-9]*\.service$|--env ZIRAH_BOX_APP=\1|p' /proc/self/cgroup 2>/dev/null) || app=
-        exec podman exec -i $tty $x11 $pointer $client $app --user "$(id -u)" --workdir "$HOME" "$box" "$@" ;;
+        exec podman exec -i $tty $x11 $pointer $doors $client $app --user "$(id -u)" --workdir "$HOME" "$box" "$@" ;;
     in)
         [ $# -ge 3 ] || usage
         dir=$1
@@ -154,9 +170,9 @@ case $what in
         input=-i
         if [ -n "$tty" ] && [ -t 2 ]; then input="-i -t --detach-keys="
         elif [ -t 0 ] && [ ! -t 1 ]; then input=; exec </dev/null; fi
-        exec podman exec $input $x11 $pointer $client --user "$(id -u)" --workdir "$dir" "$@" ;;
+        exec podman exec $input $x11 $pointer $doors $client --user "$(id -u)" --workdir "$dir" "$@" ;;
     enter)
-        exec podman exec -i $tty $x11 $pointer $client --user "$(id -u)" --workdir "$HOME" --env "TERM=${TERM:-xterm-256color}" "$box" \
+        exec podman exec -i $tty $x11 $pointer $doors $client --user "$(id -u)" --workdir "$HOME" --env "TERM=${TERM:-xterm-256color}" "$box" \
             sh -c 'if command -v bash >/dev/null 2>&1; then exec bash -l; else exec sh -l; fi' ;;
     *) usage ;;
 esac

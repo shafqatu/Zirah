@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zirah.BoxDoors
+Exec=/usr/libexec/zirah/zirah-box-doors
+SystemdService=zirah-box-doors.service

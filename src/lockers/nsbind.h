@@ -31,7 +31,11 @@ struct Op
         Link,      // a symbolic link at path in the box, pointing at target
         Unlink,    // remove the symbolic link at path in the box (never anything else)
         BindFile,  // the host's program at target, read only at path in the box (only Zirah's
-                   // xwayland-satellite: kX11Program or kX11ProgramEl9 → kX11InBox)
+                   // xwayland-satellite: kX11Program or kX11ProgramEl9 → kX11InBox; the box's
+                   // xdg-open, kOpenProgram → kOpenInBox; its browser entry, kBrowserEntry →
+                   // kBrowserEntryInBox)
+        BindDir,   // the host's folder at target at path in the box: only a box's doors
+                   // (doorsFolder(…) → doorsInBox(), see boxdoors.cpp), never runnable
     } kind;
     std::string path;
     std::string target;   // Link: the link's text; BindFile: the host file
@@ -44,6 +48,20 @@ struct Op
 inline constexpr const char *kX11Program = "/usr/libexec/zirah/xwayland-satellite";
 inline constexpr const char *kX11ProgramEl9 = "/usr/libexec/zirah/xwayland-satellite-el9";
 inline constexpr const char *kX11InBox = "/usr/local/libexec/zirah/xwayland-satellite";
+
+/** The doors in a box's walls (boxdoors.cpp): xdg-open for web links, and the
+ *  desktop entry that makes it the box's browser for GTK's and GLib's apps */
+inline constexpr const char *kOpenProgram = "/usr/libexec/zirah/zirah-box-open";
+inline constexpr const char *kOpenInBox = "/usr/local/bin/xdg-open";
+inline constexpr const char *kBrowserEntry = "/usr/share/zirah/lockers/zirah-box-browser.desktop";
+inline constexpr const char *kBrowserEntryInBox = "/usr/local/share/applications/zirah-box-browser.desktop";
+/** The folder of one box's doors on this computer: $XDG_RUNTIME_DIR/zirah-box-doors/<leaf>
+ *  (leaf: the box's name and its start, letters, digits, . _ -); "" for a leaf that isn't one */
+std::string doorsFolder(const std::string &leaf);
+/** Where that folder is in the box: /run/user/UID/zirah-doors (its session bus, `bus`, also
+ *  as /run/user/UID/bus, a link to it) */
+std::string doorsInBox();
+std::string busLinkInBox();
 
 /** Does the steps inside the box whose first process is boxPid, cloning host
  *  files in the namespaces of conmonPid (the box's conmon, in Podman's own
