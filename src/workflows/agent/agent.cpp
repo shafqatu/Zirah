@@ -806,6 +806,16 @@ class Agent : public QObject
         }
         const QString key = phone.serial.isEmpty() ? phone.sysPath : phone.serial;
         if (wanting.isEmpty() || m_phonesOpen.contains(key)) return;
+        // Only iPhones are read by cable: an Android phone hears why once a
+        // sign-in (it's plugged in again and again to charge), and nothing runs
+        if (const QString no = wf::Phones::unsupported(phone); !no.isEmpty()) {
+            say(QStringLiteral("a phone (%1, %2) plugged in: only iPhones are read by cable").arg(phone.kind, phone.name));
+            if (!m_toldNoCable.contains(key)) {
+                m_toldNoCable.insert(key);
+                notify(phone.name.isEmpty() ? tr("A phone") : phone.name, no);
+            }
+            return;
+        }
         m_phonesOpen.insert(key);
         say(QStringLiteral("a phone (%1, %2) plugged in").arg(phone.kind, phone.name));
         // Opening it waits for the person to say yes on the phone: not on this thread
@@ -813,9 +823,7 @@ class Agent : public QObject
             QString folder;
             QString why = wf::Phones::mount(phone, &folder, 0);
             if (!why.isEmpty()) {
-                notify(phone.name.isEmpty() ? tr("A phone") : phone.name,
-                       phone.kind == QLatin1String("iphone") ? tr("Unlock the iPhone and tap Trust, so Zirah Workflows can copy its photos.")
-                                                             : tr("On the phone, choose “File transfer” for USB, so Zirah Workflows can copy its photos."));
+                notify(phone.name.isEmpty() ? tr("A phone") : phone.name, tr("Unlock the iPhone and tap Trust, so Zirah Workflows can copy its photos."));
                 why = wf::Phones::mount(phone, &folder, 90 * 1000);
             }
             const QStringList media = why.isEmpty() ? wf::Phones::media(folder) : QStringList();
@@ -1025,7 +1033,7 @@ class Agent : public QObject
     wf::HookServer m_hooks;
     wf::Phones m_phones;
     QTimer m_reload, m_drivePoll, m_netSettle, m_lockPoll, m_prune;
-    QSet<QString> m_mounted, m_phonesOpen, m_fromNearby, m_seenArrivals;
+    QSet<QString> m_mounted, m_phonesOpen, m_toldNoCable, m_fromNearby, m_seenArrivals;
     QStringList m_mediaRoots;
     QHash<QString, QString> m_wifiNow;        // iwd station → the network it's on
     QHash<QString, qint64> m_lastAt;          // flow|starter → when it last started so

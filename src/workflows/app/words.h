@@ -30,7 +30,7 @@ inline QString byText(const QString &by)
     if (by == QLatin1String("files")) return tr("right-click in Files");
     if (by == QLatin1String("folder")) return tr("files changed in its folder");
     if (by == QLatin1String("usb")) return tr("a drive plugged in");
-    if (by == QLatin1String("phone")) return tr("a phone plugged in");
+    if (by == QLatin1String("phone")) return tr("an iPhone plugged in");
     if (by == QLatin1String("times")) return tr("Zirah Jobs, on time");
     if (by == QLatin1String("login")) return tr("logging in");
     if (by == QLatin1String("wifi")) return tr("the Wi-Fi network");

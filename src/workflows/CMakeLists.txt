@@ -109,6 +109,6 @@ endif()
 install(FILES data/zirah-workflows.xml DESTINATION share/mime/packages)
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
-add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp agent/folderwatch.cpp agent/folderwatch.h agent/hooks.cpp agent/hooks.h)
+add_executable(zirah-workflows-tests EXCLUDE_FROM_ALL tests/tst_workflows.cpp agent/folderwatch.cpp agent/folderwatch.h agent/hooks.cpp agent/hooks.h agent/phones.cpp agent/phones.h)
 target_include_directories(zirah-workflows-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/agent)
 target_link_libraries(zirah-workflows-tests PRIVATE zirah-workflows-engine Qt6::Test Qt6::Network)

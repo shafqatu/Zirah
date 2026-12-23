@@ -187,7 +187,7 @@ QVariantList reachOf(const Flow &flow)
         else if (k == QLatin1String("files")) reads.append(t("the files you pick in Files"));
         else if (k == QLatin1String("folder")) reads.append(t("files in %1").arg(shortPath(s.set.value("folder").toString())));
         else if (k == QLatin1String("usb")) reads.append(t("files on the drives you plug in"));
-        else if (k == QLatin1String("phone")) reads.append(t("photos and videos on the phones you plug in"));
+        else if (k == QLatin1String("phone")) reads.append(t("photos and videos on the iPhones you plug in"));
         else if (k == QLatin1String("arrive")) reads.append(t("files that arrive in Downloads or by Nearby Share"));
         else if (k == QLatin1String("terminal")) reads.append(t("what you pipe into it in the terminal"));
         else if (k == QLatin1String("hook")) hook = true;

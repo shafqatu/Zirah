@@ -124,25 +124,25 @@ bool Phones::phoneAt(const QString &sys, Phone *p)
     return false;
 }
 
+QString Phones::unsupported(const Phone &p)
+{
+    if (p.kind == QLatin1String("iphone")) return {};
+    return QCoreApplication::translate("workflows", "Zirah Workflows copies photos by cable from iPhones only. From an Android phone, send them with Nearby Share: a workflow that starts on “Files arrive” takes them from there.");
+}
+
 QString Phones::mount(const Phone &p, QString *folder, int waitMs)
 {
+    if (const QString no = unsupported(p); !no.isEmpty()) return no;
     QString safe = p.serial.isEmpty() ? QStringLiteral("%1-%2").arg(p.bus).arg(p.dev) : p.serial;
     safe.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
     const QString dir = runtimeDir() + QStringLiteral("/phone-") + safe.left(64);
     QDir().mkpath(dir);
     QFile::setPermissions(runtimeDir(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     unmount(dir);   // a folder left from before
-    QStringList program;
-    if (p.kind == QLatin1String("iphone")) {
-        const QString ifuse = firstOf({QStringLiteral("/usr/bin/ifuse")});
-        if (ifuse.isEmpty()) return QCoreApplication::translate("workflows", "Zirah can’t read iPhones yet (ifuse isn’t installed)");
-        program = {ifuse, dir};
-        if (!p.serial.isEmpty()) program << QStringLiteral("--udid") << p.serial;
-    } else {
-        const QString jmtpfs = firstOf({QStringLiteral("/usr/bin/jmtpfs")});
-        if (jmtpfs.isEmpty()) return QCoreApplication::translate("workflows", "Zirah can’t read Android phones yet (jmtpfs isn’t installed)");
-        program = {jmtpfs, QStringLiteral("-device=%1,%2").arg(p.bus).arg(p.dev), dir};
-    }
+    const QString ifuse = firstOf({QStringLiteral("/usr/bin/ifuse")});
+    if (ifuse.isEmpty()) return QCoreApplication::translate("workflows", "Zirah can’t read iPhones yet (ifuse isn’t installed)");
+    QStringList program{ifuse, dir};
+    if (!p.serial.isEmpty()) program << QStringLiteral("--udid") << p.serial;
     QElapsedTimer t;
     t.start();
     QString last;
@@ -156,7 +156,7 @@ QString Phones::mount(const Phone &p, QString *folder, int waitMs)
             *folder = dir;
             return {};
         }
-        QThread::msleep(3000);   // the phone's own question: Trust, or File transfer
+        QThread::msleep(3000);   // the iPhone's own question: Trust This Computer?
     } while (t.elapsed() < waitMs);
     unmount(dir);
     return last.isEmpty() ? QCoreApplication::translate("workflows", "The phone didn’t open") : last.section(u'\n', 0, 0);
@@ -174,7 +174,7 @@ QStringList Phones::media(const QString &folder)
 {
     static const QStringList kinds{"*.jpg", "*.jpeg", "*.heic", "*.heif", "*.png", "*.dng", "*.gif", "*.webp", "*.mov", "*.mp4", "*.m4v", "*.3gp"};
     QStringList out;
-    // An iPhone's DCIM is at the top; an Android phone's in each storage ("Internal shared storage/DCIM")
+    // An iPhone's DCIM is at the top; a device that shows its storage as folders has one in each
     QStringList roots{folder + QStringLiteral("/DCIM")};
     for (const QString &s : QDir(folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         roots << folder + u'/' + s + QStringLiteral("/DCIM") << folder + u'/' + s + QStringLiteral("/Pictures") << folder + u'/' + s + QStringLiteral("/Movies");

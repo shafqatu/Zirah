@@ -226,7 +226,7 @@ Rectangle {
                         terminal: qsTr("In a terminal: zirah-workflow run, with text or files piped in; what it gives comes out. It runs only once you’ve allowed it."),
                         folder: qsTr("Files in this folder start it once they’ve finished arriving or changing. Files already there aren’t new."),
                         usb: qsTr("When a drive is plugged in, its new files in this folder start it. Leave the name empty for any drive."),
-                        phone: qsTr("When a phone is plugged in by cable and you’ve said yes on it, its new photos and videos start it."),
+                        phone: qsTr("When an iPhone is plugged in by cable and you’ve tapped Trust on it, its new photos and videos start it. Android phones send theirs with Nearby Share: start on “Files arrive” for those."),
                         wifi: qsTr("When this computer joins or leaves the network. It uses the start box’s “Files to use”."),
                         vpn: qsTr("When your VPN goes on or off (Control Panel › VPN)."),
                         online: qsTr("When the computer is back on the internet after being offline."),
@@ -385,7 +385,7 @@ Rectangle {
                 Field {
                     visible: sheet.focusKind === "phone" && sheet.on.phone !== undefined
                     width: 330
-                    placeholder: qsTr("The phone’s name (empty: any phone)")
+                    placeholder: qsTr("The iPhone’s name (empty: any iPhone)")
                     text: sheet.setting("phone", "name", "")
                     onEdited: sheet.setKey("phone", "name", text)
                 }

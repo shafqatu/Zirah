@@ -624,7 +624,7 @@ QString starterTitle(const QString &kind)
     if (kind == QLatin1String("files")) return tr("Right-click in Files");
     if (kind == QLatin1String("folder")) return tr("Files change in a folder");
     if (kind == QLatin1String("usb")) return tr("A drive plugged in");
-    if (kind == QLatin1String("phone")) return tr("A phone plugged in");
+    if (kind == QLatin1String("phone")) return tr("An iPhone plugged in");
     if (kind == QLatin1String("shortcut")) return tr("A keyboard shortcut");
     if (kind == QLatin1String("search")) return tr("From Search");
     if (kind == QLatin1String("terminal")) return tr("From the terminal");
@@ -657,7 +657,7 @@ QString starterLine(const Starter &s)
     }
     if (k == QLatin1String("phone")) {
         const QString l = s.set.value("name").toString();
-        return (l.isEmpty() ? tr("Any phone") : tr("The phone “%1”").arg(l)) + tr(" · its photos and videos");
+        return (l.isEmpty() ? tr("Any iPhone") : tr("The iPhone “%1”").arg(l)) + tr(" · its photos and videos");
     }
     if (k == QLatin1String("shortcut")) return s.set.value("keys").toString();
     if (k == QLatin1String("search")) return tr("Type its name in Search");

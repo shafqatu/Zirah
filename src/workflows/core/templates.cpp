@@ -163,14 +163,14 @@ QList<Template> build()
               }});
 
     // ---- Phone and drives ------------------------------------------------------------------------
-    t.append({"phone-photos", "phone", tr("Photos from my phone"), tr("Plug the phone in: only the new photos and videos, photos upright, by month."), "files", phone,
+    t.append({"phone-photos", "phone", tr("Photos from my iPhone"), tr("Plug your iPhone in: only the new photos and videos, photos upright, by month."), "files", phone,
               {ask("photos", tr("Where do the photos go?"), "folder", "~/Pictures/Phone/{taken:yyyy-MM}", {{"n4", "folder"}}),
                ask("videos", tr("And the videos?"), "folder", "~/Videos/Phone", {{"n5", "folder"}})},
               [=] {
-                  return flow(tr("Photos from my phone"), phone, "files", {{"phone", {{"name", ""}}}},
+                  return flow(tr("Photos from my iPhone"), phone, "files", {{"phone", {{"name", ""}}}},
                               {box("n2", "decide.if", 1, 0, {{"test", "picture"}}), box("n3", "pictures.rotate", 2, -1, {{"turn", "auto"}}),
                                box("n4", "files.save", 3, -1, {{"folder", "~/Pictures/Phone/{taken:yyyy-MM}"}}), box("n5", "files.copy", 2, 1, {{"folder", "~/Videos/Phone"}}),
-                               box("n6", "tell.notify", 4, 0, {{"text", tr("{count} copied from your phone")}})},
+                               box("n6", "tell.notify", 4, 0, {{"text", tr("{count} copied from your iPhone")}})},
                               {{"n1", 0, "n2"}, {"n2", 0, "n3"}, {"n3", 0, "n4"}, {"n2", 1, "n5"}, {"n4", 0, "n6"}, {"n5", 0, "n6"}});
               }});
     t.append({"camera-card", "phone", tr("Copy a camera card"), tr("Put the card in: its new photos are copied into a folder for the day."), "files", phone,

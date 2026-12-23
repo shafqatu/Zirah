@@ -6,7 +6,7 @@
 # must not reach the rest of your account.
 #
 # It may read your files and drives (to see what's new), keep its own notes,
-# open a phone's photos (jmtpfs or ifuse, in a folder of its own), start the
+# open a phone's photos (ifuse, in a folder of its own; iPhones only), start the
 # runner (in its own profile) and Zirah Workflows' small windows, and use the
 # buses. It can't change a workflow, which ones are allowed, where they may
 # send or their hooks' secrets, nor anything that runs later. (Zirah's kernel,
@@ -52,7 +52,7 @@ profile zirah-workflows-agent /usr/libexec/zirah-workflows-agent {
   /usr/libexec/zirah-workflow-run Px,
   /usr/bin/zirah-workflows Ux,
   # A phone's photos: its own folder, opened and closed by FUSE's helpers
-  /usr/bin/{ifuse,jmtpfs,fusermount3,fusermount} Ux,
+  /usr/bin/{ifuse,fusermount3,fusermount} Ux,
   owner @{run}/user/@{uid}/ r,
   owner @{run}/user/@{uid}/zirah-workflows/{,**} rw,
 

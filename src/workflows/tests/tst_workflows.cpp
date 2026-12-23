@@ -12,6 +12,7 @@
 #include "trust.h"
 #include "folderwatch.h"
 #include "hooks.h"
+#include "phones.h"
 #include "templates.h"
 
 #include <QDir>
@@ -965,6 +966,51 @@ private slots:
         // Any other run keeps them, for Look inside
         r.copied = false;
         QVERIFY(QJsonDocument(r.toJson()).toJson(QJsonDocument::Compact).contains("4217"));
+    }
+
+    // Phones by cable: iPhones only (0.9.7, the user's choice). An Android
+    // phone is seen, gets a plain answer, and nothing is run or made for it.
+    void phonesByCable()
+    {
+        QTemporaryDir sys, runtime;
+        const auto put = [&](const QString &rel, const QByteArray &v) {
+            const QString p = sys.path() + u'/' + rel;
+            QDir().mkpath(QFileInfo(p).path());
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(v + '\n');
+        };
+        put("iphone/idVendor", "05ac");
+        put("iphone/product", "iPhone");
+        put("iphone/serial", "made-up-udid-4217");
+        put("iphone/1-1:1.0/bInterfaceClass", "06");
+        put("android/idVendor", "18d1");
+        put("android/manufacturer", "Made-up Phones");
+        put("android/1-2:1.0/bInterfaceClass", "ff");
+        put("android/1-2:1.0/interface", "MTP");
+        put("mouse/idVendor", "046d");
+        put("mouse/1-3:1.0/bInterfaceClass", "03");
+
+        wf::Phone ip, an, no;
+        QVERIFY(wf::Phones::phoneAt(sys.path() + "/iphone", &ip));
+        QCOMPARE(ip.kind, QStringLiteral("iphone"));
+        QVERIFY(wf::Phones::unsupported(ip).isEmpty());
+        QVERIFY(wf::Phones::phoneAt(sys.path() + "/android", &an));
+        QCOMPARE(an.kind, QStringLiteral("android"));
+        QCOMPARE(an.name, QStringLiteral("Made-up Phones"));
+        QVERIFY(!wf::Phones::phoneAt(sys.path() + "/mouse", &no));
+
+        const QString why = wf::Phones::unsupported(an);
+        QVERIFY(why.contains(QLatin1String("iPhones only")));
+        QVERIFY(why.contains(QLatin1String("Nearby Share")));
+        qputenv("XDG_RUNTIME_DIR", runtime.path().toUtf8());
+        QString folder;
+        QElapsedTimer t;
+        t.start();
+        QCOMPARE(wf::Phones::mount(an, &folder, 90 * 1000), why);   // at once, no waiting
+        QVERIFY(t.elapsed() < 2000);
+        QVERIFY(folder.isEmpty());
+        QVERIFY(!QFileInfo::exists(runtime.path() + "/zirah-workflows"));   // nothing made for it
     }
 };
 
