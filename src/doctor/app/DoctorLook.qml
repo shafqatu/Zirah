@@ -49,6 +49,9 @@ QtObject {
         none: mono ? toneOf("#000000") : { ink: c.muted, fill: dk ? Qt.rgba(1, 1, 1, 0.4) : "#94A3B8", soft: dk ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.06), line: c.divider, on: "#FFFFFF" }
     })
     function tone(name) { return tones[name] || tones.none }
+    // A dot that says a state only by its colour: Mono has one ink, so one that isn't "ok" is hollow
+    function dotFill(name) { return mono && name !== "ok" ? "transparent" : tone(name).fill }
+    function dotRing(name) { return mono && name !== "ok" ? 1.5 : 0 }
 
     // ---- each area's own colour ----
     readonly property color cardSolid: unix ? "#C3C7D2" : gray ? "#EEEEEE" : "#FFFFFF"

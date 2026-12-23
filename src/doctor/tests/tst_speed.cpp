@@ -477,6 +477,9 @@ private slots:
         // A desktop drawn long after the sign-in is one started again: not counted
         f.desktopReady = f.userStart + 900ULL * 1000000ULL;
         QVERIFY(!starts::stepsOf(f).signinKnown);
+        // Firmware that counts from the first switch-on, after a restart: not this start's
+        f.firmware = f.loader + 1053ULL * 1000000ULL;
+        QCOMPARE(starts::stepsOf(f).firmware, qint64(0));
     }
 
     void keepingStarts()

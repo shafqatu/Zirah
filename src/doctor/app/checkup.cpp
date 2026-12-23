@@ -89,6 +89,9 @@ void Checkup::begin(bool monthly)
     for (const Step &s : kSteps) {
         const QString key = QLatin1String(s.key);
         if (key == QLatin1String("virus") && !virus) continue;
+        // The monthly one, with nobody there, knocks on nothing: a moment's internet isn't
+        // worth a look a week later, and at Strict the firewall would ask about Doctor then
+        if (key == QLatin1String("net") && monthly) continue;
         if (!DoctorApp::instance()->area(key)) continue;
         m_steps << QVariantMap{{"key", key}, {"label", words(s.label)}, {"detail", words(s.detail)}, {"state", "wait"},
                                {"tone", "none"}, {"result", QString()}, {"fraction", -1.0}};
@@ -152,7 +155,9 @@ void Checkup::stepDone(const QVariantList &found, const QVariantList &fine, bool
     else if (!shortWords.isEmpty()) result = shortWords;
     else if (found.size() == 1) result = tr("1 thing");
     else result = tr("%n things", nullptr, int(found.size()));
-    setStep(m_at, {{"state", "done"}, {"tone", tone}, {"result", result}, {"fraction", 1.0}});
+    // A finished row says again what it looked at, not its last "Looking at…"
+    const Step *st = stepOf(key);
+    setStep(m_at, {{"state", "done"}, {"tone", tone}, {"result", result}, {"fraction", 1.0}, {"detail", st ? words(st->detail) : QString()}});
     next();
 }
 
@@ -179,6 +184,15 @@ void Checkup::finish()
     m_guard.stop();
     m_running = false;
     m_current = nullptr;
+    // Stopped before any part had looked: nothing to keep, and the last check-up stays the last
+    if (m_stopping && m_found.isEmpty() && m_fine.isEmpty()) {
+        m_stopping = false;
+        m_showing = false;
+        emit changed();
+        DoctorApp::instance()->say(tr("Stopped before anything was looked at. The last check-up stays as it was."));
+        emit finished();
+        return;
+    }
     // Most useful first: what to do today, then what's worth a look, then good to know; heavier first in each
     std::stable_sort(m_found.begin(), m_found.end(), [](const QVariant &a, const QVariant &b) {
         const QVariantMap x = a.toMap(), y = b.toMap();

@@ -75,8 +75,10 @@ void LogBook::reload()
         const bool canUndo = !undone && until > now
                              && ((kind == QLatin1String("items") && anyBack) || kind == QLatin1String("startup") || kind == QLatin1String("nofail"));
         out << QVariantMap{{"id", e.value(QLatin1String("id")).toString()}, {"when", when.toSecsSinceEpoch()},
-                           {"day", dayOf(when)}, {"time", QLocale().toString(when.time(), QLocale::ShortFormat)},
-                           {"title", e.value(QLatin1String("title")).toString()}, {"text", e.value(QLatin1String("text")).toString()},
+                           {"day", dayOf(when)}, {"time", QLocale().toString(when.time(), QLocale().timeFormat(QLocale::ShortFormat).remove(QStringLiteral(":ss")))},
+                           {"title", e.value(QLatin1String("title")).toString()},
+                           // Once undone, the words written then ("they're in the Trash") no longer hold
+                           {"text", undone ? tr("Undone: it’s as it was before.") : e.value(QLatin1String("text")).toString()},
                            {"size", bytes > 0 ? doctor::size(bytes) : QString()}, {"items", items},
                            {"canUndo", canUndo}, {"undone", undone}, {"kind", kind},
                            {"trash", kind == QLatin1String("items") && !items.isEmpty() && items.first().toMap().value("state") == QLatin1String("trash")}};

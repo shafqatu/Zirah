@@ -317,7 +317,11 @@ void TempFiles::remove(const QStringList &keys)
             QJsonObject item{{"name", QFileInfo(i.path).fileName()}};
             QString why;
             if (holdable.contains(i.pile)) {
-                if (log.hold(entryId, i.path, item, &why)) { o.items.append(item); o.bytes += i.bytes; }
+                if (log.hold(entryId, i.path, item, &why)) {
+                    item.insert("bytes", i.bytes);   // the disk space it takes, as the page and the title count it
+                    o.items.append(item);
+                    o.bytes += i.bytes;
+                }
                 else o.why << why;
             } else {
                 // In memory or on another file system: gone for good, as the sheet said

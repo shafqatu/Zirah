@@ -308,6 +308,10 @@ Verdict judge(const Facts &f)
             stop(QStringLiteral("internet"), Words::tr("The VPN is on, but nothing comes back through it"),
                  Words::tr("The router answers, but the internet doesn’t, through the VPN. Its server may be down: turn the VPN off to see whether that’s it."),
                  QStringLiteral("cp:network"), openNet);
+        else if (f.strict)
+            stop(QStringLiteral("internet"), Words::tr("The router answers, but the internet doesn’t"),
+                 Words::tr("The app firewall is at Strict, so it may have held Doctor’s own knock: if it asked about Zirah Doctor, allow it and check again. If not, the problem is past the router, usually on the internet provider’s side."),
+                 QStringLiteral("cp:security"), Words::tr("Open Security Center"));
         else
             stop(QStringLiteral("internet"), Words::tr("The router answers, but the internet doesn’t"),
                  Words::tr("The problem is past the router, usually on the internet provider’s side. Restarting the router helps sometimes; if not, the provider knows whether something is down."));

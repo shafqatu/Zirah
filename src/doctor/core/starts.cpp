@@ -105,7 +105,9 @@ QString pathOfUnit(QString name)
 Steps stepsOf(const Facts &f)
 {
     Steps s;
-    if (f.firmware > f.loader) s.firmware = ms(f.firmware - f.loader);
+    // After a restart without switching off, some firmware (QEMU's among them) counts from
+    // when the machine was first switched on: minutes that aren't this start's. Left out.
+    if (f.firmware > f.loader && f.firmware - f.loader < 300ULL * 1000000ULL) s.firmware = ms(f.firmware - f.loader);
     s.loader = ms(f.loader);
     s.kernel = ms(f.initrd > 0 ? f.initrd : f.userspace);
     s.initrd = f.initrd > 0 && f.userspace > f.initrd ? ms(f.userspace - f.initrd) : 0;
@@ -238,6 +240,8 @@ Facts readFacts(const QString &root)
         if (p.waitForFinished(10000)) {
             for (const Took &t : parseBlame(QString::fromUtf8(p.readAllStandardOutput()))) {
                 if (t.unit.startsWith(QLatin1String("systemd-cryptsetup@"))) f.unlock += quint64(t.ms) * 1000;
+                // A device's time is the kernel finding it, side by side with the rest: nothing to act on
+                else if (t.unit.endsWith(QLatin1String(".device"))) continue;
                 else if (f.blame.size() < 8) f.blame << t;
             }
         }

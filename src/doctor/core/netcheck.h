@@ -80,6 +80,8 @@ struct Facts
     QString vpnState = QStringLiteral("off");
     QString vpnName, vpnError;
     bool vpnBlocked = false;  // its kill switch holds everything back
+    // The app firewall at Strict asks even about Zirah's own programs, Doctor's knocks too
+    bool strict = false;
 };
 
 struct Node

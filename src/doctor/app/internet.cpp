@@ -237,6 +237,12 @@ Walked walkChain(bool knockOn, const std::shared_ptr<std::atomic_bool> &stop, co
     }
     if (!knockOn) return w;
     w.knocked = true;
+    // The app firewall's level: at Strict it asks even about Doctor's own knocks
+    QDBusMessage st = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Security"), QStringLiteral("/org/zirah/Security"),
+                                                     QStringLiteral("org.zirah.Security1"), QStringLiteral("Status"));
+    const QDBusMessage sr = QDBusConnection::systemBus().call(st, QDBus::Block, 3000);
+    if (sr.type() == QDBusMessage::ReplyMessage && !sr.arguments().isEmpty())
+        f.strict = QJsonDocument::fromJson(sr.arguments().first().toString().toUtf8()).object().value(QLatin1String("level")).toString() == QLatin1String("strict");
 
     const bool linkUp = f.link.up && (f.link.kind == QLatin1String("wifi") || f.link.carrier);
     if (linkUp && !f.gateway.isEmpty() && !stopped(stop)) {

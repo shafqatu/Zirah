@@ -66,6 +66,7 @@ MonthlyPlan MonthlyPlan::read(const QString &file)
     const int hour = o.value(QLatin1String("hour")).toInt();
     if (hour == 9 || hour == 11 || hour == 14 || hour == 17) p.hour = hour;
     if (o.contains(QLatin1String("mainsOnly"))) p.mainsOnly = o.value(QLatin1String("mainsOnly")).toBool();
+    p.since = qint64(o.value(QLatin1String("since")).toDouble());
     return p;
 }
 
@@ -76,7 +77,9 @@ bool MonthlyPlan::write(const QString &file) const
     QJsonObject all;
     if (in.open(QIODevice::ReadOnly)) all = QJsonDocument::fromJson(in.readAll()).object();
     in.close();
-    all.insert(QStringLiteral("monthly"), QJsonObject{{QStringLiteral("day"), day}, {QStringLiteral("hour"), hour}, {QStringLiteral("mainsOnly"), mainsOnly}});
+    QJsonObject m{{QStringLiteral("day"), day}, {QStringLiteral("hour"), hour}, {QStringLiteral("mainsOnly"), mainsOnly}};
+    if (since > 0) m.insert(QStringLiteral("since"), double(since));
+    all.insert(QStringLiteral("monthly"), m);
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly)) return false;
@@ -93,9 +96,19 @@ QDate monthlyDay(const QDate &inMonth, const QString &day)
     return d;
 }
 
+QDateTime firstMonthly(const MonthlyPlan &plan)
+{
+    const QDateTime on = QDateTime::fromSecsSinceEpoch(plan.since);
+    QDateTime first(monthlyDay(on.date(), plan.day), QTime(plan.hour, 0));
+    if (first <= on) first = QDateTime(monthlyDay(on.date().addMonths(1), plan.day), QTime(plan.hour, 0));
+    return first;
+}
+
 bool monthlyDue(const QDateTime &now, qint64 lastMonthly, const MonthlyPlan &plan)
 {
     const QDate today = now.date();
+    // None since it was turned on (again): not before the plan's first day after that; missed, made up later
+    if (plan.since > 0 && lastMonthly < plan.since) return now >= firstMonthly(plan);
     if (lastMonthly > 0) {
         const QDate last = QDateTime::fromSecsSinceEpoch(lastMonthly).date();
         if (last.year() == today.year() && last.month() == today.month()) return false;   // done this month

@@ -41,6 +41,10 @@ void Monthly::setOn(bool on)
         p->deleteLater();
         m_busy = false;
         m_on = timerOn();
+        if (on && m_on) {
+            m_plan.since = QDateTime::currentSecsSinceEpoch();   // the first check-up comes on the plan's next day
+            m_plan.write();
+        }
         emit changed();
         if (st != QProcess::NormalExit || code != 0)
             DoctorApp::instance()->say(on ? tr("The monthly check-up couldn’t be turned on.") : tr("The monthly check-up couldn’t be turned off."));
@@ -89,19 +93,28 @@ QVariantList Monthly::hours() const
 {
     QVariantList out;
     for (int h : {9, 11, 14, 17})
-        out << QVariantMap{{"value", h}, {"label", QLocale().toString(QTime(h, 0), QLocale::ShortFormat)}};
+        out << QVariantMap{{"value", h}, {"label", QLocale().toString(QTime(h, 0), QLocale().timeFormat(QLocale::ShortFormat).remove(QStringLiteral(":ss")))}};
     return out;
 }
 
 QString Monthly::next() const
 {
     const QDateTime now = QDateTime::currentDateTime();
-    QDate d = doctor::monthlyDay(now.date(), m_plan.day);
     const qint64 last = doctor::Checkups().lastMonthly();
+    const auto clock = [](const QTime &t) { return QLocale().toString(t, QLocale().timeFormat(QLocale::ShortFormat).remove(QStringLiteral(":ss"))); };
+    // Due already (its day missed, or its hour gone by today): the timer's next hour runs it
+    if (doctor::monthlyDue(now, last, m_plan)) {
+        for (int h : {9, 11, 14, 17})
+            if (QTime(h, 5) > now.time()) return tr("Today, around %1").arg(clock(QTime(h, 5)));
+        return tr("Tomorrow, around %1").arg(clock(QTime(9, 5)));
+    }
+    QDate d = doctor::monthlyDay(now.date(), m_plan.day);
+    if (m_plan.since > 0 && last < m_plan.since)
+        return QLocale().toString(doctor::firstMonthly(m_plan).date(), QStringLiteral("dddd d MMM")) + QStringLiteral(", ") + clock(QTime(m_plan.hour, 0));
     const QDate lastDay = last > 0 ? QDateTime::fromSecsSinceEpoch(last).date() : QDate();
     const bool doneThisMonth = lastDay.isValid() && lastDay.year() == now.date().year() && lastDay.month() == now.date().month();
     if (doneThisMonth || QDateTime(d, QTime(m_plan.hour, 0)) < now) d = doctor::monthlyDay(now.date().addMonths(1), m_plan.day);
-    return QLocale().toString(d, QStringLiteral("dddd d MMM")) + QStringLiteral(", ") + QLocale().toString(QTime(m_plan.hour, 0), QLocale::ShortFormat);
+    return QLocale().toString(d, QStringLiteral("dddd d MMM")) + QStringLiteral(", ") + clock(QTime(m_plan.hour, 0));
 }
 
 bool Monthly::dueNow(QString *why)

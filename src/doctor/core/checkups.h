@@ -40,12 +40,15 @@ struct MonthlyPlan
     QString day = QStringLiteral("monday");   // monday: the first Monday; saturday: the first Saturday; first: the 1st
     int hour = 11;                            // 9, 11, 14 or 17 (the timer's hours)
     bool mainsOnly = true;
+    qint64 since = 0;                         // when it was turned on: the first is the plan's first day after
     static MonthlyPlan read(const QString &file = {});
     bool write(const QString &file = {}) const;
 };
 
 /** This month's day for the plan: the first Monday, the first Saturday or the 1st. */
 QDate monthlyDay(const QDate &inMonth, const QString &day);
+/** The first after it was turned on (plan.since): the plan's next day and hour, never one gone by. */
+QDateTime firstMonthly(const MonthlyPlan &plan);
 /** Is the monthly check-up due now? Not twice in one month; not before its day and
     hour; a month missed (asleep, away) is made up the next time the timer runs. */
 bool monthlyDue(const QDateTime &now, qint64 lastMonthly, const MonthlyPlan &plan);

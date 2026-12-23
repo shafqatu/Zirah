@@ -144,6 +144,29 @@ private slots:
         const qint64 late = at(2027, 1, 30, 9).toSecsSinceEpoch();
         QVERIFY(!doctor::monthlyDue(at(2027, 2, 1, 11), late, plan));
         QVERIFY(doctor::monthlyDue(at(2027, 2, 15, 11), late, plan));
+        // Turned on after this month's day: the first comes next month, not at the next hour
+        plan.since = at(2027, 1, 20, 10).toSecsSinceEpoch();
+        QVERIFY(!doctor::monthlyDue(at(2027, 1, 20, 11), 0, plan));
+        QVERIFY(!doctor::monthlyDue(at(2027, 1, 31, 17), 0, plan));
+        QVERIFY(doctor::monthlyDue(at(2027, 2, 1, 11), 0, plan));
+        QVERIFY(doctor::monthlyDue(at(2027, 2, 9, 9), 0, plan));         // that one missed: made up later
+        // Turned on on the day, after its hour: next month's (1 Mar 2027 is a Monday)
+        plan.since = at(2027, 3, 1, 12).toSecsSinceEpoch();
+        QVERIFY(!doctor::monthlyDue(at(2027, 3, 1, 14), 0, plan));
+        QVERIFY(doctor::monthlyDue(at(2027, 4, 5, 11), 0, plan));
+        // Turned on before this month's day: the first is this month's
+        plan.since = at(2027, 2, 28, 9).toSecsSinceEpoch();
+        QVERIFY(!doctor::monthlyDue(at(2027, 3, 1, 9), 0, plan));
+        QVERIFY(doctor::monthlyDue(at(2027, 3, 1, 11), 0, plan));
+        // Turned off and on again late in a month, long after the last: next month's, not the next hour
+        plan.since = at(2027, 6, 20, 10).toSecsSinceEpoch();
+        QVERIFY(!doctor::monthlyDue(at(2027, 6, 20, 11), done, plan));
+        QCOMPARE(doctor::firstMonthly(plan), QDateTime(QDate(2027, 7, 5), QTime(11, 0)));
+        QVERIFY(doctor::monthlyDue(at(2027, 7, 5, 11), done, plan));
+        // and once that one ran, the usual rule again
+        const qint64 july = at(2027, 7, 5, 11).toSecsSinceEpoch();
+        QVERIFY(!doctor::monthlyDue(at(2027, 7, 20, 11), july, plan));
+        QVERIFY(doctor::monthlyDue(at(2027, 8, 2, 11), july, plan));
     }
 
     void planReadWrite()
@@ -159,6 +182,10 @@ private slots:
         QCOMPARE(q.day, QString("saturday"));
         QCOMPARE(q.hour, 17);
         QCOMPARE(q.mainsOnly, false);
+        QCOMPARE(q.since, qint64(0));
+        p.since = 1798000000;
+        QVERIFY(p.write(file));
+        QCOMPARE(doctor::MonthlyPlan::read(file).since, qint64(1798000000));
         // Nonsense falls back to the defaults
         make(file, R"({"monthly":{"day":"sunday","hour":3}})");
         const doctor::MonthlyPlan r = doctor::MonthlyPlan::read(file);

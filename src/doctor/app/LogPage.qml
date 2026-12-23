@@ -279,7 +279,9 @@ DocPage {
                                 width: 7
                                 height: 7
                                 radius: DoctorLook.square ? 0 : 3.5
-                                color: DoctorLook.tone(thing.modelData.undoable ? "ok" : "none").fill
+                                color: DoctorLook.dotFill(thing.modelData.undoable ? "ok" : "none")
+                                border.width: DoctorLook.dotRing(thing.modelData.undoable ? "ok" : "none")
+                                border.color: DoctorLook.ink
                             }
                             Text {
                                 id: thingName

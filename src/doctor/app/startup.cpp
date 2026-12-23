@@ -157,7 +157,9 @@ void StartupCheck::apply(const Read &r)
         const int secs = qMax(1, int(qRound(total / 1000.0)));
         QString text = tr("From the power button to your desktop.");
         if (num(e, "unlock") > 0) text += u' ' + tr("The seconds you spend typing your disk password aren’t counted.");
-        if (num(e, "atLogin") > 0) text += u' ' + tr("Nor is the time the login screen waits for you.");
+        if (num(e, "atLogin") > 0)
+            text += u' ' + (num(e, "unlock") > 0 ? tr("Nor is the time the login screen waits for you.")
+                                                 : tr("The time the login screen waits for you isn’t counted."));
         // "This morning, step by step"
         const QDateTime at = QDateTime::fromSecsSinceEpoch(when);
         const QDate today = QDate::currentDate();

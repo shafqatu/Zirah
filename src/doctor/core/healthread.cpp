@@ -297,7 +297,7 @@ QVariantMap glance(const Look &l)
         const int left = d.value(QStringLiteral("lifeLeft")).toInt();
         const QString t = d.value(QStringLiteral("tone")).toString();
         for (const QVariant &v : l.disks) worse(v.toMap().value(QStringLiteral("tone")).toString());
-        rows << QVariantMap{{QStringLiteral("name"), Words::tr("Disk worn")},
+        rows << QVariantMap{{QStringLiteral("name"), left >= 0 ? Words::tr("Disk worn") : Words::tr("Disk")},
                             {QStringLiteral("value"), left >= 0 ? 100 - left : -1},
                             {QStringLiteral("text"), t == QLatin1String("ok") && left >= 0 ? Words::tr("%1% used").arg(100 - left) : d.value(QStringLiteral("pill")).toString()},
                             {QStringLiteral("tone"), t}};
@@ -311,7 +311,9 @@ QVariantMap glance(const Look &l)
     }
     const QString toneText = tone == QLatin1String("bad") ? Words::tr("Do it today") : tone == QLatin1String("warn") ? Words::tr("Worth a look")
                            : tone == QLatin1String("ok") ? Words::tr("Fine") : Words::tr("Not reported");
-    const int n = int(l.disks.size());
+    // Only the disks that report count: a virtual disk is listed but says nothing
+    int n = 0;
+    for (const QVariant &v : l.disks) n += v.toMap().value(QStringLiteral("tone")).toString() != QLatin1String("none");
     const QString foot = !l.reportRead ? Words::tr("Disk health isn’t reported here")
                        : n == 0 ? Words::tr("No disk reports its health")
                        : n == 1 ? Words::tr("1 disk, from its own report") : Words::tr("%n disks, from their own reports", nullptr, n);

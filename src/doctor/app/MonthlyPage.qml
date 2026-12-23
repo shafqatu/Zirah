@@ -113,7 +113,7 @@ DocPage {
             }
             Row2 {
                 title: qsTr("Quietly")
-                detail: qsTr("It reads at the lowest priority, so a call, a film or a game isn’t slowed.")
+                detail: qsTr("It reads at the lowest priority, so a call, a film or a game isn’t slowed, and it doesn’t go online.")
                 Text { text: qsTr("Always"); color: DoctorLook.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
             }
             Item {
@@ -150,7 +150,7 @@ DocPage {
                     delegate: Row {
                         required property var modelData
                         spacing: 10
-                        Rectangle { width: 8; height: 8; radius: DoctorLook.square ? 0 : 4; color: DoctorLook.tone(modelData.tone).fill; anchors.verticalCenter: parent.verticalCenter }
+                        Rectangle { width: 8; height: 8; radius: DoctorLook.square ? 0 : 4; color: DoctorLook.dotFill(modelData.tone); border.width: DoctorLook.dotRing(modelData.tone); border.color: DoctorLook.ink; anchors.verticalCenter: parent.verticalCenter }
                         Text { width: 64; text: modelData.day; color: DoctorLook.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
                         Text { text: modelData.words; color: DoctorLook.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
                         Text { visible: modelData.monthly; text: qsTr("monthly"); color: DoctorLook.hues.doc.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.italic: true }

@@ -374,7 +374,7 @@ void SpaceCheck::build()
             x.insert("detail", tr("Not looked for yet: it reads your files, so it takes a while"));
         }
         x.insert("action", QStringLiteral("go:copies"));
-        x.insert("actionLabel", copies->looked() ? tr("See them") : tr("Look for them"));
+        x.insert("actionLabel", !copies->looked() ? tr("Look for them") : copies->copyCount() > 0 ? tr("See them") : tr("Look again"));
         look << x;
     }
     if (!r.home.downloads.isEmpty()) {

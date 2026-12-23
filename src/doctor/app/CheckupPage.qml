@@ -88,7 +88,7 @@ DocPage {
         property string tone: "ok"
         property string text: ""
         spacing: 6
-        Rectangle { width: 7; height: 7; radius: DoctorLook.square ? 0 : 3.5; color: DoctorLook.tone(parent.tone).fill; anchors.verticalCenter: parent.verticalCenter }
+        Rectangle { width: 7; height: 7; radius: DoctorLook.square ? 0 : 3.5; color: DoctorLook.dotFill(parent.tone); border.width: DoctorLook.dotRing(parent.tone); border.color: DoctorLook.ink; anchors.verticalCenter: parent.verticalCenter }
         Text { text: parent.text; color: DoctorLook.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); elide: Text.ElideRight; width: Math.min(implicitWidth, parent.width > 0 ? parent.width - 13 : implicitWidth) }
     }
     component TextLink: Text {
@@ -333,7 +333,8 @@ DocPage {
                     Text { text: SpaceCheck.glance.percent !== undefined ? qsTr("%1% full").arg(SpaceCheck.glance.percent) : ""; color: DoctorLook.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                     Text {
                         anchors.right: parent.right
-                        text: SpaceCheck.glance.free ? qsTr("%1 free of %2").arg(SpaceCheck.glance.free).arg(SpaceCheck.glance.total) : ""
+                        // (free of total is the foot line below; after a look, what can go)
+                        text: SpaceCheck.glance.canGoText ? qsTr("%1 can go").arg(SpaceCheck.glance.canGoText) : ""
                         color: DoctorLook.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }

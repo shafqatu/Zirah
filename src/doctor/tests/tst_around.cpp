@@ -422,6 +422,21 @@ private slots:
         QCOMPARE(v.stuck, QString("router"));
         QCOMPARE(v.nodes.at(3).tone, QString("none"));
 
+        // The router answers, the internet doesn't: at Strict, the app firewall may have held Doctor's knock
+        f.gatewayMac = "aa:bb:cc:dd:ee:ff";
+        f.router = Probe{1, 2, {}, {}};
+        f.internet = Probe{0, -1, "9.9.9.9:443", "timed out"};
+        v = judge(f);
+        QCOMPARE(v.stuck, QString("internet"));
+        QVERIFY(v.text.contains("provider"));
+        QVERIFY(!v.text.contains("Strict"));
+        f.strict = true;
+        v = judge(f);
+        QVERIFY(v.text.contains("Strict"));
+        QCOMPARE(v.action, QString("cp:security"));
+        f.strict = false;
+        f.internet = Probe{1, 18, "9.9.9.9:443", {}};
+
         // A VPN's kill switch holding everything
         f.router = Probe{1, 2, {}, {}};
         f.vpnState = "off";

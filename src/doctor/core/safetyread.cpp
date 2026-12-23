@@ -345,10 +345,12 @@ QVariantMap glance(const QList<Row> &rows)
                                            {"usb", QT_TRANSLATE_NOOP("DoctorSafety", "USB guard")},
                                            {"dns", QT_TRANSLATE_NOOP("DoctorSafety", "Encrypted DNS")}};
     QVariantList items;
+    QList<Row> shownRows;
     for (const auto &s : shown) {
         for (const Row &r : rows) {
             if (r.key != QLatin1String(s[0])) continue;
             items << QVariantMap{{QStringLiteral("name"), Words::tr(s[1])}, {QStringLiteral("tone"), r.tone}};
+            shownRows << r;
         }
     }
     QString tone = QStringLiteral("ok");
@@ -357,8 +359,9 @@ QVariantMap glance(const QList<Row> &rows)
         if (r.tone == QLatin1String("bad")) tone = r.tone;
         else if (r.tone == QLatin1String("warn") && tone == QLatin1String("ok")) tone = r.tone;
     }
+    // The card's foot counts the dots it shows (the page counts every row)
     int on = 0, of = 0;
-    count(rows, &on, &of);
+    count(shownRows, &on, &of);
     const QString toneText = tone == QLatin1String("bad") ? Words::tr("Do it today") : tone == QLatin1String("warn") ? Words::tr("Worth a look") : Words::tr("Fine");
     return {{QStringLiteral("tone"), tone}, {QStringLiteral("toneText"), toneText},
             {QStringLiteral("foot"), Words::tr("%1 of %2 on").arg(on).arg(of)}, {QStringLiteral("items"), items},
