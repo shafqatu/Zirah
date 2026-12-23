@@ -1086,6 +1086,7 @@ Column {
                           sub: page.strict ? ((page.s.office || {}).on ? qsTr("Writes in documents; turned on at Strict by an administrator")
                                                                         : qsTr("Writes in documents; at Strict an administrator turns it on"))
                                            : qsTr("Writes in documents, marked as a change by “Professor (Zirah AI)” until you keep it") },
+                        { key: "workflows", d: page.ic.flow, title: qsTr("In Zirah Workflows"), sub: qsTr("Summarise, Rewrite and Find dates boxes, on the text a workflow hands it") },
                         { key: "", d: page.ic.eye, title: qsTr("Your screen"), sub: qsTr("Not in this version") }]
                     delegate: Item {
                         id: seeRow
