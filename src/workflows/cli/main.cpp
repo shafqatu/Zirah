@@ -48,6 +48,7 @@ QString bold(const QString &s) { return colour() ? QStringLiteral("\x1b[1m") + s
 QString dim(const QString &s) { return colour() ? QStringLiteral("\x1b[2m") + s + QStringLiteral("\x1b[0m") : s; }
 QString red(const QString &s) { return colour() ? QStringLiteral("\x1b[31m") + s + QStringLiteral("\x1b[0m") : s; }
 QString green(const QString &s) { return colour() ? QStringLiteral("\x1b[32m") + s + QStringLiteral("\x1b[0m") : s; }
+QString yellow(const QString &s) { return colour() ? QStringLiteral("\x1b[33m") + s + QStringLiteral("\x1b[0m") : s; }
 
 int usage(bool wrong)
 {
@@ -149,7 +150,12 @@ int runs(const QString &name)
     std::sort(all.begin(), all.end(), [](const wf::RunResult &a, const wf::RunResult &b) { return a.at > b.at; });
     if (all.isEmpty()) { out(tr("No runs yet.")); return 0; }
     for (const wf::RunResult &r : all.mid(0, 20)) {
-        const QString state = r.tried ? dim(tr("tried")) : r.ok ? green(tr("done")) : red(tr("didn’t finish"));
+        // A run whose red plugs took what didn't work still finished (docs/design.md)
+        int failed = 0;
+        for (const wf::NodeResult &n : r.nodes) failed += n.failed;
+        const QString state = r.tried ? dim(tr("tried"))
+            : r.ok ? (failed > 0 ? yellow(QCoreApplication::translate("workflows", "done, %n didn’t work", nullptr, failed)) : green(tr("done")))
+                   : red(tr("didn’t finish"));
         out(QStringLiteral("%1  %2  %3  %4").arg(dim(when(r.at)), bold(r.name.isEmpty() ? r.flowId : r.name), state, dim(tr("by %1").arg(r.by))));
         if (!r.ok && !r.why.isEmpty()) out(QStringLiteral("    ") + r.why);
         for (const QString &o : r.outputs.mid(0, 3)) out(QStringLiteral("    → ") + o);

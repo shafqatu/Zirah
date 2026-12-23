@@ -288,7 +288,7 @@ class Agent : public QObject
             const QString takes = f.start() ? wf::kindOut(f, f.start()->id) : QString();
             out.append(QJsonObject{{"id", f.id}, {"name", f.name}, {"hue", f.hue}, {"takes", takes}, {"starters", kinds},
                                    {"shortcut", f.hasStarter(QStringLiteral("shortcut")) ? f.starter(QStringLiteral("shortcut")).set.value("keys").toString() : QString()},
-                                   {"fromBar", runnableFromBar(f)}});
+                                   {"fromBar", runnableFromBar(f)}, {"made", double(f.made)}});
         }
         return QString::fromUtf8(QJsonDocument(out).toJson(QJsonDocument::Compact));
     }

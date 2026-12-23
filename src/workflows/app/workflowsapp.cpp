@@ -746,10 +746,11 @@ void WorkflowsApp::refreshAllRuns()
                 ++dayBad[6 - ago];
                 tone = QStringLiteral("bad");
                 status = itemsFailed > 0 && inAtFail > itemsFailed ? tr("%1 of %2").arg(itemsFailed).arg(inAtFail)
-                       : itemsFailed > 0 ? tr("%n failed", nullptr, itemsFailed) : tr("Didn’t finish");
+                       : tr("Didn’t finish");
             } else if (itemsFailed > 0) {
+                // Finished, its red plugs took what didn't work (docs/design.md)
                 tone = QStringLiteral("warn");
-                status = tr("%n failed", nullptr, itemsFailed);
+                status = tr("%n didn’t work", nullptr, itemsFailed);
             } else {
                 status = r.files > 1 ? QLocale().toString(r.files) : tr("Done");
             }

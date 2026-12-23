@@ -261,9 +261,13 @@ int main(int argc, char *argv[])
     else say(tr("%1: didn’t finish: %2").arg(flow.name, r.why));
 
     if (!quiet && !tryOnly && by != QLatin1String("terminal")) {
-        if (!r.ok) {
+        // Stopped (the top bar's Stop, the app's): the top bar shows it, and
+        // Runs keeps it; no notification for what you just did yourself
+        if (!r.ok && !g_stop.load()) {
             const wf::Node *stop = flow.node(r.stoppedAt);
-            const QString box = stop ? wf::boxTitle(flow, *stop) : QString();
+            // One refused before it started names no box: the start box is
+            // called after its starter ("From Search"), which didn't start it
+            const QString box = stop && stop->action != QLatin1String("start") ? wf::boxTitle(flow, *stop) : QString();
             QString body = r.why.endsWith(u'.') ? r.why : r.why + u'.';
             if (!r.keep.isEmpty()) body += u' ' + tr("The files done so far are kept for 7 days.");
             notify(tr("%1 didn’t finish").arg(flow.name), box.isEmpty() ? body : tr("%1: %2", "box: why it stopped").arg(box, body), flow.id, true);

@@ -463,7 +463,9 @@ RunResult runFlowItems(const Flow &flow, const QList<Item> &startItems, const Ru
             }
         }
     }
-    if (opt.progress) opt.progress(QString(), int(steps.size()), int(steps.size()));
+    // All steps done; a stopped run says nothing more (the top bar would show
+    // its last step as reached a moment before "Stopped")
+    if (opt.progress && !halted) opt.progress(QString(), int(steps.size()), int(steps.size()));
     // Results that reached an end inside the run's folder go to Downloads
     if (!opt.tryOnly) {
         const QString canon = QFileInfo(dir).canonicalFilePath() + u'/';

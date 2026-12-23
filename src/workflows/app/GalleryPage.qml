@@ -341,7 +341,7 @@ Item {
                                 id: useRow
                                 anchors.centerIn: parent
                                 spacing: 5
-                                FxIcon { anchors.verticalCenter: parent.verticalCenter; iconId: modelData.fx; size: 16 }
+                                FxIcon { anchors.verticalCenter: parent.verticalCenter; iconId: modelData.fx || "workflows"; size: 16 }  // Decide and wait has no app of its own
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: page.c.text; font.pixelSize: Theme.fs(11.5); font.family: page.t.font }
                             }
                         }
