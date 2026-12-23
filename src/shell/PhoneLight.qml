@@ -23,6 +23,10 @@ Row {
     readonly property bool shown: main !== null
     readonly property color teal: mono ? (night ? "#FFFFFF" : "#000000") : t.style === "glass" || night ? "#2DD4BF" : t.style === "unix" ? "#2F6B62" : t.style === "gray" ? "#008080" : "#0D9488"
     readonly property color ink: t.barText
+    // In full, also while compact: the bar fits its items by it, and mustn't feed that
+    // back on itself, so it's made of what never changes with the bar's level
+    readonly property real fullWidth: !shown ? 0 : phone.width + 14
+        + (main.battery >= 0 ? battery.implicitWidth + inner.spacing : 0) + (count > 0 ? badge.width + inner.spacing : 0)
 
     Item {
         id: cap
@@ -47,11 +51,13 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
             PathIcon {
+                id: phone
                 anchors.verticalCenter: parent.verticalCenter
                 size: 14; lineWidth: 2.1; color: light.mono ? light.ink : light.teal
                 path: "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z M11 18.5h2"
             }
             Text {
+                id: battery
                 visible: !!light.main && light.main.battery >= 0 && !light.compact
                 anchors.verticalCenter: parent.verticalCenter
                 text: light.main ? Say.digits(light.main.battery + "%") : ""
@@ -59,6 +65,7 @@ Row {
                 font.family: light.t.font; font.pixelSize: Theme.fs(light.sz.font - 1); font.weight: Font.DemiBold
             }
             Rectangle {
+                id: badge
                 visible: light.count > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(16, n.implicitWidth + 8); height: 16; radius: light.square ? 0 : 8

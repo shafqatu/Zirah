@@ -304,10 +304,18 @@ DocPage {
                     AppIcon {
                         id: icon
                         anchors.verticalCenter: parent.verticalCenter
-                        appId: row.modelData.appId
+                        appId: row.modelData.iconApp || row.modelData.appId
                         icon: row.modelData.icon || ""
                         size: 26
                         badge: row.modelData.box ? row.modelData.box.charAt(0).toUpperCase() : ""
+                    }
+                    // A helper with no icon of its own (Zirah's hardware notices, Repair Zirah): a line drawing, not an empty tile
+                    PathIcon {
+                        visible: !icon.illustrated && !row.modelData.icon
+                        anchors.centerIn: icon
+                        size: 14
+                        path: DoctorLook.icons.power
+                        color: DoctorLook.muted
                     }
                     Column {
                         x: icon.width + 12

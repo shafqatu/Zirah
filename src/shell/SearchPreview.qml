@@ -216,7 +216,9 @@ Item {
             id: setHead
             width: parent.width; height: 46
             spacing: 12
-            FxIcon { anchors.verticalCenter: parent.verticalCenter; iconId: parent.parent.s.icon || ""; size: 36 }
+            FxIcon { visible: !setPane.s.app; anchors.verticalCenter: parent.verticalCenter; iconId: setPane.s.app ? "" : (setPane.s.icon || ""); size: 36 }
+            // A Control Panel tile that opens an app: the app's own icon
+            AppTile { visible: !!setPane.s.app; anchors.verticalCenter: parent.verticalCenter; appId: setPane.s.app || ""; size: 36 }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 48 - 60

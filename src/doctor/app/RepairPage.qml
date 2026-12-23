@@ -10,7 +10,10 @@ import Zirah.Doctor
 DocPage {
     id: page
     title: qsTr("Updates and repair")
-    text: qsTr("Zirah’s system is sealed, so files can’t go missing or get damaged. Here “repair” means going back to the version that worked.")
+    // (a development build isn't sealed: the card below says so, and this mustn't say otherwise)
+    text: RepairCheck.read && !RepairCheck.sealed
+          ? qsTr("On an installed Zirah the system is sealed, so files can’t go missing or get damaged, and “repair” means going back to the version that worked.")
+          : qsTr("Zirah’s system is sealed, so files can’t go missing or get damaged. Here “repair” means going back to the version that worked.")
     move: "books"
     say: (RepairCheck.updates.ready || "") !== "" ? qsTr("Restart to finish the update.") : ""
 

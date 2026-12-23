@@ -21,7 +21,7 @@
  "%1 went online@@how much data": "%1 dalam talian",
  "%1 · once a week@@Week 52 · …": "%1 · seminggu sekali",
  "%1 · only on Mondays@@Week 52 · …": "%1 · hanya pada hari Isnin",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Tanya Profesor",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Laporan mingguan",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, sejak %3",
  "%1, in %Ln countries@@data": [
   "%1, dalam %Ln negara"

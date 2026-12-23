@@ -24,7 +24,7 @@
  "%1 went online@@how much data": "Nag-online ang %1",
  "%1 · once a week@@Week 52 · …": "%1 · isang beses kada linggo",
  "%1 · only on Mondays@@Week 52 · …": "%1 · tuwing Lunes lang",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — Tanungin si Propesor",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — Lingguhang report",
  "%1, %2, since %3@@a company; in a country; a day": "%1, %2, mula %3",
  "%1, in %Ln countries@@data": [
   "%1, sa %Ln bansa",

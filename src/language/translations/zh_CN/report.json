@@ -21,7 +21,7 @@
  "%1 went online@@how much data": "联网共 %1",
  "%1 · once a week@@Week 52 · …": "%1 · 每周一次",
  "%1 · only on Mondays@@Week 52 · …": "%1 · 仅在周一",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — 问问教授",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — 每周报告",
  "%1, %2, since %3@@a company; in a country; a day": "%1，%2，自 %3 起",
  "%1, in %Ln countries@@data": [
   "%1，分布在 %Ln 个国家"

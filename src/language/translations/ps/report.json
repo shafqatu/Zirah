@@ -24,7 +24,7 @@
  "%1 went online@@how much data": "%1 آن لائن لاړو",
  "%1 · once a week@@Week 52 · …": "%1 · په هفته کښې يو ځل",
  "%1 · only on Mondays@@Week 52 · …": "%1 · يوازې په دوشنبو",
- "%1 — Ask Professor@@a window's title: what it shows, and the app": "%1 — د پروفېسر نه تپوس",
+ "%1 — Weekly report@@a window's title: what it shows, and the app": "%1 — هفته وار رپورټ",
  "%1, %2, since %3@@a company; in a country; a day": "%1، %2، د %3 نه راهيسې",
  "%1, in %Ln countries@@data": [
   "%1، په %Ln هېواد کښې",
