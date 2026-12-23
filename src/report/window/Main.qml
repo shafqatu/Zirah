@@ -20,8 +20,9 @@ Window {
     visible: false
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: qsTr("%1 — Ask Professor", "a window's title: what it shows, and the app").arg(
-        page === "weeks" ? qsTr("Earlier weeks") : page === "how" ? qsTr("How the report is made") : Report.report.title || qsTr("Weekly report"))
+    // What it shows, then the app ("Week 52 — Weekly report"); with nothing to show yet, just the app
+    readonly property string shown: page === "weeks" ? qsTr("Earlier weeks") : page === "how" ? qsTr("How the report is made") : Report.report.title || ""
+    title: shown !== "" ? qsTr("%1 — Weekly report", "a window's title: what it shows, and the app").arg(shown) : qsTr("Weekly report")
     onWantWChanged: fit()
     onWantHChanged: fit()
     Component.onCompleted: { fit(); visible = true }
