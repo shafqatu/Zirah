@@ -16,7 +16,7 @@ DocPage {
     readonly property int shown: showAll ? Math.min(groups, 300) : Math.min(groups, 5)
 
     back: "space"
-    backLabel: qsTr("Space")
+    backLabel: qsTr("Space", "room on the disk")
     title: CopyFinder.busy ? qsTr("Looking for exact copies…")
          : !CopyFinder.looked ? qsTr("Exact copies")
          : groups === 0 ? qsTr("No exact copies")

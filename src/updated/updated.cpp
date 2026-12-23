@@ -1136,6 +1136,16 @@ void Updates::nextAddon()
 
 // ---- Restarting, going back -------------------------------------------------------
 
+// While the computer is lent (src/lend's status), it never restarts for an
+// update: the owner's apps wait behind, locked, and only the owner ends it
+bool Updates::lentNow()
+{
+    QFile f(QStringLiteral("/run/zirah/lend.json"));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QString s = QJsonDocument::fromJson(f.read(64 * 1024)).object().value(QLatin1String("state")).toString();
+    return !s.isEmpty() && s != QLatin1String("none") && s != QLatin1String("back");
+}
+
 void Updates::reboot(const QString &switchingTo)
 {
     // For the shutdown screen: "Switching to Zirah X" (zirah-plymouth-message)
@@ -1150,6 +1160,7 @@ void Updates::reboot(const QString &switchingTo)
 void Updates::RestartToUpdate()
 {
     authorize(QStringLiteral("org.zirah.updates.restart"), [this] {
+        if (lentNow()) return QStringLiteral("This computer is lent just now. It restarts once it’s back.");
         rescan();
         const QString v = ready();
         if (v.isEmpty()) return QStringLiteral("No new version is waiting for a restart.");
@@ -1170,6 +1181,7 @@ bool Updates::renameEntry(const Entry &e, int left, int done)
 void Updates::GoBack()
 {
     authorize(QStringLiteral("org.zirah.updates.goback"), [this] {
+        if (lentNow()) return QStringLiteral("This computer is lent just now. It restarts once it’s back.");
         rescan();
         const QString prev = previous();
         const Entry *cur = entryFor(m_current);
@@ -1191,6 +1203,7 @@ void Updates::TryAgain(const QString &version)
     // an administrator) takes one to bring back too.
     const bool chosen = m_state.value(QLatin1String("userWentBack")).toString() == version;
     authorize(chosen ? QStringLiteral("org.zirah.updates.goback") : QStringLiteral("org.zirah.updates.restart"), [this, version] {
+        if (lentNow()) return QStringLiteral("This computer is lent just now. It restarts once it’s back.");
         rescan();
         const Entry *e = entryFor(version);
         if (!e || e->left != 0) return QStringLiteral("Zirah %1 isn't on this computer to try again.").arg(version);

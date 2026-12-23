@@ -1,0 +1,32 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 pukul %1",
+ "%1 tomorrow": "%1 besok",
+ "A PIN has 4 to 8 digits.": "PIN terdiri dari 4 hingga 8 angka.",
+ "First decide what happens to the things from the last lending.": "Putuskan dulu apa yang terjadi pada barang dari peminjaman terakhir.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Tidak ada lagi desktop yang dapat disimpan di sini. Hapus satu di Pusat Keamanan › Peminjaman.",
+ "Only a folder of yours can be shared.": "Hanya folder milik Anda yang dapat dibagikan.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Hanya administrator yang dapat mengizinkan pengaya driver atau pembaruan firmware.",
+ "Restart the computer before lending it again.": "Mulai ulang komputer sebelum meminjamkannya lagi.",
+ "Something in that isn’t right. Check it and try again.": "Ada yang tidak benar. Periksa lalu coba lagi.",
+ "That can’t be done just now.": "Itu tidak dapat dilakukan sekarang.",
+ "That desktop is lent just now.": "Desktop itu sedang dipinjamkan.",
+ "That didn’t work. Your desktop is as it was.": "Itu tidak berhasil. Desktop Anda tetap seperti semula.",
+ "That end time has passed. Pick another.": "Waktu berakhir itu sudah lewat. Pilih yang lain.",
+ "That isn’t %1’s password.": "Itu bukan kata sandi %1.",
+ "That isn’t allowed from here.": "Itu tidak diizinkan dari sini.",
+ "That isn’t the PIN.": "Itu bukan PIN-nya.",
+ "That isn’t the password.": "Itu bukan kata sandinya.",
+ "That kept desktop isn’t here any more.": "Desktop yang disimpan itu sudah tidak ada di sini.",
+ "The PIN couldn’t be set.": "PIN tidak dapat diatur.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Kunci desktop yang disimpan tidak ada di gantungan kunci Anda. Mulai desktop baru untuknya.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Dinding tidak dapat dipasang, jadi komputer tidak dipinjamkan. Desktop Anda tetap seperti semula.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Desktop mereka tidak dimulai. Desktop Anda tetap seperti semula.",
+ "Their kept desktop couldn’t be opened.": "Desktop mereka yang disimpan tidak dapat dibuka.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Dinding mereka tidak dapat dipulihkan setelah mulai ulang, jadi hanya pemilik yang dapat melanjutkan.",
+ "This computer is lent already.": "Komputer ini sudah dipinjamkan.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Terlalu banyak percobaan salah. Coba lagi dalam %n menit."
+ ],
+ "Your screen has to lock first. Try again.": "Layar Anda harus terkunci dulu. Coba lagi.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Layanan peminjaman Zirah tidak menjawab. Coba lagi sebentar lagi."
+}

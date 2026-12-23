@@ -247,26 +247,77 @@ Window {
                     }
                 }
             }
-            // The last check-up and the monthly one, at the foot
+            // A repair shop's Doctor: what the owner wrote about the fault, at the foot (board LendDesktop)
+            Rectangle {
+                id: fromOwner
+                visible: Shop.on && Shop.note !== ""
+                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                anchors.margins: 12
+                height: fromColumn.height + 20
+                radius: DoctorLook.itemR
+                color: DoctorLook.mono ? DoctorLook.paper : DoctorLook.lent.soft
+                border.width: DoctorLook.mono || DoctorLook.classic ? 1 : 0
+                border.color: DoctorLook.mono ? DoctorLook.ink : DoctorLook.lent.line
+                Accessible.role: Accessible.Note
+                Accessible.name: fromLabel.text + ": " + Shop.note
+                Column {
+                    id: fromColumn
+                    x: 10; y: 10
+                    width: parent.width - 20
+                    spacing: 4
+                    Row {
+                        spacing: 6
+                        PathIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 13; lineWidth: 2.4
+                            path: DoctorLook.icons.key
+                            color: DoctorLook.mono ? DoctorLook.ink : DoctorLook.lent.ink
+                        }
+                        Text {
+                            id: fromLabel
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("From %1").arg(Shop.ownerFirst)
+                            font.capitalization: Font.AllUppercase
+                            color: DoctorLook.mono ? DoctorLook.ink : DoctorLook.lent.ink
+                            font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("“%1”").arg(Shop.note)
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 8
+                        elide: Text.ElideRight
+                        color: DoctorLook.text
+                        font.family: win.t.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15
+                    }
+                }
+            }
+            // The last check-up and the monthly one, at the foot (a long
+            // language wraps them, the icon stays at the first line)
             Column {
+                id: foot
+                visible: !Shop.on
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: 12
                 spacing: 7
                 Rectangle { width: parent.width; height: 1; color: win.t.sideBorder !== undefined ? win.t.sideBorder : Theme.c.divider }
                 Row {
                     spacing: 6
-                    PathIcon { size: 13; path: DoctorLook.icons.clock; color: win.t.sideMuted; anchors.verticalCenter: parent.verticalCenter }
+                    PathIcon { size: 13; path: DoctorLook.icons.clock; color: win.t.sideMuted; y: 2 }
                     Text {
                         text: Checkup.lastWhen > 0 ? qsTr("Last check-up: %1").arg(Doctor.day(Checkup.lastWhen)) : qsTr("No check-up yet")
+                        width: foot.width - 19; wrapMode: Text.Wrap
                         color: win.t.sideMuted
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
                 Row {
                     spacing: 6
-                    PathIcon { size: 13; path: DoctorLook.icons.calendar; color: win.t.sideMuted; anchors.verticalCenter: parent.verticalCenter }
+                    PathIcon { size: 13; path: DoctorLook.icons.calendar; color: win.t.sideMuted; y: 2 }
                     Text {
                         text: Monthly.on ? qsTr("Monthly check-up: on") : qsTr("Monthly check-up: off")
+                        width: foot.width - 19; wrapMode: Text.Wrap
                         color: win.t.sideMuted
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         font.underline: footMouse.containsMouse
@@ -289,7 +340,8 @@ Window {
                 focus: true
                 source: ({ checkup: "CheckupPage.qml", monthly: "MonthlyPage.qml", speed: "SpeedPage.qml", startup: "StartupPage.qml",
                            space: "SpacePage.qml", copies: "CopiesPage.qml", temps: "TempsPage.qml", log: "LogPage.qml",
-                           safety: "SafetyPage.qml", repair: "RepairPage.qml", health: "HealthPage.qml", net: "InternetPage.qml" })[win.page] || ""
+                           safety: "SafetyPage.qml", repair: "RepairPage.qml", health: "HealthPage.qml", net: "InternetPage.qml",
+                           hardware: "HardwarePage.qml", drivers: "DriversPage.qml", firmware: "FirmwarePage.qml" })[win.page] || ""
                 onLoaded: item.focus = true
             }
             // While a friend looks: a band at the foot says names are hidden

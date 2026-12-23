@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 um %1",
+ "%1 tomorrow": "morgen um %1",
+ "A PIN has 4 to 8 digits.": "Eine PIN hat 4 bis 8 Ziffern.",
+ "First decide what happens to the things from the last lending.": "Entscheide zuerst, was mit den Sachen aus der letzten Leihzeit passiert.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Hier können keine weiteren Schreibtische behalten werden. Entferne einen unter Sicherheitscenter › Verleihen.",
+ "Only a folder of yours can be shared.": "Nur ein Ordner von dir kann geteilt werden.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Nur ein Administrator kann Treiber-Add-ons oder Firmware-Updates erlauben.",
+ "Restart the computer before lending it again.": "Starte den Computer neu, bevor du ihn wieder verleihst.",
+ "Something in that isn’t right. Check it and try again.": "Etwas daran stimmt nicht. Prüfe es und versuche es erneut.",
+ "That can’t be done just now.": "Das geht gerade nicht.",
+ "That desktop is lent just now.": "Dieser Schreibtisch ist gerade verliehen.",
+ "That didn’t work. Your desktop is as it was.": "Das hat nicht geklappt. Dein Schreibtisch ist wie zuvor.",
+ "That end time has passed. Pick another.": "Diese Endzeit ist schon vorbei. Wähle eine andere.",
+ "That isn’t %1’s password.": "Das ist nicht das Passwort von %1.",
+ "That isn’t allowed from here.": "Das ist von hier aus nicht erlaubt.",
+ "That isn’t the PIN.": "Das ist nicht die PIN.",
+ "That isn’t the password.": "Das ist nicht das Passwort.",
+ "That kept desktop isn’t here any more.": "Dieser behaltene Schreibtisch ist nicht mehr hier.",
+ "The PIN couldn’t be set.": "Die PIN ließ sich nicht festlegen.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Der Schlüssel des behaltenen Schreibtischs ist nicht in deinem Schlüsselbund. Starte einen neuen Schreibtisch für die Person.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Die Abschottung ließ sich nicht aufbauen, daher wurde der Computer nicht verliehen. Dein Schreibtisch ist wie zuvor.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Der Schreibtisch der Person ist nicht gestartet. Dein Schreibtisch ist wie zuvor.",
+ "Their kept desktop couldn’t be opened.": "Der behaltene Schreibtisch der Person ließ sich nicht öffnen.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Die Abschottung ließ sich nach dem Neustart nicht wiederherstellen, daher kann nur der Besitzer weitermachen.",
+ "This computer is lent already.": "Dieser Computer ist bereits verliehen.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Zu viele falsche Versuche. Versuche es in %n Minute erneut.",
+  "Zu viele falsche Versuche. Versuche es in %n Minuten erneut."
+ ],
+ "Your screen has to lock first. Try again.": "Dein Bildschirm muss zuerst gesperrt werden. Versuche es erneut.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Der Verleihdienst von Zirah antwortet nicht. Versuche es gleich noch einmal."
+}

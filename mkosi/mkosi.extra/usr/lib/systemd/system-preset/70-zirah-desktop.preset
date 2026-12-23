@@ -24,6 +24,8 @@ enable zirah-power.service
 enable zirah-places.service
 # Zirah's own swap part (Install Zirah made it): a new key at every start, after zram
 enable zirah-swap.service
+# Lend it safely (src/lend): before the sign-in screen, for a cut while it's lent
+enable zirah-lend.service
 # What the install stick carried to this computer (once, at its first start)
 enable zirah-carried.service
 # Wi-Fi and Bluetooth (Control Panel > Network, Bluetooth)

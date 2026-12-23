@@ -6,6 +6,10 @@
   "%n palabra por revisar · F7",
   "%n palabras por revisar · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n palabra por revisar · F7 · %1",
+  "%n palabras por revisar · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Un capítulo no puede ir dentro de sí mismo.",
  "A picture inside the note": "Una imagen dentro de la nota",
  "Added to SUMMARY.md": "Añadido a SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "No está en el índice",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notas conservó tus cambios sin guardar de la última vez. Guárdalos o cierra para descartarlos.",
  "Notes’ text": "Texto de Notas",
+ "Nothing to look at · %1": "Nada que revisar · %1",
  "Numbered List": "Lista numerada",
  "Open Folder as a Book…": "Abrir carpeta como libro…",
  "Open a Folder as a Book": "Abrir una carpeta como libro",

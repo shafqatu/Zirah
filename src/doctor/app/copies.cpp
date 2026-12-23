@@ -303,7 +303,7 @@ void CopyFinder::refreshGlance()
     }
     const qint64 spare = spareBytes();
     const bool worth = spare >= 100LL * 1000 * 1000;
-    setGlance({{"tone", worth ? "warn" : "ok"}, {"toneText", worth ? tr("Worth a look") : tr("Fine")},
+    setGlance({{"tone", worth ? "warn" : "ok"}, {"toneText", worth ? tr("Worth a look") : tr("Fine", "result")},
                {"foot", copyCount() == 0 ? tr("No exact copies") : tr("%1 in copies").arg(doctor::size(spare))},
                {"groups", groupCount()}, {"copies", copyCount()}, {"spare", spare}, {"spareText", doctor::size(spare)}});
 }

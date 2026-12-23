@@ -1,0 +1,32 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 %1",
+ "%1 tomorrow": "holnap %1",
+ "A PIN has 4 to 8 digits.": "A PIN-kód 4–8 számjegyből áll.",
+ "First decide what happens to the things from the last lending.": "Előbb döntse el, mi legyen az előző kölcsönadás dolgaival.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Itt nem őrizhető meg több asztal. Távolítson el egyet itt: Biztonsági központ › Kölcsönadás.",
+ "Only a folder of yours can be shared.": "Csak a saját mappája osztható meg.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Illesztőprogram-bővítményeket vagy firmware-frissítéseket csak rendszergazda engedélyezhet.",
+ "Restart the computer before lending it again.": "Indítsa újra a számítógépet, mielőtt újra kölcsönadja.",
+ "Something in that isn’t right. Check it and try again.": "Valami nem stimmel benne. Ellenőrizze, és próbálja újra.",
+ "That can’t be done just now.": "Ezt most nem lehet megtenni.",
+ "That desktop is lent just now.": "Az az asztal éppen kölcsön van adva.",
+ "That didn’t work. Your desktop is as it was.": "Ez nem sikerült. Az asztala olyan, amilyen volt.",
+ "That end time has passed. Pick another.": "Ez a befejezési idő már elmúlt. Válasszon másikat.",
+ "That isn’t %1’s password.": "Ez nem %1 jelszava.",
+ "That isn’t allowed from here.": "Innen ez nem engedélyezett.",
+ "That isn’t the PIN.": "Ez nem a PIN-kód.",
+ "That isn’t the password.": "Ez nem a jelszó.",
+ "That kept desktop isn’t here any more.": "Az a megőrzött asztal már nincs itt.",
+ "The PIN couldn’t be set.": "A PIN-kódot nem sikerült beállítani.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "A megőrzött asztal kulcsa nincs a kulcstartójában. Indítson neki új asztalt.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "A falakat nem sikerült felhúzni, ezért nem lett kölcsönadva. Az asztala olyan, amilyen volt.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Az ő asztala nem indult el. Az Ön asztala olyan, amilyen volt.",
+ "Their kept desktop couldn’t be opened.": "Az ő megőrzött asztalát nem sikerült megnyitni.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "A falai nem tudtak visszajönni az újraindítás után, ezért csak a tulajdonos folytathatja.",
+ "This computer is lent already.": "Ez a számítógép már kölcsön van adva.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Túl sok hibás próbálkozás. Próbálja újra %n perc múlva."
+ ],
+ "Your screen has to lock first. Try again.": "Előbb a képernyőnek zárolódnia kell. Próbálja újra.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "A Zirah kölcsönadási szolgáltatása nem válaszol. Próbálja újra egy pillanat múlva."
+}

@@ -15,7 +15,7 @@ DocPage {
     readonly property real inUse: TempFiles.openBytes
 
     back: "space"
-    backLabel: qsTr("Space")
+    backLabel: qsTr("Space", "room on the disk")
     title: !TempFiles.looked ? qsTr("Temporary files")
          : total <= 0 ? qsTr("No temporary files of yours")
          : canGo > 0 ? qsTr("Temporary files: %1, of which %2 can go").arg(Doctor.size(total)).arg(Doctor.size(canGo))

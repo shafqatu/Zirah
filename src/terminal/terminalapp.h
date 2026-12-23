@@ -65,6 +65,10 @@ class TerminalApp : public QObject
     Q_PROPERTY(QVariantList profiles READ profiles NOTIFY profilesChanged)
     // Keys you changed (F12): { actionId: ["Ctrl+Shift+T", …] }; [] takes an action's keys away
     Q_PROPERTY(QVariantMap keyOverrides READ keyOverrides NOTIFY keysChanged)
+    // A repair shop's account (Lend it safely, shopbox.h): new sides open in the shop's own
+    // box, as root inside it only, with shopCommand
+    Q_PROPERTY(bool shopBox READ shopBox CONSTANT)
+    Q_PROPERTY(QStringList shopCommand READ shopCommand CONSTANT)
 
   public:
     static TerminalApp *instance();
@@ -137,6 +141,8 @@ class TerminalApp : public QObject
     void setRestoreTabs(bool on);
     QVariantList profiles() const;
     QVariantMap keyOverrides() const;
+    bool shopBox() const;
+    QStringList shopCommand() const;
 
     /** Monospaced font families installed, for Settings › Font. */
     Q_INVOKABLE QStringList monoFonts() const;

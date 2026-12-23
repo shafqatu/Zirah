@@ -6,6 +6,10 @@
   "neno %n la kuangalia · F7",
   "maneno %n ya kuangalia · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "Neno %n la kuangalia · F7 · %1",
+  "Maneno %n ya kuangalia · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Sura haiwezi kuingia ndani yake yenyewe.",
  "A picture inside the note": "Picha ndani ya dokezo",
  "Added to SUMMARY.md": "Imeongezwa kwenye SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Haimo kwenye yaliyomo",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Madokezo yalihifadhi mabadiliko yako yasiyohifadhiwa ya mara iliyopita. Yahifadhi, au funga ili yaondoke.",
  "Notes’ text": "Maandishi katika Madokezo",
+ "Nothing to look at · %1": "Hakuna cha kuangalia · %1",
  "Numbered List": "Orodha yenye namba",
  "Open Folder as a Book…": "Fungua folda kama kitabu…",
  "Open a Folder as a Book": "Fungua folda kama kitabu",

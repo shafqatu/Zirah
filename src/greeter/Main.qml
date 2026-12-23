@@ -38,6 +38,55 @@ Window {
     // so the clock and the sign-in card still fit under it
     readonly property int brandSize: Math.round(Math.max(64, Math.min(120, height * 0.11)))
 
+    // Lend it safely (src/lend/CONTRACT.md): after a restart while it's lent the
+    // screen offers just two ways in, the borrower (their PIN) and the owner
+    // (Take it back). It stays as it is while one of them goes in: the borrower's
+    // desktop comes up on its own terminal, in front of it. Still lent with this
+    // screen up (the borrower went on, then gave it back): only Take it back.
+    property bool lentActing: false
+    property string lentChosen: ""        // "", "borrower", "owner"
+    readonly property bool lentWays: ["restarted", "lent", "handing", "timeup"].indexOf(Lend.state) >= 0 || lentActing
+    // The borrower's way in: only right after the restart, and only if the walls came back
+    readonly property bool lentCanContinue: Lend.state === "restarted" && Lend.status.noContinue !== true
+    readonly property bool lentPin: Lend.status.pin === true
+    readonly property color brass: "#B7791F"
+    readonly property color brassLight: "#E3B04B"
+    readonly property string keyPath: "M15 3.5a5.5 5.5 0 1 0 0.01 0 M11.2 12.8L3.5 20.5 M5.5 18.5l2.2 2.2 M8 16l2.2 2.2 M15 7.2h.01"
+    readonly property string arrowPath: "M5 12h14 M13 6l6 6-6 6"
+    readonly property var ownerAccount: Greeter.users.find(u => u.name === Lend.status.owner) || ({})
+    function initials(n) { return (n || "?").split(" ").filter(w => w).slice(0, 2).map(w => w[0].toUpperCase()).join("") }
+    // "Lent until 15:05 · Alex’s PIN"
+    function lentLine() {
+        const until = Lend.status.until || 0
+        const when = until > 0 ? qsTr("Lent until %1").arg(Lend.timeText(until)) : qsTr("Lent until %1 takes it back").arg(Lend.ownerFirst)
+        return win.lentPin ? when + " · " + qsTr("%1’s PIN").arg(Lend.name) : when
+    }
+    // zirah-lendd starts the borrower's walled desktop (never greetd: every other
+    // sign-in refuses a borrower's account)
+    function lentContinue() {
+        if (Greeter.state === "busy" || Greeter.state === "starting" || !win.lentCanContinue) return
+        if (win.lentPin && (win.lentChosen !== "borrower" || lentPinField.input.text === "")) {
+            win.lentChosen = "borrower"
+            lentPinField.input.forceActiveFocus()
+            return
+        }
+        win.lentChosen = "borrower"
+        win.lentActing = true
+        Greeter.continueLent(win.lentPin ? lentPinField.input.text : "")
+        lentPinField.input.text = ""
+    }
+    function lentTakeBack() {
+        if (Greeter.state === "busy" || Greeter.state === "starting") return
+        if (win.lentChosen !== "owner" || lentOwnerField.input.text === "") {
+            win.lentChosen = "owner"
+            lentOwnerField.input.forceActiveFocus()
+            return
+        }
+        win.lentActing = true
+        Greeter.takeBackAndLogin(Lend.status.owner || "", lentOwnerField.input.text)
+        lentOwnerField.input.text = ""
+    }
+
     // Fingerprint login (pam_zirah_finger and the finger broker): the ring,
     // the badge and the line under Sign in
     readonly property bool fingerOn: Greeter.finger !== "" && Greeter.finger !== "password"
@@ -174,6 +223,7 @@ Window {
     // ---- centre: the sign-in card --------------------------------------------------
     Rectangle {
         id: card
+        visible: !win.lentWays
         anchors.centerIn: parent
         // Below the clock, or a ringing alarm's card under it
         readonly property real below: alarmCard.visible ? alarmCard.y + alarmCard.height + 20
@@ -401,6 +451,195 @@ Window {
         }
     }
 
+
+    // ---- Lend it safely: after a restart while it's lent, two ways in ----------------
+    component SteelButton: Rectangle {
+        id: sb
+        property string label: ""
+        property string icon: ""
+        property bool filled: true
+        property bool active: true
+        signal clicked()
+        implicitWidth: sbRow.implicitWidth + 28
+        height: 36; radius: 9
+        border.width: 1; border.color: filled ? win.accentDark : win.rule
+        opacity: active ? 1 : 0.6
+        color: filled ? win.accent : (sbMouse.containsMouse ? Qt.rgba(43 / 255, 90 / 255, 138 / 255, 0.08) : "#FFFFFF")
+        gradient: filled ? steelBlue : null
+        Gradient {
+            id: steelBlue
+            GradientStop { position: 0; color: sbMouse.pressed ? "#2F6296" : win.accentLight }
+            GradientStop { position: 0.48; color: "#2F6296" }
+            GradientStop { position: 0.52; color: "#285484" }
+            GradientStop { position: 1; color: sbMouse.containsMouse ? "#33689E" : win.accent }
+        }
+        Row {
+            id: sbRow
+            anchors.centerIn: parent; spacing: 6
+            PathIcon { visible: sb.icon !== ""; anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: sb.icon; color: sb.filled ? win.accentInk : win.ink }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: sb.label; color: sb.filled ? win.accentInk : win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+        }
+        MouseArea { id: sbMouse; anchors.fill: parent; hoverEnabled: true; enabled: sb.active; onClicked: sb.clicked() }
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+    }
+    component SteelField: Rectangle {
+        id: sf
+        property alias input: sfInput
+        property string placeholder: ""
+        signal accepted()
+        height: 40; radius: 9
+        color: "#FFFFFF"
+        border.width: 1; border.color: win.accent
+        Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 13; color: "transparent"; border.width: 3; border.color: Qt.rgba(43 / 255, 90 / 255, 138 / 255, sfInput.activeFocus ? 0.22 : 0) }
+        TextInput {
+            id: sfInput
+            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+            verticalAlignment: TextInput.AlignVCenter
+            echoMode: TextInput.Password
+            passwordCharacter: "•"
+            color: win.ink; selectionColor: win.accent; selectedTextColor: win.accentInk
+            font.family: win.t.font; font.pixelSize: Theme.fs(15)
+            enabled: Greeter.state !== "busy" && Greeter.state !== "starting"
+            onAccepted: sf.accepted()
+            Keys.onEscapePressed: { text = ""; win.lentChosen = "" }
+            Accessible.name: sf.placeholder
+            Text {
+                visible: sfInput.text === ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; elide: Text.ElideRight
+                text: sf.placeholder
+                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(15)
+            }
+        }
+    }
+    // One way in: who, what it does, its button
+    component WayIn: Item {
+        id: way
+        property string name: ""
+        property string line: ""
+        property bool brassy: false
+        property string picture: ""
+        default property alias button: buttonSlot.data
+        width: parent ? parent.width : 0
+        height: 52
+        Rectangle {
+            id: wayPic
+            anchors.verticalCenter: parent.verticalCenter
+            width: 36; height: 36; radius: 18
+            gradient: Gradient {
+                GradientStop { position: 0; color: way.brassy ? win.brassLight : "#E2E8F0" }
+                GradientStop { position: 0.5; color: way.brassy ? win.brassLight : "#94A3B8" }
+                GradientStop { position: 1; color: way.brassy ? win.brass : "#475569" }
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: !way.picture
+                text: win.initials(way.name)
+                color: "#FFFFFF"; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold
+            }
+            Image { anchors.fill: parent; visible: !!way.picture; source: way.picture; sourceSize: Qt.size(72, 72); smooth: true }
+        }
+        Column {
+            anchors { left: wayPic.right; leftMargin: 10; right: buttonSlot.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            Text { width: parent.width; elide: Text.ElideRight; text: way.name; color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
+            Text { width: parent.width; elide: Text.ElideRight; text: way.line; color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12) }
+        }
+        Item {
+            id: buttonSlot
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            width: childrenRect.width; height: childrenRect.height
+        }
+    }
+    Rectangle {
+        id: lentCard
+        visible: win.lentWays
+        anchors.centerIn: parent
+        readonly property real below: alarmCard.visible ? alarmCard.y + alarmCard.height + 20
+                                                        : clockColumn.y + clockColumn.height * clockColumn.scale + 28
+        anchors.verticalCenterOffset: Math.max(20, below - (win.height - height) / 2)
+        width: 380 * win.textScale
+        height: lentColumn.implicitHeight + 40
+        radius: 16
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#FFFFFF" }
+            GradientStop { position: 1; color: "#FBFCFE" }
+        }
+        border.width: 1; border.color: win.rule
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: lentColumn
+            x: 20; y: 20
+            width: parent.width - 40
+            spacing: 6
+            Row {
+                spacing: 8
+                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 2; color: win.inkMuted; path: "M12 4a3.6 3.6 0 1 0 0.01 0 M5 20c.7-4 3.4-6 7-6s6.3 2 7 6" }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("After a restart while it’s lent"); color: win.ink; font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.Bold }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap
+                text: win.lentCanContinue ? qsTr("The sign-in screen offers just two ways in:")
+                    : (Lend.state === "restarted" ? qsTr("%1’s desktop couldn’t come back.").arg(Lend.name) + " " : "")
+                      + qsTr("Only %1 can sign in now, and that takes it back.").arg(Lend.ownerFirst)
+                color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+            }
+            Item { width: 1; height: 2 }
+            Rectangle { width: parent.width; height: 1; color: win.rule }
+            // The borrower: their desktop, as they left it (their PIN, if they chose one)
+            WayIn {
+                visible: win.lentCanContinue
+                name: Lend.name
+                line: win.lentLine()
+                brassy: true
+                SteelButton {
+                    filled: false; icon: win.arrowPath
+                    label: win.lentChosen === "borrower" && Greeter.state === "busy" ? qsTr("Checking…")
+                         : (win.lentChosen === "borrower" && Greeter.state === "starting" ? qsTr("Starting…") : qsTr("Continue"))
+                    active: Greeter.state !== "busy" && Greeter.state !== "starting"
+                    onClicked: win.lentContinue()
+                }
+            }
+            SteelField {
+                id: lentPinField
+                visible: win.lentCanContinue && win.lentChosen === "borrower"
+                width: parent.width
+                placeholder: qsTr("%1’s PIN").arg(Lend.name)
+                onAccepted: win.lentContinue()
+            }
+            Item { visible: win.lentCanContinue && win.lentChosen === "borrower"; width: 1; height: 4 }
+            Rectangle { visible: win.lentCanContinue; width: parent.width; height: 1; color: win.rule }
+            // The owner: their password ends the lending, then they sign in
+            WayIn {
+                name: Lend.ownerFirst
+                line: qsTr("Takes it back")
+                picture: win.ownerAccount.picture || ""
+                SteelButton {
+                    icon: win.keyPath
+                    label: win.lentChosen === "owner" && Greeter.state === "busy" ? qsTr("Checking…")
+                         : (win.lentChosen === "owner" && Greeter.state === "starting" ? qsTr("Starting…") : qsTr("Take it back", "the lent computer"))
+                    active: Greeter.state !== "busy" && Greeter.state !== "starting"
+                    onClicked: win.lentTakeBack()
+                }
+            }
+            SteelField {
+                id: lentOwnerField
+                visible: win.lentChosen === "owner"
+                width: parent.width
+                placeholder: qsTr("Password")
+                onAccepted: win.lentTakeBack()
+            }
+            // Why not: PAM's word, or zirah-lendd's
+            Text {
+                visible: Greeter.state === "error" && win.lentChosen !== "" && Greeter.message !== ""
+                width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
+                topPadding: 4
+                text: Greeter.message
+                color: win.warn; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+            }
+        }
+    }
+
     // ---- bottom left: the build -----------------------------------------------------
     Rectangle {
         anchors { left: parent.left; leftMargin: 40; bottom: parent.bottom; bottomMargin: 32 }
@@ -509,7 +748,8 @@ Window {
     }
 
     // Open the first person's sign-in at once, so a finger works before anything is typed
-    Component.onCompleted: if (Greeter.users.length > 0) Greeter.prepare(win.user.name)
+    // (not after a restart while it's lent: then only the two ways in)
+    Component.onCompleted: if (Greeter.users.length > 0 && !win.lentWays) Greeter.prepare(win.user.name)
 
     function submit() {
         if (Greeter.state === "busy" || Greeter.state === "starting") return
@@ -520,6 +760,16 @@ Window {
     }
     Connections {
         target: Greeter
-        function onStateChanged() { if (Greeter.state === "error") { shake.restart(); password.forceActiveFocus() } }
+        function onStateChanged() {
+            if (Greeter.state !== "error") return
+            // A try on the two ways in went wrong: they're offered again, if still lent
+            if (win.lentActing) win.lentActing = false
+            if (win.lentWays) {
+                if (win.lentChosen === "borrower") lentPinField.input.forceActiveFocus()
+                else if (win.lentChosen === "owner") lentOwnerField.input.forceActiveFocus()
+                return
+            }
+            shake.restart(); password.forceActiveFocus()
+        }
     }
 }

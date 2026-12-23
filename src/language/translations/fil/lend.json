@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 sa %2",
+ "%1 tomorrow": "%1 bukas",
+ "A PIN has 4 to 8 digits.": "4 hanggang 8 digit ang PIN.",
+ "First decide what happens to the things from the last lending.": "Magpasya muna kung ano ang mangyayari sa mga gamit mula sa huling pagpapahiram.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Wala nang desktop na maitatago rito. Mag-alis ng isa sa Sentro ng Seguridad › Pagpapahiram.",
+ "Only a folder of yours can be shared.": "Folder mo lang ang puwedeng ibahagi.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Administrator lang ang puwedeng magpayag ng mga driver add-on o update ng firmware.",
+ "Restart the computer before lending it again.": "I-restart ang computer bago ito ipahiram ulit.",
+ "Something in that isn’t right. Check it and try again.": "May hindi tama riyan. Suriin ito at subukang muli.",
+ "That can’t be done just now.": "Hindi iyan magagawa ngayon.",
+ "That desktop is lent just now.": "Ipinahiram ang desktop na iyan ngayon.",
+ "That didn’t work. Your desktop is as it was.": "Hindi iyon gumana. Gaya pa rin ng dati ang desktop mo.",
+ "That end time has passed. Pick another.": "Lumipas na ang oras ng pagtatapos na iyan. Pumili ng iba.",
+ "That isn’t %1’s password.": "Hindi iyan ang password ni %1.",
+ "That isn’t allowed from here.": "Hindi iyan pinapayagan mula rito.",
+ "That isn’t the PIN.": "Hindi iyan ang PIN.",
+ "That isn’t the password.": "Hindi iyan ang password.",
+ "That kept desktop isn’t here any more.": "Wala na rito ang itinagong desktop na iyan.",
+ "The PIN couldn’t be set.": "Hindi ma-set ang PIN.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Wala sa keyring mo ang key ng itinagong desktop. Magsimula ng bagong desktop para sa kanila.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Hindi maitayo ang mga pader, kaya hindi ito naipahiram. Gaya pa rin ng dati ang desktop mo.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Hindi nagsimula ang desktop nila. Gaya pa rin ng dati ang desktop mo.",
+ "Their kept desktop couldn’t be opened.": "Hindi mabuksan ang itinagong desktop nila.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Hindi naibalik ang mga pader nila pagkatapos ng restart, kaya ang may-ari lang ang puwedeng magpatuloy.",
+ "This computer is lent already.": "Ipinahiram na ang computer na ito.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Masyadong maraming maling subok. Subukang muli pagkalipas ng %n minuto.",
+  "Masyadong maraming maling subok. Subukang muli pagkalipas ng %n minuto."
+ ],
+ "Your screen has to lock first. Try again.": "Kailangan munang mag-lock ng screen mo. Subukang muli.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Hindi sumasagot ang serbisyo ng pagpapahiram ng Zirah. Subukang muli maya-maya."
+}

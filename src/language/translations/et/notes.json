@@ -6,6 +6,10 @@
   "%n sõna üle vaadata · F7",
   "%n sõna üle vaadata · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n vaadata · F7 · %1",
+  "%n vaadata · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Peatükk ei saa minna iseenda sisse.",
  "A picture inside the note": "Pilt märkme sees",
  "Added to SUMMARY.md": "Lisatud faili SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Pole sisukorras",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Märkmed säilitasid teie salvestamata muudatused eelmisest korrast. Salvestage need või sulgege, et need lahti lasta.",
  "Notes’ text": "Märkmete tekst",
+ "Nothing to look at · %1": "Pole midagi vaadata · %1",
  "Numbered List": "Nummerdatud loend",
  "Open Folder as a Book…": "Ava kaust raamatuna…",
  "Open a Folder as a Book": "Ava kaust raamatuna",

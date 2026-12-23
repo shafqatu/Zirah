@@ -54,6 +54,29 @@ actions, short?, vis?}`. Actions: `go:PAGE`, `app:ID ARGS…`, `cp:PAGE`, and
 `do:KEY:NAME` (the part's `act(NAME)`). A fix a part makes says `fixed(id)`, and
 the check-up takes that finding off its list.
 
+## A repair shop's Doctor (Lend it safely)
+
+While the computer is lent with the Repair shop preset (src/lend/CONTRACT.md),
+the shop's account sees other pages (`app/shop.h`, QML `Shop`; board
+LendDesktop): Check-up, **Hardware** (with "The Doctor’s hardware tests" on),
+**Drivers** (with add-ons on), **Firmware** (with firmware on) and the Doctor's
+log, and the owner's note at the foot of the sidebar ("From Sam"). The owner
+never sees these pages: `Doctor.go()` refuses them for anyone else.
+
+| Page | Engine | Does |
+| --- | --- | --- |
+| Hardware | Hardware (`app/hardware.h`) | battery from /sys, a keyboard test (KeyTestWindow), memory (`core/memtest.h`: a few hundred MB, what the system gives), the disk's own report (HealthCheck), the screen in plain colours (ScreenTestWindow), speakers and the microphone (pw-play, pw-record) |
+| Drivers | ShopDrivers (`app/shopdrivers.h`) | Zirah-signed add-ons that fit (org.zirah.Updates1 `Addons()`); Install is `Lend.installAddon(name)` |
+| Firmware | ShopFirmware (`app/shopfirmware.h`) | fwupd's updates for parts that update without a restart; Install through fwupd as the shop's account (fwupd's polkit actions) |
+
+None of them is a check-up part. Every result, add-on and firmware update goes
+into the Doctor's log (`shop: true`, nothing to undo) and into the shop's
+check-up, which zirah-lendd hands to the owner at take-back:
+
+| File | What |
+| --- | --- |
+| `~/.local/state/zirah/doctor/repair-checkup.json` (the shop's home) | `{version: 1, lending, shop, updated, tests: {battery, keyboard, memory, disk, screen, sound: {tone, value, text, at, …, before?}}, addons: [{name, title, at}], firmware: [{device, id, from, to, at, ok, error?}]}` (`core/repaircheckup.h`) |
+
 ## What it keeps
 
 | File | What |

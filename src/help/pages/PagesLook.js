@@ -22,6 +22,18 @@ var pages = [
       label: "Open Appearance", open: { page: "appearance" },
       about: ["page:appearance"], also: ["wallpaper", "night"] },
 
+    { id: "see-through", q: "Choose how see-through windows are",
+      words: "transparent transparency translucent clear glass frosted blur blurry behind background opaque solid less more show showing", sure: "transparency transparent translucent",
+      steps: [{ t: "Open Control Panel, then Appearance.", at: { cp: "appearance" } },
+              { t: "Go down to See-through windows and drag the slider. Solid shows nothing behind.",
+                at: { page: "appearance/windows", rows: [["See-through windows", "Blurred glass now", ""], ["How much shows through", "", ""]], n: 1,
+                      find: ["How much shows through", "See-through windows"] } },
+              { t: "Click Zirah’s own, under the slider, to go back to how it came." }],
+      note: "Only Frosted and Glass have see-through windows. The top bar and the dock have their own, in Desktop & Dock.",
+      say: "Open Control Panel, then Appearance, and go down to See-through windows.",
+      label: "Open See-through windows", open: { page: "appearance/windows" },
+      about: ["page:appearance"], also: ["theme", "dock"] },
+
     { id: "wallpaper", q: "Change the picture behind the windows",
       words: "wallpaper background backdrop desktop photo own set", sure: "wallpaper",
       steps: [{ t: "Open Control Panel, then Wallpaper.", at: { cp: "wallpaper" } },

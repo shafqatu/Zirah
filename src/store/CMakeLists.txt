@@ -25,6 +25,8 @@ qt_add_executable(zirah-store
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# While this computer is lent (src/lend): a borrower's apps go into their own space
+include(${CMAKE_SOURCE_DIR}/lend/sources.cmake)
 qt_add_qml_module(zirah-store
     URI Zirah.Store
     VERSION 1.0
@@ -49,13 +51,15 @@ qt_add_qml_module(zirah-store
         InstalledRow.qml
         UpdatesPage.qml
         SettingsPage.qml
+        NoInstalls.qml
     SOURCES
         store.cpp store.h
         appstream.cpp appstream.h
         walls.cpp walls.h
         flatpakdata.cpp flatpakdata.h
+        ${ZIRAH_LEND_CLIENT}
 )
-target_include_directories(zirah-store PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(zirah-store PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR} ${ZIRAH_LEND_INCLUDES})
 target_link_libraries(zirah-store PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Network Qt6::Concurrent
     PkgConfig::FLATPAK

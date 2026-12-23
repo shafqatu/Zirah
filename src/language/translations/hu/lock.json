@@ -1,16 +1,52 @@
 {
+ "%1 asks for more time": "%1 több időt kér",
  "%1 from %2 · text hidden": "%1 – %2 · a szöveg rejtett",
+ "%1 gave this computer back.": "%1 visszaadta ezt a számítógépet.",
+ "%1 lent this computer until %2.": "%1 %2-ig adta kölcsön ezt a számítógépet.",
  "%1 notifications": "%1 értesítés",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Zárolva itt várnak, amíg %3 dönt.",
+ "%1’s things are kept": "%1 dolgai megőrizve",
+ "%n hours": [
+  "%n óra"
+ ],
+ "%n items": [
+  "%n elem"
+ ],
+ "+1 hour": "+1 óra",
+ "+30 minutes": "+30 perc",
  "1 notification": "1 értesítés",
  "Alarm, ringing": "Ébresztő, csörög",
+ "Ask %1 for more time": "Több idő kérése tőle: %1",
+ "Back to %1’s desktop": "Vissza %1 asztalára",
  "Darkens the background behind text": "Elsötétíti a szöveg mögötti hátteret",
+ "Give %1 more time": "Több idő neki: %1",
+ "Give %1 more time…": "Több idő neki: %1…",
+ "Give more time": "Több idő adása",
+ "Given back": "Visszaadva",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Adja át zárolásfeloldás nélkül. A következő kártya a jelszavát kéri, így csak Ön adhatja kölcsön, és csak Ön veheti vissza.",
+ "Lend…": "Kölcsönadás…",
+ "Lent %1 – %2 · %3": "Kölcsönadva %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Kölcsönadva: %1 · még %n perc"
+ ],
+ "Lent to %1 · given back": "Kölcsönadva: %1 · visszaadva",
  "Makes this screen easier to read": "Könnyebben olvashatóvá teszi ezt a képernyőt",
  "Next way to type: %1": "Következő beviteli mód: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Az ébresztő szundizásához vagy leállításához nem kell jelszó. Más nem nyílik meg.",
+ "Only %1’s password ends the lending, or gives more time.": "Csak %1 jelszava fejezheti be a kölcsönadást, vagy adhat több időt.",
  "Restart now? Apps that are open lose what isn’t saved.": "Újraindítja most? A megnyitott alkalmazások elveszítik a nem mentett adatokat.",
  "Shut Down": "Leállítás",
  "Shut down now? Apps that are open lose what isn’t saved.": "Leállítja most? A megnyitott alkalmazások elveszítik a nem mentett adatokat.",
  "Someone is connected from another computer: type your password.": "Valaki csatlakozott egy másik számítógépről: adja meg a jelszavát.",
+ "Starting %1’s desktop…": "%1 asztalának indítása…",
+ "Taking it back from %1": "Visszavétel tőle: %1",
+ "That isn’t the PIN. Try again.": "Ez nem a PIN-kód. Próbálja újra.",
+ "Then the computer goes back to %1.": "Utána a számítógép visszakerül hozzá: %1.",
  "Timer, ringing": "Időzítő, csörög",
- "Type your password to unlock": "A feloldáshoz adja meg a jelszavát"
+ "Type your PIN to unlock": "A feloldáshoz írja be a PIN-kódját",
+ "Type your password only here, on your own screen — never on %1’s": "Jelszavát csak itt, a saját képernyőjén írja be – soha ne %1 képernyőjén",
+ "Type your password to lend this computer": "A számítógép kölcsönadásához írja be a jelszavát",
+ "Type your password to unlock": "A feloldáshoz adja meg a jelszavát",
+ "Your apps are waiting, locked": "Az alkalmazásai zárolva várnak",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "A jelszava újra feloldja a kulcstartóját, ezért itt az ujjlenyomat nem elég."
 }

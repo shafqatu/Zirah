@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "%1 lebih sedikit dari minggu lalu",
  "%1 listened to the microphone for the first time": "%1 mendengarkan mikrofon untuk pertama kali",
  "%1 more than last week@@data on a disk": "%1 lebih banyak dari minggu lalu",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 di antaranya diizinkan oleh %2 hanya untuk peminjaman itu",
  "%1 sent@@data": "%1 terkirim",
  "%1 stopped by itself %Ln times": [
   "%1 berhenti sendiri %Ln kali"
@@ -29,6 +30,7 @@
  "%1, in 1 country@@data": "%1, di 1 negara",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, sejak %2.",
  "%1, since %2@@a company; a day": "%1, sejak %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Dokter menampilkan masing-masing dengan satu perbaikan.",
  "%Ln ad and tracking companies": [
   "%Ln perusahaan iklan dan pelacakan"
  ],
@@ -50,6 +52,9 @@
  "%Ln days of 7": [
   "%Ln hari dari 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln perangkat dicolokkan selama dipinjamkan"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln tempat baru"
  ],
@@ -59,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "%Ln dari yang lain tidak dikenal."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln file Anda dibuka. Catatan menyebutkan yang mana."
+ ],
  "%Ln older versions kept.": [
   "%Ln versi lama disimpan."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln flashdisk dicolokkan selama dipinjamkan"
  ],
  "%Ln tries stopped": [
   "%Ln upaya dihentikan"
@@ -79,8 +90,11 @@
  "1 app was updated@@a short title": "1 aplikasi diperbarui",
  "1 app went online.": "1 aplikasi online.",
  "1 app went online@@a short title": "1 aplikasi online",
+ "1 device was plugged in while it was lent": "1 perangkat dicolokkan selama dipinjamkan",
  "1 new place@@that an app went to": "1 tempat baru",
+ "1 of your files was opened. The note says which.": "1 file Anda dibuka. Catatan menyebutkan yang mana.",
  "1 older version kept.": "1 versi lama disimpan.",
+ "1 stick was plugged in while it was lent": "1 flashdisk dicolokkan selama dipinjamkan",
  "1 try stopped": "1 upaya dihentikan",
  "1 try to follow you was stopped.": "1 upaya melacak Anda dihentikan.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Panggilan di %1 pada %2, %3.",
@@ -93,6 +107,7 @@
  "A year of weeks": "Minggu-minggu selama setahun",
  "About week %1": "Tentang minggu %1",
  "Adds it up": "Menjumlahkan",
+ "Allowed by %1 for that lending only@@the borrower's name": "Diizinkan oleh %1 hanya untuk peminjaman itu",
  "An address without a name": "Alamat tanpa nama",
  "An update on %1 didn’t start, so the version before came back.": "Pembaruan pada %1 tidak bisa dimulai, jadi versi sebelumnya kembali.",
  "An update to Zirah didn’t start": "Pembaruan Zirah tidak bisa dimulai",
@@ -135,6 +150,7 @@
  "Four lines at the top right. The whole report if you want it.": "Empat baris di kanan atas. Seluruh laporan jika Anda mau.",
  "From Backup@@where a record comes from: Zirah Backup": "Dari Pencadangan",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Dari Konsol dan buku harian",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Dari Zirah Dokter, saat aktif",
  "Good afternoon.": "Selamat sore.",
  "Good evening.": "Selamat malam.",
  "Good morning.": "Selamat pagi.",
@@ -159,6 +175,7 @@
  "It only helps if you ask him about the report.": "Hanya membantu jika Anda bertanya kepada Profesor tentang laporan.",
  "It shows its age@@a disk": "Menunjukkan usianya",
  "It still works. Its page says what was found.": "Masih berfungsi. Halamannya menjelaskan apa yang ditemukan.",
+ "It wasn’t let in@@a USB stick": "Tidak diizinkan masuk",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Sebelumnya menuju %Ln tempat sehari, sampai %1."
  ],
@@ -180,6 +197,12 @@
  "Kept 30 days": "Disimpan 30 hari",
  "Kept 8 days": "Disimpan 8 hari",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Disimpan setahun, di folder Beranda Anda. Setelah 30 hari nama situs dihapus dan hitungannya tetap.",
+ "Lent %Ln times: to %1.@@names": [
+  "Dipinjamkan %Ln kali: ke %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Dipinjamkan sekali: ke %1, selama %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Dipinjamkan sekali: ke %1, selama %2",
+ "Lent to %1, for %2@@a name; how long": "Dipinjamkan ke %1, selama %2",
  "Let It Through Again": "Biarkan Lewat Lagi",
  "Let it through again@@a site that's blocked": "Biarkan lewat lagi",
  "Let through@@a site": "Biarkan lewat",
@@ -210,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Di sini tidak ada yang tahu milik siapa, dan tempat itu menerima %1.",
  "Nobody here knows whose it is.@@a place": "Di sini tidak ada yang tahu milik siapa.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Tidak satu pun pernah menyala.",
+ "None of them were let in@@USB sticks": "Tidak ada yang diizinkan masuk",
  "None was stopped.@@places": "Tidak ada yang dihentikan.",
  "None went anywhere unusual.@@apps": "Tidak ada yang menuju tempat tak biasa.",
  "Not backed up on any day.": "Tidak dicadangkan pada hari mana pun.",
@@ -219,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Sekarang tidak ada yang dihitung untuk laporan. Minggu yang sudah ada tetap sampai berumur setahun.",
  "Nothing leaves": "Tidak ada yang keluar",
  "Nothing new, nothing odd, nothing to do.": "Tidak ada yang baru, tidak ada yang aneh, tidak ada yang perlu dilakukan.",
+ "Nothing of yours was reached.": "Tidak ada milik Anda yang diakses.",
  "Nothing stopped": "Tidak ada yang dihentikan",
  "Nothing stopped by itself": "Tidak ada yang berhenti sendiri",
  "On %1 it didn’t work.@@the backup": "Pada %1 tidak berhasil.",
@@ -251,6 +276,7 @@
  "Open Updates…": "Buka Pembaruan…",
  "Open Week": "Buka Minggu",
  "Open Week %1": "Buka Minggu %1",
+ "Open Zirah Doctor…": "Buka Zirah Dokter…",
  "Open week %1": "Buka minggu %1",
  "Personal › Notifications": "Pribadi › Notifikasi",
  "Pick a week in Earlier Weeks first": "Pilih minggu di Minggu-Minggu Sebelumnya dulu",
@@ -279,6 +305,7 @@
  "Site names go after 30 days. The counts stay.": "Nama situs dihapus setelah 30 hari. Hitungannya tetap.",
  "Sites you opened": "Situs yang Anda buka",
  "Sites you opened in a browser": "Situs yang Anda buka di browser",
+ "Six small records on this computer, added up once a week.": "Enam catatan kecil di komputer ini, dirangkum seminggu sekali.",
  "Space, disk health, apps that stopped": "Ruang, kesehatan disk, aplikasi yang berhenti",
  "Started %Ln times@@the computer": [
   "Dinyalakan %Ln kali"
@@ -308,16 +335,30 @@
   "Mikrofon menyala %Ln kali. Kamera tidak pernah."
  ],
  "The microphone was on once: %1.": "Mikrofon menyala sekali: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Pemeriksaan bulanan menemukan %Ln hal yang perlu dilihat"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Pemeriksaan bulanan menemukan %Ln hal yang perlu dilihat."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Pemeriksaan bulanan menemukan 1 hal yang perlu dilihat",
+ "The monthly check-up found 1 thing worth a look.": "Pemeriksaan bulanan menemukan 1 hal yang perlu dilihat.",
  "The next one came on %1.@@a backup": "Yang berikutnya terjadi pada %1.",
+ "The note has something to look at.": "Ada yang perlu dilihat di catatan.",
  "The professor doesn’t write at the moment.": "Profesor sedang tidak menulis.",
  "The same company as the ones from before": "Perusahaan yang sama dengan yang sebelumnya",
  "The taller the notebook, the more went online.": "Makin tinggi bukunya, makin banyak yang online.",
  "The version before is in use": "Versi sebelumnya sedang dipakai",
+ "The walls stopped %Ln tries.": [
+  "Dinding mencegah %Ln percobaan."
+ ],
+ "The walls stopped 1 try.": "Dinding mencegah 1 percobaan.",
  "The week %1 first listened to the microphone@@an app": "Minggu %1 pertama kali mendengarkan mikrofon",
  "The week %1 first used the camera@@an app": "Minggu %1 pertama kali memakai kamera",
  "The week %1 kept stopping@@an app": "Minggu %1 terus berhenti",
  "The week %1 went to new places@@an app": "Minggu %1 menuju tempat baru",
  "The week an update went back": "Minggu ketika pembaruan dikembalikan",
+ "The week of the monthly check-up": "Minggu pemeriksaan bulanan",
  "The week the backup drive stayed in the drawer": "Minggu ketika drive pencadangan tertinggal di laci",
  "The week the disk filled up": "Minggu ketika disk penuh",
  "The week the disk showed its age": "Minggu ketika disk menunjukkan usianya",
@@ -338,6 +379,7 @@
  "What came, what went back": "Yang datang, yang dikembalikan",
  "What changed, and if anything went back": "Yang berubah, dan apakah ada yang dikembalikan",
  "What is odd about %1?@@an app": "Apa yang aneh pada %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Yang ditemukannya dan perlu dilihat",
  "What others on this computer did": "Yang dilakukan orang lain di komputer ini",
  "What was stopped": "Yang dihentikan",
  "What you wrote, typed or said": "Yang Anda tulis, ketik, atau ucapkan",
@@ -355,6 +397,7 @@
  "Your mail server": "Server email Anda",
  "Zirah Backup isn’t set up": "Zirah Pencadangan belum disiapkan",
  "Zirah Backup isn’t set up.": "Zirah Pencadangan belum disiapkan.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Dokter menampilkannya, masing-masing dengan satu perbaikan.",
  "Zirah and %Ln apps": [
   "Zirah dan %Ln aplikasi"
  ],

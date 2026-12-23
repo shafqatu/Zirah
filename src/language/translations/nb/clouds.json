@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "Motoren for skystasjoner finnes ikke på denne datamaskinen (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "Tjenesten for skystasjoner svarer ikke.",
  "Control Panel didn’t open.": "Kontrollpanel åpnet seg ikke.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Filer kunne ikke vente på svaret fra Dropbox: portene %1, %2 og %3 er alle i bruk. Lukk appen som bruker dem, og prøv igjen.",
  "Files couldn’t wait for the browser (%1).": "Filer kunne ikke vente på nettleseren (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox kunne ikke startes for pålogging.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Mange filer ble slettet på én side samtidig, så Filer har ikke slettet dem på den andre siden ennå.",

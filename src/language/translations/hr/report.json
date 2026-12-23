@@ -11,6 +11,7 @@
  "%1 less than last week@@data on a disk": "%1 manje nego prošli tjedan",
  "%1 listened to the microphone for the first time": "Mikrofon prvi put: %1",
  "%1 more than last week@@data on a disk": "%1 više nego prošli tjedan",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "Korisnik %2 dopustio je %1 od njih, samo za tu posudbu",
  "%1 sent@@data": "Poslano: %1",
  "%1 stopped by itself %Ln times": [
   "%1: zaustavilo se samo od sebe %Ln put",
@@ -37,6 +38,7 @@
  "%1, in 1 country@@data": "%1, u 1 državi",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, od %2.",
  "%1, since %2@@a company; a day": "%1, od %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Doktor za svaku prikazuje jedan popravak.",
  "%Ln ad and tracking companies": [
   "%Ln tvrtka za oglase i praćenje",
   "%Ln tvrtke za oglase i praćenje",
@@ -72,6 +74,11 @@
   "%Ln dana od 7",
   "%Ln dana od 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Dok je bilo posuđeno, priključen je %Ln uređaj",
+  "Dok je bilo posuđeno, priključena su %Ln uređaja",
+  "Dok je bilo posuđeno, priključeno je %Ln uređaja"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln novo odredište",
   "%Ln nova odredišta",
@@ -87,10 +94,20 @@
   "Od ostalih nije poznato: %Ln.",
   "Od ostalih nije poznato: %Ln."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Otvorena je %Ln vaša datoteka. U bilješci piše koja.",
+  "Otvorene su %Ln vaše datoteke. U bilješci piše koje.",
+  "Otvoreno je %Ln vaših datoteka. U bilješci piše koje."
+ ],
  "%Ln older versions kept.": [
   "Sačuvana je %Ln starija verzija.",
   "Sačuvane su %Ln starije verzije.",
   "Sačuvano je %Ln starijih verzija."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Dok je bilo posuđeno, priključen je %Ln USB štapić",
+  "Dok je bilo posuđeno, priključena su %Ln USB štapića",
+  "Dok je bilo posuđeno, priključeno je %Ln USB štapića"
  ],
  "%Ln tries stopped": [
   "%Ln pokušaj zaustavljen",
@@ -117,8 +134,11 @@
  "1 app was updated@@a short title": "Ažurirana 1 aplikacija",
  "1 app went online.": "1 aplikacija je bila na internetu.",
  "1 app went online@@a short title": "1 aplikacija na internetu",
+ "1 device was plugged in while it was lent": "Dok je bilo posuđeno, priključen je 1 uređaj",
  "1 new place@@that an app went to": "1 novo odredište",
+ "1 of your files was opened. The note says which.": "Otvorena je 1 vaša datoteka. U bilješci piše koja.",
  "1 older version kept.": "Sačuvana je 1 starija verzija.",
+ "1 stick was plugged in while it was lent": "Dok je bilo posuđeno, priključen je 1 USB štapić",
  "1 try stopped": "1 pokušaj zaustavljen",
  "1 try to follow you was stopped.": "Zaustavljen je 1 pokušaj praćenja.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Poziv u aplikaciji %1, %2, %3.",
@@ -133,6 +153,7 @@
  "A year of weeks": "Godina tjedana",
  "About week %1": "O tjednu %1",
  "Adds it up": "Zbraja",
+ "Allowed by %1 for that lending only@@the borrower's name": "Dopustio korisnik %1, samo za tu posudbu",
  "An address without a name": "Adresa bez imena",
  "An update on %1 didn’t start, so the version before came back.": "Ažuriranje (%1) nije se pokrenulo, pa je vraćena prethodna verzija.",
  "An update to Zirah didn’t start": "Ažuriranje Ziraha nije se pokrenulo",
@@ -179,6 +200,7 @@
  "Four lines at the top right. The whole report if you want it.": "Četiri retka gore desno. Cijelo izvješće ako ga želite.",
  "From Backup@@where a record comes from: Zirah Backup": "Iz sigurnosne kopije",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Iz Konzole i dnevnika",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Iz Zirah Doktora, kad je uključen",
  "Good afternoon.": "Dobar dan.",
  "Good evening.": "Dobra večer.",
  "Good morning.": "Dobro jutro.",
@@ -203,6 +225,7 @@
  "It only helps if you ask him about the report.": "Pomaže samo ako ga pitate o izvješću.",
  "It shows its age@@a disk": "Pokazuje starost",
  "It still works. Its page says what was found.": "Još radi. Njegova stranica kaže što je pronađeno.",
+ "It wasn’t let in@@a USB stick": "Nije pušten unutra",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Do %1: dnevno %Ln odredište",
   "Do %1: dnevno %Ln odredišta",
@@ -228,6 +251,14 @@
  "Kept 30 days": "Čuva se 30 dana",
  "Kept 8 days": "Čuva se 8 dana",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Čuva se godinu dana, u vašoj osobnoj mapi. Nakon 30 dana nestaju nazivi web-mjesta, a brojke ostaju.",
+ "Lent %Ln times: to %1.@@names": [
+  "Posuđeno %Ln put: %1.",
+  "Posuđeno %Ln puta: %1.",
+  "Posuđeno %Ln puta: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Posuđeno jednom: korisniku %1 (%2).",
+ "Lent once: to %1, for %2@@a name; how long": "Posuđeno jednom: korisniku %1 (%2)",
+ "Lent to %1, for %2@@a name; how long": "Posuđeno korisniku %1 (%2)",
  "Let It Through Again": "Ponovno propusti",
  "Let it through again@@a site that's blocked": "Ponovno propusti",
  "Let through@@a site": "Propušteno",
@@ -262,6 +293,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ovdje nitko ne zna čije je, a poslano mu je %1.",
  "Nobody here knows whose it is.@@a place": "Ovdje nitko ne zna čije je.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Nijedno nikad nije bilo uključeno.",
+ "None of them were let in@@USB sticks": "Nijedan nije pušten unutra",
  "None was stopped.@@places": "Nijedno nije zaustavljeno.",
  "None went anywhere unusual.@@apps": "Nijedna nije otišla na neobično odredište.",
  "Not backed up on any day.": "Nijedan dan nije bilo kopije.",
@@ -271,6 +303,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Za izvješće se sada ništa ne broji. Postojeći tjedni ostaju dok ne navrše godinu dana.",
  "Nothing leaves": "Ništa ne izlazi",
  "Nothing new, nothing odd, nothing to do.": "Ništa novo, ništa čudno, ništa za napraviti.",
+ "Nothing of yours was reached.": "Ništa vaše nije dirnuto.",
  "Nothing stopped": "Ništa zaustavljeno",
  "Nothing stopped by itself": "Ništa se nije samo zaustavilo",
  "On %1 it didn’t work.@@the backup": "%1 nije uspjelo.",
@@ -309,6 +342,7 @@
  "Open Updates…": "Otvori Ažuriranja…",
  "Open Week": "Otvori tjedan",
  "Open Week %1": "Otvori tjedan %1",
+ "Open Zirah Doctor…": "Otvori Zirah Doktor…",
  "Open week %1": "Otvori tjedan %1",
  "Personal › Notifications": "Osobno › Obavijesti",
  "Pick a week in Earlier Weeks first": "Najprije odaberite tjedan u Ranijim tjednima",
@@ -341,6 +375,7 @@
  "Site names go after 30 days. The counts stay.": "Nazivi web-mjesta nestaju nakon 30 dana. Brojke ostaju.",
  "Sites you opened": "Web-mjesta koja ste otvorili",
  "Sites you opened in a browser": "Web-mjesta koja ste otvorili u pregledniku",
+ "Six small records on this computer, added up once a week.": "Šest malih zapisa na ovom računalu, zbrojenih jednom tjedno.",
  "Space, disk health, apps that stopped": "Prostor, zdravlje diska, aplikacije koje su stale",
  "Started %Ln times@@the computer": [
   "Pokrenuto %Ln put",
@@ -378,16 +413,36 @@
   "Mikrofon je bio uključen %Ln puta. Kamera nikad."
  ],
  "The microphone was on once: %1.": "Mikrofon je bio uključen jednom: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Mjesečni pregled pronašao je %Ln stvar vrijednu pogleda",
+  "Mjesečni pregled pronašao je %Ln stvari vrijedne pogleda",
+  "Mjesečni pregled pronašao je %Ln stvari vrijednih pogleda"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Mjesečni pregled pronašao je %Ln stvar vrijednu pogleda.",
+  "Mjesečni pregled pronašao je %Ln stvari vrijedne pogleda.",
+  "Mjesečni pregled pronašao je %Ln stvari vrijednih pogleda."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Mjesečni pregled pronašao je 1 stvar vrijednu pogleda",
+ "The monthly check-up found 1 thing worth a look.": "Mjesečni pregled pronašao je 1 stvar vrijednu pogleda.",
  "The next one came on %1.@@a backup": "Sljedeća kopija nastala je %1.",
+ "The note has something to look at.": "U bilješci ima nešto za pogledati.",
  "The professor doesn’t write at the moment.": "Profesor trenutačno ne piše.",
  "The same company as the ones from before": "Ista tvrtka kao prije",
  "The taller the notebook, the more went online.": "Što je bilježnica viša, to je više išlo na internet.",
  "The version before is in use": "Koristi se prethodna verzija",
+ "The walls stopped %Ln tries.": [
+  "Zidovi su zaustavili %Ln pokušaj.",
+  "Zidovi su zaustavili %Ln pokušaja.",
+  "Zidovi su zaustavili %Ln pokušaja."
+ ],
+ "The walls stopped 1 try.": "Zidovi su zaustavili 1 pokušaj.",
  "The week %1 first listened to the microphone@@an app": "Tjedan prvog mikrofona: %1",
  "The week %1 first used the camera@@an app": "Tjedan prve kamere: %1",
  "The week %1 kept stopping@@an app": "Tjedan stalnih zaustavljanja: %1",
  "The week %1 went to new places@@an app": "Tjedan novih odredišta: %1",
  "The week an update went back": "Tjedan kad je ažuriranje vraćeno",
+ "The week of the monthly check-up": "Tjedan mjesečnog pregleda",
  "The week the backup drive stayed in the drawer": "Tjedan kad je pogon za sigurnosne kopije ostao u ladici",
  "The week the disk filled up": "Tjedan kad se disk napunio",
  "The week the disk showed its age": "Tjedan kad je disk pokazao starost",
@@ -408,6 +463,7 @@
  "What came, what went back": "Što je stiglo, što je vraćeno",
  "What changed, and if anything went back": "Što se promijenilo i je li se išta vratilo",
  "What is odd about %1?@@an app": "Što je neobično kod %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Što je pronašao vrijedno pogleda",
  "What others on this computer did": "Što su radili drugi na ovom računalu",
  "What was stopped": "Što je zaustavljeno",
  "What you wrote, typed or said": "Što ste napisali, upisali ili rekli",
@@ -425,6 +481,7 @@
  "Your mail server": "Vaš poslužitelj pošte",
  "Zirah Backup isn’t set up": "Zirah sigurnosna kopija nije postavljena",
  "Zirah Backup isn’t set up.": "Zirah sigurnosna kopija nije postavljena.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Doktor ih prikazuje, svaku s jednim popravkom.",
  "Zirah and %Ln apps": [
   "Zirah i %Ln aplikacija",
   "Zirah i %Ln aplikacije",

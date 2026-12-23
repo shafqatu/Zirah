@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 del %2",
+ "%1 tomorrow": "%1 de mañana",
+ "A PIN has 4 to 8 digits.": "Un PIN tiene de 4 a 8 dígitos.",
+ "First decide what happens to the things from the last lending.": "Primero decide qué pasa con las cosas del último préstamo.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Aquí no se pueden conservar más escritorios. Quita uno en Centro de seguridad › Préstamos.",
+ "Only a folder of yours can be shared.": "Solo se puede compartir una carpeta tuya.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Solo un administrador puede permitir complementos de controladores o actualizaciones de firmware.",
+ "Restart the computer before lending it again.": "Reinicia el ordenador antes de volver a prestarlo.",
+ "Something in that isn’t right. Check it and try again.": "Algo de eso no está bien. Revísalo y vuelve a intentarlo.",
+ "That can’t be done just now.": "Eso no se puede hacer ahora mismo.",
+ "That desktop is lent just now.": "Ese escritorio está prestado ahora mismo.",
+ "That didn’t work. Your desktop is as it was.": "No ha funcionado. Tu escritorio está como estaba.",
+ "That end time has passed. Pick another.": "Esa hora de fin ya ha pasado. Elige otra.",
+ "That isn’t %1’s password.": "Esa no es la contraseña de %1.",
+ "That isn’t allowed from here.": "Eso no está permitido desde aquí.",
+ "That isn’t the PIN.": "Ese no es el PIN.",
+ "That isn’t the password.": "Esa no es la contraseña.",
+ "That kept desktop isn’t here any more.": "Ese escritorio conservado ya no está aquí.",
+ "The PIN couldn’t be set.": "No se pudo establecer el PIN.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "La clave del escritorio conservado no está en tu llavero. Empieza un escritorio nuevo para esa persona.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "No se pudieron levantar los muros, así que no se prestó. Tu escritorio está como estaba.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Su escritorio no se inició. Tu escritorio está como estaba.",
+ "Their kept desktop couldn’t be opened.": "No se pudo abrir su escritorio conservado.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Sus muros no pudieron volver tras el reinicio, así que solo el propietario puede continuar.",
+ "This computer is lent already.": "Este ordenador ya está prestado.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Demasiados intentos fallidos. Vuelve a intentarlo dentro de %n minuto.",
+  "Demasiados intentos fallidos. Vuelve a intentarlo dentro de %n minutos."
+ ],
+ "Your screen has to lock first. Try again.": "Primero tiene que bloquearse tu pantalla. Vuelve a intentarlo.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "El servicio de préstamo de Zirah no responde. Vuelve a intentarlo en un momento."
+}

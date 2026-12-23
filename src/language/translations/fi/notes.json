@@ -6,6 +6,10 @@
   "%n tarkistettava · F7",
   "%n tarkistettavaa · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n tarkistettava · F7 · %1",
+  "%n tarkistettavaa · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Lukua ei voi sijoittaa itsensä sisään.",
  "A picture inside the note": "Kuva muistiinpanon sisällä",
  "Added to SUMMARY.md": "Lisätty tiedostoon SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Ei sisällysluettelossa",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Muistio säilytti tallentamattomat muutoksesi viime kerralta. Tallenna ne tai sulje antaaksesi niiden mennä.",
  "Notes’ text": "Muistion teksti",
+ "Nothing to look at · %1": "Ei tarkistettavaa · %1",
  "Numbered List": "Numeroitu luettelo",
  "Open Folder as a Book…": "Avaa kansio kirjana…",
  "Open a Folder as a Book": "Avaa kansio kirjana",

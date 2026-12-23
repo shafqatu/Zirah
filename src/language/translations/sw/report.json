@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 chini ya wiki iliyopita",
  "%1 listened to the microphone for the first time": "%1 ilisikiliza maikrofoni kwa mara ya kwanza",
  "%1 more than last week@@data on a disk": "%1 zaidi ya wiki iliyopita",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 kati ya hivyo viliruhusiwa na %2 kwa uazimishaji huo tu",
  "%1 sent@@data": "%1 ilitumwa",
  "%1 stopped by itself %Ln times": [
   "%1 ilijisimamisha yenyewe mara %Ln",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, katika nchi 1",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, tangu %2.",
  "%1, since %2@@a company; a day": "%1, tangu %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Daktari inaonyesha kila moja na rekebisho moja.",
  "%Ln ad and tracking companies": [
   "kampuni %Ln za matangazo na ufuatiliaji",
   "kampuni %Ln za matangazo na ufuatiliaji"
@@ -61,6 +63,10 @@
   "siku %Ln kati ya 7",
   "siku %Ln kati ya 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Kifaa %Ln kilichomekwa wakati ilipoazimishwa",
+  "Vifaa %Ln vilichomekwa wakati ilipoazimishwa"
+ ],
  "%Ln new places@@that an app went to": [
   "mahali papya %Ln",
   "mahali papya %Ln"
@@ -73,9 +79,17 @@
   "%Ln kati ya zingine haijulikani.",
   "%Ln kati ya zingine hazijulikani."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Faili yako %Ln ilifunguliwa. Taarifa inaonyesha ipi.",
+  "Faili zako %Ln zilifunguliwa. Taarifa inaonyesha zipi."
+ ],
  "%Ln older versions kept.": [
   "Toleo %Ln la zamani limehifadhiwa.",
   "Matoleo %Ln ya zamani yamehifadhiwa."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Kiendeshi %Ln cha USB kilichomekwa wakati ilipoazimishwa",
+  "Viendeshi %Ln vya USB vilichomekwa wakati ilipoazimishwa"
  ],
  "%Ln tries stopped": [
   "Jaribio %Ln lilizuiwa",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "Programu 1 ilisasishwa",
  "1 app went online.": "Programu 1 ilienda mtandaoni.",
  "1 app went online@@a short title": "Programu 1 ilienda mtandaoni",
+ "1 device was plugged in while it was lent": "Kifaa 1 kilichomekwa wakati ilipoazimishwa",
  "1 new place@@that an app went to": "mahali papya 1",
+ "1 of your files was opened. The note says which.": "Faili yako 1 ilifunguliwa. Taarifa inaonyesha ipi.",
  "1 older version kept.": "Toleo 1 la zamani limehifadhiwa.",
+ "1 stick was plugged in while it was lent": "Kiendeshi 1 cha USB kilichomekwa wakati ilipoazimishwa",
  "1 try stopped": "Jaribio 1 lilizuiwa",
  "1 try to follow you was stopped.": "Jaribio 1 la kukufuatilia lilizuiwa.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Simu katika %1 tarehe %2, %3.",
@@ -113,6 +130,7 @@
  "A year of weeks": "Mwaka wa wiki",
  "About week %1": "Karibu wiki ya %1",
  "Adds it up": "Hujumlisha",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 aliruhusu, kwa uazimishaji huo tu",
  "An address without a name": "Anwani isiyo na jina",
  "An update on %1 didn’t start, so the version before came back.": "Sasisho la %1 halikuanza, kwa hivyo toleo la awali lilirudi.",
  "An update to Zirah didn’t start": "Sasisho la Zirah halikuanza",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "Mistari minne juu kulia. Ripoti nzima ukitaka.",
  "From Backup@@where a record comes from: Zirah Backup": "Kutoka Nakala rudufu",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Kutoka Console na shajara",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Kutoka Zirah Daktari, ikiwa imewashwa",
  "Good afternoon.": "Habari za mchana.",
  "Good evening.": "Habari za jioni.",
  "Good morning.": "Habari za asubuhi.",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "Husaidia tu ukimuuliza kuhusu ripoti.",
  "It shows its age@@a disk": "Inaonyesha umri wake",
  "It still works. Its page says what was found.": "Bado inafanya kazi. Ukurasa wake unasema kilichopatikana.",
+ "It wasn’t let in@@a USB stick": "Hakikuruhusiwa kuingia",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ilienda mahali %Ln kwa siku, hadi %1.",
   "Ilienda mahali %Ln kwa siku, hadi %1."
@@ -204,6 +224,13 @@
  "Kept 30 days": "Huhifadhiwa siku 30",
  "Kept 8 days": "Huhifadhiwa siku 8",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Huhifadhiwa mwaka mmoja, katika folda yako ya Nyumbani. Baada ya siku 30 majina ya tovuti huondoka na hesabu zinabaki.",
+ "Lent %Ln times: to %1.@@names": [
+  "Imeazimishwa mara %Ln: kwa %1.",
+  "Imeazimishwa mara %Ln: kwa %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Imeazimishwa mara moja: kwa %1, kwa %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Imeazimishwa mara moja: kwa %1, kwa %2",
+ "Lent to %1, for %2@@a name; how long": "Imeazimishwa kwa %1, kwa %2",
  "Let It Through Again": "Iruhusu ipite tena",
  "Let it through again@@a site that's blocked": "Iruhusu ipite tena",
  "Let through@@a site": "Ruhusu ipite",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Hakuna anayejua hapa ni la nani, na lilipata %1.",
  "Nobody here knows whose it is.@@a place": "Hakuna anayejua hapa ni la nani.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Hakuna hata moja iliyowahi kuwashwa.",
+ "None of them were let in@@USB sticks": "Hakuna kilichoruhusiwa kuingia",
  "None was stopped.@@places": "Hakuna mahali palipozuiwa.",
  "None went anywhere unusual.@@apps": "Hakuna iliyoenda mahali pa kawaida.",
  "Not backed up on any day.": "Hakuna nakala rudufu siku yoyote.",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Hakuna kinachohesabiwa kwa ripoti sasa. Wiki ulizonazo zinabaki hadi zifikishe mwaka mmoja.",
  "Nothing leaves": "Hakuna kinachotoka",
  "Nothing new, nothing odd, nothing to do.": "Hakuna jipya, hakuna la ajabu, hakuna la kufanya.",
+ "Nothing of yours was reached.": "Hakuna kitu chako kilichofikiwa.",
  "Nothing stopped": "Hakuna kilichozuiwa",
  "Nothing stopped by itself": "Hakuna kilichojisimamisha chenyewe",
  "On %1 it didn’t work.@@the backup": "Tarehe %1 haikufanya kazi.",
@@ -280,6 +309,7 @@
  "Open Updates…": "Fungua Masasisho…",
  "Open Week": "Fungua wiki",
  "Open Week %1": "Fungua wiki %1",
+ "Open Zirah Doctor…": "Fungua Zirah Daktari…",
  "Open week %1": "Fungua wiki %1",
  "Personal › Notifications": "Binafsi › Arifa",
  "Pick a week in Earlier Weeks first": "Chagua wiki katika Wiki za awali kwanza",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "Majina ya tovuti huondoka baada ya siku 30. Hesabu zinabaki.",
  "Sites you opened": "Tovuti ulizofungua",
  "Sites you opened in a browser": "Tovuti ulizofungua kwenye kivinjari",
+ "Six small records on this computer, added up once a week.": "Rekodi sita ndogo kwenye kompyuta hii, zinazojumlishwa mara moja kwa wiki.",
  "Space, disk health, apps that stopped": "Nafasi, afya ya diski, programu zilizosimama",
  "Started %Ln times@@the computer": [
   "Ilianza mara %Ln",
@@ -343,16 +374,33 @@
   "Maikrofoni iliwashwa mara %Ln. Kamera haikuwashwa kamwe."
  ],
  "The microphone was on once: %1.": "Maikrofoni iliwashwa mara moja: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Ukaguzi wa kila mwezi ulipata jambo %Ln linalostahili kuangaliwa",
+  "Ukaguzi wa kila mwezi ulipata mambo %Ln yanayostahili kuangaliwa"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Ukaguzi wa kila mwezi ulipata jambo %Ln linalostahili kuangaliwa.",
+  "Ukaguzi wa kila mwezi ulipata mambo %Ln yanayostahili kuangaliwa."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Ukaguzi wa kila mwezi ulipata jambo 1 linalostahili kuangaliwa",
+ "The monthly check-up found 1 thing worth a look.": "Ukaguzi wa kila mwezi ulipata jambo 1 linalostahili kuangaliwa.",
  "The next one came on %1.@@a backup": "Iliyofuata ilikuja tarehe %1.",
+ "The note has something to look at.": "Taarifa ina jambo la kuangalia.",
  "The professor doesn’t write at the moment.": "Profesa haandiki kwa sasa.",
  "The same company as the ones from before": "Kampuni ileile kama zile za awali",
  "The taller the notebook, the more went online.": "Kadiri daftari linavyokuwa refu, ndivyo vitu vingi zaidi vilienda mtandaoni.",
  "The version before is in use": "Toleo la awali linatumika",
+ "The walls stopped %Ln tries.": [
+  "Kuta zilizuia jaribio %Ln.",
+  "Kuta zilizuia majaribio %Ln."
+ ],
+ "The walls stopped 1 try.": "Kuta zilizuia jaribio 1.",
  "The week %1 first listened to the microphone@@an app": "Wiki %1 ilipoisikiliza maikrofoni kwa mara ya kwanza",
  "The week %1 first used the camera@@an app": "Wiki %1 ilipoitumia kamera kwa mara ya kwanza",
  "The week %1 kept stopping@@an app": "Wiki %1 ilipoendelea kusimama",
  "The week %1 went to new places@@an app": "Wiki %1 ilipoenda mahali papya",
  "The week an update went back": "Wiki sasisho liliporudishwa nyuma",
+ "The week of the monthly check-up": "Wiki ya ukaguzi wa kila mwezi",
  "The week the backup drive stayed in the drawer": "Wiki kiendeshi cha nakala rudufu kilibaki droo",
  "The week the disk filled up": "Wiki diski ilipojaa",
  "The week the disk showed its age": "Wiki diski ilipoonyesha umri wake",
@@ -373,6 +421,7 @@
  "What came, what went back": "Kilichokuja, kilichorudi nyuma",
  "What changed, and if anything went back": "Kilichobadilika, na kama kuna kilichorudi nyuma",
  "What is odd about %1?@@an app": "Nini cha ajabu kuhusu %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Yale iliyopata yanayostahili kuangaliwa",
  "What others on this computer did": "Walichofanya wengine kwenye kompyuta hii",
  "What was stopped": "Kilichozuiwa",
  "What you wrote, typed or said": "Ulichoandika, ulichopiga chapa au ulichosema",
@@ -390,6 +439,7 @@
  "Your mail server": "Seva yako ya barua pepe",
  "Zirah Backup isn’t set up": "Zirah Nakala Rudufu haijasanidiwa",
  "Zirah Backup isn’t set up.": "Zirah Nakala Rudufu haijasanidiwa.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Daktari inayaonyesha, kila moja na rekebisho moja.",
  "Zirah and %Ln apps": [
   "Zirah na programu %Ln",
   "Zirah na programu %Ln"

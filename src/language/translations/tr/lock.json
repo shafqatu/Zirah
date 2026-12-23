@@ -1,16 +1,52 @@
 {
+ "%1 asks for more time": "%1 daha fazla süre istiyor",
  "%1 from %2 · text hidden": "%2 kişisinden %1 · metin gizli",
+ "%1 gave this computer back.": "%1 bu bilgisayarı geri verdi.",
+ "%1 lent this computer until %2.": "%1 bu bilgisayarı %2 saatine kadar ödünç verdi.",
  "%1 notifications": "%1 bildirim",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. %3 karar verene kadar burada, kilitli olarak bekliyorlar.",
+ "%1’s things are kept": "%1 eşyaları saklanıyor",
+ "%n hours": [
+  "%n saat"
+ ],
+ "%n items": [
+  "%n öğe"
+ ],
+ "+1 hour": "+1 saat",
+ "+30 minutes": "+30 dakika",
  "1 notification": "1 bildirim",
  "Alarm, ringing": "Alarm çalıyor",
+ "Ask %1 for more time": "%1 adlı kişiden daha fazla süre iste",
+ "Back to %1’s desktop": "%1 adlı kişinin masaüstüne dön",
  "Darkens the background behind text": "Metnin arkasındaki zemini koyulaştırır",
+ "Give %1 more time": "%1 adlı kişiye daha fazla süre ver",
+ "Give %1 more time…": "%1 adlı kişiye daha fazla süre ver…",
+ "Give more time": "Daha fazla süre ver",
+ "Given back": "Geri verildi",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Önce kilidi açmadan teslim edin. Sonraki kart parolanızı sorar; böylece yalnızca siz ödünç verebilir ve yalnızca siz geri alabilirsiniz.",
+ "Lend…": "Ödünç ver…",
+ "Lent %1 – %2 · %3": "Ödünç: %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Ödünç verildi: %1 · %n dk kaldı"
+ ],
+ "Lent to %1 · given back": "Ödünç verildi: %1 · geri verildi",
  "Makes this screen easier to read": "Bu ekranın okunmasını kolaylaştırır",
  "Next way to type: %1": "Sonraki yazma yolu: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Alarmı ertelemek veya durdurmak için parola gerekmez. Başka hiçbir şey açılmaz.",
+ "Only %1’s password ends the lending, or gives more time.": "Ödünç vermeyi yalnızca %1 adlı kişinin parolası bitirir ya da daha fazla süre verir.",
  "Restart now? Apps that are open lose what isn’t saved.": "Şimdi yeniden başlatılsın mı? Açık uygulamalarda kaydedilmemiş her şey kaybolur.",
  "Shut Down": "Kapat",
  "Shut down now? Apps that are open lose what isn’t saved.": "Şimdi kapatılsın mı? Açık uygulamalarda kaydedilmemiş her şey kaybolur.",
  "Someone is connected from another computer: type your password.": "Başka bir bilgisayardan biri bağlı: parolanızı yazın.",
+ "Starting %1’s desktop…": "%1 adlı kişinin masaüstü başlatılıyor…",
+ "Taking it back from %1": "%1 adlı kişiden geri alınıyor",
+ "That isn’t the PIN. Try again.": "Bu doğru PIN değil. Yeniden deneyin.",
+ "Then the computer goes back to %1.": "Sonra bilgisayar %1 adlı kişiye geri döner.",
  "Timer, ringing": "Zamanlayıcı çalıyor",
- "Type your password to unlock": "Kilidi açmak için parolanızı yazın"
+ "Type your PIN to unlock": "Kilidi açmak için PIN’inizi yazın",
+ "Type your password only here, on your own screen — never on %1’s": "Parolanızı yalnızca burada, kendi ekranınızda yazın — asla %1 adlı kişinin ekranında değil",
+ "Type your password to lend this computer": "Bu bilgisayarı ödünç vermek için parolanızı yazın",
+ "Type your password to unlock": "Kilidi açmak için parolanızı yazın",
+ "Your apps are waiting, locked": "Uygulamalarınız kilitli olarak bekliyor",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Parolanız anahtarlığınızın kilidini yeniden açar, bu yüzden burada parmak iziniz yetmez."
 }

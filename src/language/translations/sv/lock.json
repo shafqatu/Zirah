@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 ber om mer tid",
  "%1 from %2 · text hidden": "%1 från %2 · text dold",
+ "%1 gave this computer back.": "%1 gav tillbaka den här datorn.",
+ "%1 lent this computer until %2.": "%1 lånade ut den här datorn fram till %2.",
  "%1 notifications": "%1 notiser",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. De väntar här, låsta, tills %3 bestämmer.",
+ "%1’s things are kept": "%1s saker sparas",
+ "%n hours": [
+  "%n timme",
+  "%n timmar"
+ ],
+ "%n items": [
+  "%n objekt",
+  "%n objekt"
+ ],
+ "+1 hour": "+1 timme",
+ "+30 minutes": "+30 minuter",
  "1 notification": "1 notis",
  "Alarm, ringing": "Alarm, ringer",
+ "Ask %1 for more time": "Be %1 om mer tid",
+ "Back to %1’s desktop": "Tillbaka till %1s skrivbord",
  "Darkens the background behind text": "Gör bakgrunden bakom texten mörkare",
+ "Give %1 more time": "Ge %1 mer tid",
+ "Give %1 more time…": "Ge %1 mer tid…",
+ "Give more time": "Ge mer tid",
+ "Given back": "Tillbakagiven",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Lämna över den utan att låsa upp först. Nästa kort ber om ditt lösenord, så bara du kan låna ut den, och bara du kan ta tillbaka den.",
+ "Lend…": "Låna ut…",
+ "Lent %1 – %2 · %3": "Utlånad %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Utlånad till %1 · %n min kvar",
+  "Utlånad till %1 · %n min kvar"
+ ],
+ "Lent to %1 · given back": "Utlånad till %1 · tillbakagiven",
  "Makes this screen easier to read": "Gör den här skärmen lättare att läsa",
  "Next way to type: %1": "Nästa sätt att skriva: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Inget lösenord behövs för att snooza eller stoppa ett alarm. Inget annat öppnas.",
+ "Only %1’s password ends the lending, or gives more time.": "Bara %1s lösenord avslutar utlånet eller ger mer tid.",
  "Restart now? Apps that are open lose what isn’t saved.": "Starta om nu? Öppna appar förlorar det som inte är sparat.",
  "Shut Down": "Stäng av",
  "Shut down now? Apps that are open lose what isn’t saved.": "Stänga av nu? Öppna appar förlorar det som inte är sparat.",
  "Someone is connected from another computer: type your password.": "Någon är ansluten från en annan dator: skriv ditt lösenord.",
+ "Starting %1’s desktop…": "Startar %1s skrivbord…",
+ "Taking it back from %1": "Tar tillbaka den från %1",
+ "That isn’t the PIN. Try again.": "Det är inte pinkoden. Försök igen.",
+ "Then the computer goes back to %1.": "Sedan går datorn tillbaka till %1.",
  "Timer, ringing": "Timer, ringer",
- "Type your password to unlock": "Skriv ditt lösenord för att låsa upp"
+ "Type your PIN to unlock": "Skriv din pinkod för att låsa upp",
+ "Type your password only here, on your own screen — never on %1’s": "Skriv ditt lösenord bara här, på din egen skärm – aldrig på %1s",
+ "Type your password to lend this computer": "Skriv ditt lösenord för att låna ut den här datorn",
+ "Type your password to unlock": "Skriv ditt lösenord för att låsa upp",
+ "Your apps are waiting, locked": "Dina appar väntar, låsta",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Ditt lösenord låser upp din nyckelring igen, så fingret räcker inte här."
 }

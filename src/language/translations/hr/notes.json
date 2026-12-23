@@ -7,6 +7,11 @@
   "%n za provjeru · F7",
   "%n za provjeru · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n za provjeru · F7 · %1",
+  "%n za provjeru · F7 · %1",
+  "%n za provjeru · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Poglavlje ne može ići unutar sebe.",
  "A picture inside the note": "Slika unutar bilješke",
  "Added to SUMMARY.md": "Dodano u SUMMARY.md",
@@ -54,6 +59,7 @@
  "Not in the contents": "Nije u sadržaju",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Bilješke su zadržale vaše nespremljene promjene od prošli put. Spremite ih ili zatvorite da ih odbacite.",
  "Notes’ text": "Tekst u Bilješkama",
+ "Nothing to look at · %1": "Ništa za provjeru · %1",
  "Numbered List": "Numerirani popis",
  "Open Folder as a Book…": "Otvori mapu kao knjigu…",
  "Open a Folder as a Book": "Otvori mapu kao knjigu",

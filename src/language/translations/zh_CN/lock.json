@@ -1,16 +1,52 @@
 {
+ "%1 asks for more time": "%1 请求延长时间",
  "%1 from %2 · text hidden": "来自 %2 的 %1 · 文字已隐藏",
+ "%1 gave this computer back.": "%1 已还回这台电脑。",
+ "%1 lent this computer until %2.": "%1 把这台电脑借出至 %2。",
  "%1 notifications": "%1 条通知",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2。它们锁在这里，等 %3 决定。",
+ "%1’s things are kept": "%1 的东西已保留",
+ "%n hours": [
+  "%n 小时"
+ ],
+ "%n items": [
+  "%n 项"
+ ],
+ "+1 hour": "+1 小时",
+ "+30 minutes": "+30 分钟",
  "1 notification": "1 条通知",
  "Alarm, ringing": "闹钟，正在响铃",
+ "Ask %1 for more time": "请 %1 延长时间",
+ "Back to %1’s desktop": "回到 %1 的桌面",
  "Darkens the background behind text": "使文字背后的背景变暗",
+ "Give %1 more time": "给 %1 延长时间",
+ "Give %1 more time…": "给 %1 延长时间…",
+ "Give more time": "延长时间",
+ "Given back": "已还回",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "无需先解锁就能交给对方。下一张卡片会要求输入你的密码，所以只有你能借出，也只有你能收回。",
+ "Lend…": "借出…",
+ "Lent %1 – %2 · %3": "借出 %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "已借给 %1 · 还剩 %n 分钟"
+ ],
+ "Lent to %1 · given back": "已借给 %1 · 已还回",
  "Makes this screen easier to read": "让此屏幕更易阅读",
  "Next way to type: %1": "下一种输入方式：%1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "稍后提醒或停止闹钟无需输入密码，其他内容不会打开。",
+ "Only %1’s password ends the lending, or gives more time.": "只有 %1 的密码才能结束借出或延长时间。",
  "Restart now? Apps that are open lose what isn’t saved.": "要现在重启吗？已打开的应用中未保存的内容将会丢失。",
  "Shut Down": "关机",
  "Shut down now? Apps that are open lose what isn’t saved.": "要现在关机吗？已打开的应用中未保存的内容将会丢失。",
  "Someone is connected from another computer: type your password.": "有人正从另一台电脑连接：请输入你的密码。",
+ "Starting %1’s desktop…": "正在启动 %1 的桌面…",
+ "Taking it back from %1": "正在从 %1 那里收回",
+ "That isn’t the PIN. Try again.": "PIN 不对。请重试。",
+ "Then the computer goes back to %1.": "然后电脑会回到 %1 那里。",
  "Timer, ringing": "计时器，正在响铃",
- "Type your password to unlock": "输入密码以解锁"
+ "Type your PIN to unlock": "输入 PIN 以解锁",
+ "Type your password only here, on your own screen — never on %1’s": "只在这里、在你自己的屏幕上输入密码——绝不要在 %1 的屏幕上输入",
+ "Type your password to lend this computer": "输入密码以借出这台电脑",
+ "Type your password to unlock": "输入密码以解锁",
+ "Your apps are waiting, locked": "你的应用正在等待，已锁定",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "你的密码会重新解锁你的密钥环，所以这里只用指纹不行。"
 }

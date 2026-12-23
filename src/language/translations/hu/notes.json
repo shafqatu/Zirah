@@ -5,6 +5,9 @@
  "%n to look at · F7": [
   "%n ellenőrizendő · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n megnézendő · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "A fejezet nem kerülhet saját magába.",
  "A picture inside the note": "Kép a jegyzetben",
  "Added to SUMMARY.md": "Hozzáadva a SUMMARY.md-hez",
@@ -52,6 +55,7 @@
  "Not in the contents": "Nincs a tartalomjegyzékben",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "A Jegyzetek megőrizte a legutóbbi nem mentett módosításait. Mentse őket, vagy zárja be, hogy elvesszenek.",
  "Notes’ text": "Szöveg a Jegyzetek alkalmazásban",
+ "Nothing to look at · %1": "Nincs mit megnézni · %1",
  "Numbered List": "Számozott lista",
  "Open Folder as a Book…": "Mappa megnyitása könyvként…",
  "Open a Folder as a Book": "Mappa megnyitása könyvként",

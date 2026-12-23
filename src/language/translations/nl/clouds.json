@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "De engine voor cloudschijven staat niet op deze computer (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "De service voor cloudschijven antwoordt niet.",
  "Control Panel didn’t open.": "Het Configuratiescherm is niet geopend.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "Bestanden kon niet wachten op het antwoord van Dropbox: de poorten %1, %2 en %3 zijn allemaal in gebruik. Sluit de app die ze gebruikt en probeer het opnieuw.",
  "Files couldn’t wait for the browser (%1).": "Bestanden kon niet op de browser wachten (%1).",
  "Firefox couldn’t be started for signing in.": "Firefox kon niet worden gestart om in te loggen.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "Veel bestanden zijn tegelijk aan één kant verwijderd, dus Bestanden heeft ze aan de andere kant nog niet verwijderd.",

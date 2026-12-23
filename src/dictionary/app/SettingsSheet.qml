@@ -118,7 +118,7 @@ Item {
                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - action.width - 24
                                     spacing: 1
-                                    Text { text: lang.modelData.language; color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                                    Text { text: lang.modelData.shown; color: Theme.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                                     Text {
                                         width: parent.width; elide: Text.ElideRight
                                         text: lang.modelData.pairs + (lang.modelData.size > 0 && lang.modelData.state === "none" ? " · " + sheet.mb(lang.modelData.size) : "")

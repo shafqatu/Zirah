@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "%1-tal kevesebb, mint múlt héten",
  "%1 listened to the microphone for the first time": "A(z) %1 először hallgatta a mikrofont",
  "%1 more than last week@@data on a disk": "%1-tal több, mint múlt héten",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "Közülük %1 darabot %2 engedélyezett, csak arra a kölcsönadásra",
  "%1 sent@@data": "Elküldve: %1",
  "%1 stopped by itself %Ln times": [
   "A(z) %1 magától leállt %Ln alkalommal"
@@ -29,6 +30,7 @@
  "%1, in 1 country@@data": "%1, 1 országban",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, ettől: %2.",
  "%1, since %2@@a company; a day": "%1, ettől: %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. A Zirah Doktor mindegyiket egy javítással mutatja.",
  "%Ln ad and tracking companies": [
   "%Ln hirdető és követő cég"
  ],
@@ -50,6 +52,9 @@
  "%Ln days of 7": [
   "a 7 napból %Ln"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln eszközt csatlakoztattak a kölcsönadás alatt"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln új hely"
  ],
@@ -59,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "A többi közül %Ln ismeretlen."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln fájlját megnyitották. Az összefoglalóból kiderül, melyeket."
+ ],
  "%Ln older versions kept.": [
   "%Ln régebbi verzió megőrizve."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln pendrive-ot csatlakoztattak a kölcsönadás alatt"
  ],
  "%Ln tries stopped": [
   "%Ln próbálkozás megállítva"
@@ -79,8 +90,11 @@
  "1 app was updated@@a short title": "1 alkalmazás frissült",
  "1 app went online.": "1 alkalmazás ment az internetre.",
  "1 app went online@@a short title": "1 alkalmazás ment az internetre",
+ "1 device was plugged in while it was lent": "1 eszközt csatlakoztattak a kölcsönadás alatt",
  "1 new place@@that an app went to": "1 új hely",
+ "1 of your files was opened. The note says which.": "1 fájlját megnyitották. Az összefoglalóból kiderül, melyiket.",
  "1 older version kept.": "1 régebbi verzió megőrizve.",
+ "1 stick was plugged in while it was lent": "1 pendrive-ot csatlakoztattak a kölcsönadás alatt",
  "1 try stopped": "1 próbálkozás megállítva",
  "1 try to follow you was stopped.": "1 követési kísérlet lett megállítva.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Hívás ebben: %1, %2, %3.",
@@ -93,6 +107,7 @@
  "A year of weeks": "Egy évnyi hét",
  "About week %1": "A(z) %1. hétről",
  "Adds it up": "Összead",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 engedélyezte, csak arra a kölcsönadásra",
  "An address without a name": "Egy cím név nélkül",
  "An update on %1 didn’t start, so the version before came back.": "A(z) %1 frissítése nem indult el, ezért a korábbi verzió tért vissza.",
  "An update to Zirah didn’t start": "A Zirah egyik frissítése nem indult el",
@@ -135,6 +150,7 @@
  "Four lines at the top right. The whole report if you want it.": "Négy sor a jobb felső sarokban. Az egész jelentés, ha kéri.",
  "From Backup@@where a record comes from: Zirah Backup": "A Biztonsági mentésből",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "A Konzolból és a naplóból",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "A Zirah Doktortól, ha be van kapcsolva",
  "Good afternoon.": "Jó napot kívánok.",
  "Good evening.": "Jó estét kívánok.",
  "Good morning.": "Jó reggelt kívánok.",
@@ -159,6 +175,7 @@
  "It only helps if you ask him about the report.": "Csak akkor segít, ha rákérdez nála a jelentésre.",
  "It shows its age@@a disk": "Meglátszik rajta a kor",
  "It still works. Its page says what was found.": "Még működik. Az oldala megmondja, mit találtunk.",
+ "It wasn’t let in@@a USB stick": "Nem engedték be",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Naponta %Ln helyre ment, eddig: %1."
  ],
@@ -180,6 +197,12 @@
  "Kept 30 days": "30 napig őrizve",
  "Kept 8 days": "8 napig őrizve",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Egy évig őrizzük, a saját mappájában. 30 nap után a webhelyek nevei törlődnek, a számok megmaradnak.",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln alkalommal kölcsönadva: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Egyszer kölcsönadva: %1, időtartam: %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Egyszer kölcsönadva: %1, időtartam: %2",
+ "Lent to %1, for %2@@a name; how long": "Kölcsönadva: %1, időtartam: %2",
  "Let It Through Again": "Újra átengedés",
  "Let it through again@@a site that's blocked": "Újra átengedés",
  "Let through@@a site": "Átengedés",
@@ -210,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Itt senki sem tudja, kié, és ezt kapta: %1.",
  "Nobody here knows whose it is.@@a place": "Itt senki sem tudja, kié.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Egyik sem volt soha bekapcsolva.",
+ "None of them were let in@@USB sticks": "Egyiket sem engedték be",
  "None was stopped.@@places": "Egy sem lett megállítva.",
  "None went anywhere unusual.@@apps": "Egy sem ment szokatlan helyre.",
  "Not backed up on any day.": "Egyetlen napon sem készült mentés.",
@@ -219,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Most semmit sem számol a jelentéshez. A meglévő hetek egy éves korukig maradnak.",
  "Nothing leaves": "Semmi sem távozik",
  "Nothing new, nothing odd, nothing to do.": "Semmi új, semmi furcsa, semmi tennivaló.",
+ "Nothing of yours was reached.": "Semmi sem érte el az Ön dolgait.",
  "Nothing stopped": "Semmi sem lett megállítva",
  "Nothing stopped by itself": "Semmi sem állt le magától",
  "On %1 it didn’t work.@@the backup": "Nem sikerült ekkor: %1.",
@@ -251,6 +276,7 @@
  "Open Updates…": "Frissítések megnyitása…",
  "Open Week": "Hét megnyitása",
  "Open Week %1": "A(z) %1. hét megnyitása",
+ "Open Zirah Doctor…": "Zirah Doktor megnyitása…",
  "Open week %1": "A(z) %1. hét megnyitása",
  "Personal › Notifications": "Személyes › Értesítések",
  "Pick a week in Earlier Weeks first": "Előbb válasszon egy hetet a Korábbi hetek között",
@@ -279,6 +305,7 @@
  "Site names go after 30 days. The counts stay.": "A webhelyek nevei 30 nap után törlődnek. A számok megmaradnak.",
  "Sites you opened": "Megnyitott webhelyek",
  "Sites you opened in a browser": "Böngészőben megnyitott webhelyek",
+ "Six small records on this computer, added up once a week.": "Hat kis feljegyzés ezen a számítógépen, hetente egyszer összeadva.",
  "Space, disk health, apps that stopped": "Hely, lemezállapot, leállt alkalmazások",
  "Started %Ln times@@the computer": [
   "%Ln alkalommal indították el"
@@ -308,16 +335,30 @@
   "A mikrofon %Ln alkalommal volt bekapcsolva. A kamera soha."
  ],
  "The microphone was on once: %1.": "A mikrofon egyszer volt bekapcsolva: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "A havi átvizsgálás %Ln dolgot talált, amelyet érdemes megnézni"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "A havi átvizsgálás %Ln dolgot talált, amelyet érdemes megnézni."
+ ],
+ "The monthly check-up found 1 thing worth a look": "A havi átvizsgálás 1 dolgot talált, amelyet érdemes megnézni",
+ "The monthly check-up found 1 thing worth a look.": "A havi átvizsgálás 1 dolgot talált, amelyet érdemes megnézni.",
  "The next one came on %1.@@a backup": "A következő ekkor készült: %1.",
+ "The note has something to look at.": "Az összefoglalóban van valami megnéznivaló.",
  "The professor doesn’t write at the moment.": "A Professzor jelenleg nem ír.",
  "The same company as the ones from before": "Ugyanaz a cég, mint a korábbiak",
  "The taller the notebook, the more went online.": "Minél magasabb a jegyzetfüzet, annál több ment az internetre.",
  "The version before is in use": "Az előző verzió van használatban",
+ "The walls stopped %Ln tries.": [
+  "A falak %Ln próbálkozást állítottak meg."
+ ],
+ "The walls stopped 1 try.": "A falak 1 próbálkozást állítottak meg.",
  "The week %1 first listened to the microphone@@an app": "A hét, amikor a(z) %1 először hallgatta a mikrofont",
  "The week %1 first used the camera@@an app": "A hét, amikor a(z) %1 először használta a kamerát",
  "The week %1 kept stopping@@an app": "A hét, amikor a(z) %1 folyton leállt",
  "The week %1 went to new places@@an app": "A hét, amikor a(z) %1 új helyekre ment",
  "The week an update went back": "A hét, amikor egy frissítés visszalépett",
+ "The week of the monthly check-up": "A havi átvizsgálás hete",
  "The week the backup drive stayed in the drawer": "A hét, amikor a mentési meghajtó a fiókban maradt",
  "The week the disk filled up": "A hét, amikor a lemez megtelt",
  "The week the disk showed its age": "A hét, amikor a lemezen meglátszott a kor",
@@ -338,6 +379,7 @@
  "What came, what went back": "Mi érkezett, mi ment vissza",
  "What changed, and if anything went back": "Mi változott, és ment-e vissza valami",
  "What is odd about %1?@@an app": "Mi a furcsa a(z) %1 alkalmazásban?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Amit érdemesnek talált megnézni",
  "What others on this computer did": "Amit mások csináltak ezen a számítógépen",
  "What was stopped": "Mi lett megállítva",
  "What you wrote, typed or said": "Amit írt, gépelt vagy mondott",
@@ -355,6 +397,7 @@
  "Your mail server": "Az Ön levelezőkiszolgálója",
  "Zirah Backup isn’t set up": "A Zirah Biztonsági mentés nincs beállítva",
  "Zirah Backup isn’t set up.": "A Zirah Biztonsági mentés nincs beállítva.",
+ "Zirah Doctor shows them, each with one fix.": "A Zirah Doktor megmutatja őket, mindegyiket egy javítással.",
  "Zirah and %Ln apps": [
   "A Zirah és %Ln alkalmazás"
  ],

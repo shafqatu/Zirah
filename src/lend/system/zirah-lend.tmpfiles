@@ -1,0 +1,5 @@
+# Lend it safely (src/lend): zirah-lendd's own files (the lending, the
+# space's key, the notes for a year, kept desktops), root's only
+d /var/lib/zirah/lend         0700 root root -
+d /var/lib/zirah/lend/history 0700 root root -
+d /var/lib/zirah/lend/kept    0700 root root -

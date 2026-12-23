@@ -1,4 +1,5 @@
 #include "greeter.h"
+#include "lendinfo.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -13,6 +14,7 @@
 #include <QDebug>
 #include <QDBusConnection>
 #include <pwd.h>
+#include <string.h>
 
 static QString clockFormat(const QLocale &loc)
 {
@@ -64,6 +66,66 @@ Greeter::Greeter(QObject *parent) : QObject(parent)
     m_facts.setInterval(30000);
     connect(&m_facts, &QTimer::timeout, this, &Greeter::refreshFacts);
     m_facts.start();
+
+    // Lend it safely: zirah-lendd's answer to the owner's take-back
+    LendInfo *lend = LendInfo::instance() ? LendInfo::instance() : LendInfo::create(nullptr, nullptr);
+    connect(lend, &LendInfo::takenBack, this, [this] {
+        if (!m_takingBack) return;
+        m_takingBack = false;
+        // The lending is over: the owner signs in as usual, with the same password
+        const QString user = m_takeBackUser;
+        QString password = std::move(m_takeBackPassword);
+        m_takeBackPassword.clear();
+        setState("idle");
+        login(user, password);
+    });
+    // The borrower carries on: zirah-lendd starts their walled desktop on its own
+    // terminal and switches to it; this sign-in screen stays as it is behind
+    connect(lend, &LendInfo::continued, this, [this] {
+        if (!m_continuing) return;
+        m_continuing = false;
+        setState("idle");
+    });
+    connect(lend, &LendInfo::failed, this, [this](const QString &why) {
+        if (!m_takingBack && !m_continuing) return;
+        m_takingBack = m_continuing = false;
+        if (!m_takeBackPassword.isEmpty()) explicit_bzero(m_takeBackPassword.data(), size_t(m_takeBackPassword.size()) * sizeof(QChar));
+        m_takeBackPassword.clear();
+        // zirah-lendd's refusal in the client's words ("That isn’t Sam’s password."); none when cancelled
+        if (why.isEmpty()) setState("idle");
+        else setState("error", why);
+    });
+}
+
+void Greeter::continueLent(const QString &pin)
+{
+    if (m_state == "busy" || m_state == "starting" || m_takingBack || m_continuing) return;
+    // Only after a restart while it's lent, and only when the walls could come back.
+    // Never through greetd: every sign-in but zirah-lendd's refuses a borrower's account
+    LendInfo *lend = LendInfo::instance();
+    if (!lend || lend->state() != QLatin1String("restarted") || lend->status().value(QStringLiteral("noContinue")).toBool()) return;
+    cancel();
+    m_continuing = true;
+    setState("busy");
+    lend->continueLent(lend->status().value(QStringLiteral("pin")).toBool() ? pin : QString());
+}
+
+void Greeter::takeBackAndLogin(const QString &user, const QString &password)
+{
+    if (m_state == "busy" || m_state == "starting" || m_takingBack || password.isEmpty()) return;
+    LendInfo *lend = LendInfo::instance();
+    // After a restart while it's lent (or still lent with this screen up: the
+    // borrower went on, then gave it back); only this lending's owner
+    static const QStringList lentStates{QStringLiteral("restarted"), QStringLiteral("lent"), QStringLiteral("handing"), QStringLiteral("timeup")};
+    if (!lend || !lentStates.contains(lend->state()) || user.isEmpty()
+        || user != lend->status().value(QStringLiteral("owner")).toString())
+        return;
+    cancel();
+    m_takingBack = true;
+    m_takeBackUser = user;
+    m_takeBackPassword = password;
+    setState("busy");
+    lend->takeBack(password);
 }
 
 void Greeter::loadUsers()
@@ -72,6 +134,9 @@ void Greeter::loadUsers()
     setpwent();
     while (const passwd *pw = getpwent()) {
         if (pw->pw_uid < 1000 || pw->pw_uid >= 60000) continue;
+        // A borrower's account (Lend it safely) is never listed: after a restart
+        // while it's lent their own card carries on through zirah-lendd (Main.qml)
+        if (pw->pw_uid >= 59000 && pw->pw_uid <= 59099) continue;
         const QString shell = QString::fromLocal8Bit(pw->pw_shell);
         if (shell.endsWith("nologin") || shell.endsWith("/false")) continue;
         const QString dir = QString::fromLocal8Bit(pw->pw_dir);

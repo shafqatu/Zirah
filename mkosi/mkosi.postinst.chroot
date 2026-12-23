@@ -153,6 +153,11 @@ if ! grep -q pam_zirah_keyring /etc/pam.d/greetd; then
     printf '%s\n' '-auth     optional  pam_zirah_keyring.so' '-session  optional  pam_zirah_keyring.so' >> /etc/pam.d/greetd
 fi
 pam-auth-update --enable zirah-keyring
+# Lend it safely (src/lend): a lent account signs in only on its own walled
+# desktop (pam-configs/zirah-lent, in common-account)
+pam-auth-update --enable zirah-lent
+# (without it a lent account could sign in on a text console, outside the walls)
+grep -q 'notingroup zirah-lent' /etc/pam.d/common-account || { echo "zirah-lent isn't in common-account" >&2; exit 1; }
 systemctl --global enable zirah-keyring.socket
 # Lockers: Podman's Docker-compatible socket in every session, started on
 # demand (docker-compose and the docker command talk to it; DOCKER_HOST is set

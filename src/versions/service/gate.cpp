@@ -158,6 +158,15 @@ void Gate::addMount(quint64 dev, int fd)
     else m_mounts.insert(dev, fd);
 }
 
+void Gate::dropMount(quint64 dev)
+{
+    std::lock_guard l(m_lock);
+    const auto it = m_mounts.find(dev);
+    if (it == m_mounts.end()) return;
+    ::close(it.value());
+    m_mounts.erase(it);
+}
+
 void Gate::allow(int fd)
 {
     fanotify_response r{};
@@ -272,12 +281,16 @@ int Gate::placeOf(int fd, const FileKey &key)
 {
     int mount = -1;
     {
+        // (a copy of its own: dropMount may close the kept one meanwhile)
         std::lock_guard l(m_lock);
-        mount = m_mounts.value(key.dev, -1);
+        const int kept = m_mounts.value(key.dev, -1);
+        if (kept >= 0) mount = ::fcntl(kept, F_DUPFD_CLOEXEC, 3);
     }
     if (mount < 0) return -1;
     const QByteArray handle = handleOf(fd);
-    return handle.isEmpty() ? -1 : openHandle(mount, handle);
+    const int place = handle.isEmpty() ? -1 : openHandle(mount, handle);
+    ::close(mount);
+    return place;
 }
 
 void Gate::copyHeld(int held, const QByteArray &path, quint64 tag)

@@ -14,6 +14,7 @@
  "%1 less than last week@@data on a disk": "أقل بـ %1 من الأسبوع الماضي",
  "%1 listened to the microphone for the first time": "استمع %1 إلى الميكروفون لأول مرة",
  "%1 more than last week@@data on a disk": "أكثر بـ %1 من الأسبوع الماضي",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "سمح %2 بعدد %1 منها لتلك الإعارة فقط",
  "%1 sent@@data": "أرسل %1",
  "%1 stopped by itself %Ln times": [
   "توقف %1 من تلقاء نفسه %Ln مرة",
@@ -49,6 +50,7 @@
  "%1, in 1 country@@data": "%1، في بلد واحد",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1، منذ %2.",
  "%1, since %2@@a company; a day": "%1، منذ %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. يعرض زره الطبيب كلا منها مع إصلاح واحد.",
  "%Ln ad and tracking companies": [
   "%Ln شركة إعلانات وتتبع",
   "شركة إعلانات أو تتبع واحدة",
@@ -105,6 +107,14 @@
   "%Ln يوما من 7",
   "%Ln يوم من 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "تم توصيل %Ln جهاز أثناء الإعارة",
+  "تم توصيل جهاز واحد أثناء الإعارة",
+  "تم توصيل جهازين أثناء الإعارة",
+  "تم توصيل %Ln أجهزة أثناء الإعارة",
+  "تم توصيل %Ln جهازا أثناء الإعارة",
+  "تم توصيل %Ln جهاز أثناء الإعارة"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln مكان جديد",
   "مكان جديد واحد",
@@ -129,6 +139,14 @@
   "%Ln من الأخرى غير معروف.",
   "%Ln من الأخرى غير معروف."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "تم فتح %Ln من ملفاتك. يذكر السجل أيها.",
+  "تم فتح ملف واحد من ملفاتك. يذكر السجل أي ملف هو.",
+  "تم فتح ملفين من ملفاتك. يذكر السجل أيهما.",
+  "تم فتح %Ln من ملفاتك. يذكر السجل أيها.",
+  "تم فتح %Ln من ملفاتك. يذكر السجل أيها.",
+  "تم فتح %Ln من ملفاتك. يذكر السجل أيها."
+ ],
  "%Ln older versions kept.": [
   "حفظت %Ln إصدار أقدم.",
   "حفظ إصدار أقدم واحد.",
@@ -136,6 +154,14 @@
   "حفظت %Ln إصدارات أقدم.",
   "حفظت %Ln إصدارا أقدم.",
   "حفظت %Ln إصدار أقدم."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "تم توصيل %Ln ذاكرة USB أثناء الإعارة",
+  "تم توصيل ذاكرة USB واحدة أثناء الإعارة",
+  "تم توصيل ذاكرتي USB أثناء الإعارة",
+  "تم توصيل %Ln ذاكرات USB أثناء الإعارة",
+  "تم توصيل %Ln ذاكرة USB أثناء الإعارة",
+  "تم توصيل %Ln ذاكرة USB أثناء الإعارة"
  ],
  "%Ln tries stopped": [
   "أوقفت %Ln محاولة",
@@ -174,8 +200,11 @@
  "1 app was updated@@a short title": "حدث تطبيق واحد",
  "1 app went online.": "اتصل تطبيق واحد بالإنترنت.",
  "1 app went online@@a short title": "اتصل تطبيق واحد بالإنترنت",
+ "1 device was plugged in while it was lent": "تم توصيل جهاز واحد أثناء الإعارة",
  "1 new place@@that an app went to": "مكان جديد واحد",
+ "1 of your files was opened. The note says which.": "تم فتح ملف واحد من ملفاتك. يذكر السجل أي ملف هو.",
  "1 older version kept.": "حفظ إصدار أقدم واحد.",
+ "1 stick was plugged in while it was lent": "تم توصيل ذاكرة USB واحدة أثناء الإعارة",
  "1 try stopped": "أوقفت محاولة واحدة",
  "1 try to follow you was stopped.": "أوقفت محاولة واحدة لتتبعك.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "مكالمة في %1 يوم %2، %3.",
@@ -193,6 +222,7 @@
  "A year of weeks": "سنة من الأسابيع",
  "About week %1": "حوالي الأسبوع %1",
  "Adds it up": "يجمع",
+ "Allowed by %1 for that lending only@@the borrower's name": "سمح بها %1 لتلك الإعارة فقط",
  "An address without a name": "عنوان بلا اسم",
  "An update on %1 didn’t start, so the version before came back.": "لم يبدأ تحديث في %1، فعاد الإصدار السابق.",
  "An update to Zirah didn’t start": "تحديث زره لم يبدأ",
@@ -245,6 +275,7 @@
  "Four lines at the top right. The whole report if you want it.": "أربعة أسطر في أعلى اليمين. والتقرير كله إن شئت.",
  "From Backup@@where a record comes from: Zirah Backup": "من النسخ الاحتياطي",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "من الكونسول واليوميات",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "من زره الطبيب، عندما يكون مفعلا",
  "Good afternoon.": "طاب يومك.",
  "Good evening.": "مساء الخير.",
  "Good morning.": "صباح الخير.",
@@ -269,6 +300,7 @@
  "It only helps if you ask him about the report.": "لا يفيد إلا إن سألته عن التقرير.",
  "It shows its age@@a disk": "يظهر عليه التقدم في العمر",
  "It still works. Its page says what was found.": "ما زال يعمل. صفحته تقول ما وجد.",
+ "It wasn’t let in@@a USB stick": "لم يتم السماح بها",
  "It went to %Ln a day, until %1.@@places, a day": [
   "كان يذهب إلى %Ln في اليوم، حتى %1.",
   "كان يذهب إلى واحد في اليوم، حتى %1.",
@@ -300,6 +332,17 @@
  "Kept 30 days": "محفوظ 30 يوما",
  "Kept 8 days": "محفوظ 8 أيام",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "محفوظ لمدة سنة، في مجلدك الرئيسي. بعد 30 يوما تزول أسماء المواقع وتبقى الأعداد.",
+ "Lent %Ln times: to %1.@@names": [
+  "تمت إعارته %Ln مرة: إلى %1.",
+  "تمت إعارته مرة واحدة: إلى %1.",
+  "تمت إعارته مرتين: إلى %1.",
+  "تمت إعارته %Ln مرات: إلى %1.",
+  "تمت إعارته %Ln مرة: إلى %1.",
+  "تمت إعارته %Ln مرة: إلى %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "تمت إعارته مرة واحدة: إلى %1، لمدة %2.",
+ "Lent once: to %1, for %2@@a name; how long": "تمت إعارته مرة واحدة: إلى %1، لمدة %2",
+ "Lent to %1, for %2@@a name; how long": "معار إلى %1، لمدة %2",
  "Let It Through Again": "السماح بالمرور من جديد",
  "Let it through again@@a site that's blocked": "السماح بالمرور من جديد",
  "Let through@@a site": "السماح بالمرور",
@@ -340,6 +383,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "لا أحد هنا يعرف لمن هو، وقد نال %1.",
  "Nobody here knows whose it is.@@a place": "لا أحد هنا يعرف لمن هو.",
  "None of them was ever on.@@the camera, the microphone, the screen": "لم يعمل أي منها أبدا.",
+ "None of them were let in@@USB sticks": "لم يتم السماح بأي منها",
  "None was stopped.@@places": "لم يوقف أي منها.",
  "None went anywhere unusual.@@apps": "لم يذهب أي منها إلى مكان غير معتاد.",
  "Not backed up on any day.": "لم ينسخ احتياطيا في أي يوم.",
@@ -349,6 +393,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "لا يحسب شيء للتقرير الآن. تبقى الأسابيع التي لديك حتى يبلغ عمرها سنة.",
  "Nothing leaves": "لا شيء يغادر",
  "Nothing new, nothing odd, nothing to do.": "لا جديد ولا غريب ولا شيء تفعله.",
+ "Nothing of yours was reached.": "لم يصل أحد إلى أي شيء يخصك.",
  "Nothing stopped": "لم يوقف شيء",
  "Nothing stopped by itself": "لم يتوقف شيء من تلقاء نفسه",
  "On %1 it didn’t work.@@the backup": "في %1 لم ينجح.",
@@ -396,6 +441,7 @@
  "Open Updates…": "فتح التحديثات…",
  "Open Week": "فتح الأسبوع",
  "Open Week %1": "فتح الأسبوع %1",
+ "Open Zirah Doctor…": "فتح زره الطبيب…",
  "Open week %1": "فتح الأسبوع %1",
  "Personal › Notifications": "شخصي › الإشعارات",
  "Pick a week in Earlier Weeks first": "اختر أسبوعا في «أسابيع سابقة» أولا",
@@ -434,6 +480,7 @@
  "Site names go after 30 days. The counts stay.": "تزول أسماء المواقع بعد 30 يوما. وتبقى الأعداد.",
  "Sites you opened": "مواقع فتحتها",
  "Sites you opened in a browser": "مواقع فتحتها في متصفح",
+ "Six small records on this computer, added up once a week.": "ستة سجلات صغيرة على هذا الكمبيوتر، تجمع مرة في الأسبوع.",
  "Space, disk health, apps that stopped": "المساحة وصحة القرص والتطبيقات التي توقفت",
  "Started %Ln times@@the computer": [
   "بدأ التشغيل %Ln مرة",
@@ -483,16 +530,45 @@
   "عمل الميكروفون %Ln مرة. ولم تعمل الكاميرا أبدا."
  ],
  "The microphone was on once: %1.": "عمل الميكروفون مرة واحدة: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "وجد الفحص الشهري %Ln أمر يستحق النظر",
+  "وجد الفحص الشهري أمرا واحدا يستحق النظر",
+  "وجد الفحص الشهري أمرين يستحقان النظر",
+  "وجد الفحص الشهري %Ln أمور تستحق النظر",
+  "وجد الفحص الشهري %Ln أمرا يستحق النظر",
+  "وجد الفحص الشهري %Ln أمر يستحق النظر"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "وجد الفحص الشهري %Ln أمر يستحق النظر.",
+  "وجد الفحص الشهري أمرا واحدا يستحق النظر.",
+  "وجد الفحص الشهري أمرين يستحقان النظر.",
+  "وجد الفحص الشهري %Ln أمور تستحق النظر.",
+  "وجد الفحص الشهري %Ln أمرا يستحق النظر.",
+  "وجد الفحص الشهري %Ln أمر يستحق النظر."
+ ],
+ "The monthly check-up found 1 thing worth a look": "وجد الفحص الشهري أمرا واحدا يستحق النظر",
+ "The monthly check-up found 1 thing worth a look.": "وجد الفحص الشهري أمرا واحدا يستحق النظر.",
  "The next one came on %1.@@a backup": "جاء التالي في %1.",
+ "The note has something to look at.": "في السجل ما يستحق النظر.",
  "The professor doesn’t write at the moment.": "البروفيسور لا يكتب في الوقت الحالي.",
  "The same company as the ones from before": "الشركة نفسها التي كانت في السابقات",
  "The taller the notebook, the more went online.": "كلما ارتفع الدفتر زاد ما اتصل بالإنترنت.",
  "The version before is in use": "الإصدار السابق قيد الاستخدام",
+ "The walls stopped %Ln tries.": [
+  "أوقفت الجدران %Ln محاولة.",
+  "أوقفت الجدران محاولة واحدة.",
+  "أوقفت الجدران محاولتين.",
+  "أوقفت الجدران %Ln محاولات.",
+  "أوقفت الجدران %Ln محاولة.",
+  "أوقفت الجدران %Ln محاولة."
+ ],
+ "The walls stopped 1 try.": "أوقفت الجدران محاولة واحدة.",
  "The week %1 first listened to the microphone@@an app": "الأسبوع الذي استمع فيه %1 إلى الميكروفون لأول مرة",
  "The week %1 first used the camera@@an app": "الأسبوع الذي استخدم فيه %1 الكاميرا لأول مرة",
  "The week %1 kept stopping@@an app": "الأسبوع الذي ظل فيه %1 يتوقف",
  "The week %1 went to new places@@an app": "الأسبوع الذي ذهب فيه %1 إلى أماكن جديدة",
  "The week an update went back": "الأسبوع الذي رجع فيه تحديث للوراء",
+ "The week of the monthly check-up": "أسبوع الفحص الشهري",
  "The week the backup drive stayed in the drawer": "الأسبوع الذي بقي فيه قرص النسخ الاحتياطي في الدرج",
  "The week the disk filled up": "الأسبوع الذي امتلأ فيه القرص",
  "The week the disk showed its age": "الأسبوع الذي ظهر فيه على القرص التقدم في العمر",
@@ -513,6 +589,7 @@
  "What came, what went back": "ما جاء، وما رجع للوراء",
  "What changed, and if anything went back": "ما تغير، وهل رجع شيء للوراء",
  "What is odd about %1?@@an app": "ما الغريب في %1؟",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "ما وجده يستحق النظر",
  "What others on this computer did": "ما فعله الآخرون على هذا الكمبيوتر",
  "What was stopped": "ما أوقف",
  "What you wrote, typed or said": "ما كتبته أو قلته",
@@ -530,6 +607,7 @@
  "Your mail server": "خادم بريدك",
  "Zirah Backup isn’t set up": "زره النسخ الاحتياطي غير مضبوط",
  "Zirah Backup isn’t set up.": "زره النسخ الاحتياطي غير مضبوط.",
+ "Zirah Doctor shows them, each with one fix.": "يعرضها زره الطبيب، ولكل منها إصلاح واحد.",
  "Zirah and %Ln apps": [
   "زره و%Ln تطبيق",
   "زره وتطبيق واحد",

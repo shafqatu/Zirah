@@ -33,7 +33,7 @@ qt_add_executable(zirah-report
 )
 qt_add_resources(zirah-report "report_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
 set_source_files_properties(window/WeekLook.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-set(ZIRAH_REPORT_QML Main WeekLook HeroCard PlainCard IconBox TwoLines LinkText AppPic PageBody HeadCard LookStrip Ribbons UsedCard FilesCard ComputerCard PlacesChart
+set(ZIRAH_REPORT_QML Main WeekLook HeroCard PlainCard IconBox TwoLines LinkText AppPic PageBody HeadCard LookStrip Ribbons UsedCard FilesCard ComputerCard PlacesChart LentCard
                       ReportPage QuietPage LookPage WeeksPage HowPage)
 foreach(qml IN LISTS ZIRAH_REPORT_QML)
     set_source_files_properties(window/${qml}.qml PROPERTIES QT_RESOURCE_ALIAS ${qml}.qml)

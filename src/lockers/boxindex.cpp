@@ -183,6 +183,8 @@ QList<Live> liveBoxes(bool *ok)
     QList<Live> boxes;
     for (const QJsonValue &v : QJsonDocument::fromJson(out).array()) {
         const QJsonObject c = v.toObject(), labels = c.value("Labels").toObject();
+        // The shop's box is Terminal's (src/terminal/shopbox.cpp): none of its commands here
+        if (labels.value("org.zirah.box.shop").toString() == QLatin1String("1")) continue;
         Live b;
         b.name = c.value("Names").toArray().first().toString();
         b.id = c.value("Id").toString();

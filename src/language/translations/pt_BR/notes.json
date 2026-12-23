@@ -6,6 +6,10 @@
   "%n palavra para verificar · F7",
   "%n palavras para verificar · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "%n palavra para verificar · F7 · %1",
+  "%n palavras para verificar · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Um capítulo não pode ir dentro de si mesmo.",
  "A picture inside the note": "Uma imagem dentro da nota",
  "Added to SUMMARY.md": "Adicionado ao SUMMARY.md",
@@ -53,6 +57,7 @@
  "Not in the contents": "Fora do sumário",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "O app Notas manteve suas alterações não salvas da última vez. Salve-as ou feche para descartá-las.",
  "Notes’ text": "Texto do app Notas",
+ "Nothing to look at · %1": "Nada para verificar · %1",
  "Numbered List": "Lista numerada",
  "Open Folder as a Book…": "Abrir pasta como livro…",
  "Open a Folder as a Book": "Abrir pasta como livro",

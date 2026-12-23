@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "比上周少 %1",
  "%1 listened to the microphone for the first time": "%1 第一次监听了麦克风",
  "%1 more than last week@@data on a disk": "比上周多 %1",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "其中 %1 个由 %2 允许，仅限那次借出",
  "%1 sent@@data": "发送了 %1",
  "%1 stopped by itself %Ln times": [
   "%1 自己停止了 %Ln 次"
@@ -29,6 +30,7 @@
  "%1, in 1 country@@data": "%1，分布在 1 个国家",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1，自 %2 起。",
  "%1, since %2@@a company; a day": "%1，自 %2 起",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1。Zirah 医生会逐一列出，每个都附有一种修复方法。",
  "%Ln ad and tracking companies": [
   "%Ln 家广告和追踪公司"
  ],
@@ -50,6 +52,9 @@
  "%Ln days of 7": [
   "7 天中 %Ln 天"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "借出期间插入了 %Ln 个设备"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln 个新去向"
  ],
@@ -59,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "其他的有 %Ln 个不知是谁的。"
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "你有 %Ln 个文件被打开过。记录中写明了是哪些。"
+ ],
  "%Ln older versions kept.": [
   "保留了 %Ln 个旧版本。"
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "借出期间插入了 %Ln 个 U 盘"
  ],
  "%Ln tries stopped": [
   "拦下 %Ln 次尝试"
@@ -79,8 +90,11 @@
  "1 app was updated@@a short title": "1 个应用更新了",
  "1 app went online.": "有 1 个应用联网了。",
  "1 app went online@@a short title": "1 个应用联网了",
+ "1 device was plugged in while it was lent": "借出期间插入了 1 个设备",
  "1 new place@@that an app went to": "1 个新去向",
+ "1 of your files was opened. The note says which.": "你有 1 个文件被打开过。记录中写明了是哪个。",
  "1 older version kept.": "保留了 1 个旧版本。",
+ "1 stick was plugged in while it was lent": "借出期间插入了 1 个 U 盘",
  "1 try stopped": "拦下 1 次尝试",
  "1 try to follow you was stopped.": "有 1 次追踪你的尝试被拦下了。",
  "A call in %1 on %2, %3.@@an app, a day, how long": "%2 在 %1 中通话，%3。",
@@ -93,6 +107,7 @@
  "A year of weeks": "一年的周数",
  "About week %1": "大约第 %1 周",
  "Adds it up": "汇总",
+ "Allowed by %1 for that lending only@@the borrower's name": "由 %1 允许，仅限那次借出",
  "An address without a name": "没有名称的地址",
  "An update on %1 didn’t start, so the version before came back.": "%1 的一次更新没有启动，所以回到了之前的版本。",
  "An update to Zirah didn’t start": "Zirah 的一次更新没有启动",
@@ -135,6 +150,7 @@
  "Four lines at the top right. The whole report if you want it.": "右上角四行话。想看的话还有完整报告。",
  "From Backup@@where a record comes from: Zirah Backup": "来自“备份”",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "来自“控制台”和日记",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "来自 Zirah 医生（开启时）",
  "Good afternoon.": "下午好。",
  "Good evening.": "晚上好。",
  "Good morning.": "早上好。",
@@ -159,6 +175,7 @@
  "It only helps if you ask him about the report.": "只有当你向他询问报告时才有用。",
  "It shows its age@@a disk": "已显老态",
  "It still works. Its page says what was found.": "它还能用。详情见它的页面。",
+ "It wasn’t let in@@a USB stick": "没有放行",
  "It went to %Ln a day, until %1.@@places, a day": [
   "它每天连 %Ln 个，直到 %1。"
  ],
@@ -180,6 +197,12 @@
  "Kept 30 days": "保留 30 天",
  "Kept 8 days": "保留 8 天",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "保留一年，在你的主文件夹里。30 天后网站名称清除，统计数保留。",
+ "Lent %Ln times: to %1.@@names": [
+  "借出 %Ln 次：借给 %1。"
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "借出过一次：借给 %1，时长 %2。",
+ "Lent once: to %1, for %2@@a name; how long": "借出过一次：借给 %1，时长 %2",
+ "Lent to %1, for %2@@a name; how long": "借给 %1，时长 %2",
  "Let It Through Again": "再次放行",
  "Let it through again@@a site that's blocked": "再次放行",
  "Let through@@a site": "放行",
@@ -210,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "这里没有人知道它是谁的，它收到了 %1。",
  "Nobody here knows whose it is.@@a place": "这里没有人知道它是谁的。",
  "None of them was ever on.@@the camera, the microphone, the screen": "它们都从未开过。",
+ "None of them were let in@@USB sticks": "一个都没有放行",
  "None was stopped.@@places": "没有被拦下的。",
  "None went anywhere unusual.@@apps": "没有连到异常的去向。",
  "Not backed up on any day.": "没有哪一天备份过。",
@@ -219,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "现在不再为报告统计任何内容。已有的几周保留到满一年。",
  "Nothing leaves": "不会有任何东西离开",
  "Nothing new, nothing odd, nothing to do.": "没有新情况，没有异常，不用做什么。",
+ "Nothing of yours was reached.": "没有触及你的任何东西。",
  "Nothing stopped": "没有拦截",
  "Nothing stopped by itself": "没有自己停止的",
  "On %1 it didn’t work.@@the backup": "%1 没有成功。",
@@ -251,6 +276,7 @@
  "Open Updates…": "打开“更新”…",
  "Open Week": "打开这一周",
  "Open Week %1": "打开第 %1 周",
+ "Open Zirah Doctor…": "打开 Zirah 医生…",
  "Open week %1": "打开第 %1 周",
  "Personal › Notifications": "个人 › 通知",
  "Pick a week in Earlier Weeks first": "先在“更早的几周”中选择一周",
@@ -279,6 +305,7 @@
  "Site names go after 30 days. The counts stay.": "网站名称 30 天后清除，统计数保留。",
  "Sites you opened": "你打开过的网站",
  "Sites you opened in a browser": "你在浏览器里打开的网站",
+ "Six small records on this computer, added up once a week.": "这台电脑上的六份小记录，每周汇总一次。",
  "Space, disk health, apps that stopped": "空间、磁盘健康、停止的应用",
  "Started %Ln times@@the computer": [
   "启动了 %Ln 次"
@@ -308,16 +335,30 @@
   "麦克风开过 %Ln 次。摄像头从未开过。"
  ],
  "The microphone was on once: %1.": "麦克风开过一次：%1。",
+ "The monthly check-up found %Ln things worth a look": [
+  "每月体检发现了 %Ln 个值得关注的问题"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "每月体检发现了 %Ln 个值得关注的问题。"
+ ],
+ "The monthly check-up found 1 thing worth a look": "每月体检发现了 1 个值得关注的问题",
+ "The monthly check-up found 1 thing worth a look.": "每月体检发现了 1 个值得关注的问题。",
  "The next one came on %1.@@a backup": "下一次备份在 %1。",
+ "The note has something to look at.": "记录中有需要查看的内容。",
  "The professor doesn’t write at the moment.": "教授现在不写报告。",
  "The same company as the ones from before": "和之前的那些是同一家公司",
  "The taller the notebook, the more went online.": "笔记本越高，联网越多。",
  "The version before is in use": "正在使用之前的版本",
+ "The walls stopped %Ln tries.": [
+  "防护墙拦下了 %Ln 次尝试。"
+ ],
+ "The walls stopped 1 try.": "防护墙拦下了 1 次尝试。",
  "The week %1 first listened to the microphone@@an app": "%1 第一次监听麦克风的那一周",
  "The week %1 first used the camera@@an app": "%1 第一次使用摄像头的那一周",
  "The week %1 kept stopping@@an app": "%1 一直停止的那一周",
  "The week %1 went to new places@@an app": "%1 连到新去向的那一周",
  "The week an update went back": "更新回退的那一周",
+ "The week of the monthly check-up": "每月体检所在的那一周",
  "The week the backup drive stayed in the drawer": "备份驱动器没插上的那一周",
  "The week the disk filled up": "磁盘用满的那一周",
  "The week the disk showed its age": "磁盘显出老态的那一周",
@@ -338,6 +379,7 @@
  "What came, what went back": "有哪些更新，有哪些回退",
  "What changed, and if anything went back": "有什么变化，有没有回退",
  "What is odd about %1?@@an app": "%1 有什么异常？",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "它发现的值得关注的问题",
  "What others on this computer did": "这台电脑上其他人做了什么",
  "What was stopped": "被拦下的",
  "What you wrote, typed or said": "你写下、输入或说过的内容",
@@ -355,6 +397,7 @@
  "Your mail server": "你的邮件服务器",
  "Zirah Backup isn’t set up": "Zirah 备份尚未设置",
  "Zirah Backup isn’t set up.": "Zirah 备份尚未设置。",
+ "Zirah Doctor shows them, each with one fix.": "Zirah 医生会列出它们，每个都附有一种修复方法。",
  "Zirah and %Ln apps": [
   "Zirah 和 %Ln 个应用"
  ],

@@ -13,6 +13,7 @@
  "Cloud drives’ engine isn’t on this computer (zirah-rclone).": "محرك المحركات السحابية ليس على هذا الكمبيوتر (zirah-rclone).",
  "Cloud drives’ service isn’t answering.": "خدمة المحركات السحابية لا تستجيب.",
  "Control Panel didn’t open.": "لم تُفتح لوحة التحكم.",
+ "Files couldn’t wait for Dropbox’s answer: ports %1, %2 and %3 are all in use. Close the app using them and try again.": "تعذر على تطبيق الملفات انتظار رد Dropbox: المنافذ %1 و%2 و%3 كلها قيد الاستخدام. أغلق التطبيق الذي يستخدمها وحاول مرة أخرى.",
  "Files couldn’t wait for the browser (%1).": "تعذّر على الملفات انتظار المتصفح (%1).",
  "Firefox couldn’t be started for signing in.": "تعذّر تشغيل Firefox لتسجيل الدخول.",
  "Many files were deleted on one side at once, so Files hasn’t deleted them on the other side yet.": "حُذفت ملفات كثيرة في جهة واحدة دفعة واحدة، لذا لم يحذفها الملفات في الجهة الأخرى بعد.",

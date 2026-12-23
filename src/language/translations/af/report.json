@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 minder as verlede week",
  "%1 listened to the microphone for the first time": "%1 het die eerste keer na die mikrofoon geluister",
  "%1 more than last week@@data on a disk": "%1 meer as verlede week",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 daarvan deur %2 toegelaat, net vir daardie uitlening",
  "%1 sent@@data": "%1 gestuur",
  "%1 stopped by itself %Ln times": [
   "%1 het %Ln keer vanself gestop",
@@ -33,6 +34,7 @@
  "%1, in 1 country@@data": "%1, in 1 land",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, sedert %2.",
  "%1, since %2@@a company; a day": "%1, sedert %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Dokter wys elkeen met een oplossing.",
  "%Ln ad and tracking companies": [
   "%Ln advertensie- en snuffelmaatskappy",
   "%Ln advertensie- en snuffelmaatskappye"
@@ -61,6 +63,10 @@
   "%Ln dag van 7",
   "%Ln dae van 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln toestel is ingeprop terwyl die rekenaar uitgeleen was",
+  "%Ln toestelle is ingeprop terwyl die rekenaar uitgeleen was"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nuwe plek",
   "%Ln nuwe plekke"
@@ -73,9 +79,17 @@
   "%Ln van die ander is nie bekend nie.",
   "%Ln van die ander is nie bekend nie."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln van jou lêers is oopgemaak. Die verslag sê watter een.",
+  "%Ln van jou lêers is oopgemaak. Die verslag sê watter."
+ ],
  "%Ln older versions kept.": [
   "%Ln ouer weergawe gehou.",
   "%Ln ouer weergawes gehou."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln stokkie is ingesteek terwyl die rekenaar uitgeleen was",
+  "%Ln stokkies is ingesteek terwyl die rekenaar uitgeleen was"
  ],
  "%Ln tries stopped": [
   "%Ln poging gestop",
@@ -98,8 +112,11 @@
  "1 app was updated@@a short title": "1 program is opgedateer",
  "1 app went online.": "1 program het aanlyn gegaan.",
  "1 app went online@@a short title": "1 program het aanlyn gegaan",
+ "1 device was plugged in while it was lent": "1 toestel is ingeprop terwyl die rekenaar uitgeleen was",
  "1 new place@@that an app went to": "1 nuwe plek",
+ "1 of your files was opened. The note says which.": "1 van jou lêers is oopgemaak. Die verslag sê watter een.",
  "1 older version kept.": "1 ouer weergawe gehou.",
+ "1 stick was plugged in while it was lent": "1 stokkie is ingesteek terwyl die rekenaar uitgeleen was",
  "1 try stopped": "1 poging gestop",
  "1 try to follow you was stopped.": "1 poging om jou te volg is gestop.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "’n Oproep in %1 op %2, %3.",
@@ -113,6 +130,7 @@
  "A year of weeks": "’n Jaar se weke",
  "About week %1": "Oor week %1",
  "Adds it up": "Tel dit op",
+ "Allowed by %1 for that lending only@@the borrower's name": "Deur %1 toegelaat, net vir daardie uitlening",
  "An address without a name": "’n Adres sonder ’n naam",
  "An update on %1 didn’t start, so the version before came back.": "’n Opdatering van %1 het nie begin nie, so die weergawe voor dit het teruggekom.",
  "An update to Zirah didn’t start": "’n Opdatering van Zirah het nie begin nie",
@@ -157,6 +175,7 @@
  "Four lines at the top right. The whole report if you want it.": "Vier reëls regs bo. Die hele verslag as jy dit wil hê.",
  "From Backup@@where a record comes from: Zirah Backup": "Van Rugsteun",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Uit Konsole en die dagboek",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Van Zirah Dokter, wanneer dit aan is",
  "Good afternoon.": "Goeiemiddag.",
  "Good evening.": "Goeienaand.",
  "Good morning.": "Goeiemôre.",
@@ -181,6 +200,7 @@
  "It only helps if you ask him about the report.": "Dit help net as jy hom oor die verslag vra.",
  "It shows its age@@a disk": "Dit wys sy ouderdom",
  "It still works. Its page says what was found.": "Dit werk nog. Sy bladsy sê wat gevind is.",
+ "It wasn’t let in@@a USB stick": "Dit is nie ingelaat nie",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Dit het na %Ln per dag gegaan, tot %1.",
   "Dit het na %Ln per dag gegaan, tot %1."
@@ -204,6 +224,13 @@
  "Kept 30 days": "30 dae gehou",
  "Kept 8 days": "8 dae gehou",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "’n Jaar lank gehou, in jou tuisvouer. Ná 30 dae gaan die webwerfname weg en bly die tellings.",
+ "Lent %Ln times: to %1.@@names": [
+  "%Ln keer uitgeleen: aan %1.",
+  "%Ln keer uitgeleen: aan %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Een keer uitgeleen: aan %1, vir %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Een keer uitgeleen: aan %1, vir %2",
+ "Lent to %1, for %2@@a name; how long": "Aan %1 uitgeleen, vir %2",
  "Let It Through Again": "Laat dit weer deur",
  "Let it through again@@a site that's blocked": "Laat dit weer deur",
  "Let through@@a site": "Deurgelaat",
@@ -236,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Niemand hier weet wie s’n dit is nie, en dit het %1 gekry.",
  "Nobody here knows whose it is.@@a place": "Niemand hier weet wie s’n dit is nie.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Geen een daarvan was ooit aan nie.",
+ "None of them were let in@@USB sticks": "Nie een is ingelaat nie",
  "None was stopped.@@places": "Geen een is gestop nie.",
  "None went anywhere unusual.@@apps": "Geen een het êrens ongewoons heen gegaan nie.",
  "Not backed up on any day.": "Op geen dag ’n rugsteun gemaak nie.",
@@ -245,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Niks word nou vir die verslag getel nie. Die weke wat jy het, bly totdat hulle ’n jaar oud is.",
  "Nothing leaves": "Niks verlaat nie",
  "Nothing new, nothing odd, nothing to do.": "Niks nuuts, niks vreemds, niks om te doen nie.",
+ "Nothing of yours was reached.": "Niks van joune is bereik nie.",
  "Nothing stopped": "Niks gestop nie",
  "Nothing stopped by itself": "Niks het vanself gestop nie",
  "On %1 it didn’t work.@@the backup": "Op %1 het dit nie gewerk nie.",
@@ -280,6 +309,7 @@
  "Open Updates…": "Maak Opdaterings oop…",
  "Open Week": "Maak week oop",
  "Open Week %1": "Maak week %1 oop",
+ "Open Zirah Doctor…": "Maak Zirah Dokter oop…",
  "Open week %1": "Maak week %1 oop",
  "Personal › Notifications": "Persoonlik › Kennisgewings",
  "Pick a week in Earlier Weeks first": "Kies eers ’n week in Vroeëre weke",
@@ -310,6 +340,7 @@
  "Site names go after 30 days. The counts stay.": "Webwerfname gaan ná 30 dae weg. Die tellings bly.",
  "Sites you opened": "Webwerwe wat jy oopgemaak het",
  "Sites you opened in a browser": "Webwerwe wat jy in ’n blaaier oopgemaak het",
+ "Six small records on this computer, added up once a week.": "Ses klein rekords op hierdie rekenaar, een keer per week bymekaargetel.",
  "Space, disk health, apps that stopped": "Ruimte, skyfgesondheid, programme wat gestop het",
  "Started %Ln times@@the computer": [
   "%Ln keer begin",
@@ -343,16 +374,33 @@
   "Die mikrofoon was %Ln keer aan. Die kamera nooit."
  ],
  "The microphone was on once: %1.": "Die mikrofoon was een keer aan: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Die maandelikse ondersoek het %Ln ding gevind wat die moeite werd is om na te kyk",
+  "Die maandelikse ondersoek het %Ln dinge gevind wat die moeite werd is om na te kyk"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Die maandelikse ondersoek het %Ln ding gevind wat die moeite werd is om na te kyk.",
+  "Die maandelikse ondersoek het %Ln dinge gevind wat die moeite werd is om na te kyk."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Die maandelikse ondersoek het 1 ding gevind wat die moeite werd is om na te kyk",
+ "The monthly check-up found 1 thing worth a look.": "Die maandelikse ondersoek het 1 ding gevind wat die moeite werd is om na te kyk.",
  "The next one came on %1.@@a backup": "Die volgende een het op %1 gekom.",
+ "The note has something to look at.": "Die verslag het iets om na te kyk.",
  "The professor doesn’t write at the moment.": "Die Professor skryf nou nie.",
  "The same company as the ones from before": "Dieselfde maatskappy as die van vroeër",
  "The taller the notebook, the more went online.": "Hoe hoër die notaboek, hoe meer het aanlyn gegaan.",
  "The version before is in use": "Die weergawe voor dit is in gebruik",
+ "The walls stopped %Ln tries.": [
+  "Die mure het %Ln poging gestuit.",
+  "Die mure het %Ln pogings gestuit."
+ ],
+ "The walls stopped 1 try.": "Die mure het 1 poging gestuit.",
  "The week %1 first listened to the microphone@@an app": "Die week toe %1 die eerste keer na die mikrofoon geluister het",
  "The week %1 first used the camera@@an app": "Die week toe %1 die eerste keer die kamera gebruik het",
  "The week %1 kept stopping@@an app": "Die week toe %1 aanhou stop het",
  "The week %1 went to new places@@an app": "Die week toe %1 na nuwe plekke gegaan het",
  "The week an update went back": "Die week toe ’n opdatering teruggegaan het",
+ "The week of the monthly check-up": "Die week van die maandelikse ondersoek",
  "The week the backup drive stayed in the drawer": "Die week toe die rugsteunskyf in die laai gebly het",
  "The week the disk filled up": "Die week toe die skyf vol geraak het",
  "The week the disk showed its age": "Die week toe die skyf sy ouderdom gewys het",
@@ -373,6 +421,7 @@
  "What came, what went back": "Wat gekom het, wat teruggegaan het",
  "What changed, and if anything went back": "Wat verander het, en of iets teruggegaan het",
  "What is odd about %1?@@an app": "Wat is vreemd aan %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Wat dit gevind het wat die moeite werd is",
  "What others on this computer did": "Wat ander op hierdie rekenaar gedoen het",
  "What was stopped": "Wat gestop is",
  "What you wrote, typed or said": "Wat jy geskryf, getik of gesê het",
@@ -390,6 +439,7 @@
  "Your mail server": "Jou posbediener",
  "Zirah Backup isn’t set up": "Zirah Rugsteun is nie opgestel nie",
  "Zirah Backup isn’t set up.": "Zirah Rugsteun is nie opgestel nie.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Dokter wys hulle, elk met een oplossing.",
  "Zirah and %Ln apps": [
   "Zirah en %Ln program",
   "Zirah en %Ln programme"

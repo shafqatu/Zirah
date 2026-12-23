@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 den %2",
+ "%1 tomorrow": "%1 i morgen",
+ "A PIN has 4 to 8 digits.": "En pinkode har 4 til 8 cifre.",
+ "First decide what happens to the things from the last lending.": "Bestem først, hvad der skal ske med tingene fra det sidste udlån.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Der kan ikke gemmes flere skriveborde her. Fjern et i Sikkerhedscenter › Udlån.",
+ "Only a folder of yours can be shared.": "Kun en mappe, der er din, kan deles.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Kun en administrator kan tillade drivertilføjelser eller firmwareopdateringer.",
+ "Restart the computer before lending it again.": "Genstart computeren, før du låner den ud igen.",
+ "Something in that isn’t right. Check it and try again.": "Noget i det er ikke rigtigt. Tjek det, og prøv igen.",
+ "That can’t be done just now.": "Det kan ikke lade sig gøre lige nu.",
+ "That desktop is lent just now.": "Det skrivebord er lånt ud lige nu.",
+ "That didn’t work. Your desktop is as it was.": "Det virkede ikke. Dit skrivebord er, som det var.",
+ "That end time has passed. Pick another.": "Det sluttidspunkt er passeret. Vælg et andet.",
+ "That isn’t %1’s password.": "Det er ikke %1s adgangskode.",
+ "That isn’t allowed from here.": "Det er ikke tilladt herfra.",
+ "That isn’t the PIN.": "Det er ikke pinkoden.",
+ "That isn’t the password.": "Det er ikke adgangskoden.",
+ "That kept desktop isn’t here any more.": "Det gemte skrivebord er her ikke længere.",
+ "The PIN couldn’t be set.": "Pinkoden kunne ikke indstilles.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Nøglen til det gemte skrivebord er ikke i din nøglering. Start et nyt skrivebord til dem.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Murene kunne ikke sættes op, så den blev ikke lånt ud. Dit skrivebord er, som det var.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Lånerens skrivebord startede ikke. Dit skrivebord er, som det var.",
+ "Their kept desktop couldn’t be opened.": "Lånerens gemte skrivebord kunne ikke åbnes.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Lånerens mure kunne ikke komme tilbage efter genstarten, så kun ejeren kan fortsætte.",
+ "This computer is lent already.": "Denne computer er allerede lånt ud.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "For mange forkerte forsøg. Prøv igen om %n minut.",
+  "For mange forkerte forsøg. Prøv igen om %n minutter."
+ ],
+ "Your screen has to lock first. Try again.": "Din skærm skal låses først. Prøv igen.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirah’ udlånstjeneste svarer ikke. Prøv igen om lidt."
+}

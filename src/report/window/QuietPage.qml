@@ -15,6 +15,12 @@ PageBody {
         title: page.r.headline || ""
         text: page.r.quietSub || ""
     }
+    // Lent this week (src/lend): a quiet week all the same
+    LentCard {
+        visible: rows.length > 0
+        Layout.fillWidth: true; Layout.preferredHeight: implicitHeight
+        rows: page.r.lent || []
+    }
     GridLayout {
         Layout.fillWidth: true; Layout.fillHeight: true
         columns: 3; columnSpacing: 12; rowSpacing: 12

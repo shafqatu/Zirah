@@ -65,15 +65,19 @@ QtObject {
         speed: hueOf("#F97316"), space: hueOf("#3B82F6"), safety: hueOf("#14B8A6"), disk: hueOf("#8B5CF6"),
         updates: hueOf("#0EA5E9"), net: hueOf("#EC4899"), heat: hueOf("#EF4444"), doc: hueOf("#0D9488")
     })
+    // The lent colour (the Lent tag's brass): the owner's note on the repair shop's sidebar
+    readonly property var lent: hueOf("#D97706")
     // A finding's area → its colour and icon
     function hue(area) {
         const h = { speed: "speed", startup: "speed", space: "space", copies: "space", temps: "space", disk: "disk", battery: "disk",
-                    updates: "updates", safety: "safety", virus: "safety", net: "net", heat: "heat", log: "doc" }[area] || "doc"
+                    updates: "updates", safety: "safety", virus: "safety", net: "net", heat: "heat", log: "doc",
+                    hardware: "doc", drivers: "updates", firmware: "updates" }[area] || "doc"
         return hues[h]
     }
     function iconOf(area) {
         return icons[{ speed: "gauge", startup: "power", space: "disk", copies: "image", temps: "clock", disk: "disk", battery: "battery",
-                       updates: "refresh", safety: "shield", virus: "bug", net: "wifi", heat: "thermo", log: "doc" }[area] || "steth"]
+                       updates: "refresh", safety: "shield", virus: "bug", net: "wifi", heat: "thermo", log: "doc",
+                       hardware: "cpu", drivers: "plug", firmware: "firmware" }[area] || "steth"]
     }
 
     // ---- line icons (24-unit box, PathIcon) ----
@@ -126,15 +130,29 @@ QtObject {
         steth: "M6 3v5a4 4 0 0 0 8 0V3 M10 12v3a5 5 0 0 0 10 0v-2.5 M20 8.5a2 2 0 1 0 0.01 0",
         power: "M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0",
         search: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M16 16l4.5 4.5",
-        heart: "M3 12h4l2-5 4 10 2-5h6"
+        heart: "M3 12h4l2-5 4 10 2-5h6",
+        // The repair shop's pages (Lend it safely): a part's chip, firmware (a chip with an arrow up), keys, a key
+        firmware: "M7 7h10v10H7z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4 M12 14.5v-5 M10 11.5l2-2 2 2",
+        keyboard: "M3 7h18v10H3z M7 10.5h.01 M10.5 10.5h.01 M14 10.5h.01 M17.5 10.5h.01 M8 14h8",
+        key: "M7 9a4 4 0 1 0 0.01 0 M11 13h10 M18 13v3 M21 13v2",
+        screen: "M4 5h16v11H4z M9 20h6 M12 16v4"
     })
 
-    // The sidebar's pages, in its order (board DoctorMain): id, label, icon
-    readonly property var pages: [
+    // The sidebar's pages, in its order (board DoctorMain): id, label, icon. A repair shop's own
+    // account (Lend it safely, the Repair shop preset: Shop) has its pages instead (board LendDesktop)
+    readonly property var pages: Shop.on ? shopPages : ownPages
+    readonly property var shopPages: [
+        { id: "checkup", label: qsTr("Check-up"), icon: icons.steth },
+        { id: "hardware", label: qsTr("Hardware"), icon: icons.cpu, on: Shop.tests },
+        { id: "drivers", label: qsTr("Drivers"), icon: icons.plug, on: Shop.addons },
+        { id: "firmware", label: qsTr("Firmware"), icon: icons.firmware, on: Shop.firmware },
+        { id: "log", label: qsTr("Doctor’s log"), icon: "M5 4h11l3 3v13H5z M8 10h8 M8 14h8 M8 18h5" }
+    ].filter((p) => p.on !== false)
+    readonly property var ownPages: [
         { id: "checkup", label: qsTr("Check-up"), icon: icons.steth },
         { id: "speed", label: qsTr("Speed"), icon: icons.gauge },
         { id: "startup", label: qsTr("Start-up"), icon: icons.power },
-        { id: "space", label: qsTr("Space"), icon: icons.disk },
+        { id: "space", label: qsTr("Space", "room on the disk"), icon: icons.disk },
         { id: "safety", label: qsTr("Safety"), icon: icons.shield },
         { id: "repair", label: qsTr("Updates & repair"), icon: icons.refresh },
         { id: "health", label: qsTr("Disk & battery"), icon: icons.battery },

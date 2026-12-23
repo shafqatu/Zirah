@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "Ít hơn tuần trước %1",
  "%1 listened to the microphone for the first time": "%1 đã nghe micrô lần đầu tiên",
  "%1 more than last week@@data on a disk": "Nhiều hơn tuần trước %1",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 đã cho phép %1 cái, chỉ cho lần cho mượn đó",
  "%1 sent@@data": "%1 đã gửi",
  "%1 stopped by itself %Ln times": [
   "%1 tự dừng %Ln lần"
@@ -29,6 +30,7 @@
  "%1, in 1 country@@data": "%1, ở 1 quốc gia",
  "%1, since %2.@@In Singapore, since Tuesday.": "%1, từ %2.",
  "%1, since %2@@a company; a day": "%1, từ %2",
+ "%1. Zirah Doctor shows each with one fix.@@the findings' titles": "%1. Zirah Bác sĩ hiện từng mục kèm một cách sửa.",
  "%Ln ad and tracking companies": [
   "%Ln công ty quảng cáo và theo dõi"
  ],
@@ -50,6 +52,9 @@
  "%Ln days of 7": [
   "%Ln ngày trên 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln thiết bị đã được cắm vào trong lúc cho mượn"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nơi mới"
  ],
@@ -59,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "%Ln trong những nơi còn lại chưa rõ."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln tệp của bạn đã bị mở. Ghi chép cho biết tệp nào."
+ ],
  "%Ln older versions kept.": [
   "Giữ %Ln phiên bản cũ."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln ổ USB đã được cắm vào trong lúc cho mượn"
  ],
  "%Ln tries stopped": [
   "%Ln lần đã bị chặn"
@@ -79,8 +90,11 @@
  "1 app was updated@@a short title": "1 ứng dụng đã được cập nhật",
  "1 app went online.": "1 ứng dụng đã trực tuyến.",
  "1 app went online@@a short title": "1 ứng dụng đã trực tuyến",
+ "1 device was plugged in while it was lent": "1 thiết bị đã được cắm vào trong lúc cho mượn",
  "1 new place@@that an app went to": "1 nơi mới",
+ "1 of your files was opened. The note says which.": "1 tệp của bạn đã bị mở. Ghi chép cho biết tệp nào.",
  "1 older version kept.": "Giữ 1 phiên bản cũ.",
+ "1 stick was plugged in while it was lent": "1 ổ USB đã được cắm vào trong lúc cho mượn",
  "1 try stopped": "1 lần đã bị chặn",
  "1 try to follow you was stopped.": "1 lần theo dõi bạn đã bị chặn.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Một cuộc gọi trong %1 vào %2, %3.",
@@ -93,6 +107,7 @@
  "A year of weeks": "Một năm các tuần",
  "About week %1": "Khoảng tuần %1",
  "Adds it up": "Cộng lại",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 đã cho phép, chỉ cho lần cho mượn đó",
  "An address without a name": "Một địa chỉ không có tên",
  "An update on %1 didn’t start, so the version before came back.": "Một bản cập nhật vào %1 không khởi động, nên phiên bản trước đã quay lại.",
  "An update to Zirah didn’t start": "Một bản cập nhật Zirah không khởi động",
@@ -135,6 +150,7 @@
  "Four lines at the top right. The whole report if you want it.": "Bốn dòng ở góc trên bên phải. Cả báo cáo nếu bạn muốn.",
  "From Backup@@where a record comes from: Zirah Backup": "Từ Sao lưu",
  "From Console and the diary@@where a record comes from: the app Console, and the diary of apps in lockers": "Từ Console và nhật ký",
+ "From Zirah Doctor, when it’s on@@where a record comes from": "Từ Zirah Bác sĩ, khi được bật",
  "Good afternoon.": "Chào buổi chiều.",
  "Good evening.": "Chào buổi tối.",
  "Good morning.": "Chào buổi sáng.",
@@ -159,6 +175,7 @@
  "It only helps if you ask him about the report.": "Chỉ có ích nếu bạn hỏi ông ấy về báo cáo.",
  "It shows its age@@a disk": "Đã cũ",
  "It still works. Its page says what was found.": "Nó vẫn chạy. Trang của nó cho biết đã tìm thấy gì.",
+ "It wasn’t let in@@a USB stick": "Không được cho vào",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Mỗi ngày nó đến %Ln nơi, cho đến %1."
  ],
@@ -180,6 +197,12 @@
  "Kept 30 days": "Giữ 30 ngày",
  "Kept 8 days": "Giữ 8 ngày",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Giữ một năm, trong thư mục cá nhân của bạn. Sau 30 ngày, tên trang web mất và số đếm vẫn còn.",
+ "Lent %Ln times: to %1.@@names": [
+  "Cho mượn %Ln lần: cho %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Cho mượn một lần: cho %1, trong %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Cho mượn một lần: cho %1, trong %2",
+ "Lent to %1, for %2@@a name; how long": "Cho %1 mượn trong %2",
  "Let It Through Again": "Cho qua lại",
  "Let it through again@@a site that's blocked": "Cho qua lại",
  "Let through@@a site": "Cho qua",
@@ -210,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ở đây không ai biết nó của ai, và nó đã nhận %1.",
  "Nobody here knows whose it is.@@a place": "Ở đây không ai biết nó của ai.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Không cái nào từng bật.",
+ "None of them were let in@@USB sticks": "Không cái nào được cho vào",
  "None was stopped.@@places": "Không nơi nào bị chặn.",
  "None went anywhere unusual.@@apps": "Không cái nào đến nơi bất thường.",
  "Not backed up on any day.": "Không sao lưu ngày nào.",
@@ -219,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Hiện không đếm gì cho báo cáo. Các tuần đang có được giữ đến khi tròn một năm.",
  "Nothing leaves": "Không gì rời đi",
  "Nothing new, nothing odd, nothing to do.": "Không có gì mới, không có gì lạ, không có gì phải làm.",
+ "Nothing of yours was reached.": "Không có gì của bạn bị đụng tới.",
  "Nothing stopped": "Không có gì bị chặn",
  "Nothing stopped by itself": "Không có gì tự dừng",
  "On %1 it didn’t work.@@the backup": "Vào %1 không chạy được.",
@@ -251,6 +276,7 @@
  "Open Updates…": "Mở Bản cập nhật…",
  "Open Week": "Mở tuần",
  "Open Week %1": "Mở tuần %1",
+ "Open Zirah Doctor…": "Mở Zirah Bác sĩ…",
  "Open week %1": "Mở tuần %1",
  "Personal › Notifications": "Cá nhân › Thông báo",
  "Pick a week in Earlier Weeks first": "Hãy chọn một tuần trong “Các tuần trước” đã",
@@ -279,6 +305,7 @@
  "Site names go after 30 days. The counts stay.": "Tên trang web mất sau 30 ngày. Số đếm vẫn còn.",
  "Sites you opened": "Trang web bạn đã mở",
  "Sites you opened in a browser": "Trang web bạn mở trong trình duyệt",
+ "Six small records on this computer, added up once a week.": "Sáu bản ghi nhỏ trên máy tính này, cộng lại mỗi tuần một lần.",
  "Space, disk health, apps that stopped": "Dung lượng, tình trạng đĩa, ứng dụng đã dừng",
  "Started %Ln times@@the computer": [
   "Đã khởi động %Ln lần"
@@ -308,16 +335,30 @@
   "Micrô đã bật %Ln lần. Camera thì chưa lần nào."
  ],
  "The microphone was on once: %1.": "Micrô đã bật một lần: %1.",
+ "The monthly check-up found %Ln things worth a look": [
+  "Đợt kiểm tra hằng tháng tìm thấy %Ln điều đáng xem qua"
+ ],
+ "The monthly check-up found %Ln things worth a look.": [
+  "Đợt kiểm tra hằng tháng tìm thấy %Ln điều đáng xem qua."
+ ],
+ "The monthly check-up found 1 thing worth a look": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua",
+ "The monthly check-up found 1 thing worth a look.": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua.",
  "The next one came on %1.@@a backup": "Lần tiếp theo diễn ra vào %1.",
+ "The note has something to look at.": "Ghi chép có điều cần xem.",
  "The professor doesn’t write at the moment.": "Hiện Giáo sư không viết.",
  "The same company as the ones from before": "Cùng công ty với những cái trước",
  "The taller the notebook, the more went online.": "Sổ càng cao, càng nhiều thứ lên mạng.",
  "The version before is in use": "Đang dùng phiên bản trước",
+ "The walls stopped %Ln tries.": [
+  "Tường ngăn đã chặn %Ln lần thử."
+ ],
+ "The walls stopped 1 try.": "Tường ngăn đã chặn 1 lần thử.",
  "The week %1 first listened to the microphone@@an app": "Tuần %1 lần đầu nghe micrô",
  "The week %1 first used the camera@@an app": "Tuần %1 lần đầu dùng camera",
  "The week %1 kept stopping@@an app": "Tuần %1 cứ dừng liên tục",
  "The week %1 went to new places@@an app": "Tuần %1 đến những nơi mới",
  "The week an update went back": "Tuần một bản cập nhật quay lui",
+ "The week of the monthly check-up": "Tuần có đợt kiểm tra hằng tháng",
  "The week the backup drive stayed in the drawer": "Tuần ổ sao lưu nằm yên trong ngăn kéo",
  "The week the disk filled up": "Tuần đĩa đầy",
  "The week the disk showed its age": "Tuần đĩa lộ vẻ cũ",
@@ -338,6 +379,7 @@
  "What came, what went back": "Cái gì đã đến, cái gì đã quay lui",
  "What changed, and if anything went back": "Điều gì đã đổi, và có gì quay lui không",
  "What is odd about %1?@@an app": "Có gì lạ về %1?",
+ "What it found worth a look@@Zirah Doctor's monthly check-up": "Những gì đáng xem qua mà nó tìm thấy",
  "What others on this computer did": "Những gì người khác trên máy tính này đã làm",
  "What was stopped": "Những gì đã bị chặn",
  "What you wrote, typed or said": "Những gì bạn viết, gõ hay nói",
@@ -355,6 +397,7 @@
  "Your mail server": "Máy chủ thư của bạn",
  "Zirah Backup isn’t set up": "Zirah Sao lưu chưa được thiết lập",
  "Zirah Backup isn’t set up.": "Zirah Sao lưu chưa được thiết lập.",
+ "Zirah Doctor shows them, each with one fix.": "Zirah Bác sĩ hiện chúng, mỗi mục kèm một cách sửa.",
  "Zirah and %Ln apps": [
   "Zirah và %Ln ứng dụng"
  ],

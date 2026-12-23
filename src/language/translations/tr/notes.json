@@ -5,6 +5,9 @@
  "%n to look at · F7": [
   "Bakılacak %n sözcük · F7"
  ],
+ "%n to look at · F7 · %1": [
+  "Bakılacak %n sözcük · F7 · %1"
+ ],
  "A chapter can't go inside itself.": "Bir bölüm kendi içine giremez.",
  "A picture inside the note": "Notun içinde bir resim",
  "Added to SUMMARY.md": "SUMMARY.md’ye eklendi",
@@ -52,6 +55,7 @@
  "Not in the contents": "İçindekiler’de yok",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notlar, geçen seferden kaydedilmemiş değişikliklerinizi sakladı. Kaydedin veya kapatıp gitmesine izin verin.",
  "Notes’ text": "Notlar’daki metin",
+ "Nothing to look at · %1": "Bakılacak bir şey yok · %1",
  "Numbered List": "Numaralı liste",
  "Open Folder as a Book…": "Klasörü kitap olarak aç…",
  "Open a Folder as a Book": "Klasörü kitap olarak aç",
