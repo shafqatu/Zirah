@@ -8,11 +8,17 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 using namespace zirah::spell;
 
@@ -243,6 +249,42 @@ private slots:
         a.readAll();
         r = ask(a, {{"id", 9}, {"op", "check"}, {"words", QJsonArray{"wrongg"}}});
         QCOMPARE(r.value("bad").toArray().size(), 0);
+    }
+
+    // Started by systemd (the socket handed over as fd 3): when we go, its
+    // socket's file stays for the next app (0.9.6 removed it, and spelling
+    // stopped two quiet minutes after the last app let go)
+    void activatedKeepsSocket()
+    {
+        QTemporaryDir home;
+        const QString config = home.path() + QStringLiteral("/.config/zirah");
+        write(config + QStringLiteral("/shell.json"), R"({"prefs": {"region.languages": "en_US"}})");
+        const QString path = home.path() + QStringLiteral("/socket");
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        QVERIFY(fd >= 0);
+        sockaddr_un addr{};
+        addr.sun_family = AF_UNIX;
+        const QByteArray p = QFile::encodeName(path);
+        QVERIFY(p.size() < int(sizeof addr.sun_path));
+        memcpy(addr.sun_path, p.constData(), p.size());
+        QCOMPARE(::bind(fd, reinterpret_cast<sockaddr *>(&addr), sizeof addr), 0);
+        QCOMPARE(::listen(fd, 8), 0);
+        {
+            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+            QVERIFY(server.listenHandedOver(fd));
+            QLocalSocket a;
+            a.connectToServer(path);
+            QVERIFY(a.waitForConnected(2000));
+            QTest::qWait(100);
+        }
+        QVERIFY(QFileInfo::exists(path));
+        // ... while a socket of its own goes with it
+        {
+            Server server(config, home.path(), QStringLiteral(ZIRAH_SPELL_TEST_LISTS));
+            QVERIFY(server.listen(home.path() + QStringLiteral("/own")));
+            QVERIFY(QFileInfo::exists(home.path() + QStringLiteral("/own")));
+        }
+        QVERIFY(!QFileInfo::exists(home.path() + QStringLiteral("/own")));
     }
 };
 
