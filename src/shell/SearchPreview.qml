@@ -274,6 +274,145 @@ Item {
         }
     }
 
+    // ---- Lend this computer… (lendshell.h): their desktop, pictured with the brass wash and the Lent tag ----
+    Item {
+        id: lendPane
+        anchors.fill: parent
+        visible: pane.kind === "lend"
+        readonly property var s: pane.kind === "lend" ? pane.row : ({})
+        readonly property bool repair: s.start === "repair"
+        readonly property string tagText: repair ? qsTr("Lent · Others: Repair shop")
+                                                 : qsTr("Lent · until %1").arg(Lend.timeText(Math.floor(Date.now() / 1000) + 3600))
+        readonly property var kinds: [{ id: "friend", label: qsTr("A friend") }, { id: "child", label: qsTr("A child") },
+                                      { id: "partner", label: qsTr("Partner") }, { id: "others", label: qsTr("Others") }]
+        Row {
+            id: lendHead
+            width: parent.width; height: 46
+            spacing: 12
+            LendKeyBadge { anchors.verticalCenter: parent.verticalCenter; size: 36 }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 48
+                Text { text: qsTr("Power card"); color: pane.t.muted; font.family: pane.t.font; font.pixelSize: Theme.fs(11) }
+                Text { width: parent.width; elide: Text.ElideRight; text: lendPane.s.label || ""; color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+            }
+        }
+        // Their desktop: your wallpaper with the brass wash, the bar's brass line and the Lent tag
+        Rectangle {
+            id: lendPicture
+            y: lendHead.height + 10
+            width: parent.width; height: 128
+            radius: pane.t.popRadius > 0 ? 10 : 0
+            color: pane.mono ? "#000000" : "#1E293B"
+            Accessible.role: Accessible.Graphic
+            Accessible.name: lendPane.tagText
+            // (made only while it shows: the wallpaper is decoded again for it)
+            Loader {
+                anchors.fill: parent; anchors.margins: pane.mono ? 2 : 3
+                active: lendPane.visible
+                sourceComponent: Item {
+                clip: true
+                Wallpaper { anchors.fill: parent }
+                LentWash { anchors.fill: parent }
+                Rectangle {
+                    width: parent.width; height: 22
+                    color: pane.t.barSolid
+                    Rectangle {
+                        visible: !pane.mono
+                        anchors.top: parent.bottom
+                        width: parent.width; height: 2
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: LendLook.brass2 }
+                            GradientStop { position: 0.5; color: LendLook.brass }
+                            GradientStop { position: 1; color: LendLook.brass2 }
+                        }
+                    }
+                    Rectangle { visible: pane.mono; anchors.top: parent.bottom; width: parent.width; height: 2; color: pane.t.text }
+                }
+                LendTagPill {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 3
+                    fontSize: 10
+                    text: lendPane.tagText
+                }
+                // Your things, locked away behind it
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                    width: lockedRow.implicitWidth + 20; height: 26
+                    radius: pane.t.popRadius > 0 ? 13 : 0
+                    color: pane.mono ? pane.t.popSolid : Qt.alpha(pane.t.popSolid, 0.92)
+                    border.width: pane.mono ? 1.5 : 0; border.color: pane.t.text
+                    Row {
+                        id: lockedRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2; color: pane.t.muted; path: LendLook.lockPath }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Your things stay locked away"); color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
+                    }
+                }
+                }
+            }
+        }
+        // Who it can be lent to; it starts on the one picked
+        Flow {
+            id: lendKinds
+            y: lendPicture.y + lendPicture.height + 12
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: lendPane.kinds
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool on: lendPane.repair ? modelData.id === "others" : modelData.id === "friend"
+                    width: kindText.implicitWidth + 18; height: 24
+                    radius: pane.t.popRadius > 0 ? 12 : 0
+                    color: on ? LendLook.pickedBg : "transparent"
+                    border.width: on ? (pane.mono ? 2 : 1.5) : 1
+                    border.color: on ? LendLook.pickedBorder : pane.t.divider
+                    Text {
+                        id: kindText
+                        anchors.centerIn: parent
+                        text: parent.modelData.id === "others" && lendPane.repair ? qsTr("Others › Repair shop") : parent.modelData.label
+                        color: pane.t.text; font.family: pane.t.font; font.pixelSize: Theme.fs(11.5); font.weight: parent.on ? Font.DemiBold : Font.Normal
+                    }
+                }
+            }
+        }
+        Body {
+            id: lendBody
+            y: lendKinds.y + lendKinds.height + 12
+            width: parent.width
+            text: (lendPane.s.detail || "") + "\n\n" + qsTr("Enter opens the Lend sheet. Nothing is lent before your password.")
+            color: pane.t.muted
+        }
+        // What stays yours, as the sheet shows it (made only while it shows)
+        Loader {
+            y: lendBody.y + lendBody.height + 16
+            width: parent.width
+            active: lendPane.visible
+            sourceComponent: Column {
+                spacing: 8
+                Head { text: qsTr("What stays yours"); font.capitalization: Font.AllUppercase }
+                Row {
+                    spacing: 10
+                    LendSealed { icon: "documents"; label: qsTr("Your files"); size: 30; tileWidth: 70 }
+                    LendSealed { icon: "passwords"; label: qsTr("Passwords"); size: 30; tileWidth: 70 }
+                    LendSealed { icon: "mail"; label: qsTr("Mail"); size: 30; tileWidth: 70 }
+                    LendSealed { icon: "webapps"; label: qsTr("Your browser"); size: 30; tileWidth: 70 }
+                    LendSealed { icon: "backup"; label: qsTr("Backup"); size: 30; tileWidth: 70 }
+                }
+            }
+        }
+        FButton {
+            anchors.bottom: parent.bottom; anchors.right: parent.right
+            primary: true
+            text: lendPane.s.label || ""
+            onClicked: pane.view.activate(pane.row, false)
+        }
+    }
+
     // ---- a sum ---------------------------------------------------------------------------------------------
     Item {
         anchors.fill: parent

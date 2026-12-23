@@ -41,6 +41,24 @@ class LockScreen : public QObject
     // The person's keyboard ways (Fcitx's keyboard-LAYOUT[-VARIANT]), the one in use first:
     // the lock screen's own keyboard types in their letters (0.9.6)
     Q_PROPERTY(QStringList keyboardWays READ keyboardWays CONSTANT)
+    // Lend it safely (src/lend/CONTRACT.md), which face this lock shows:
+    //   ""          the usual one
+    //   "takeback"  the owner's while it's lent: "Taking it back from Alex", the password only
+    //   "timeup"    the borrower's when the time's up or it was given back: the owner's password
+    //   "borrower"  the borrower's own lock while it's lent: their PIN
+    Q_PROPERTY(QString lendMode READ lendMode NOTIFY lendChanged)
+    // The "Lend this computer" button: a person's own account (not a borrower's,
+    // not the install stick's guest) on a Zirah that has the lending service
+    Q_PROPERTY(bool canLend READ canLend CONSTANT)
+    // The borrower's things, as the time's-up face counts them: {count, bytes, size}
+    Q_PROPERTY(QVariantMap things READ things NOTIFY lendChanged)
+    // The owner's own wallpaper from their home, on their lock while it's lent
+    // (a borrower can't read it, so can't draw a copy of this screen): a file URL or ""
+    Q_PROPERTY(QString ownPicture READ ownPicture NOTIFY lendChanged)
+    // The switch to the borrower didn't come through: the normal unlock, with why
+    Q_PROPERTY(bool switchFailed READ switchFailed NOTIFY lendChanged)
+    // Pictures only (ZIRAH_LOCK_DEMO): which picture, so a sheet can be shown open
+    Q_PROPERTY(QString demoKind READ demoKind CONSTANT)
 
   public:
     // No default: QML must take main's instance through create() (Qt 6 would
@@ -77,13 +95,43 @@ class LockScreen : public QObject
     /** A demo state for snapshots (ZIRAH_LOCK_DEMO): waiting, missed, restart… */
     void demo(const QString &kind);
 
-    Q_INVOKABLE void submit(const QString &password);
+    /** The typed password. thenLend: after the unlock, the shell opens its Lend sheet. */
+    Q_INVOKABLE void submit(const QString &password, bool thenLend = false);
     Q_INVOKABLE void restart();
     Q_INVOKABLE void shutDown();
+
+    QString lendMode() const;
+    bool canLend() const;
+    QVariantMap things() const { return m_things; }
+    QString ownPicture() const { return m_ownPicture; }
+    bool switchFailed() const { return m_switch == Switch::Failed; }
+    /** Bytes as the shell writes them ("24 MB") */
+    Q_INVOKABLE QString sizeText(double bytes) const;
+    QString demoKind() const { return m_demoKind; }
+    /** A time (unix seconds) as this lock's clock writes it ("14:05", or "2:05 pm") */
+    Q_INVOKABLE QString clockAt(qint64 secs) const;
+    /** A person's picture (Control Panel › Users) as a URL, or "" */
+    Q_INVOKABLE QString pictureOf(const QString &user) const;
+    /** Take it back, on the owner's own lock only: PAM, then zirah-lendd, then the
+        keyring with the same password, then the session. */
+    Q_INVOKABLE void takeBack(const QString &password);
+    /** More time for the borrower (until: unix seconds, 0 = until the owner takes it
+        back), on the owner's own lock only: zirah-lendd checks the password and
+        goes back to the borrower, whose lock then opens by itself. */
+    Q_INVOKABLE void moreTime(const QString &password, qint64 until);
+    /** The borrower's time's-up face: "back" gives it back, "time" asks for more
+        time. zirah-lendd brings up the owner's own lock; no password here. */
+    Q_INVOKABLE void giveBack(const QString &want);
+    /** The owner's own lock, once it was given back or the time's up: back to the
+        borrower's desktop as it was (no password). */
+    Q_INVOKABLE void resume();
+    /** What main does once the session is given back (the shell's Lend sheet). */
+    void afterUnlock();
 
   signals:
     void stateChanged();
     void fingerChanged();
+    void lendChanged();
     void clockChanged();
     void factsChanged();
     /** The person proved who they are: give the session back. */
@@ -93,8 +141,24 @@ class LockScreen : public QObject
     void fingerState(const QString &token, const QString &state, const QString &json);
 
   private:
+    // What a password that PAM said yes to goes on to do
+    enum class Then { Unlock, Lend, TakeBack };
     void startHelper();
     void readHelper();
+    void proved();
+    void giveSessionBack();
+    void openKeyringThenGiveBack();
+    void lendStatus();
+    void lendAnswered(bool ok, const QString &why);
+    void countThings();
+    void sendPassword(const QByteArray &pw, Then then);
+    bool passwordOnly() const;
+    bool keyringAfter() const;
+    bool borrowerAccount() const;
+    void lendMaybeChanged();
+    QString findOwnPicture() const;
+    void setSwitch(int stage);
+    void readySoon(const QString &call);
     void answer(const QString &text);
     void setState(const QString &s, const QString &m = {});
     void setFinger(const QString &state, int tries = 0, const QString &note = {});
@@ -118,4 +182,23 @@ class LockScreen : public QObject
     QVariantMap m_network, m_battery;
     int m_notifications = 0;
     QVariantList m_phoneCounts;
+    // Lend it safely
+    Then m_then = Then::Unlock;
+    QByteArray m_kept;           // the password, while what it unlocks is on its way (wiped after)
+    bool m_keyringToo = false;   // with it: open the keyring before giving the session back
+    QString m_lendCall;          // "", "takeback", "moretime", "giveback", "resume": zirah-lendd's answer awaited
+    bool m_lendBusy = false;     // the owner's take-back on its way
+    QString m_ownPicture;        // the owner's own wallpaper (file URL) on their lock while it's lent
+    bool m_begun = false, m_thenLend = false, m_givenBack = false, m_newHelper = false;
+    bool m_borrowerLocked = false;   // the borrower locked it themselves (their PIN face showed)
+    // The owner's lock during Switch (zirah-lendd locks the session, then starts
+    // the borrower's desktop): Starting (zirah-lendd's "switching" flag is up),
+    // Failed (it came down and the state went back to "ready")
+    struct Switch { enum { None, Starting, Failed }; };
+    int m_switch = Switch::None;
+    QTimer m_switchCap;
+    QString m_lastLendMode, m_lastLendState;
+    QVariantMap m_things;
+    QString m_demoKind;
+    QTimer m_thingsTimer;
 };

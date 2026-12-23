@@ -42,6 +42,22 @@ inPlace.forEach(function (it) {
     it.where = qsTranslate("shell", "Control Panel › %1").arg((CpItems.byId(it.page) || {}).label || it.page)
 })
 
+// Not a setting, but found beside them: "Lend this computer…" (the power
+// card's row, lendshell.h), which opens the Lend sheet; for a repair, on
+// Others with the Repair shop preset
+var lend = [
+    { id: "lend", label: "Lend this computer…", detail: "Someone else uses it. Your things stay locked away.",
+      words: "lend lending lent borrow borrower borrowing guest visitor loan" },
+    { id: "repair", label: "Lend this computer…", detail: "For a repair shop: Others, from the Repair shop preset",
+      words: "repair repairs repairer technician" }
+]
+lend.forEach(function (it) {
+    it.en = { label: it.label, detail: it.detail, words: it.words }
+    it.label = tr(it.label)
+    it.detail = tr(it.detail)
+    it.words = tr(it.words, "help search words")
+})
+
 // The words of a text, as search compares them: with fold (Say.fold, given by
 // SearchView) Urdu, Pashto and Arabic words stay words and their letter forms
 // match; letters from U+00C0 on are word letters, punctuation splits
@@ -91,6 +107,25 @@ function find(text, limit, fold) {
     }
     out.sort(function (a, b) { return b.score - a.score })
     return out.slice(0, limit || 4)
+}
+
+// The Lend row for the words typed, or null: the repair one when it fits better
+function findLend(text, fold) {
+    currentFold = fold || null
+    var want = words(text)
+    if (!want.length) return null
+    var best = null
+    for (var i = 0; i < lend.length; ++i) {
+        var it = lend[i]
+        var s = Math.max(score(it.label, it.detail + " " + it.words, want), score(it.en.label, it.en.detail + " " + it.en.words, want))
+        if (s <= 0) continue
+        // (one of its own words, "lend", "guest", "repair", makes it the top hit; "computer" alone doesn't)
+        var own = words(it.words + " " + it.en.words + " " + words(it.label)[0] + " " + words(it.en.label)[0])
+        if (want.some(function (w) { return own.some(function (o) { return begins(o, w) }) })) s += 30
+        if (!best || s > best.score)
+            best = { kind: "lend", id: it.id, start: it.id === "repair" ? "repair" : "", label: it.label, detail: it.detail, score: s }
+    }
+    return best
 }
 
 function count() { return inPlace.length + CpItems.items.length + CpItems.parts.length }

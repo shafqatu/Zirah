@@ -30,6 +30,8 @@ Window {
     }
 
     Wallpaper { anchors.fill: parent; opacity: root.width > 1 && root.height > 1 ? 1 : 0 }   // see Popup.qml
+    // A lent desktop (lendshell.h): the brass wash over the wallpaper, under the Lent tag
+    Loader { anchors.fill: parent; active: Lend.borrower; sourceComponent: LentWash {} }
     // Wayfire 0.9 shows a new lock screen only where something on the output
     // changes next, so the lock command asks for one full repaint once the
     // lock is in place ("zirah-shell --repaint"; see /etc/xdg/swayidle/config).

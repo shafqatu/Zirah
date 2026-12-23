@@ -29,6 +29,7 @@
 #include "lookup.h"
 #include "keysheet.h"
 #include "plugins.h"
+#include "lendinfo.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -1810,8 +1811,16 @@ void ShellController::runAutostart()
 // Power actions go through logind, which checks with polkit that this is the
 // active local session. Nothing here runs as root.
 void ShellController::lock() { closePanels(); runDetached({"loginctl", "lock-session"}); }
+// Lent (src/lend/CONTRACT.md, "Waits"): the borrower's desktop sleeps and locks, nothing more;
+// it ends with Give it back or the owner's password
+static bool lentHere()
+{
+    const LendInfo *lend = LendInfo::instance();
+    return lend && lend->borrower();
+}
 void ShellController::logOut()
 {
+    if (lentHere()) return;
     closePanels();
     const QString id = qEnvironmentVariable("XDG_SESSION_ID");
     const QStringList argv = id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id};
@@ -1825,8 +1834,8 @@ void ShellController::logOut()
     QTimer::singleShot(900, this, [this, argv] { runDetached(argv); });
     QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; emit leavingChanged(); } });
 }
-void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
-void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
+void ShellController::restart() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
+void ShellController::shutDown() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
 void ShellController::suspend() { closePanels(); runDetached({"systemctl", "suspend"}); }
 
 // The power menu: Log out, Restart and Shut down ask once, then happen by
@@ -1836,6 +1845,7 @@ void ShellController::suspend() { closePanels(); runDetached({"systemctl", "susp
 void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    if (lentHere()) return;
     if (m_powerStage == QLatin1String("closing") || m_powerStage == QLatin1String("waiting")) cancelPower();
     m_powerKeep = false;
     closePanels();
@@ -1866,6 +1876,7 @@ void ShellController::askPower(const QString &what)
 void ShellController::askPowerKeeping(const QString &what)
 {
     if (what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    if (lentHere()) return;
     askPower(what);
     m_powerKeep = true;
 }
