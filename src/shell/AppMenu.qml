@@ -111,8 +111,8 @@ Item {
     }
     function entriesOf(menuId) { return allEntries.filter(e => e.menu === menuId) }
     readonly property string mode: site ? "site" : drop ? "drop" : hasMenus ? "whole" : "plain"
-    // Where the rest is (the heading names the app): a Zirah app that gave no list (a sealed
-    // one: its /run/user is its own, docs/design.md) has it under its Menus button; Welcome
+    // Where the rest is (the heading names the app): a Zirah app that gave no list (none in
+    // time, or not reachable: docs/design.md) has it under its Menus button; Welcome
     // and Install Zirah have no menus at all; anything else has menus of its own
     readonly property string plainNote: {
         const id = Shell.focused.app || ""

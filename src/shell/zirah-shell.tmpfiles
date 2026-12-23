@@ -1,0 +1,5 @@
+# The protected shell's sockets (src/shell/appcommands.h, src/common/commandsocket.h):
+# only root and the shell's group may make anything here, anyone may reach a
+# socket through it (each person's is their own, 0600), and, sticky, a shell
+# removes only its own person's.
+d /run/zirah-shell 1771 root zirah-shell -
