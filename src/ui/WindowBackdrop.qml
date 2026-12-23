@@ -2,65 +2,67 @@ import QtQuick
 import Zirah.Ui
 
 // The backdrop of a Zirah app window, as USB Maker draws its window: the
-// panels (sidebar, content) float on it. Frosted and Glass: translucent glass,
-// which the compositor blurs (Full effects; solid on Basic). Gel: its blue
-// gradient. Unix Classic and Gray Classic: the theme's stripes. Mono: its
-// checkerboard. Rounded like the window.
+// panels (sidebar, content) float on it. Frosted and Glass: glass, see
+// below. Gel: its blue gradient. Unix Classic and Gray Classic: the theme's
+// stripes. Mono: its checkerboard. Rounded like the window.
 Item {
     id: backdrop
     property real radius: 0
     readonly property var t: Theme.t
+    readonly property bool glass: t.winKind === "glass"
+    // Frosted's and Glass's glass (0.9.7): the wallpaper, softened, under the
+    // glass's tint, as USB Maker does, and through it as much of the desktop
+    // behind (which the compositor blurs) as Theme.winBlend says: 0 on Basic,
+    // Balanced and on battery, where nothing blurs, so other windows never
+    // show sharp through a window; up to 1, the glass as it was until 0.9.6.
+    readonly property real blend: Theme.winBlend
 
-    readonly property bool still: Theme.level === "Basic"
+    // One band of the picture: the whole picture (whole: its size), clipped to the band
+    component Band: Item {
+        property alias source: band.source
+        property alias status: band.status
+        property size whole
+        clip: true
+        Image {
+            id: band
+            x: -parent.x; y: -parent.y
+            width: parent.whole.width; height: parent.whole.height
+            sourceSize: Qt.size(144, 90)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+        }
+    }
 
-    // Frosted and Glass with effects: see-through, and the compositor blurs
-    // what's behind
+    // Without a picture (the theme's drawn pattern, or not read yet): the
+    // glass's solid colour in its place
     Rectangle {
         anchors.fill: parent
         radius: backdrop.radius
-        visible: backdrop.t.winKind === "glass" && !picture.visible
-        color: backdrop.t.winBg
+        visible: backdrop.glass && backdrop.blend < 1 && !picture.visible
+        color: backdrop.t.winSolid
+        opacity: 1 - backdrop.blend
     }
-    // On the Basic level nothing blurs, so the window shows a softened copy
-    // of the theme's wallpaper itself, under the glass's tint, as USB Maker
-    // does: decoded tiny and drawn large, which softens it for free. No
-    // shaders (they aren't there without a GPU), so the rounded corners are
-    // two clipped bands of the picture plus four small solid quarter-circles.
+    // The softened wallpaper: decoded tiny and drawn large, which softens it
+    // for free. No shaders (they aren't there without a GPU), so the rounded
+    // corners are three bands of the picture that don't overlap (each one is
+    // see-through on its own as blend grows) plus four small solid
+    // quarter-circles.
     Item {
         id: picture
         anchors.fill: parent
-        readonly property url source: backdrop.t.winKind === "glass" && backdrop.still ? Theme.wallpaperSource : ""
+        readonly property url source: backdrop.glass && backdrop.blend < 1 ? Theme.wallpaperSource : ""
         readonly property real r: Math.min(backdrop.radius, width / 2, height / 2)
-        visible: source != "" && across.status === Image.Ready
+        readonly property size whole: Qt.size(width, height)
+        visible: source != "" && middle.status === Image.Ready
+        opacity: 1 - backdrop.blend
 
-        Item {
-            clip: true
-            y: picture.r; width: picture.width; height: picture.height - 2 * picture.r
-            Image {
-                id: across; y: -picture.r
-                width: picture.width; height: picture.height
-                source: picture.source
-                sourceSize: Qt.size(144, 90)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-            }
-        }
-        Item {
-            clip: true
-            x: picture.r; width: picture.width - 2 * picture.r; height: picture.height
-            Image {
-                x: -picture.r
-                width: picture.width; height: picture.height
-                source: picture.source
-                sourceSize: Qt.size(144, 90)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-            }
-        }
+        // The middle, the whole width; the top and the bottom between the corners
+        Band { id: middle; source: picture.source; whole: picture.whole; y: picture.r; width: picture.width; height: picture.height - 2 * picture.r }
+        Band { visible: picture.r > 0; source: picture.source; whole: picture.whole; x: picture.r; width: picture.width - 2 * picture.r; height: picture.r }
+        Band { visible: picture.r > 0; source: picture.source; whole: picture.whole; x: picture.r; y: picture.height - picture.r; width: picture.width - 2 * picture.r; height: picture.r }
         Repeater {
-            model: picture.r > 0 ? 4 : 0
+            model: picture.r > 0 && picture.source != "" ? 4 : 0
             delegate: Item {
                 required property int index
                 clip: true
@@ -75,8 +77,13 @@ Item {
                 }
             }
         }
-        // The glass's tint
-        Rectangle { anchors.fill: parent; radius: picture.r; color: backdrop.t.winTint }
+    }
+    // The glass's tint, over the picture and the desktop alike
+    Rectangle {
+        anchors.fill: parent
+        radius: backdrop.radius
+        visible: backdrop.glass
+        color: backdrop.t.winTint
     }
     Rectangle {
         anchors.fill: parent

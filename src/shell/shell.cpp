@@ -148,6 +148,9 @@ const QList<PrefSpec> &prefSpecs()
         // How see-through the top bar, the dock and the All apps grid are:
         // 0 solid to 100 clear, -1 the theme's own (Desktop & Dock › See-through)
         {"look.bar", -1, {}}, {"look.dock", -1, {}}, {"look.grid", -1, {}},
+        // And Frosted's and Glass's windows, with the cards over them: 0 solid
+        // to 100, -1 Zirah's own, 30 (Appearance › See-through windows; Theme.winSee)
+        {"look.window", -1, {}},
         {"region.languages", QString(), {}},                     // "en_GB:de_DE", in order; "" is the computer's
         {"region.formats", QString(), {}},                       // "en_GB.UTF-8"; "" is the computer's
         // Urdu, Pashto and others in Arabic letters (src/language): their hand,
@@ -781,8 +784,12 @@ void ShellController::applyThemeToCompositor()
     // "Frosted Night" and the like for the dark versions
     set({{"zirah-decoration/theme", m_dark ? m_theme + QStringLiteral(" Night") : m_theme}});
     // Layer surfaces show up with their scope as app_id.
-    // Zirah apps get it too: their sidebars are frosted.
-    set({{"blur/blur_by_default", blur ? "app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\" | app_id contains \"org.zirah.\"" : "none"}});
+    // Zirah apps get it too: their sidebars are frosted. Not when their
+    // windows are solid (Appearance › See-through windows at Solid): nothing
+    // would show through, so the blur would be work for nothing.
+    const bool windowsBlur = m_prefs.value("look.window", -1).toInt() != 0;
+    const QString panels = QStringLiteral("app_id equals \"zirah-bar\" | app_id equals \"zirah-dock\" | app_id equals \"zirah-launcher\" | app_id equals \"zirah-panel\"");
+    set({{"blur/blur_by_default", !blur ? QStringLiteral("none") : windowsBlur ? panels + QStringLiteral(" | app_id contains \"org.zirah.\"") : panels}});
     set({{"animate/duration", m_reduceMotion ? "0ms" : "220ms"}, {"animate/fade_duration", m_reduceMotion ? "0ms" : "180ms"}});
 }
 
@@ -2176,7 +2183,7 @@ void ShellController::applyPrefs(const QStringList &keys)
             applyRegion();
         }
         if (key == "clock.24h" || key == "clock.week" || key == "clock.islamic" || key == "region.formats") tickClock();
-        if (key == "a11y.solid") applyThemeToCompositor();
+        if (key == "a11y.solid" || key == "look.window") applyThemeToCompositor();
         if (key == "privacy.mic") muteMicrophones(!m_prefs.value("privacy.mic").toBool(), true);
     }
 }

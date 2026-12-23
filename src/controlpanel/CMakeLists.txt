@@ -50,6 +50,7 @@ qt_add_qml_module(zirah-control-panel
         PageHeader.qml
         PickerPopup.qml
         AppearancePage.qml
+        WindowGlassCard.qml
         FontsPage.qml
         EnvPage.qml
         HardwarePage.qml

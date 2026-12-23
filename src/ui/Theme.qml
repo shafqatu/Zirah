@@ -21,6 +21,24 @@ QtObject {
     property real barSee: -1
     property real dockSee: -1
     property real gridSee: -1
+    // How see-through Frosted's and Glass's windows are (Control Panel ›
+    // Appearance › See-through windows, 0.9.7; shell.json prefs "look.window"):
+    // 0 (solid) to 1, or -1 for Zirah's own, winOwn. The shell and every app
+    // set it (shell Main.qml, common/zirahapp.cpp).
+    property real winSee: -1
+    // Zirah's own: 30% clear. Until 0.9.6 it was the theme's glass as drawn,
+    // 45–60% clear, and other windows' words read through on battery.
+    readonly property real winOwn: 0.30
+    // How much of the blurred desktop shows through a window's glass now: at
+    // most the glass's own clearness (1 − its tint), and none at all without
+    // blur (Balanced, Basic, and on battery under Auto) or in the looks whose
+    // windows are opaque. The rest of the clear part is the wallpaper,
+    // softened (WindowBackdrop), as in USB Maker: so a window never shows
+    // other windows' words unless the person asks for it.
+    readonly property real winMost: t.winKind === "glass" ? 1 - Qt.color(t.winTint).a : 0
+    readonly property real winClear: level !== "Full" || winMost <= 0 ? 0 : Math.max(0, Math.min(winMost, winSee < 0 ? winOwn : winSee))
+    // The share of that clear part that is the desktop (the rest, the wallpaper)
+    readonly property real winBlend: winMost > 0 ? winClear / winMost : 0
     // The theme's dark version (Frosted Night, Glass Midnight, Gel Slate, Unix
     // Classic Night, Gray Classic Charcoal, Mono Inverted: the canvas board
     // "Fuller themes: light and dark"). shell.json "night".
@@ -204,8 +222,9 @@ QtObject {
         if (t.selIcon === "") t.selIcon = t.accent
         if (t.cSelBg === "") t.cSelBg = Qt.rgba(Qt.color(t.accent).r, Qt.color(t.accent).g, Qt.color(t.accent).b, 0.14)
         // The see-through colours as designed, before Basic makes them solid:
-        // the floating panels keep them, as they sit on the window's own,
-        // opaque backdrop (WindowBackdrop), not on the desktop
+        // the floating panels keep them, as they sit on the window's own
+        // backdrop (WindowBackdrop: the softened wallpaper, and as much of the
+        // blurred desktop as Theme.winClear lets through)
         t.winTint = t.winBg; t.sideTint = t.sideBg; t.cTint = t.cBg
         if (level === "Basic") {
             // No translucency without a GPU: the compositor would have to blur.
