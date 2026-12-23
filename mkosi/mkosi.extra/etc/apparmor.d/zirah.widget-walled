@@ -60,6 +60,8 @@ profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
   /usr/lib/locale/** r,
   /usr/share/** r,
   /etc/** r,
+  # The name server's address (/etc/resolv.conf points here)
+  @{run}/systemd/resolve/{stub-,}resolv.conf r,
 
   # What the C library and Qt read about the machine, and the process about
   # itself. Not "owner": it makes itself non-dumpable first thing, and then
