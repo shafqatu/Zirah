@@ -709,7 +709,7 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 
 /* Every release (releases.html): the days as a band, Ferrix's steel then Zirah's blue,
    and one entry a release, newest first */
-.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
+.days { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 24px 44px -28px var(--shadow) }
 .days li { display: grid; align-content: start; gap: 8px; padding: 14px 12px 16px; background: #fff; border-top: 8px solid #7c8899; min-height: 150px }
 .days li + li { border-left: 1px solid var(--line) }
 .days li.zirah { border-top-color: #2563eb; background: linear-gradient(#f2f6ff, #fff 60%) }
@@ -722,6 +722,7 @@ footer .credit { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid v
 .days .zirah a:hover { background: #1d54d4 }
 .days li > span { font-size: 13.5px; color: var(--muted); font-style: italic }
 .days li.none.zirah > span { color: #1d4ed8; font-style: normal; font-weight: 600 }
+.days li.none.zirah.quiet > span { color: var(--muted); font-style: italic; font-weight: 400 }
 .band-key { display: flex; gap: 18px; font-size: 13.5px; color: var(--muted) }
 .band-key span { display: inline-flex; align-items: center; gap: 7px }
 .band-key span::before { content: ""; width: 22px; height: 6px; border-radius: 3px; background: #7c8899 }
