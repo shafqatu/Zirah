@@ -321,7 +321,7 @@ Window {
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    text: choice.index === 2 ? qsTr("no end time") : qsTr("until %1").arg(Lock.clockAt(win.moreUntil(choice.index, Lock.timeText)))
+                    text: choice.index === 2 ? qsTr("no end time") : qsTr("until %1", "a time of day: until 14:00").arg(Lock.clockAt(win.moreUntil(choice.index, Lock.timeText)))
                     color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
                 MouseArea { id: choiceMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { win.moreChoice = choice.index; win.typing.forceActiveFocus() } }
@@ -796,7 +796,7 @@ Window {
                 visible: !win.moreOpen
                 width: parent.width
                 icon: win.keyPath
-                label: Lock.state === "busy" ? qsTr("Checking…") : (Lock.state === "unlocking" ? qsTr("Unlocking…") : qsTr("Take it back"))
+                label: Lock.state === "busy" ? qsTr("Checking…") : (Lock.state === "unlocking" ? qsTr("Unlocking…") : qsTr("Take it back", "the lent computer"))
                 active: Lock.state !== "busy" && Lock.state !== "unlocking"
                 onClicked: win.submit()
             }
@@ -1042,7 +1042,7 @@ Window {
             SteelButton {
                 width: parent.width
                 icon: win.keyPath
-                label: qsTr("Give it back")
+                label: qsTr("Give it back", "the lent computer")
                 active: Lock.state !== "busy" && Lock.state !== "unlocking"
                 onClicked: Lock.giveBack("back")
             }

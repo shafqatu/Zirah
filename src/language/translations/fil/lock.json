@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "Humihingi si %1 ng dagdag na oras",
  "%1 from %2 · text hidden": "%1 mula kay %2 · nakatago ang text",
+ "%1 gave this computer back.": "Ibinalik ni %1 ang computer na ito.",
+ "%1 lent this computer until %2.": "Ipinahiram ni %1 ang computer na ito hanggang %2.",
  "%1 notifications": "%1 notification",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Naghihintay ang mga ito rito, naka-lock, hanggang magpasya si %3.",
+ "%1’s things are kept": "Itinatago ang mga gamit ni %1",
+ "%n hours": [
+  "%n oras",
+  "%n oras"
+ ],
+ "%n items": [
+  "%n item",
+  "%n item"
+ ],
+ "+1 hour": "+1 oras",
+ "+30 minutes": "+30 minuto",
  "1 notification": "1 notification",
  "Alarm, ringing": "Alarm, tumutunog",
+ "Ask %1 for more time": "Humingi ng dagdag na oras kay %1",
+ "Back to %1’s desktop": "Bumalik sa desktop ni %1",
  "Darkens the background behind text": "Pinadidilim ang background sa likod ng text",
+ "Give %1 more time": "Bigyan si %1 ng dagdag na oras",
+ "Give %1 more time…": "Bigyan si %1 ng dagdag na oras…",
+ "Give more time": "Magbigay ng dagdag na oras",
+ "Given back": "Ibinalik na",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Iabot ito nang hindi muna nag-a-unlock. Hihingin ng susunod na card ang password mo, kaya ikaw lang ang makakapagpahiram nito, at ikaw lang ang makakabawi nito.",
+ "Lend…": "Ipahiram…",
+ "Lent %1 – %2 · %3": "Ipinahiram %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Ipinahiram kay %1 · %n min na lang",
+  "Ipinahiram kay %1 · %n min na lang"
+ ],
+ "Lent to %1 · given back": "Ipinahiram kay %1 · ibinalik na",
  "Makes this screen easier to read": "Ginagawang mas madaling basahin ang screen na ito",
  "Next way to type: %1": "Susunod na paraan ng pag-type: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Hindi kailangan ng password para i-snooze o ihinto ang alarm. Wala nang ibang magbubukas.",
+ "Only %1’s password ends the lending, or gives more time.": "Password lang ni %1 ang tatapos sa pagpapahiram, o magbibigay ng dagdag na oras.",
  "Restart now? Apps that are open lose what isn’t saved.": "I-restart ngayon? Mawawala sa mga bukas na app ang hindi pa na-save.",
  "Shut Down": "I-shut down",
  "Shut down now? Apps that are open lose what isn’t saved.": "I-shut down ngayon? Mawawala sa mga bukas na app ang hindi pa na-save.",
  "Someone is connected from another computer: type your password.": "May nakakonekta mula sa ibang computer: i-type ang password mo.",
+ "Starting %1’s desktop…": "Sinisimulan ang desktop ni %1…",
+ "Taking it back from %1": "Binabawi mula kay %1",
+ "That isn’t the PIN. Try again.": "Hindi iyan ang PIN. Subukang muli.",
+ "Then the computer goes back to %1.": "Pagkatapos, babalik ang computer kay %1.",
  "Timer, ringing": "Timer, tumutunog",
- "Type your password to unlock": "I-type ang password mo para mag-unlock"
+ "Type your PIN to unlock": "I-type ang PIN mo para mag-unlock",
+ "Type your password only here, on your own screen — never on %1’s": "I-type ang password mo rito lang, sa sarili mong screen — hindi kailanman sa screen ni %1",
+ "Type your password to lend this computer": "I-type ang password mo para ipahiram ang computer na ito",
+ "Type your password to unlock": "I-type ang password mo para mag-unlock",
+ "Your apps are waiting, locked": "Naghihintay ang mga app mo, naka-lock",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Muling binubuksan ng password mo ang keyring mo, kaya hindi sapat dito ang daliri mo."
 }

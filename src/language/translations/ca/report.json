@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 menys que la setmana passada",
  "%1 listened to the microphone for the first time": "%1 ha escoltat el micròfon per primera vegada",
  "%1 more than last week@@data on a disk": "%1 més que la setmana passada",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 en va permetre %1, només per a aquell préstec",
  "%1 sent@@data": "%1 enviats",
  "%1 stopped by itself %Ln times": [
   "%1 s’ha aturat sola %Ln vegada",
@@ -62,6 +63,10 @@
   "%Ln dia de 7",
   "%Ln dies de 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "S’ha connectat %Ln dispositiu durant el préstec",
+  "S’han connectat %Ln dispositius durant el préstec"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln lloc nou",
   "%Ln llocs nous"
@@ -74,9 +79,17 @@
   "%Ln dels altres no es coneix.",
   "%Ln dels altres no es coneixen."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "S’ha obert %Ln dels vostres fitxers. L’informe diu quin.",
+  "S’han obert %Ln dels vostres fitxers. L’informe diu quins."
+ ],
  "%Ln older versions kept.": [
   "%Ln versió anterior conservada.",
   "%Ln versions anteriors conservades."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "S’ha connectat %Ln memòria USB durant el préstec",
+  "S’han connectat %Ln memòries USB durant el préstec"
  ],
  "%Ln tries stopped": [
   "%Ln intent aturat",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 aplicació actualitzada",
  "1 app went online.": "1 aplicació s’ha connectat a internet.",
  "1 app went online@@a short title": "1 aplicació en línia",
+ "1 device was plugged in while it was lent": "S’ha connectat 1 dispositiu durant el préstec",
  "1 new place@@that an app went to": "1 lloc nou",
+ "1 of your files was opened. The note says which.": "S’ha obert 1 dels vostres fitxers. L’informe diu quin.",
  "1 older version kept.": "1 versió anterior conservada.",
+ "1 stick was plugged in while it was lent": "S’ha connectat 1 memòria USB durant el préstec",
  "1 try stopped": "1 intent aturat",
  "1 try to follow you was stopped.": "S’ha aturat 1 intent de seguir-vos.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Una trucada a %1 el %2, %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "Un any de setmanes",
  "About week %1": "Aproximadament la setmana %1",
  "Adds it up": "Ho suma",
+ "Allowed by %1 for that lending only@@the borrower's name": "Amb permís de %1, només per a aquell préstec",
  "An address without a name": "Una adreça sense nom",
  "An update on %1 didn’t start, so the version before came back.": "Una actualització del %1 no s’ha iniciat, així que ha tornat la versió d’abans.",
  "An update to Zirah didn’t start": "Una actualització de Zirah no s’ha iniciat",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "Només ajuda si li pregunteu per l’informe.",
  "It shows its age@@a disk": "Mostra els seus anys",
  "It still works. Its page says what was found.": "Encara funciona. La seva pàgina diu què s’ha trobat.",
+ "It wasn’t let in@@a USB stick": "Accés no permès",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Anava a %Ln al dia, fins al %1.",
   "Anava a %Ln al dia, fins al %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "Es conserva 30 dies",
  "Kept 8 days": "Es conserva 8 dies",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Es conserva un any, a la carpeta personal. Als 30 dies els noms dels llocs se’n van i els recomptes es queden.",
+ "Lent %Ln times: to %1.@@names": [
+  "Prestat %Ln vegada: a %1.",
+  "Prestat %Ln vegades: a %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Prestat una vegada: a %1, durant %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Prestat una vegada: a %1, durant %2",
+ "Lent to %1, for %2@@a name; how long": "Prestat a %1, durant %2",
  "Let It Through Again": "Deixa’l passar un altre cop",
  "Let it through again@@a site that's blocked": "Deixa’l passar un altre cop",
  "Let through@@a site": "Deixa passar",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ningú aquí sap de qui és, i ha rebut %1.",
  "Nobody here knows whose it is.@@a place": "Ningú aquí sap de qui és.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Cap d’ells no ha estat mai encès.",
+ "None of them were let in@@USB sticks": "Cap accés permès",
  "None was stopped.@@places": "Cap no s’ha aturat.",
  "None went anywhere unusual.@@apps": "Cap no ha anat enlloc d’estrany.",
  "Not backed up on any day.": "No s’ha fet còpia cap dia.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Ara no es compta res per a l’informe. Les setmanes que teniu es queden fins que tinguin un any.",
  "Nothing leaves": "No en surt res",
  "Nothing new, nothing odd, nothing to do.": "Res de nou, res d’estrany, res a fer.",
+ "Nothing of yours was reached.": "No s’ha arribat a res vostre.",
  "Nothing stopped": "Res aturat",
  "Nothing stopped by itself": "Res no s’ha aturat sol",
  "On %1 it didn’t work.@@the backup": "El %1 no va funcionar.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "La revisió mensual ha trobat 1 cosa que val la pena mirar",
  "The monthly check-up found 1 thing worth a look.": "La revisió mensual ha trobat 1 cosa que val la pena mirar.",
  "The next one came on %1.@@a backup": "La següent va arribar el %1.",
+ "The note has something to look at.": "L’informe té alguna cosa per mirar.",
  "The professor doesn’t write at the moment.": "El Professor no escriu ara mateix.",
  "The same company as the ones from before": "La mateixa empresa que els d’abans",
  "The taller the notebook, the more went online.": "Com més alt és el quadern, més s’ha connectat.",
  "The version before is in use": "S’utilitza la versió d’abans",
+ "The walls stopped %Ln tries.": [
+  "Els murs han aturat %Ln intent.",
+  "Els murs han aturat %Ln intents."
+ ],
+ "The walls stopped 1 try.": "Els murs han aturat 1 intent.",
  "The week %1 first listened to the microphone@@an app": "La setmana que %1 va escoltar el micròfon per primera vegada",
  "The week %1 first used the camera@@an app": "La setmana que %1 va utilitzar la càmera per primera vegada",
  "The week %1 kept stopping@@an app": "La setmana que %1 no parava d’aturar-se",

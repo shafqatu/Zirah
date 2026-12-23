@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 pyytää lisäaikaa",
  "%1 from %2 · text hidden": "%1 lähettäjältä %2 · teksti piilotettu",
+ "%1 gave this computer back.": "%1 antoi tämän tietokoneen takaisin.",
+ "%1 lent this computer until %2.": "%1 lainasi tämän tietokoneen %2 asti.",
  "%1 notifications": "%1 ilmoitusta",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Ne odottavat täällä lukittuina, kunnes %3 päättää.",
+ "%1’s things are kept": "Käyttäjän %1 tavarat säilytetään",
+ "%n hours": [
+  "%n tunti",
+  "%n tuntia"
+ ],
+ "%n items": [
+  "%n kohde",
+  "%n kohdetta"
+ ],
+ "+1 hour": "+1 tunti",
+ "+30 minutes": "+30 minuuttia",
  "1 notification": "1 ilmoitus",
  "Alarm, ringing": "Herätys soi",
+ "Ask %1 for more time": "Pyydä lisäaikaa käyttäjältä %1",
+ "Back to %1’s desktop": "Takaisin käyttäjän %1 työpöydälle",
  "Darkens the background behind text": "Tummentaa tekstin takana olevaa taustaa",
+ "Give %1 more time": "Anna käyttäjälle %1 lisäaikaa",
+ "Give %1 more time…": "Anna käyttäjälle %1 lisäaikaa…",
+ "Give more time": "Anna lisäaikaa",
+ "Given back": "Annettu takaisin",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Luovuta se avaamatta lukitusta ensin. Seuraava kortti kysyy salasanaasi, joten vain sinä voit lainata sen ja vain sinä voit ottaa sen takaisin.",
+ "Lend…": "Lainaa…",
+ "Lent %1 – %2 · %3": "Lainassa %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Lainassa käyttäjällä %1 · %n min jäljellä",
+  "Lainassa käyttäjällä %1 · %n min jäljellä"
+ ],
+ "Lent to %1 · given back": "Lainassa käyttäjällä %1 · annettu takaisin",
  "Makes this screen easier to read": "Helpottaa tämän näytön lukemista",
  "Next way to type: %1": "Seuraava kirjoitustapa: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Herätyksen torkuttamiseen tai pysäyttämiseen ei tarvita salasanaa. Mikään muu ei aukea.",
+ "Only %1’s password ends the lending, or gives more time.": "Vain käyttäjän %1 salasana lopettaa lainauksen tai antaa lisäaikaa.",
  "Restart now? Apps that are open lose what isn’t saved.": "Käynnistetäänkö uudelleen nyt? Avoimet sovellukset menettävät tallentamattomat muutokset.",
  "Shut Down": "Sammuta",
  "Shut down now? Apps that are open lose what isn’t saved.": "Sammutetaanko nyt? Avoimet sovellukset menettävät tallentamattomat muutokset.",
  "Someone is connected from another computer: type your password.": "Joku on yhteydessä toiselta tietokoneelta: kirjoita salasanasi.",
+ "Starting %1’s desktop…": "Käynnistetään käyttäjän %1 työpöytää…",
+ "Taking it back from %1": "Otetaan takaisin käyttäjältä %1",
+ "That isn’t the PIN. Try again.": "Se ei ole oikea PIN-koodi. Yritä uudelleen.",
+ "Then the computer goes back to %1.": "Sitten tietokone palaa käyttäjälle %1.",
  "Timer, ringing": "Ajastin soi",
- "Type your password to unlock": "Avaa lukitus kirjoittamalla salasanasi"
+ "Type your PIN to unlock": "Avaa lukitus kirjoittamalla PIN-koodisi",
+ "Type your password only here, on your own screen — never on %1’s": "Kirjoita salasanasi vain tänne, omalle näytöllesi — ei koskaan käyttäjän %1 näytölle",
+ "Type your password to lend this computer": "Lainaa tämä tietokone kirjoittamalla salasanasi",
+ "Type your password to unlock": "Avaa lukitus kirjoittamalla salasanasi",
+ "Your apps are waiting, locked": "Sovelluksesi odottavat lukittuina",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Salasanasi avaa avainnippusi uudelleen, joten sormenjälki ei riitä tässä."
 }

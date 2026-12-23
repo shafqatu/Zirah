@@ -1,0 +1,32 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 %1",
+ "%1 tomorrow": "明天 %1",
+ "A PIN has 4 to 8 digits.": "PIN 为 4 到 8 位数字。",
+ "First decide what happens to the things from the last lending.": "请先决定如何处理上次借出留下的东西。",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "这里不能再保留更多桌面了。请在“安全中心”›“借出”中移除一个。",
+ "Only a folder of yours can be shared.": "只能共享你自己的文件夹。",
+ "Only an administrator can allow driver add-ons or firmware updates.": "只有管理员才能允许驱动附加组件或固件更新。",
+ "Restart the computer before lending it again.": "再次借出前请先重启电脑。",
+ "Something in that isn’t right. Check it and try again.": "其中有些内容不对。请检查后重试。",
+ "That can’t be done just now.": "现在无法这样做。",
+ "That desktop is lent just now.": "那个桌面现在正借出中。",
+ "That didn’t work. Your desktop is as it was.": "操作没有成功。你的桌面保持原样。",
+ "That end time has passed. Pick another.": "这个结束时间已经过了。请另选一个。",
+ "That isn’t %1’s password.": "这不是 %1 的密码。",
+ "That isn’t allowed from here.": "不允许从这里这样做。",
+ "That isn’t the PIN.": "PIN 不对。",
+ "That isn’t the password.": "密码不对。",
+ "That kept desktop isn’t here any more.": "那个保留的桌面已经不在了。",
+ "The PIN couldn’t be set.": "无法设置 PIN。",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "保留桌面的密钥不在你的密钥环中。请为对方新建一个桌面。",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "无法建立防护墙，所以没有借出。你的桌面保持原样。",
+ "Their desktop didn’t start. Your desktop is as it was.": "对方的桌面没有启动。你的桌面保持原样。",
+ "Their kept desktop couldn’t be opened.": "无法打开对方保留的桌面。",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "重启后无法恢复对方的防护墙，所以只有机主可以继续。",
+ "This computer is lent already.": "这台电脑已经借出了。",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "错误次数太多。请 %n 分钟后重试。"
+ ],
+ "Your screen has to lock first. Try again.": "需要先锁定屏幕。请重试。",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirah 的借出服务没有响应。请稍后再试。"
+}

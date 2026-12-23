@@ -10,6 +10,7 @@
  "%1 less than last week@@data on a disk": "%1 mindre än förra veckan",
  "%1 listened to the microphone for the first time": "%1 lyssnade på mikrofonen för första gången",
  "%1 more than last week@@data on a disk": "%1 mer än förra veckan",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 av dem tillåtna av %2 bara för det utlånet",
  "%1 sent@@data": "%1 skickat",
  "%1 stopped by itself %Ln times": [
   "%1 stannade av sig själv %Ln gång",
@@ -62,6 +63,10 @@
   "%Ln dag av 7",
   "%Ln dagar av 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln enhet anslöts medan den var utlånad",
+  "%Ln enheter anslöts medan den var utlånad"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln ny plats",
   "%Ln nya platser"
@@ -74,9 +79,17 @@
   "%Ln av de andra är okänd.",
   "%Ln av de andra är okända."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln av dina filer öppnades. Anteckningen säger vilken.",
+  "%Ln av dina filer öppnades. Anteckningen säger vilka."
+ ],
  "%Ln older versions kept.": [
   "%Ln äldre version sparad.",
   "%Ln äldre versioner sparade."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln USB-minne sattes i medan den var utlånad",
+  "%Ln USB-minnen sattes i medan den var utlånad"
  ],
  "%Ln tries stopped": [
   "%Ln försök stoppat",
@@ -99,8 +112,11 @@
  "1 app was updated@@a short title": "1 app uppdaterades",
  "1 app went online.": "1 app gick online.",
  "1 app went online@@a short title": "1 app gick online",
+ "1 device was plugged in while it was lent": "1 enhet anslöts medan den var utlånad",
  "1 new place@@that an app went to": "1 ny plats",
+ "1 of your files was opened. The note says which.": "1 av dina filer öppnades. Anteckningen säger vilken.",
  "1 older version kept.": "1 äldre version sparad.",
+ "1 stick was plugged in while it was lent": "1 USB-minne sattes i medan den var utlånad",
  "1 try stopped": "1 försök stoppat",
  "1 try to follow you was stopped.": "1 försök att följa dig stoppades.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Ett samtal i %1 den %2, %3.",
@@ -114,6 +130,7 @@
  "A year of weeks": "Ett år av veckor",
  "About week %1": "Ungefär vecka %1",
  "Adds it up": "Räknar ihop",
+ "Allowed by %1 for that lending only@@the borrower's name": "Tillåten av %1 bara för det utlånet",
  "An address without a name": "En adress utan namn",
  "An update on %1 didn’t start, so the version before came back.": "En uppdatering den %1 startade inte, så versionen före kom tillbaka.",
  "An update to Zirah didn’t start": "En uppdatering av Zirah startade inte",
@@ -183,6 +200,7 @@
  "It only helps if you ask him about the report.": "Det hjälper bara om du frågar honom om rapporten.",
  "It shows its age@@a disk": "Den börjar bli gammal",
  "It still works. Its page says what was found.": "Den fungerar fortfarande. Dess sida säger vad som hittades.",
+ "It wasn’t let in@@a USB stick": "Det släpptes inte in",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Den gick till %Ln om dagen, fram till %1.",
   "Den gick till %Ln om dagen, fram till %1."
@@ -206,6 +224,13 @@
  "Kept 30 days": "Sparas i 30 dagar",
  "Kept 8 days": "Sparas i 8 dagar",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Sparas i ett år, i din hemmapp. Efter 30 dagar försvinner webbplatsnamnen och siffrorna finns kvar.",
+ "Lent %Ln times: to %1.@@names": [
+  "Utlånad %Ln gång: till %1.",
+  "Utlånad %Ln gånger: till %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Utlånad en gång: till %1, i %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Utlånad en gång: till %1, i %2",
+ "Lent to %1, for %2@@a name; how long": "Utlånad till %1, i %2",
  "Let It Through Again": "Släpp in den igen",
  "Let it through again@@a site that's blocked": "Släpp in den igen",
  "Let through@@a site": "Insläppt",
@@ -238,6 +263,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ingen här vet vems den är, och den fick %1.",
  "Nobody here knows whose it is.@@a place": "Ingen här vet vems den är.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Ingen av dem var någonsin på.",
+ "None of them were let in@@USB sticks": "Inget av dem släpptes in",
  "None was stopped.@@places": "Ingen stoppades.",
  "None went anywhere unusual.@@apps": "Ingen gick någonstans ovanligt.",
  "Not backed up on any day.": "Inte säkerhetskopierat någon dag.",
@@ -247,6 +273,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Inget räknas för rapporten nu. De veckor du har finns kvar tills de är ett år gamla.",
  "Nothing leaves": "Inget lämnar datorn",
  "Nothing new, nothing odd, nothing to do.": "Inget nytt, inget konstigt, inget att göra.",
+ "Nothing of yours was reached.": "Inget av ditt nåddes.",
  "Nothing stopped": "Inget stoppat",
  "Nothing stopped by itself": "Inget stannade av sig själv",
  "On %1 it didn’t work.@@the backup": "Den %1 fungerade det inte.",
@@ -358,10 +385,16 @@
  "The monthly check-up found 1 thing worth a look": "Månadens hälsokontroll hittade 1 sak som är värd en titt",
  "The monthly check-up found 1 thing worth a look.": "Månadens hälsokontroll hittade 1 sak som är värd en titt.",
  "The next one came on %1.@@a backup": "Nästa kom den %1.",
+ "The note has something to look at.": "Anteckningen har något att titta på.",
  "The professor doesn’t write at the moment.": "Professorn skriver inte just nu.",
  "The same company as the ones from before": "Samma företag som de från förut",
  "The taller the notebook, the more went online.": "Ju högre anteckningsboken är, desto mer gick online.",
  "The version before is in use": "Versionen före används",
+ "The walls stopped %Ln tries.": [
+  "Murarna stoppade %Ln försök.",
+  "Murarna stoppade %Ln försök."
+ ],
+ "The walls stopped 1 try.": "Murarna stoppade 1 försök.",
  "The week %1 first listened to the microphone@@an app": "Veckan då %1 först lyssnade på mikrofonen",
  "The week %1 first used the camera@@an app": "Veckan då %1 först använde kameran",
  "The week %1 kept stopping@@an app": "Veckan då %1 hela tiden stannade",

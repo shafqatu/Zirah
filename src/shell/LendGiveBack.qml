@@ -304,7 +304,7 @@ Item {
                     primary: true
                     enabled: !LendDesk.copying && !Lend.busy
                     icon: LendLook.keyPath
-                    text: qsTr("Give it back")
+                    text: qsTr("Give it back", "the lent computer")
                     onClicked: Lend.giveBack("back")
                 }
             }

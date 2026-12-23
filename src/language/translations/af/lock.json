@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 vra vir meer tyd",
  "%1 from %2 · text hidden": "%1 van %2 · teks versteek",
+ "%1 gave this computer back.": "%1 het hierdie rekenaar teruggegee.",
+ "%1 lent this computer until %2.": "%1 het hierdie rekenaar tot %2 uitgeleen.",
  "%1 notifications": "%1 kennisgewings",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Dit wag hier, gesluit, totdat %3 besluit.",
+ "%1’s things are kept": "%1 se goed word gehou",
+ "%n hours": [
+  "%n uur",
+  "%n uur"
+ ],
+ "%n items": [
+  "%n item",
+  "%n items"
+ ],
+ "+1 hour": "+1 uur",
+ "+30 minutes": "+30 minute",
  "1 notification": "1 kennisgewing",
  "Alarm, ringing": "Alarm, lui",
+ "Ask %1 for more time": "Vra %1 vir meer tyd",
+ "Back to %1’s desktop": "Terug na %1 se werkskerm",
  "Darkens the background behind text": "Maak die agtergrond agter teks donkerder",
+ "Give %1 more time": "Gee %1 meer tyd",
+ "Give %1 more time…": "Gee %1 meer tyd…",
+ "Give more time": "Gee meer tyd",
+ "Given back": "Teruggegee",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Gee dit oor sonder om eers te ontsluit. Die volgende kaart vra jou wagwoord, sodat net jy dit kan uitleen, en net jy dit kan terugvat.",
+ "Lend…": "Leen uit…",
+ "Lent %1 – %2 · %3": "Uitgeleen %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Aan %1 uitgeleen · %n min oor",
+  "Aan %1 uitgeleen · %n min oor"
+ ],
+ "Lent to %1 · given back": "Aan %1 uitgeleen · teruggegee",
  "Makes this screen easier to read": "Maak hierdie skerm makliker om te lees",
  "Next way to type: %1": "Volgende tikmetode: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Geen wagwoord nodig om ’n alarm te sluimer of te stop nie. Niks anders maak oop nie.",
+ "Only %1’s password ends the lending, or gives more time.": "Net %1 se wagwoord beëindig die uitleen, of gee meer tyd.",
  "Restart now? Apps that are open lose what isn’t saved.": "Herbegin nou? Programme wat oop is, verloor wat nie gestoor is nie.",
  "Shut Down": "Sit af",
  "Shut down now? Apps that are open lose what isn’t saved.": "Sit nou af? Programme wat oop is, verloor wat nie gestoor is nie.",
  "Someone is connected from another computer: type your password.": "Iemand is vanaf ’n ander rekenaar gekoppel: tik jou wagwoord.",
+ "Starting %1’s desktop…": "Begin %1 se werkskerm…",
+ "Taking it back from %1": "Vat dit terug van %1",
+ "That isn’t the PIN. Try again.": "Dit is nie die PIN nie. Probeer weer.",
+ "Then the computer goes back to %1.": "Dan gaan die rekenaar terug na %1.",
  "Timer, ringing": "Tydhouer, lui",
- "Type your password to unlock": "Tik jou wagwoord om te ontsluit"
+ "Type your PIN to unlock": "Tik jou PIN om te ontsluit",
+ "Type your password only here, on your own screen — never on %1’s": "Tik jou wagwoord net hier, op jou eie skerm — nooit op %1 s’n nie",
+ "Type your password to lend this computer": "Tik jou wagwoord om hierdie rekenaar uit te leen",
+ "Type your password to unlock": "Tik jou wagwoord om te ontsluit",
+ "Your apps are waiting, locked": "Jou programme wag, gesluit",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Jou wagwoord ontsluit weer jou sleutelring, so jou vinger is nie hier genoeg nie."
 }

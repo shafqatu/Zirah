@@ -204,7 +204,7 @@ QString LendInfo::timeText(qint64 when) const
     const qint64 days = QDate::currentDate().daysTo(t.date());
     if (days == 0) return time;
     if (days == 1) return tr("%1 tomorrow").arg(time);
-    return tr("%1 on %2").arg(time, l.toString(t.date(), QStringLiteral("d MMM")));
+    return tr("%1 on %2", "a time on a day: 14:00 on 12 Dec").arg(time, l.toString(t.date(), QStringLiteral("d MMM")));
 }
 
 void LendInfo::onProgress(const QString &step)

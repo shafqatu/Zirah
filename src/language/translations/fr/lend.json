@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 le %2",
+ "%1 tomorrow": "demain à %1",
+ "A PIN has 4 to 8 digits.": "Un code PIN compte de 4 à 8 chiffres.",
+ "First decide what happens to the things from the last lending.": "Décidez d’abord du sort des affaires du dernier prêt.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Impossible de conserver davantage de bureaux ici. Supprimez-en un dans Centre de sécurité › Prêts.",
+ "Only a folder of yours can be shared.": "Seul un de vos dossiers peut être partagé.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Seul un administrateur peut autoriser les modules complémentaires de pilotes ou les mises à jour de micrologiciel.",
+ "Restart the computer before lending it again.": "Redémarrez l’ordinateur avant de le prêter à nouveau.",
+ "Something in that isn’t right. Check it and try again.": "Quelque chose ne va pas. Vérifiez et réessayez.",
+ "That can’t be done just now.": "Ce n’est pas possible pour l’instant.",
+ "That desktop is lent just now.": "Ce bureau est prêté en ce moment.",
+ "That didn’t work. Your desktop is as it was.": "Cela n’a pas fonctionné. Votre bureau est tel qu’il était.",
+ "That end time has passed. Pick another.": "Cette heure de fin est passée. Choisissez-en une autre.",
+ "That isn’t %1’s password.": "Ce n’est pas le mot de passe de %1.",
+ "That isn’t allowed from here.": "Ce n’est pas autorisé depuis ici.",
+ "That isn’t the PIN.": "Ce n’est pas le code PIN.",
+ "That isn’t the password.": "Ce n’est pas le mot de passe.",
+ "That kept desktop isn’t here any more.": "Ce bureau conservé n’est plus là.",
+ "The PIN couldn’t be set.": "Le code PIN n’a pas pu être défini.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "La clé du bureau conservé n’est pas dans votre trousseau. Créez un nouveau bureau pour cette personne.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Les cloisons n’ont pas pu être mises en place : l’ordinateur n’a donc pas été prêté. Votre bureau est tel qu’il était.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Son bureau n’a pas démarré. Votre bureau est tel qu’il était.",
+ "Their kept desktop couldn’t be opened.": "Son bureau conservé n’a pas pu être ouvert.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Les cloisons du prêt n’ont pas pu être rétablies après le redémarrage : seul le propriétaire peut continuer.",
+ "This computer is lent already.": "Cet ordinateur est déjà prêté.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Trop d’essais erronés. Réessayez dans %n minute.",
+  "Trop d’essais erronés. Réessayez dans %n minutes."
+ ],
+ "Your screen has to lock first. Try again.": "Votre écran doit d’abord se verrouiller. Réessayez.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Le service de prêt de Zirah ne répond pas. Réessayez dans un instant."
+}

@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 de %2",
+ "%1 tomorrow": "%1 de amanhã",
+ "A PIN has 4 to 8 digits.": "Um PIN tem 4 a 8 dígitos.",
+ "First decide what happens to the things from the last lending.": "Decida primeiro o que acontece às coisas do último empréstimo.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Não é possível manter mais secretárias aqui. Remova uma em Centro de Segurança › Empréstimos.",
+ "Only a folder of yours can be shared.": "Só uma pasta sua pode ser partilhada.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Só um administrador pode permitir extras de controladores ou atualizações de firmware.",
+ "Restart the computer before lending it again.": "Reinicie o computador antes de o emprestar outra vez.",
+ "Something in that isn’t right. Check it and try again.": "Algo aí não está bem. Verifique e tente novamente.",
+ "That can’t be done just now.": "Isso não pode ser feito neste momento.",
+ "That desktop is lent just now.": "Essa secretária está emprestada neste momento.",
+ "That didn’t work. Your desktop is as it was.": "Isso não funcionou. A sua secretária está como estava.",
+ "That end time has passed. Pick another.": "Essa hora de fim já passou. Escolha outra.",
+ "That isn’t %1’s password.": "Essa não é a palavra-passe de %1.",
+ "That isn’t allowed from here.": "Isso não é permitido a partir daqui.",
+ "That isn’t the PIN.": "Esse não é o PIN.",
+ "That isn’t the password.": "Essa não é a palavra-passe.",
+ "That kept desktop isn’t here any more.": "Essa secretária mantida já não está aqui.",
+ "The PIN couldn’t be set.": "Não foi possível definir o PIN.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "A chave da secretária mantida não está no seu chaveiro. Comece uma secretária nova para a pessoa.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Não foi possível erguer os muros, por isso não foi emprestado. A sua secretária está como estava.",
+ "Their desktop didn’t start. Your desktop is as it was.": "A secretária da pessoa não iniciou. A sua secretária está como estava.",
+ "Their kept desktop couldn’t be opened.": "Não foi possível abrir a secretária mantida da pessoa.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Os muros da pessoa não puderam voltar após o reinício, por isso só o proprietário pode continuar.",
+ "This computer is lent already.": "Este computador já está emprestado.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Demasiadas tentativas erradas. Tente novamente daqui a %n minuto.",
+  "Demasiadas tentativas erradas. Tente novamente daqui a %n minutos."
+ ],
+ "Your screen has to lock first. Try again.": "O ecrã tem de ser bloqueado primeiro. Tente novamente.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "O serviço de empréstimo do Zirah não está a responder. Tente novamente daqui a pouco."
+}

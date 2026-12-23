@@ -386,7 +386,7 @@ Item {
                             width: parent.each
                             picked: sheet.until === "hour"
                             title: qsTr("An hour")
-                            sub: qsTr("until %1").arg(Lend.timeText(Math.floor(sheet.now / 1000) + 3600))
+                            sub: qsTr("until %1", "a time of day: until 14:00").arg(Lend.timeText(Math.floor(sheet.now / 1000) + 3600))
                             icon: LendLook.hourglassPath
                             onClicked: sheet.until = "hour"
                         }

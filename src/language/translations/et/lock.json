@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 küsib lisaaega",
  "%1 from %2 · text hidden": "%1 – %2 · tekst peidetud",
+ "%1 gave this computer back.": "%1 andis selle arvuti tagasi.",
+ "%1 lent this computer until %2.": "%1 laenas selle arvuti kuni %2.",
  "%1 notifications": "%1 teavitust",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Need ootavad siin lukus, kuni %3 otsustab.",
+ "%1’s things are kept": "Kasutaja %1 asjad on alles",
+ "%n hours": [
+  "%n tund",
+  "%n tundi"
+ ],
+ "%n items": [
+  "%n üksus",
+  "%n üksust"
+ ],
+ "+1 hour": "+1 tund",
+ "+30 minutes": "+30 minutit",
  "1 notification": "1 teavitus",
  "Alarm, ringing": "Äratus heliseb",
+ "Ask %1 for more time": "Küsi kasutajalt %1 lisaaega",
+ "Back to %1’s desktop": "Tagasi kasutaja %1 töölauale",
  "Darkens the background behind text": "Tumendab teksti tausta",
+ "Give %1 more time": "Anna kasutajale %1 lisaaega",
+ "Give %1 more time…": "Anna kasutajale %1 lisaaega…",
+ "Give more time": "Anna lisaaega",
+ "Given back": "Tagasi antud",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Andke see üle ilma eelnevalt lukust avamata. Järgmine kaart küsib teie parooli, nii et ainult teie saate selle laenata ja ainult teie saate selle tagasi võtta.",
+ "Lend…": "Laena…",
+ "Lent %1 – %2 · %3": "Laenatud %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Laenatud kasutajale %1 · %n min jäänud",
+  "Laenatud kasutajale %1 · %n min jäänud"
+ ],
+ "Lent to %1 · given back": "Laenatud kasutajale %1 · tagasi antud",
  "Makes this screen easier to read": "Muudab selle ekraani kergemini loetavaks",
  "Next way to type: %1": "Järgmine sisestusviis: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Äratuse edasilükkamiseks või peatamiseks pole parooli vaja. Midagi muud ei avane.",
+ "Only %1’s password ends the lending, or gives more time.": "Laenamise lõpetab või annab lisaaega ainult kasutaja %1 parool.",
  "Restart now? Apps that are open lose what isn’t saved.": "Kas taaskäivitada nüüd? Avatud rakendused kaotavad salvestamata töö.",
  "Shut Down": "Sule arvuti",
  "Shut down now? Apps that are open lose what isn’t saved.": "Kas sulgeda arvuti nüüd? Avatud rakendused kaotavad salvestamata töö.",
  "Someone is connected from another computer: type your password.": "Keegi on ühendatud teisest arvutist: sisestage oma parool.",
+ "Starting %1’s desktop…": "Kasutaja %1 töölaua käivitamine…",
+ "Taking it back from %1": "Võtan tagasi kasutajalt %1",
+ "That isn’t the PIN. Try again.": "See pole õige PIN-kood. Proovige uuesti.",
+ "Then the computer goes back to %1.": "Siis läheb arvuti tagasi kasutajale %1.",
  "Timer, ringing": "Taimer heliseb",
- "Type your password to unlock": "Lukust vabastamiseks sisestage parool"
+ "Type your PIN to unlock": "Avamiseks tippige oma PIN-kood",
+ "Type your password only here, on your own screen — never on %1’s": "Tippige oma parool ainult siia, oma ekraanile – mitte kunagi kasutaja %1 ekraanile",
+ "Type your password to lend this computer": "Selle arvuti laenamiseks tippige oma parool",
+ "Type your password to unlock": "Lukust vabastamiseks sisestage parool",
+ "Your apps are waiting, locked": "Teie rakendused ootavad lukus",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Teie parool avab uuesti teie võtmehoidla, seega sõrmejäljest siin ei piisa."
 }

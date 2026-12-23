@@ -1,0 +1,32 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%1 ngày %2",
+ "%1 tomorrow": "%1 ngày mai",
+ "A PIN has 4 to 8 digits.": "Mã PIN có từ 4 đến 8 chữ số.",
+ "First decide what happens to the things from the last lending.": "Trước hết hãy quyết định xử lý đồ từ lần cho mượn trước.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Không giữ thêm màn hình nền nào được nữa. Loại bỏ một cái trong Trung tâm bảo mật › Cho mượn.",
+ "Only a folder of yours can be shared.": "Chỉ chia sẻ được thư mục của bạn.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Chỉ quản trị viên mới cho phép được tiện ích bổ sung trình điều khiển hoặc bản cập nhật firmware.",
+ "Restart the computer before lending it again.": "Khởi động lại máy tính trước khi cho mượn lần nữa.",
+ "Something in that isn’t right. Check it and try again.": "Có gì đó chưa đúng. Kiểm tra lại rồi thử lần nữa.",
+ "That can’t be done just now.": "Hiện không làm được việc đó.",
+ "That desktop is lent just now.": "Màn hình nền đó đang được cho mượn.",
+ "That didn’t work. Your desktop is as it was.": "Không thành công. Màn hình nền của bạn vẫn như cũ.",
+ "That end time has passed. Pick another.": "Giờ kết thúc đó đã qua. Chọn giờ khác.",
+ "That isn’t %1’s password.": "Đó không phải mật khẩu của %1.",
+ "That isn’t allowed from here.": "Không được làm việc đó từ đây.",
+ "That isn’t the PIN.": "Mã PIN không đúng.",
+ "That isn’t the password.": "Mật khẩu không đúng.",
+ "That kept desktop isn’t here any more.": "Màn hình nền được giữ lại đó không còn ở đây nữa.",
+ "The PIN couldn’t be set.": "Không đặt được mã PIN.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Khóa của màn hình nền được giữ lại không có trong chuỗi khóa của bạn. Tạo màn hình nền mới cho họ.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Không dựng được tường ngăn, nên máy chưa được cho mượn. Màn hình nền của bạn vẫn như cũ.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Màn hình nền của họ không khởi động được. Màn hình nền của bạn vẫn như cũ.",
+ "Their kept desktop couldn’t be opened.": "Không mở được màn hình nền được giữ lại của họ.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Tường ngăn của họ không khôi phục được sau khi khởi động lại, nên chỉ chủ máy mới tiếp tục được.",
+ "This computer is lent already.": "Máy tính này đang được cho mượn rồi.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Nhập sai quá nhiều lần. Thử lại sau %n phút."
+ ],
+ "Your screen has to lock first. Try again.": "Màn hình của bạn phải khóa trước. Thử lại.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Dịch vụ cho mượn của Zirah không phản hồi. Thử lại sau giây lát."
+}

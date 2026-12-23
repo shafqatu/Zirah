@@ -1,0 +1,32 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 %1",
+ "%1 tomorrow": "yarın %1",
+ "A PIN has 4 to 8 digits.": "PIN 4 ile 8 basamaklıdır.",
+ "First decide what happens to the things from the last lending.": "Önce son ödünç vermeden kalanlara ne olacağına karar verin.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "Burada daha fazla masaüstü saklanamaz. Güvenlik merkezi › Ödünç verme sayfasından birini kaldırın.",
+ "Only a folder of yours can be shared.": "Yalnızca size ait bir klasör paylaşılabilir.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "Sürücü eklentilerine ya da bellenim güncellemelerine yalnızca bir yönetici izin verebilir.",
+ "Restart the computer before lending it again.": "Yeniden ödünç vermeden önce bilgisayarı yeniden başlatın.",
+ "Something in that isn’t right. Check it and try again.": "Bunda doğru olmayan bir şey var. Denetleyip yeniden deneyin.",
+ "That can’t be done just now.": "Bu şu anda yapılamıyor.",
+ "That desktop is lent just now.": "O masaüstü şu anda ödünçte.",
+ "That didn’t work. Your desktop is as it was.": "Bu işe yaramadı. Masaüstünüz olduğu gibi duruyor.",
+ "That end time has passed. Pick another.": "O bitiş saati geçti. Başka birini seçin.",
+ "That isn’t %1’s password.": "Bu, %1 adlı kişinin parolası değil.",
+ "That isn’t allowed from here.": "Buradan buna izin verilmiyor.",
+ "That isn’t the PIN.": "Bu doğru PIN değil.",
+ "That isn’t the password.": "Bu doğru parola değil.",
+ "That kept desktop isn’t here any more.": "O saklanan masaüstü artık burada değil.",
+ "The PIN couldn’t be set.": "PIN ayarlanamadı.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "Saklanan masaüstünün anahtarı anahtarlığınızda yok. O kişi için yeni bir masaüstü başlatın.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "Duvarlar kurulamadı, bu yüzden ödünç verilmedi. Masaüstünüz olduğu gibi duruyor.",
+ "Their desktop didn’t start. Your desktop is as it was.": "Diğer kişinin masaüstü başlamadı. Masaüstünüz olduğu gibi duruyor.",
+ "Their kept desktop couldn’t be opened.": "Diğer kişinin saklanan masaüstü açılamadı.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "Diğer kişinin duvarları yeniden başlatmadan sonra geri gelemedi, bu yüzden yalnızca sahibi devam edebilir.",
+ "This computer is lent already.": "Bu bilgisayar zaten ödünç verildi.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "Çok fazla yanlış deneme. %n dakika sonra yeniden deneyin."
+ ],
+ "Your screen has to lock first. Try again.": "Önce ekranınızın kilitlenmesi gerekiyor. Yeniden deneyin.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirah’ın ödünç verme hizmeti yanıt vermiyor. Biraz sonra yeniden deneyin."
+}

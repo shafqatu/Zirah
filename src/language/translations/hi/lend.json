@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 को %1",
+ "%1 tomorrow": "कल %1",
+ "A PIN has 4 to 8 digits.": "PIN में 4 से 8 अंक होते हैं।",
+ "First decide what happens to the things from the last lending.": "पहले तय करें कि पिछले उधार की चीज़ों का क्या होगा।",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "यहाँ और डेस्कटॉप नहीं रखे जा सकते। सुरक्षा केंद्र › उधार देना में से एक हटाएँ।",
+ "Only a folder of yours can be shared.": "सिर्फ़ आपका कोई फ़ोल्डर ही शेयर किया जा सकता है।",
+ "Only an administrator can allow driver add-ons or firmware updates.": "सिर्फ़ एडमिन ही ड्राइवर ऐड-ऑन या फ़र्मवेयर अपडेट की अनुमति दे सकता है।",
+ "Restart the computer before lending it again.": "दोबारा उधार देने से पहले कंप्यूटर रीस्टार्ट करें।",
+ "Something in that isn’t right. Check it and try again.": "इसमें कुछ सही नहीं है। जाँचें और फिर से कोशिश करें।",
+ "That can’t be done just now.": "यह अभी नहीं हो सकता।",
+ "That desktop is lent just now.": "वह डेस्कटॉप अभी उधार पर है।",
+ "That didn’t work. Your desktop is as it was.": "यह काम नहीं हुआ। आपका डेस्कटॉप पहले जैसा है।",
+ "That end time has passed. Pick another.": "ख़त्म होने का वह समय निकल चुका है। कोई और चुनें।",
+ "That isn’t %1’s password.": "यह %1 का पासवर्ड नहीं है।",
+ "That isn’t allowed from here.": "यहाँ से इसकी अनुमति नहीं है।",
+ "That isn’t the PIN.": "यह सही PIN नहीं है।",
+ "That isn’t the password.": "यह सही पासवर्ड नहीं है।",
+ "That kept desktop isn’t here any more.": "रखा गया वह डेस्कटॉप अब यहाँ नहीं है।",
+ "The PIN couldn’t be set.": "PIN सेट नहीं हो सका।",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "रखे गए डेस्कटॉप की कुंजी आपकी कीरिंग में नहीं है। उनके लिए नया डेस्कटॉप शुरू करें।",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "दीवारें खड़ी नहीं की जा सकीं, इसलिए उधार नहीं दिया गया। आपका डेस्कटॉप पहले जैसा है।",
+ "Their desktop didn’t start. Your desktop is as it was.": "उनका डेस्कटॉप शुरू नहीं हुआ। आपका डेस्कटॉप पहले जैसा है।",
+ "Their kept desktop couldn’t be opened.": "उनका रखा गया डेस्कटॉप नहीं खुल सका।",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "रीस्टार्ट के बाद उनकी दीवारें वापस नहीं आ सकीं, इसलिए सिर्फ़ मालिक ही आगे बढ़ सकता है।",
+ "This computer is lent already.": "यह कंप्यूटर पहले से उधार पर है।",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "बहुत ज़्यादा गलत कोशिशें। %n मिनट बाद फिर से कोशिश करें।",
+  "बहुत ज़्यादा गलत कोशिशें। %n मिनट बाद फिर से कोशिश करें।"
+ ],
+ "Your screen has to lock first. Try again.": "पहले आपकी स्क्रीन लॉक होनी चाहिए। फिर से कोशिश करें।",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "Zirah की उधार सेवा जवाब नहीं दे रही। थोड़ी देर में फिर से कोशिश करें।"
+}

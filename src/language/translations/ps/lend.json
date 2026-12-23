@@ -1,0 +1,33 @@
+{
+ "%1 on %2@@a time on a day: 14:00 on 12 Dec": "%2 په %1",
+ "%1 tomorrow": "سبا %1",
+ "A PIN has 4 to 8 digits.": "PIN د 4 نه تر 8 پورې نمبرونه لري.",
+ "First decide what happens to the things from the last lending.": "اول فېصله وکړئ چې د تېر عاريت د څيزونو سره به څۀ کېږي.",
+ "No more desktops can be kept here. Remove one in Security Center › Lending.": "دلته نور ډېسکټاپونه نۀ شي ساتلے کېدے. په د حفاظت مرکز › عاريت کښې يو لرې کړئ.",
+ "Only a folder of yours can be shared.": "صرف ستاسو خپل فولډر شېئر کېدے شي.",
+ "Only an administrator can allow driver add-ons or firmware updates.": "د ډرائيور اېډ آنونو يا د فرم وېر اپ ډېټس اجازه صرف اېډمن ورکولے شي.",
+ "Restart the computer before lending it again.": "د بيا عاريت ورکولو نه مخکښې کمپيوټر بيا شروع کړئ.",
+ "Something in that isn’t right. Check it and try again.": "په دې کښې څۀ سم نۀ دي. چېک ئې کړئ او بيا کوشش وکړئ.",
+ "That can’t be done just now.": "دا اوس نۀ شي کېدے.",
+ "That desktop is lent just now.": "هغه ډېسکټاپ اوس په عاريت دے.",
+ "That didn’t work. Your desktop is as it was.": "دا کار ونۀ شو. ستاسو ډېسکټاپ هم هغه شان دے لکه چې وو.",
+ "That end time has passed. Pick another.": "د ختمېدو هغه وخت تېر شوے دے. بل خوښ کړئ.",
+ "That isn’t %1’s password.": "دا د %1 پاس ورډ نۀ دے.",
+ "That isn’t allowed from here.": "د دې ځاے نه د دې اجازه نشته.",
+ "That isn’t the PIN.": "دا صحيح PIN نۀ دے.",
+ "That isn’t the password.": "دا صحيح پاس ورډ نۀ دے.",
+ "That kept desktop isn’t here any more.": "هغه ساتلے شوے ډېسکټاپ نور دلته نشته.",
+ "The PIN couldn’t be set.": "PIN ونۀ ټاکلے شو.",
+ "The kept desktop’s key isn’t in your keyring. Start a new desktop for them.": "د ساتلي شوي ډېسکټاپ کۍ ستاسو په کي رِنګ کښې نشته. د دوي دپاره نوے ډېسکټاپ شروع کړئ.",
+ "The walls couldn’t be put up, so it wasn’t lent. Your desktop is as it was.": "دېوالونه ودرېدے نۀ شول، نو په عاريت ورنۀ کړے شو. ستاسو ډېسکټاپ هم هغه شان دے لکه چې وو.",
+ "Their desktop didn’t start. Your desktop is as it was.": "د دوي ډېسکټاپ شروع نۀ شو. ستاسو ډېسکټاپ هم هغه شان دے لکه چې وو.",
+ "Their kept desktop couldn’t be opened.": "د دوي ساتلے شوے ډېسکټاپ کولاؤ نۀ شو.",
+ "Their walls couldn’t come back after the restart, so only the owner can go on.": "د بيا شروع کېدو نه پس د دوي دېوالونه بېرته رانۀ غلل، نو صرف مالک مخکښې تلے شي.",
+ "This computer is lent already.": "دا کمپيوټر مخکښې نه په عاريت ورکړے شوے دے.",
+ "Too many wrong tries. Try again in %n minute(s).": [
+  "ډېر غلط کوششونه. %n منټ پس بيا کوشش وکړئ.",
+  "ډېر غلط کوششونه. %n منټه پس بيا کوشش وکړئ."
+ ],
+ "Your screen has to lock first. Try again.": "اول بايد ستاسو سکرين لاک شي. بيا کوشش وکړئ.",
+ "Zirah’s lending service isn’t answering. Try again in a moment.": "د زره د عاريت سروس ځواب نۀ ورکوي. لږ ساعت پس بيا کوشش وکړئ."
+}

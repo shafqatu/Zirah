@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "%1 kurang daripada minggu lepas",
  "%1 listened to the microphone for the first time": "%1 mendengar mikrofon buat kali pertama",
  "%1 more than last week@@data on a disk": "%1 lebih daripada minggu lepas",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%1 daripadanya dibenarkan oleh %2 untuk peminjaman itu sahaja",
  "%1 sent@@data": "%1 dihantar",
  "%1 stopped by itself %Ln times": [
   "%1 berhenti sendiri %Ln kali"
@@ -51,6 +52,9 @@
  "%Ln days of 7": [
   "%Ln hari daripada 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln peranti dipalamkan semasa ia dipinjamkan"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln tempat baharu"
  ],
@@ -60,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "%Ln daripada yang lain tidak diketahui."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln fail anda telah dibuka. Catatan menyatakan yang mana."
+ ],
  "%Ln older versions kept.": [
   "%Ln versi lama disimpan."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln pemacu USB dipalamkan semasa ia dipinjamkan"
  ],
  "%Ln tries stopped": [
   "%Ln percubaan disekat"
@@ -80,8 +90,11 @@
  "1 app was updated@@a short title": "1 apl dikemas kini",
  "1 app went online.": "1 apl dalam talian.",
  "1 app went online@@a short title": "1 apl dalam talian",
+ "1 device was plugged in while it was lent": "1 peranti dipalamkan semasa ia dipinjamkan",
  "1 new place@@that an app went to": "1 tempat baharu",
+ "1 of your files was opened. The note says which.": "1 fail anda telah dibuka. Catatan menyatakan yang mana.",
  "1 older version kept.": "1 versi lama disimpan.",
+ "1 stick was plugged in while it was lent": "1 pemacu USB dipalamkan semasa ia dipinjamkan",
  "1 try stopped": "1 percubaan disekat",
  "1 try to follow you was stopped.": "1 percubaan mengikuti anda disekat.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Panggilan dalam %1 pada %2, %3.",
@@ -94,6 +107,7 @@
  "A year of weeks": "Setahun minggu",
  "About week %1": "Tentang minggu %1",
  "Adds it up": "Menjumlahkan",
+ "Allowed by %1 for that lending only@@the borrower's name": "Dibenarkan oleh %1 untuk peminjaman itu sahaja",
  "An address without a name": "Alamat tanpa nama",
  "An update on %1 didn’t start, so the version before came back.": "Kemas kini pada %1 tidak bermula, jadi versi sebelumnya kembali.",
  "An update to Zirah didn’t start": "Kemas kini Zirah tidak bermula",
@@ -161,6 +175,7 @@
  "It only helps if you ask him about the report.": "Ia hanya membantu jika anda bertanya kepada Profesor tentang laporan.",
  "It shows its age@@a disk": "Ia menunjukkan usianya",
  "It still works. Its page says what was found.": "Ia masih berfungsi. Halamannya menyatakan apa yang ditemui.",
+ "It wasn’t let in@@a USB stick": "Ia tidak dibenarkan masuk",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Ia pergi ke %Ln sehari, sehingga %1."
  ],
@@ -182,6 +197,12 @@
  "Kept 30 days": "Disimpan 30 hari",
  "Kept 8 days": "Disimpan 8 hari",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Disimpan setahun, dalam folder rumah anda. Selepas 30 hari nama laman dibuang dan kiraannya kekal.",
+ "Lent %Ln times: to %1.@@names": [
+  "Dipinjamkan %Ln kali: kepada %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Dipinjamkan sekali: kepada %1, selama %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Dipinjamkan sekali: kepada %1, selama %2",
+ "Lent to %1, for %2@@a name; how long": "Dipinjamkan kepada %1, selama %2",
  "Let It Through Again": "Benarkan lalu semula",
  "Let it through again@@a site that's blocked": "Benarkan lalu semula",
  "Let through@@a site": "Benarkan lalu",
@@ -212,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Tiada sesiapa di sini tahu milik siapa ia, dan ia menerima %1.",
  "Nobody here knows whose it is.@@a place": "Tiada sesiapa di sini tahu milik siapa ia.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Tiada satu pun pernah dihidupkan.",
+ "None of them were let in@@USB sticks": "Tiada satu pun dibenarkan masuk",
  "None was stopped.@@places": "Tiada yang disekat.",
  "None went anywhere unusual.@@apps": "Tiada yang pergi ke tempat luar biasa.",
  "Not backed up on any day.": "Tidak disandarkan pada mana-mana hari.",
@@ -221,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Tiada apa-apa dikira untuk laporan sekarang. Minggu yang ada kekal sehingga berumur setahun.",
  "Nothing leaves": "Tiada apa-apa keluar",
  "Nothing new, nothing odd, nothing to do.": "Tiada yang baharu, tiada yang pelik, tiada apa yang perlu dibuat.",
+ "Nothing of yours was reached.": "Tiada apa-apa milik anda dicapai.",
  "Nothing stopped": "Tiada yang disekat",
  "Nothing stopped by itself": "Tiada yang berhenti sendiri",
  "On %1 it didn’t work.@@the backup": "Pada %1 ia tidak berjaya.",
@@ -321,10 +344,15 @@
  "The monthly check-up found 1 thing worth a look": "Pemeriksaan bulanan menemui 1 perkara yang perlu dilihat",
  "The monthly check-up found 1 thing worth a look.": "Pemeriksaan bulanan menemui 1 perkara yang perlu dilihat.",
  "The next one came on %1.@@a backup": "Yang seterusnya datang pada %1.",
+ "The note has something to look at.": "Catatan mempunyai sesuatu untuk dilihat.",
  "The professor doesn’t write at the moment.": "Profesor tidak menulis buat masa ini.",
  "The same company as the ones from before": "Syarikat yang sama seperti yang sebelum ini",
  "The taller the notebook, the more went online.": "Semakin tinggi buku itu, semakin banyak yang dalam talian.",
  "The version before is in use": "Versi sebelumnya sedang digunakan",
+ "The walls stopped %Ln tries.": [
+  "Dinding menghalang %Ln cubaan."
+ ],
+ "The walls stopped 1 try.": "Dinding menghalang 1 cubaan.",
  "The week %1 first listened to the microphone@@an app": "Minggu %1 mula-mula mendengar mikrofon",
  "The week %1 first used the camera@@an app": "Minggu %1 mula-mula menggunakan kamera",
  "The week %1 kept stopping@@an app": "Minggu %1 terus berhenti",

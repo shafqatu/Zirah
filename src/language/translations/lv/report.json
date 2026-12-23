@@ -11,6 +11,7 @@
  "%1 less than last week@@data on a disk": "%1 mazāk nekā pagājušajā nedēļā",
  "%1 listened to the microphone for the first time": "%1 pirmo reizi klausījās mikrofonu",
  "%1 more than last week@@data on a disk": "%1 vairāk nekā pagājušajā nedēļā",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 atļāva %1 no tām tikai tai aizdošanas reizei",
  "%1 sent@@data": "%1 nosūtīts",
  "%1 stopped by itself %Ln times": [
   "%1 apstājās pati %Ln reizi",
@@ -73,6 +74,11 @@
   "%Ln dienas no 7",
   "%Ln dienas no 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "Aizdošanas laikā tika pievienota %Ln ierīce",
+  "Aizdošanas laikā tika pievienotas %Ln ierīces",
+  "Aizdošanas laikā tika pievienots %Ln ierīču"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln jauna vieta",
   "%Ln jaunas vietas",
@@ -88,10 +94,20 @@
   "%Ln no pārējām nav zināmas.",
   "%Ln no pārējām nav zināmas."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "Tika atvērts %Ln jūsu fails. Piezīmē norādīts, kurš.",
+  "Tika atvērti %Ln jūsu faili. Piezīmē norādīts, kuri.",
+  "Tika atvērts %Ln jūsu failu. Piezīmē norādīts, kuri."
+ ],
  "%Ln older versions kept.": [
   "Saglabāta %Ln vecāka versija.",
   "Saglabātas %Ln vecākas versijas.",
   "Saglabātas %Ln vecākas versijas."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "Aizdošanas laikā tika pievienota %Ln zibatmiņa",
+  "Aizdošanas laikā tika pievienotas %Ln zibatmiņas",
+  "Aizdošanas laikā tika pievienots %Ln zibatmiņu"
  ],
  "%Ln tries stopped": [
   "%Ln mēģinājums apturēts",
@@ -118,8 +134,11 @@
  "1 app was updated@@a short title": "1 lietotne atjaunināta",
  "1 app went online.": "1 lietotne devās tiešsaistē.",
  "1 app went online@@a short title": "1 lietotne devās tiešsaistē",
+ "1 device was plugged in while it was lent": "Aizdošanas laikā tika pievienota 1 ierīce",
  "1 new place@@that an app went to": "1 jauna vieta",
+ "1 of your files was opened. The note says which.": "Tika atvērts 1 jūsu fails. Piezīmē norādīts, kurš.",
  "1 older version kept.": "Saglabāta 1 vecāka versija.",
+ "1 stick was plugged in while it was lent": "Aizdošanas laikā tika pievienota 1 zibatmiņa",
  "1 try stopped": "1 mēģinājums apturēts",
  "1 try to follow you was stopped.": "Apturēts 1 mēģinājums jums sekot.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Zvans lietotnē %1, %2, %3.",
@@ -134,6 +153,7 @@
  "A year of weeks": "Gads nedēļu",
  "About week %1": "Aptuveni %1. nedēļa",
  "Adds it up": "Saskaita",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 atļāva tikai tai aizdošanas reizei",
  "An address without a name": "Adrese bez nosaukuma",
  "An update on %1 didn’t start, so the version before came back.": "Atjauninājums lietotnei %1 neuzsāka darbu, tāpēc atgriezās iepriekšējā versija.",
  "An update to Zirah didn’t start": "Zirah atjauninājums neuzsāka darbu",
@@ -205,6 +225,7 @@
  "It only helps if you ask him about the report.": "Viņš palīdz tikai tad, ja jautājat viņam par pārskatu.",
  "It shows its age@@a disk": "Tas rāda vecuma pazīmes",
  "It still works. Its page says what was found.": "Tas joprojām darbojas. Tā lapā ir rakstīts, kas atrasts.",
+ "It wasn’t let in@@a USB stick": "Tā netika ielaista",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Tā dienā devās uz %Ln vietu, līdz %1.",
   "Tā dienā devās uz %Ln vietām, līdz %1.",
@@ -230,6 +251,14 @@
  "Kept 30 days": "Glabājas 30 dienas",
  "Kept 8 days": "Glabājas 8 dienas",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Glabājas gadu jūsu mājas mapē. Pēc 30 dienām vietņu nosaukumi pazūd, bet skaitļi paliek.",
+ "Lent %Ln times: to %1.@@names": [
+  "Aizdots %Ln reizi: %1.",
+  "Aizdots %Ln reizes: %1.",
+  "Aizdots %Ln reižu: %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Aizdots vienreiz: %1, uz %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Aizdots vienreiz: %1, uz %2",
+ "Lent to %1, for %2@@a name; how long": "Aizdots: %1, uz %2",
  "Let It Through Again": "Atkal ielaist",
  "Let it through again@@a site that's blocked": "Atkal ielaist",
  "Let through@@a site": "Ielaist",
@@ -264,6 +293,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Šeit neviens nezina, kam tā pieder, un tā saņēma %1.",
  "Nobody here knows whose it is.@@a place": "Šeit neviens nezina, kam tā pieder.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Neviena no tām nekad nebija ieslēgta.",
+ "None of them were let in@@USB sticks": "Neviena netika ielaista",
  "None was stopped.@@places": "Neviena netika apturēta.",
  "None went anywhere unusual.@@apps": "Neviena nedevās uz neierastām vietām.",
  "Not backed up on any day.": "Nevienu dienu nav dublēts.",
@@ -273,6 +303,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Pārskatam pašlaik nekas netiek skaitīts. Jau esošās nedēļas paliek, līdz tām paiet gads.",
  "Nothing leaves": "Nekas neiziet ārpus datora",
  "Nothing new, nothing odd, nothing to do.": "Nekas jauns, nekas dīvains, nekas darāms.",
+ "Nothing of yours was reached.": "Nekam no jūsu lietām netika piekļūts.",
  "Nothing stopped": "Nekas netika apturēts",
  "Nothing stopped by itself": "Nekas nav apstājies pats",
  "On %1 it didn’t work.@@the backup": "%1 tas nedarbojās.",
@@ -395,10 +426,17 @@
  "The monthly check-up found 1 thing worth a look": "Ikmēneša pārbaudē atrasta 1 lieta, ko vērts apskatīt",
  "The monthly check-up found 1 thing worth a look.": "Ikmēneša pārbaudē atrasta 1 lieta, ko vērts apskatīt.",
  "The next one came on %1.@@a backup": "Nākamais tika izveidots %1.",
+ "The note has something to look at.": "Piezīmē ir kaut kas apskatāms.",
  "The professor doesn’t write at the moment.": "Profesors šobrīd neraksta.",
  "The same company as the ones from before": "Tas pats uzņēmums, kas iepriekšējām",
  "The taller the notebook, the more went online.": "Jo augstāka piezīmju grāmatiņa, jo vairāk gāja tiešsaistē.",
  "The version before is in use": "Tiek lietota iepriekšējā versija",
+ "The walls stopped %Ln tries.": [
+  "Sienas apturēja %Ln mēģinājumu.",
+  "Sienas apturēja %Ln mēģinājumus.",
+  "Sienas apturēja %Ln mēģinājumu."
+ ],
+ "The walls stopped 1 try.": "Sienas apturēja 1 mēģinājumu.",
  "The week %1 first listened to the microphone@@an app": "Nedēļa, kad %1 pirmo reizi klausījās mikrofonu",
  "The week %1 first used the camera@@an app": "Nedēļa, kad %1 pirmo reizi izmantoja kameru",
  "The week %1 kept stopping@@an app": "Nedēļa, kad %1 turpināja apstāties",

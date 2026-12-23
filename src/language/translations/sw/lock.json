@@ -1,16 +1,55 @@
 {
+ "%1 asks for more time": "%1 anaomba muda zaidi",
  "%1 from %2 · text hidden": "%1 kutoka %2 · maandishi yamefichwa",
+ "%1 gave this computer back.": "%1 amerudisha kompyuta hii.",
+ "%1 lent this computer until %2.": "%1 ameazimisha kompyuta hii hadi %2.",
  "%1 notifications": "Arifa %1",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Vinasubiri hapa, vimefungwa, hadi %3 aamue.",
+ "%1’s things are kept": "Vitu vya %1 vimehifadhiwa",
+ "%n hours": [
+  "saa %n",
+  "saa %n"
+ ],
+ "%n items": [
+  "kipengee %n",
+  "vipengee %n"
+ ],
+ "+1 hour": "+saa 1",
+ "+30 minutes": "+dakika 30",
  "1 notification": "Arifa 1",
  "Alarm, ringing": "Kengele, inalia",
+ "Ask %1 for more time": "Mwombe %1 muda zaidi",
+ "Back to %1’s desktop": "Rudi kwenye eneo-kazi la %1",
  "Darkens the background behind text": "Hufanya mandharinyuma nyuma ya maandishi kuwa meusi",
+ "Give %1 more time": "Mpe %1 muda zaidi",
+ "Give %1 more time…": "Mpe %1 muda zaidi…",
+ "Give more time": "Toa muda zaidi",
+ "Given back": "Imerudishwa",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Ikabidhi bila kufungua kwanza. Kadi inayofuata inauliza nenosiri lako, kwa hivyo wewe pekee ndiye unaweza kuiazimisha, na wewe pekee ndiye unaweza kuichukua tena.",
+ "Lend…": "Azimisha…",
+ "Lent %1 – %2 · %3": "Imeazimishwa %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Imeazimishwa kwa %1 · imebaki dakika %n",
+  "Imeazimishwa kwa %1 · zimebaki dakika %n"
+ ],
+ "Lent to %1 · given back": "Imeazimishwa kwa %1 · imerudishwa",
  "Makes this screen easier to read": "Hurahisisha kusoma skrini hii",
  "Next way to type: %1": "Njia inayofuata ya kuandika: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Huhitaji nenosiri ili kuahirisha au kusimamisha kengele. Hakuna kingine kinachofunguka.",
+ "Only %1’s password ends the lending, or gives more time.": "Nenosiri la %1 pekee ndilo linamaliza uazimishaji, au kutoa muda zaidi.",
  "Restart now? Apps that are open lose what isn’t saved.": "Ungependa kuanzisha upya sasa? Programu zilizofunguliwa zitapoteza kile kisichohifadhiwa.",
  "Shut Down": "Zima",
  "Shut down now? Apps that are open lose what isn’t saved.": "Ungependa kuzima sasa? Programu zilizofunguliwa zitapoteza kile kisichohifadhiwa.",
  "Someone is connected from another computer: type your password.": "Kuna mtu ameunganishwa kutoka kompyuta nyingine: weka nenosiri lako.",
+ "Starting %1’s desktop…": "Inaanzisha eneo-kazi la %1…",
+ "Taking it back from %1": "Inachukuliwa tena kutoka kwa %1",
+ "That isn’t the PIN. Try again.": "Hiyo si PIN sahihi. Jaribu tena.",
+ "Then the computer goes back to %1.": "Kisha kompyuta inarudi kwa %1.",
  "Timer, ringing": "Kipima muda, kinalia",
- "Type your password to unlock": "Weka nenosiri lako ili kufungua"
+ "Type your PIN to unlock": "Andika PIN yako ili kufungua",
+ "Type your password only here, on your own screen — never on %1’s": "Andika nenosiri lako hapa tu, kwenye skrini yako mwenyewe — kamwe si kwenye ya %1",
+ "Type your password to lend this computer": "Andika nenosiri lako ili kuazimisha kompyuta hii",
+ "Type your password to unlock": "Weka nenosiri lako ili kufungua",
+ "Your apps are waiting, locked": "Programu zako zinasubiri, zimefungwa",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Nenosiri lako linafungua tena mfuko wako wa funguo, kwa hivyo kidole chako hakitoshi hapa."
 }

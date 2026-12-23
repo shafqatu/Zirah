@@ -9,6 +9,7 @@
  "%1 less than last week@@data on a disk": "Ít hơn tuần trước %1",
  "%1 listened to the microphone for the first time": "%1 đã nghe micrô lần đầu tiên",
  "%1 more than last week@@data on a disk": "Nhiều hơn tuần trước %1",
+ "%1 of them allowed by %2 for that lending only@@a number; the borrower's name": "%2 đã cho phép %1 cái, chỉ cho lần cho mượn đó",
  "%1 sent@@data": "%1 đã gửi",
  "%1 stopped by itself %Ln times": [
   "%1 tự dừng %Ln lần"
@@ -51,6 +52,9 @@
  "%Ln days of 7": [
   "%Ln ngày trên 7"
  ],
+ "%Ln devices were plugged in while it was lent": [
+  "%Ln thiết bị đã được cắm vào trong lúc cho mượn"
+ ],
  "%Ln new places@@that an app went to": [
   "%Ln nơi mới"
  ],
@@ -60,8 +64,14 @@
  "%Ln of the others aren’t known.@@places": [
   "%Ln trong những nơi còn lại chưa rõ."
  ],
+ "%Ln of your files were opened. The note says which.": [
+  "%Ln tệp của bạn đã bị mở. Ghi chép cho biết tệp nào."
+ ],
  "%Ln older versions kept.": [
   "Giữ %Ln phiên bản cũ."
+ ],
+ "%Ln sticks were plugged in while it was lent": [
+  "%Ln ổ USB đã được cắm vào trong lúc cho mượn"
  ],
  "%Ln tries stopped": [
   "%Ln lần đã bị chặn"
@@ -80,8 +90,11 @@
  "1 app was updated@@a short title": "1 ứng dụng đã được cập nhật",
  "1 app went online.": "1 ứng dụng đã trực tuyến.",
  "1 app went online@@a short title": "1 ứng dụng đã trực tuyến",
+ "1 device was plugged in while it was lent": "1 thiết bị đã được cắm vào trong lúc cho mượn",
  "1 new place@@that an app went to": "1 nơi mới",
+ "1 of your files was opened. The note says which.": "1 tệp của bạn đã bị mở. Ghi chép cho biết tệp nào.",
  "1 older version kept.": "Giữ 1 phiên bản cũ.",
+ "1 stick was plugged in while it was lent": "1 ổ USB đã được cắm vào trong lúc cho mượn",
  "1 try stopped": "1 lần đã bị chặn",
  "1 try to follow you was stopped.": "1 lần theo dõi bạn đã bị chặn.",
  "A call in %1 on %2, %3.@@an app, a day, how long": "Một cuộc gọi trong %1 vào %2, %3.",
@@ -94,6 +107,7 @@
  "A year of weeks": "Một năm các tuần",
  "About week %1": "Khoảng tuần %1",
  "Adds it up": "Cộng lại",
+ "Allowed by %1 for that lending only@@the borrower's name": "%1 đã cho phép, chỉ cho lần cho mượn đó",
  "An address without a name": "Một địa chỉ không có tên",
  "An update on %1 didn’t start, so the version before came back.": "Một bản cập nhật vào %1 không khởi động, nên phiên bản trước đã quay lại.",
  "An update to Zirah didn’t start": "Một bản cập nhật Zirah không khởi động",
@@ -161,6 +175,7 @@
  "It only helps if you ask him about the report.": "Chỉ có ích nếu bạn hỏi ông ấy về báo cáo.",
  "It shows its age@@a disk": "Đã cũ",
  "It still works. Its page says what was found.": "Nó vẫn chạy. Trang của nó cho biết đã tìm thấy gì.",
+ "It wasn’t let in@@a USB stick": "Không được cho vào",
  "It went to %Ln a day, until %1.@@places, a day": [
   "Mỗi ngày nó đến %Ln nơi, cho đến %1."
  ],
@@ -182,6 +197,12 @@
  "Kept 30 days": "Giữ 30 ngày",
  "Kept 8 days": "Giữ 8 ngày",
  "Kept for a year, in your home folder. After 30 days the names of sites go and the counts stay.": "Giữ một năm, trong thư mục cá nhân của bạn. Sau 30 ngày, tên trang web mất và số đếm vẫn còn.",
+ "Lent %Ln times: to %1.@@names": [
+  "Cho mượn %Ln lần: cho %1."
+ ],
+ "Lent once: to %1, for %2.@@a name; how long": "Cho mượn một lần: cho %1, trong %2.",
+ "Lent once: to %1, for %2@@a name; how long": "Cho mượn một lần: cho %1, trong %2",
+ "Lent to %1, for %2@@a name; how long": "Cho %1 mượn trong %2",
  "Let It Through Again": "Cho qua lại",
  "Let it through again@@a site that's blocked": "Cho qua lại",
  "Let through@@a site": "Cho qua",
@@ -212,6 +233,7 @@
  "Nobody here knows whose it is, and it got %1.@@a place": "Ở đây không ai biết nó của ai, và nó đã nhận %1.",
  "Nobody here knows whose it is.@@a place": "Ở đây không ai biết nó của ai.",
  "None of them was ever on.@@the camera, the microphone, the screen": "Không cái nào từng bật.",
+ "None of them were let in@@USB sticks": "Không cái nào được cho vào",
  "None was stopped.@@places": "Không nơi nào bị chặn.",
  "None went anywhere unusual.@@apps": "Không cái nào đến nơi bất thường.",
  "Not backed up on any day.": "Không sao lưu ngày nào.",
@@ -221,6 +243,7 @@
  "Nothing is counted for the report now. The weeks you have stay until they’re a year old.": "Hiện không đếm gì cho báo cáo. Các tuần đang có được giữ đến khi tròn một năm.",
  "Nothing leaves": "Không gì rời đi",
  "Nothing new, nothing odd, nothing to do.": "Không có gì mới, không có gì lạ, không có gì phải làm.",
+ "Nothing of yours was reached.": "Không có gì của bạn bị đụng tới.",
  "Nothing stopped": "Không có gì bị chặn",
  "Nothing stopped by itself": "Không có gì tự dừng",
  "On %1 it didn’t work.@@the backup": "Vào %1 không chạy được.",
@@ -321,10 +344,15 @@
  "The monthly check-up found 1 thing worth a look": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua",
  "The monthly check-up found 1 thing worth a look.": "Đợt kiểm tra hằng tháng tìm thấy 1 điều đáng xem qua.",
  "The next one came on %1.@@a backup": "Lần tiếp theo diễn ra vào %1.",
+ "The note has something to look at.": "Ghi chép có điều cần xem.",
  "The professor doesn’t write at the moment.": "Hiện Giáo sư không viết.",
  "The same company as the ones from before": "Cùng công ty với những cái trước",
  "The taller the notebook, the more went online.": "Sổ càng cao, càng nhiều thứ lên mạng.",
  "The version before is in use": "Đang dùng phiên bản trước",
+ "The walls stopped %Ln tries.": [
+  "Tường ngăn đã chặn %Ln lần thử."
+ ],
+ "The walls stopped 1 try.": "Tường ngăn đã chặn 1 lần thử.",
  "The week %1 first listened to the microphone@@an app": "Tuần %1 lần đầu nghe micrô",
  "The week %1 first used the camera@@an app": "Tuần %1 lần đầu dùng camera",
  "The week %1 kept stopping@@an app": "Tuần %1 cứ dừng liên tục",

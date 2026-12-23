@@ -1,16 +1,52 @@
 {
+ "%1 asks for more time": "%1 xin thêm thời gian",
  "%1 from %2 · text hidden": "%1 từ %2 · nội dung bị ẩn",
+ "%1 gave this computer back.": "%1 đã trả lại máy tính này.",
+ "%1 lent this computer until %2.": "%1 cho mượn máy tính này đến %2.",
  "%1 notifications": "%1 thông báo",
+ "%1 · %2. They wait here, locked, until %3 decides.": "%1 · %2. Chúng chờ ở đây, bị khóa, đến khi %3 quyết định.",
+ "%1’s things are kept": "Đồ của %1 được giữ lại",
+ "%n hours": [
+  "%n giờ"
+ ],
+ "%n items": [
+  "%n mục"
+ ],
+ "+1 hour": "+1 giờ",
+ "+30 minutes": "+30 phút",
  "1 notification": "1 thông báo",
  "Alarm, ringing": "Báo thức, đang đổ chuông",
+ "Ask %1 for more time": "Xin %1 thêm thời gian",
+ "Back to %1’s desktop": "Quay lại màn hình nền của %1",
  "Darkens the background behind text": "Làm tối nền phía sau chữ",
+ "Give %1 more time": "Cho %1 thêm thời gian",
+ "Give %1 more time…": "Cho %1 thêm thời gian…",
+ "Give more time": "Cho thêm thời gian",
+ "Given back": "Đã trả lại",
+ "Hand it over without unlocking first. The next card asks your password, so only you can lend it, and only you can take it back.": "Đưa máy mà không cần mở khóa trước. Thẻ tiếp theo hỏi mật khẩu của bạn, nên chỉ bạn mới cho mượn được, và chỉ bạn mới lấy lại được.",
+ "Lend…": "Cho mượn…",
+ "Lent %1 – %2 · %3": "Cho mượn %1 – %2 · %3",
+ "Lent to %1 · %n min left": [
+  "Cho %1 mượn · còn %n phút"
+ ],
+ "Lent to %1 · given back": "Cho %1 mượn · đã trả lại",
  "Makes this screen easier to read": "Giúp màn hình này dễ đọc hơn",
  "Next way to type: %1": "Kiểu gõ tiếp theo: %1",
  "No password needed to snooze or stop an alarm. Nothing else opens.": "Không cần mật khẩu để báo lại hoặc tắt báo thức. Không mở được gì khác.",
+ "Only %1’s password ends the lending, or gives more time.": "Chỉ mật khẩu của %1 mới kết thúc lần cho mượn hoặc cho thêm thời gian.",
  "Restart now? Apps that are open lose what isn’t saved.": "Khởi động lại ngay? Các ứng dụng đang mở sẽ mất những gì chưa lưu.",
  "Shut Down": "Tắt máy",
  "Shut down now? Apps that are open lose what isn’t saved.": "Tắt máy ngay? Các ứng dụng đang mở sẽ mất những gì chưa lưu.",
  "Someone is connected from another computer: type your password.": "Có người đang kết nối từ máy tính khác: hãy nhập mật khẩu của bạn.",
+ "Starting %1’s desktop…": "Đang khởi động màn hình nền của %1…",
+ "Taking it back from %1": "Lấy lại máy từ %1",
+ "That isn’t the PIN. Try again.": "Mã PIN không đúng. Thử lại.",
+ "Then the computer goes back to %1.": "Sau đó máy tính trở lại với %1.",
  "Timer, ringing": "Hẹn giờ, đang đổ chuông",
- "Type your password to unlock": "Nhập mật khẩu để mở khóa"
+ "Type your PIN to unlock": "Nhập mã PIN để mở khóa",
+ "Type your password only here, on your own screen — never on %1’s": "Chỉ nhập mật khẩu ở đây, trên màn hình của chính bạn — không bao giờ nhập trên màn hình của %1",
+ "Type your password to lend this computer": "Nhập mật khẩu để cho mượn máy tính này",
+ "Type your password to unlock": "Nhập mật khẩu để mở khóa",
+ "Your apps are waiting, locked": "Ứng dụng của bạn đang chờ, bị khóa",
+ "Your password unlocks your keyring again, so your finger isn’t enough here.": "Mật khẩu mở lại chuỗi khóa của bạn, nên ở đây vân tay là không đủ."
 }
