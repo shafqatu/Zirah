@@ -4,6 +4,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
@@ -11,10 +12,52 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
-#include <QProcess>
 
 namespace {
 const QString kBluez = QStringLiteral("org.bluez");
+
+// BlueZ's GetManagedObjects, as QtDBus reads it
+using Interfaces = QMap<QString, QVariantMap>;
+using Managed = QMap<QDBusObjectPath, Interfaces>;
+
+// What BlueZ says, in the form busctl's JSON has it ({"data": …} for each
+// property), so one reader serves BlueZ and the pictures' sample files.
+// BlueZ isn't asked through busctl --json any more: a phone or earbuds nearby
+// carry ManufacturerData, a dictionary keyed by numbers (a{qv}), and busctl
+// can't write that as JSON ("Failed to create new json object: Invalid
+// argument"), so the whole answer was lost and Bluetooth looked gone the
+// moment the page's search heard a phone (Acer, 25 Dec 2026). What the pages
+// don't read (ManufacturerData, ServiceData, …) is left out.
+QJsonValue jsonOf(const QVariant &v)
+{
+    switch (v.metaType().id()) {
+    case QMetaType::Bool: return v.toBool();
+    case QMetaType::QString: return v.toString();
+    case QMetaType::QStringList: return QJsonArray::fromStringList(v.toStringList());
+    case QMetaType::Char: case QMetaType::SChar: case QMetaType::UChar: case QMetaType::Short: case QMetaType::UShort:
+    case QMetaType::Int: case QMetaType::UInt: case QMetaType::Long: case QMetaType::ULong: case QMetaType::LongLong: case QMetaType::ULongLong:
+        return double(v.toLongLong());
+    case QMetaType::Double: return v.toDouble();
+    default:
+        if (v.metaType() == QMetaType::fromType<QDBusObjectPath>()) return v.value<QDBusObjectPath>().path();
+        return QJsonValue();
+    }
+}
+
+QJsonObject jsonOf(const Managed &all)
+{
+    QJsonObject objects;
+    for (auto o = all.cbegin(); o != all.cend(); ++o) {
+        QJsonObject ifaces;
+        for (auto i = o.value().cbegin(); i != o.value().cend(); ++i) {
+            QJsonObject props;
+            for (auto p = i.value().cbegin(); p != i.value().cend(); ++p) props.insert(p.key(), QJsonObject{{QStringLiteral("data"), jsonOf(p.value())}});
+            ifaces.insert(i.key(), props);
+        }
+        objects.insert(o.key().path(), ifaces);
+    }
+    return objects;
+}
 
 QJsonValue prop(const QJsonObject &iface, const char *name) { return iface.value(QLatin1String(name)).toObject().value(QLatin1String("data")); }
 
@@ -61,6 +104,8 @@ Buds budsOf(const QJsonObject &dev, const QString &name)
 
 BtControl::BtControl(QObject *parent) : QObject(parent)
 {
+    qDBusRegisterMetaType<Interfaces>();
+    qDBusRegisterMetaType<Managed>();
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(250);
     connect(&m_debounce, &QTimer::timeout, this, &BtControl::refresh);
@@ -78,21 +123,24 @@ void BtControl::refresh()
     // Pictures without Bluetooth: what BlueZ would say, as busctl prints it
     if (const QString sample = qEnvironmentVariable("ZIRAH_BLUETOOTH_SAMPLE"); !sample.isEmpty()) {
         QFile f(sample);
-        if (f.open(QIODevice::ReadOnly)) readObjects(f.readAll());
+        if (f.open(QIODevice::ReadOnly)) readObjects(QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("data")).toArray().first().toObject());
         return;
     }
-    auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p] {
-        p->deleteLater();
-        readObjects(p->exitCode() == 0 ? p->readAllStandardOutput() : QByteArray());
+    QDBusMessage m = QDBusMessage::createMethodCall(kBluez, QStringLiteral("/"), QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects"));
+    // With no adapter bluetoothd doesn't run and can't be started: without this
+    // the answer "there's none" would wait for the bus to give up (25 seconds).
+    // Once it starts, its InterfacesAdded asks again.
+    m.setAutoStartService(false);
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        readObjects(r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() ? jsonOf(qdbus_cast<Managed>(r.arguments().first())) : QJsonObject());
     });
-    p->start(QStringLiteral("busctl"), {QStringLiteral("--system"), QStringLiteral("--json=short"), QStringLiteral("call"), kBluez, QStringLiteral("/"),
-                                        QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("GetManagedObjects")});
 }
 
-void BtControl::readObjects(const QByteArray &json)
+void BtControl::readObjects(const QJsonObject &objects)
 {
-    const QJsonObject objects = QJsonDocument::fromJson(json).object().value(QLatin1String("data")).toArray().first().toObject();
     m_adapter.clear();
     m_names.clear();
     m_kinds.clear();

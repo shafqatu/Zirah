@@ -36,6 +36,10 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
+#include <QDBusMetaType>
 #include <QDBusReply>
 #include <QDBusServiceWatcher>
 #include <QColor>
@@ -1764,39 +1768,45 @@ void ShellController::refreshWifiName(const QString &iface)
     p->start(busctl, {"--system", "--json=short", "call", "net.connman.iwd", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"});
 }
 
-// Bluetooth, when the Bluetooth service runs: how many devices are connected
+// Bluetooth, when the Bluetooth service runs: how many devices are connected.
+// Asked over D-Bus, not with busctl --json: a phone or earbuds nearby carry
+// ManufacturerData (a{qv}, keyed by numbers), which busctl can't write as JSON,
+// so the answer was lost and Bluetooth looked off (Acer, 25 Dec 2026).
 void ShellController::refreshBluetooth()
 {
-    static const QString busctl = QStandardPaths::findExecutable("busctl");
+    using Interfaces = QMap<QString, QVariantMap>;
+    using Managed = QMap<QDBusObjectPath, Interfaces>;
+    static const bool registered = (qDBusRegisterMetaType<Interfaces>(), qDBusRegisterMetaType<Managed>(), true);
+    Q_UNUSED(registered)
     QDBusConnection sys = QDBusConnection::systemBus();
-    if (busctl.isEmpty() || !sys.isConnected() || !sys.interface()->isServiceRegistered("org.bluez")) {
+    if (!sys.isConnected() || !sys.interface()->isServiceRegistered("org.bluez")) {
         if (m_bluetooth.value("present").toBool() || m_bluetooth.isEmpty()) {
             m_bluetooth = {{"present", false}, {"connected", 0}};
             emit factsChanged();
         }
         return;
     }
-    auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p](int, QProcess::ExitStatus) {
-        const QJsonArray data = QJsonDocument::fromJson(p->readAllStandardOutput()).object().value("data").toArray();
-        p->deleteLater();
-        const QJsonObject objects = data.isEmpty() ? QJsonObject() : data.first().toObject();
+    QDBusMessage m = QDBusMessage::createMethodCall("org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects");
+    m.setAutoStartService(false);
+    auto *w = new QDBusPendingCallWatcher(sys.asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        w->deleteLater();
+        const QDBusMessage r = w->reply();
+        const Managed objects = r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty() ? qdbus_cast<Managed>(r.arguments().first()) : Managed();
         bool powered = false;
         int connected = 0;
         QStringList names;
-        for (auto it = objects.begin(); it != objects.end(); ++it) {
-            const QJsonObject ifaces = it.value().toObject();
-            if (ifaces.value("org.bluez.Adapter1").toObject().value("Powered").toObject().value("data").toBool()) powered = true;
-            const QJsonObject dev = ifaces.value("org.bluez.Device1").toObject();
-            if (dev.value("Connected").toObject().value("data").toBool()) {
+        for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
+            if (it.value().value("org.bluez.Adapter1").value("Powered").toBool()) powered = true;
+            const QVariantMap dev = it.value().value("org.bluez.Device1");
+            if (dev.value("Connected").toBool()) {
                 ++connected;
-                names << dev.value("Alias").toObject().value("data").toString();
+                names << dev.value("Alias").toString();
             }
         }
         const QVariantMap bt{{"present", true}, {"powered", powered}, {"connected", connected}, {"names", names}};
         if (bt != m_bluetooth) { m_bluetooth = bt; emit factsChanged(); }
     });
-    p->start(busctl, {"--system", "--json=short", "call", "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"});
 }
 
 void ShellController::refreshSound()

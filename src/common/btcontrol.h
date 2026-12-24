@@ -5,6 +5,7 @@
 // confirmed by the shell, which is BlueZ's agent (src/shell/btagent.cpp).
 // The computer can be found by others only while Control Panel's Bluetooth
 // page is open (setDiscoverable while it's shown).
+#include <QJsonObject>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -63,7 +64,7 @@ private slots:
     void somethingChanged();
 
 private:
-    void readObjects(const QByteArray &json);
+    void readObjects(const QJsonObject &objects);
     void call(const QString &path, const QString &iface, const QString &method, const QString &busyPath, std::function<void()> after = {});
     void setProperty(const QString &path, const QString &iface, const QString &name, const QVariant &value);
 
