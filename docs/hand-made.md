@@ -58,6 +58,8 @@ How to use it:
 | systemd's `70-power-switch.rules` without Apple's keyboards (a Magic Keyboard's moon key arrives from hid-apple as KEY_SLEEP and slept the computer) | `mkosi/mkosi.extra/etc/udev/rules.d/70-power-switch.rules` | systemd or hid-apple no longer tagging or sending that key. Compare with each systemd's original | Delete the copy |
 | `ps_PK` locale (glibc has only `ps_AF`; the rest is glibc's ps_AF), and SUPPORTED with ".UTF-8" where glibc's list leaves it out | `mkosi/mkosi.extra/usr/share/i18n/locales/ps_PK`, `/usr/share/zirah/SUPPORTED` | glibc adding `ps_PK` | Delete the copy |
 | Microsoft's code-signing and time-stamping roots (authroot list of 7 Nov 2026) | `mkosi/mkosi.extra/usr/share/zirah/windows/*.pem` | No Debian package: refresh by hand with `scripts/code-signing-roots.sh` | — |
+| libpiper 1.9.2 (OHF-Voice/piper1-gpl `v1.9.2`, commit `d38c23a6bfcd8f35341a01f44136883a622402bd`, GPL-3.0-or-later): seven files of its `libpiper/`, unchanged (git blob SHA-1s match), built as the static `zirah-piper` against Debian's ONNX Runtime 1.21, eSpeak NG 1.52 and nlohmann-json instead of upstream's downloads; Japanese left out (`zirah/no_japanese.cpp` stands in for Open JTalk) | `src/readaloud/piper/` (`ZIRAH.md` lists every file and difference), `src/readaloud/CMakeLists.txt` | A libpiper (or piper1-gpl) package in Debian 13 or trixie-backports. `make debian-check` shows piper1-gpl's newest release | Use the package, delete the folder. Until then, on a new piper1-gpl release: copy the seven files again, compare `ZIRAH.md`'s blobs, rebuild, test read aloud |
+| libpiper's `uni_algo.h` (uni-algo 1.x, MIT or public domain), inside the copy above | `src/readaloud/piper/include/uni_algo.h` | The same | Goes with the copy |
 
 Copies kept unchanged need no decision, and their licences are in `CREDITS.md`:
 TweetNaCl-js (`website/help/`), Sora (`website/fonts/`), Open Screen's
@@ -82,11 +84,14 @@ before downloading.
 | Tailscale | 1.106.6, `mkosi/addons/tailscale/addon.conf` and `…/sealed/…/addons/tailscale.conf` (`Driver=`) | Can't be built with Debian 13's Go; Tailscale's own repository | yes |
 | llama.cpp | 1.0.0+dfsg-1 (section 2) | Not in Debian 13 | yes (sid) |
 | whisper.cpp | 1.9.5+dfsg-1 (section 2) | Not in Debian 13 | yes (sid), since 0.9.8 |
+| libpiper | 1.9.2 (section 2), `PIPER_VERSION` in `src/readaloud/CMakeLists.txt` | Not in Debian | yes (GitHub releases of OHF-Voice/piper1-gpl), since 0.9.8 |
 | Hangover (ARM's Wine) | tag `hangover-11.16`, its Wine `3ea3a149…`, FEX `fa556167…`, Box64 `2f130fab…` (no checksum), `mkosi/wine/sources.sh` | Not in Debian | no: look at Hangover's releases with each Wine move |
 | llvm-mingw | 20260826, and bylaws' 20240929, `mkosi/wine/sources.sh` | Needed to build Wine's PE parts | no |
 | Wine Mono 11.3.0, Wine Gecko 2.47.4 | `mkosi/wine/sources.sh` | WineHQ's builds | no: move them with Wine |
 | Rocky Linux 9 image | `9.9-20261112.0`, `scripts/build-xwayland-satellite.sh` (`ROCKY_SHA_*`) | For the el9 build of xwayland-satellite | no |
 | stable-diffusion.cpp + its ggml | commits `25168e5e…` and `5db9ef67…`, `mkosi/addons/ai-pictures/sources.sh`; label in `addon.conf` (`DRIVER_VERSION`) | Not in Debian | no: look at leejet/stable-diffusion.cpp now and then |
+| Voice typing's Whisper models (Small q5_1, large-v3-turbo q5_0) | ggerganov/whisper.cpp on Hugging Face, revision `5359861c739e955e79d9a303bcbc70fb988958b1`, size + SHA-256 in `src/captions/models.json` | Models, not packages; downloaded only with the person's OK | no: look at the repository at each release |
+| Read aloud's natural voices | rhasspy/piper-voices on Hugging Face, one revision, each voice's size + SHA-256 (and its settings' git blob SHA-1) in `src/readaloud/voices.json` | The same | no: look at the repository at each release (serena, chaowen and the Urdu, Latvian and Slovenian voices are held back on purpose) |
 
 Add-on version labels. These are Debian package versions written into an
 add-on's description. They go stale silently when Debian updates the package,
@@ -115,8 +120,9 @@ Debian packages rebuilt here. Debian's version is followed, but each needs a
 
 Pinned downloads Debian can't replace: GeoNames (`scripts/build-places.sh`),
 kaikki.org and OPED for Urdu and Pashto (`scripts/build-dictionary-ur-ps.sh`),
-the AI's, captions' and search-by-meaning models (`src/ai/models.json`,
-`src/captions/models.json`, `src/meaning/meaning-model.json`).
+and the models of the AI, captions and voice typing, read aloud and search by
+meaning (`src/ai/models.json`, `src/captions/models.json`,
+`src/readaloud/voices.json`, `src/meaning/meaning-model.json`).
 
 ## 4. Workarounds in Zirah's code
 
@@ -217,6 +223,8 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | Chromium and Electron Wayland and IME switches | `src/common/chromiumflags.h` | the apps people run all being Chromium ≥ 140 / Electron ≥ 38 |
 | Web apps through Firefox's `zirah.cfg` | `/usr/lib/firefox-esr/zirah.cfg` | Firefox having site apps (SSB) |
 | mkosi 25.3: `SignExpectedPcr=no` and ukify signs; SBAT patched into the stub; unsigned systemd-boot removed; the "safe graphics" profile dropped in sealed builds; our own apt repository; no output folder for rclone and Rosenpass | `mkosi/mkosi.profiles/sealed/`, `scripts/build.sh`, `mkosi/rclone/`, `mkosi/rosenpass/` | a newer mkosi that signs each profile, has an SBAT setting and indexes `mkosi.packages/` reliably |
+| Voice typing's words being said are an underlined preedit, not the grey dotted text the design drew | `src/typing-fcitx/zirahtyping.cpp` | Fcitx 5's preedit formats having a colour or a dotted underline (TextFormatFlag has only Underline, HighLight, Bold…) |
+| Read aloud's word marks for natural voices are estimated from each word's share of the phonemes | `sayPiper()` in `src/readaloud/engine.cpp` | voices exported with sound timings: most piper-voices models (en_GB-cori-high among them) give libpiper none (`chunk.alignments` empty); one that has them gets exact marks |
 
 ## 5. Exceptions written into `scripts/debian-check.py`
 
