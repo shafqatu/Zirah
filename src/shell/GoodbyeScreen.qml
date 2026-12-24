@@ -18,6 +18,18 @@ Window {
     flags: Qt.FramelessWindowHint
     visible: false
     width: Screen.width; height: Screen.height
+    // The session ends a moment after this is first on the screen (ShellController::logOut)
+    property bool shown: false
+    onFrameSwapped: if (!shown) { shown = true; Shell.goodbyeShown() }
+    // Kept once made (Lazy): if the session is still there a while later (logind said no)
+    // the desktop is back, and a second Log Out shows this again
+    Connections {
+        target: Shell
+        function onLeavingChanged() {
+            if (Shell.leaving) win.visible = true
+            else { win.visible = false; win.shown = false }
+        }
+    }
 
     Component.onCompleted: {
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | Layer.AnchorBottom | Layer.AnchorLeft | Layer.AnchorRight,

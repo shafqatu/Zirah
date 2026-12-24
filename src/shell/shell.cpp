@@ -1902,13 +1902,28 @@ void ShellController::logOut()
     const QStringList argv = id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id};
     if (m_leaving) return;
     // Zirah's lit steel first (GoodbyeScreen.qml), as shutting down shows it,
-    // then the session ends: a moment for it to come up and be seen. Should
-    // the session still be here a while later (logind said no), the screen
-    // goes and the desktop is back.
+    // then the session ends: once the screen is up, a moment for it to be seen.
+    // It used to end 900 ms after asking, and on a slow computer (an emulated
+    // one, 24 Dec 2026) the screen wasn't made by then: the desktop just went
+    // black. Should it never say it's up, the session ends after 5 s all the
+    // same. Should the session still be here a while later (logind said no),
+    // the screen goes and the desktop is back.
     m_leaving = true;
+    m_leaveArgv = argv;
+    m_leaveSent = false;
     emit leavingChanged();
-    QTimer::singleShot(900, this, [this, argv] { runDetached(argv); });
-    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; emit leavingChanged(); } });
+    QTimer::singleShot(5000, this, &ShellController::leaveNow);
+}
+void ShellController::goodbyeShown()
+{
+    if (m_leaving && !m_leaveSent) QTimer::singleShot(600, this, &ShellController::leaveNow);
+}
+void ShellController::leaveNow()
+{
+    if (!m_leaving || m_leaveSent || m_leaveArgv.isEmpty()) return;   // (sampleLeaving: only pictures)
+    m_leaveSent = true;
+    runDetached(m_leaveArgv);
+    QTimer::singleShot(15000, this, [this] { if (m_leaving) { m_leaving = false; m_leaveSent = false; emit leavingChanged(); } });
 }
 void ShellController::restart() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
 void ShellController::shutDown() { if (lentHere()) return; closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }

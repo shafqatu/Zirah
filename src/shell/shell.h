@@ -291,6 +291,8 @@ public:
     int powerSeconds() const { return m_powerSeconds; }
     QString powerStage() const { return m_powerStage; }
     bool leaving() const { return m_leaving; }
+    /** The goodbye screen's first frame is on the screen: the session can end in a moment. */
+    Q_INVOKABLE void goodbyeShown();
     void sampleLeaving() { m_leaving = true; emit leavingChanged(); }   // (pictures of the shell only)
     Q_INVOKABLE QString initials(const QString &name) const;
     Q_INVOKABLE QVariantList calendarDays(int year, int month) const;
@@ -427,6 +429,9 @@ private:
     QTimer m_trimTimer;                // freed memory goes back to the system (trimSoon)
     QString m_powerAsk, m_powerStage;
     bool m_leaving = false;     // (logOut: the goodbye screen is up)
+    bool m_leaveSent = false;   // (and the session was asked to end)
+    QStringList m_leaveArgv;
+    void leaveNow();
     bool m_powerKeep = false;   // (askPowerKeeping: today's version starts next)
     int m_powerSeconds = 0;
     QTimer m_closeTimer;               // waiting for apps to close first
