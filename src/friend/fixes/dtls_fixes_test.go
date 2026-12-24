@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/pion/dtls/v2/internal/ciphersuite"
+	"github.com/pion/dtls/v2/internal/ciphersuite/types"
 	cryptosuite "github.com/pion/dtls/v2/pkg/crypto/ciphersuite"
 	"github.com/pion/dtls/v2/pkg/crypto/elliptic"
 	"github.com/pion/dtls/v2/pkg/crypto/hash"
@@ -256,5 +257,16 @@ func TestZirahHugeKeys(t *testing.T) {
 	}
 	if _, err := loadCerts([][]byte{raw}); !errors.Is(err, errPeerRSAKeyTooLarge) {
 		t.Errorf("a huge key in a chain: %v", err)
+	}
+}
+
+func TestZirahServerKeyExchangeEndsAfterHint(t *testing.T) {
+	// CVE-2026-54908: an ECDHE_PSK ServerKeyExchange whose PSK hint takes the whole message
+	// was read one byte past its end (a panic that ends the program). Now it's refused.
+	for _, body := range [][]byte{{0x00, 0x00}, {0x00, 0x02, 'h', 'i'}} {
+		m := &handshake.MessageServerKeyExchange{KeyExchangeAlgorithm: types.KeyExchangeAlgorithmPsk | types.KeyExchangeAlgorithmEcdhe}
+		if err := m.Unmarshal(body); err == nil {
+			t.Errorf("a ServerKeyExchange of only a hint (%x) was taken", body)
+		}
 	}
 }

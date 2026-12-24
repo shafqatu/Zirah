@@ -11,6 +11,7 @@ From pion/dtls v3, changed to fit v2:
   ab433f039b  the client's "Finished" is checked
   fa6e8d38a3  no RSA keys over 8192 bits (CVE-2026-135391)
   90e241cfec  a counter instead of chance for each packet's nonce (CVE-2026-26014)
+  49458d604a  a ServerKeyExchange that ends right after its PSK hint is refused, not read past its end (CVE-2026-54908)
 
 --- a/crypto.go
 +++ b/crypto.go
@@ -238,3 +239,16 @@ From pion/dtls v3, changed to fit v2:
  
  	additionalData := generateAEADAdditionalData(&pkt.Header, len(payload))
  	encryptedPayload := g.localGCM.Seal(nil, nonce, payload, additionalData)
+--- a/pkg/protocol/handshake/message_server_key_exchange.go
++++ b/pkg/protocol/handshake/message_server_key_exchange.go
+@@ -88,6 +88,10 @@
+ 		return errLengthMismatch
+ 	}
+ 
++	if len(data) == 0 {
++		return errBufferTooSmall
++	}
++
+ 	if _, ok := elliptic.CurveTypes()[elliptic.CurveType(data[0])]; ok {
+ 		m.EllipticCurveType = elliptic.CurveType(data[0])
+ 	} else {
