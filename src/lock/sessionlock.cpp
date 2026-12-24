@@ -83,28 +83,48 @@ class LockSurface : public QtWaylandClient::QWaylandShellSurface, public QtWayla
     }
     ~LockSurface() override { destroy(); }
     bool isExposed() const override { return m_configured; }
-    void applyConfigure() override { window()->resizeFromApplyConfigure(m_pending); }
+    void applyConfigure() override
+    {
+        // (Qt calls this between two frames, with its resize lock held: see the configure below)
+        window()->resizeFromApplyConfigure(m_pending);
+        if (m_unacked) {
+            ack_configure(m_serial);
+            m_unacked = false;
+        }
+    }
 
   protected:
     void ext_session_lock_surface_v1_configure(uint32_t serial, uint32_t width, uint32_t height) override
     {
-        ack_configure(serial);
         m_pending = QSize(int(width), int(height));
         if (!m_configured) {
+            ack_configure(serial);
             m_configured = true;
             // (inside the constructor's round trip the window isn't ready yet: see there)
             if (m_constructing) return;
             window()->resizeFromApplyConfigure(m_pending);
             window()->sendRecursiveExposeEvent();
         } else {
-            // Later sizes (a screen's resolution changed) wait until it isn't painting
+            // A later size (the screen's resolution or scale changed) is acked only once the
+            // window has it. After an ack every commit must have the acked size, or the
+            // compositor ends the lock surface ("committed surface dimensions do not match
+            // last acked configure") and the session stays locked behind Wayfire's crash
+            // picture. Acked at once, as before, Qt still drew a frame at the old size: a scale
+            // change redraws at once, before the new size is applied (24 December 2026). Qt
+            // applies it between frames (applyConfigure above), and with fractional scaling
+            // the window's viewport takes the new size right then, so from the ack on every
+            // commit has it. Of several sizes in a row only the last is acked (the protocol
+            // allows that).
+            m_serial = serial;
+            m_unacked = true;
             window()->applyConfigureWhenPossible();
         }
     }
 
   private:
     QSize m_pending;
-    bool m_configured = false, m_constructing = false;
+    uint32_t m_serial = 0;
+    bool m_configured = false, m_constructing = false, m_unacked = false;
     std::unique_ptr<QtWaylandClient::QWaylandShmBuffer> m_placeholder;   // the first commit's buffer
 };
 
