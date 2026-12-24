@@ -452,7 +452,7 @@ Window {
                 id: statusBar
                 visible: win.tab === "processes"
                 anchors.bottom: parent.bottom
-                width: parent.width; height: visible ? Math.round(Theme.fs(12) * 1.4 + 16) : 0
+                width: parent.width; height: visible ? Theme.footerHeight : 0   // (every app's footer)
                 Rectangle { width: parent.width; height: 1; color: win.c.divider }
                 Text {
                     x: 20; anchors.verticalCenter: parent.verticalCenter

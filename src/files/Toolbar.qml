@@ -28,7 +28,7 @@ Item {
     property color ink: c.text
     property color inkMuted: c.muted
     // The height of its pills, fields and buttons: less in a title bar
-    readonly property real ch: inHeader ? Math.max(22, Math.min(30, height - 8)) : 32
+    readonly property real ch: inHeader ? Math.max(22, Math.min(30, height - 6)) : 32   // (26 in the 32-point row)
     // A light wash behind a group, on the panel or on the title bar
     function wash(dark, light) { return inHeader ? Qt.alpha(ink, dark) : (t.dark ? Qt.rgba(1, 1, 1, dark) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, light)) }
     signal escapePressed()

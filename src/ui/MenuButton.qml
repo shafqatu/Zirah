@@ -13,7 +13,7 @@ Rectangle {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property bool strong: t.appRadius === 0 || t.style === "gel"
-    width: 38; height: 24
+    width: 38; height: 26   // (the window row's controls: TitleBar.controlHeight)
     radius: t.appRadius > 0 ? 6 : 0
     color: open ? (strong ? t.cSelBg : c.hover) : (mouse.containsMouse ? c.hover : "transparent")
     border.width: t.bevel || t.style === "mono" || open || mouse.containsMouse ? 1 : 0

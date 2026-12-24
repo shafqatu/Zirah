@@ -60,11 +60,11 @@ style_t style_for_theme(const std::string& name);
 static constexpr int RESIZE_MARGIN = 6;
 
 /**
- * Every window's one slim row (0.9.7, "menus in a slim window row"): its
- * buttons, its menus as words and its title, in every look. Zirah's own apps
- * draw theirs as high (src/ui/TitleBar.qml).
+ * Every window's one row (0.9.7, "menus in a slim window row"; 32 since 0.9.8):
+ * its buttons, its menus as words and its title, in every look. Zirah's own
+ * apps draw theirs as high (src/ui/TitleBar.qml).
  */
-static constexpr int SLIM_ROW = 26;
+static constexpr int SLIM_ROW = 32;
 
 /**
  * The word after the buttons in a frame Zirah draws (Firefox, box apps,

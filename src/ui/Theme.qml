@@ -76,6 +76,10 @@ QtObject {
         const least = px < 12 ? Math.min(12, px * 1.15) : px
         return Math.round(Math.max(px * textScale, least * Math.min(1, textScale)))
     }
+    // A window's footer (its status line) in every app: 24 at the usual text
+    // size, its words in 12 (0.9.8: it gave the window's row, TitleBar.qml, its
+    // room); larger with Large and Larger text
+    readonly property real footerHeight: Math.round(fs(12) * 1.4 + 7)
     // Text size names (shell.json "textSize") and their scale
     function scaleFor(size) { return ({ "Small": 0.9, "Large": 1.15, "Larger": 1.3 })[size] || 1.0 }
     // Zirah's own wallpapers, by theme, and what each theme shows until the

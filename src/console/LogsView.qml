@@ -186,7 +186,7 @@ Item {
     Item {
         id: status
         anchors.bottom: parent.bottom
-        width: parent.width; height: Math.round(Theme.fs(12) * 1.4 + 16)
+        width: parent.width; height: Theme.footerHeight   // (every app's footer)
         Rectangle { width: parent.width; height: 1; color: view.c.divider }
         Text {
             x: 20; width: parent.width - 40
