@@ -32,6 +32,18 @@
 // scrolled out of the Store's lists left their badges and stars above and
 // below the list. When every frame was whole the next frame wiped them; now
 // a frame in which that happened is followed by one painted whole.
+//
+// A screen's scale (24 Dec 2026). Qt Wayland 6.8 takes any free buffer of the
+// right size in pixels (getBuffer), whatever scale it was made for, and the
+// renderer paints at the scale of the picture it is given. A window as big as
+// its screen keeps its size in pixels when the scale changes (1440x900 points
+// at 200% is the 2880x1800 it was at 100%), so a buffer made before the change
+// can come back after it: the frame drawn there is half size, in the top-left
+// quarter. The desktop's wallpaper did that now and then after a login at
+// 200% without a GPU (the shell starts at 100% and sets the screen's size
+// after: applyDisplays) whenever its newer buffer was still the compositor's.
+// So a buffer made for another scale is given the window's before it is drawn
+// into, and that frame is painted whole.
 
 #include <QBackingStore>
 #include <QGuiApplication>
@@ -51,9 +63,12 @@
 namespace zirah {
 
 /** The buffer the window's next frame will be drawn into, as a number that is
-    new for each buffer Qt makes; 0 if it can't be told (then paint it whole). */
-inline quint64 nextFrameBuffer(QQuickWindow *window)
+    new for each buffer Qt makes; 0 if it can't be told (then paint it whole).
+    A buffer made for another scale than the window's now gets the window's,
+    and `rescaled` says so (then paint it whole too). */
+inline quint64 nextFrameBuffer(QQuickWindow *window, bool *rescaled = nullptr)
 {
+    if (rescaled) *rescaled = false;
     // The software render loop (the only one used here: QSG_RENDER_LOOP isn't set)
     // keeps each window's backing store
     QSGRenderLoop *loop = QSGRenderLoop::instance();
@@ -66,9 +81,18 @@ inline quint64 nextFrameBuffer(QQuickWindow *window)
     QPaintDevice *device = store->paintDevice();
     store->endPaint();
     if (!device || device->devType() != QInternal::Image) return 0;
+    auto *image = static_cast<QImage *>(device);
+    // Made before the screen's scale changed (see above). The picture is the
+    // buffer's own memory, held by nothing else (isDetached), so this changes
+    // only the scale it is painted at, not where it is painted.
+    const qreal scale = window->devicePixelRatio();
+    if (!qFuzzyCompare(image->devicePixelRatio(), scale) && image->isDetached()) {
+        image->setDevicePixelRatio(scale);
+        if (rescaled) *rescaled = true;
+    }
     // The image's serial number: new for a new buffer even at a reused address
     // (the low half counts writes to the same image)
-    return quint64(static_cast<QImage *>(device)->cacheKey()) >> 32;
+    return quint64(image->cacheKey()) >> 32;
 }
 
 // The renderer's list of what it draws (protected; read through a member pointer)
@@ -116,9 +140,10 @@ inline void paintWholeFrames(QQuickWindow *window)
         // The software render loop renders on the GUI thread, right after this signal.
         auto *renderer = dynamic_cast<QSGAbstractSoftwareRenderer *>(QQuickWindowPrivate::get(window)->renderer);
         if (!renderer) return;
-        const quint64 buffer = nextFrameBuffer(window);
+        bool rescaled = false;
+        const quint64 buffer = nextFrameBuffer(window, &rescaled);
         const bool newBuffer = buffer == 0 || !known->contains(buffer);
-        if (!newBuffer && !*wipe) return;
+        if (!newBuffer && !*wipe && !rescaled) return;
         *wipe = false;
         renderer->markDirty();
         if (!newBuffer || buffer == 0) return;
