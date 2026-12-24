@@ -18,7 +18,8 @@
 //
 // When a screen's size changes, the windows on it are told, so they draw at
 // the new one instead of being stretched to it, and the ones that no longer fit
-// are brought back onto it.
+// are brought back onto it. A window that grows by itself, or opens too big,
+// is kept on the screen too.
 //
 // A window opened just this once can't put anything on the clipboard
 // (copyout.hpp), and the shell hears of a click on its chip.
@@ -491,6 +492,160 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
         }
     }
 
+    // ---- a window that grows by itself stays on the screen ------------------
+    //
+    // On Wayland an app can't move its own window, so one that makes itself
+    // bigger grows from its top-left corner: the Calculator's bigger view ran
+    // past the screen's right and bottom edges (24 Dec 2026). A window that
+    // grows past the bar or the screen's edges, while nobody is moving or
+    // resizing a window, is moved left and up, and only when that isn't enough
+    // made smaller, never below what the app allows: it stays in the room a
+    // maximized window gets, or no further past an edge than it already was.
+    // When the app gives it its old size back, it goes back where it was, unless
+    // it was moved meanwhile. One that opens bigger than that room (Wayfire's
+    // place then puts it off both edges) is fitted the same way.
+    struct grown_t : public wf::custom_data_t
+    {
+        wf::geometry_t before;     // its place and size before it grew
+        wf::point_t given;         // the place it was given
+    };
+
+    static bool inside(wf::geometry_t g, wf::geometry_t area)
+    {
+        return (g.x >= area.x) && (g.y >= area.y) &&
+               (g.x + g.width <= area.x + area.width) && (g.y + g.height <= area.y + area.height);
+    }
+
+    // The room between the bar and the edges of the desktop a window is on (they
+    // lie side by side), by the window's middle
+    wf::geometry_t room_for(wf::geometry_t g) const
+    {
+        wf::geometry_t area = output->workarea->get_workarea();
+        const wf::dimensions_t s = wf::dimensions(output->get_relative_geometry());
+        if ((s.width > 0) && (s.height > 0))
+        {
+            area.x += int(std::floor((g.x + g.width / 2.0) / s.width)) * s.width;
+            area.y += int(std::floor((g.y + g.height / 2.0) / s.height)) * s.height;
+        }
+
+        return area;
+    }
+
+    static wf::geometry_t fitted(wayfire_toplevel_view view, wf::geometry_t g, wf::geometry_t area)
+    {
+        if (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE)
+        {
+            const wf::dimensions_t least = view->toplevel()->get_min_size();
+            const auto frame = view->toplevel()->pending().margins;
+            g.width  = std::min(g.width, std::max(area.width, least.width + frame.left + frame.right));
+            g.height = std::min(g.height, std::max(area.height, least.height + frame.top + frame.bottom));
+        }
+
+        // (One that can't be small enough keeps its title bar on the screen)
+        g.x = std::max(area.x, std::min(g.x, area.x + area.width - g.width));
+        g.y = std::max(area.y, std::min(g.y, area.y + area.height - g.height));
+        return g;
+    }
+
+    static void put(wayfire_toplevel_view view, wf::geometry_t now, wf::geometry_t g)
+    {
+        if (wf::dimensions(g) == wf::dimensions(now))
+        {
+            view->move(g.x, g.y);
+        } else
+        {
+            view->set_geometry(g);
+        }
+    }
+
+    bool left_alone(wayfire_toplevel_view view) const
+    {
+        return view && view->is_mapped() && (view->get_output() == output) &&
+               !view->pending_tiled_edges() && !view->pending_fullscreen() &&
+               !output->is_plugin_active("move") && !output->is_plugin_active("resize");
+    }
+
+    wf::signal::connection_t<wf::view_geometry_changed_signal> on_geometry_changed =
+        [this] (wf::view_geometry_changed_signal *ev)
+    {
+        const wayfire_toplevel_view view = ev->view;
+        if (!left_alone(view))
+        {
+            return;
+        }
+
+        const wf::geometry_t old = ev->old_geometry;
+        const wf::geometry_t now = view->get_pending_geometry();
+        if (auto had = view->get_data<grown_t>())
+        {
+            if ((std::abs(now.x - had->given.x) > 2) || (std::abs(now.y - had->given.y) > 2))
+            {
+                view->erase_data<grown_t>();             // moved since: it stays where it is
+            } else if (wf::dimensions(now) == wf::dimensions(had->before))
+            {
+                const wf::geometry_t back = had->before;  // its old size again, so its old place
+                view->erase_data<grown_t>();
+                view->move(back.x, back.y);
+                return;
+            }
+        }
+
+        if ((now.width <= old.width) && (now.height <= old.height))
+        {
+            return;
+        }
+
+        // Growing never takes it further past an edge than it was (one put
+        // partly off the screen by hand stays as far off as it was)
+        wf::geometry_t room = room_for(old);
+        const int left   = std::max(0, room.x - old.x);
+        const int top    = std::max(0, room.y - old.y);
+        const int right  = std::max(0, old.x + old.width - (room.x + room.width));
+        const int bottom = std::max(0, old.y + old.height - (room.y + room.height));
+        room = {room.x - left, room.y - top, room.width + left + right, room.height + top + bottom};
+        if (inside(now, room))
+        {
+            return;
+        }
+
+        const wf::geometry_t fit = fitted(view, now, room);
+        if (fit == now)
+        {
+            return;
+        }
+
+        if (!view->get_data<grown_t>())
+        {
+            auto keep = std::make_unique<grown_t>();
+            keep->before = old;
+            view->store_data(std::move(keep));
+        }
+
+        // (Before it's put, so the change this makes is known as ours)
+        view->get_data<grown_t>()->given = {fit.x, fit.y};
+        put(view, now, fit);
+    };
+
+    wf::signal::connection_t<wf::view_mapped_signal> on_mapped = [this] (wf::view_mapped_signal *ev)
+    {
+        const wayfire_toplevel_view view = wf::toplevel_cast(ev->view);
+        if (!left_alone(view))
+        {
+            return;
+        }
+
+        const wf::geometry_t now  = view->get_pending_geometry();
+        const wf::geometry_t area = room_for(now);
+        if ((now.width > area.width) || (now.height > area.height))
+        {
+            const wf::geometry_t fit = fitted(view, now, area);
+            if (fit != now)
+            {
+                put(view, now, fit);
+            }
+        }
+    };
+
     wf::signal::connection_t<wf::output_configuration_changed_signal> on_config_changed =
         [this] (wf::output_configuration_changed_signal *ev)
     {
@@ -534,6 +689,8 @@ class zirah_desktop_screen : public wf::per_output_plugin_instance_t
 
         watch_pointer_size();
         output->connect(&on_config_changed);
+        output->connect(&on_geometry_changed);
+        output->connect(&on_mapped);
         screen_size = wf::dimensions(output->get_relative_geometry());
         update_edge_hooks();
 
