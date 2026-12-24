@@ -98,6 +98,7 @@ LOOKED_AT = {
     "CVE-2026-135390": "pion dtls: the same",
     "CVE-2026-135392": "pion dtls: a connection that isn't proved yet costs more memory; a visit has one try and ends",
     "CVE-2026-135393": "pion dtls: the same, with more work",
+    "CVE-2026-54908": "pion dtls: only with ECDHE_PSK, which Help from a friend never offers (certificates only); at worst a crash ends the visit",
 }
 
 
