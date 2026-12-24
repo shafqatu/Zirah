@@ -742,6 +742,7 @@ Item {
         kind: view.aiState
         why: view.st.brokenWhy || ""
         onOpenSettings: Ask.openPage("ai")
+        onAddModel: view.host.openAddModel()
     }
 
     // ---- the header: name, project, reading room, side sheet, ⋯ ----

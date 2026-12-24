@@ -4,14 +4,26 @@ import Zirah.App
 
 // When the assistant can't answer at all: not installed, off, no model yet,
 // or broken. The assistant's drawing, what's going on in plain words, and the
-// way to Control Panel › Professor.
+// way to Control Panel › Professor, and (0.9.8) to Add a model: with none of
+// Zirah's five here, the person met it nowhere. While a model is on its way,
+// how far it has come.
 Item {
     id: card
     // absent | off | nomodel | broken
     property string kind: "off"
     property string why: ""
     signal openSettings()
+    signal addModel()
     implicitHeight: col.implicitHeight
+    readonly property var dl: Ai.status.download || ({})
+    readonly property string dlState: card.dl.state || ""
+    readonly property bool coming: (card.kind === "off" || card.kind === "nomodel")
+                                   && (card.dlState === "downloading" || card.dlState === "copying" || card.dlState === "checking" || card.dlState === "waiting")
+    readonly property string comingName: {
+        const ms = Ai.status.models || []
+        for (let i = 0; i < ms.length; ++i) if (ms[i].id === card.dl.id) return ms[i].name || ""
+        return card.dl.name || ""
+    }
 
     readonly property var words: ({
         absent: [qsTr("The professor’s AI isn’t installed on this computer"),
@@ -36,7 +48,7 @@ Item {
             visible: Appearance.prefs["professor.show"] !== false
             anchors.horizontalCenter: parent.horizontalCenter
             width: 176; height: 176
-            move: card.kind === "broken" ? "sad" : card.kind === "nomodel" ? "books" : "sleepy"
+            move: card.kind === "broken" ? "sad" : card.kind === "nomodel" || card.coming ? "books" : "sleepy"
         }
         Item {
             visible: !him.visible
@@ -61,24 +73,82 @@ Item {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: (card.words[card.kind] || card.words.off)[0]
+            text: card.coming ? qsTr("%1 is on its way").arg(card.comingName) : (card.words[card.kind] || card.words.off)[0]
             color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold
         }
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: card.kind === "broken" && card.why !== "" ? card.why : (card.words[card.kind] || card.words.off)[1]
+            text: card.coming ? qsTr("The professor answers with it once it’s here and checked.")
+                : card.kind === "broken" && card.why !== "" ? card.why : (card.words[card.kind] || card.words.off)[1]
             color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
             lineHeight: 1.15
         }
+        // How far it has come
+        Column {
+            visible: card.coming
+            width: parent.width
+            spacing: 6
+            Rectangle {
+                width: parent.width; height: 6
+                radius: Look.square ? 0 : 3
+                color: Look.mono ? Look.paper : Look.aiSoft
+                border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                clip: true
+                Rectangle {
+                    height: parent.height; radius: parent.radius
+                    width: parent.width * Math.max(0, Math.min(1, (card.dl.done || 0) / Math.max(1, card.dl.total || 1)))
+                    color: Look.mono ? Look.ink : Look.aiInk
+                }
+                Accessible.role: Accessible.ProgressBar
+                Accessible.name: progressText.text
+            }
+            Text {
+                id: progressText
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: card.dlState === "checking" ? qsTr("Checking…")
+                    : (card.dlState === "copying" ? qsTr("Copying %1 of %2") : qsTr("%1 of %2")).arg(Ai.bytes(card.dl.done || 0)).arg(Ai.bytes(card.dl.total || 0))
+                color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+            }
+        }
+        // Why the last one didn't come (a wrong file, a refused password is shown by the sheet)
+        Text {
+            visible: !card.coming && card.kind !== "absent" && card.dlState === "failed" && (card.dl.error || "") !== ""
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: card.dl.error || ""
+            color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+        }
         Item { width: 1; height: 4 }
         PushButton {
+            objectName: "stateOpenSettings"
             visible: card.kind !== "absent"
             anchors.horizontalCenter: parent.horizontalCenter
             primary: true
             text: qsTr("Open Control Panel › Professor")
             onClicked: card.openSettings()
+        }
+        // Any chat model, not only Zirah's five (one at a time: not while one is on its way)
+        Item { visible: addButton.visible; width: 1; height: 2 }
+        PushButton {
+            id: addButton
+            objectName: "stateAddModel"
+            visible: !card.coming && (card.kind === "off" || card.kind === "nomodel")
+            anchors.horizontalCenter: parent.horizontalCenter
+            icon: Look.icons.plus
+            text: qsTr("Add a model…")
+            onClicked: card.addModel()
+        }
+        Text {
+            visible: addButton.visible
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: { const t = qsTr("any chat model in a .gguf file, from this computer or Hugging Face"); return t.charAt(0).toUpperCase() + t.slice(1) }
+            color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }
 }

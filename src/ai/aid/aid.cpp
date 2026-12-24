@@ -528,7 +528,8 @@ QString AiService::Status()
     const QStorageInfo disk(kModels);
     QJsonObject dl;
     if (!m_dlState.isEmpty())
-        dl = {{"id", m_dlId}, {"state", m_dlState}, {"done", m_dlDone}, {"total", m_dlTotal}, {"rate", m_dlRate}, {"error", m_dlError}};
+        dl = {{"id", m_dlId}, {"state", m_dlState}, {"done", m_dlDone}, {"total", m_dlTotal}, {"rate", m_dlRate}, {"error", m_dlError},
+              {"name", m_dlName}, {"own", m_dlId.startsWith(QLatin1String("own-"))}};
     QJsonObject today = m_today;
     if (today.value(QLatin1String("date")).toString() != ::today()) today = {{"date", ::today()}, {"answers", 0}, {"ms", 0}, {"hours", QJsonArray()}};
     const QJsonObject o{
@@ -794,6 +795,7 @@ void AiService::startDownload(const QString &id)
     const qint64 total = qint64(m.value(QLatin1String("bytes")).toDouble());
     const QString part = kModels + QStringLiteral("/.") + m.value(QLatin1String("file")).toString() + QStringLiteral(".part");
     m_dlId = id;
+    m_dlName = m.value(QLatin1String("name")).toString();
     m_dlTotal = total;
     m_dlError.clear();
     m_state.insert(QStringLiteral("downloading"), id);
@@ -900,7 +902,8 @@ void AiService::finishDownload()
     if (sha != m.value(QLatin1String("sha256")).toString()) {
         m_dlFile.close();
         m_dlFile.remove();
-        failDownload(QStringLiteral("The file’s fingerprint doesn’t match Zirah’s list, so it was deleted."));
+        failDownload(isOwn(m_dlId) ? QStringLiteral("The file’s fingerprint doesn’t match the one Hugging Face gave, so it was deleted.")
+                                   : QStringLiteral("The file’s fingerprint doesn’t match Zirah’s list, so it was deleted."));
         logEntry({{"event", QStringLiteral("mismatch")}, {"model", m_dlId}});
         return;
     }
@@ -931,7 +934,7 @@ void AiService::finishDownload()
         QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
         inst.insert(m_dlId, QJsonObject{{"since", ::today()}, {"sha256", sha}});
         m_state.insert(QStringLiteral("installed"), inst);
-        if (m_state.value(QLatin1String("model")).toString().isEmpty()) m_state.insert(QStringLiteral("model"), m_dlId);
+        usedOnceIn(m_dlId);
     }
     logEntry({{"event", QStringLiteral("installed")}, {"model", m_dlId}});
     m_state.remove(QStringLiteral("downloading"));
@@ -3439,6 +3442,33 @@ void AiService::dropOwn(const QString &id)
         if (v.toObject().value(QLatin1String("id")).toString() != id) kept.append(v);
     m_own = kept;
     saveOwn();
+    if (m_state.value(QLatin1String("useWhenIn")).toString() == id) m_state.remove(QStringLiteral("useWhenIn"));
+}
+
+// A model added while the professor's AI is off is added to be used (0.9.8:
+// with no standard model the person never met Add a model). It's turned on in
+// the same call: adding asks an administrator's password, as turning on does
+// at Strict, so that's the only question. The model is the one in use once
+// it's in (Status says "nomodel" meanwhile, or goes on with the one before).
+void AiService::onWithAdded(const QString &id)
+{
+    if (m_state.value(QLatin1String("on")).toBool()) return;
+    m_state.insert(QStringLiteral("on"), true);
+    m_state.insert(QStringLiteral("useWhenIn"), id);
+    unbreak();
+    logEntry({{"event", QStringLiteral("on")}, {"with", id}});
+    save();
+}
+
+// A model just in: the one in use when there was none, or when it was added while off
+void AiService::usedOnceIn(const QString &id)
+{
+    const QString active = m_state.value(QLatin1String("model")).toString();
+    const bool asked = m_state.value(QLatin1String("useWhenIn")).toString() == id;
+    if (asked) m_state.remove(QStringLiteral("useWhenIn"));
+    if (active == id || (!active.isEmpty() && !asked)) return;
+    m_state.insert(QStringLiteral("model"), id);
+    if (!active.isEmpty() && (m_queue.isEmpty() || m_phase == QLatin1String("starting"))) stopEngine();   // the next question starts it with this one
 }
 
 // The file is here (root's now): what its header says, put in its entry, or
@@ -3589,6 +3619,8 @@ void AiService::AddLink(const QString &repo, const QString &revision, const QStr
             if (o.value(QLatin1String("sha256")).toString() == file.value(QLatin1String("sha256")).toString()) {
                 if (installed(o.value(QLatin1String("id")).toString())) return QStringLiteral("That model is on this computer already.");
                 startDownload(o.value(QLatin1String("id")).toString());
+                onWithAdded(o.value(QLatin1String("id")).toString());
+                emit Changed();
                 return QString();
             }
         }
@@ -3607,6 +3639,8 @@ void AiService::AddLink(const QString &repo, const QString &revision, const QStr
         if (!saveOwn()) { m_own.removeLast(); return QStringLiteral("Couldn’t write Zirah’s list of models."); }
         logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", repo + QLatin1Char('/') + path}});
         startDownload(id);
+        onWithAdded(id);
+        emit Changed();
         return QString();
     });
 }
@@ -3668,8 +3702,10 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         m_dlLastBytes = 0;
         m_dlError.clear();
         m_dlState = QStringLiteral("copying");
+        m_dlName = m.value(QLatin1String("name")).toString();
         m_dlClock.start();
         logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", shown}});
+        onWithAdded(id);
         m_copyTimer.start(0);
         emit Changed();
         return QString();
@@ -3715,7 +3751,7 @@ void AiService::copySome()
     QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
     inst.insert(id, QJsonObject{{"since", ::today()}, {"sha256", sha}});
     m_state.insert(QStringLiteral("installed"), inst);
-    if (m_state.value(QLatin1String("model")).toString().isEmpty()) m_state.insert(QStringLiteral("model"), id);
+    usedOnceIn(id);
     logEntry({{"event", QStringLiteral("installed")}, {"model", id}});
     delete m_dlHash;
     m_dlHash = nullptr;

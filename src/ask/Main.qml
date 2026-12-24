@@ -578,6 +578,7 @@ Window {
         ConfirmDialog { id: confirmDialog }
     }
     function openModels(from) { models.openFor(from) }
+    function openAddModel() { addModel.open() }
     function openOptions(from) { options.openFor(from) }
 
     // ---- a name to type: renaming a chat or a project ----

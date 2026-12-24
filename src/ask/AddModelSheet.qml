@@ -16,6 +16,9 @@ Item {
     property bool looking: false
     property string asked: ""                // what the window asked the service for, to close on success
     property bool answered: false            // the service took the file: the next status says if it's still copying
+    property bool offAtOpen: false           // the professor's AI was off: adding turns it on (0.9.8)
+    // With no model in use, the chat page shows the off card, with how far it has come (no Models menu)
+    readonly property bool noModel: (Ai.status.model || "") === ""
     readonly property var dl: Ai.status.download || ({})
     readonly property var hw: Ai.status.hardware || ({})
 
@@ -25,6 +28,7 @@ Item {
         looking = false
         asked = ""
         answered = false
+        offAtOpen = Ai.checked && Ai.present && !Ai.on
         Ai.clearError()
         link.text = ""
         link.input.forceActiveFocus()
@@ -45,17 +49,23 @@ Item {
         // the call's end and the status after it tell
         function onBusyChanged() { if (Ai.busy === "" && sheet.asked === "file" && sheet.visible && Ai.error === "") sheet.answered = true }
         function onChanged() {
+            // (opened by --add-model before the first status came; or turned on elsewhere meanwhile)
+            if (sheet.visible && sheet.asked === "") sheet.offAtOpen = Ai.checked && Ai.present && !Ai.on
             if (!sheet.answered) return
             sheet.answered = false
             if (sheet.visible && sheet.dl.state !== "copying" && sheet.dl.state !== "failed") {
                 sheet.close()
-                sheet.host.toast(qsTr("Added: it’s in the Models menu."))
+                sheet.host.toast(sheet.offAtOpen ? qsTr("Added. The professor’s AI is on and answers with it.") : qsTr("Added: it’s in the Models menu."))
             }
         }
     }
     // Once the service has it on its way, the Models menu shows how far
     readonly property bool started: asked !== "" && (dl.state === "downloading" || dl.state === "copying" || dl.state === "checking")
-    onStartedChanged: if (started && visible) { close(); host.toast(dl.state === "copying" ? qsTr("Copying the model in: the Models menu shows how far.") : qsTr("Downloading the model: the Models menu shows how far.")) }
+    onStartedChanged: if (started && visible) {
+        close()
+        host.toast(noModel ? (dl.state === "copying" ? qsTr("Copying the model in: this window shows how far.") : qsTr("Downloading the model: this window shows how far."))
+                           : (dl.state === "copying" ? qsTr("Copying the model in: the Models menu shows how far.") : qsTr("Downloading the model: the Models menu shows how far.")))
+    }
     function fromFile(path) {
         asked = "file"
         answered = false
@@ -108,6 +118,24 @@ Item {
                     text: qsTr("Any chat model in a .gguf file. It runs walled off like the others, here on this computer: it can’t go online or see your files. Zirah hasn’t checked it, so adding one asks for an administrator’s password.")
                     color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                     lineHeight: 1.1
+                }
+                // Added while it's off: on with it, in the same password (one question, not two)
+                Rectangle {
+                    visible: sheet.offAtOpen
+                    width: parent.width
+                    height: offNote.implicitHeight + 18
+                    radius: Look.ir
+                    color: Look.mono ? Look.paper : Look.aiSoft
+                    border.width: 1; border.color: Look.mono ? Look.ink : Look.aiLine
+                    PathIcon { x: 10; y: 10; size: 14; lineWidth: 2; color: Look.mono ? Look.ink : Look.aiInk; path: Look.icons.info }
+                    Text {
+                        id: offNote
+                        x: 32; y: 9
+                        width: parent.width - 44
+                        wrapMode: Text.Wrap
+                        text: qsTr("The professor’s AI is off. Adding a model turns it on, to answer with this one.")
+                        color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                    }
                 }
                 // ---- a file on this computer
                 Rectangle {
