@@ -55,6 +55,7 @@ class CalcWorker : public QObject
   public slots:
     void start();
     void runSimple(int id, const QString &expression);
+    void runMemory(int id, const QString &expression);
     void runSheet(int id, const QStringList &lines, bool degrees);
     void runSolve(int id, const QString &equation, bool degrees);
     void runConvert(int id, const QString &text);
@@ -63,6 +64,7 @@ class CalcWorker : public QObject
   signals:
     void started(bool ok, const QVariantList &examples, const QVariantList &constants, const QVariantMap &rates);
     void simpleDone(int id, const QVariantMap &result);
+    void memoryDone(int id, const QVariantMap &result);
     void sheetDone(int id, const QVariantList &lines, const QVariantList &functions, const ProgramMap &programs);
     void solveDone(int id, const QVariantMap &result);
     void convertDone(int id, const QVariantMap &result);

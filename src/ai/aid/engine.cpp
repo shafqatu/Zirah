@@ -34,15 +34,39 @@ Engine::Engine(const QString &socketPath, QObject *parent)
 void Engine::health(const std::function<void(bool)> &then)
 {
     if (m_sock) { then(false); return; }
+    m_propsThen = nullptr;
     m_healthThen = then;
     m_stream = false;
     send("GET", "/health", QByteArray());
+}
+
+void Engine::props(const std::function<void(const QJsonObject &)> &then)
+{
+    if (m_sock) { then({}); return; }
+    m_healthThen = nullptr;
+    m_propsThen = then;
+    m_stream = false;
+    send("GET", "/props", QByteArray());
+}
+
+QJsonArray Engine::toolCalls() const
+{
+    QJsonArray out;
+    for (int i = 0; i < m_calls.size(); ++i) {
+        const ToolCall &c = m_calls[i];
+        if (c.name.isEmpty()) continue;
+        out.append(QJsonObject{{"id", c.id.isEmpty() ? QStringLiteral("call_%1").arg(i) : c.id},
+                               {"type", "function"},
+                               {"function", QJsonObject{{"name", c.name}, {"arguments", QString::fromUtf8(c.arguments)}}}});
+    }
+    return out;
 }
 
 void Engine::chat(const QJsonObject &body, bool stream, int firstWordMs)
 {
     if (m_sock) { emit failed(QStringLiteral("The engine is busy.")); return; }
     m_healthThen = nullptr;
+    m_propsThen = nullptr;
     m_firstWordMs = firstWordMs > 0 ? firstWordMs : kFirstWordMs;
     m_stream = stream;
     QJsonObject b = body;
@@ -68,12 +92,13 @@ void Engine::send(const QByteArray &method, const QByteArray &path, const QByteA
     m_headersDone = m_chunked = m_finished = m_sawEnd = m_gotData = m_timedOut = false;
     m_streamError.clear();
     m_status = 0;
-    m_watch.start(m_healthThen ? kHealthMs : m_firstWordMs);
+    m_watch.start(m_healthThen || m_propsThen ? kHealthMs : m_firstWordMs);
     m_in.clear();
     m_body.clear();
     m_events.clear();
     m_chunkLeft = -1;
     m_last = {};
+    m_calls.clear();
     m_sock = new QLocalSocket(this);
     QByteArray req = method + ' ' + path + " HTTP/1.1\r\nHost: engine\r\nConnection: close\r\n";
     if (!body.isEmpty())
@@ -145,7 +170,7 @@ void Engine::feedBody(const QByteArray &bytes)
         return;
     }
     m_body += bytes;
-    if (!m_healthThen && !bytes.isEmpty()) alive();
+    if (!m_healthThen && !m_propsThen && !bytes.isEmpty()) alive();
 }
 
 // Words are coming: the next must follow within the shorter limit. Only real
@@ -193,6 +218,18 @@ void Engine::feedEvents(const QByteArray &bytes)
         // A model that reasons first (gpt-oss; Qwen3 with Think it through): counted, and
         // shown when the person asked for it
         else if (const QString r = delta.value(QLatin1String("reasoning_content")).toString(); !r.isEmpty()) emit thinking(r);
+        // A tool called (Ask Professor's Calculator), in pieces: its name, then its arguments bit by bit
+        for (const QJsonValue &v : delta.value(QLatin1String("tool_calls")).toArray()) {
+            const QJsonObject tc = v.toObject();
+            const int i = tc.value(QLatin1String("index")).toInt(-1);
+            if (i < 0 || i >= 8) continue;
+            while (m_calls.size() <= i) m_calls.append(ToolCall{});
+            ToolCall &c = m_calls[i];
+            if (const QString id = tc.value(QLatin1String("id")).toString(); !id.isEmpty()) c.id = id.left(64);
+            const QJsonObject fn = tc.value(QLatin1String("function")).toObject();
+            if (const QString n = fn.value(QLatin1String("name")).toString(); !n.isEmpty() && c.name.size() < 64) c.name += n.left(64);
+            if (c.arguments.size() < 16 * 1024) c.arguments += fn.value(QLatin1String("arguments")).toString().toUtf8().left(16 * 1024);
+        }
         if (!m_sock) return;
     }
 }
@@ -211,6 +248,12 @@ void Engine::onClosed()
         auto then = std::move(m_healthThen);
         m_healthThen = nullptr;
         then(m_status == 200);
+        return;
+    }
+    if (m_propsThen) {
+        auto then = std::move(m_propsThen);
+        m_propsThen = nullptr;
+        then(m_status == 200 ? QJsonDocument::fromJson(m_body).object() : QJsonObject());
         return;
     }
     // Streamed answers end with "[DONE]"; without it the engine went away mid-answer
@@ -232,9 +275,9 @@ void Engine::onClosed()
 void Engine::silent()
 {
     if (!m_sock) return;
-    if (!m_healthThen) qWarning("zirah-aid: the engine sent nothing for %d s", (m_gotData ? kNextWordMs : m_firstWordMs) / 1000);
+    if (!m_healthThen && !m_propsThen) qWarning("zirah-aid: the engine sent nothing for %d s", (m_gotData ? kNextWordMs : m_firstWordMs) / 1000);
     // Set before onClosed(): whoever hears `failed` asks timedOut() at once
-    m_timedOut = !m_healthThen;
+    m_timedOut = !m_healthThen && !m_propsThen;
     m_status = 0;
     m_streamError.clear();
     onClosed();

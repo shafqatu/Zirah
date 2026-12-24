@@ -9,7 +9,9 @@ import Zirah.Lockers
 // to the app that asked, by a return port open for five minutes at most (the
 // strip shows today's) or by the box apps' own kinds of link; and its own
 // keyring, which nothing else sees. zirah-box-doors (boxdoors.cpp) keeps the
-// doors; Boxes.doors says what it told (boxesdoors.cpp).
+// doors; Boxes.doors says what it told (boxesdoors.cpp). Under them (0.9.8)
+// the Calculator for AI tools: AI apps in the box use Zirah's Calculator,
+// outside the box, and the ticks set it up in their own settings (aiapps.h).
 Rectangle {
     id: band
     property string name: ""
@@ -18,6 +20,13 @@ Rectangle {
     readonly property var links: d.links || ({})
     readonly property var signins: d.signins || ({})
     readonly property var keyring: d.keyring || ({})
+    readonly property var calculator: d.calculator || ({})
+    readonly property var aiApps: d.aiApps || ({})
+    // The ticks as the person changed them (null: as the apps' settings are)
+    property var picked: null
+    function ticked(k) { return picked !== null && picked[k] !== undefined ? picked[k] === true : aiApps[k] === true }
+    function tick(k) { const p = Object.assign({}, picked || {}); p[k] = !ticked(k); picked = p }
+    readonly property bool changedTicks: picked !== null && ["claude", "codex", "kiro"].some(k => ticked(k) !== (aiApps[k] === true))
     readonly property color litInk: Look.mono ? Look.ink : (Look.dark ? "#93C5FD" : Look.accent)
     property bool askEmpty: false
 
@@ -28,7 +37,7 @@ Rectangle {
     gradient: Gradient { GradientStop { position: 0; color: band.hero.a } GradientStop { position: 1; color: band.hero.b } }
 
     Component.onCompleted: Boxes.lookAtDoors()
-    onNameChanged: { askEmpty = false; Boxes.lookAtDoors() }
+    onNameChanged: { askEmpty = false; picked = null; Boxes.lookAtDoors() }
     // The page can come before Lockers makes its box the current one, which
     // forgets the doors it knew: ask again then (not 30 s later)
     Connections { target: Boxes; function onCurrentChanged() { if (Boxes.current === band.name) Boxes.lookAtDoors() } }
@@ -144,6 +153,30 @@ Rectangle {
             elide: Text.ElideRight; text: parent.said; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
         }
         Text { textFormat: Text.PlainText; id: r; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: parent.aside; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+    }
+
+    // One AI app's tick
+    component AppTick: Rectangle {
+        id: appTick
+        property string appKey: ""
+        property string label: ""
+        readonly property bool on: band.ticked(appKey)
+        width: parent ? parent.width : 0; height: 30
+        radius: Look.rowR
+        color: tickMouse.containsMouse || appTick.activeFocus ? Look.accentSoft : "transparent"
+        activeFocusOnTab: true
+        Keys.onSpacePressed: band.tick(appKey)
+        Rectangle {
+            x: 6; anchors.verticalCenter: parent.verticalCenter
+            width: 16; height: 16; radius: Look.square ? 0 : 4
+            color: appTick.on ? Look.accentFill : "transparent"
+            border.width: appTick.on && !Look.mono ? 0 : 1.5; border.color: Look.mono ? Look.ink : Look.cardBorder
+            PathIcon { anchors.centerIn: parent; visible: appTick.on; path: Look.icons.ok; size: 11; lineWidth: 3.5; color: Look.mono ? Look.paper : "#FFFFFF" }
+        }
+        Text { textFormat: Text.PlainText; x: 32; anchors.verticalCenter: parent.verticalCenter; text: appTick.label; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
+        MouseArea { id: tickMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: band.tick(appTick.appKey) }
+        Accessible.role: Accessible.CheckBox; Accessible.name: appTick.label; Accessible.checked: appTick.on
+        Accessible.onToggleAction: band.tick(appKey); Accessible.onPressAction: band.tick(appKey)
     }
 
     component Note: Text {
@@ -293,6 +326,61 @@ Rectangle {
                     }
                 }
             }
+        }
+
+        // ---- the Calculator for AI tools (0.9.8) ----
+        Rectangle {
+            id: calcDoor
+            objectName: "calculatorDoor"
+            readonly property bool on: band.calculator.on !== false
+            width: Math.min(parent.width, 560)
+            height: calcCol.implicitHeight + 24
+            radius: Look.ir
+            color: Look.cardSolid
+            border.width: 1; border.color: Look.cardBorder
+            Accessible.role: Accessible.Grouping; Accessible.name: calcTitle.text
+            Column {
+                id: calcCol
+                x: 14; y: 12; width: parent.width - 28
+                spacing: 8
+                Item {
+                    width: parent.width; height: Math.max(calcWords.implicitHeight, calcSwitch.height)
+                    Column {
+                        id: calcWords
+                        anchors.left: parent.left; anchors.right: calcSwitch.left; anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text { id: calcTitle; textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: qsTr("Calculator for AI tools"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; text: qsTr("Sums, units, solving and programs. No internet, no files."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                    }
+                    Toggle {
+                        id: calcSwitch
+                        objectName: "calculatorSwitch"
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        checked: calcDoor.on; name: calcTitle.text
+                        onToggled: (on) => Boxes.setDoor("calculator", on)
+                    }
+                }
+                Rectangle { width: parent.width; height: 1; color: Look.line }
+                Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; text: qsTr("Set up in the box’s AI apps:"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                Column {
+                    width: parent.width; spacing: 0
+                    AppTick { objectName: "tickClaude"; appKey: "claude"; label: qsTr("Claude (app and Claude Code)") }
+                    AppTick { objectName: "tickCodex"; appKey: "codex"; label: qsTr("ChatGPT and Codex") }
+                    AppTick { objectName: "tickKiro"; appKey: "kiro"; label: qsTr("Kiro") }
+                }
+                PushButton {
+                    objectName: "addToApps"
+                    primary: true
+                    enabled: band.changedTicks || (band.picked === null && ["claude", "codex", "kiro"].some(k => band.ticked(k)))
+                    text: qsTr("Add it to the ticked apps"); fontSize: 12; padding: 12
+                    onClicked: { Boxes.setAiApps({ claude: band.ticked("claude"), codex: band.ticked("codex"), kiro: band.ticked("kiro") }); band.picked = null }
+                }
+            }
+        }
+        Note {
+            width: calcDoor.width
+            text: qsTr("Each app gets the Calculator’s MCP entry and its skill, written into that app’s own settings inside the box. Untick to take them out again.")
         }
     }
 }

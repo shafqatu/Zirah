@@ -1949,6 +1949,42 @@ It only reads. The results show only what is worth a look, most useful first, ea
 - Internet, sound and printers may slip to 0.9.8 (S11).
 - No password leak check (the user, 23 Dec).
 
+### Calculator 0.9.8: a desk calculator, a scientific one, and Programs (designed and built 24 December 2026)
+
+The user asked for a calculator that looks like an ordinary one: a classic desk keypad, a scientific calculator, a green LCD, and simple programs in the bigger view. Every pick was the recommended one (pictures in `out/calc-098`, internal).
+
+- **Keypad (A, "Desk")** (`SimpleView.qml`, `Body.qml`, `Lcd.qml`, `CalcKey.qml`, `Solar.qml`, `Look.js`, `lcdtext.*`). One moulded body with a small solar strip and the maker line "ZIRAH · 10 DIGITS · TWO-LINE". The green LCD shows the sum in 5×7 dots above the number in seven-segment digits, with faint unlit segments behind them. Below that come the MC MR M− M+ row and flat-topped keys. The user's rule: **the answer only appears on =** (or Enter). Until then the display shows the number being typed, as on a desk calculator. The memory is kept between starts. A number too long for 10 places is rounded or shown as a mantissa and exponent. A mistake shows "Error", with the reason on the dot line. Tapping the top line opens the history. In dark looks the LCD is backlit, and Mono has a grey LCD. The maths still runs on the libqalculate thread.
+- **The bigger view (Z, "calculator and computer")** (`AdvancedView.qml`, `Worksheet.qml`, the panes, `LcdButton/Field/Choice/Scroll.qml`, `Led.qml`, `Slide.qml`). On the left is a scientific calculator: the worksheet, with its live answers as before, on its LCD, and 6×6 keys below. 2nd gives the amber functions, and there are Ans and "‹ Simple keypad". Keys typed on the keyboard light up. On the right is a small computer whose screen holds Graph, Solve, Units, Bits (the old Programmer, renamed on its button) and Program. Tab buttons, a BUSY light with Stop, and a RAD/DEG switch sit at its foot. Everything on the screens is in LCD ink, in IBM 3270.
+- **Coloured lines** (`plot.*`, `Worksheet.qml`). Lines are drawn in LCD ink unless a colour is asked for. A worksheet line's menu has Line Colour (Ink, Red, Blue, Green, Orange, Purple), saved with the sheet. A program can ask too: `plot(x, y, "red")`. The colours are red #B3261E, green #1B6E20, blue #1D4ED8, orange #C2410C, purple #6D28D9, cyan #0E7490, magenta #A21CAF and yellow #A16207. Mono never shows colour: lines are told apart by dashes and dots.
+- **Programs (P1)** (`lang/`, `programrun.*`, `programedit.*`, `ProgramPane.qml`). The user's naming rule: it is called **Programs** (the tab "Program"), and it is never named after, or compared with, any other product or language. It is our own small language for numbers, lists and tables of numbers:
+  - values: matrices, ranges, number-by-number operators (`.*` `./` `.^`), indexing with `end` and masks;
+  - control: `if`/`elseif`/`else`, `for`, `while`, `switch`, `break`/`continue`, `end`;
+  - functions with several answers, and recursion up to 200 calls deep;
+  - text, and the drawing commands `plot`, `scatter`, `bar`, `title`, `legend` and `hold`.
+
+  The Program tab has an editor with line numbers, bold keywords and auto-indent. Run is F5 or Ctrl+Enter. The line with a mistake is shown inverted, with the reason below it in plain words ("Line 10: v(1:4) asks for 4 numbers, but v has only 3."). There are also the variables, the output with a `>>` line for one more command, the plot, five examples, and Open/Save of plain-text `.calc` files. It runs on its own thread with Stop. Limits: 10 million numbers in a matrix and 50 million in all, 5000 lines of output, 20 figures of 20 lines each. `rand` starts from the same seed, so a run repeats exactly. Left out on purpose, each with a plain error: functions made with `@`, `{ }` containers, and complex numbers. Tests: `zirah-calculator-tests` (259).
+- **Its shortcut** (the user, 24 Dec). Super+C opens Calculator, as does the Calculator key some keyboards have (KEY_CALC). On a Mac keyboard it is ⌃⌘C, like Zirah's other Super keys, so ⌘C still copies. Asked about Super+M, which is Maximize, the user decided "Keep Super+C". The shell opens Calculator, or brings an open one forward, as the dock does (`shortcuts.h` "calculator", `ShellController::inputAction`). It can be changed in Control Panel › Keyboard & Mouse › Shortcuts, and the shortcut sheet shows it.
+- **AI tools** ("AI tools shall be able to use the calculator", with MCP and a skill built into the OS):
+  - `zirah-calculator --mcp` is an MCP server over stdio with five tools: calculate, solve, convert, run_program and plot. It walls itself in before reading a word: Landlock with no files at all, and a seccomp list that refuses sockets, starting programs, ptrace and namespaces (x32 calls refused too). If the walls can't be put up it doesn't start (exit 70). Each call stops after 10 s. libqalculate's own ways out (command, plot, save, load, export) are switched off in every Calculator, the window included, as sums now come from AI answers too. Its skill is `/usr/share/zirah/skills/calculator/SKILL.md`.
+  - Ask Professor works sums out with Calculator and stays offline. zirah-aid connects to `/run/zirah-ai-calculator.sock` (root only), and each connection starts a Calculator of its own, `zirah-ai-calculator@.service`: a user that exists only while it runs, no network, nothing of anyone's, at most 2 min and 1.5 GB. `zirah-ai-wallcheck` checks the walls before each start. An answer worked out this way carries "Worked out with Calculator", and "Open in Calculator ›" puts its sums on the worksheet (`--add`; anything that reaches outside a sum is left out).
+  - Lockers' door "Calculator for AI tools" lets AI apps in a box (Claude app and Claude Code, ChatGPT and Codex, Kiro) use it. `zirah-box-calculator` in the box reaches the Calculator through the door, which takes only programs of that box. Each box has its own switch. There are at most 4 at once per box and 8 in all, 2 GB each. Ticked apps get the MCP entry and the skill written into their own settings in the box; unticking takes them out again.
+- **Help.** "Use the calculator" mentions Super+C, and a new page "Write a small program in Calculator" was added.
+- **Tested** (24 Dec): everything it touches (calculator, shell, Control Panel, help, Ask Professor, Lockers, the AI) compiles in the build VM with no warnings. qmllint finds nothing. `zirah-calculator-tests` (with the language's 259), `zirah-keysheet-tests`, `zirah-aiapps-tests` and `zirah-ai-tests` pass, and so does the help check. The AI parts were checked against the real Calculator: Professor 17/17, MCP 30/30, the walls probe found every way out shut, the box bridge 9/9 and "Open in Calculator" 8/8. Offscreen pictures were compared with the design in all six looks, light and dark. The new texts are in all 34 languages (`translations.py check`: nothing missing, nothing to look at).
+  - On the 0.9.8 arm64 dev image in QEMU:
+    - Super+C opens it, and a sum shows its answer only on =.
+    - The scientific view draws f and g, and Line Colour › Red turns g red on the graph, in its legend and on its line.
+    - In Program, a program runs with F5 and draws a blue wave with its title. A mistake marks its line and says why ("v(k) asks for number 4, but v has only 3").
+    - `--mcp` answers sums, solving and a program, refuses `command("id")` and stops an endless loop at 10 s.
+    - The Professor's socket answers root and refuses the person; its Calculator passes the walls check and ends with the connection.
+    - Turkish shows everywhere, and Glass dark looks as drawn.
+  - Fixed after that check:
+    - A click under the program's last line didn't reach the editor.
+    - end, else and elseif now go back out when Enter is pressed.
+    - Output lines break between words.
+    - Headings take the language's own capitals (`Calc.caps`: Turkish GRAFİK, not GRAFIK; QML's toUpperCase() and Font.AllUppercase know no language).
+    - The colour orange has its own word ("orange@@colour"), not the fruit's.
+  - **Not yet tested**: the Lockers door with a real box and the real AI apps' settings, Ask Professor with a real model, Open/Save through the file chooser, x86-64.
+
 ### Urdu and Pashto (stage 3: writing and reading everywhere, built 13 December 2026)
 
 Stage 2 (12–13 Dec) translated the desktop and turned windows round (the "Languages read from the right" row under

@@ -1,6 +1,7 @@
 // A box's doors on its page in Lockers (0.9.7: "Doors in its walls"): what
 // zirah-box-doors (boxdoors.cpp) says each door did, and the box's own
 // keyring's items as the keyring lists them (names only, never a secret).
+#include "aiapps.h"
 #include "boxes.h"
 
 #include <QDBusConnection>
@@ -118,6 +119,8 @@ void Boxes::lookAtDoors()
         m.insert("box", box);
         m.insert("known", !d.isError());
         m.insert("leftOut", leftOutOf(box));
+        // Which of its AI apps have the Calculator (their settings in its home)
+        m.insert("aiApps", aiapps::look(homeOf(box)));
         m.insert("browser", browserName());
         m_doors = m;
         emit doorsChanged();
@@ -135,6 +138,27 @@ void Boxes::setDoor(const QString &door, bool on)
         if (w->isError()) emit message(tr("The door didn’t change: %1").arg(w->error().message()));
         lookAtDoors();
     });
+}
+
+void Boxes::setAiApps(const QVariantMap &ticks)
+{
+    if (m_current.isEmpty()) return;
+    const QString box = m_current;
+    const QVariantMap was = aiapps::look(homeOf(box));
+    const QStringList problems = aiapps::apply(homeOf(box), ticks);
+    QStringList added, taken;
+    const QList<QPair<QString, QString>> names{{"claude", tr("Claude")}, {"codex", tr("ChatGPT and Codex")}, {"kiro", tr("Kiro")}};
+    for (const auto &[key, name] : names) {
+        if (!ticks.contains(key)) continue;
+        if (ticks.value(key).toBool()) added << name;
+        else if (was.value(key).toBool()) taken << name;
+    }
+    if (!problems.isEmpty()) emit message(problems.join(u' '));
+    else if (!added.isEmpty())
+        emit message(tr("The Calculator is set up in %1. Start them again in the box to use it.").arg(QLocale().createSeparatedList(added)));
+    else if (!taken.isEmpty())
+        emit message(tr("The Calculator is taken out of %1.").arg(QLocale().createSeparatedList(taken)));
+    lookAtDoors();
 }
 
 void Boxes::emptyKeyring()

@@ -33,7 +33,8 @@ struct Op
         BindFile,  // the host's program at target, read only at path in the box (only Zirah's
                    // xwayland-satellite: kX11Program or kX11ProgramEl9 → kX11InBox; the box's
                    // xdg-open, kOpenProgram → kOpenInBox; its browser entry, kBrowserEntry →
-                   // kBrowserEntryInBox)
+                   // kBrowserEntryInBox; the Calculator's bridge, kCalcProgram → kCalcMcpInBox
+                   // and kCalcInBox, and its skill, kCalcSkill → kCalcSkillInBox)
         BindDir,   // the host's folder at target at path in the box: only a box's doors
                    // (doorsFolder(…) → doorsInBox(), see boxdoors.cpp), never runnable
     } kind;
@@ -55,6 +56,13 @@ inline constexpr const char *kOpenProgram = "/usr/libexec/zirah/zirah-box-open";
 inline constexpr const char *kOpenInBox = "/usr/local/bin/xdg-open";
 inline constexpr const char *kBrowserEntry = "/usr/share/zirah/lockers/zirah-box-browser.desktop";
 inline constexpr const char *kBrowserEntryInBox = "/usr/local/share/applications/zirah-box-browser.desktop";
+/** The Calculator for AI tools (0.9.8, boxdoors.cpp): the box-side bridge (boxcalc.c) as the
+ *  MCP server AI apps start and as a command line, and the skill that tells them how to use it */
+inline constexpr const char *kCalcProgram = "/usr/libexec/zirah/zirah-box-calculator";
+inline constexpr const char *kCalcMcpInBox = "/usr/local/bin/zirah-calculator-mcp";
+inline constexpr const char *kCalcInBox = "/usr/local/bin/zirah-calculator";
+inline constexpr const char *kCalcSkill = "/usr/share/zirah/skills/calculator/SKILL.md";
+inline constexpr const char *kCalcSkillInBox = "/usr/local/share/zirah/skills/calculator/SKILL.md";
 /** The folder of one box's doors on this computer: $XDG_RUNTIME_DIR/zirah-box-doors/<leaf>
  *  (leaf: the box's name and its start, letters, digits, . _ -); "" for a leaf that isn't one */
 std::string doorsFolder(const std::string &leaf);

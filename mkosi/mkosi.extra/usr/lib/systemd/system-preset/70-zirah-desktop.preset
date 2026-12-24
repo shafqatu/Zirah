@@ -49,6 +49,9 @@ enable zirah-store-update.timer
 # The built-in AI: its service starts when someone uses it (D-Bus); at start-up
 # only when a model download waits (the resume unit checks for that)
 enable zirah-aid-resume.service
+# Ask Professor works sums out with the Calculator, walled off, one for each
+# question that has sums (src/ai/zirah-ai-calculator@.service)
+enable zirah-ai-calculator.socket
 # "Check for viruses" (src/viruscheck): the checker starts when a program hands
 # it a file (its socket; the checker itself is an add-on), and what's locked
 # away is deleted after its 30 days

@@ -31,7 +31,8 @@ QString sessionPath()
 bool isMediaKey(const QString &binding)
 {
     static const QStringList media{"KEY_VOLUMEUP", "KEY_VOLUMEDOWN", "KEY_MUTE", "KEY_MICMUTE", "KEY_BRIGHTNESSUP", "KEY_BRIGHTNESSDOWN",
-                                   "KEY_SCALE", "KEY_DASHBOARD", "KEY_SEARCH", "KEY_PLAYPAUSE", "KEY_NEXTSONG", "KEY_PREVIOUSSONG", "KEY_STOPCD"};
+                                   "KEY_SCALE", "KEY_DASHBOARD", "KEY_SEARCH", "KEY_PLAYPAUSE", "KEY_NEXTSONG", "KEY_PREVIOUSSONG", "KEY_STOPCD",
+                                   "KEY_CALC"};
     return media.contains(binding.trimmed());
 }
 

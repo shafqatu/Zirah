@@ -40,6 +40,7 @@
 
 class Engine;
 class Painter;
+namespace aicalc { class Client; }
 class QCryptographicHash;
 class QNetworkReply;
 
@@ -150,6 +151,12 @@ private:
         // Zirah's own question: the words for a picture (the paint id); its
         // answer goes to the painting, never to anyone on the bus
         QString paintFor;
+        // Sums (0.9.8): the model called its "calculate" tool; the Calculator's
+        // answers go back to it (the extra turns) and to the asker's chip
+        QJsonArray turns;   // assistant tool calls and tool answers, after the conversation
+        QJsonArray sums;    // [{sum, answer}] or [{sum, error}], all rounds
+        int rounds = 0;     // answers that called it so far
+        qsizetype roundFrom = 0;   // where this round's words start in text
     };
     struct PaintJob {
         QString id;
@@ -212,6 +219,10 @@ private:
     void choose(Request &r);
     void answer(Request &r);
     void afterAnswer(Request &r);
+    // The model called its tools: the sums worked out, then it answers again
+    void calculateFor(Request &r, const QJsonArray &calls);
+    void calcStep(const QString &rid, const QJsonArray &calls, int i);
+    bool offersCalculator(const Request &r) const;
     QString known(const Request &r) const;
     QJsonArray buildMessages(const QJsonObject &req, const QString &purpose) const;
     int roomFor(const QJsonObject &req) const;
@@ -269,6 +280,9 @@ private:
     bool m_answering = false;      // a question is with the engine (not a start-up health check)
     bool m_gpuFailed = false;      // the graphics chip failed the engine since this service started: the processor only
     Engine *m_engine = nullptr;
+    // Ask Professor's Calculator (0.9.8): whether the loaded model's chat format can call tools
+    bool m_canCalc = false;
+    aicalc::Client *m_calc = nullptr;
     QTimer m_idle;
     QTimer m_startPoll;            // while the engine starts: loaded yet, or failed?
     QElapsedTimer m_startClock;

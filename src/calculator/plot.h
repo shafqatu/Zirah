@@ -2,11 +2,16 @@
 // The graph: the worksheet's functions over a grid you can drag and zoom,
 // with the roots, crossings and highest and lowest points in view worked out
 // numerically, and a trace of every function's value under the pointer.
-// Colours and type come from QML (the theme); functions are drawn from the
-// engine's compiled Programs, by name.
+// Colours and type come from QML (the LCD's ink); functions are drawn from
+// the engine's compiled Programs, by name. With showFigure it draws what a
+// program plotted instead (the engine's figure: lines, markers, bars, axis
+// labels and a legend), in each series' own colour or the ink; noColour
+// (Mono) turns colours into line styles.
 #include "program.h"
 
 #include <QColor>
+#include <QFontMetricsF>
+#include <QPen>
 #include <QQuickPaintedItem>
 #include <QTimer>
 #include <QVariantList>
@@ -22,7 +27,11 @@ class Plot : public QQuickPaintedItem
     Q_PROPERTY(double yMin READ yMin NOTIFY viewChanged)
     Q_PROPERTY(double yMax READ yMax NOTIFY viewChanged)
     Q_PROPERTY(QColor gridColor MEMBER m_gridColor NOTIFY styleChanged)
-    Q_PROPERTY(bool gridDotted MEMBER m_gridDotted NOTIFY styleChanged)        // Mono: black dots, not grey lines
+    Q_PROPERTY(int gridStyle MEMBER m_gridStyle NOTIFY styleChanged)           // 0 lines, 1 dotted lines, 2 dots where they cross
+    Q_PROPERTY(QColor inkColor MEMBER m_inkColor NOTIFY styleChanged)          // a program's lines without a colour
+    Q_PROPERTY(bool noColour MEMBER m_noColour NOTIFY styleChanged)            // Mono: styles, never colours
+    Q_PROPERTY(bool showFigure READ showFigure WRITE setShowFigure NOTIFY showFigureChanged)
+    Q_PROPERTY(bool hasFigure READ hasFigure NOTIFY showFigureChanged)
     Q_PROPERTY(QColor axisColor MEMBER m_axisColor NOTIFY styleChanged)
     Q_PROPERTY(QColor labelColor MEMBER m_labelColor NOTIFY styleChanged)
     Q_PROPERTY(QColor markFill MEMBER m_markFill NOTIFY styleChanged)
@@ -47,6 +56,9 @@ class Plot : public QQuickPaintedItem
     QVariantList trace() const { return m_trace; }
     QString traceX() const { return m_traceX; }
     QVariantList facts() const { return m_facts; }
+    bool showFigure() const { return m_showFigure; }
+    void setShowFigure(bool on);
+    bool hasFigure() const;
 
     Q_INVOKABLE void pan(double dxPx, double dyPx);
     Q_INVOKABLE void zoomAt(double px, double py, double factor);
@@ -65,6 +77,7 @@ class Plot : public QQuickPaintedItem
     void styleChanged();
     void hoverChanged();
     void factsChanged();
+    void showFigureChanged();
 
   protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
@@ -89,13 +102,20 @@ class Plot : public QQuickPaintedItem
     void viewMoved(bool byHand);
     void computeFacts();
     void computeTrace();
+    void fitFigure();
+    void figureArrived();
+    void paintFigure(QPainter *p, const QFontMetricsF &fm);
+    QPen linePen(const QColor &colour, int dash, double width) const;
 
     QVariantList m_functionsIn;
     QList<Fn> m_fns;
     double m_x0 = -10, m_x1 = 10, m_y0 = -6, m_y1 = 6;
     bool m_movedByHand = false;
     QColor m_gridColor = QColor(0, 0, 0, 25), m_axisColor = Qt::gray, m_labelColor = Qt::gray, m_markFill = Qt::white;
-    bool m_gridDotted = false;
+    int m_gridStyle = 0;
+    QColor m_inkColor = Qt::black;
+    bool m_noColour = false;
+    bool m_showFigure = false, m_figureConnected = false;
     QString m_fontFamily;
     int m_fontSize = 11;
     double m_hoverPx = -1;

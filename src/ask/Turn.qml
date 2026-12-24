@@ -47,6 +47,8 @@ Column {
     property string keptWords: ""
     property bool paint: false
     property var pic: null
+    // Worked out with Calculator (0.9.8): [{sum, answer} or {sum, error}]
+    property var sums: []
     signal retryPressed()
     signal againPressed()
     signal editPressed()
@@ -60,6 +62,7 @@ Column {
     signal pickedSuggestion(int index)
     signal undoPressed(int index)
     signal redoPressed(int index)
+    signal calculatorPressed()
     spacing: 8
 
     readonly property bool waiting: status === "waking" || status === "thinking" || status === "reading"
@@ -260,6 +263,61 @@ Column {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                     }
                     MouseArea { id: docMouse; objectName: "openDoc"; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: turn.docPressed(docCard.index) }
+                }
+            }
+            // Worked out with Calculator: each sum and its answer on a little
+            // LCD (the Calculator's glass), so they can be checked, and the
+            // way to open them in the Calculator
+            Column {
+                visible: turn.sums.length > 0 && !turn.live && turn.status !== "failed"
+                width: parent.width
+                spacing: 6
+                Rectangle {
+                    id: calcBox
+                    objectName: "workedOut"
+                    readonly property bool lit: Theme.t.night === true || Theme.t.style === "glass"
+                    readonly property color glassTop: Look.mono ? "#E4E5E0" : lit ? "#B7E06A" : "#C7D1A6"
+                    readonly property color glassFoot: Look.mono ? "#CFD1CA" : lit ? "#8DC447" : "#A9B784"
+                    readonly property color lcdInk: Look.mono ? "#000000" : lit ? "#0F1F07" : "#18220F"
+                    width: Math.min(parent.width, 460)
+                    height: calcCol.implicitHeight + 14
+                    radius: Look.square ? 0 : 6
+                    border.width: 1; border.color: Qt.darker(glassFoot, 1.6)
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: calcBox.glassTop }
+                        GradientStop { position: 1; color: calcBox.glassFoot }
+                    }
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("Worked out with Calculator") + ": " + turn.sums.map(x => x.error !== undefined ? x.sum : x.sum + " = " + x.answer).join("; ")
+                    Column {
+                        id: calcCol
+                        x: 10; y: 7
+                        width: parent.width - 20
+                        spacing: 2
+                        Text {
+                            text: qsTr("Worked out with Calculator")
+                            color: calcBox.lcdInk; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
+                        }
+                        Repeater {
+                            model: turn.sums
+                            delegate: Text {
+                                required property var modelData
+                                width: calcCol.width
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                text: modelData.error !== undefined ? modelData.sum + "   " + qsTr("couldn’t be worked out")
+                                                                    : modelData.sum + "   = " + modelData.answer
+                                color: calcBox.lcdInk
+                                font.family: "IBM 3270"; font.pixelSize: Theme.fs(14)
+                            }
+                        }
+                    }
+                }
+                TextLink {
+                    objectName: "openInCalculator"
+                    text: qsTr("Open in Calculator ›")
+                    small: true
+                    onClicked: turn.calculatorPressed()
                 }
             }
             // It couldn't answer: why, in plain words

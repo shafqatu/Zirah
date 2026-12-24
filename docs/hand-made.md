@@ -152,6 +152,8 @@ No Qt bug numbers are known for these. To check one, build against a newer Qt
 | A default constructor for a QML singleton; QProcess `CloseFileDescriptors` ordering | `src/lock/lockscreen.h`, `src/widgets/host/children.cpp` | Qt 6.8 |
 | `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=3000` | `mkosi/mkosi.extra/usr/lib/environment.d/60-zirah.conf`, `zirah-session`, `zirah-greeter-session` | a late frame callback hides a window (100 ms) |
 | rcc's resources cached under `SOURCE_DATE_EPOCH`; icons rendered to PNG | `mkosi/mkosi.build.chroot` | reproducible builds; Qt SVG has no filters or patterns |
+| Headings' capitals made with `Calc.caps` (QLocale::toUpper in the person's language; added 24 Dec 2026) | `src/calculator/engine.cpp` (`caps`), `PaneTitle.qml`, `ProgramPane.qml`, `UnitsPane.qml` | Qt Quick's `Font.AllUppercase` and the QML engine's `toLocaleUpperCase()` ignore the language: Turkish "Grafik" became GRAFIK, not GRAFİK |
+| plainSums()'s pattern written as an ordinary string, not a raw one (24 Dec 2026) | `src/calculator/main.cpp` | moc 6.8 stops at a raw string with quotes inside a macro ("missing ')' in macro usage") |
 
 ### Wayfire 0.9 and wlroots 0.18
 

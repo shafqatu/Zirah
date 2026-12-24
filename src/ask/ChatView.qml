@@ -254,7 +254,7 @@ Item {
     // ---- the answers of one question (Try again keeps each) ----
     // An answer's own fields; a turn carries its shown answer's on top for the page
     readonly property var answerKeys: ["answer", "docs", "thinking", "thinkMs", "model", "modelName", "ms", "suggestions", "did", "stopped",
-                                        "status", "why", "ref", "help", "src", "paint", "pic", "keptWords", "metaAction", "at"]
+                                        "status", "why", "ref", "help", "src", "paint", "pic", "keptWords", "metaAction", "at", "sums"]
     function versionOf(t) { const v = {}; for (const k of answerKeys) if (t[k] !== undefined) v[k] = t[k]; return v }
     function showVersion(t, n) {
         const out = Object.assign({}, t, t.versions[n] || {})
@@ -355,6 +355,7 @@ Item {
                     answer: v.answer || "", docs: v.docs || [], thinking: v.thinking || "", thinkMs: v.thinkMs || 0, model: v.model || "",
                     modelName: v.modelName || "", ms: v.ms || 0, stopped: v.stopped === true, help: v.help || "", src: v.src || "", at: v.at || 0,
                     suggestions: (v.suggestions || []).map(s => ({ s: s.s, used: s.used === true })),
+                    sums: v.sums || [],
                     did: (v.did || []).filter(d => d.state === "done" || d.state === "undone").map(d => ({ a: d.a, said: d.said, sub: d.sub || "", state: d.state, undo: d.undo || null }))
                 }))
             }))
@@ -551,6 +552,16 @@ Item {
         liveDocs = n
     }
 
+    // Worked out with Calculator (0.9.8): the sums Zirah's Calculator answered for this answer
+    function workedOut(list) {
+        const out = []
+        for (const x of (Array.isArray(list) ? list : [])) {
+            if (!x || typeof x.sum !== "string" || x.sum === "" || out.length >= 24) continue
+            if (typeof x.answer === "string") out.push({ sum: x.sum.slice(0, 300), answer: x.answer.slice(0, 300) })
+            else if (typeof x.error === "string") out.push({ sum: x.sum.slice(0, 300), error: x.error.slice(0, 300) })
+        }
+        return out
+    }
     function finish(r) {
         const l = live
         const raw = String(r.text !== undefined && r.text !== "" ? r.text : liveText).replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim()
@@ -567,7 +578,8 @@ Item {
                     model: r.model || st.model || "", modelName: r.modelName || modelName, ms: ms, suggestions: stopped ? [] : sugg,
                     did: l.did, stopped: stopped, status: empty && !stopped && !l.did.length ? "failed" : "",
                     why: qsTr("It finished without saying anything. Try asking another way."), ref: r.ref || "",
-                    help: empty ? "" : l.help, src: empty ? "" : l.src, paint: !stopped && r.paint === true, pic: null, at: Math.round(Date.now() / 1000) }
+                    help: empty ? "" : l.help, src: empty ? "" : l.src, paint: !stopped && r.paint === true, pic: null, at: Math.round(Date.now() / 1000),
+                    sums: workedOut(r.sums) }
         let t
         if (retrying) {
             const versions = retrying.versions.concat([v])
@@ -904,6 +916,8 @@ Item {
                         metaAction: view.keeping ? "" : view.keepAction(view.keepWhy)
                         paint: modelData.paint === true
                         pic: modelData.pic || null
+                        sums: modelData.sums || []
+                        onCalculatorPressed: Ask.openInCalculator((modelData.sums || []).map(x => x.sum))
                         onRetryPressed: view.retry(index)
                         onAgainPressed: view.again(index)
                         onEditPressed: view.editLast()

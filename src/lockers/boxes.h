@@ -165,6 +165,9 @@ class Boxes : public QObject
     Q_INVOKABLE void lookAtDoors();
     Q_INVOKABLE void setDoor(const QString &door, bool on);
     Q_INVOKABLE void emptyKeyring();
+    // The Calculator for AI tools (0.9.8, aiapps.h): Zirah's entry into the ticked AI apps'
+    // settings in the box's home ({claude, codex, kiro}), out of the unticked ones
+    Q_INVOKABLE void setAiApps(const QVariantMap &ticks);
 
   signals:
     void makingChanged();

@@ -68,6 +68,7 @@ qt_add_qml_module(zirah-lockers
         engine.cpp engine.h
         boxes.cpp boxes.h
         boxesdoors.cpp
+        aiapps.cpp aiapps.h
         boxfind.cpp boxfind.h
         logstream.cpp logstream.h
         registry.cpp registry.h
@@ -210,6 +211,17 @@ set_target_properties(zirah-box-open PROPERTIES AUTOMOC OFF)
 target_compile_options(zirah-box-open PRIVATE -Os -Wall -Wextra)
 target_link_options(zirah-box-open PRIVATE -static)
 install(TARGETS zirah-box-open RUNTIME DESTINATION libexec/zirah)
+# The Calculator for AI tools (0.9.8): the box-side bridge to the Calculator's
+# door, as zirah-calculator-mcp and zirah-calculator in each running box
+add_executable(zirah-box-calculator boxcalc.c)
+set_target_properties(zirah-box-calculator PROPERTIES AUTOMOC OFF)
+target_compile_options(zirah-box-calculator PRIVATE -Os -Wall -Wextra)
+target_link_options(zirah-box-calculator PRIVATE -static)
+install(TARGETS zirah-box-calculator RUNTIME DESTINATION libexec/zirah)
+# Setting the Calculator up in a box's AI apps (aiapps.h): only Zirah's own entry, kept safe from the box's links
+add_executable(zirah-aiapps-tests EXCLUDE_FROM_ALL tests/tst_aiapps.cpp aiapps.cpp aiapps.h)
+target_include_directories(zirah-aiapps-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-aiapps-tests PRIVATE Qt6::Core Qt6::Test)
 # What may go out of a box and come back in (doorsrules.h)
 add_executable(zirah-doorsrules-tests EXCLUDE_FROM_ALL tests/tst_doorsrules.cpp doorsrules.cpp doorsrules.h)
 target_include_directories(zirah-doorsrules-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
