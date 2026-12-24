@@ -1,0 +1,20 @@
+# In a virtual machine, QEMU's virtual GPU gets its driver before the start-up
+# screen begins. udev loads it too, but in parallel: in an emulated x86-64
+# machine (an ARM Mac) that took until 1.1 s after plymouthd had started, past
+# its DeviceTimeout=1, and the start-up screen fell back to its text dots for
+# the whole start after an install (24 Dec 2026). virtio-pci is built into
+# Debian's kernel, so modprobe returns once the driver has its device and the
+# screen has its picture from the first frame. Never on a real PC; in another
+# kind of VM the module finds no device and does nothing.
+[Unit]
+Description=Virtual GPU ready before the start-up screen
+DefaultDependencies=no
+Before=plymouth-start.service
+ConditionVirtualization=vm
+# (only in the initrd: after it the driver is long there)
+ConditionPathExists=/etc/initrd-release
+ConditionKernelCommandLine=!plymouth.enable=0
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/sbin/modprobe -q virtio_gpu
