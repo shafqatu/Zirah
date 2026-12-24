@@ -41,6 +41,18 @@ Column {
     readonly property var rec: models.find((m) => m.id === s.recommended) || null
     readonly property bool strict: s.level === "strict"
     function model(id) { return models.find((m) => m.id === id) || null }
+    // Zirah's own list, and the models the person added (any .gguf chat model, 0.9.6)
+    readonly property var listed: models.filter((m) => !m.own)
+    readonly property bool anyOwn: models.some((m) => m.own === true)
+    // The model on its way (an own one's entry is gone once copying it in failed)
+    readonly property var dlModel: model(dl.id) || ({ id: dl.id || "", name: dl.name || dl.id || "", by: "", repo: "", bytes: dl.total || 0, own: dl.own === true })
+    readonly property bool dlOwnFile: dlModel.own === true && !dlModel.repo
+    // Add a model of your own: Ask Professor's sheet (a file, or a Hugging Face page).
+    // While it's off, adding turns it on too, with the one administrator's password adding asks
+    function addOwn() {
+        const why = ControlPanel.openAppWith("org.zirah.Ask", ["--add-model"], "zirah-ask")
+        if (why) page.host.toast(why)
+    }
     // What a model needs, in words: models.json says "16 GB, or an 8 GB graphics card"
     function memWords(m) {
         const r = /^(\d+(?:\.\d+)?) GB, or an? (\d+(?:\.\d+)?) GB graphics card$/.exec(m.memText || "")
@@ -246,6 +258,14 @@ Column {
         MouseArea { id: linkMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.activated() }
     }
 
+    // + a model of your own
+    component AddOwnLink: Row {
+        property alias text: addLink.text
+        spacing: 7
+        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.4; path: page.ic.plus; color: page.c.mono ? page.c.text : page.c.accent }
+        Link { id: addLink; objectName: "aiAddOwn"; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Add a model of your own"); onActivated: page.addOwn() }
+    }
+
     // ---- what's happening, or why not ----------------------------------------------------
     Rectangle {
         visible: Ai.error !== "" && page.mode !== "history"
@@ -336,12 +356,18 @@ Column {
                           : qsTr("Turn it on to choose a model. The model is a file of numbers; it downloads once and then works without the internet.")
                     color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
-                AiButton {
-                    primary: true
-                    text: page.here.length > 0 ? qsTr("Turn on") : qsTr("Turn on…")
-                    icon: page.ic.sparkOne
-                    enabled: Ai.present && Ai.busy === ""
-                    onClicked: page.turnOn()
+                Flow {
+                    width: parent.width
+                    spacing: 16
+                    AiButton {
+                        primary: true
+                        text: page.here.length > 0 ? qsTr("Turn on") : qsTr("Turn on…")
+                        icon: page.ic.sparkOne
+                        enabled: Ai.present && Ai.busy === ""
+                        onClicked: page.turnOn()
+                    }
+                    // Not only Zirah's five (0.9.8: with none of them here, Add a model was out of reach)
+                    AddOwnLink { visible: Ai.present; height: 34 }
                 }
                 Small {
                     visible: page.strict
@@ -516,11 +542,16 @@ Column {
                             Text { text: row.m.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
                             TierPill { anchors.verticalCenter: parent.verticalCenter; tier: row.m.tier }
                         }
-                        Text { width: parent.width - 8; elide: Text.ElideRight; text: row.m.by.replace(/ \(.*\)$/, "") + " · " + row.m.what; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+                        Text {
+                            width: parent.width - 8; elide: Text.ElideRight
+                            text: row.m.own ? qsTr("Added by you · Not checked by Zirah") : row.m.by.replace(/ \(.*\)$/, "") + " · " + row.m.what
+                            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
+                        }
                     }
                     Text { width: list.colSize; anchors.verticalCenter: parent.verticalCenter; text: Ai.bytes(row.m.bytes); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
-                    Item { width: list.colDots; height: 10; anchors.verticalCenter: parent.verticalCenter; Dots { n: row.m.speed } }
-                    Item { width: list.colDots; height: 10; anchors.verticalCenter: parent.verticalCenter; Dots { n: row.m.smart } }
+                    // Speed and answers are Zirah's own measures: not known for an own model
+                    Item { width: list.colDots; height: 16; anchors.verticalCenter: parent.verticalCenter; Dots { visible: !row.m.own; anchors.verticalCenter: parent.verticalCenter; n: row.m.speed } Text { visible: row.m.own === true; anchors.verticalCenter: parent.verticalCenter; text: "—"; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12); Accessible.name: qsTr("Not known") } }
+                    Item { width: list.colDots; height: 16; anchors.verticalCenter: parent.verticalCenter; Dots { visible: !row.m.own; anchors.verticalCenter: parent.verticalCenter; n: row.m.smart } Text { visible: row.m.own === true; anchors.verticalCenter: parent.verticalCenter; text: "—"; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12); Accessible.name: qsTr("Not known") } }
                     Column {
                         width: list.colFits
                         anchors.verticalCenter: parent.verticalCenter
@@ -543,6 +574,35 @@ Column {
                 MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; enabled: row.canPick; cursorShape: Qt.PointingHandCursor; onClicked: page.chosen = row.m.id }
             }
         }
+        // Under the five (0.9.8): any other chat model, from a file or a Hugging Face page
+        Rectangle {
+            id: addRow
+            objectName: "aiPickAddOwn"
+            width: list.width - 12
+            height: 50
+            radius: page.c.square ? 0 : 8
+            color: addMouse.containsMouse ? page.c.hover : "transparent"
+            border.width: 1; border.color: page.c.cardBorder
+            Accessible.role: Accessible.Button
+            Accessible.name: addTitle.text
+            Accessible.onPressAction: page.addOwn()
+            Rectangle {
+                x: 12; anchors.verticalCenter: parent.verticalCenter
+                width: 18; height: 18; radius: page.c.square ? 0 : 9
+                color: "transparent"
+                border.width: 1.5
+                border.color: page.c.mono ? page.c.text : page.c.accent
+                PathIcon { anchors.centerIn: parent; size: 10; lineWidth: 2.6; path: page.ic.plus; color: page.c.mono ? page.c.text : page.c.accent }
+            }
+            Column {
+                x: 46; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - 12
+                spacing: 2
+                Text { id: addTitle; text: qsTr("Add a model of your own"); color: page.c.mono ? page.c.text : page.c.accent; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold; font.underline: page.c.mono && addMouse.containsMouse }
+                Text { width: parent.width; elide: Text.ElideRight; text: page.capital(qsTr("any chat model in a .gguf file, from this computer or Hugging Face")); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
+            }
+            MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.addOwn() }
+        }
         Item { width: 1; height: 2 }
     }
 
@@ -553,7 +613,9 @@ Column {
         PathIcon { y: 2; size: 13; lineWidth: 2.2; path: page.ic.info; color: page.c.muted }
         Small {
             width: parent.width - 21
-            text: (page.models.length === 5 ? qsTr("All five are %1: free to use, at home or at work.") : qsTr("Every one is %1: free to use, at home or at work.")).arg((page.models[0] || {}).license || "Apache 2.0")
+            // Zirah's list only: a model the person added has its own licence (0.9.8)
+            text: (page.listed.length === 5 ? qsTr("All five are %1: free to use, at home or at work.") : qsTr("Every one is %1: free to use, at home or at work.")).arg((page.listed[0] || {}).license || "Apache 2.0")
+                  + (page.anyOwn ? " " + qsTr("A model you add keeps its own licence; Zirah hasn’t checked it.") : "")
                   + " " + qsTr("Speed is a guess until the model has run here once. The list comes with Zirah updates.")
         }
     }
@@ -575,15 +637,20 @@ Column {
                 spacing: 2
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: !parent.parent.m ? qsTr("Choose a model that fits")
-                        : parent.parent.m.installed ? qsTr("%1 is on this computer already, checked").arg(parent.parent.m.name)
-                        : qsTr("From %1 own page, the exact file Zirah checked").arg(page.ownerOf(parent.parent.m))
+                    readonly property var m: parent.parent.m
+                    text: !m ? qsTr("Choose a model that fits")
+                        : m.own ? (m.installed ? qsTr("%1 is on this computer, added by you").arg(m.name) : qsTr("Added by you · Not checked by Zirah"))
+                        : m.installed ? qsTr("%1 is on this computer already, checked").arg(m.name)
+                        : qsTr("From %1 own page, the exact file Zirah checked").arg(page.ownerOf(m))
                     color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                 }
                 Text {
                     visible: !!parent.parent.m
                     width: parent.width; elide: Text.ElideRight
-                    text: parent.parent.m ? "huggingface.co/" + parent.parent.m.repo + " · " + parent.parent.m.file + " · " + qsTr("SHA-256 in Zirah’s list") : ""
+                    readonly property var m: parent.parent.m
+                    // An own model: where it came from (its page and file, or the file's name), with no list to be in
+                    text: !m ? "" : m.own ? (m.repo ? "huggingface.co/" + m.repo + " · " + String(m.path || "").replace(/^.*\//, "") : String(m.from || ""))
+                        : "huggingface.co/" + m.repo + " · " + m.file + " · " + qsTr("SHA-256 in Zirah’s list")
                     color: page.c.muted; font.family: page.t.monoFont; font.pixelSize: Theme.fs(11)
                 }
                 Small {
@@ -617,7 +684,7 @@ Column {
     // ======================================================================================
     component DownloadHero: PageHero {
         id: dh
-        readonly property var m: page.model(page.dl.id) || ({ name: page.dl.id || "", by: "", repo: "", bytes: page.dl.total || 0 })
+        readonly property var m: page.dlModel
         readonly property real done: page.dl.done || 0
         readonly property real total: page.dl.total || m.bytes || 1
         readonly property real frac: Math.max(0, Math.min(1, done / total))
@@ -665,7 +732,8 @@ Column {
                     width: parent.width; wrapMode: Text.Wrap
                     text: dh.st === "waiting" ? qsTr("%1 waits for another network").arg(dh.m.name)
                         : dh.st === "checking" ? qsTr("Checking %1").arg(dh.m.name)
-                        : dh.st === "failed" ? qsTr("%1 didn’t download").arg(dh.m.name)
+                        : dh.st === "failed" ? (page.dlOwnFile ? qsTr("%1 wasn’t added", "a model").arg(dh.m.name) : qsTr("%1 didn’t download").arg(dh.m.name))
+                        : dh.st === "copying" ? qsTr("Copying %1 in").arg(dh.m.name)
                         : qsTr("Downloading %1").arg(dh.m.name)
                     color: dh.d.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold
                 }
@@ -685,8 +753,9 @@ Column {
                     }
                     color: dh.d.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5)
                 }
+                // (about the network: not for a file copied in from this computer)
                 Flow {
-                    visible: dh.st !== "failed"
+                    visible: dh.st !== "failed" && dh.st !== "copying"
                     width: parent.width; topPadding: 2
                     spacing: 6
                     DeepChip { deep: dh.d; icon: page.ic.meter; text: qsTr("Pauses on metered networks") }
@@ -699,12 +768,21 @@ Column {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 AiButton {
-                    visible: dh.st === "failed"
+                    visible: dh.st === "failed" && !page.dlOwnFile
                     width: Math.max(140, implicitWidth)
                     deepCard: true; deep: dh.d
                     icon: page.ic.restart
                     text: qsTr("Try again")
                     onClicked: { Ai.clearError(); Ai.download(page.dl.id) }
+                }
+                // A file from this computer is added again from its file
+                AiButton {
+                    visible: dh.st === "failed" && page.dlOwnFile
+                    width: Math.max(140, implicitWidth)
+                    deepCard: true; deep: dh.d
+                    icon: page.ic.plus
+                    text: qsTr("Add a model of your own")
+                    onClicked: { Ai.clearError(); Ai.cancelDownload(); page.addOwn() }
                 }
                 AiButton {
                     visible: dh.st === "failed"
@@ -736,14 +814,16 @@ Column {
             id: pathRow
             width: parent.width
             spacing: 0
-            readonly property var m: page.model(page.dl.id) || ({ by: "", repo: "" })
+            readonly property var m: page.dlModel
             readonly property real arrowW: 54
             readonly property real nodeW: (width - 2 * arrowW) / 3
             Repeater {
                 model: [
-                    { d: page.ic.globe, title: "huggingface.co", sub: page.capital(qsTr("%1 own page, at a fixed version").arg(page.ownerOf(pathRow.m))), hot: false },
+                    // An own model from this computer comes from its file, not a page
+                    page.dlOwnFile ? { d: page.ic.file, title: qsTr("Your file"), sub: String(pathRow.m.from || pathRow.m.name || ""), hot: false }
+                                   : { d: page.ic.globe, title: "huggingface.co", sub: page.capital(qsTr("%1 own page, at a fixed version").arg(page.ownerOf(pathRow.m))), hot: false },
                     { arrow: true },
-                    { d: page.ic.shield, title: qsTr("Zirah’s AI service"), sub: qsTr("Downloads and checks. Never runs the model"), hot: true },
+                    { d: page.ic.shield, title: qsTr("Zirah’s AI service"), sub: page.dlOwnFile ? qsTr("Copies and checks. Never runs the model") : qsTr("Downloads and checks. Never runs the model"), hot: true },
                     { arrow: true },
                     { d: page.ic.lock, title: qsTr("The models folder"), sub: qsTr("Read-only to the AI; never leaves"), hot: false }]
                 delegate: Item {
@@ -792,7 +872,8 @@ Column {
         id: checks
         visible: page.mode === "download"
         width: parent.width
-        readonly property var m: page.model(page.dl.id) || ({ repo: "", bytes: page.dl.total || 0 })
+        readonly property var m: page.dlModel
+        readonly property bool own: m.own === true
         readonly property string st: page.dl.state || ""
         readonly property bool sizeDone: (page.dl.done || 0) >= (page.dl.total || 1) || st === "checking"
         readonly property string err: page.dl.error || ""
@@ -802,15 +883,22 @@ Column {
         }
         Repeater {
             model: [
-                { kind: "done", title: qsTr("From the address Zirah lists"), sub: qsTr("huggingface.co/%1, pinned to one version").arg(checks.m.repo), state: qsTr("Done") },
+                // An own model: from the page or file the person chose, and Hugging Face's fingerprint (a file has none to compare)
+                { kind: "done", title: !checks.own ? qsTr("From the address Zirah lists") : page.dlOwnFile ? qsTr("From the file you chose") : qsTr("From the page you chose"),
+                  sub: page.dlOwnFile ? String(checks.m.from || checks.m.name || "") : qsTr("huggingface.co/%1, pinned to one version").arg(checks.m.repo), state: qsTr("Done") },
                 { kind: "done", title: qsTr("A model file and nothing else"), sub: qsTr("GGUF: numbers and words, no program code inside"), state: qsTr("Done") },
                 { kind: checks.st === "failed" && /size|bigger/i.test(checks.err) ? "bad" : checks.sizeDone ? "done" : "now",
                   title: qsTr("Exactly the right size"), sub: qsTr("%1 bytes").arg(AiPaint.grouped(checks.m.bytes || 0)),
                   state: checks.st === "failed" && /size|bigger/i.test(checks.err) ? qsTr("Wrong") : checks.sizeDone ? qsTr("Done")
                        : qsTr("%1 of %2").arg(Ai.bytes(page.dl.done || 0).replace(/ GB$/, "")).arg(Ai.bytes(page.dl.total || checks.m.bytes || 0)) },
-                { kind: checks.st === "failed" && /fingerprint/i.test(checks.err) ? "bad" : checks.st === "checking" ? "now" : "wait",
-                  title: qsTr("Exactly the right fingerprint"), sub: qsTr("SHA-256, compared with the list inside Zirah’s sealed system"),
-                  state: checks.st === "failed" && /fingerprint/i.test(checks.err) ? qsTr("Didn’t match") : checks.st === "checking" ? qsTr("Checking…") : qsTr("At the end") }]
+                page.dlOwnFile
+                ? { kind: checks.st === "failed" && !/size|bigger|ended|disk|write/i.test(checks.err) ? "bad" : "wait",
+                    title: qsTr("A chat model Zirah can run"), sub: qsTr("Its header is read again from the copy"),
+                    state: checks.st === "failed" && !/size|bigger|ended|disk|write/i.test(checks.err) ? qsTr("Wrong") : qsTr("At the end") }
+                : { kind: checks.st === "failed" && /fingerprint/i.test(checks.err) ? "bad" : checks.st === "checking" ? "now" : "wait",
+                    title: qsTr("Exactly the right fingerprint"),
+                    sub: checks.own ? qsTr("SHA-256, compared with the one Hugging Face gives") : qsTr("SHA-256, compared with the list inside Zirah’s sealed system"),
+                    state: checks.st === "failed" && /fingerprint/i.test(checks.err) ? qsTr("Didn’t match") : checks.st === "checking" ? qsTr("Checking…") : qsTr("At the end") }]
             delegate: Item {
                 required property var modelData
                 width: checks.width; height: 39
@@ -996,7 +1084,7 @@ Column {
                             Text { width: parent.width; elide: Text.ElideRight; text: mrow.modelData.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                             Text {
                                 width: parent.width; elide: Text.ElideRight
-                                text: [Ai.bytes(mrow.modelData.bytes), mrow.modelData.tier, mrow.modelData.since ? qsTr("since %1").arg(AiPaint.shortDate(mrow.modelData.since)) : ""].filter((x) => x).join(" · ")
+                                text: [Ai.bytes(mrow.modelData.bytes), mrow.modelData.tier, mrow.modelData.own === true ? qsTr("added by you", "a model") : "", mrow.modelData.since ? qsTr("since %1").arg(AiPaint.shortDate(mrow.modelData.since)) : ""].filter((x) => x).join(" · ")
                                 color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
                             }
                         }
@@ -1029,7 +1117,7 @@ Column {
                         Link {
                             anchors.verticalCenter: parent.verticalCenter
                             text: qsTr("Add one of your own")
-                            onActivated: { const why = ControlPanel.openAppWith("org.zirah.Ask", ["--add-model"], "zirah-ask"); if (why) page.host.toast(why) }
+                            onActivated: page.addOwn()
                         }
                     }
                 }

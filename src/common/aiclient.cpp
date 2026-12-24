@@ -720,16 +720,31 @@ void AiClient::sampleAnswer(const QString &id, const QVariantMap &request)
 void AiClient::lookUp(const QString &link)
 {
     if (!m_sample.isEmpty()) {
-        // Pictures of the app: a page with a few files
+        // Pictures of the app: a page with a few files, or (a name not ending in
+        // GGUF) a model in the form it was trained in, with its .gguf copies
         QTimer::singleShot(700, this, [this, link] {
             const double gb = 1024.0 * 1024 * 1024;
+            if (!link.endsWith(QLatin1String("GGUF"), Qt::CaseInsensitive)) {
+                const QString repo = link.section(QLatin1Char('/'), -2), name = repo.section(QLatin1Char('/'), 1);
+                emit lookedUp({{"ok", false}, {"repo", repo}, {"why", QStringLiteral("That page has the model in a form Zirah can’t run. These pages have it as .gguf:")},
+                               {"copies", QVariantList{
+                                    QVariantMap{{"repo", repo + QStringLiteral("-GGUF")}, {"downloads", 1573580}, {"makers", true}},
+                                    QVariantMap{{"repo", QStringLiteral("AtomicChat/") + name + QStringLiteral("-Uncensored-GGUF")}, {"downloads", 3311434}, {"makers", false}},
+                                    QVariantMap{{"repo", QStringLiteral("unsloth/") + name + QStringLiteral("-GGUF")}, {"downloads", 2784389}, {"makers", false}},
+                                    QVariantMap{{"repo", QStringLiteral("ISTA-DASLab/") + name + QStringLiteral("-GSQ-RCO-GGUF")}, {"downloads", 538169}, {"makers", false}},
+                                    QVariantMap{{"repo", QStringLiteral("ggml-org/") + name + QStringLiteral("-GGUF")}, {"downloads", 328804}, {"makers", false}},
+                                    QVariantMap{{"repo", QStringLiteral("bartowski/") + name + QStringLiteral("-GGUF")}, {"downloads", 174558}, {"makers", false}}}}});
+                return;
+            }
             emit lookedUp({{"ok", true}, {"repo", link.section(QLatin1Char('/'), -2)}, {"revision", QStringLiteral("0123456789abcdef0123456789abcdef01234567")},
                            {"page", QStringLiteral("https://huggingface.co/") + link.section(QLatin1Char('/'), -2)}, {"pick", QString()},
                            {"files", QVariantList{
                                 QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q3_K_M.gguf")}, {"bytes", 6.8 * gb}, {"quant", QStringLiteral("Q3_K_M")}, {"needGB", 8.5}, {"memText", QStringLiteral("16 GB")}, {"fits", true}},
                                 QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q4_K_M.gguf")}, {"bytes", 8.4 * gb}, {"quant", QStringLiteral("Q4_K_M")}, {"needGB", 10.5}, {"memText", QStringLiteral("24 GB")}, {"fits", false}},
                                 QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q8_0.gguf")}, {"bytes", 14.6 * gb}, {"quant", QStringLiteral("Q8_0")}, {"needGB", 17.5}, {"memText", QStringLiteral("48 GB")}, {"fits", false}},
-                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-BF16-00001-of-00002.gguf")}, {"bytes", 27.5 * gb}, {"quant", QStringLiteral("BF16")}, {"needGB", 31.5}, {"memText", QStringLiteral("64 GB")}, {"fits", false}, {"parts", 2}, {"why", tr("Comes in 2 files: Zirah takes models in one file")}}}}});
+                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-BF16-00001-of-00002.gguf")}, {"bytes", 27.5 * gb}, {"quant", QStringLiteral("BF16")}, {"needGB", 31.5}, {"memText", QStringLiteral("64 GB")}, {"fits", false}, {"parts", 2}, {"why", QStringLiteral("Comes in 2 files: Zirah takes models in one file")}, {"whyKey", QStringLiteral("parts")}},
+                                QVariantMap{{"path", QStringLiteral("dflash-Qwen3-14B-Q4_K_M.gguf")}, {"bytes", 0.9 * gb}, {"quant", QStringLiteral("Q4_K_M")}, {"needGB", 2.5}, {"memText", QStringLiteral("4 GB")}, {"fits", true},
+                                            {"why", QStringLiteral("A helper that makes another model quicker, not a model of its own")}, {"whyKey", QStringLiteral("helper")}}}}});
         });
         return;
     }

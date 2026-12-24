@@ -578,6 +578,7 @@ Window {
         ConfirmDialog { id: confirmDialog }
     }
     function openModels(from) { models.openFor(from) }
+    function openAddModel() { addModel.open() }
     function openOptions(from) { options.openFor(from) }
 
     // ---- a name to type: renaming a chat or a project ----
@@ -644,7 +645,7 @@ Window {
             else if (step === "search") { win.searchChats(); demoLater.restart() }
             else if (step === "projects") { const p = AiHistory.projects; if (p.length) win.openProject(p[0].id); else win.showProjects() }
             else if (step === "settings") { if (first) win.openChat(first); win.settingsOpen = true }
-            else if (step === "addmodel") { addModel.open(); demoLater.restart() }
+            else if (step === "addmodel" || step === "addcopies") { addModel.open(); demoLater.restart() }
             else if (step === "menu") { if (first) win.openChat(first); demoLater.restart() }
         }
     }
@@ -658,6 +659,7 @@ Window {
             else if (step === "options") win.openOptions(chat.composerItem)
             else if (step === "search") sidebar.demoSearch("tax")
             else if (step === "addmodel") addModel.demoLook("Qwen/Qwen3-14B-GGUF")
+            else if (step === "addcopies") addModel.demoLook("meta-models/Muse-Glimmer-1.5-30B")
             else if (step === "menu") win.rowMenu(chat.chatId, 360, 120)
         }
     }

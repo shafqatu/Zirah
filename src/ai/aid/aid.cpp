@@ -528,7 +528,8 @@ QString AiService::Status()
     const QStorageInfo disk(kModels);
     QJsonObject dl;
     if (!m_dlState.isEmpty())
-        dl = {{"id", m_dlId}, {"state", m_dlState}, {"done", m_dlDone}, {"total", m_dlTotal}, {"rate", m_dlRate}, {"error", m_dlError}};
+        dl = {{"id", m_dlId}, {"state", m_dlState}, {"done", m_dlDone}, {"total", m_dlTotal}, {"rate", m_dlRate}, {"error", m_dlError},
+              {"name", m_dlName}, {"own", m_dlId.startsWith(QLatin1String("own-"))}};
     QJsonObject today = m_today;
     if (today.value(QLatin1String("date")).toString() != ::today()) today = {{"date", ::today()}, {"answers", 0}, {"ms", 0}, {"hours", QJsonArray()}};
     const QJsonObject o{
@@ -794,6 +795,7 @@ void AiService::startDownload(const QString &id)
     const qint64 total = qint64(m.value(QLatin1String("bytes")).toDouble());
     const QString part = kModels + QStringLiteral("/.") + m.value(QLatin1String("file")).toString() + QStringLiteral(".part");
     m_dlId = id;
+    m_dlName = m.value(QLatin1String("name")).toString();
     m_dlTotal = total;
     m_dlError.clear();
     m_state.insert(QStringLiteral("downloading"), id);
@@ -900,7 +902,8 @@ void AiService::finishDownload()
     if (sha != m.value(QLatin1String("sha256")).toString()) {
         m_dlFile.close();
         m_dlFile.remove();
-        failDownload(QStringLiteral("The file’s fingerprint doesn’t match Zirah’s list, so it was deleted."));
+        failDownload(isOwn(m_dlId) ? QStringLiteral("The file’s fingerprint doesn’t match the one Hugging Face gave, so it was deleted.")
+                                   : QStringLiteral("The file’s fingerprint doesn’t match Zirah’s list, so it was deleted."));
         logEntry({{"event", QStringLiteral("mismatch")}, {"model", m_dlId}});
         return;
     }
@@ -931,7 +934,7 @@ void AiService::finishDownload()
         QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
         inst.insert(m_dlId, QJsonObject{{"since", ::today()}, {"sha256", sha}});
         m_state.insert(QStringLiteral("installed"), inst);
-        if (m_state.value(QLatin1String("model")).toString().isEmpty()) m_state.insert(QStringLiteral("model"), m_dlId);
+        usedOnceIn(m_dlId);
     }
     logEntry({{"event", QStringLiteral("installed")}, {"model", m_dlId}});
     m_state.remove(QStringLiteral("downloading"));
@@ -3439,6 +3442,33 @@ void AiService::dropOwn(const QString &id)
         if (v.toObject().value(QLatin1String("id")).toString() != id) kept.append(v);
     m_own = kept;
     saveOwn();
+    if (m_state.value(QLatin1String("useWhenIn")).toString() == id) m_state.remove(QStringLiteral("useWhenIn"));
+}
+
+// A model added while the professor's AI is off is added to be used (0.9.8:
+// with no standard model the person never met Add a model). It's turned on in
+// the same call: adding asks an administrator's password, as turning on does
+// at Strict, so that's the only question. The model is the one in use once
+// it's in (Status says "nomodel" meanwhile, or goes on with the one before).
+void AiService::onWithAdded(const QString &id)
+{
+    if (m_state.value(QLatin1String("on")).toBool()) return;
+    m_state.insert(QStringLiteral("on"), true);
+    m_state.insert(QStringLiteral("useWhenIn"), id);
+    unbreak();
+    logEntry({{"event", QStringLiteral("on")}, {"with", id}});
+    save();
+}
+
+// A model just in: the one in use when there was none, or when it was added while off
+void AiService::usedOnceIn(const QString &id)
+{
+    const QString active = m_state.value(QLatin1String("model")).toString();
+    const bool asked = m_state.value(QLatin1String("useWhenIn")).toString() == id;
+    if (asked) m_state.remove(QStringLiteral("useWhenIn"));
+    if (active == id || (!active.isEmpty() && !asked)) return;
+    m_state.insert(QStringLiteral("model"), id);
+    if (!active.isEmpty() && (m_queue.isEmpty() || m_phase == QLatin1String("starting"))) stopEngine();   // the next question starts it with this one
 }
 
 // The file is here (root's now): what its header says, put in its entry, or
@@ -3548,13 +3578,30 @@ void AiService::lookUp(const QString &caller, const QString &token, const QStrin
             const QString base = path.section(QLatin1Char('/'), -1);
             QJsonObject f{{"path", path}, {"bytes", bytes}, {"quant", quantOf(base)}};
             const QRegularExpressionMatch split = splitPart.match(base);
-            if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
-            else if (split.hasMatch()) {
+            // (whyKey: what it is in a word, for the window's own words; why: the same in English)
+            static const QRegularExpression helper(QStringLiteral("^dflash[-_.]|(^|[-_.])draft([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
+            static const QRegularExpression imatrix(QStringLiteral("(^|[-_.])imatrix([-_.]|$)"), QRegularExpression::CaseInsensitiveOption);
+            if (base.contains(QLatin1String("mmproj"), Qt::CaseInsensitive)) {
+                f.insert(QStringLiteral("why"), QStringLiteral("The picture-reading part of another model"));
+                f.insert(QStringLiteral("whyKey"), QStringLiteral("picture"));
+            } else if (helper.match(base).hasMatch()) {
+                // A draft that makes another model answer quicker (0.9.8: Muse-Glimmer's
+                // page has a dflash- one beside the model), not a model to talk to
+                f.insert(QStringLiteral("why"), QStringLiteral("A helper that makes another model quicker, not a model of its own"));
+                f.insert(QStringLiteral("whyKey"), QStringLiteral("helper"));
+            } else if (imatrix.match(base).hasMatch()) {
+                // The notes llama.cpp's quantizer made the smaller files from (bartowski's pages)
+                f.insert(QStringLiteral("why"), QStringLiteral("Notes used to make the smaller files, not a model"));
+                f.insert(QStringLiteral("whyKey"), QStringLiteral("imatrix"));
+            } else if (split.hasMatch()) {
                 if (split.captured(1).toInt() != 1) continue;   // one line for a model in parts
                 f.insert(QStringLiteral("parts"), split.captured(2).toInt());
                 f.insert(QStringLiteral("why"), QStringLiteral("Comes in %1 files: Zirah takes models in one file").arg(split.captured(2).toInt()));
-            } else if (!QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(sha).hasMatch())
+                f.insert(QStringLiteral("whyKey"), QStringLiteral("parts"));
+            } else if (!QRegularExpression(QStringLiteral("^[0-9a-f]{64}$")).match(sha).hasMatch()) {
                 f.insert(QStringLiteral("why"), QStringLiteral("Hugging Face gives no fingerprint to check it by"));
+                f.insert(QStringLiteral("whyKey"), QStringLiteral("nosha"));
+            }
             const double need = gguf::needGB(bytes);
             f.insert(QStringLiteral("needGB"), need);
             f.insert(QStringLiteral("memText"), QStringLiteral("%1 GB").arg(gguf::memoryFor(need)));
@@ -3565,11 +3612,59 @@ void AiService::lookUp(const QString &caller, const QString &token, const QStrin
         }
         m_looked.insert(l.repo + QLatin1Char('@') + revision, QJsonObject{{"files", kept}, {"by", l.repo.section(QLatin1Char('/'), 0, 0)}});
         if (files.isEmpty()) {
-            answer({{"ok", false}, {"why", QStringLiteral("That page has no .gguf files. Zirah runs models in the .gguf form: look for a page whose name ends in “GGUF”.")}});
+            // Most likely the model as its makers trained it: its .gguf copies, to pick from
+            const QString repo = l.repo;
+            copiesOf(repo, [answer, repo](const QJsonArray &copies) {
+                answer({{"ok", false}, {"repo", repo}, {"copies", copies},
+                        {"why", copies.isEmpty() ? QStringLiteral("That page has no .gguf files. Zirah runs models in the .gguf form: look for a page whose name ends in “GGUF”.")
+                                                 : QStringLiteral("That page has the model in a form Zirah can’t run. These pages have it as .gguf:")}});
+            });
             return;
         }
         answer({{"ok", true}, {"repo", l.repo}, {"revision", revision}, {"page", QStringLiteral("https://huggingface.co/") + l.repo},
                 {"pick", l.file}, {"files", files}});
+    });
+}
+
+// The .gguf copies of a model on Hugging Face (0.9.8; the user, 25 Dec: a Meta
+// model's own page, in the form it was trained in, found nothing). Hugging
+// Face's model tree knows them: "quantized" from this one, with .gguf files.
+// Its makers' own copies first, then the most downloaded, whatever they are
+// (the user: "All copies, by downloads"); the window looks one up on a click.
+// Only names: each is looked up, and checked, like any page.
+void AiService::copiesOf(const QString &repo, const std::function<void(const QJsonArray &)> &then)
+{
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"));
+    if (!name.match(repo).hasMatch()) { then({}); return; }
+    QUrl url(QStringLiteral("https://huggingface.co/api/models"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("filter"), QStringLiteral("gguf"));
+    q.addQueryItem(QStringLiteral("filter"), QStringLiteral("base_model:quantized:") + repo);
+    q.addQueryItem(QStringLiteral("sort"), QStringLiteral("downloads"));
+    q.addQueryItem(QStringLiteral("direction"), QStringLiteral("-1"));
+    q.addQueryItem(QStringLiteral("limit"), QStringLiteral("30"));
+    url.setQuery(q);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zirah"));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+    req.setTransferTimeout(30 * 1000);
+    QNetworkReply *r = m_net.get(req);
+    connect(r, &QNetworkReply::finished, this, [r, repo, then] {
+        r->deleteLater();
+        if (r->error() != QNetworkReply::NoError) { then({}); return; }
+        const QString owner = repo.section(QLatin1Char('/'), 0, 0);
+        QJsonArray makers, others;
+        for (const QJsonValue &v : QJsonDocument::fromJson(r->read(4 << 20)).array()) {
+            const QJsonObject m = v.toObject();
+            const QString id = m.value(QLatin1String("id")).toString();
+            if (!name.match(id).hasMatch() || id == repo || m.value(QLatin1String("private")).toBool()) continue;
+            const bool own = id.section(QLatin1Char('/'), 0, 0).compare(owner, Qt::CaseInsensitive) == 0;
+            (own ? makers : others).append(QJsonObject{{"repo", id}, {"downloads", m.value(QLatin1String("downloads")).toDouble()}, {"makers", own}});
+        }
+        QJsonArray copies;
+        for (const QJsonValue &v : makers) if (copies.size() < 6) copies.append(v);
+        for (const QJsonValue &v : others) if (copies.size() < 6) copies.append(v);
+        then(copies);
     });
 }
 
@@ -3589,6 +3684,8 @@ void AiService::AddLink(const QString &repo, const QString &revision, const QStr
             if (o.value(QLatin1String("sha256")).toString() == file.value(QLatin1String("sha256")).toString()) {
                 if (installed(o.value(QLatin1String("id")).toString())) return QStringLiteral("That model is on this computer already.");
                 startDownload(o.value(QLatin1String("id")).toString());
+                onWithAdded(o.value(QLatin1String("id")).toString());
+                emit Changed();
                 return QString();
             }
         }
@@ -3607,6 +3704,8 @@ void AiService::AddLink(const QString &repo, const QString &revision, const QStr
         if (!saveOwn()) { m_own.removeLast(); return QStringLiteral("Couldn’t write Zirah’s list of models."); }
         logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", repo + QLatin1Char('/') + path}});
         startDownload(id);
+        onWithAdded(id);
+        emit Changed();
         return QString();
     });
 }
@@ -3668,8 +3767,10 @@ void AiService::AddFile(const QDBusUnixFileDescriptor &file, const QString &name
         m_dlLastBytes = 0;
         m_dlError.clear();
         m_dlState = QStringLiteral("copying");
+        m_dlName = m.value(QLatin1String("name")).toString();
         m_dlClock.start();
         logEntry({{"event", QStringLiteral("addModel")}, {"model", id}, {"from", shown}});
+        onWithAdded(id);
         m_copyTimer.start(0);
         emit Changed();
         return QString();
@@ -3715,7 +3816,7 @@ void AiService::copySome()
     QJsonObject inst = m_state.value(QLatin1String("installed")).toObject();
     inst.insert(id, QJsonObject{{"since", ::today()}, {"sha256", sha}});
     m_state.insert(QStringLiteral("installed"), inst);
-    if (m_state.value(QLatin1String("model")).toString().isEmpty()) m_state.insert(QStringLiteral("model"), id);
+    usedOnceIn(id);
     logEntry({{"event", QStringLiteral("installed")}, {"model", id}});
     delete m_dlHash;
     m_dlHash = nullptr;

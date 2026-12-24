@@ -186,6 +186,9 @@ private:
     bool saveOwn();
     bool isOwn(const QString &id) const;
     void dropOwn(const QString &id);
+    void copiesOf(const QString &repo, const std::function<void(const QJsonArray &)> &then);   // a model's .gguf copies on Hugging Face
+    void onWithAdded(const QString &id);                         // added while off: on, and in use once it's in
+    void usedOnceIn(const QString &id);
     QString ownChecked(const QString &id, const QString &path);   // "" when the file can hold a conversation
     void lookUp(const QString &caller, const QString &token, const QString &link);
     void copySome();
@@ -306,6 +309,7 @@ private:
     QElapsedTimer m_dlClock;
     QString m_dlState;             // "", downloading, waiting (metered), checking, failed
     QString m_dlError;
+    QString m_dlName;              // for the words, once a failed own model's entry is gone
     QTimer m_changedSoon;
     // a handed .gguf file being copied in (the download's fields say how far)
     QFile m_copyFrom;
