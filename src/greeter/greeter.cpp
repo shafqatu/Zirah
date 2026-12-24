@@ -8,7 +8,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
-#include <QRegularExpression>
 #include <QUrl>
 #include <QProcess>
 #include <QDebug>
@@ -16,14 +15,12 @@
 #include <pwd.h>
 #include <string.h>
 
-static QString clockFormat(const QLocale &loc)
-{
-    // The locale's short time, without seconds and without a leading zero on the hour.
-    QString f = loc.timeFormat(QLocale::ShortFormat);
-    f.remove(QRegularExpression(":?s+"));
-    f.replace("HH", "H").replace("hh", "h");
-    return f.trimmed();
-}
+// The 24-hour clock, as the desktop and the lock screen show it unless the person
+// chose otherwise (Control Panel › Language & Region; "clock.24h", true by default).
+// It used to be the locale's short time, so American English showed "1:11 AM" here
+// and "01:11" on the desktop a moment later (24 Dec 2026). A person's own choice is in
+// their home folder, which isn't read before they sign in.
+static QString clockFormat() { return QStringLiteral("H:mm"); }
 
 static QString readFile(const QString &path)
 {
@@ -409,7 +406,7 @@ void Greeter::tick()
 {
     const QDateTime now = QDateTime::currentDateTime();
     const QLocale loc = QLocale::system();
-    const QString t = loc.toString(now.time(), clockFormat(loc));
+    const QString t = loc.toString(now.time(), clockFormat());
     const QString d = loc.toString(now.date(), "dddd, d MMMM");
     if (t != m_timeText || d != m_dateText) { m_timeText = t; m_dateText = d; emit clockChanged(); }
 }
