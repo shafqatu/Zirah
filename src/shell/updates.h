@@ -76,7 +76,8 @@ private slots:
 private:
     void read();
     void consider();
-    bool say(const QString &summary, const QString &body, const QStringList &actions, const QString &about = QString());
+    bool say(const QString &summary, const QString &body, const QStringList &actions, const QString &about = QString(), const QString &tag = QString());
+    void closeSaid(const QString &prefix, const QString &keep);
     void act(const QString &key, const QString &version);
     void callService(const QString &method, const QVariantList &args, const QString &failTitle);
     void readAddons();

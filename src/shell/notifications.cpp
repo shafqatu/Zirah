@@ -422,6 +422,7 @@ void NotificationServer::loadList()
         n.body = o.value(QLatin1String("body")).toString();
         n.urgency = qBound(0, o.value(QLatin1String("urgency")).toInt(1), 2);
         n.read = o.value(QLatin1String("read")).toBool(true);
+        n.tag = o.value(QLatin1String("tag")).toString();
         n.time = QDateTime::fromString(o.value(QLatin1String("time")).toString(), Qt::ISODate);
         if (!n.time.isValid()) continue;
         // The app that sent it may be gone: its buttons are not kept
@@ -435,8 +436,10 @@ void NotificationServer::saveList()
     QJsonArray list;
     for (const Note &n : std::as_const(m_notes)) {
         if (n.transient) continue;
-        list.append(QJsonObject{{"app", n.app}, {"appId", n.appId}, {"icon", n.icon}, {"summary", n.summary}, {"body", n.body},
-                                {"urgency", n.urgency}, {"read", n.read}, {"time", n.time.toString(Qt::ISODate)}});
+        QJsonObject o{{"app", n.app}, {"appId", n.appId}, {"icon", n.icon}, {"summary", n.summary}, {"body", n.body},
+                      {"urgency", n.urgency}, {"read", n.read}, {"time", n.time.toString(Qt::ISODate)}};
+        if (!n.tag.isEmpty()) o.insert(QLatin1String("tag"), n.tag);
+        list.append(o);
     }
     writeJson(listPath(), QJsonDocument(list));
 }
@@ -482,6 +485,7 @@ uint NotificationServer::notify(const QString &appName, uint replacesId, const Q
     n.urgency = hints.contains(QStringLiteral("urgency")) ? qBound(0, hints.value(QStringLiteral("urgency")).toInt(), 2) : 1;
     n.resident = hints.value(QStringLiteral("resident")).toBool();
     n.transient = hints.value(QStringLiteral("transient")).toBool();
+    n.tag = hints.value(QStringLiteral("x-zirah-tag")).toString();
     n.time = QDateTime::currentDateTime();
     const uint id = n.id;
 
@@ -575,6 +579,23 @@ void NotificationServer::close(uint id, uint reason)
         emit changed();
         return;
     }
+}
+
+void NotificationServer::closeTagged(const QString &prefix, const QString &keep)
+{
+    if (prefix.isEmpty()) return;
+    QList<uint> ids;
+    for (const Note &n : std::as_const(m_notes))
+        if (n.tag.startsWith(prefix) && n.tag != keep) ids << n.id;
+    for (uint id : std::as_const(ids)) close(id, 3);
+}
+
+void NotificationServer::closeUnmarked(const QString &appName, const QString &summary)
+{
+    QList<uint> ids;
+    for (const Note &n : std::as_const(m_notes))
+        if (n.tag.isEmpty() && n.app == appName && n.summary == summary) ids << n.id;
+    for (uint id : std::as_const(ids)) close(id, 3);
 }
 
 void NotificationServer::invoke(uint id, const QString &actionKey)

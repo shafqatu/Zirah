@@ -124,6 +124,11 @@ public:
     uint notifyFromApp(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary, const QString &body,
                        const QStringList &actions, const QVariantMap &hints, int expireTimeout);
     void close(uint id, uint reason);
+    // Every notice whose mark starts with this goes (closed by its sender, 3), also ones from
+    // before a restart; but not one marked exactly keep
+    void closeTagged(const QString &prefix, const QString &keep = QString());
+    // A notice without a mark (said before marks were) from this app with these words goes
+    void closeUnmarked(const QString &appName, const QString &summary);
 
 signals:
     void changed();
@@ -141,6 +146,8 @@ private:
         bool resident = false, transient = false, read = false, banner = false;
         // From an app over D-Bus, not the shell; its first banner, which asks
         bool fromApp = false, first = false;
+        // The shell's own mark for notices it takes back later (hint "x-zirah-tag"; kept in the list)
+        QString tag;
         QDateTime time;
         QTimer *timer = nullptr;
     };

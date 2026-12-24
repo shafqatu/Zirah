@@ -88,6 +88,19 @@ void UpdatesWatch::read()
                 emit changed();
             }
             m_available = s.value(QStringLiteral("Available")).toString();
+            // "Zirah 0.9.7 is ready" stayed in the list after restarting into 0.9.7 (24 Dec
+            // 2026). Each notice is marked with its version: one about a version that has
+            // gone in, isn't ready any more or was skipped goes, also from before a restart;
+            // so does "is out" once it has downloaded
+            closeSaid(QStringLiteral("updates-ready:"), m_ready.isEmpty() ? QString() : QStringLiteral("updates-ready:") + m_ready);
+            closeSaid(QStringLiteral("updates-out:"), m_ready.isEmpty() && !m_available.isEmpty() ? QStringLiteral("updates-out:") + m_available : QString());
+            // (Zirah 0.9.7 and older said it without a mark: the one about the version running now goes too)
+            const QString current = s.value(QStringLiteral("Current")).toString();
+            if (!current.isEmpty() && current != m_ready)
+                if (NotificationServer *notes = NotificationServer::instance()) {
+                    notes->closeUnmarked(tr("Updates"), tr("Zirah %1 is ready").arg(current));
+                    notes->closeUnmarked(tr("Updates"), tr("A security fix has waited 3 days. Restart today?"));
+                }
             m_mode = s.value(QStringLiteral("Mode")).toString();
             if (m_mode.isEmpty()) m_mode = s.value(QStringLiteral("AutoDownload")).toBool(true) ? QStringLiteral("auto") : QStringLiteral("ask");
             m_state = s.value(QStringLiteral("State")).toString();
@@ -134,7 +147,8 @@ void UpdatesWatch::consider()
         const QStringList restartOrTonight{QStringLiteral("default"), QString(), QStringLiteral("restart"), tr("Restart now"), QStringLiteral("tonight"), tr("Tonight")};
         if (remind) {
             // (when it has waited that long already, this says both)
-            if (say(tr("A security fix has waited 3 days. Restart today?"), tr("Zirah %1 is ready: it goes in when you restart.").arg(m_ready), restartOrTonight, m_ready)) {
+            if (say(tr("A security fix has waited 3 days. Restart today?"), tr("Zirah %1 is ready: it goes in when you restart.").arg(m_ready), restartOrTonight, m_ready,
+                    QStringLiteral("updates-ready:") + m_ready)) {
                 m_shownReady = m_shownReminder = m_ready;
                 m_later.remove(m_ready);
                 saveShown();
@@ -142,7 +156,9 @@ void UpdatesWatch::consider()
             return;
         }
         if (m_shownReady != m_ready || laterDue(m_ready)) {
-            if (!say(tr("Zirah %1 is ready").arg(m_ready), tr("It goes in when you restart. Your files and settings are kept."), restartOrLater, m_ready)) return;
+            if (!say(tr("Zirah %1 is ready").arg(m_ready), tr("It goes in when you restart. Your files and settings are kept."), restartOrLater, m_ready,
+                     QStringLiteral("updates-ready:") + m_ready))
+                return;
             m_shownReady = m_ready;
             m_later.remove(m_ready);
             saveShown();
@@ -157,7 +173,8 @@ void UpdatesWatch::consider()
             if (!m_newsTitles.isEmpty()) parts << tr("What’s new: %1.").arg(QLocale().createSeparatedList(m_newsTitles.mid(0, 3)));
             if (parts.isEmpty()) parts << tr("It goes into the second copy of Zirah, so nothing changes until you restart.");
             if (!say(tr("Zirah %1 is out").arg(m_available), parts.join(QLatin1Char(' ')),
-                     QStringList{QStringLiteral("default"), QString(), QStringLiteral("download"), tr("Download"), QStringLiteral("later"), tr("Later")} + skip, m_available))
+                     QStringList{QStringLiteral("default"), QString(), QStringLiteral("download"), tr("Download"), QStringLiteral("later"), tr("Later")} + skip, m_available,
+                     QStringLiteral("updates-out:") + m_available))
                 return;
             m_shownAvailable = m_available;
             m_later.remove(m_available);
@@ -183,7 +200,13 @@ void UpdatesWatch::consider()
     if (nextIn > 0) m_reminder.start(int(qMin<qint64>(nextIn * 1000, 3600 * 1000)));
 }
 
-bool UpdatesWatch::say(const QString &summary, const QString &body, const QStringList &actions, const QString &about)
+// The notices said with a mark starting so go, but the one marked keep
+void UpdatesWatch::closeSaid(const QString &prefix, const QString &keep)
+{
+    if (NotificationServer *notes = NotificationServer::instance()) notes->closeTagged(prefix, keep);
+}
+
+bool UpdatesWatch::say(const QString &summary, const QString &body, const QStringList &actions, const QString &about, const QString &tag)
 {
     NotificationServer *notes = NotificationServer::instance();
     if (!notes) {
@@ -200,7 +223,8 @@ bool UpdatesWatch::say(const QString &summary, const QString &body, const QStrin
         });
         connect(notes, &NotificationServer::closed, this, [this](uint id, uint) { m_notes.remove(id); });
     }
-    const uint id = notes->notify(tr("Updates"), 0, iconPath(), summary, body, actions, QVariantMap(), -1);
+    const uint id = notes->notify(tr("Updates"), 0, iconPath(), summary, body, actions,
+                                  tag.isEmpty() ? QVariantMap() : QVariantMap{{QStringLiteral("x-zirah-tag"), tag}}, -1);
     if (id) m_notes.insert(id, about);
     return id != 0;
 }
