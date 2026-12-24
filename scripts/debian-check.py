@@ -650,8 +650,10 @@ def tailscale():
     return newest(re.findall(r"tailscale_([\d.]+)_arm64\.tgz", fetch("https://pkgs.tailscale.com/stable/?mode=json").decode()))
 
 
-def llama():
-    rows = fetch("https://api.ftp-master.debian.org/madison?package=llama.cpp&s=sid&a=source&text=on").decode()
+def debian_sid(package):
+    """The newest source version of a package in Debian's next release (sid): llama.cpp and whisper.cpp, which Zirah keeps
+    a copy of from there until Debian 13 or its backports have them (docs/hand-made.md)"""
+    rows = fetch(f"https://api.ftp-master.debian.org/madison?package={package}&s=sid&a=source&text=on").decode()
     return newest(r.split("|")[1].strip() for r in rows.splitlines() if r.count("|") >= 2)
 
 
@@ -661,7 +663,8 @@ BY_HAND = [   # what, where its version is set, how to find it there, the newest
     ("Rosenpass (VPN keys)", "scripts/build-rosenpass.sh", r"^VERSION=(\S+)", lambda: github("rosenpass/rosenpass")),
     ("xwayland-satellite (X11 apps)", "scripts/build-xwayland-satellite.sh", r"^VERSION=(\S+)", lambda: github("Supreeeme/xwayland-satellite")),
     ("Tailscale (add-on)", "mkosi/addons/tailscale/addon.conf", r'^PACKAGES="tailscale=([^"\s]+)"', tailscale),
-    ("llama.cpp (the AI's engine)", "src/ai/CMakeLists.txt", r"/llama\.cpp_(\S+?)\.debian\.tar\.xz", llama),
+    ("llama.cpp (the AI's engine)", "src/ai/CMakeLists.txt", r"/llama\.cpp_(\S+?)\.debian\.tar\.xz", lambda: debian_sid("llama.cpp")),
+    ("whisper.cpp (captions)", "src/captions/CMakeLists.txt", r"/whisper\.cpp_(\S+?)\.debian\.tar\.xz", lambda: debian_sid("whisper.cpp")),
 ]
 
 

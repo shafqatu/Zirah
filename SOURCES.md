@@ -20,11 +20,20 @@ versions this file lists at that release's commit.
 | rclone 1.76.0 | Cloud drives in Files (`zirah-rclone`) | MIT | `https://github.com/rclone/rclone/archive/refs/tags/v1.76.0.tar.gz` and the Go modules its `go.sum` names; Zirah's additions in `mkosi/rclone/` | `scripts/build-rclone.sh` |
 | Rosenpass 0.2.3 | Post-quantum VPN keys (`rosenpass`) | MIT or Apache-2.0 | `https://github.com/rosenpass/rosenpass/archive/refs/tags/v0.2.3.tar.gz` and the crates its `Cargo.lock` names | `scripts/build-rosenpass.sh` |
 | xwayland-satellite 0.8.3 | X11 apps in Linux boxes (`zirah-xwayland-satellite`) | MPL-2.0 | `https://github.com/Supreeeme/xwayland-satellite/archive/refs/tags/v0.8.3.tar.gz` and the crates its `Cargo.lock` names | `scripts/build-xwayland-satellite.sh` |
+| llama.cpp 1.0.0 | The built-in AI's engine (`llama-server`, private to it) | MIT | Debian's own source package `llama.cpp_1.0.0+dfsg-1` from Debian forky, unchanged, kept in `src/ai/llama.cpp/` (Debian 13 doesn't have it; its ggml 1.0.0 comes from trixie-backports) | `src/ai/CMakeLists.txt` |
+| whisper.cpp 1.9.5 | Captions (`libwhisper`, private to it) | MIT | Debian's own source package `whisper.cpp_1.9.5+dfsg-1` from Debian forky, unchanged, kept in `src/captions/whisper.cpp/` (the same ggml) | `src/captions/CMakeLists.txt` |
+| stable-diffusion.cpp (commit 25168e5) and its ggml (commit 5db9ef6) | The professor's pictures add-on, not in the image | MIT | `https://codeload.github.com/leejet/stable-diffusion.cpp/tar.gz/25168e5e7ed004ebe3de90a877b0b1bd98217a91`, `https://codeload.github.com/leejet/ggml/tar.gz/5db9ef67837ac4595b7d1470ef8070bf6c69b0f3` | `mkosi/addons/ai-pictures/` |
 
 The SHA-256 of every download is in the build script or in
-`mkosi/wine/sources.sh`. Zirah links to these sources where their authors
-and Debian publish them, and keeps no copies of its own (decided 16 Dec
-2026). If one of these links stops working, please open an issue.
+`mkosi/wine/sources.sh` (the pictures add-on's: `mkosi/addons/ai-pictures/sources.sh`).
+Zirah links to these sources where their authors and Debian publish them,
+and keeps no copies of its own (decided 16 Dec 2026), except Debian's own
+source packages of llama.cpp and whisper.cpp, which Debian 13 doesn't have
+yet. If one of these links stops working, please open an issue.
+
+What Zirah changed in others' work, and what it set by hand until Debian or
+the authors catch up (patches, workarounds, versions), is listed with what to
+wait for in `docs/hand-made.md`.
 
 ## Debian's packages
 
