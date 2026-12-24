@@ -24,6 +24,7 @@ class SpellClient : public QObject
     Q_OBJECT
 
 public:
+    ~SpellClient() override;
     static SpellClient *instance();
 
     /** Control Panel's "Check spelling as I write". */

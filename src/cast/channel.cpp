@@ -55,6 +55,10 @@ CastChannel::CastChannel(QObject *parent)
 
 CastChannel::~CastChannel()
 {
+    // The socket first: closing it as a member would run fail() on members
+    // already freed (the same fault as SpellClient's, 24 Dec 2026)
+    m_socket.disconnect();
+    m_socket.abort();
     for (auto &w : m_waiting) delete w.timer;
 }
 

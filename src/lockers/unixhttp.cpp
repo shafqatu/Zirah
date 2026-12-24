@@ -4,6 +4,16 @@
 
 namespace lockers
 {
+// Before the members go: a socket that is still open closes as it is destroyed,
+// and its "disconnected" would run our handler on members already freed (Notes
+// stopped with SIGSEGV on quit through SpellClient, 24 Dec 2026). So the socket
+// is let go first, while everything is still here.
+UnixHttp::~UnixHttp()
+{
+    m_socket.disconnect();
+    m_socket.abort();
+}
+
 UnixHttp::UnixHttp(const QString &socketPath, QObject *parent)
     : QObject(parent)
 {

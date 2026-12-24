@@ -17,6 +17,7 @@ class WayfireIpc : public QObject
 public:
     using Reply = std::function<void(const QJsonObject &)>;
     explicit WayfireIpc(QObject *parent = nullptr);
+    ~WayfireIpc() override;
 
     bool connected() const { return m_socket.state() == QLocalSocket::ConnectedState; }
     void call(const QString &method, const QJsonObject &data = {}, Reply reply = {});

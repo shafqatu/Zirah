@@ -5,6 +5,16 @@
 #include <QtEndian>
 #include <QDebug>
 
+// Before the members go: a socket that is still open closes as it is destroyed,
+// and its "disconnected" would run our handler on members already freed (Notes
+// stopped with SIGSEGV on quit through SpellClient, 24 Dec 2026). So the socket
+// is let go first, while everything is still here.
+WayfireIpc::~WayfireIpc()
+{
+    m_socket.disconnect();
+    m_socket.abort();
+}
+
 WayfireIpc::WayfireIpc(QObject *parent) : QObject(parent)
 {
     connect(&m_socket, &QLocalSocket::readyRead, this, &WayfireIpc::readIncoming);

@@ -16,6 +16,7 @@ class UnixHttp : public QObject
     Q_OBJECT
   public:
     explicit UnixHttp(const QString &socketPath, QObject *parent = nullptr);
+    ~UnixHttp() override;
     void get(const QString &path) { send("GET", path, {}); }
     void post(const QString &path, const QByteArray &body = {}) { send("POST", path, body); }
     /** Stop reading (a stream that is no longer wanted); emits nothing more. */
