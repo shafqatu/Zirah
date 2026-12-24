@@ -157,7 +157,7 @@ Every image build takes Debian 13's newest packages, so a rebuild catches up by 
 make debian-check
 ```
 
-It lists security fixes to release soon (the kernel, Firefox, OpenSSL, what opens files from others…; the list is `URGENT` in `scripts/debian-check.py`), other security fixes, ordinary updates, and newer versions of what Debian doesn't update for us: Wine, rclone, Rosenpass, xwayland-satellite, Tailscale and the AI's engine, each with the file its version is set in. `VERSION=0.9.3` checks a release build before you publish it.
+It lists security fixes to release soon (the kernel, Firefox, OpenSSL, what opens files from others…; the list is `URGENT` in `scripts/debian-check.py`), other security fixes, ordinary updates, and newer versions of what Debian doesn't update for us: Wine, rclone, Rosenpass, xwayland-satellite, Tailscale, the AI's engine (llama.cpp) and captions' (whisper.cpp), each with the file its version is set in. What it doesn't watch (Hangover and its parts, the pictures add-on's stable-diffusion.cpp, add-on labels) and every patch and workaround waiting for others are in `docs/hand-made.md`. `VERSION=0.9.3` checks a release build before you publish it.
 
 It also lists holes that are known but that Debian 13 hasn't fixed yet, a line for each package, with the version that has the fix. Holes Debian calls minor are only counted, and so are those listed with a reason in `LOOKED_AT` in the script or closed by our own patches (`src/*/fixes/*.patch`, which name them). The libraries built into Zirah's own Go programs (`zirah-friend-line`) are looked at more closely: there Debian's "minor" doesn't count, and only holes in functions that are really in the program are listed.
 

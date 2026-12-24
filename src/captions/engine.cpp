@@ -22,6 +22,7 @@
 // last 0.2 s of sound.
 #include "whisper.h"
 #include "ggml-backend.h"
+#include "dictate.h"
 
 #include <algorithm>
 #include <atomic>
@@ -117,7 +118,7 @@ std::string field(const std::string &line, const char *name)
 bool plainName(const std::string &s, size_t max)
 {
     if (s.empty() || s.size() > max) return false;
-    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-'; });
+    return std::all_of(s.begin(), s.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_'; });
 }
 
 // The sound so far, filled by the reading thread
@@ -283,6 +284,12 @@ int main()
         whisper_free(ctx);
         return 0;
     }
+    // Voice typing listens its own way (dictate.cpp)
+    if (field(first, "mode") == "dictate") {
+        const int code = zirah::dictate::run(ctx, language, say);
+        whisper_free(ctx);
+        return code;
+    }
 
     Inbox in;
     std::thread reader(readSound, &in);
@@ -320,6 +327,11 @@ int main()
             if (window.size() > keep) window.erase(window.begin(), window.end() - long(keep));
             continue;
         }
+
+        // A last scrap of sound (the stream ended a moment after it began):
+        // whisper.cpp 1.9.5 reads past a buffer under 201 samples
+        // (CVE-2026-17512, unfixed upstream), and a tenth of a second holds no word
+        if (window.size() < size_t(kRate) / 10) continue;
 
         whisper_full_params wp = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
         wp.n_threads = threads;

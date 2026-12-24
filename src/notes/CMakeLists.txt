@@ -5,7 +5,7 @@
 find_package(Qt6 6.8 REQUIRED COMPONENTS Network)
 qt_add_executable(zirah-notes
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 qt_add_qml_module(zirah-notes
     URI Zirah.Notes

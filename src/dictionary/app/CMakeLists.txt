@@ -1,7 +1,7 @@
 # Zirah Dictionary, the window (Qt Quick, in the desktop's look; no GTK or KDE)
 qt_add_executable(zirah-dictionary
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
 )
 set_source_files_properties(Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)

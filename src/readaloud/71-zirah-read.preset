@@ -1,0 +1,2 @@
+# Read aloud's speech engine (src/readaloud): one engine per player, on demand
+enable zirah-read-engine.socket

@@ -170,4 +170,17 @@ QString joinWifiCode(const QString &code)
     if (reply.type() != QDBusMessage::ReplyMessage) return tr("The desktop didn't answer.");
     return reply.arguments().value(0).toString().simplified().left(300);
 }
+
+QString shellAction(const QString &name)
+{
+    const QString address = QStringLiteral("unix:path=/run/user/%1/bus").arg(::getuid());
+    QDBusConnection bus = QDBusConnection::connectToBus(address, QStringLiteral("zirah-open"));
+    if (!bus.isConnected()) return tr("The desktop can't be reached.");
+    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.zirah.Shell"), QStringLiteral("/org/zirah/Shell"),
+                                                       QStringLiteral("org.zirah.Shell"), QStringLiteral("InputAction"));
+    call << name;
+    const QDBusMessage reply = bus.call(call, QDBus::Block, 10000);
+    QDBusConnection::disconnectFromBus(QStringLiteral("zirah-open"));
+    return reply.type() == QDBusMessage::ReplyMessage ? QString() : tr("The desktop didn't answer.");
+}
 }

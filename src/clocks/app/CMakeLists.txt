@@ -1,7 +1,7 @@
 # Zirah Clocks, the window (Qt Quick, in the desktop's look; no GTK or KDE)
 qt_add_executable(zirah-clocks
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
     ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
     # The offline places list (GeoNames cities5000), shared with Zirah Weather
     ${CMAKE_SOURCE_DIR}/common/places.cpp ${CMAKE_SOURCE_DIR}/common/places.h

@@ -22,4 +22,6 @@ QString startApp(const QStringList &argv, const QString &appId, const QString &a
 QString setWallpaper(const QString &path);
 // Zirah Camera's Wi-Fi code, to the shell's card (org.zirah.Shell JoinWifiCode); "" or why not
 QString joinWifiCode(const QString &code);
+/** One of the shell's own actions ("voice-typing"), as its shortcut does; "" or why not */
+QString shellAction(const QString &name);
 }

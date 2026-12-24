@@ -16,6 +16,12 @@ import Zirah.Ui
 // An app with a menu of its own sets ownMenu: false and puts entriesAt(pos)
 // and languagesEntry() in it, then hands what's chosen to choose(id).
 //
+// The menu also has "Start voice typing" and "Read aloud" (0.9.8, the canvas
+// "Voice typing & read aloud"): read aloud reads the selection, or the text
+// from the cursor, tinting the sentence and marking the word being said and
+// keeping it in sight (speechlink.h). Apps with their own menu put
+// speechEntries() in it.
+//
 // Words in letters none of the person's lists is for (Russian beside English
 // and German) are never marked; a right-click on one, and F7 with nothing
 // marked, offer the spelling-only pack that fits their letters (0.9.7, the
@@ -130,8 +136,106 @@ SpellWatcher {
         list.push({ id: "spell:region", label: qsTr("Language & Region…") })
         return { id: "spell:languages", label: qsTr("Spelling languages"), icon: globeIcon, submenu: list }
     }
+    /** "Start voice typing" and "Read aloud", for the menu (not in password boxes) */
+    readonly property bool secret: !!edit && edit.echoMode !== undefined && edit.echoMode !== TextInput.Normal
+    function speechEntries() {
+        if (!edit || secret) return []
+        return [
+            { id: "speech:type", label: qsTr("Start voice typing"), icon: micIcon, enabled: !edit.readOnly },
+            { id: "speech:read", label: speech.reading ? qsTr("Stop reading aloud") : qsTr("Read aloud"), icon: speakIcon,
+              enabled: speech.reading || edit.length > 0 }
+        ]
+    }
+    readonly property string micIcon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21"
+    readonly property string speakIcon: "M4 9.5h3.5L12 6v12l-4.5-3.5H4z M15.5 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11"
+    // ---- read aloud: what's read, where it got to ----
+    property int readFrom: 0          // where the text read starts in the field
+    property var readRects: []
+    property rect wordRect: Qt.rect(0, 0, 0, 0)
+    property string wordText: ""
+    function readAloud() {
+        if (speech.reading) { speech.stop(); return }
+        const hasSel = edit.selectionStart !== edit.selectionEnd
+        // The selection, or everything from the sentence at the cursor
+        readFrom = hasSel ? edit.selectionStart : 0
+        const text = hasSel ? edit.getText(edit.selectionStart, edit.selectionEnd) : edit.getText(0, edit.length)
+        if (!speech.read(text, hasSel ? 0 : edit.cursorPosition)) { if (hasSel) speech.readSelection(); return }
+        // The selection would hide the sentence's tint: the cursor goes to where it started
+        if (hasSel) edit.cursorPosition = readFrom
+    }
+    function keepInSight(r) {
+        // The field's Flickable, if it scrolls in one
+        let f = edit.parent
+        while (f && !(f.contentY !== undefined && f.flickableDirection !== undefined)) f = f.parent
+        if (!f || !f.contentItem) return
+        const p = edit.mapToItem(f.contentItem, r.x, r.y)
+        const maxY = Math.max(0, f.contentHeight - f.height)
+        if (p.y < f.contentY + 8) f.contentY = Math.max(0, p.y - f.height / 4)
+        else if (p.y + r.height > f.contentY + f.height - 8) f.contentY = Math.min(maxY, p.y - f.height / 4)
+    }
+    SpeechLink {
+        id: speech
+        onReached: (start, end, wordStart, wordEnd) => {
+            if (!spell.edit) return
+            const a = spell.readFrom + start, b = spell.readFrom + end
+            spell.readRects = spell.rectsOf(a, b)
+            if (wordStart >= 0) {
+                spell.wordRect = spell.rectOf(spell.readFrom + wordStart, spell.readFrom + wordEnd)
+                spell.wordText = spell.edit.getText(spell.readFrom + wordStart, spell.readFrom + wordEnd)
+            } else {
+                spell.wordText = ""
+            }
+            if (spell.readRects.length > 0 && (wordStart < 0 || !spell.markWords)) spell.keepInSight(spell.readRects[0])
+            else if (wordStart >= 0) spell.keepInSight(spell.wordRect)
+        }
+        onEnded: { spell.readRects = []; spell.wordText = "" }
+        // Super+R: only the text box with the keyboard answers
+        onWanted: if (spell.edit && spell.edit.activeFocus && !speech.reading) spell.readAloud()
+    }
+    // Control Panel › Voice typing & reading: "Mark each word as it's said"
+    property bool markWords: true
+    // Under the text: the sentence's tint and the word's mark (drawn as on the canvas)
+    Item {
+        parent: spell.edit
+        z: -1
+        visible: speech.reading
+        Repeater {
+            model: spell.readRects
+            Rectangle {
+                required property var modelData
+                x: modelData.x - 3; y: modelData.y
+                width: modelData.width + 6; height: modelData.height
+                radius: Theme.t.style === "unix" || Theme.t.style === "gray" ? 0 : 3
+                color: Theme.t.style === "mono" ? "transparent" : Theme.t.dark === true ? Qt.rgba(0.49, 0.23, 0.93, 0.35) : "#EDE9FE"
+                border.width: Theme.t.style === "mono" ? 1 : 0
+                border.color: Theme.c.text
+            }
+        }
+        Rectangle {
+            visible: spell.markWords && spell.wordText !== ""
+            x: spell.wordRect.x - 3; y: spell.wordRect.y
+            width: spell.wordRect.width + 6; height: spell.wordRect.height
+            radius: Theme.t.style === "unix" || Theme.t.style === "gray" ? 0 : 3
+            color: Theme.t.style === "mono" ? Theme.c.text : "#7C3AED"
+        }
+    }
+    // ... and the word itself in white over its mark
+    Text {
+        parent: spell.edit
+        z: 1
+        visible: speech.reading && spell.markWords && spell.wordText !== ""
+        x: spell.wordRect.x; y: spell.wordRect.y
+        height: spell.wordRect.height
+        verticalAlignment: Text.AlignVCenter
+        text: spell.wordText
+        font: spell.edit ? spell.edit.font : Qt.font({})
+        color: Theme.t.style === "mono" ? Theme.c.bg : "#FFFFFF"
+    }
+
     /** What a spelling entry does; false for the app's own entries */
     function choose(id) {
+        if (id === "speech:type") { speech.startVoiceTyping(); return true }
+        if (id === "speech:read") { readAloud(); return true }
         if (!id.startsWith("spell:")) return false
         const m = menuMark
         if (id.startsWith("spell:s:")) {
@@ -168,9 +272,11 @@ SpellWatcher {
             { id: "cut", label: qsTr("Cut"), shortcut: "Ctrl+X", enabled: hasSel && writable },
             { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+C", enabled: hasSel },
             { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V", enabled: writable && edit.canPaste },
-            { separator: true },
-            languagesEntry()
+            { separator: true }
         ])
+        const speaking = speechEntries()
+        if (speaking.length > 0) list = list.concat(speaking, [{ separator: true }])
+        list.push(languagesEntry())
         if (!menu) menu = menuMaker.createObject(Window.contentItem)
         const p = spell.mapToItem(null, x, y)
         menu.openAt(p.x, p.y + (fromKeyboard ? 4 : 0), list, fromKeyboard)

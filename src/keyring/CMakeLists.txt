@@ -81,7 +81,7 @@ install(TARGETS zirah-keyring RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zi
 # ---- the prompts --------------------------------------------------------------------
 qt_add_executable(zirah-keyring-prompt
     prompt/main.cpp
-    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 qt_add_qml_module(zirah-keyring-prompt
     URI Zirah.KeyringPrompt

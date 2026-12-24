@@ -9,7 +9,7 @@
 #   zirah-welcome [--demo] [--step NAME] [--disk encrypted|plain] [--size WxH]
 qt_add_executable(zirah-welcome
     main.cpp
-    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
 )
 
 # Shared, as they are: Install Zirah's pieces (the same family of screens,

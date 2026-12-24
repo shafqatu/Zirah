@@ -1,0 +1,20 @@
+# Read aloud's speech engine (docs/design.md, "Read aloud"): each player
+# that connects gets an engine of its own, walled like the AI engine
+# (zirah-read-engine@.service). Only the player may connect: it runs setgid
+# zirah-read-play (mkosi.postinst.chroot), connects first thing and drops the
+# group (play.cpp), and the shell is what starts it. Four at most (a reading
+# and a voice's sample, for two people signed in); each takes at most 1 GB.
+[Unit]
+Description=Zirah read aloud engine socket
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=/run/zirah-read.sock
+SocketUser=root
+SocketGroup=zirah-read-play
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

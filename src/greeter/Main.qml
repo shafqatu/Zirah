@@ -37,6 +37,9 @@ Window {
     // The logo over the clock: 120 px on a tall screen, smaller on a short one,
     // so the clock and the sign-in card still fit under it
     readonly property int brandSize: Math.round(Math.max(64, Math.min(120, height * 0.11)))
+    // the crest itself 30% bigger than that since 0.9.8 (the user, 24 Dec 2026:
+    // "30% more bigger"), as on the start-up screen; the name keeps its size
+    readonly property int crestSize: Math.round(brandSize * 1.3)
 
     // Lend it safely (src/lend/CONTRACT.md): after a restart while it's lent the
     // screen offers just two ways in, the borrower (their PIN) and the owner
@@ -133,7 +136,7 @@ Window {
         Accessible.role: Accessible.StaticText
         Accessible.name: "Zirah"
         // F, the crest, its blue field shining now and then (CrestMark.qml)
-        CrestMark { anchors.horizontalCenter: parent.horizontalCenter; size: win.brandSize }
+        CrestMark { anchors.horizontalCenter: parent.horizontalCenter; size: win.crestSize }
         // The wordmark: Latin in every language, as on the start-up screen
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

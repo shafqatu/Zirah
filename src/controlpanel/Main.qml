@@ -349,6 +349,7 @@ Window {
                                             users: "UsersPage.qml", power: "PowerPage.qml", input: "KeyboardPage.qml",
                                             screenshot: "ScreenshotPage.qml",
                                             desktop: "DesktopPage.qml", notifications: "NotificationsPage.qml", language: "LanguagePage.qml",
+                                            voice: "VoicePage.qml",
                                             accessibility: "AccessibilityPage.qml", updates: "UpdatesPage.qml", privacy: "PrivacyPage.qml",
                                             printers: "PrintersPage.qml", backup: "BackupPage.qml",
                                             webapps: "WebAppsPage.qml", browser: "BrowserPage.qml", ai: "AiPage.qml", accounts: "AccountsPage.qml",

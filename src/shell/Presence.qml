@@ -53,7 +53,7 @@ Item {
             if (!window.visible) {
                 Shell.polishNow(window)
                 p.beforeShow()
-                wide = window.width; high = window.height
+                wide = window.width; high = window.height; tries = 0
                 window.visible = true
                 whole.restart()
             }
@@ -69,6 +69,23 @@ Item {
         onTriggered: if (!p.shown && p.window) { p.window.visible = false; rest.restart() }
     }
     Timer { id: whole; interval: 400; onTriggered: if (p.window) Shell.unsquash(p.window, p.wide, p.high) }
+    // On a slow computer Wayfire's 0x0 can come later than that: on an emulated one the hello
+    // card was squashed after the look above, and the first desktop showed a one-pixel line
+    // where it should be (24 Dec 2026). So whenever it's squashed while shown it gets its size
+    // back, a few times at most for each showing (a compositor that keeps squashing it wins).
+    property int tries: 0
+    function squashed() {
+        if (p.shown && p.window && p.window.visible && p.wide > 1 && p.high > 1
+                && (p.window.width <= 1 || p.window.height <= 1) && p.tries < 5) {
+            ++p.tries
+            whole.restart()
+        }
+    }
+    Connections {
+        target: p.window
+        function onWidthChanged() { p.squashed() }
+        function onHeightChanged() { p.squashed() }
+    }
     Timer {
         id: rest
         interval: p.keep

@@ -81,10 +81,13 @@ Item {
 
         Hero {
             width: parent.width
-            height: 206
+            // (as tall as its words when they need more: the three tags wrap in a narrow
+            // window and in longer languages, and ran out of the box; 24 Dec 2026)
+            height: Math.max(206, heroWords.implicitHeight + 36)
             hue: Look.installHue
             LaptopPic { x: 24; anchors.verticalCenter: parent.verticalCenter }
             Column {
+                id: heroWords
                 x: 24 + 250 + 24
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - 24

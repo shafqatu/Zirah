@@ -1,0 +1,7 @@
+# Read aloud's natural voices (src/readaloud): zirah-read-fetch@.service runs
+# as this user and writes only /var/lib/zirah-read, where the voices are
+# readable by everyone (the engine reads them through a read-only view).
+u zirah-read - "Zirah read aloud voices" /var/lib/zirah-read /usr/sbin/nologin
+# The player runs setgid this group, the only one that may connect to the
+# engine's socket (zirah-read-engine.socket); no members, no files
+g zirah-read-play -

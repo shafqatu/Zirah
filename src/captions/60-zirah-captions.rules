@@ -1,5 +1,6 @@
 // Zirah live captions (docs/design.md, "Live captions"): the person at the
-// computer may download a listed speech model, or stop the download, without
+// computer may download a listed speech model (voice typing's Small and
+// Turbo too), or stop the download, without
 // a password, as with the AI's models. Removing one (zirah-captions-remove@)
 // still asks an administrator (systemd's default for starting units).
 polkit.addRule(function(action, subject) {
@@ -7,7 +8,7 @@ polkit.addRule(function(action, subject) {
         subject.active === true && subject.local === true) {
         var unit = action.lookup("unit");
         var verb = action.lookup("verb");
-        if (unit && /^zirah-captions-fetch@(base|tiny|base\.en|tiny\.en)\.service$/.test(unit) &&
+        if (unit && /^zirah-captions-fetch@(base|tiny|base\.en|tiny\.en|small-q5_1|large-v3-turbo-q5_0)\.service$/.test(unit) &&
             (verb == "start" || verb == "stop")) {
             return polkit.Result.YES;
         }

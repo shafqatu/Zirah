@@ -6,7 +6,7 @@ pictures"). Run by scripts/branding.sh after splash.png is drawn.
 
     boot-splash.py THEME_DIR BMP
 
-Reads THEME_DIR/splash.png (the crest and "ZIRAH", 300 x 300; still called
+Reads THEME_DIR/splash.png (the crest and "ZIRAH", 300 x 356; still called
 the door below, from the days of the vault door) and writes:
   BMP                       shield + steel-blue glow, 32-bit with alpha, for the UKI's
                             .splash section (ukify Splash=, scripts/build.sh)
@@ -17,18 +17,19 @@ the door below, from the days of the vault door) and writes:
 systemd-stub fills the screen black and draws the BMP in its middle at its
 own size; a BMP taller or wider than the screen isn't drawn at all, so it is
 kept within 800 x 600. Plymouth puts splash.png's top left at
-(width / 2 - 150, height / 2 - 230), so the door's centre, splash.png's
-(150, 100), is 130 pixels above the screen's middle: the BMP is laid out
-around its own middle the same way.
+(width / 2 - 150, height / 2 - 258), so the door's centre, splash.png's
+(150, 128), is 130 pixels above the screen's middle: the BMP is laid out
+around its own middle the same way. (Since 0.9.8 the crest is 240 px, 184
+until then, in a 300 x 300 splash.png; its centre stayed where it was.)
 """
 import struct
 import sys
 import zlib
 
-GLOW_R = 170              # the glow's radius around the door's centre
+GLOW_R = 220              # the glow's radius around the door's centre (170 with the 184-px crest)
 W, H = 2 * GLOW_R, 600    # the BMP: within 800 x 600, even sizes
-DOOR_Y = 100              # the door's centre in splash.png
-NAME_TOP = 205            # splash.png's rows from here down hold the name
+DOOR_Y = 128              # the door's centre in splash.png
+NAME_TOP = 262            # splash.png's rows from here down hold the name
 # The glow's colour: cool steel light around the shield (21 Dec 2026; gold
 # while the logo was the steel-and-gold vault door)
 GLOW = (150, 190, 240)
@@ -122,7 +123,7 @@ def over(top, under):
 def main():
     theme, bmp = sys.argv[1], sys.argv[2]
     sw, sh, splash = read_png(theme + '/splash.png')
-    assert (sw, sh) == (300, 300), (sw, sh)
+    assert (sw, sh) == (300, 356), (sw, sh)
 
     # The door alone: splash.png without the name
     door = [p if i // sw < NAME_TOP else (0, 0, 0, 0) for i, p in enumerate(splash)]
@@ -139,8 +140,9 @@ def main():
     write_png(theme + '/boot-glow.png', W, H, glow)
 
     # The boot file's picture: the door over the glow, splash.png's top left
-    # at (W / 2 - 150, H / 2 - 230)
-    ox, oy = W // 2 - 150, H // 2 - 230
+    # at (W / 2 - 150, H / 2 - 258), as zirah.script places it: the door's
+    # centre DOOR_Y below, 130 above the middle
+    ox, oy = W // 2 - sw // 2, H // 2 - 130 - DOOR_Y
     pic = list(glow)
     for y in range(NAME_TOP):
         for x in range(sw):

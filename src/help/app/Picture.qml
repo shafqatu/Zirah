@@ -78,7 +78,8 @@ Rectangle {
                     required property string modelData
                     required property int index
                     spacing: 14
-                    Text { visible: parent.index > 0; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: pic.t.sideText; font.family: pic.t.font; font.pixelSize: Theme.fs(22) }
+                    // (at.apart: one after the other, as Ctrl twice, so no "+")
+                    Text { visible: parent.index > 0 && !pic.at.apart; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: pic.t.sideText; font.family: pic.t.font; font.pixelSize: Theme.fs(22) }
                     KeyCap { text: parent.modelData; size: 24 }
                 }
             }

@@ -110,6 +110,9 @@ set(ZIRAH_PROGRAMS
                     # Live captions: whisper.cpp built from Debian's source on the same ggml as
                     # the AI's llama.cpp, its walled engine, the model download and the listener
                     captions
+                    # Read aloud: libpiper (a copy of piper1-gpl's, on Debian's ONNX Runtime
+                    # and eSpeak NG), its walled engine, the voice download and the player
+                    readaloud
                     jobs
                     # Zirah Workflows: diagrams of the apps' actions (Pictures' engine and
                     # PDF's safe reader, so after pictures and reader); "At set times" makes

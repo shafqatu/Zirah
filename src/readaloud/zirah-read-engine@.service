@@ -1,0 +1,61 @@
+# Zirah read aloud's speech engine (docs/design.md, "Read aloud"): Piper
+# and eSpeak NG, one for each player (zirah-read-engine.socket), talking only
+# over that connection (its standard input and output). It turns text from
+# anywhere (web pages, mail) into sound, so it gets the AI engine's walls.
+#
+# The AI engine's walls (src/ai/zirah-ai-engine.service): a network space of
+# its own with no devices in it; the kernel refuses it every network socket;
+# a throwaway user made at each start; nothing of the system to write, no home
+# folders, /var empty but for the voices (read only); no rights to
+# gain. zirah-ai-wallcheck tries every way out first and stops the start if
+# one works (its lines go to the player, which skips them); the engine
+# checks itself that the voices can't be changed.
+[Unit]
+Description=Zirah read aloud engine
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+
+[Service]
+Type=simple
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+ExecStart=/usr/libexec/zirah/zirah-read-engine
+# The player closes the connection when the reading ends (or changes voice)
+RuntimeMaxSec=6h
+TimeoutStopSec=5
+Nice=0
+DynamicUser=yes
+UMask=0077
+LimitCORE=0
+MemoryMax=1G
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro
+BindReadOnlyPaths=-/var/lib/zirah-read
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM
