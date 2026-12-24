@@ -512,6 +512,11 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .word b { font: 400 clamp(44px, 4.6vw, 60px)/1.65 "Noto Nastaliq Urdu", "Noto Nastaliq", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", "SF Arabic", serif; color: var(--head) }
 .word span { display: grid; gap: 2px; font-size: 15px; line-height: 1.45; color: var(--muted) }
 .word i { font: 600 21px/1.2 Sora, Inter, sans-serif; letter-spacing: -.01em; color: var(--head) }
+/* The same card at the very top of the home page, so the first thing read is what the name means */
+.word.top { flex-wrap: nowrap; gap: 2px 18px; padding: 4px 24px 4px 20px; text-align: start; max-width: 100% }
+.word.top span { min-width: 0 }
+.word.top b { font-size: clamp(36px, 3.4vw, 46px) }
+.word.top a { font-weight: 600; justify-self: start }
 .crest { margin: 0; justify-self: center; width: min(100%, 440px); display: grid; justify-items: center; gap: 6px }
 .crest > div { width: 100%; filter: drop-shadow(0 26px 30px rgba(26, 44, 100, .28)) }
 .crest svg { display: block; width: 100%; height: auto; fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter }  /* drawn as the logo file is, not as the site's line icons */
@@ -545,6 +550,7 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 @media (max-width: 1100px) { .rings { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 900px) { .why-top { grid-template-columns: minmax(0, 1fr) } .crest { width: min(84%, 380px) } }
 @media (max-width: 560px) { .rings { grid-template-columns: minmax(0, 1fr) } .word { padding-inline: 18px } }
+@media (max-width: 420px) { .word.top { gap: 2px 12px; padding-inline: 14px 16px } .word.top b { font-size: 32px } }
 
 /* The download page */
 .getit .lead { max-width: none }
