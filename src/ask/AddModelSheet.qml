@@ -34,6 +34,20 @@ Item {
         link.input.forceActiveFocus()
     }
     function close() { visible = false }
+    // A page with no .gguf files: the .gguf copies of its model (0.9.8), to look one up
+    readonly property var copies: result !== null && result.ok === false && result.copies !== undefined ? result.copies : []
+    function lookAt(repo) { link.text = repo; look() }
+    function downloads(n) { return Number(n).toLocaleString(Qt.locale(), "f", 0) }
+    // Why a file can't be taken, in the window's words (the service's are English)
+    function whyText(f) {
+        const k = f.whyKey === undefined ? "" : f.whyKey
+        if (k === "picture") return qsTr("The picture-reading part of another model")
+        if (k === "helper") return qsTr("A helper that makes another model quicker, not a model of its own")
+        if (k === "parts") return qsTr("Comes in %1 files: Zirah takes models in one file").arg(f.parts)
+        if (k === "imatrix") return qsTr("Notes used to make the smaller files, not a model")
+        if (k === "nosha") return qsTr("Hugging Face gives no fingerprint to check it by")
+        return f.why === undefined ? "" : f.why
+    }
     function demoLook(words) { link.text = words; look() }
     function look() {
         const t = link.text.trim()
@@ -212,11 +226,61 @@ Item {
                             }
                         }
                         Text {
-                            visible: sheet.result !== null && sheet.result.ok === false
+                            visible: sheet.result !== null && sheet.result.ok === false && sheet.copies.length === 0
                             width: parent.width
                             wrapMode: Text.Wrap
                             text: sheet.result ? (sheet.result.why || "") : ""
                             color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                        // The model as its makers trained it: pages with it as .gguf, its makers' own first
+                        Column {
+                            objectName: "addModelCopies"
+                            visible: sheet.copies.length > 0
+                            width: parent.width
+                            spacing: 0
+                            Text {
+                                bottomPadding: 6
+                                width: parent.width; wrapMode: Text.Wrap
+                                text: qsTr("That page has the model in a form Zirah can’t run. These pages have it as .gguf:")
+                                color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                            }
+                            Repeater {
+                                model: sheet.copies
+                                delegate: Item {
+                                    id: crow
+                                    required property var modelData
+                                    required property int index
+                                    width: parent.width
+                                    height: 44
+                                    Rectangle { width: parent.width; height: 1; color: Look.line }
+                                    Column {
+                                        x: 4; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - copyLook.width - 20
+                                        Text {
+                                            width: parent.width; elide: Text.ElideMiddle
+                                            text: crow.modelData.repo
+                                            color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            width: parent.width; elide: Text.ElideRight
+                                            text: crow.modelData.makers === true ? qsTr("From the makers · %1 downloads").arg(sheet.downloads(crow.modelData.downloads))
+                                                                                 : qsTr("%1 downloads").arg(sheet.downloads(crow.modelData.downloads))
+                                            color: crow.modelData.makers === true ? Look.tone("ok").ink : Look.muted
+                                            font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                                        }
+                                    }
+                                    PushButton {
+                                        id: copyLook
+                                        objectName: "addModelCopyLook"
+                                        anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+                                        primary: crow.index === 0
+                                        text: qsTr("Look up", "a Hugging Face link")
+                                        fontSize: 12.5
+                                        enabled: !sheet.looking
+                                        onClicked: sheet.lookAt(crow.modelData.repo)
+                                    }
+                                }
+                            }
                         }
                         // The page's files, the one that fits best first
                         Column {
@@ -242,7 +306,7 @@ Item {
                                     Rectangle { visible: frow.picked; anchors.fill: parent; anchors.topMargin: 1; color: Look.rgba(Look.primary, Look.dark ? 0.16 : 0.06) }
                                     Column {
                                         x: 4; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - getButton.width - 20
+                                        width: parent.width - (getButton.visible ? getButton.width + 20 : 8)
                                         Text {
                                             width: parent.width; elide: Text.ElideMiddle
                                             text: frow.modelData.path.replace(/^.*\//, "")
@@ -250,7 +314,7 @@ Item {
                                         }
                                         Text {
                                             width: parent.width; wrapMode: Text.Wrap
-                                            text: frow.modelData.why ? qsTr("%1 · %2").arg(Ai.bytes(frow.modelData.bytes)).arg(frow.modelData.why)
+                                            text: frow.modelData.why ? qsTr("%1 · %2").arg(Ai.bytes(frow.modelData.bytes)).arg(sheet.whyText(frow.modelData))
                                                 : !frow.modelData.fits ? qsTr("%1 · needs %2; this computer has %3 GB").arg(Ai.bytes(frow.modelData.bytes)).arg(frow.modelData.memText).arg(Math.round(sheet.hw.memGB || 0))
                                                 : qsTr("%1 · fits this computer").arg(Ai.bytes(frow.modelData.bytes))
                                             color: frow.usable ? Look.muted : (frow.modelData.why ? Look.muted : Look.tone("bad").ink)

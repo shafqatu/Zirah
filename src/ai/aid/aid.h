@@ -186,6 +186,7 @@ private:
     bool saveOwn();
     bool isOwn(const QString &id) const;
     void dropOwn(const QString &id);
+    void copiesOf(const QString &repo, const std::function<void(const QJsonArray &)> &then);   // a model's .gguf copies on Hugging Face
     void onWithAdded(const QString &id);                         // added while off: on, and in use once it's in
     void usedOnceIn(const QString &id);
     QString ownChecked(const QString &id, const QString &path);   // "" when the file can hold a conversation
