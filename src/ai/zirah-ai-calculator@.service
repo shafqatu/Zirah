@@ -1,0 +1,72 @@
+# One Calculator for Ask Professor: zirah-calculator --mcp on the one
+# connection it was started for (the sums come from the AI's answer, so they
+# are treated as anyone's):
+#
+#   - no network, and not one socket of its own;
+#   - none of anyone's files: no home folders, /var and /run empty, the
+#     system read only; it writes nothing;
+#   - a user that exists only while it runs, no rights, none to gain;
+#   - zirah-ai-wallcheck tries the ways out first and refuses the start when
+#     one is open;
+#   - the Calculator walls itself in too (Landlock and seccomp,
+#     src/calculator/mcpwalls.cpp), and stops each sum after 10 seconds.
+[Unit]
+Description=Zirah: a Calculator for Ask Professor
+Documentation=file:///usr/share/doc/zirah/design.md
+CollectMode=inactive-or-failed
+ConditionFileIsExecutable=/usr/bin/zirah-calculator
+
+[Service]
+Type=exec
+ExecStartPre=/usr/libexec/zirah/zirah-ai-wallcheck
+# The connection is its file descriptor 3 (Accept=yes): it answers there
+ExecStart=/usr/bin/zirah-calculator --mcp
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+TimeoutStopSec=5
+# Two minutes at most, whatever happens (one connection is one sum's call)
+RuntimeMaxSec=120
+Nice=5
+CPUWeight=50
+OOMScoreAdjust=800
+MemoryMax=1500M
+TasksMax=16
+LimitCORE=0
+LimitFSIZE=0
+DynamicUser=yes
+UMask=0077
+Environment=HOME=/nonexistent QT_QPA_PLATFORM=offscreen
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+IPAddressDeny=any
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+TemporaryFileSystem=/var:ro /run:ro
+# The fonts' cache, so pictures don't wait for the fonts to be read afresh
+BindReadOnlyPaths=-/var/cache/fontconfig
+InaccessiblePaths=-/media -/mnt -/srv -/opt -/boot -/efi
+PrivateTmp=yes
+PrivateIPC=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# @sandbox: its own walls (Landlock, seccomp) go up inside these
+SystemCallFilter=@system-service @sandbox
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @clock @cpu-emulation @obsolete @raw-io
+SystemCallErrorNumber=EPERM

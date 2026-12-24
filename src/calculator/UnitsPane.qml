@@ -1,20 +1,23 @@
 import QtQuick
 import Zirah.Ui
 import Zirah.Calculator
+import "Look.js" as Look
 
-// Units and constants: convert anything with "to", examples to start from,
-// physical constants, and currency rates, which are only downloaded when you
-// ask (and say how old they are).
+// Units and constants, on the computer's LCD: convert anything with "to",
+// examples to start from, physical constants, and currency rates, which are
+// only downloaded when you ask (and say how old they are).
 Item {
     id: pane
     readonly property var t: Theme.t
-    readonly property var c: Theme.c
+    readonly property color ink: Look.ink(t)
+    readonly property string family: Look.lcdFont
     readonly property var conv: Calc.conversion
     readonly property bool current: conv.input === field.text
     signal toast(string text)
+    function faint(k) { return Qt.rgba(ink.r, ink.g, ink.b, k) }
     function use(text) {
         field.text = text
-        field.forceActiveFocus()
+        field.focusField()
     }
 
     Connections {
@@ -39,42 +42,18 @@ Item {
         }
         Column {
             id: col
-            width: flick.width
+            width: flick.width - 8
             spacing: 12
 
-            PaneTitle { text: qsTr("Units and constants") }
+            PaneTitle { word: qsTr("Units and constants") }
 
-            Rectangle {
+            LcdField {
+                id: field
                 width: parent.width
-                height: 40
-                radius: pane.c.fieldRadius
-                color: pane.c.fieldBg
-                border.width: field.activeFocus && !pane.c.square ? 2 : 1
-                border.color: field.activeFocus ? pane.c.accent : pane.c.fieldBorder
-                TextInput {
-                    id: field
-                    anchors.fill: parent
-                    anchors.leftMargin: 12; anchors.rightMargin: 12
-                    verticalAlignment: TextInput.AlignVCenter
-                    clip: true
-                    color: pane.c.fieldText
-                    selectionColor: pane.c.accent
-                    selectedTextColor: "#FFFFFF"
-                    selectByMouse: true
-                    font.family: pane.t.monoFont
-                    font.pixelSize: Theme.fs(14)
-                    Accessible.name: qsTr("Convert")
-                    onTextChanged: Calc.convert(text)
-                }
-                Text {
-                    anchors.fill: field
-                    verticalAlignment: Text.AlignVCenter
-                    visible: field.text === ""
-                    text: qsTr("Convert, like 5 ft 11 in to cm")
-                    elide: Text.ElideRight
-                    color: pane.c.muted
-                    font: field.font
-                }
+                size: Theme.fs(17)
+                placeholder: qsTr("Convert, like 5 ft 11 in to cm")
+                name: qsTr("Convert")
+                onTextChanged: Calc.convert(field.text)
             }
             Column {
                 visible: field.text.trim() !== ""
@@ -84,17 +63,17 @@ Item {
                 Text {
                     width: parent.width
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    text: pane.conv.error ? pane.conv.error : (pane.conv.result || "…")
-                    color: pane.conv.error ? pane.c.bad : pane.c.text
-                    font.family: pane.t.font
-                    font.pixelSize: pane.conv.error ? Theme.fs(13) : Theme.fs(22)
-                    font.weight: pane.conv.error ? Font.Normal : Font.DemiBold
+                    text: pane.conv.error ? pane.conv.error : (pane.conv.result ? "= " + pane.conv.result : "…")
+                    color: pane.ink
+                    font.family: pane.family
+                    font.pixelSize: pane.conv.error ? Theme.fs(14) : Theme.fs(24)
+                    font.bold: true
                 }
                 Text {
                     visible: !!pane.conv.note && !pane.conv.error
                     text: pane.conv.note || ""
-                    color: pane.c.muted
-                    font.family: pane.t.font; font.pixelSize: Theme.fs(12)
+                    color: pane.faint(0.7)
+                    font.family: pane.family; font.pixelSize: Theme.fs(13)
                 }
             }
 
@@ -109,36 +88,40 @@ Item {
                     delegate: Rectangle {
                         required property var modelData
                         width: examples.cell
-                        height: exampleCol.implicitHeight + 24
-                        radius: pane.c.radius
-                        color: exampleMouse.containsMouse ? pane.c.hover : pane.c.card
+                        height: exampleCol.implicitHeight + 18
+                        color: exampleMouse.containsMouse ? pane.faint(0.1) : "transparent"
                         border.width: 1
-                        border.color: pane.c.cardBorder
+                        border.color: pane.faint(0.6)
                         Column {
                             id: exampleCol
-                            x: 14; y: 12
-                            width: parent.width - 28
-                            spacing: 4
-                            Text { text: modelData.kind; color: pane.c.muted; font.family: pane.t.font; font.pixelSize: Theme.fs(11) }
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.from; color: pane.c.text; font.family: pane.t.monoFont; font.pixelSize: Theme.fs(13) }
+                            x: 10; y: 9
+                            width: parent.width - 20
+                            spacing: 3
+                            Text { text: Calc.caps(modelData.kind); color: pane.faint(0.65); font.family: pane.family; font.pixelSize: Theme.fs(12) }
+                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.from; color: pane.ink; font.family: pane.family; font.pixelSize: Theme.fs(14) }
                             Text {
                                 width: parent.width
                                 elide: Text.ElideRight
-                                text: modelData.to || "—"
-                                color: pane.c.text
-                                font.family: pane.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.DemiBold
+                                text: modelData.to ? "= " + modelData.to : "—"
+                                color: pane.ink
+                                font.family: pane.family; font.pixelSize: Theme.fs(18); font.bold: true
                             }
                         }
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: pane.use(modelData.expr)
+                        Keys.onReturnPressed: pane.use(modelData.expr)
+                        Rectangle { visible: parent.activeFocus; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: pane.ink }
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Try %1").arg(modelData.from)
-                        MouseArea { id: exampleMouse; anchors.fill: parent; hoverEnabled: true; onClicked: pane.use(modelData.expr) }
+                        Accessible.onPressAction: pane.use(modelData.expr)
+                        MouseArea { id: exampleMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pane.use(modelData.expr) }
                     }
                 }
             }
 
             Item { width: 1; height: 2 }
-            PaneTitle { text: qsTr("Constants") }
-            Card {
+            PaneTitle { word: qsTr("Constants") }
+            Column {
                 width: parent.width
                 Repeater {
                     model: Calc.constants
@@ -146,71 +129,89 @@ Item {
                         required property var modelData
                         required property int index
                         width: parent.width
-                        height: 34
-                        color: constMouse.containsMouse ? pane.c.hover : "transparent"
-                        radius: pane.c.radius
+                        height: Theme.fs(14) + 14
+                        color: constMouse.containsMouse ? pane.faint(0.1) : "transparent"
+                        Rectangle { visible: index > 0; width: parent.width; height: 1; color: pane.faint(0.2) }
                         Text {
                             id: constTitle
-                            x: 14; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width * 0.38
+                            x: 4; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width * 0.4
                             elide: Text.ElideRight
                             text: modelData.title
-                            color: pane.c.text
-                            font.family: pane.t.font; font.pixelSize: Theme.fs(13)
+                            color: pane.ink
+                            font.family: pane.family; font.pixelSize: Theme.fs(14)
                         }
                         Text {
                             anchors.left: constTitle.right; anchors.leftMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             width: 64
                             text: modelData.symbol
-                            color: pane.c.muted
-                            font.family: pane.t.monoFont; font.pixelSize: Theme.fs(12)
+                            color: pane.faint(0.7)
+                            font.family: pane.family; font.pixelSize: Theme.fs(14)
                         }
                         Text {
-                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.right: parent.right; anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width * 0.62 - 100
+                            width: parent.width * 0.6 - 90
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideLeft
                             text: modelData.value
-                            color: pane.c.text
-                            font.family: pane.t.monoFont; font.pixelSize: Theme.fs(12)
+                            color: pane.ink
+                            font.family: pane.family; font.pixelSize: Theme.fs(14)
                         }
-                        Rectangle { visible: index > 0; width: parent.width; height: 1; color: pane.c.divider }
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.title
-                        MouseArea { id: constMouse; anchors.fill: parent; hoverEnabled: true; onClicked: pane.use(modelData.symbol) }
+                        Accessible.onPressAction: pane.use(modelData.symbol)
+                        MouseArea { id: constMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pane.use(modelData.symbol) }
                     }
                 }
             }
 
             Item { width: 1; height: 2 }
-            PaneTitle { text: qsTr("Currency rates") }
-            Card {
+            PaneTitle { word: qsTr("Currency rates") }
+            Item {
                 width: parent.width
-                SettingRow {
-                    divider: false
-                    title: Calc.rates.date ? qsTr("Rates from %1").arg(Calc.rates.date) : qsTr("No rates yet")
-                    subtitle: (Calc.rates.days > 1 ? qsTr("%1 days old. ").arg(Calc.rates.days) : (Calc.rates.days === 1 ? qsTr("A day old. ") : qsTr("Up to date. ")))
-                              + qsTr("New rates are only downloaded when you press Update, from the European Central Bank and three other public rate sites.")
-                    PushButton {
-                        property string command: "updateRates"
-                        primary: true
-                        enabled: !Calc.updatingRates && Calc.rates.canFetch !== false
-                        text: Calc.updatingRates ? qsTr("Updating…") : qsTr("Update currency rates")
-                        onClicked: Calc.updateRates()
+                height: Math.max(ratesText.height, ratesButton.height)
+                Column {
+                    id: ratesText
+                    width: parent.width - ratesButton.width - 16
+                    spacing: 3
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: Calc.rates.date ? qsTr("Rates from %1").arg(Calc.rates.date) : qsTr("No rates yet")
+                        color: pane.ink
+                        font.family: pane.family; font.pixelSize: Theme.fs(14); font.bold: true
                     }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: (Calc.rates.days > 1 ? qsTr("%1 days old. ").arg(Calc.rates.days) : (Calc.rates.days === 1 ? qsTr("A day old. ") : qsTr("Up to date. ")))
+                              + qsTr("New rates are only downloaded when you press Update, from the European Central Bank and three other public rate sites.")
+                        color: pane.faint(0.7)
+                        font.family: pane.family; font.pixelSize: Theme.fs(13)
+                    }
+                }
+                LcdButton {
+                    id: ratesButton
+                    property string command: "updateRates"
+                    anchors.right: parent.right
+                    enabled: !Calc.updatingRates && Calc.rates.canFetch !== false
+                    outlined: true
+                    text: Calc.updatingRates ? qsTr("Updating…") : qsTr("Update currency rates")
+                    size: Theme.fs(13)
+                    onClicked: Calc.updateRates()
                 }
             }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                lineHeight: 1.4
+                lineHeight: 1.3
                 text: qsTr("Thousands of units and physical constants, mixed freely in any calculation, in the worksheet too.")
-                color: pane.c.muted
-                font.family: pane.t.font; font.pixelSize: Theme.fs(12)
+                color: pane.faint(0.6)
+                font.family: pane.family; font.pixelSize: Theme.fs(13)
             }
         }
     }
-    ScrollBar { flickable: flick; anchors.right: parent.right; anchors.rightMargin: -12; height: parent.height }
+    LcdScroll { flickable: flick }
 }

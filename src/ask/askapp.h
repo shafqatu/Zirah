@@ -90,6 +90,9 @@ public:
     Q_INVOKABLE bool openInPaint(const QString &path) const;
     Q_INVOKABLE bool copyPicture(const QString &url) const;
     Q_INVOKABLE void showInFiles(const QString &path) const;
+    // Worked out with Calculator › Open in Calculator: the sums on the
+    // Calculator's worksheet (plain sums only; the Calculator checks again)
+    Q_INVOKABLE bool openInCalculator(const QStringList &sums) const;
 
     // ---- the chat window ----
     // What a file is before it's read: {ok, why, name, path, folder, kind, kindWord, bytes}

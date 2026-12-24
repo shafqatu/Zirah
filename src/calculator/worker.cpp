@@ -351,6 +351,14 @@ bool CalcWorker::load()
     CALCULATOR->loadExchangeRates();
     if (!CALCULATOR->loadGlobalDefinitions()) return false;
     CALCULATOR->loadLocalDefinitions();
+    // What reaches outside a calculation: running commands, gnuplot, saving to
+    // the person's definitions, reading and writing files. Sums reach here from
+    // AI answers too (Ask Professor's "Open in Calculator", --add, the MCP
+    // server), so none of them is there for anyone; the worksheet keeps its
+    // own definitions (KnownVariable, sheet()), not save()'s
+    for (MathFunction *f : {CALCULATOR->getFunctionById(FUNCTION_ID_COMMAND), CALCULATOR->getFunctionById(FUNCTION_ID_PLOT),
+                            CALCULATOR->getFunctionById(FUNCTION_ID_SAVE), CALCULATOR->f_load, CALCULATOR->f_export})
+        if (f) f->setActive(false);
     CALCULATOR->setPrecision(10);
     takeMessages();
     m_ratesStamp = CALCULATOR->getExchangeRatesTime(-1);
@@ -365,6 +373,8 @@ void CalcWorker::start()
 }
 
 void CalcWorker::runSimple(int id, const QString &expression) { emit simpleDone(id, simple(expression)); }
+
+void CalcWorker::runMemory(int id, const QString &expression) { emit memoryDone(id, simple(expression)); }
 
 void CalcWorker::runSheet(int id, const QStringList &lines, bool degrees)
 {
@@ -571,8 +581,13 @@ CalcWorker::Sheet CalcWorker::sheet(const QStringList &lines, bool degrees)
         if (!item->destroy()) item->setActive(false);
     };
 
+    // Ans (the scientific keys): the answer of the last line above that has one
+    static const QRegularExpression ansWord(QStringLiteral(R"((?<![\w.\\])ans(?![\w(]))"), QRegularExpression::CaseInsensitiveOption);
+    QString previous;
+
     for (const QString &raw : lines) {
-        const QString text = raw.trimmed();
+        QString text = raw.trimmed();
+        if (!previous.isEmpty() && !text.startsWith(u'#') && !text.startsWith(QStringLiteral("//"))) text.replace(ansWord, previous);
         QVariantMap r;
         if (text.isEmpty()) {
             r[QStringLiteral("kind")] = QStringLiteral("empty");
@@ -671,6 +686,9 @@ CalcWorker::Sheet CalcWorker::sheet(const QStringList &lines, bool degrees)
                 if (!r.value(QStringLiteral("error")).toString().contains(QStringLiteral("too long"))) m_cache.insert(key, Line{r, nullptr});
             }
         }
+        const QString kind = r.value(QStringLiteral("kind")).toString();
+        if (kind == QLatin1String("value")) previous = u'(' + text + u')';
+        else if (kind == QLatin1String("variable")) previous = r.value(QStringLiteral("name")).toString();
         r[QStringLiteral("input")] = raw;
         out.lines << r;
     }

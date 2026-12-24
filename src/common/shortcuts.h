@@ -35,6 +35,10 @@ inline const QList<Entry> &all()
         {"emoji", "apps", "Emoji and symbols", "", "<super> KEY_DOT", "zirah-shell --emoji", true},
         {"terminal", "apps", "Terminal", "", "<super> KEY_T", "zirah-terminal", true},
         {"files", "apps", "Files", "", "<super> KEY_F", "zirah-files", true},
+        // Calculator: Super+C, or the Calculator key many keyboards have (⌃⌘C on a Mac
+        // keyboard, as Zirah's other Super keys). The shell opens it, or brings the one
+        // that's open to the front, as the dock does (ShellController::inputAction)
+        {"calculator", "apps", "Calculator", "", "<super> KEY_C | KEY_CALC", "zirah-shell --input-action calculator", true},
         {"lock", "apps", "Lock the screen", "", "<super> KEY_L", "loginctl lock-session", true},
         // Screenshot (zirah-screenshot). Print Screen is KEY_SYSRQ; Super+Shift+S
         // is there for keyboards without it. Ctrl as well copies the picture

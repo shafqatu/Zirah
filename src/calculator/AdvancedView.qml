@@ -1,10 +1,14 @@
 import QtQuick
 import Zirah.Ui
 import Zirah.Calculator
+import "Look.js" as Look
 
-// The calculator opened up, as two floating panels: the worksheet on the
-// left, and Graph, Solve, Units and Programmer on the right, with radians or
-// degrees for both.
+// The calculator opened up: a scientific calculator beside a small computer.
+// On the calculator's LCD, the worksheet, with its keys under it (they type
+// into the worksheet's line; 2nd gives the amber functions). On the
+// computer's screen Graph, Solve, Units, Bits (the Programmer) and Program,
+// picked with the buttons at its foot, with a BUSY light (and Stop) and the
+// RAD/DEG switch for both.
 Item {
     id: adv
     property string tab: "graph"
@@ -13,113 +17,269 @@ Item {
     signal historyClicked(Item from)
     signal clearAsked()
     signal toast(string text)
+    signal confirm(string title, string body, string action, var accept)
     readonly property var t: Theme.t
-    readonly property var c: Theme.c
+    readonly property var pal: Look.palette(t)
+    readonly property string family: t.font
     readonly property alias worksheet: sheet
     readonly property alias graph: graphPane
     readonly property alias units: unitsPane
     readonly property alias solver: solvePane
+    readonly property alias programs: programPane
+    readonly property bool working: Calc.busy || Calc.programRunning
 
-    // The worksheet: a panel of its own, with the way back to the keypad and
-    // the history on top
-    Panel {
-        id: sheetPanel
-        width: Math.round(Math.min(410, adv.width * 0.40))
+    // ---- the scientific calculator ------------------------------------------------
+    property bool second: false
+    property string flash: ""
+    Timer { id: flashTimer; interval: 130; onTriggered: adv.flash = "" }
+    function press(k) {
+        flash = k.label
+        flashTimer.restart()
+        const two = second && k.second !== undefined
+        if (k.label !== "2nd") second = false
+        switch (k.label) {
+        case "2nd": second = !second; sheet.focusInput(); return
+        case "⌫": sheet.backspaceKey(); return
+        case "AC": sheet.clearLine(); return
+        case "=": sheet.submit(); return
+        }
+        sheet.typeText(two ? k.second : k.type)
+    }
+    // A key typed on the keyboard lights its key
+    function typed(ch) {
+        const map = { "*": "×", "/": "÷", "-": "−", "^": "^", "(": "(", ")": ")", "%": "%", ",": ",", ".": ".", "+": "+", "x": "x", "E": "E" }
+        const label = /^[0-9]$/.test(ch) ? ch : map[ch]
+        if (label) { flash = label; flashTimer.restart() }
+    }
+
+    Body {
+        id: calc
+        width: Math.round(Math.min(430, Math.max(360, adv.width * 0.39)))
         height: parent.height
-        Item {
-            id: sheetBar
-            width: parent.width
-            height: 50
-            PushButton {
-                property string command: "simple"
-                x: 12
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("‹ Simple")
-                onClicked: adv.simpleClicked()
-            }
-            PushButton {
-                id: historyButton
+        pal: adv.pal
+        brushed: adv.t.style === "frosted" && !adv.t.night
+
+        Text {
+            x: 18; y: 14
+            text: "ZIRAH"
+            color: adv.pal.print
+            font.family: adv.t.brandFont || "Sora"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 3
+            Accessible.ignored: true
+        }
+        Text {
+            x: 18; y: 29
+            width: parent.width - 36 - topRight.width - 10
+            elide: Text.ElideRight
+            text: qsTr("SCIENTIFIC · WORKSHEET")
+            color: adv.pal.print; opacity: 0.8
+            font.family: adv.family; font.pixelSize: 8; font.letterSpacing: 1.2
+            Accessible.ignored: true
+        }
+        Row {
+            id: topRight
+            anchors.right: parent.right; anchors.rightMargin: 18
+            y: 16
+            spacing: 14
+            Text {
+                id: historyWord
                 property string command: "history"
-                anchors.right: parent.right; anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("History")
-                onClicked: adv.historyClicked(historyButton)
+                color: adv.pal.print
+                font.family: adv.family; font.pixelSize: 11; font.weight: Font.DemiBold
+                font.underline: historyMouse.containsMouse
+                Accessible.role: Accessible.Button
+                Accessible.name: text
+                Accessible.onPressAction: adv.historyClicked(historyWord)
+                MouseArea { id: historyMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: adv.historyClicked(historyWord) }
             }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: adv.c.divider }
+            Solar { width: 60; height: 14; mono: adv.pal.mono }
         }
-        Worksheet {
-            id: sheet
-            anchors.top: sheetBar.bottom
-            anchors.bottom: parent.bottom
-            width: parent.width
-            menu: adv.menu
-            onToast: (text) => adv.toast(text)
-            onClearAsked: adv.clearAsked()
+
+        Lcd {
+            id: sheetLcd
+            x: 14
+            anchors.top: parent.top; anchors.topMargin: 46
+            width: parent.width - 28
+            anchors.bottom: pad.top; anchors.bottomMargin: 14
+            kind: adv.pal.lcd
+            square: adv.pal.square
+            grain: true
+            Worksheet {
+                id: sheet
+                anchors.fill: parent; anchors.margins: 12
+                menu: adv.menu
+                onToast: (text) => adv.toast(text)
+                onClearAsked: adv.clearAsked()
+                onKeyTyped: (ch) => adv.typed(ch)
+            }
+        }
+
+        // label, kind, what it types, the 2nd function's label and what that types
+        readonly property var keys: [
+            [{ label: "2nd", kind: "mem", name: qsTr("Second functions") },
+             { label: "sin", kind: "fn", type: "sin(", sub: "sin⁻¹", second: "asin(" },
+             { label: "cos", kind: "fn", type: "cos(", sub: "cos⁻¹", second: "acos(" },
+             { label: "tan", kind: "fn", type: "tan(", sub: "tan⁻¹", second: "atan(" },
+             { label: "ln", kind: "fn", type: "ln(", sub: "eˣ", second: "e^(" },
+             { label: "log", kind: "fn", type: "log10(", sub: "10ˣ", second: "10^(" }],
+            [{ label: "x²", kind: "fn", type: "^2", sub: "x³", second: "^3", name: qsTr("Square") },
+             { label: "√", kind: "fn", type: "sqrt(", sub: "∛", second: "cbrt(", name: qsTr("Square root") },
+             { label: "^", kind: "fn", type: "^", sub: "ˣ√", second: "root(", name: qsTr("Power") },
+             { label: "(", kind: "fn", type: "(" }, { label: ")", kind: "fn", type: ")" },
+             { label: "π", kind: "fn", type: "π", sub: "e", second: "e" }],
+            [{ label: "7", kind: "digit", type: "7" }, { label: "8", kind: "digit", type: "8" }, { label: "9", kind: "digit", type: "9" },
+             { label: "⌫", kind: "fn", name: qsTr("Delete") }, { label: "AC", kind: "clear", name: qsTr("Clear") },
+             { label: "x", kind: "fn", type: "x" }],
+            [{ label: "4", kind: "digit", type: "4" }, { label: "5", kind: "digit", type: "5" }, { label: "6", kind: "digit", type: "6" },
+             { label: "×", kind: "op", type: "×", name: qsTr("Multiply") }, { label: "÷", kind: "op", type: "÷", name: qsTr("Divide") },
+             { label: ",", kind: "fn", type: ", " }],
+            [{ label: "1", kind: "digit", type: "1" }, { label: "2", kind: "digit", type: "2" }, { label: "3", kind: "digit", type: "3" },
+             { label: "+", kind: "op", type: " + ", name: qsTr("Add", "sum") }, { label: "−", kind: "op", type: " − ", name: qsTr("Subtract") },
+             { label: "Ans", kind: "fn", type: "ans", name: qsTr("Previous answer") }],
+            [{ label: "0", kind: "digit", type: "0" }, { label: ".", kind: "digit", type: ".", name: qsTr("Decimal point") },
+             { label: "E", kind: "fn", type: "E", sub: "×10ⁿ", second: "×10^" },
+             { label: "%", kind: "fn", type: "%", name: qsTr("Percent") }, { label: "=", kind: "eq", name: qsTr("Equals") },
+             { label: "", kind: "fn" }]
+        ]
+        Grid {
+            id: pad
+            property bool upright: true
+            x: 16
+            anchors.bottom: simpleKey.top; anchors.bottomMargin: 12
+            width: parent.width - 32
+            height: Math.round(Math.min(310, Math.max(226, calc.height * 0.355)))
+            columns: 6
+            columnSpacing: 8; rowSpacing: 6
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
+            readonly property real kw: (width - 5 * columnSpacing) / 6
+            readonly property real kh: (height - 5 * rowSpacing) / 6
+            Repeater {
+                model: [].concat.apply([], calc.keys)
+                delegate: CalcKey {
+                    required property var modelData
+                    width: pad.kw; height: pad.kh
+                    visible: modelData.label !== ""
+                    label: modelData.label
+                    name: modelData.name || modelData.label
+                    sub: modelData.sub || ""
+                    kind: modelData.kind
+                    pal: adv.pal
+                    family: adv.family
+                    size: Math.round(Math.min(17, Math.max(13, pad.kh * 0.36)))
+                    lit: adv.flash === modelData.label || (modelData.label === "2nd" && adv.second)
+                    onClicked: adv.press(modelData)
+                }
+            }
+        }
+        CalcKey {
+            id: simpleKey
+            property string command: "simple"
+            x: 16
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 14
+            width: parent.width - 32; height: 30
+            label: qsTr("‹ Simple keypad")
+            kind: "mem"
+            pal: adv.pal
+            family: adv.family
+            size: 15
+            onClicked: adv.simpleClicked()
         }
     }
 
-    // Graph, Solve, Units and Programmer, with radians or degrees on top
-    Panel {
-        id: toolsPanel
-        anchors.left: sheetPanel.right; anchors.leftMargin: adv.t.panelGap
+    // ---- the small computer ---------------------------------------------------------
+    Body {
+        id: monitor
+        anchors.left: calc.right; anchors.leftMargin: adv.t.panelGap + 6
         anchors.right: parent.right
         height: parent.height
-
+        pal: adv.pal
+        radius: adv.pal.square ? (adv.pal.mono ? 10 : 0) : 18
+        Lcd {
+            id: screen
+            x: 14; y: 14
+            width: parent.width - 28
+            height: parent.height - 28 - foot.height
+            kind: adv.pal.lcd
+            square: adv.pal.square
+            bezel: 10; radius: 6
+            grain: true
+            Item {
+                id: pane
+                anchors.fill: parent; anchors.margins: 14
+                GraphPane { id: graphPane; anchors.fill: parent; visible: adv.tab === "graph" }
+                SolvePane { id: solvePane; anchors.fill: parent; visible: adv.tab === "solve" }
+                UnitsPane { id: unitsPane; anchors.fill: parent; visible: adv.tab === "units"; onToast: (text) => adv.toast(text) }
+                ProgrammerPane { anchors.fill: parent; visible: adv.tab === "programmer" }
+                ProgramPane {
+                    id: programPane
+                    anchors.fill: parent
+                    visible: adv.tab === "program"
+                    menu: adv.menu
+                    onToast: (text) => adv.toast(text)
+                    onConfirm: (title, body, action, accept) => adv.confirm(title, body, action, accept)
+                }
+            }
+        }
+        // the buttons along its foot, a light and the angle switch
         Item {
-            id: toolbar
-            width: parent.width
-            height: 50
-            Segmented {
-                id: tabs
-                x: 12
+            id: foot
+            x: 16
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 6
+            width: parent.width - 32
+            height: 62
+            Row {
+                id: tabRow
                 anchors.verticalCenter: parent.verticalCenter
-                itemHeight: 28; fontSize: 13
-                options: [{ label: qsTr("Graph"), value: "graph" }, { label: qsTr("Solve"), value: "solve" },
-                          { label: qsTr("Units"), value: "units" }, { label: qsTr("Programmer"), value: "programmer" }]
-                current: adv.tab
-                onPicked: (v) => adv.tab = v
-                Accessible.name: qsTr("Tools")
+                spacing: 8
+                Repeater {
+                    model: [{ label: qsTr("Graph"), id: "graph" }, { label: qsTr("Solve"), id: "solve" }, { label: qsTr("Units"), id: "units" },
+                            { label: qsTr("Bits"), id: "programmer", name: qsTr("Programmer") }, { label: qsTr("Program"), id: "program" }]
+                    delegate: CalcKey {
+                        required property var modelData
+                        property string command: "tab:" + modelData.id
+                        width: Math.round(Math.max(60, Math.min(84, (foot.width - footRight.width - 16 - 4 * 8) / 5)))
+                        height: 36
+                        label: modelData.label
+                        name: modelData.name || modelData.label
+                        kind: adv.tab === modelData.id ? "op" : "fn"
+                        lit: adv.tab === modelData.id
+                        pal: adv.pal
+                        family: adv.family
+                        size: 14
+                        Accessible.role: Accessible.PageTab
+                        Accessible.checked: adv.tab === modelData.id
+                        onClicked: adv.tab = modelData.id
+                    }
+                }
             }
             Row {
-                anchors.right: parent.right; anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 10
-                Text {
-                    visible: Calc.busy
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Working…")
-                    color: adv.c.muted
-                    font.family: adv.t.font; font.pixelSize: Theme.fs(12)
-                }
-                PushButton {
-                    visible: Calc.busy
-                    anchors.verticalCenter: parent.verticalCenter
+                id: footRight
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                spacing: 14
+                Led { anchors.verticalCenter: parent.verticalCenter; pal: adv.pal; family: adv.family; label: qsTr("BUSY"); on: adv.working }
+                CalcKey {
                     property string command: "stop"
-                    implicitHeight: 26; fontSize: 12
-                    text: qsTr("Stop")
-                    onClicked: Calc.stop()
-                }
-                Segmented {
+                    visible: adv.working
                     anchors.verticalCenter: parent.verticalCenter
-                    options: [{ label: qsTr("Radians"), value: false }, { label: qsTr("Degrees"), value: true }]
-                    current: Calc.degrees
-                    onPicked: (v) => Calc.degrees = v
-                    Accessible.name: qsTr("Angles")
+                    width: 58; height: 28
+                    label: qsTr("Stop")
+                    kind: "clear"
+                    pal: adv.pal
+                    family: adv.family
+                    size: 13
+                    onClicked: { Calc.stop(); Calc.stopProgram() }
+                }
+                Slide {
+                    anchors.verticalCenter: parent.verticalCenter
+                    pal: adv.pal
+                    family: adv.family
+                    second: Calc.degrees
+                    name: qsTr("Degrees")
+                    onToggled: (on) => Calc.degrees = on
                 }
             }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: adv.c.divider }
-        }
-
-        Item {
-            id: pane
-            anchors.left: parent.left; anchors.leftMargin: 18
-            anchors.right: parent.right; anchors.rightMargin: 18
-            anchors.top: toolbar.bottom; anchors.topMargin: 16
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            GraphPane { id: graphPane; anchors.fill: parent; visible: adv.tab === "graph" }
-            SolvePane { id: solvePane; anchors.fill: parent; visible: adv.tab === "solve" }
-            UnitsPane { id: unitsPane; anchors.fill: parent; visible: adv.tab === "units"; onToast: (text) => adv.toast(text) }
-            ProgrammerPane { anchors.fill: parent; visible: adv.tab === "programmer" }
         }
     }
 }

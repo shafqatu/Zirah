@@ -2327,6 +2327,8 @@ void ShellController::inputAction(const QString &what)
     else if (act == "search") openSearch();
     else if (act == "emoji") openEmoji();
     else if (act == "taskmanager") openTaskManager();
+    // Super+C and the keyboard's Calculator key (Shortcuts "calculator")
+    else if (act == "calculator") { closePanels(); launchOrFocus("org.zirah.Calculator"); }
     // Alt+Space: the window menu of the window in front (Shortcuts "window-menu")
     else if (act == "window-menu") { if (m_focused.contains("id")) openWindowMenu(m_focused.value("id").toInt()); }
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }

@@ -431,6 +431,23 @@ void AskApp::showInFiles(const QString &path) const
     if (QFileInfo(path).isFile()) zirah::launchApp(QStringLiteral("org.zirah.Files"), {QFileInfo(path).absolutePath()});
 }
 
+bool AskApp::openInCalculator(const QStringList &sums) const
+{
+    // They came from the AI's answer: short plain lines only, never anything
+    // that reaches outside a sum (the Calculator filters them again)
+    static const QRegularExpression outside(QStringLiteral(R"(\b(command|plot|save|load|export|register|stack|title|message|warning|error|csv)\b|["'`$\\])"),
+                                            QRegularExpression::CaseInsensitiveOption);
+    QStringList lines;
+    for (const QString &sum : sums) {
+        const QString s = sum.simplified();
+        if (s.isEmpty() || s.size() > 300 || outside.match(s).hasMatch()) continue;
+        lines << s;
+        if (lines.size() >= 24) break;
+    }
+    if (lines.isEmpty()) return false;
+    return zirah::launchApp(QStringLiteral("org.zirah.Calculator"), QStringList{QStringLiteral("--advanced"), QStringLiteral("--add"), QStringLiteral("--")} + lines);
+}
+
 QString AskApp::professorDo(const QVariantMap &action)
 {
     const QString ticket = QStringLiteral("do%1").arg(m_next++);

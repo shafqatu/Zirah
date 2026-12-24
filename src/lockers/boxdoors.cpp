@@ -26,6 +26,16 @@
 //                         box-bus.conf: nothing on it can start a program of
 //                         this computer's), and Zirah's keyring answers on it
 //                         for that box only (src/keyring, boxbuses.h).
+//   The Calculator        (0.9.8, "Calculator for AI tools") AI apps in the box
+//                         start zirah-calculator-mcp (boxcalc.c), which passes
+//                         their MCP messages through the box's socket
+//                         "calculator"; each connection gets a Calculator of its
+//                         own here, zirah-calculator --mcp on that connection,
+//                         walled in by itself (no network, no sockets, no
+//                         programs, nothing written, only the system and the
+//                         fonts read: src/calculator/mcpwalls.cpp). A few at
+//                         once for each box; they end with the connection, the
+//                         box, or the door shut.
 //
 // The box's doors are a folder here, $XDG_RUNTIME_DIR/zirah-box-doors/BOX.PID
 // (its socket for links and its bus), put into the box at
@@ -79,6 +89,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -227,6 +238,45 @@ struct OpenRequest
     std::unique_ptr<QSocketNotifier> note;
     std::unique_ptr<QTimer> timer;
 };
+
+// The Calculator's door says no: one MCP error the AI app can show, then closed
+// (each may use 2 GB at most, and works with less of the processor than the person's own apps:
+// the box's own limits don't reach outside it)
+constexpr int kCalcsPerBox = 4;
+constexpr int kCalcsMost = 8;
+constexpr rlim_t kCalcMemory = rlim_t(2) << 30;
+const QString kCalculator = QStringLiteral("/usr/bin/zirah-calculator");
+void refuseCalc(int fd, const QString &why)
+{
+    const QJsonObject o{{"jsonrpc", "2.0"}, {"id", QJsonValue::Null}, {"error", QJsonObject{{"code", -32001}, {"message", why}}}};
+    const QByteArray line = QJsonDocument(o).toJson(QJsonDocument::Compact) + '\n';
+    (void)!::write(fd, line.constData(), size_t(line.size()));
+    // What it had already sent, read (a little at most), so the no isn't lost to a reset
+    char drop[4096];
+    for (int i = 0; i < 16 && ::recv(fd, drop, sizeof drop, MSG_DONTWAIT) > 0; ++i) {}
+    ::shutdown(fd, SHUT_WR);
+    ::close(fd);
+}
+
+// A socket of the box's doors (folder/leaf), only the person's to open
+int listenAt(const QString &path)
+{
+    const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    sockaddr_un sa{};
+    sa.sun_family = AF_UNIX;
+    const QByteArray p = path.toLocal8Bit();
+    if (fd < 0 || size_t(p.size()) >= sizeof sa.sun_path) {
+        if (fd >= 0) ::close(fd);
+        return -1;
+    }
+    memcpy(sa.sun_path, p.constData(), size_t(p.size()) + 1);
+    if (::bind(fd, reinterpret_cast<sockaddr *>(&sa), sizeof sa) != 0 || ::listen(fd, 8) != 0) {
+        ::close(fd);
+        return -1;
+    }
+    ::chmod(p.constData(), 0600);
+    return fd;
+}
 
 void replyAndClose(int fd, int code, const QString &error = {})
 {
@@ -523,6 +573,11 @@ struct BoxDoor
     pid_t pid = 0, conmon = 0;
     int openFd = -1, pidFd = -1;
     std::unique_ptr<QSocketNotifier> openNote, goneNote;
+    // The Calculator for AI tools: its socket, and the Calculators answering now
+    int calcFd = -1;
+    std::unique_ptr<QSocketNotifier> calcNote;
+    QList<QPointer<QProcess>> calcs;
+    bool calc = false;     // its bridge is in the box
     std::unique_ptr<QProcess> bus;
     bool hasBus = false, keyring = false, opener = false;
 };
@@ -703,12 +758,16 @@ class DoorKeeper : public QObject, protected QDBusContext
                             {"links", QJsonObject{{"on", doorOn(box, "links")}, {"recent", links}, {"live", running && it->second->opener}}},
                             {"signins", QJsonObject{{"on", doorOn(box, "signins")}, {"schemes", QJsonArray::fromStringList(schemes)},
                                                     {"today", today}, {"open", open}, {"back", h.value("back").toArray()}}},
-                            {"keyring", QJsonObject{{"on", doorOn(box, "keyring")}, {"live", running && it->second->keyring}}}})
+                            {"keyring", QJsonObject{{"on", doorOn(box, "keyring")}, {"live", running && it->second->keyring}}},
+                            {"calculator", QJsonObject{{"on", doorOn(box, "calculator")}, {"live", running && it->second->calc},
+                                                       {"now", running ? int(std::count_if(it->second->calcs.begin(), it->second->calcs.end(),
+                                                                                           [](const QPointer<QProcess> &p) { return !p.isNull(); }))
+                                                                       : 0}}}})
                 .toJson(QJsonDocument::Compact));
     }
     Q_SCRIPTABLE void SetDoor(const QString &box, const QString &door, bool on)
     {
-        if (!fromLockers() || !plainBoxName(box) || !QStringList{"links", "signins", "keyring"}.contains(door)) return;
+        if (!fromLockers() || !plainBoxName(box) || !QStringList{"links", "signins", "keyring", "calculator"}.contains(door)) return;
         QJsonObject off = m_config.value("off").toObject();
         QJsonArray list = off.value(box).toArray();
         QJsonArray kept;
@@ -723,6 +782,9 @@ class DoorKeeper : public QObject, protected QDBusContext
         if (door == QLatin1String("signins") && !on)
             for (ReturnDoor *d : QList<ReturnDoor *>(m_ports))
                 if (d->box == box) closePort(d, QStringLiteral("shut"));
+        // Shut: the Calculators answering its apps stop now
+        if (door == QLatin1String("calculator") && !on)
+            if (auto it = m_boxes.find(box); it != m_boxes.end()) stopCalcs(*it->second);
         if (door == QLatin1String("keyring"))
             if (auto it = m_boxes.find(box); it != m_boxes.end()) {
                 BoxDoor &b = *it->second;
@@ -833,6 +895,13 @@ class DoorKeeper : public QObject, protected QDBusContext
         b.openNote = std::make_unique<QSocketNotifier>(b.openFd, QSocketNotifier::Read);
         connect(b.openNote.get(), &QSocketNotifier::activated, this, [this, name] { acceptOpen(name); });
 
+        // Its socket for the Calculator (always there: the switch is looked at for each connection)
+        b.calcFd = listenAt(b.folder + QStringLiteral("/calculator"));
+        if (b.calcFd >= 0) {
+            b.calcNote = std::make_unique<QSocketNotifier>(b.calcFd, QSocketNotifier::Read);
+            connect(b.calcNote.get(), &QSocketNotifier::activated, this, [this, name] { acceptCalc(name); });
+        }
+
         // Its own session bus, on which the keyring answers for this box only
         b.bus = std::make_unique<QProcess>();
         b.bus->setProcessChannelMode(QProcess::SeparateChannels);
@@ -867,6 +936,16 @@ class DoorKeeper : public QObject, protected QDBusContext
         }
         if (!mountedInBox(b.pid, QLatin1String(nsbind::kBrowserEntryInBox)) && QFileInfo(QLatin1String(nsbind::kBrowserEntry)).isFile())
             ops.push_back({nsbind::Op::BindFile, nsbind::kBrowserEntryInBox, nsbind::kBrowserEntry, 0});
+        // The Calculator's bridge (as the MCP server and as a command line) and its skill
+        const bool calcThere = mountedInBox(b.pid, QLatin1String(nsbind::kCalcMcpInBox));
+        size_t calcAt = 0;
+        if (!calcThere && b.calcFd >= 0 && QFileInfo(QLatin1String(nsbind::kCalcProgram)).isFile()) {
+            calcAt = ops.size();
+            ops.push_back({nsbind::Op::BindFile, nsbind::kCalcMcpInBox, nsbind::kCalcProgram, 0});
+            if (!mountedInBox(b.pid, QLatin1String(nsbind::kCalcInBox))) ops.push_back({nsbind::Op::BindFile, nsbind::kCalcInBox, nsbind::kCalcProgram, 0});
+            if (!mountedInBox(b.pid, QLatin1String(nsbind::kCalcSkillInBox)) && QFileInfo(QLatin1String(nsbind::kCalcSkill)).isFile())
+                ops.push_back({nsbind::Op::BindFile, nsbind::kCalcSkillInBox, nsbind::kCalcSkill, 0});
+        }
         std::string err;
         const std::vector<int> r = nsbind::run(b.conmon, b.pid, ops, &err);
         const size_t dirAt = linkAt - 1;
@@ -878,6 +957,9 @@ class DoorKeeper : public QObject, protected QDBusContext
         // (a box's own file at /run/user/UID/bus stays: then apps find the bus by DBUS_SESSION_BUS_ADDRESS only)
         if (b.hasBus && r[linkAt] != 0) fprintf(stderr, "zirah-box-doors: %s keeps its own %s\n", qPrintable(b.name), nsbind::busLinkInBox().c_str());
         b.opener = openerThere || (openAt > 0 && r[openAt] == 0);
+        b.calc = b.calcFd >= 0 && (calcThere || (calcAt > 0 && r[calcAt] == 0));
+        if (calcAt > 0 && r[calcAt] != 0)
+            fprintf(stderr, "zirah-box-doors: the Calculator's bridge didn't go into %s: %s\n", qPrintable(b.name), strerror(r[calcAt] > 0 ? r[calcAt] : EIO));
 
         // When it stops, its doors go
         b.pidFd = int(::syscall(SYS_pidfd_open, b.pid, 0));
@@ -921,6 +1003,10 @@ class DoorKeeper : public QObject, protected QDBusContext
 
     void closeBox(BoxDoor &b)
     {
+        stopCalcs(b);
+        b.calcNote.reset();
+        if (b.calcFd >= 0) ::close(b.calcFd);
+        b.calcFd = -1;
         b.openNote.reset();
         b.goneNote.reset();
         if (b.openFd >= 0) ::close(b.openFd);
@@ -955,6 +1041,90 @@ class DoorKeeper : public QObject, protected QDBusContext
         if (it == m_boxes.end() || it->second->pid != pid) return;
         tearDown(name);
         emit Changed();
+    }
+
+    // ---- the Calculator for AI tools -------------------------------------------------------------------
+    // Each connection from the box's own programs: a Calculator of its own on it
+    void acceptCalc(const QString &name)
+    {
+        auto it = m_boxes.find(name);
+        if (it == m_boxes.end()) return;
+        BoxDoor &b = *it->second;
+        for (;;) {
+            // (blocking: it becomes the Calculator's standard input and output)
+            const int fd = ::accept4(b.calcFd, nullptr, nullptr, SOCK_CLOEXEC);
+            if (fd < 0) return;
+            const pid_t pid = peerPid(fd);
+            if (!sameBox(pid, b.pid)) {
+                refuseCalc(fd, tr("Only the box’s own programs use its door."));
+                continue;
+            }
+            if (!doorOn(name, QStringLiteral("calculator"))) {
+                refuseCalc(fd, tr("This box’s door for the Calculator is shut. It opens again on the box’s page in Lockers."));
+                continue;
+            }
+            const auto gone = [](const QPointer<QProcess> &p) { return p.isNull() || p->state() == QProcess::NotRunning; };
+            b.calcs.removeIf(gone);
+            qsizetype all = 0;
+            for (const auto &[n, other] : m_boxes) all += other->calcs.size() - std::count_if(other->calcs.begin(), other->calcs.end(), gone);
+            if (b.calcs.size() >= kCalcsPerBox || all >= kCalcsMost) {
+                refuseCalc(fd, tr("Too many Calculators are answering this box’s apps at once. Close one of them and try again."));
+                continue;
+            }
+            startCalc(b, fd);
+        }
+    }
+
+    void startCalc(BoxDoor &b, int fd)
+    {
+        auto *p = new QProcess(this);
+        // Only what it needs: its fonts and the currency rates saved here are under the home folder;
+        // never the session's bus, screen or keyring
+        QProcessEnvironment env;
+        env.insert(QStringLiteral("HOME"), QDir::homePath());
+        env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/bin"));
+        env.insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));
+        for (const char *v : {"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"})
+            if (qEnvironmentVariableIsSet(v)) env.insert(QString::fromLatin1(v), qEnvironmentVariable(v));
+        p->setProcessEnvironment(env);
+        p->setProgram(kCalculator);
+        p->setArguments({QStringLiteral("--mcp")});
+        p->setStandardInputFile(QProcess::nullDevice());
+        p->setStandardOutputFile(QProcess::nullDevice());
+        p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+        // The connection is its standard input and output (everything else of
+        // ours closes as it starts: close-on-exec, and it closes the rest itself)
+        p->setChildProcessModifier([fd] {
+            if (::dup2(fd, 0) != 0 || ::dup2(fd, 1) != 1) ::_exit(127);
+            ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+            const rlimit memory{kCalcMemory, kCalcMemory};
+            ::setrlimit(RLIMIT_AS, &memory);
+            ::setpriority(PRIO_PROCESS, 0, 10);
+        });
+        const QString name = b.name;
+        connect(p, &QProcess::finished, this, [this, p, name](int code, QProcess::ExitStatus status) {
+            if (status != QProcess::NormalExit || (code != 0 && code != 3))
+                fprintf(stderr, "zirah-box-doors: a Calculator for %s ended (%s %d)\n", qPrintable(name), status == QProcess::NormalExit ? "code" : "signal", code);
+            p->deleteLater();
+            emit Changed();
+        });
+        connect(p, &QProcess::errorOccurred, this, [this, p, name](QProcess::ProcessError e) {
+            if (e != QProcess::FailedToStart) return;
+            fprintf(stderr, "zirah-box-doors: no Calculator for %s: %s\n", qPrintable(name), qPrintable(p->errorString()));
+            p->deleteLater();
+            emit Changed();
+        });
+        b.calcs.append(p);
+        p->start();
+        ::close(fd);
+        emit Changed();
+    }
+
+    void stopCalcs(BoxDoor &b)
+    {
+        for (const QPointer<QProcess> &p : std::as_const(b.calcs))
+            if (p && p->state() != QProcess::NotRunning) p->kill();
+        b.calcs.clear();
     }
 
     // ---- web links out ---------------------------------------------------------------------------------

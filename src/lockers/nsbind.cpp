@@ -222,11 +222,14 @@ std::vector<int> run(pid_t conmonPid, pid_t boxPid, const std::vector<Op> &ops, 
         // Only paths Zirah manages, and links only under /dev/serial
         const bool linkOk = (o.kind == Op::Link || o.kind == Op::Unlink) && o.path.rfind("/dev/serial/", 0) == 0
                             && o.path.find("/..") == std::string::npos;
-        // Zirah's X server for boxes, the box's xdg-open and its browser entry, and nothing else, each at its one place
+        // Zirah's X server for boxes, the box's xdg-open and its browser entry, the Calculator's
+        // bridge and skill, and nothing else, each at its one place
         const bool x11Ok = o.kind == Op::BindFile && o.path == kX11InBox && (o.target == kX11Program || o.target == kX11ProgramEl9);
         const bool openOk = o.kind == Op::BindFile && ((o.path == kOpenInBox && o.target == kOpenProgram)
                                                        || (o.path == kBrowserEntryInBox && o.target == kBrowserEntry));
-        if (o.kind == Op::BindFile && !x11Ok && !openOk) {
+        const bool calcOk = o.kind == Op::BindFile && ((o.target == kCalcProgram && (o.path == kCalcMcpInBox || o.path == kCalcInBox))
+                                                       || (o.path == kCalcSkillInBox && o.target == kCalcSkill));
+        if (o.kind == Op::BindFile && !x11Ok && !openOk && !calcOk) {
             if (error) *error = "not a file Zirah puts in boxes: " + o.target;
             return results;
         }

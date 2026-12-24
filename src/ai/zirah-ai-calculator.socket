@@ -1,0 +1,19 @@
+# Ask Professor works sums out with the Calculator (0.9.8, "AI tools can use
+# the Calculator"): zirah-aid connects here, and each connection gets a
+# Calculator of its own, zirah-ai-calculator@.service, which ends with it.
+# Only zirah-aid (root) can connect. Nothing runs until then.
+[Unit]
+Description=Zirah: the Calculator for Ask Professor
+Documentation=file:///usr/share/doc/zirah/design.md
+
+[Socket]
+ListenStream=/run/zirah-ai-calculator.sock
+SocketMode=0600
+SocketUser=root
+SocketGroup=root
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

@@ -2,6 +2,7 @@
 // zirah-aid: Zirah's AI service (see aid.h).
 #include "aid.h"
 #include "aimark.h"
+#include "calculator.h"
 #include "engine.h"
 #include "gguf.h"
 #include "painter.h"
@@ -71,6 +72,10 @@ const QString kModels = QStringLiteral("/var/lib/zirah-ai/models");
 const QString kLog = QStringLiteral("/var/lib/zirah-ai/log");
 const QString kRun = QStringLiteral("/run/zirah-ai");
 const QString kSock = QStringLiteral("/run/zirah-ai-engine/engine.sock");
+// Ask Professor's sums: the Calculator, walled off (zirah-ai-calculator.socket)
+const QString kCalcSock = QStringLiteral("/run/zirah-ai-calculator.sock");
+constexpr int kCalcRounds = 2;      // answers that may call the Calculator, then one that answers
+constexpr int kCalcCallsMost = 4;   // tool calls in one answer
 const QString kUnitCpu = QStringLiteral("zirah-ai-engine.service");
 const QString kUnitGpu = QStringLiteral("zirah-ai-engine-gpu.service");
 // The professor's pictures: the painter from the "ai-pictures" add-on
@@ -221,6 +226,7 @@ AiService::AiService(QObject *parent)
     qDBusRegisterMetaType<UnitProperty>();
     qDBusRegisterMetaType<QList<UnitProperty>>();
     m_engine = new Engine(kSock, this);
+    m_calc = new aicalc::Client(kCalcSock, this);
     m_painter = new Painter(kPaintSock, this);
     m_paintPoll.setInterval(1000);
     connect(&m_paintPoll, &QTimer::timeout, this, &AiService::pollPaint);
@@ -996,6 +1002,7 @@ void AiService::ensureEngine(const std::function<void(bool, QString)> &then)
 // once, from startEnded: loaded, or why not
 void AiService::startEngine()
 {
+    m_canCalc = false;
     const QJsonObject m = model(m_state.value(QLatin1String("model")).toString());
     if (m.isEmpty()) {
         const auto waiting = std::exchange(m_waiting, {});
@@ -1077,7 +1084,13 @@ void AiService::pollStart()
     if (st != QLatin1String("active")) return;
     const quint64 gen = m_startGen;
     m_engine->health([this, gen](bool ok) {
-        if (ok && gen == m_startGen && m_phase == QLatin1String("starting")) startEnded(true, {});
+        if (!ok || gen != m_startGen || m_phase != QLatin1String("starting")) return;
+        // Loaded. Can its chat format call tools (Ask Professor's Calculator)?
+        m_engine->props([this, gen](const QJsonObject &props) {
+            const QJsonObject caps = props.value(QLatin1String("chat_template_caps")).toObject();
+            m_canCalc = caps.value(QLatin1String("supports_tool_calls")).toBool() && caps.value(QLatin1String("supports_tools")).toBool(true);
+            if (gen == m_startGen && m_phase == QLatin1String("starting")) startEnded(true, {});
+        });
     });
 }
 
@@ -1618,6 +1631,34 @@ void AiService::answer(Request &r)
         messages[0] = sys;
         if (!r.did.isEmpty()) temperature = 0.3;
     }
+    // Sums (0.9.8): the model is offered the Calculator; what it asked for so
+    // far, and the answers, follow the conversation
+    const bool calc = offersCalculator(r);
+    if (calc || !r.sums.isEmpty()) {
+        QJsonObject sys = messages.at(0).toObject();
+        QString content = sys.value(QLatin1String("content")).toString();
+        if (calc) {
+            const QString use = r.rounds < kCalcRounds
+                ? QStringLiteral("You have one tool, calculate: Zirah's Calculator. Whenever your answer needs a number worked out (a sum, a "
+                                 "percentage, a conversion, a date, an average), call calculate with the sums first instead of working them "
+                                 "out yourself, then use its answers exactly. Call no other tool.")
+                : QStringLiteral("You have already used Zirah's Calculator: its answers are above. Answer now, using them exactly.");
+            content.replace(QStringLiteral("You have no tools to call."), use);
+        } else {
+            // Another go without the tool: what the Calculator already worked out, as facts
+            QStringList known;
+            for (const QJsonValue &v : std::as_const(r.sums)) {
+                const QJsonObject o = v.toObject();
+                if (o.contains(QLatin1String("answer"))) known << QStringLiteral("- %1 = %2").arg(o.value(QLatin1String("sum")).toString(), o.value(QLatin1String("answer")).toString());
+            }
+            if (!known.isEmpty()) content += QStringLiteral("\n\nZirah's Calculator worked these out for this question; use them exactly:\n") + known.join(QLatin1Char('\n'));
+        }
+        sys.insert(QStringLiteral("content"), content);
+        messages[0] = sys;
+        if (calc)
+            for (const QJsonValue &t : std::as_const(r.turns)) messages.append(t);
+    }
+    r.roundFrom = r.text.size();
     // Another go after an answer Zirah couldn't read: plainer, steadier, more room
     if (r.tries > 0) {
         QJsonObject sys = messages.at(0).toObject();
@@ -1636,6 +1677,13 @@ void AiService::answer(Request &r)
     if (m.contains(QLatin1String("reasoning")))
         kwargs.insert(QStringLiteral("reasoning_effort"), think ? QStringLiteral("medium") : m.value(QLatin1String("reasoning")).toString());
     if (!kwargs.isEmpty()) body.insert(QStringLiteral("chat_template_kwargs"), kwargs);
+    if (calc) {
+        body.insert(QStringLiteral("tools"), QJsonArray{aicalc::tool()});
+        // The last round answers with what it has
+        body.insert(QStringLiteral("tool_choice"), r.rounds < kCalcRounds ? QStringLiteral("auto") : QStringLiteral("none"));
+        body.insert(QStringLiteral("parallel_tool_calls"), false);
+    }
+    const bool mayCall = calc && r.rounds < kCalcRounds;
     disconnect(m_engine, nullptr, this, nullptr);
     const QString rid = r.id, caller = r.caller;
     connect(m_engine, &Engine::token, this, [this, rid, caller](const QString &t) {
@@ -1674,14 +1722,89 @@ void AiService::answer(Request &r)
         }
         engineFailed(rid, why);
     });
-    connect(m_engine, &Engine::done, this, [this, rid](const QJsonObject &) {
+    connect(m_engine, &Engine::done, this, [this, rid, mayCall](const QJsonObject &) {
         if (m_queue.isEmpty() || m_queue.first().id != rid) return;
         Request &cur = m_queue.first();
+        // It asked the Calculator: the sums are worked out, then it answers again
+        if (const QJsonArray calls = m_engine->toolCalls(); mayCall && !cur.stopped && !calls.isEmpty()) {
+            calculateFor(cur, calls);
+            return;
+        }
         if (!cur.stopped && chatLike(cur.req)) afterAnswer(cur);
         else finish(rid, {});
     });
     // Its first sign of life comes as soon as it starts reading (progress)
     m_engine->chat(body, true, 3 * 60 * 1000);
+}
+
+// Ask Professor's Calculator (0.9.8): offered in the chat when the loaded
+// model's chat format can call tools and the Calculator's socket is there;
+// not on another go after a muddled answer (that one is told the answers)
+bool AiService::offersCalculator(const Request &r) const
+{
+    return m_canCalc && r.tries == 0 && r.paintFor.isEmpty() && chatLike(r.req)
+           && r.req.value(QLatin1String("purpose")).toString(QStringLiteral("chat")) == QLatin1String("chat") && QFileInfo::exists(kCalcSock);
+}
+
+// The model called its tools: its words and calls go into the conversation
+// (the sums tidied, so they always read back), then each call's sums are
+// worked out by the Calculator in turn, then it answers again
+void AiService::calculateFor(Request &r, const QJsonArray &calls)
+{
+    QJsonArray tidy;
+    for (int i = 0; i < calls.size() && i < kCalcCallsMost; ++i) {
+        QJsonObject c = calls.at(i).toObject();
+        QJsonObject fn = c.value(QLatin1String("function")).toObject();
+        const QStringList sums = aicalc::sumsOf(fn.value(QLatin1String("arguments")).toString());
+        fn.insert(QStringLiteral("name"), fn.value(QLatin1String("name")).toString().left(40));
+        fn.insert(QStringLiteral("arguments"),
+                  QString::fromUtf8(QJsonDocument(QJsonObject{{"expressions", QJsonArray::fromStringList(sums)}}).toJson(QJsonDocument::Compact)));
+        c.insert(QStringLiteral("function"), fn);
+        c.insert(QStringLiteral("type"), QStringLiteral("function"));
+        tidy.append(c);
+    }
+    r.turns.append(QJsonObject{{"role", "assistant"}, {"content", r.text.mid(r.roundFrom).left(4000)}, {"tool_calls", tidy}});
+    ++r.rounds;
+    calcStep(r.id, tidy, 0);
+}
+
+void AiService::calcStep(const QString &rid, const QJsonArray &calls, int i)
+{
+    if (m_queue.isEmpty() || m_queue.first().id != rid || m_queue.first().stopped) return;
+    Request &r = m_queue.first();
+    if (i >= calls.size()) {
+        answer(r);
+        return;
+    }
+    const QJsonObject call = calls.at(i).toObject();
+    const QString callId = call.value(QLatin1String("id")).toString();
+    const QJsonObject fn = call.value(QLatin1String("function")).toObject();
+    auto reply = [callId](Request &to, const QString &content) {
+        to.turns.append(QJsonObject{{"role", "tool"}, {"tool_call_id", callId}, {"name", "calculate"}, {"content", content}});
+    };
+    if (fn.value(QLatin1String("name")).toString() != QLatin1String("calculate")) {
+        reply(r, QStringLiteral("There's no tool called %1 here: the only one is calculate.").arg(fn.value(QLatin1String("name")).toString()));
+        return calcStep(rid, calls, i + 1);
+    }
+    const QStringList sums = aicalc::sumsOf(fn.value(QLatin1String("arguments")).toString());
+    if (sums.isEmpty()) {
+        reply(r, QStringLiteral("No sums were given: call calculate with {\"expressions\": [\"12 * 3\"]}."));
+        return calcStep(rid, calls, i + 1);
+    }
+    m_calc->calculate(sums, [this, rid, calls, i, reply](const QJsonArray &lines, const QString &why) {
+        if (m_queue.isEmpty() || m_queue.first().id != rid || m_queue.first().stopped) return;
+        Request &cur = m_queue.first();
+        if (!why.isEmpty()) {
+            qWarning("zirah-aid: the Calculator wasn't there for a sum: %s", qPrintable(why));
+            reply(cur, QStringLiteral("The Calculator couldn't be used just now. Work it out carefully yourself, and say the numbers weren't checked."));
+        } else {
+            reply(cur, aicalc::toolMessage(lines));
+            for (const QJsonValue &l : lines)
+                if (cur.sums.size() < 24) cur.sums.append(l);
+        }
+        // Not inside the Calculator's own callback
+        QMetaObject::invokeMethod(this, [this, rid, calls, i] { calcStep(rid, calls, i + 1); }, Qt::QueuedConnection);
+    });
 }
 
 // What the model is told besides the conversation: what the asker looked up
@@ -2138,6 +2261,7 @@ void AiService::Stop(const QString &id)
         if (i == 0 && m_answering) {
             m_queue[0].stopped = true;
             m_engine->cancel();
+            m_calc->cancel();
             finish(id, {{"stopped", true}});
         } else {
             fail(id, QStringLiteral("Stopped."));
@@ -2169,6 +2293,8 @@ void AiService::finish(const QString &idRef, const QJsonObject &extra)
         const qint64 ms = r.clock.isValid() ? r.clock.elapsed() : 0;
         const QString modelId = m_state.value(QLatin1String("model")).toString();
         QJsonObject result{{"text", r.text}, {"ms", ms}, {"model", modelId}, {"modelName", model(modelId).value(QLatin1String("name")).toString()}};
+        // Worked out with Calculator: the sums and their answers, for the chip under the answer
+        if (!r.sums.isEmpty()) result.insert(QStringLiteral("sums"), r.sums);
         for (auto it = extra.begin(); it != extra.end(); ++it) result.insert(it.key(), it.value());
         // A conversation's name: one tidy line (and it isn't one of today's answers)
         const bool title = r.req.value(QLatin1String("purpose")).toString() == QLatin1String("title");

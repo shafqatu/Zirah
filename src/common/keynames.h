@@ -24,6 +24,7 @@ inline const QHash<int, QString> &all()
         K(KP0) K(KP1) K(KP2) K(KP3) K(KP4) K(KP5) K(KP6) K(KP7) K(KP8) K(KP9) K(KPPLUS) K(KPMINUS) K(KPENTER)
         // The media and special keys (a Mac keyboard's top row, a laptop's fn keys)
         K(VOLUMEUP) K(VOLUMEDOWN) K(MUTE) K(MICMUTE) K(BRIGHTNESSUP) K(BRIGHTNESSDOWN) K(SCALE) K(DASHBOARD) K(SEARCH)
+        K(CALC)
         K(PLAYPAUSE) K(NEXTSONG) K(PREVIOUSSONG) K(STOPCD)
 #undef K
         return n;
@@ -45,7 +46,7 @@ inline QString capFor(const QString &token)
         {"KEY_VOLUMEUP", "Volume +"}, {"KEY_VOLUMEDOWN", "Volume −"}, {"KEY_MUTE", "Mute"}, {"KEY_MICMUTE", "Mic off"},
         {"KEY_BRIGHTNESSUP", "Brighter"}, {"KEY_BRIGHTNESSDOWN", "Dimmer"}, {"KEY_SCALE", "Overview key"}, {"KEY_DASHBOARD", "Apps key"},
         {"KEY_SEARCH", "Search key"}, {"KEY_PLAYPAUSE", "Play/Pause"}, {"KEY_NEXTSONG", "Next track"}, {"KEY_PREVIOUSSONG", "Previous track"},
-        {"KEY_STOPCD", "Stop"}};
+        {"KEY_STOPCD", "Stop"}, {"KEY_CALC", "Calculator key"}};
     if (special.contains(token)) return special.value(token);
     if (token.startsWith(QLatin1String("KEY_KP"))) return QStringLiteral("Num ") + token.mid(6);
     if (token.startsWith(QLatin1String("KEY_"))) return token.mid(4);

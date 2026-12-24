@@ -4,6 +4,7 @@
 // (zirah-ai-engine.service). Only zirah-aid (root) can open that socket.
 // One request at a time; answers stream back as Server-Sent Events.
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QLocalSocket>
 #include <QObject>
@@ -19,6 +20,9 @@ public:
 
     // GET /health: ok when the model is loaded
     void health(const std::function<void(bool)> &then);
+    // GET /props: the loaded model's settings ({} when it couldn't say), e.g.
+    // chat_template_caps.supports_tool_calls (can its chat format call tools?)
+    void props(const std::function<void(const QJsonObject &)> &then);
     // POST /v1/chat/completions; stream: tokens through `token`, then `done`
     // firstWordMs: how long the engine may take before its first word (0: the
     // default, for a long question on a slow processor)
@@ -33,6 +37,10 @@ public:
     // The reasons are llama-server's own English, for the journal only.
     enum class Trouble { TooLong, Garbled, Other };
     static Trouble troubleOf(const QString &why);
+    // The tools the last streamed answer called ([{id, type, function: {name,
+    // arguments}}], the arguments as the model wrote them), gathered from its
+    // pieces; a few at most, each kept small
+    QJsonArray toolCalls() const;
 
 signals:
     void token(const QString &text);
@@ -65,6 +73,9 @@ private:
     bool m_finished = false;
     bool m_sawEnd = false;  // streamed: "[DONE]" came (a stream cut short is a failure)
     std::function<void(bool)> m_healthThen;
+    std::function<void(const QJsonObject &)> m_propsThen;
+    struct ToolCall { QString id, name; QByteArray arguments; };
+    QList<ToolCall> m_calls;
     // Time limits: a health check 10 s; an answer's first word may take long
     // (reading a long question on a slow processor), then words keep coming
     QTimer m_watch;
