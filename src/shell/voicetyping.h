@@ -138,6 +138,7 @@ private:
     void placeCard();
     void cancel();
     bool refuseNow();
+    void fadeLater();             // the card goes in 3 s, or 10 s with a button on it
     QString rulesWord(const char *source, const char *comment);
     bool sameBox() const;
 
@@ -173,7 +174,7 @@ private:
     QString m_tidyId;
     bool m_tidied = false;
     QTimer m_quiet;               // 8 s of quiet stops it
-    QTimer m_fade;                // the card goes 3 s after it stopped
+    QTimer m_fade;                // the card goes after it stopped (fadeLater)
     QTimer m_watch;               // the lock screen, while listening
     QHash<QString, std::shared_ptr<QTranslator>> m_rulesWords;   // the rules' words, per language
 };
